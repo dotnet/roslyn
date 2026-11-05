@@ -144,8 +144,8 @@
       <Sha>7e4c6d59b4397432afc16c70e761000bc8ba8bf1</Sha>
     </Dependency>
     <Dependency Name="Microsoft.DiaSymReader" Version="12.0.0-alpha.1.26554.104">
-      <Uri>https://github.com/dotnet/symreader</Uri>
-      <Sha>8655fee9aae40ba74257255cbcd1f05edc2f48fa</Sha>
+      <Uri>https://github.com/dotnet/dotnet</Uri>
+      <Sha>5266c2b7ca5674372a257f104235a3f84fb87f62</Sha>
     </Dependency>
     <Dependency Name="Microsoft.Net.Compilers.Toolset" Version="5.14.0-1.26565.1">
       <Uri>https://github.com/dotnet/roslyn</Uri>
