@@ -5,12 +5,10 @@
 namespace Xunit.Threading
 {
     using System;
+    using System.Collections.Generic;
     using System.ComponentModel;
-    using System.Threading;
-    using System.Threading.Tasks;
-    using Xunit.Abstractions;
     using Xunit.Harness;
-    using Xunit.Sdk;
+    using Xunit.v3;
 
     public sealed class IdeTestCase : IdeTestCaseBase
     {
@@ -20,25 +18,38 @@ namespace Xunit.Threading
         {
         }
 
-        public IdeTestCase(IMessageSink diagnosticMessageSink, TestMethodDisplay defaultMethodDisplay, TestMethodDisplayOptions defaultMethodDisplayOptions, ITestMethod testMethod, VisualStudioInstanceKey visualStudioInstanceKey, object?[]? testMethodArguments = null)
-            : base(diagnosticMessageSink, defaultMethodDisplay, defaultMethodDisplayOptions, testMethod, visualStudioInstanceKey, testMethodArguments)
+        public IdeTestCase(
+            IXunitTestMethod testMethod,
+            string testCaseDisplayName,
+            VisualStudioInstanceKey visualStudioInstanceKey,
+            bool @explicit,
+            Type[]? skipExceptions,
+            string? skipReason,
+            Type? skipType,
+            string? skipUnless,
+            string? skipWhen,
+            Dictionary<string, HashSet<string>> traits,
+            object?[]? testMethodArguments,
+            string? sourceFilePath,
+            int? sourceLineNumber,
+            int timeout)
+            : base(
+                testMethod,
+                testCaseDisplayName,
+                visualStudioInstanceKey,
+                includeRootSuffixInDisplayName: false,
+                @explicit,
+                skipExceptions,
+                skipReason,
+                skipType,
+                skipUnless,
+                skipWhen,
+                traits,
+                testMethodArguments,
+                sourceFilePath,
+                sourceLineNumber,
+                timeout)
         {
-        }
-
-        public override Task<RunSummary> RunAsync(IMessageSink diagnosticMessageSink, IMessageBus messageBus, object[] constructorArguments, ExceptionAggregator aggregator, CancellationTokenSource cancellationTokenSource)
-        {
-            TestCaseRunner<IXunitTestCase> runner;
-            if (!string.IsNullOrEmpty(SkipReason))
-            {
-                // Use XunitTestCaseRunner so the skip gets reported without trying to open VS
-                runner = new XunitTestCaseRunner(this, DisplayName, SkipReason, constructorArguments, TestMethodArguments, messageBus, aggregator, cancellationTokenSource);
-            }
-            else
-            {
-                runner = new IdeTestCaseRunner(SharedData, VisualStudioInstanceKey, this, DisplayName, SkipReason, constructorArguments, TestMethodArguments, messageBus, aggregator, cancellationTokenSource);
-            }
-
-            return runner.RunAsync();
         }
     }
 }
