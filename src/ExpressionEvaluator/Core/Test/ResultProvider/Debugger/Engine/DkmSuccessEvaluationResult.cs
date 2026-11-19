@@ -41,8 +41,9 @@ namespace Microsoft.VisualStudio.Debugger.Evaluation
             DkmDataAddress address,
             ReadOnlyCollection<DkmCustomUIVisualizerInfo> customUIVisualizers,
             ReadOnlyCollection<DkmModuleInstance> externalModules,
-            DkmDataItem dataItem) :
-            base(inspectionContext, stackFrame, name, fullName, flags, type, dataItem)
+            DkmDataItem dataItem,
+            DkmEvaluationResultGroupKind groupKind) :
+            base(inspectionContext, stackFrame, name, fullName, flags, type, dataItem, groupKind)
         {
             this.Value = value;
             this.EditableValue = editableValue;
@@ -71,6 +72,31 @@ namespace Microsoft.VisualStudio.Debugger.Evaluation
             ReadOnlyCollection<DkmModuleInstance> ExternalModules,
             DkmDataItem DataItem)
         {
+            return Create(InspectionContext, StackFrame, Name, FullName, DkmEvaluationResultGroupKind.Unknown,
+                Flags, Value, EditableValue, Type, Category, Access, StorageType, TypeModifierFlags,
+                Address, CustomUIVisualizers, ExternalModules, RefreshButtonText: null, DataItem);
+        }
+
+        public static DkmSuccessEvaluationResult Create(
+            DkmInspectionContext InspectionContext,
+            DkmStackWalkFrame StackFrame,
+            string Name,
+            string FullName,
+            DkmEvaluationResultGroupKind GroupKind,
+            DkmEvaluationResultFlags Flags,
+            string Value,
+            string EditableValue,
+            string Type,
+            DkmEvaluationResultCategory Category,
+            DkmEvaluationResultAccessType Access,
+            DkmEvaluationResultStorageType StorageType,
+            DkmEvaluationResultTypeModifierFlags TypeModifierFlags,
+            DkmDataAddress Address,
+            ReadOnlyCollection<DkmCustomUIVisualizerInfo> CustomUIVisualizers,
+            ReadOnlyCollection<DkmModuleInstance> ExternalModules,
+            string RefreshButtonText,
+            DkmDataItem DataItem)
+        {
             return new DkmSuccessEvaluationResult(
                 InspectionContext,
                 StackFrame,
@@ -87,7 +113,8 @@ namespace Microsoft.VisualStudio.Debugger.Evaluation
                 Address,
                 CustomUIVisualizers,
                 ExternalModules,
-                DataItem);
+                DataItem,
+                GroupKind);
         }
 
         public DkmClrValue GetClrValue()

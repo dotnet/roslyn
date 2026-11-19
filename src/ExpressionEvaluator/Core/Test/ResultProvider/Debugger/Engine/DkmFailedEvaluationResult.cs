@@ -25,8 +25,9 @@ namespace Microsoft.VisualStudio.Debugger.Evaluation
             string errorMessage,
             DkmEvaluationResultFlags flags,
             string type,
-            DkmDataItem dataItem) :
-            base(inspectionContext, stackFrame, name, fullName, flags, type, dataItem)
+            DkmDataItem dataItem,
+            DkmEvaluationResultGroupKind groupKind) :
+            base(inspectionContext, stackFrame, name, fullName, flags, type, dataItem, groupKind)
         {
             this.ErrorMessage = errorMessage;
         }
@@ -41,6 +42,22 @@ namespace Microsoft.VisualStudio.Debugger.Evaluation
             string Type,
             DkmDataItem DataItem)
         {
+            return Create(InspectionContext, StackFrame, Name, FullName, DkmEvaluationResultGroupKind.Unknown,
+                ErrorMessage, Flags, Type, DkmEvaluationResultCategory.Other, DataItem);
+        }
+
+        public static DkmFailedEvaluationResult Create(
+            DkmInspectionContext InspectionContext,
+            DkmStackWalkFrame StackFrame,
+            string Name,
+            string FullName,
+            DkmEvaluationResultGroupKind GroupKind,
+            string ErrorMessage,
+            DkmEvaluationResultFlags Flags,
+            string Type,
+            DkmEvaluationResultCategory Category,
+            DkmDataItem DataItem)
+        {
             return new DkmFailedEvaluationResult(
                 InspectionContext,
                 StackFrame,
@@ -49,7 +66,8 @@ namespace Microsoft.VisualStudio.Debugger.Evaluation
                 ErrorMessage,
                 Flags,
                 Type,
-                DataItem);
+                DataItem,
+                GroupKind);
         }
     }
 }

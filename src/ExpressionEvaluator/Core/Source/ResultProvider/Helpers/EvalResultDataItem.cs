@@ -108,6 +108,19 @@ namespace Microsoft.CodeAnalysis.ExpressionEvaluator
         public readonly bool CanFavorite;
         public readonly bool IsFavorite;
 
+        internal DkmEvaluationResultGroupKind GroupKind => Kind switch
+        {
+            ExpansionKind.StaticMembers => DkmEvaluationResultGroupKind.StaticMembers,
+            ExpansionKind.NonPublicMembers => DkmEvaluationResultGroupKind.NonPublicMembers,
+            ExpansionKind.RawView => DkmEvaluationResultGroupKind.RawView,
+            ExpansionKind.ResultsView => DkmEvaluationResultGroupKind.ResultsView,
+            ExpansionKind.DynamicView => DkmEvaluationResultGroupKind.DynamicView,
+            ExpansionKind.NativeView => DkmEvaluationResultGroupKind.NativeView,
+            ExpansionKind.Default or ExpansionKind.Explicit or ExpansionKind.Error or
+                ExpansionKind.PointerDereference or ExpansionKind.TypeVariable => DkmEvaluationResultGroupKind.None,
+            _ => DkmEvaluationResultGroupKind.Unknown,
+        };
+
         public string FullName
         {
             get

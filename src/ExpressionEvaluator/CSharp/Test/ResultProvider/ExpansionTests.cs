@@ -1176,15 +1176,20 @@ class C
 
             // A a = default(A);
             var more = GetChildren(children[0]);
+            Assert.Equal(DkmEvaluationResultGroupKind.None, evalResult.GroupKind);
+            Assert.Equal(DkmEvaluationResultGroupKind.None, children[0].GroupKind);
+            Assert.Equal(DkmEvaluationResultGroupKind.StaticMembers, more[0].GroupKind);
             Verify(more,
                 EvalResult("Static members", null, "", "A", DkmEvaluationResultFlags.Expandable | DkmEvaluationResultFlags.ReadOnly, DkmEvaluationResultCategory.Class));
             more = GetChildren(more[0]);
+            Assert.All(more, member => Assert.Equal(DkmEvaluationResultGroupKind.None, member.GroupKind));
             Verify(more,
                 EvalResult("F", "1", "int", "A.F", DkmEvaluationResultFlags.ReadOnly),
                 EvalResult("G", "2", "int", "A.G", DkmEvaluationResultFlags.ReadOnly));
 
             // S s = new S();
             more = GetChildren(children[3]);
+            Assert.Equal(DkmEvaluationResultGroupKind.StaticMembers, more[0].GroupKind);
             Verify(more,
                 EvalResult("Static members", null, "", "S", DkmEvaluationResultFlags.Expandable | DkmEvaluationResultFlags.ReadOnly, DkmEvaluationResultCategory.Class));
             more = GetChildren(more[0]);
@@ -2539,6 +2544,8 @@ class D : C
                 Verify(moreChildren,
                     EvalResult("Static members", null, "", "A", DkmEvaluationResultFlags.Expandable | DkmEvaluationResultFlags.ReadOnly, DkmEvaluationResultCategory.Class, DkmEvaluationResultAccessType.None),
                     EvalResult("Non-Public members", null, "", "o._1, hidden", DkmEvaluationResultFlags.Expandable | DkmEvaluationResultFlags.ReadOnly, DkmEvaluationResultCategory.Data, DkmEvaluationResultAccessType.None));
+                Assert.Equal(DkmEvaluationResultGroupKind.StaticMembers, moreChildren[0].GroupKind);
+                Assert.Equal(DkmEvaluationResultGroupKind.NonPublicMembers, moreChildren[1].GroupKind);
                 moreChildren = GetChildren(children[1], inspectionContext: inspectionContext);
                 Verify(moreChildren,
                     EvalResult("Static members", null, "", "A", DkmEvaluationResultFlags.Expandable | DkmEvaluationResultFlags.ReadOnly, DkmEvaluationResultCategory.Class, DkmEvaluationResultAccessType.None),

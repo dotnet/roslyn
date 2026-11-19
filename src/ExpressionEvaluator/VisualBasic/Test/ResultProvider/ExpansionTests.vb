@@ -180,15 +180,20 @@ End Class"
 
             ' Dim a As A = Nothing
             Dim more = GetChildren(children(0))
+            Assert.Equal(DkmEvaluationResultGroupKind.None, result.GroupKind)
+            Assert.Equal(DkmEvaluationResultGroupKind.None, children(0).GroupKind)
+            Assert.Equal(DkmEvaluationResultGroupKind.StaticMembers, more(0).GroupKind)
             Verify(more,
                 EvalResult("Shared members", Nothing, "", "A", DkmEvaluationResultFlags.Expandable Or DkmEvaluationResultFlags.ReadOnly, DkmEvaluationResultCategory.Class))
             more = GetChildren(more(0))
+            Assert.All(more, Sub(member) Assert.Equal(DkmEvaluationResultGroupKind.None, member.GroupKind))
             Verify(more,
                 EvalResult("F", "1", "Integer", "A.F", DkmEvaluationResultFlags.ReadOnly),
                 EvalResult("G", "2", "Integer", "A.G", DkmEvaluationResultFlags.ReadOnly))
 
             ' Dim s As New S()
             more = GetChildren(children(3))
+            Assert.Equal(DkmEvaluationResultGroupKind.StaticMembers, more(0).GroupKind)
             Verify(more,
                 EvalResult("Shared members", Nothing, "", "S", DkmEvaluationResultFlags.Expandable Or DkmEvaluationResultFlags.ReadOnly, DkmEvaluationResultCategory.Class))
             more = GetChildren(more(0))
