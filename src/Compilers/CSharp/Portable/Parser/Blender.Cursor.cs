@@ -146,6 +146,15 @@ namespace Microsoft.CodeAnalysis.CSharp.Syntax.InternalSyntax
                 if (node.Kind() == SyntaxKind.InterpolatedStringExpression)
                 {
                     var greenToken = Lexer.RescanInterpolatedString((InterpolatedStringExpressionSyntax)node.Green);
+
+                    // The parser moves the lexical diagnostics of the original token onto the expression itself. Copy
+                    // them back so the token matches what the lexer produced and is not reused (see CanReuse).
+                    var diagnostics = node.Green.GetDiagnostics();
+                    if (diagnostics.Length > 0)
+                    {
+                        greenToken = greenToken.WithDiagnosticsGreen(diagnostics);
+                    }
+
                     var redToken = new CodeAnalysis.SyntaxToken(node.Parent, greenToken, node.Position, _indexInParent);
                     return new Cursor(redToken, _indexInParent);
                 }
@@ -181,11 +190,6 @@ namespace Microsoft.CodeAnalysis.CSharp.Syntax.InternalSyntax
                 {
                     for (var node = cursor.CurrentNodeOrToken; node.Kind() != SyntaxKind.None && !SyntaxFacts.IsAnyToken(node.Kind()); node = cursor.CurrentNodeOrToken)
                     {
-                        if (node.Kind() == SyntaxKind.InterpolatedStringExpression)
-                        {
-                            break;
-                        }
-
                         cursor = cursor.MoveToFirstChild();
                     }
                 }
