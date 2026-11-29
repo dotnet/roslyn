@@ -1,4 +1,4 @@
-﻿// Licensed to the .NET Foundation under one or more agreements.
+// Licensed to the .NET Foundation under one or more agreements.
 // The .NET Foundation licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for more information.
 
@@ -29,6 +29,28 @@ public sealed class DotnetRootEnvCollection
 public class LsCacheRoundTripEquivalenceTests
 {
 	private const string RequestDelegateGenerator = "Microsoft.AspNetCore.Http.RequestDelegateGenerator.dll";
+	private const string ConfigurationBindingGenerator = "Microsoft.Extensions.Configuration.Binder.SourceGeneration.dll";
+
+	[Theory]
+	// Absent namespace: excluded, both for a legacy cache and for a stale allow-list.
+	[InlineData("/features:\"InterceptorsNamespaces=;Microsoft.Extensions.Validation.Generated\"", null, false)]
+	[InlineData("/features:\"InterceptorsNamespaces=;Microsoft.Extensions.Validation.Generated\"", "interceptorsNamespaces=Microsoft.AspNetCore.Http.Generated", false)]
+	// Permitted namespace: included, both for a legacy cache and when a stale allow-list omits it.
+	[InlineData("/features:\"InterceptorsNamespaces=;Microsoft.Extensions.Configuration.Binder.SourceGeneration\"", null, true)]
+	[InlineData("/features:\"InterceptorsNamespaces=;Microsoft.Extensions.Configuration.Binder.SourceGeneration\"", "interceptorsNamespaces=", true)]
+	public async Task Read_ConfigurationBindingGenerator_FollowsItsInterceptorNamespace(string commandLine, string? staleFingerprint, bool expectGenerator)
+	{
+		using TempPack pack = TempPack.Create("Test.Filtered.App.Ref", "10.0.7", ["System.Sample.dll"], ["Sample.Analyzer.dll", ConfigurationBindingGenerator]);
+		string? allowList = staleFingerprint is null
+			? null
+			: $"{staleFingerprint}\nframeworkPacks=Test.Filtered.App.Ref\nTest.Filtered.App.Ref/Sample.Analyzer.dll";
+
+		var slice = Assert.Single(await ReadAsync(pack, SingleSliceCache(staleFingerprint is null ? "version=2.3" : "version=2.4", commandLine, allowList)));
+
+		Assert.Equal(
+			expectGenerator ? [ConfigurationBindingGenerator, "Sample.Analyzer.dll"] : ["Sample.Analyzer.dll"],
+			slice.AnalyzerReferences.Select(Path.GetFileName).Order(StringComparer.OrdinalIgnoreCase));
+	}
 
 	[Theory]
 	[InlineData("", false)]
