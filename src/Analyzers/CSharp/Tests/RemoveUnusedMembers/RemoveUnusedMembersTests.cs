@@ -3369,6 +3369,114 @@ public sealed class RemoveUnusedMembersTests
                 """,
         }.RunAsync();
 
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86650")]
+    public Task KeepLengthAndIndexerUsedByListPattern()
+        => new VerifyCS.Test
+        {
+            TestCode = """
+                sealed class Row(int[] cells)
+                {
+                    private int Count => cells.Length;
+                    private int this[int index] => cells[index];
+
+                    public bool StartsWithOne() => this is [1, ..];
+                }
+                """,
+            LanguageVersion = LanguageVersion.CSharp13,
+            ReferenceAssemblies = ReferenceAssemblies.Net.Net90,
+        }.RunAsync();
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86650")]
+    public Task KeepSliceUsedBySlicePattern()
+        => new VerifyCS.Test
+        {
+            TestCode = """
+                using System;
+
+                sealed class Row(int[] cells)
+                {
+                    public int Count => cells.Length;
+                    public int this[int index] => cells[index];
+                    private Row Slice(int start, int length) => new(cells.AsSpan(start, length).ToArray());
+
+                    public bool HasTail() => this is [_, .. var rest] && rest.Count > 0;
+                }
+                """,
+            LanguageVersion = LanguageVersion.CSharp13,
+            ReferenceAssemblies = ReferenceAssemblies.Net.Net90,
+        }.RunAsync();
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86650")]
+    public Task KeepMembersUsedByImplicitIndexAndRange()
+        => new VerifyCS.Test
+        {
+            TestCode = """
+                using System;
+
+                sealed class Row(int[] cells)
+                {
+                    private int Count => cells.Length;
+                    private int this[int index] => cells[index];
+                    private Row Slice(int start, int length) => new(cells.AsSpan(start, length).ToArray());
+
+                    public int Last => this[^1];
+                    public Row Tail => this[1..];
+                }
+                """,
+            LanguageVersion = LanguageVersion.CSharp13,
+            ReferenceAssemblies = ReferenceAssemblies.Net.Net90,
+        }.RunAsync();
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86650")]
+    public Task KeepAddUsedByCollectionExpression()
+        => new VerifyCS.Test
+        {
+            TestCode = """
+                using System.Collections;
+                using System.Collections.Generic;
+
+                sealed class Bag : IEnumerable<int>
+                {
+                    private readonly List<int> _items = [];
+                    private void Add(int item) => _items.Add(item);
+
+                    public static Bag Make() => [1, 2, 3];
+
+                    public IEnumerator<int> GetEnumerator() => _items.GetEnumerator();
+                    IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+                }
+                """,
+            LanguageVersion = LanguageVersion.CSharp13,
+            ReferenceAssemblies = ReferenceAssemblies.Net.Net90,
+        }.RunAsync();
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86650")]
+    public Task RemoveUnusedMemberInTypeUsedByListPattern()
+        => new VerifyCS.Test
+        {
+            TestCode = """
+                sealed class Row(int[] cells)
+                {
+                    public int Count => cells.Length;
+                    public int this[int index] => cells[index];
+                    private int [|Unused|] => 0;
+
+                    public bool StartsWithOne() => this is [1, ..];
+                }
+                """,
+            FixedCode = """
+                sealed class Row(int[] cells)
+                {
+                    public int Count => cells.Length;
+                    public int this[int index] => cells[index];
+
+                    public bool StartsWithOne() => this is [1, ..];
+                }
+                """,
+            LanguageVersion = LanguageVersion.CSharp13,
+            ReferenceAssemblies = ReferenceAssemblies.Net.Net90,
+        }.RunAsync();
+
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/75995")]
     public Task RemoveUnusedDeconstructMethod()
         => new VerifyCS.Test
