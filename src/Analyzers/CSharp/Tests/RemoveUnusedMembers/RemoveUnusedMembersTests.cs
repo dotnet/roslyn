@@ -3451,6 +3451,63 @@ public sealed class RemoveUnusedMembersTests
         }.RunAsync();
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86650")]
+    public Task KeepExtensionAddUsedByCollectionExpression()
+        => new VerifyCS.Test
+        {
+            TestCode = """
+                using System.Collections;
+                using System.Collections.Generic;
+
+                sealed class Bag : IEnumerable<int>
+                {
+                    public readonly List<int> Items = [];
+
+                    public IEnumerator<int> GetEnumerator() => Items.GetEnumerator();
+                    IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+                }
+
+                static class BagExtensions
+                {
+                    private static void Add(this Bag bag, int item) => bag.Items.Add(item);
+
+                    public static Bag Make() => [1, 2, 3];
+                }
+                """,
+            LanguageVersion = LanguageVersion.CSharp13,
+            ReferenceAssemblies = ReferenceAssemblies.Net.Net90,
+        }.RunAsync();
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86650")]
+    public Task KeepExtensionBlockAddUsedByCollectionExpression()
+        => new VerifyCS.Test
+        {
+            TestCode = """
+                using System.Collections;
+                using System.Collections.Generic;
+
+                sealed class Bag : IEnumerable<int>
+                {
+                    public readonly List<int> Items = [];
+
+                    public IEnumerator<int> GetEnumerator() => Items.GetEnumerator();
+                    IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+                }
+
+                static class BagExtensions
+                {
+                    extension(Bag bag)
+                    {
+                        private void Add(int item) => bag.Items.Add(item);
+                    }
+
+                    public static Bag Make() => [1, 2, 3];
+                }
+                """,
+            LanguageVersion = LanguageVersion.CSharp14,
+            ReferenceAssemblies = ReferenceAssemblies.Net.Net90,
+        }.RunAsync();
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86650")]
     public Task RemoveUnusedMemberInTypeUsedByListPattern()
         => new VerifyCS.Test
         {

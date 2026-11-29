@@ -574,16 +574,24 @@ internal abstract class AbstractRemoveUnusedMembersDiagnosticAnalyzer<
             OnSymbolUsage(collectionExpression.ConstructMethod, ValueUsageInfo.Read);
 
             // When the collection is created with a constructor, the elements are added through an 'Add' method that
-            // the operation tree doesn't expose, so conservatively consider the type's instance 'Add' methods as read.
-            if (collectionExpression is { ConstructMethod.MethodKind: MethodKind.Constructor, Elements.Length: > 0, Type: { } collectionType })
+            // the operation tree doesn't expose, so conservatively consider every 'Add' method accessible at this
+            // location as read, including extension methods and extension block members.
+            if (collectionExpression is { ConstructMethod.MethodKind: MethodKind.Constructor, Elements.Length: > 0, Type: { } collectionType, SemanticModel: { } semanticModel })
             {
-                for (var type = collectionType; type != null; type = type.BaseType)
+                var addMethods = semanticModel.LookupSymbols(
+                    collectionExpression.Syntax.SpanStart,
+                    collectionType,
+                    WellKnownMemberNames.CollectionInitializerAddMethodName,
+                    includeReducedExtensionMethods: true);
+
+                foreach (var symbol in addMethods)
                 {
-                    foreach (var member in type.GetMembers(WellKnownMemberNames.CollectionInitializerAddMethodName))
-                    {
-                        if (member is IMethodSymbol { IsStatic: false })
-                            OnSymbolUsage(member, ValueUsageInfo.Read);
-                    }
+                    if (symbol is not IMethodSymbol addMethod)
+                        continue;
+
+                    OnSymbolUsage(addMethod, ValueUsageInfo.Read);
+                    OnSymbolUsage(addMethod.ReducedFrom, ValueUsageInfo.Read);
+                    OnSymbolUsage(addMethod.TryGetCorrespondingExtensionBlockMethod(), ValueUsageInfo.Read);
                 }
             }
         }
