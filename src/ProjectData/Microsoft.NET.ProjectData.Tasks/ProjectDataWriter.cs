@@ -301,9 +301,11 @@ internal static class ProjectDataWriter
 			// fingerprinted so the reader can detect an allow-list an older writer carried forward.
 			writer.WriteLine();
 			writer.WriteLine(CacheFormat.SectionHeader(CacheFormat.Sections.FrameworkAnalyzerReferences));
-			writer.Write(FrameworkAnalyzerSelection.InterceptorsNamespacesKey);
-			writer.WriteLine(FrameworkAnalyzerSelection.NormalizeInterceptorsNamespaces(
-				FrameworkAnalyzerSelection.GetInterceptorsNamespaces(filtered)));
+			foreach (string fingerprint in FrameworkAnalyzerSelection.GetFingerprintLines(
+				FrameworkAnalyzerSelection.GetInterceptorsNamespaces(filtered), frameworkPacks))
+			{
+				writer.WriteLine(fingerprint);
+			}
 			foreach (string analyzer in frameworkAnalyzerReferences)
 				writer.WriteLine(analyzer);
 		}

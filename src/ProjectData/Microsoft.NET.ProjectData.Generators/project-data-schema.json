@@ -103,7 +103,7 @@
       { "name": "sourceFiles", "description": "Source files in the @(Compile) item set.", "itemType": "Compile" },
       { "name": "metadataReferences", "description": "Assembly references (@(MetadataReference)) with optional aliases/embedInteropTypes.", "itemType": "MetadataReference" },
       { "name": "analyzerReferences", "description": "Roslyn analyzer assemblies (@(AnalyzerReference))." },
-      { "name": "frameworkAnalyzerReferences", "description": "Evaluated framework-pack analyzers as PackName/FileName, preceded by an 'interceptorsNamespaces=' fingerprint of the slice's normalized InterceptorsNamespaces. The reader trusts the list only while the fingerprint matches the command line, because older writers carry this section forward unchanged; otherwise, or when absent, it expands every pack analyzer except interceptor generators whose namespace is not permitted." },
+      { "name": "frameworkAnalyzerReferences", "description": "Evaluated framework-pack analyzers as PackName/FileName, preceded by 'interceptorsNamespaces=' and 'frameworkPacks=' fingerprint lines. The reader trusts the list only while both match the slice, because older writers carry this section forward unchanged. See src/ProjectData/cache-format.md." },
       { "name": "analyzerConfigFiles", "description": "EditorConfig / global analyzer config files." },
       { "name": "additionalFiles", "description": "Files passed to analyzers via @(AdditionalFile)." },
       { "name": "projectReferences", "description": "Resolved project-to-project references.", "itemType": "ProjectReference" },

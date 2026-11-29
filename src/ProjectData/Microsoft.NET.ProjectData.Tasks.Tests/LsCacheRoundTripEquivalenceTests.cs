@@ -54,11 +54,14 @@ public class LsCacheRoundTripEquivalenceTests
 
 	[Theory]
 	// Current fingerprint: the exact allow-list wins, even where the namespace would permit the generator.
-	[InlineData("interceptorsNamespaces=Microsoft.AspNetCore.Http.Generated", false)]
+	[InlineData("interceptorsNamespaces=Microsoft.AspNetCore.Http.Generated\nframeworkPacks=Test.Filtered.App.Ref", false)]
 	// Stale fingerprint, as when an older writer regenerated the command line but carried the
 	// section forward: the namespace heuristic replaces the allow-list.
-	[InlineData("interceptorsNamespaces=", true)]
-	// No fingerprint: never trusted.
+	[InlineData("interceptorsNamespaces=\nframeworkPacks=Test.Filtered.App.Ref", true)]
+	// Stale pack list.
+	[InlineData("interceptorsNamespaces=Microsoft.AspNetCore.Http.Generated\nframeworkPacks=Other.App.Ref", true)]
+	// Incomplete or missing fingerprint: never trusted.
+	[InlineData("interceptorsNamespaces=Microsoft.AspNetCore.Http.Generated", true)]
 	[InlineData(null, true)]
 	public async Task Read_FrameworkAnalyzerAllowList_IsTrustedOnlyWhenFingerprintMatches(string? fingerprint, bool expectGenerator)
 	{
@@ -71,6 +74,37 @@ public class LsCacheRoundTripEquivalenceTests
 			allowList)));
 
 		Assert.Equal(expectGenerator, slice.AnalyzerReferences.Any(path => Path.GetFileName(path) == RequestDelegateGenerator));
+	}
+
+	[Fact]
+	public async Task Read_FrameworkPackAddedByOlderWriter_KeepsTheNewPacksAnalyzers()
+	{
+		using TempPack pack = TempPack.Create("Test.Filtered.App.Ref", "10.0.7", ["System.Sample.dll"], ["Sample.Analyzer.dll", RequestDelegateGenerator]);
+		CopyDirectory(
+			Path.Combine(pack.DotNetRoot, "packs", "Test.Filtered.App.Ref", "10.0.7"),
+			Path.Combine(pack.DotNetRoot, "packs", "Test.Added.App.Ref", "10.0.7"));
+
+		// A 2.4 writer recorded one pack. An older writer then regenerated [frameworkPacks] after a
+		// framework reference was added, leaving InterceptorsNamespaces and the allow-list unchanged.
+		string content = string.Join("\n",
+			"version=2.4",
+			"[project]", "project=App.csproj", "language=C#", "primary",
+			"[properties]", "TargetFramework=net10.0",
+			"[commandLineArguments]", "/features:\"InterceptorsNamespaces=;Microsoft.Extensions.Validation.Generated\"",
+			"[frameworkPacks]", "Test.Added.App.Ref", "Test.Filtered.App.Ref",
+			"[frameworkAnalyzerReferences]",
+			"interceptorsNamespaces=Microsoft.Extensions.Validation.Generated",
+			"frameworkPacks=Test.Filtered.App.Ref",
+			"Test.Filtered.App.Ref/Sample.Analyzer.dll",
+			"");
+
+		var slice = Assert.Single(await ReadAsync(pack, content));
+
+		// The stale allow-list is ignored, so the added pack keeps its analyzers, while the namespace
+		// filter still excludes the generator.
+		Assert.Contains(slice.AnalyzerReferences, path => path.Contains("Test.Added.App.Ref") && Path.GetFileName(path) == "Sample.Analyzer.dll");
+		Assert.Contains(slice.AnalyzerReferences, path => path.Contains("Test.Filtered.App.Ref") && Path.GetFileName(path) == "Sample.Analyzer.dll");
+		Assert.DoesNotContain(slice.AnalyzerReferences, path => Path.GetFileName(path) == RequestDelegateGenerator);
 	}
 
 	[Fact]

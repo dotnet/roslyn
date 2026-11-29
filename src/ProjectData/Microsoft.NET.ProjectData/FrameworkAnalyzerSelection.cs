@@ -32,6 +32,28 @@ internal static class FrameworkAnalyzerSelection
 	/// </summary>
 	public const string InterceptorsNamespacesKey = "interceptorsNamespaces=";
 
+	/// <summary>
+	/// Key of the line recording the slice's <c>[frameworkPacks]</c>, so a pack list an older writer
+	/// regenerated (for example after a framework reference was added) invalidates the allow-list.
+	/// </summary>
+	public const string FrameworkPacksKey = "frameworkPacks=";
+
+	/// <summary>Returns whether a <c>[frameworkAnalyzerReferences]</c> line is a fingerprint rather than an analyzer.</summary>
+	public static bool IsFingerprintLine(string line)
+		=> line.StartsWith(InterceptorsNamespacesKey, StringComparison.Ordinal)
+			|| line.StartsWith(FrameworkPacksKey, StringComparison.Ordinal);
+
+	/// <summary>
+	/// Returns the fingerprint lines the writer emits, and the reader recomputes, for a slice's
+	/// effective <c>InterceptorsNamespaces</c> value and framework packs.
+	/// </summary>
+	// Remove at cache format 3.0; see src/ProjectData/cache-format.md.
+	public static IEnumerable<string> GetFingerprintLines(string? interceptorsNamespaces, IEnumerable<string> frameworkPacks)
+	{
+		yield return InterceptorsNamespacesKey + NormalizeInterceptorsNamespaces(interceptorsNamespaces);
+		yield return FrameworkPacksKey + string.Join(";", new SortedSet<string>(frameworkPacks, StringComparer.OrdinalIgnoreCase));
+	}
+
 	private const string InterceptorsNamespacesFeature = "InterceptorsNamespaces";
 
 	/// <summary>
@@ -39,6 +61,7 @@ internal static class FrameworkAnalyzerSelection
 	/// namespace their generated interceptors are declared in. The SDK adds the namespace to
 	/// <c>InterceptorsNamespaces</c> exactly when it enables the generator.
 	/// </summary>
+	// Remove with the namespace fallback at cache format 3.0; see src/ProjectData/cache-format.md.
 	private static readonly Dictionary<string, string> InterceptorGenerators = new(StringComparer.OrdinalIgnoreCase)
 	{
 		["Microsoft.AspNetCore.Http.RequestDelegateGenerator.dll"] = "Microsoft.AspNetCore.Http.Generated",

@@ -1006,6 +1006,18 @@ public class ForwardCompatTests
 			$"In All but not .props: {string.Join(", ", all.Except(fromProps))}");
 	}
 
+	// --- Guard: a major bump must process the next-major cleanup list ------------------------------
+
+	[Fact]
+	public void MajorVersionBump_RequiresNextMajorCleanup()
+	{
+		// Compatibility shims for older same-major writers become dead code once readers reject
+		// those caches. src/ProjectData/cache-format.md lists them; remove them, empty that list,
+		// then update this expected major.
+		Assert.True(ForwardCompat.TryReadVersionHeader(CacheFormat.VersionHeader, out int major, out _));
+		Assert.True(major == 2, $"Cache format major changed to {major}. Process 'Cleanup at the next major version' in src/ProjectData/cache-format.md, then update this test.");
+	}
+
 	// --- Guard: growing the emittable set must bump the writer's version minor -------------------
 
 	[Fact]

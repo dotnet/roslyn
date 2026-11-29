@@ -343,6 +343,7 @@ public static class CacheFileReader
 		return true;
 	}
 
+	// Remove at cache format 3.0, when every accepted cache has authoritative defaults; see src/ProjectData/cache-format.md.
 	private static bool HasAuthoritativeProjectReferenceDefaults(string? versionHeader)
 	{
 		if (versionHeader is null || !versionHeader.StartsWith(VersionLinePrefix, StringComparison.Ordinal))
@@ -384,6 +385,7 @@ public static class CacheFileReader
 		string? firstLine = firstLineRaw;
 
 		bool hadHashHeader = false;
+		// Legacy 'hash=' header; remove at cache format 3.0. See src/ProjectData/cache-format.md.
 		if (firstLine is not null && firstLine.StartsWith(CacheFormat.HashHeaderPrefix, StringComparison.Ordinal))
 		{
 			hadHashHeader = true;
@@ -501,8 +503,8 @@ public static class CacheFileReader
 					currentSlice.FrameworkPacks.Add(line);
 					break;
 				case CacheFormat.Sections.FrameworkAnalyzerReferences:
-					if (line.StartsWith(FrameworkAnalyzerSelection.InterceptorsNamespacesKey, StringComparison.Ordinal))
-						currentSlice.FrameworkAnalyzerFingerprints.Add(line[FrameworkAnalyzerSelection.InterceptorsNamespacesKey.Length..]);
+					if (FrameworkAnalyzerSelection.IsFingerprintLine(line))
+						currentSlice.FrameworkAnalyzerFingerprints.Add(line);
 					else
 						currentSlice.FrameworkAnalyzerReferences!.Add(line);
 					break;
@@ -963,29 +965,29 @@ public static class CacheFileReader
 
 		/// <summary>
 		/// Returns the exact framework analyzer allow-list when its fingerprint matches the slice's
-		/// effective <c>InterceptorsNamespaces</c>; otherwise <see langword="null"/>, which selects
-		/// the namespace heuristic. Older writers omit the section, and they carry a newer writer's
-		/// section forward unchanged while regenerating the command line.
+		/// effective <c>InterceptorsNamespaces</c> and framework packs; otherwise <see langword="null"/>,
+		/// which selects the namespace heuristic. Older writers omit the section, and they carry a
+		/// newer writer's section forward unchanged while regenerating the command line and packs.
 		/// </summary>
+		// Remove the fingerprint check at cache format 3.0; see src/ProjectData/cache-format.md.
 		private HashSet<string>? GetCurrentFrameworkAnalyzerAllowList(string? interceptorsNamespaces, string projectFilePath, string? targetFramework)
 		{
 			if (this.FrameworkAnalyzerReferences is null)
 				return null;
 
-			string expected = FrameworkAnalyzerSelection.NormalizeInterceptorsNamespaces(interceptorsNamespaces);
-			if (this.FrameworkAnalyzerFingerprints.Count > 0
-				&& this.FrameworkAnalyzerFingerprints.TrueForAll(fingerprint => string.Equals(fingerprint, expected, StringComparison.Ordinal)))
+			var expected = new HashSet<string>(FrameworkAnalyzerSelection.GetFingerprintLines(interceptorsNamespaces, this.FrameworkPacks), StringComparer.Ordinal);
+			if (expected.SetEquals(this.FrameworkAnalyzerFingerprints))
 			{
 				return this.FrameworkAnalyzerReferences;
 			}
 
 			System.Diagnostics.Trace.TraceInformation(
-				"[lscache] Ignoring stale [{0}] for {1} ({2}): recorded interceptorsNamespaces='{3}' current='{4}'. Filtering framework analyzers by InterceptorsNamespaces instead.",
+				"[lscache] Ignoring stale [{0}] for {1} ({2}): recorded '{3}' current '{4}'. Filtering framework analyzers by InterceptorsNamespaces instead.",
 				CacheFormat.Sections.FrameworkAnalyzerReferences,
 				projectFilePath,
 				targetFramework ?? "<none>",
 				string.Join("|", this.FrameworkAnalyzerFingerprints),
-				expected);
+				string.Join("|", expected));
 			return null;
 		}
 
