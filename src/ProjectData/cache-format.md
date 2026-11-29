@@ -37,8 +37,10 @@ Microsoft.AspNetCore.App.Ref/Microsoft.AspNetCore.App.Analyzers.dll
 ```
 
 The two leading lines fingerprint the inputs the list was derived from. The reader uses the list only
-while both still match the slice's `/features:InterceptorsNamespaces` value and `[frameworkPacks]`. A
-mismatch means an older writer regenerated those sections and carried the list forward unchanged.
+while both still match the slice's `/features:InterceptorsNamespaces` assignments and `[frameworkPacks]`.
+A mismatch means an older writer regenerated those sections and carried the list forward unchanged.
+The namespace fingerprint records every assignment regardless of order, because multi-target merging
+hoists shared command-line lines ahead of each slice's own lines.
 
 When the list is absent or stale, the reader expands every pack analyzer, except known interceptor
 generators whose namespace the compiler wouldn't permit (`FrameworkAnalyzerSelection`). The SDK adds a
