@@ -15533,25 +15533,25 @@ key3 = value3");
         }
 
         [Fact]
-        public void GlobalAnalyzerConfigConfigRelativeBuildPropertiesAreExposedToGenerator()
+        public void GlobalAnalyzerConfigConfigRelativeOptionsAreExposedToGenerator()
         {
             var dir = Temp.CreateDirectory();
             var src = dir.CreateFile("test.cs").WriteAllText("class C { }");
             var configDirectory = dir.CreateDirectory("config");
             var globalConfig = configDirectory.CreateFile(".globalconfig").WriteAllText("""
                 is_global = true
-                config_relative_build_property.ProjectDir = ./
-                config_relative_build_property.MSBuildProjectDirectory = .
-                config_relative_build_property.IntermediateOutputPath = obj/Debug/
-                config_relative_build_property.OutDir = bin/Debug/
-                config_relative_build_property.ApplicationManifest = obj/app.manifest
+                config_relative_option.build_property.ProjectDir = ./
+                config_relative_option.build_property.MSBuildProjectDirectory = .
+                config_relative_option.build_property.IntermediateOutputPath = obj/Debug/
+                config_relative_option.build_property.OutDir = bin/Debug/
+                config_relative_option.build_property.ApplicationManifest = obj/app.manifest
                 """);
             var generatorExecuted = false;
             var generator = new CallbackGenerator((_) => { }, context =>
             {
                 generatorExecuted = true;
                 var options = context.AnalyzerConfigOptions.GlobalOptions;
-                Assert.Empty(options.Keys.Where(key => key.StartsWith("config_relative_build_property", StringComparison.Ordinal)));
+                Assert.Empty(options.Keys.Where(key => key.StartsWith("config_relative_option", StringComparison.Ordinal)));
                 Assert.True(options.TryGetValue("build_property.ProjectDir", out var projectDir));
                 Assert.Equal(PathUtilities.EnsureTrailingSeparator(configDirectory.Path), projectDir);
                 Assert.True(options.TryGetValue("build_property.MSBuildProjectDirectory", out var msbuildProjectDirectory));

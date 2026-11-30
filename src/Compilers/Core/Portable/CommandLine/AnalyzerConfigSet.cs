@@ -489,7 +489,7 @@ namespace Microsoft.CodeAnalysis
                 }
 
                 // Resolve relative properties before merging, while the original config directory is available.
-                var globalSection = ResolveConfigRelativeBuildProperties(config.GlobalSection, config.NormalizedDirectory);
+                var globalSection = ResolveConfigRelativeOptions(config.GlobalSection, config.NormalizedDirectory);
 
                 MergeSection(config.PathToFile, globalSection, config.GlobalLevel, isGlobalSection: true);
                 foreach (var section in config.NamedSections)
@@ -497,7 +497,7 @@ namespace Microsoft.CodeAnalysis
                     if (IsAbsoluteEditorConfigPath(section.Name))
                     {
                         // Let's recreate the section with the name unescaped, since we can then properly merge and match it later
-                        var resolvedSection = ResolveConfigRelativeBuildProperties(section, config.NormalizedDirectory);
+                        var resolvedSection = ResolveConfigRelativeOptions(section, config.NormalizedDirectory);
                         var unescapedSection = new Section(UnescapeSectionName(resolvedSection.Name), resolvedSection.Properties);
 
                         MergeSection(config.PathToFile, unescapedSection, config.GlobalLevel, isGlobalSection: false);
@@ -555,14 +555,14 @@ namespace Microsoft.CodeAnalysis
                 return globalConfig;
             }
 
-            private static Section ResolveConfigRelativeBuildProperties(Section section, string configDirectory)
+            private static Section ResolveConfigRelativeOptions(Section section, string configDirectory)
             {
                 var properties = section.Properties;
                 ImmutableDictionary<string, string>.Builder? resolvedProperties = null;
 
                 foreach (var (key, relativePath) in properties)
                 {
-                    if (!key.StartsWith(ConfigRelativeBuildPropertyKeyPrefix, StringComparison.Ordinal))
+                    if (!key.StartsWith(ConfigRelativeOptionKeyPrefix, StringComparison.Ordinal))
                     {
                         continue;
                     }
@@ -570,14 +570,14 @@ namespace Microsoft.CodeAnalysis
                     resolvedProperties ??= properties.ToBuilder();
                     resolvedProperties.Remove(key);
 
-                    var propertyName = key.AsSpan(ConfigRelativeBuildPropertyKeyPrefix.Length).Trim();
-                    if (propertyName.Length == 0)
+                    var optionKey = key.AsSpan(ConfigRelativeOptionKeyPrefix.Length).Trim();
+                    if (optionKey.Length == 0)
                     {
                         continue;
                     }
 
-                    var buildPropertyKey = "build_property." + propertyName.ToString();
-                    if (resolvedProperties.ContainsKey(buildPropertyKey))
+                    var targetKey = optionKey.ToString();
+                    if (resolvedProperties.ContainsKey(targetKey))
                     {
                         continue;
                     }
@@ -585,7 +585,7 @@ namespace Microsoft.CodeAnalysis
                     var resolvedPath = ResolveRelativePath(relativePath, configDirectory);
                     if (resolvedPath is not null)
                     {
-                        resolvedProperties.Add(buildPropertyKey, resolvedPath);
+                        resolvedProperties.Add(targetKey, resolvedPath);
                     }
                 }
 
