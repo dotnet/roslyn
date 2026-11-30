@@ -12,9 +12,9 @@
       <Sha>7450e29b425097f9e16d22262c5521a4e9bdd206</Sha>
     </Dependency>
     <!-- Necessary for source-build. This allows the live version of the package to be used by source-build. -->
-    <Dependency Name="Microsoft.Bcl.AsyncInterfaces" Version="10.0.10">
+    <Dependency Name="Microsoft.Bcl.AsyncInterfaces" Version="10.0.11">
       <Uri>https://github.com/dotnet/dotnet</Uri>
-      <Sha>fad253f51b461736dfd3cd9c15977bb7493becef</Sha>
+      <Sha>e2f47b0110ed922f21a1522da67279133ce28f32</Sha>
     </Dependency>
     <Dependency Name="Microsoft.Extensions.Configuration" Version="10.0.10">
       <Uri>https://github.com/dotnet/dotnet</Uri>
@@ -68,22 +68,22 @@
       <Uri>https://github.com/dotnet/dotnet</Uri>
       <Sha>0427b9abbead3fa64c6655eb4290c537397131fa</Sha>
     </Dependency>
-    <Dependency Name="System.IO.Pipelines" Version="10.0.10">
+    <Dependency Name="System.IO.Pipelines" Version="10.0.11">
       <Uri>https://github.com/dotnet/dotnet</Uri>
-      <Sha>fad253f51b461736dfd3cd9c15977bb7493becef</Sha>
+      <Sha>e2f47b0110ed922f21a1522da67279133ce28f32</Sha>
     </Dependency>
     <Dependency Name="System.Resources.Extensions" Version="10.0.10">
       <Uri>https://github.com/dotnet/dotnet</Uri>
       <Sha>fad253f51b461736dfd3cd9c15977bb7493becef</Sha>
     </Dependency>
-    <Dependency Name="System.Text.Encodings.Web" Version="10.0.10">
+    <Dependency Name="System.Text.Encodings.Web" Version="10.0.11">
       <Uri>https://github.com/dotnet/dotnet</Uri>
-      <Sha>fad253f51b461736dfd3cd9c15977bb7493becef</Sha>
+      <Sha>e2f47b0110ed922f21a1522da67279133ce28f32</Sha>
     </Dependency>
     <!-- Note: When updating SystemTextJsonVersion ensure that the version is no higher than what is used by MSBuild in VS (would lead to NGEN failures on insertion). -->
-    <Dependency Name="System.Text.Json" Version="10.0.10">
+    <Dependency Name="System.Text.Json" Version="10.0.11">
       <Uri>https://github.com/dotnet/dotnet</Uri>
-      <Sha>fad253f51b461736dfd3cd9c15977bb7493becef</Sha>
+      <Sha>e2f47b0110ed922f21a1522da67279133ce28f32</Sha>
     </Dependency>
     <Dependency Name="System.Threading.Tasks.Dataflow" Version="10.0.10">
       <Uri>https://github.com/dotnet/dotnet</Uri>
@@ -117,9 +117,9 @@
       <Uri>https://github.com/dotnet/dotnet</Uri>
       <Sha>fad253f51b461736dfd3cd9c15977bb7493becef</Sha>
     </Dependency>
-    <Dependency Name="System.Threading.Channels" Version="10.0.10">
+    <Dependency Name="System.Threading.Channels" Version="10.0.11">
       <Uri>https://github.com/dotnet/dotnet</Uri>
-      <Sha>fad253f51b461736dfd3cd9c15977bb7493becef</Sha>
+      <Sha>e2f47b0110ed922f21a1522da67279133ce28f32</Sha>
     </Dependency>
     <Dependency Name="NuGet.Versioning" Version="8.2.0-rc.6817">
       <Uri>https://github.com/dotnet/dotnet</Uri>
