@@ -109,8 +109,15 @@
       <_Dependency Remove="Microsoft.Build.Tasks.Core"/>
       <_Dependency Remove="Microsoft.Build.Utilities.Core"/>
       <_Dependency Remove="Microsoft.Diagnostics.Tracing.EventSource.Redist"/>
+      <_Dependency Remove="Microsoft.Extensions.Configuration.Abstractions"/>
       <_Dependency Remove="Microsoft.Extensions.DependencyInjection"/>
       <_Dependency Remove="Microsoft.Extensions.DependencyInjection.Abstractions"/>
+      <_Dependency Remove="Microsoft.Extensions.Diagnostics.Abstractions"/>
+      <_Dependency Remove="Microsoft.Extensions.FileProviders.Abstractions"/>
+      <_Dependency Remove="Microsoft.Extensions.Hosting.Abstractions"/>
+      <_Dependency Remove="Microsoft.Extensions.Logging.Abstractions"/>
+      <_Dependency Remove="Microsoft.Extensions.Options"/>
+      <_Dependency Remove="Microsoft.Extensions.Primitives"/>
       <_Dependency Remove="Microsoft.Internal.Performance.CodeMarkers.DesignTime"/>
       <_Dependency Remove="Microsoft.ML.Tokenizers"/>
       <_Dependency Remove="Microsoft.MSXML"/>
@@ -132,6 +139,7 @@
       <_Dependency Remove="System.Diagnostics.DiagnosticSource"/>
       <_Dependency Remove="System.Drawing.Common"/>
       <_Dependency Remove="System.Formats.Nrbf" />
+      <_Dependency Remove="System.IO.Hashing"/>
       <_Dependency Remove="System.IO.Packaging"/>
       <_Dependency Remove="System.IO.Pipelines"/>
       <_Dependency Remove="System.Memory"/>

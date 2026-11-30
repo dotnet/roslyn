@@ -7,7 +7,7 @@ description: Investigate Visual Studio integration test failures from Azure DevO
 
 Investigate Visual Studio integration test failures in the `roslyn-integration-CI` Azure DevOps pipeline. Downloads and analyzes published test artifacts including exception logs, screenshots, MEF errors, and VSIX installer logs.
 
-**Workflow**: Run the script with a BuildId → it fetches the build timeline, identifies failed/canceled integration test jobs, downloads the published test artifacts, and parses exception XMLs and error logs → read the structured output and `[INTEGRATION_TEST_SUMMARY]` JSON → synthesize root cause analysis. The script collects data; you generate the diagnosis.
+**Workflow**: Run the script with a BuildId → it fetches the build timeline and identifies failed/canceled integration test jobs. Add `-DownloadArtifacts` to download published test artifacts and parse exception XMLs and error logs → read the structured output and `[INTEGRATION_TEST_SUMMARY]` JSON → synthesize root cause analysis. The script collects data; you generate the diagnosis.
 
 ## When to Use This Skill
 
@@ -188,7 +188,7 @@ pwsh -File .github/skills/integration-test-analysis/scripts/Get-IntegrationTestS
 
 ## References
 
-- [Integration Test Pipeline](../../azure-pipelines-integration.yml) — Pipeline YAML with queue and timeout parameters
-- [Integration Test Helix Template](../../eng/pipelines/test-integration-helix.yml) — Job template for integration tests
-- [ServiceHub Configuration](../../eng/targets/GenerateServiceHubConfigurationFiles.targets) — How ServiceHub services are configured
-- [Target Frameworks](../../eng/targets/TargetFrameworks.props) — TFM definitions (NetVS, NetRoslyn, etc.)
+- [Integration Test Pipeline](../../../azure-pipelines-integration.yml) — Pipeline YAML with queue and timeout parameters
+- [Integration Test Helix Template](../../../eng/pipelines/test-integration-helix.yml) — Job template for integration tests
+- [ServiceHub Configuration](../../../eng/targets/GenerateServiceHubConfigurationFiles.targets) — How ServiceHub services are configured
+- [Target Frameworks](../../../eng/targets/TargetFrameworks.props) — TFM definitions (NetVS, NetRoslyn, etc.)

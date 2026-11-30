@@ -14,12 +14,19 @@ permissions:
 network:
   allowed: [defaults]
 
-engine: copilot
-model: gpt-5-mini
+engine:
+  id: copilot
+  model-routing:
+    goal: cost
+    mode: economy
+
+models:
+  allowed: ["gpt-*"]
 
 safe-outputs:
   mentions: false
   allowed-github-references: []
+  report-failure-as-issue: false
   noop:
     report-as-issue: false
   create-issue:

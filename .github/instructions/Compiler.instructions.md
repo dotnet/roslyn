@@ -18,7 +18,7 @@ Roslyn follows a **layered compiler architecture**:
 - `src/Compilers/Server/` - `VBCSCompiler` build server
 - `src/Dependencies/` - High-performance collections (`PooledObjects`, `Threading`)
 - `src/ExpressionEvaluator/` - Debugger expression evaluation (uses special `LexerMode.DebuggerSyntax`)
-- `src/Tools/` - Compiler tooling (BuildBoss, format tools, analyzers) and benchmark harnesses; `IdeCoreBenchmarks/BenchmarkDotNet.Directory.Packages.props` supplies the package policy copied beside generated BDN runners
+- `src/Tools/` - Compiler and infrastructure tooling (BuildBoss, `dotnet-roslyn-tools`, format tools, analyzers) and benchmark harnesses; `IdeCoreBenchmarks/BenchmarkDotNet.Directory.Packages.props` supplies the package policy copied beside generated BDN runners
 
 ### Essential Files for Context
 - `src/Compilers/CSharp/Portable/Errors/ErrorCode.cs` - All C# compiler error codes
@@ -36,7 +36,9 @@ Several core data structures are generated from XML definitions — **never edit
 - After modifying these XML files, regenerate and build:
   ```bash
   dotnet run --file eng/generate-compiler-code.cs
-  dotnet build src/Compilers/{CSharp,VisualBasic}/Portable # choose the project matching the C# or VB syntax you changed
+  # Choose the project matching the C# or VB syntax you changed:
+  dotnet build src/Compilers/CSharp/Portable/Microsoft.CodeAnalysis.CSharp.csproj
+  dotnet build src/Compilers/VisualBasic/Portable/Microsoft.CodeAnalysis.VisualBasic.vbproj
   ```
 
 ## Conventions
