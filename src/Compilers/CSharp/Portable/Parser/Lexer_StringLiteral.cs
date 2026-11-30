@@ -5,6 +5,7 @@
 using System;
 using System.Diagnostics;
 using Microsoft.CodeAnalysis.PooledObjects;
+using Microsoft.CodeAnalysis.Text;
 using Roslyn.Utilities;
 
 namespace Microsoft.CodeAnalysis.CSharp.Syntax.InternalSyntax
@@ -299,18 +300,25 @@ namespace Microsoft.CodeAnalysis.CSharp.Syntax.InternalSyntax
         /// Turn a (parsed) interpolated string nonterminal into an interpolated string token.
         /// </summary>
         /// <param name="interpolatedString"></param>
-        internal static SyntaxToken RescanInterpolatedString(InterpolatedStringExpressionSyntax interpolatedString)
+        internal static SyntaxToken RescanInterpolatedString(InterpolatedStringExpressionSyntax interpolatedString, CSharpParseOptions options)
         {
             var text = interpolatedString.ToString();
             var kind = SyntaxKind.InterpolatedStringToken;
-            // TODO: scan the contents (perhaps using ScanInterpolatedStringLiteralContents) to reconstruct any lexical
-            // errors such as // inside an expression hole
-            return SyntaxFactory.Literal(
+            var token = SyntaxFactory.Literal(
                 interpolatedString.GetFirstToken().GetLeadingTrivia(),
                 text,
                 kind,
                 text,
                 interpolatedString.GetLastToken().GetTrailingTrivia());
+
+            if (!interpolatedString.ContainsDiagnostics)
+                return token;
+
+            // Rescan the text to reconstruct the lexical error (if any) that a fresh lex would have produced.
+            using var tempLexer = new Lexer(SourceText.From(text), options, allowPreprocessorDirectives: false);
+            var info = default(TokenInfo);
+            tempLexer.ScanInterpolatedOrRawStringLiteralTop(ref info, isInterpolatedString: true, out var error, kind: out _, openQuoteRange: out _, interpolations: null, closeQuoteRange: out _);
+            return error is null ? token : token.WithDiagnosticsGreen([error]);
         }
 
         /// <summary>
