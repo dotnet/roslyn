@@ -2471,6 +2471,35 @@ is_global = true
                 set.GlobalConfigOptions.AnalyzerOptions["build_property.ProjectDir"]);
         }
 
+        [Theory, CombinatorialData]
+        public void ConfigRelativeBuildPropertyInNamedSection(bool overrideValue)
+        {
+            using var temp = new TempRoot();
+            var configDirectory = temp.CreateDirectory().Path;
+            var explicitOption = overrideValue
+                ? """
+                    build_property.ProjectDir = explicit project dir
+                    """
+                : "";
+            var config = Parse($$"""
+                is_global = true
+
+                [/source.cs]
+                config_relative_build_property.ProjectDir = obj/
+                {{explicitOption}}
+                """, Path.Combine(configDirectory, ".globalconfig"));
+
+            var options = AnalyzerConfigSet.Create(
+                ImmutableArray.Create(config)).GetOptionsForSourcePath("/source.cs").AnalyzerOptions;
+
+            Assert.DoesNotContain(options.Keys, key => key.StartsWith(ConfigRelativeBuildPropertyKeyPrefix, StringComparison.Ordinal));
+            Assert.Equal(
+                overrideValue
+                    ? "explicit project dir"
+                    : PathUtilities.EnsureTrailingSeparator(Path.Combine(configDirectory, "obj")),
+                options["build_property.ProjectDir"]);
+        }
+
         [Fact]
         public void DuplicateConfigRelativeBuildPropertiesAtSameLevelAreUnset()
         {

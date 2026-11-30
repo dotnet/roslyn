@@ -489,7 +489,7 @@ namespace Microsoft.CodeAnalysis
                 }
 
                 // Resolve relative properties before merging, while the original config directory is available.
-                var globalSection = ResolveConfigRelativeBuildProperties(config);
+                var globalSection = ResolveConfigRelativeBuildProperties(config.GlobalSection, config.NormalizedDirectory);
 
                 MergeSection(config.PathToFile, globalSection, config.GlobalLevel, isGlobalSection: true);
                 foreach (var section in config.NamedSections)
@@ -497,7 +497,8 @@ namespace Microsoft.CodeAnalysis
                     if (IsAbsoluteEditorConfigPath(section.Name))
                     {
                         // Let's recreate the section with the name unescaped, since we can then properly merge and match it later
-                        var unescapedSection = new Section(UnescapeSectionName(section.Name), section.Properties);
+                        var resolvedSection = ResolveConfigRelativeBuildProperties(section, config.NormalizedDirectory);
+                        var unescapedSection = new Section(UnescapeSectionName(resolvedSection.Name), resolvedSection.Properties);
 
                         MergeSection(config.PathToFile, unescapedSection, config.GlobalLevel, isGlobalSection: false);
                     }
@@ -554,9 +555,9 @@ namespace Microsoft.CodeAnalysis
                 return globalConfig;
             }
 
-            private static Section ResolveConfigRelativeBuildProperties(AnalyzerConfig config)
+            private static Section ResolveConfigRelativeBuildProperties(Section section, string configDirectory)
             {
-                var properties = config.GlobalSection.Properties;
+                var properties = section.Properties;
                 ImmutableDictionary<string, string>.Builder? resolvedProperties = null;
 
                 foreach (var (key, relativePath) in properties)
@@ -581,7 +582,7 @@ namespace Microsoft.CodeAnalysis
                         continue;
                     }
 
-                    var resolvedPath = ResolveRelativePath(relativePath, config.NormalizedDirectory);
+                    var resolvedPath = ResolveRelativePath(relativePath, configDirectory);
                     if (resolvedPath is not null)
                     {
                         resolvedProperties.Add(buildPropertyKey, resolvedPath);
@@ -589,8 +590,8 @@ namespace Microsoft.CodeAnalysis
                 }
 
                 return resolvedProperties is null
-                    ? config.GlobalSection
-                    : new Section(config.GlobalSection.Name, resolvedProperties.ToImmutable());
+                    ? section
+                    : new Section(section.Name, resolvedProperties.ToImmutable());
             }
 
             private static string? ResolveRelativePath(string relativePath, string configDirectory)

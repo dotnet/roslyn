@@ -25,7 +25,7 @@ AnalyzerConfig files can be passed to the command-line compiler through the
 
 ## Config-relative build properties
 
-Global analyzer config files can declare config-relative path-valued analyzer options with keys beginning with `config_relative_build_property.` in the global (unnamed) section, before any section header.
+Global analyzer config files can declare config-relative path-valued analyzer options with keys beginning with `config_relative_build_property.`.
 The remainder of the key is the name of the `build_property` option to provide, and the value is a path relative to the analyzer config file.
 For example:
 
@@ -44,7 +44,7 @@ A trailing separator in the relative value requests a trailing separator in the 
 which allows the config to describe both directory properties and file properties.
 An empty relative value produces an empty `build_property` value.
 
-Within the same unnamed section, an explicit `build_property` value overrides the corresponding config-relative value.
+Within the same section, an explicit `build_property` value overrides the corresponding config-relative value.
 Across global config files, resolved properties are merged with the normal `global_level` precedence rules:
 a higher-level value wins, while equal-level values conflict and are omitted.
-The `config_relative_build_property` directives in the unnamed section are not exposed to analyzers.
+The `config_relative_build_property` directives are not exposed to analyzers.
