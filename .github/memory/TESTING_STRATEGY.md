@@ -39,6 +39,18 @@ Frameworks: xUnit with Roslyn test utilities.
   cannot be adequately tested through existing observable behavior.
 - Prefer raw string literals (`"""..."""`) over verbatim strings for test source code.
 - Keep tests focused: use `.Single()` rather than asserting a count then indexing.
+- Use `[Theory]` only for inputs that test the same narrowly named invariant.
+  Split a theory when its rows represent distinct behaviors or failure reasons,
+  require scenario-specific comments, or exercise different branches of the
+  product behavior. A failure's test name should identify the scenario without
+  requiring the reader to inspect the data row.
+- Prefer separate positive and negative tests over a theory with an expected
+  result parameter. For example, use `OfferedOnSelectedType` and
+  `NotOfferedOnSelectedMembers` rather than a single `SelectedType(markup,
+  expected)` theory. Do not reuse one broad data set across providers unless
+  every provider has exactly the same behavioral contract.
+- Small theories remain appropriate for equivalent input variations within one
+  scenario, such as language syntax variants or equivalent selection shapes.
 - Analyzer testing-library tests should use `ReferenceAssemblies.Default` for
   the stable .NET Core 3.1 reference surface. Use an explicit
   `ReferenceAssemblies` value, such as `ReferenceAssemblies.Net.Net100`, when
@@ -75,16 +87,14 @@ build actions. They forward the build configuration and supplied test-option
 values; test discovery, selection, and validation remain in RunTests.
 
 CI test-only jobs use `eng/pipelines/install-dotnet.yml` to install the SDK
-from `global.json` with `UseDotNet@2`. The template reads `sdk.version` into a
-read-only job variable on every run and passes that exact version to the task.
-PrepareTests includes the checked-in
-`global.json` in the downloaded test payload for jobs without a source checkout.
-The task adds the SDK to `PATH`, and test steps call `dotnet exec` directly;
-the template also installs the .NET 10 runtime for the runner and testhosts,
-without requiring job-wide roll-forward environment overrides.
-build-then-test jobs reuse the SDK already
-installed and added to `PATH` by the build step. RunTests defaults to the dotnet
-executable above its hosting runtime directory, so `--dotnet` is unnecessary.
+from `global.json` by reading `sdk.version` into a
+read-only job variable and passing the exact version to the task. The template
+adds the SDK to `PATH` and test steps call `dotnet exec` directly; the template
+also installs the .NET 10 runtime for the runner and testhosts, without requiring
+job-wide roll-forward environment overrides.
+build-then-test jobs reuse the SDK already installed and added to `PATH` by the
+build step. RunTests defaults to the dotnet executable above its hosting runtime
+directory, so `--dotnet` is unnecessary.
 
 ### Test types to be aware of
 - VS integration tests (`azure-pipelines-integration*.yml`) require a VS install,
