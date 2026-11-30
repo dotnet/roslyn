@@ -164,7 +164,7 @@ public class CohostInlineCompletionEndpointTest(ITestOutputHelper testOutputHelp
                 """,
             fileKind: RazorFileKind.Legacy);
 
-    [Fact]
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/85444")]
     public Task ForLoopAtEndOfFile()
         => VerifyInlineCompletionAsync(
             input: """
@@ -185,7 +185,7 @@ public class CohostInlineCompletionEndpointTest(ITestOutputHelper testOutputHelp
                 }
                 """);
 
-    [Fact]
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/85444")]
     public Task ForLoopAtEndOfFile_Legacy()
         => VerifyInlineCompletionAsync(
             input: """
@@ -207,7 +207,7 @@ public class CohostInlineCompletionEndpointTest(ITestOutputHelper testOutputHelp
                 """,
             fileKind: RazorFileKind.Legacy);
 
-    [Fact]
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/85444")]
     public Task ForLoopBeforeTrailingNewline()
         => VerifyInlineCompletionAsync(
             input: """
@@ -230,7 +230,7 @@ public class CohostInlineCompletionEndpointTest(ITestOutputHelper testOutputHelp
 
                 """);
 
-    [Fact]
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/85444")]
     public Task InHtmlAtEndOfFile_DoesNothing()
         => VerifyInlineCompletionAsync(
             input: """
