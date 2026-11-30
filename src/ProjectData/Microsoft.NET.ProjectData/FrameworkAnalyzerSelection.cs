@@ -45,26 +45,14 @@ internal static class FrameworkAnalyzerSelection
 
 	/// <summary>
 	/// Returns the fingerprint lines the writer emits, and the reader recomputes, for a slice's
-	/// command line and framework packs.
+	/// effective <c>InterceptorsNamespaces</c> value and framework packs.
 	/// </summary>
-	/// <remarks>
-	/// The <c>InterceptorsNamespaces</c> fingerprint records every assignment, independent of order.
-	/// Multi-target merging hoists shared command-line lines ahead of each slice's own lines, which
-	/// can reorder repeated assignments, so an order-dependent value would mismatch after a
-	/// faithful round trip. With one assignment, the usual case, it equals the normalized value.
-	/// </remarks>
 	// Remove at cache format 3.0; see src/ProjectData/cache-format.md.
-	public static IEnumerable<string> GetFingerprintLines(IEnumerable<string> commandLineArguments, IEnumerable<string> frameworkPacks)
+	public static IEnumerable<string> GetFingerprintLines(string? interceptorsNamespaces, IEnumerable<string> frameworkPacks)
 	{
-		var assignments = new SortedSet<string>(StringComparer.Ordinal);
-		foreach (string? value in GetInterceptorsNamespacesAssignments(commandLineArguments))
-			assignments.Add(value is null ? ClearedFeaturesToken : NormalizeInterceptorsNamespaces(value));
-
-		yield return InterceptorsNamespacesKey + string.Join("|", assignments);
+		yield return InterceptorsNamespacesKey + NormalizeInterceptorsNamespaces(interceptorsNamespaces);
 		yield return FrameworkPacksKey + string.Join(";", new SortedSet<string>(frameworkPacks, StringComparer.OrdinalIgnoreCase));
 	}
-
-	private const string ClearedFeaturesToken = "<cleared>";
 
 	private const string InterceptorsNamespacesFeature = "InterceptorsNamespaces";
 
@@ -88,18 +76,6 @@ internal static class FrameworkAnalyzerSelection
 	public static string? GetInterceptorsNamespaces(IEnumerable<string> commandLineArguments)
 	{
 		string? value = null;
-		foreach (string? assignment in GetInterceptorsNamespacesAssignments(commandLineArguments))
-			value = assignment;
-
-		return value;
-	}
-
-	/// <summary>
-	/// Yields each <c>InterceptorsNamespaces</c> assignment in command-line order, or
-	/// <see langword="null"/> for a bare <c>/features</c> that clears earlier features.
-	/// </summary>
-	private static IEnumerable<string?> GetInterceptorsNamespacesAssignments(IEnumerable<string> commandLineArguments)
-	{
 		foreach (string argument in commandLineArguments)
 		{
 			if (argument.Length < 2 || (argument[0] != '/' && argument[0] != '-'))
@@ -108,7 +84,7 @@ internal static class FrameworkAnalyzerSelection
 			string option = argument.Substring(1);
 			if (string.Equals(option, "features", StringComparison.OrdinalIgnoreCase))
 			{
-				yield return null;
+				value = null;
 				continue;
 			}
 
@@ -123,14 +99,16 @@ internal static class FrameworkAnalyzerSelection
 				int equals = feature.IndexOf('=');
 				if (equals > 0 && string.Equals(feature.Substring(0, equals), InterceptorsNamespacesFeature, StringComparison.Ordinal))
 				{
-					yield return feature.Substring(equals + 1).Trim('"');
+					value = feature.Substring(equals + 1).Trim('"');
 				}
 				else if (equals < 0 && string.Equals(feature, InterceptorsNamespacesFeature, StringComparison.Ordinal))
 				{
-					yield return "true";
+					value = "true";
 				}
 			}
 		}
+
+		return value;
 	}
 
 	/// <summary>

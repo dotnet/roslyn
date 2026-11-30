@@ -196,59 +196,6 @@ public class LsCacheRoundTripEquivalenceTests
 		Assert.Equal(["Other.Analyzer.dll"], net10.AnalyzerReferences.Select(Path.GetFileName));
 	}
 
-	[Fact]
-	public async Task FullRoundTrip_MultiTarget_FingerprintSurvivesMergerReordering()
-	{
-		using TempPack pack = TempPack.Create("Test.Filtered.App.Ref", "10.0.7", ["System.Sample.dll"], ["Sample.Analyzer.dll", RequestDelegateGenerator]);
-		CopyDirectory(
-			Path.Combine(pack.DotNetRoot, "packs", "Test.Filtered.App.Ref", "10.0.7"),
-			Path.Combine(pack.DotNetRoot, "packs", "Test.Filtered.App.Ref", "11.0.1"));
-		string projectFile = Path.Combine(pack.Root, "App.csproj");
-		string? previous = Environment.GetEnvironmentVariable("DOTNET_ROOT");
-		try
-		{
-			Environment.SetEnvironmentVariable("DOTNET_ROOT", pack.DotNetRoot);
-			foreach ((string tfm, string version, string sliceOnly) in new[]
-			{
-				("net10.0", "10.0.7", "/features:InterceptorsNamespaces=Ten"),
-				("net11.0", "11.0.1", "/features:InterceptorsNamespaces=Eleven"),
-			})
-			{
-				// The slice-specific assignment precedes the shared one, which the merger hoists ahead
-				// of it, so the effective (last) assignment differs after the round trip.
-				string packRoot = Path.Combine(pack.DotNetRoot, "packs", "Test.Filtered.App.Ref", version);
-				string slice = ProjectDataWriter.BuildContent(
-					projectFile, writeHeader: false, isPrimary: tfm == "net10.0", lastDtbSucceeded: true,
-					sliceDimensions: [MakeKvp("TargetFramework", tfm)],
-					properties: [MakeKvp("TargetFramework", tfm)],
-					commandLineArguments: [sliceOnly, "/features:\"InterceptorsNamespaces=;Microsoft.AspNetCore.Http.Generated\""],
-					sourceFiles: null,
-					metadataReferences: [MakeItem(Path.Combine(packRoot, "ref", "net10.0", "System.Sample.dll"))],
-					// The project removed every pack analyzer, which only the trusted allow-list preserves.
-					analyzerReferences: [],
-					analyzerConfigFiles: null, additionalFiles: null);
-				string sliceDir = Path.Combine(pack.Root, "obj", "Debug", tfm);
-				Directory.CreateDirectory(sliceDir);
-				File.WriteAllText(Path.Combine(sliceDir, "App.csproj.slice"), slice);
-			}
-
-			string merged = Path.Combine(pack.Root, "App.csproj.lscache");
-			ProjectDataMerger.Merge(merged, Path.Combine(pack.Root, "obj", "**", "App.csproj.slice"), "net10.0;net11.0");
-
-			var slices = await ReadAsync(pack, File.ReadAllText(merged));
-
-			// A fingerprint mismatch would fall back to the namespace filter, re-enabling the removed
-			// Sample.Analyzer.dll.
-			var tfmSlices = slices.Where(s => !s.SliceDimensions.IsEmpty).ToList();
-			Assert.Equal(2, tfmSlices.Count);
-			Assert.All(tfmSlices, tfmSlice => Assert.Empty(tfmSlice.AnalyzerReferences));
-		}
-		finally
-		{
-			Environment.SetEnvironmentVariable("DOTNET_ROOT", previous);
-		}
-	}
-
 	private static string SingleSliceCache(string version, string commandLine, string? frameworkAnalyzerReferences)
 		=> string.Join("\n",
 			version,

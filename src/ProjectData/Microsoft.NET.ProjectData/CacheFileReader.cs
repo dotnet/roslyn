@@ -938,11 +938,11 @@ public static class CacheFileReader
 			}
 
 			string? targetFramework = this.GetTargetFramework();
-			List<string> commandLine = this.InheritedCommandLineArguments is null
-				? this.CommandLineArguments
-				: [.. this.InheritedCommandLineArguments, .. this.CommandLineArguments];
-			string? interceptorsNamespaces = FrameworkAnalyzerSelection.GetInterceptorsNamespaces(commandLine);
-			HashSet<string>? allowList = this.GetCurrentFrameworkAnalyzerAllowList(commandLine, projectFilePath, targetFramework);
+			string? interceptorsNamespaces = FrameworkAnalyzerSelection.GetInterceptorsNamespaces(
+				this.InheritedCommandLineArguments is null
+					? this.CommandLineArguments
+					: this.InheritedCommandLineArguments.Concat(this.CommandLineArguments));
+			HashSet<string>? allowList = this.GetCurrentFrameworkAnalyzerAllowList(interceptorsNamespaces, projectFilePath, targetFramework);
 
 			ImmutableArray<string>.Builder managed = ImmutableArray.CreateBuilder<string>();
 			ImmutableArray<string>.Builder analyzers = ImmutableArray.CreateBuilder<string>();
@@ -965,17 +965,17 @@ public static class CacheFileReader
 
 		/// <summary>
 		/// Returns the exact framework analyzer allow-list when its fingerprint matches the slice's
-		/// <c>InterceptorsNamespaces</c> assignments and framework packs; otherwise <see langword="null"/>,
+		/// effective <c>InterceptorsNamespaces</c> and framework packs; otherwise <see langword="null"/>,
 		/// which selects the namespace heuristic. Older writers omit the section, and they carry a
 		/// newer writer's section forward unchanged while regenerating the command line and packs.
 		/// </summary>
 		// Remove the fingerprint check at cache format 3.0; see src/ProjectData/cache-format.md.
-		private HashSet<string>? GetCurrentFrameworkAnalyzerAllowList(List<string> commandLine, string projectFilePath, string? targetFramework)
+		private HashSet<string>? GetCurrentFrameworkAnalyzerAllowList(string? interceptorsNamespaces, string projectFilePath, string? targetFramework)
 		{
 			if (this.FrameworkAnalyzerReferences is null)
 				return null;
 
-			var expected = new HashSet<string>(FrameworkAnalyzerSelection.GetFingerprintLines(commandLine, this.FrameworkPacks), StringComparer.Ordinal);
+			var expected = new HashSet<string>(FrameworkAnalyzerSelection.GetFingerprintLines(interceptorsNamespaces, this.FrameworkPacks), StringComparer.Ordinal);
 			if (expected.SetEquals(this.FrameworkAnalyzerFingerprints))
 			{
 				return this.FrameworkAnalyzerReferences;
