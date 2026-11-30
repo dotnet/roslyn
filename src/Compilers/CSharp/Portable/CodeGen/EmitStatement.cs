@@ -952,6 +952,11 @@ oneMoreTime:
                 (statement.CatchBlocks.Length > 0) &&
                 (statement.FinallyBlockOpt != null));
 
+            // Slots freed in the protected region must not be reused by exception filters
+            // because filters run before the nested finally handlers of the protected region.
+            bool deferFreeSlots = !emitNestedScopes && statement.CatchBlocks.Any(static c => c.ExceptionFilterOpt != null);
+            int deferredFreeSlotsCount = deferFreeSlots ? _builder.LocalSlotManager.StartDeferringFreeSlots() : 0;
+
             _builder.OpenLocalScope(ScopeType.TryCatchFinally);
 
             _builder.OpenLocalScope(ScopeType.Try);
@@ -973,12 +978,22 @@ oneMoreTime:
             // Close the Try scope
             _builder.CloseLocalScope();
 
+            if (deferFreeSlots)
+            {
+                _builder.LocalSlotManager.StopDeferringFreeSlots();
+            }
+
             if (!emitNestedScopes)
             {
                 foreach (var catchBlock in statement.CatchBlocks)
                 {
                     EmitCatchBlock(catchBlock);
                 }
+            }
+
+            if (deferFreeSlots)
+            {
+                _builder.LocalSlotManager.ReleaseDeferredFreeSlots(deferredFreeSlotsCount);
             }
 
             if (!emitCatchesOnly && (statement.FinallyBlockOpt != null))

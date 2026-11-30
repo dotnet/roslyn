@@ -73,6 +73,11 @@ namespace Microsoft.CodeAnalysis.CodeGen
         private ArrayBuilder<LocalDefinition>? _addressedLocals;
         private int _addressedLocalScopes;
 
+        // slots freed within protected regions of try statements with exception filters;
+        // they become reusable once all enclosing such try statements have emitted their handlers
+        private ArrayBuilder<LocalDefinition>? _deferredFreeSlots;
+        private int _deferFreeSlotsDepth;
+
         // all locals in order
         private ArrayBuilder<Cci.ILocalDefinition>? _lazyAllLocals;
 
@@ -256,7 +261,66 @@ namespace Microsoft.CodeAnalysis.CodeGen
 
             if (_nonReusableLocals?.Remove(slot) != true)
             {
+                if (_deferFreeSlotsDepth > 0)
+                {
+                    Debug.Assert(_deferredFreeSlots != null);
+                    _deferredFreeSlots.Add(slot);
+                }
+                else
+                {
+                    FreeSlots.Push(new LocalSignature(slot.Type, slot.Constraints), slot);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Starts a protected region of a try statement with exception filters.
+        /// Slots freed until the matching <see cref="StopDeferringFreeSlots"/> are not made available for reuse
+        /// until <see cref="ReleaseDeferredFreeSlots(int)"/> is called after the handlers are emitted.
+        /// </summary>
+        /// <remarks>
+        /// Filters run during the first pass of exception handling, before nested finally/fault handlers of the protected region,
+        /// so slots used by those handlers must not be reused by the filters.
+        /// </remarks>
+        /// <returns>A value to be passed to <see cref="ReleaseDeferredFreeSlots(int)"/>.</returns>
+        internal int StartDeferringFreeSlots()
+        {
+            _deferredFreeSlots ??= ArrayBuilder<LocalDefinition>.GetInstance();
+            _deferFreeSlotsDepth++;
+            return _deferredFreeSlots.Count;
+        }
+
+        internal void StopDeferringFreeSlots()
+        {
+            Debug.Assert(_deferredFreeSlots != null && _deferFreeSlotsDepth > 0);
+            _deferFreeSlotsDepth--;
+        }
+
+        internal void ReleaseDeferredFreeSlots(int countBefore)
+        {
+            if (
+                // If we are still within an enclosing protected region, keep the slots deferred for its filters.
+                _deferFreeSlotsDepth > 0 ||
+                // The builder might have been already released if there is nothing left to free.
+                _deferredFreeSlots == null)
+            {
+                return;
+            }
+
+            Debug.Assert(countBefore <= _deferredFreeSlots.Count);
+
+            for (var i = countBefore; i < _deferredFreeSlots.Count; i++)
+            {
+                var slot = _deferredFreeSlots[i];
                 FreeSlots.Push(new LocalSignature(slot.Type, slot.Constraints), slot);
+            }
+
+            _deferredFreeSlots.Count = countBefore;
+
+            if (countBefore == 0)
+            {
+                _deferredFreeSlots.Free();
+                _deferredFreeSlots = null;
             }
         }
 
