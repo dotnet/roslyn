@@ -20,6 +20,7 @@ internal sealed class CSharpNamingStyleDiagnosticAnalyzer : NamingStyleDiagnosti
             SyntaxKind.ForEachStatement,
             SyntaxKind.CatchDeclaration,
             SyntaxKind.SingleVariableDesignation,
+            SyntaxKind.TupleElement,
             SyntaxKind.LocalFunctionStatement,
             SyntaxKind.Parameter,
             SyntaxKind.TypeParameter,

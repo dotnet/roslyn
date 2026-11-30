@@ -8,6 +8,7 @@ using Microsoft.CodeAnalysis.CodeFixes;
 using Microsoft.CodeAnalysis.CodeFixes.NamingStyles;
 using Microsoft.CodeAnalysis.CSharp.Diagnostics.NamingStyles;
 using Microsoft.CodeAnalysis.Diagnostics;
+using Microsoft.CodeAnalysis.Diagnostics.Analyzers.NamingStyles;
 using Microsoft.CodeAnalysis.Editor.UnitTests.Diagnostics.NamingStyles;
 using Microsoft.CodeAnalysis.Editor.UnitTests.Workspaces;
 using Microsoft.CodeAnalysis.Test.Utilities;
@@ -52,6 +53,42 @@ public sealed class NamingStylesTests(ITestOutputHelper logger)
             }
             """,
             new(options: s_options.ClassNamesArePascalCase));
+
+    /// <summary>
+    /// Tuple element names are checked by a naming rule that applies only to tuple elements.
+    /// </summary>
+    [Fact]
+    public Task TestTupleElementNamesArePascalCase()
+        => TestInRegularAndScriptAsync(
+            """
+            class C
+            {
+                (int [|foo|], int Bar) _value;
+            }
+            """,
+            """
+            class C
+            {
+                (int Foo, int Bar) _value;
+            }
+            """,
+            new(options: s_options.SymbolKindsArePascalCase(
+                [new SymbolSpecification.SymbolKindOrTypeKind(SymbolSpecification.SymbolKindOrTypeKind.SymbolCategory.TupleElement, 0)])));
+
+    /// <summary>
+    /// A tuple-element naming rule does not apply to ordinary fields.
+    /// </summary>
+    [Fact]
+    public Task TestTupleElementNamingRuleDoesNotApplyToOrdinaryFields()
+        => TestMissingInRegularAndScriptAsync(
+            """
+            class C
+            {
+                int [|foo|];
+            }
+            """,
+            new(options: s_options.SymbolKindsArePascalCase(
+                [new SymbolSpecification.SymbolKindOrTypeKind(SymbolSpecification.SymbolKindOrTypeKind.SymbolCategory.TupleElement, 0)])));
 
     [Theory]
     [InlineData("M_bar", "bar")]

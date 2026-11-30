@@ -465,6 +465,35 @@ public sealed class EditorConfigNamingStyleParserTests
         }
     }
 
+    /// <summary>
+    /// The editorconfig tuple-element kind parses, serializes, and round-trips with naming preferences.
+    /// </summary>
+    [Fact]
+    public void TestTupleElementSymbolKind()
+    {
+        var result = OptionsTestHelpers.ParseNamingStylePreferences(new Dictionary<string, string>()
+        {
+            ["dotnet_naming_rule.tuple_elements.severity"] = "warning",
+            ["dotnet_naming_rule.tuple_elements.symbols"] = "tuple_elements",
+            ["dotnet_naming_rule.tuple_elements.style"] = "pascal_case",
+            ["dotnet_naming_symbols.tuple_elements.applicable_kinds"] = "tuple_element",
+            ["dotnet_naming_style.pascal_case.capitalization"] = "pascal_case",
+        });
+
+        var symbolSpecification = Assert.Single(result.SymbolSpecifications);
+        var tupleElementKind = Assert.Single(symbolSpecification.ApplicableSymbolKindList);
+        Assert.Equal(SymbolKindOrTypeKind.SymbolCategory.TupleElement, tupleElementKind.Category);
+        Assert.Equal("tuple_element", EditorConfigNamingStyleParser.ToEditorConfigString([tupleElementKind]));
+        Assert.Contains(
+            SymbolKindOrTypeKind.SymbolCategory.TupleElement,
+            CreateDefaultSymbolSpecification().ApplicableSymbolKindList.Select(static kind => kind.Category));
+
+        var roundTripped = NamingStylePreferences.FromXElement(result.CreateXElement());
+        Assert.Equal(
+            SymbolKindOrTypeKind.SymbolCategory.TupleElement,
+            Assert.Single(Assert.Single(roundTripped.SymbolSpecifications).ApplicableSymbolKindList).Category);
+    }
+
     [Theory]
     [InlineData("a", "b", "a", "public", "public, private")]
     [InlineData("b", "a", "a", "public, private", "public")]

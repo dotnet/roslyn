@@ -59,6 +59,7 @@ internal sealed class SymbolSpecification(
             symbolKindList:
             [
                 new SymbolKindOrTypeKind(SymbolKind.Namespace),
+                new SymbolKindOrTypeKind(SymbolKindOrTypeKind.SymbolCategory.TupleElement, 0),
                 new SymbolKindOrTypeKind(TypeKind.Class),
                 new SymbolKindOrTypeKind(TypeKind.Struct),
                 new SymbolKindOrTypeKind(TypeKind.Interface),
@@ -300,6 +301,11 @@ internal sealed class SymbolSpecification(
             applicableSymbolKindList.Add(SymbolKindOrTypeKind.AddMethodKindFromXElement(methodKindElement));
         }
 
+        foreach (var tupleElement in symbolKindListElement.Elements(nameof(SymbolKindOrTypeKind.SymbolCategory.TupleElement)))
+        {
+            applicableSymbolKindList.Add(new(SymbolKindOrTypeKind.SymbolCategory.TupleElement, 0));
+        }
+
         return applicableSymbolKindList.ToImmutableAndFree();
     }
 
@@ -321,6 +327,7 @@ internal sealed class SymbolSpecification(
             Other = 1,
             Type = 2,
             Method = 3,
+            TupleElement = 4,
         }
 
         [DataMember(Order = 0)]
@@ -354,6 +361,7 @@ internal sealed class SymbolSpecification(
         public SymbolKind? SymbolKind => (_category == SymbolCategory.Other) ? (SymbolKind)_kind : null;
         public TypeKind? TypeKind => (_category == SymbolCategory.Type) ? (TypeKind)_kind : null;
         public MethodKind? MethodKind => (_category == SymbolCategory.Method) ? (MethodKind)_kind : null;
+        public SymbolCategory Category => _category;
 
         public bool MatchesSymbol(ISymbol symbol)
             => _category switch
@@ -361,6 +369,7 @@ internal sealed class SymbolSpecification(
                 SymbolCategory.Other => symbol.IsKind((SymbolKind)_kind),
                 SymbolCategory.Type => symbol is ITypeSymbol type && type.TypeKind == (TypeKind)_kind,
                 SymbolCategory.Method => symbol is IMethodSymbol method && method.MethodKind == (MethodKind)_kind,
+                SymbolCategory.TupleElement => symbol.IsTupleField(),
                 _ => false
             };
 
@@ -370,6 +379,7 @@ internal sealed class SymbolSpecification(
                 SymbolCategory.Other => new XElement(nameof(SymbolKind), (SymbolKind)_kind),
                 SymbolCategory.Type => new XElement(nameof(TypeKind), GetTypeKindString((TypeKind)_kind)),
                 SymbolCategory.Method => new XElement(nameof(MethodKind), GetMethodKindString((MethodKind)_kind)),
+                SymbolCategory.TupleElement => new XElement(nameof(SymbolCategory.TupleElement)),
                 _ => throw ExceptionUtilities.Unreachable()
             };
 
