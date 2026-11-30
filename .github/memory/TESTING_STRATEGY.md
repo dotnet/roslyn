@@ -87,14 +87,16 @@ build actions. They forward the build configuration and supplied test-option
 values; test discovery, selection, and validation remain in RunTests.
 
 CI test-only jobs use `eng/pipelines/install-dotnet.yml` to install the SDK
-from `global.json` by reading `sdk.version` into a
-read-only job variable and passing the exact version to the task. The template
-adds the SDK to `PATH` and test steps call `dotnet exec` directly; the template
-also installs the .NET 10 runtime for the runner and testhosts, without requiring
-job-wide roll-forward environment overrides.
-build-then-test jobs reuse the SDK already installed and added to `PATH` by the
-build step. RunTests defaults to the dotnet executable above its hosting runtime
-directory, so `--dotnet` is unnecessary.
+from `global.json` with `UseDotNet@2`. The template reads `sdk.version` into a
+read-only job variable on every run and passes that exact version to the task.
+PrepareTests includes the checked-in
+`global.json` in the downloaded test payload for jobs without a source checkout.
+The task adds the SDK to `PATH`, and test steps call `dotnet exec` directly;
+the template also installs the .NET 10 runtime for the runner and testhosts,
+without requiring job-wide roll-forward environment overrides.
+build-then-test jobs reuse the SDK already
+installed and added to `PATH` by the build step. RunTests defaults to the dotnet
+executable above its hosting runtime directory, so `--dotnet` is unnecessary.
 
 ### Test types to be aware of
 - VS integration tests (`azure-pipelines-integration*.yml`) require a VS install,
