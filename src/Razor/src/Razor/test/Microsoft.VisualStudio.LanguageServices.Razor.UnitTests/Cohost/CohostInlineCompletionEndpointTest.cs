@@ -165,6 +165,80 @@ public class CohostInlineCompletionEndpointTest(ITestOutputHelper testOutputHelp
             fileKind: RazorFileKind.Legacy);
 
     [Fact]
+    public Task ForLoopAtEndOfFile()
+        => VerifyInlineCompletionAsync(
+            input: """
+                @code
+                {
+                }
+
+                @for$$
+                """,
+            output: """
+                @code
+                {
+                }
+
+                @for (int ${1:i} = 0; ${1:i} < ${2:length}; ${1:i}++)
+                {
+                    $0
+                }
+                """);
+
+    [Fact]
+    public Task ForLoopAtEndOfFile_Legacy()
+        => VerifyInlineCompletionAsync(
+            input: """
+                @functions
+                {
+                }
+
+                @for$$
+                """,
+            output: """
+                @functions
+                {
+                }
+
+                @for (int ${1:i} = 0; ${1:i} < ${2:length}; ${1:i}++)
+                {
+                    $0
+                }
+                """,
+            fileKind: RazorFileKind.Legacy);
+
+    [Fact]
+    public Task ForLoopBeforeTrailingNewline()
+        => VerifyInlineCompletionAsync(
+            input: """
+                @code
+                {
+                }
+
+                @for$$
+
+                """,
+            output: """
+                @code
+                {
+                }
+
+                @for (int ${1:i} = 0; ${1:i} < ${2:length}; ${1:i}++)
+                {
+                    $0
+                }
+
+                """);
+
+    [Fact]
+    public Task InHtmlAtEndOfFile_DoesNothing()
+        => VerifyInlineCompletionAsync(
+            input: """
+                <div></div>
+                for$$
+                """);
+
+    [Fact]
     public Task InHtml_DoesNothing()
         => VerifyInlineCompletionAsync(
             input: """
