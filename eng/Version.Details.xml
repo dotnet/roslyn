@@ -135,9 +135,9 @@
       <Uri>https://github.com/dotnet/arcade</Uri>
       <Sha>5a63d054ea793bdbdb6aa9f4558558e3a8f41529</Sha>
     </Dependency>
-    <Dependency Name="Microsoft.DiaSymReader" Version="2.2.10">
-      <Uri>https://github.com/dotnet/symreader</Uri>
-      <Sha>8655fee9aae40ba74257255cbcd1f05edc2f48fa</Sha>
+    <Dependency Name="Microsoft.DiaSymReader" Version="12.0.0-alpha.1.26564.104">
+      <Uri>https://github.com/dotnet/dotnet</Uri>
+      <Sha>2bef9ab3a91a1c959dd5a6509cabab0a98abfeca</Sha>
     </Dependency>
     <Dependency Name="Microsoft.Net.Compilers.Toolset" Version="5.13.0-1.26511.1">
       <Uri>https://github.com/dotnet/roslyn</Uri>
