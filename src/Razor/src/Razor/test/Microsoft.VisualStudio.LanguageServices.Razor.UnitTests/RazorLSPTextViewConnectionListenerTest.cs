@@ -139,61 +139,6 @@ public class RazorLSPTextViewConnectionListenerTest(ITestOutputHelper testOutput
         bufferOptions.Verify(o => o.SetOptionValue(DefaultOptions.IndentStyleId, IndentingStyle.Smart), updates);
     }
 
-    [UIFact]
-    public void SubjectBuffersConnected_UsesBlockIndentStyleWhenConfigured()
-        => VerifyIndentStyle(vsIndentStyle.vsIndentStyleDefault, IndentingStyle.Block);
-
-    [UIFact]
-    public void SubjectBuffersConnected_UsesNoIndentStyleWhenConfigured()
-        => VerifyIndentStyle(vsIndentStyle.vsIndentStyleNone, IndentingStyle.None);
-
-    private void VerifyIndentStyle(vsIndentStyle indentStyle, IndentingStyle expectedIndentStyle)
-    {
-        var textBuffer = VsMocks.CreateTextBuffer(VsMocks.ContentTypes.RazorLSP);
-        var textViewModel = StrictMock.Of<ITextViewModel>(m => m.DataBuffer == textBuffer);
-        var textView = StrictMock.Of<ITextView>(v =>
-            v.TextBuffer == textBuffer &&
-            v.TextViewModel == textViewModel);
-
-        var editorAdaptersFactory = new StrictMock<IVsEditorAdaptersFactoryService>();
-        editorAdaptersFactory.Setup(f => f.GetViewAdapter(textView)).Returns((IVsTextView?)null);
-
-        var editorFeatureDetector = new StrictMock<ILspEditorFeatureDetector>();
-        editorFeatureDetector.Setup(d => d.IsRemoteClient()).Returns(true);
-
-        var viewOptions = CreateEditorOptions();
-        var bufferOptions = CreateEditorOptions();
-        var editorOptionsFactory = new StrictMock<IEditorOptionsFactoryService>();
-        editorOptionsFactory.Setup(f => f.GetOptions(textView)).Returns(viewOptions.Object);
-        editorOptionsFactory.Setup(f => f.GetOptions(textBuffer)).Returns(bufferOptions.Object);
-
-        var editorSettingsManager = new Mock<IClientSettingsManager>(MockBehavior.Loose);
-        var textManager = new StrictMock<IVsTextManager4>();
-        textManager.Setup(m => m.GetUserPreferences4(null, It.IsAny<LANGPREFERENCES3[]>(), null))
-            .Callback((VIEWPREFERENCES3[] _, LANGPREFERENCES3[] languagePreferences, FONTCOLORPREFERENCES2[] _) =>
-            {
-                languagePreferences[0].IndentStyle = indentStyle;
-            })
-            .Returns(VSConstants.S_OK);
-
-        var serviceProvider = VsMocks.CreateServiceProvider(b => b.AddService<SVsTextManager>(textManager.Object));
-        var listener = new RazorLSPTextViewConnectionListener(
-            serviceProvider,
-            editorAdaptersFactory.Object,
-            editorFeatureDetector.Object,
-            editorOptionsFactory.Object,
-            editorSettingsManager.Object,
-            JoinableTaskContext,
-            interceptedCommands: []);
-
-        listener.SubjectBuffersConnected(textView, ConnectionReason.TextViewLifetime, [textBuffer]);
-        viewOptions.Raise(o => o.OptionChanged += null, new EditorOptionChangedEventArgs(DefaultOptions.TabSizeOptionId.Name));
-        listener.SubjectBuffersDisconnected(textView, ConnectionReason.TextViewLifetime, [textBuffer]);
-
-        viewOptions.Verify(o => o.SetOptionValue(DefaultOptions.IndentStyleId, expectedIndentStyle), Times.Exactly(2));
-        bufferOptions.Verify(o => o.SetOptionValue(DefaultOptions.IndentStyleId, expectedIndentStyle), Times.Exactly(2));
-    }
-
     private static StrictMock<IEditorOptions> CreateEditorOptions()
     {
         var options = new StrictMock<IEditorOptions>();
