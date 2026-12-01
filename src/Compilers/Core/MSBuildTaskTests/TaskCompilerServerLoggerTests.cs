@@ -8,7 +8,6 @@ using System.Collections.ObjectModel;
 using Microsoft.Build.Utilities;
 using Microsoft.CodeAnalysis.BuildTasks.UnitTests.TestUtilities;
 using Microsoft.CodeAnalysis.CommandLine;
-using Roslyn.Test.Utilities;
 using Xunit;
 
 namespace Microsoft.CodeAnalysis.BuildTasks.UnitTests;
@@ -59,12 +58,34 @@ public sealed class TaskCompilerServerLoggerTests
     }
 
     [Fact]
-    public void ExtensionsForwardWithoutCheckingIsEnabled()
+    public void ExtensionsFormatOnlyWhenEnabled()
     {
+        var disabledMessages = new List<(CompilerServerLogKind Kind, string Message)>();
+        var disabledLogger = new TestableCompilerServerLogger
+        {
+            IsEnabledFunc = static _ => false,
+            LogFunc = (kind, message) => disabledMessages.Add((kind, message)),
+        };
+        var throwingArgument = new ThrowingToString();
+        var throwingException = new ThrowingException();
+
+        disabledLogger.LogTrace("trace");
+        disabledLogger.LogOperational("operational");
+        disabledLogger.LogTrace("trace {0}", throwingArgument);
+        disabledLogger.LogOperational("operational {0}", throwingArgument);
+        disabledLogger.LogTraceError("failure");
+        disabledLogger.LogTraceError("failure {0}", throwingArgument);
+        disabledLogger.LogTraceException(throwingException, "trace reason");
+        disabledLogger.LogOperationalException(throwingException, "operational reason");
+
+        Assert.Equal(
+            [(CompilerServerLogKind.Trace, "trace"), (CompilerServerLogKind.Operational, "operational")],
+            disabledMessages);
+
         var messages = new List<(CompilerServerLogKind Kind, string Message)>();
         var logger = new TestableCompilerServerLogger
         {
-            IsEnabledFunc = static _ => throw new Xunit.Sdk.XunitException("Extensions should not check IsEnabled."),
+            IsEnabledFunc = static _ => true,
             LogFunc = (kind, message) => messages.Add((kind, message)),
         };
         var exception = new InvalidOperationException("outer", new Exception("inner"));
@@ -93,7 +114,7 @@ public sealed class TaskCompilerServerLoggerTests
         Assert.Contains("Inner exception[0]  Exception: 'Exception' 'inner'", messages[7].Message);
     }
 
-    [Fact, WorkItem("https://github.com/dotnet/roslyn/pull/85244")]
+    [Fact]
     public void ResponseClassification()
     {
         var cases = new (BuildResponse? Response, string Category, string Diagnostic, bool IsFatal)[]
@@ -133,5 +154,17 @@ public sealed class TaskCompilerServerLoggerTests
                 Assert.DoesNotContain("ERROR ", engine.Log);
             }
         }
+    }
+
+    private sealed class ThrowingToString
+    {
+        public override string ToString() => throw new Xunit.Sdk.XunitException("Disabled messages should not be formatted.");
+    }
+
+    private sealed class ThrowingException : Exception
+    {
+        public override string Message => throw new Xunit.Sdk.XunitException("Disabled exceptions should not be formatted.");
+
+        public override string? StackTrace => throw new Xunit.Sdk.XunitException("Disabled exceptions should not be formatted.");
     }
 }

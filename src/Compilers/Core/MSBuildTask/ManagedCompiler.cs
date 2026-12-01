@@ -537,11 +537,8 @@ namespace Microsoft.CodeAnalysis.BuildTasks
                 }
 
                 _sharedCompileCts = new CancellationTokenSource();
-                if (logger.IsEnabled(CompilerServerLogKind.Trace))
-                {
-                    logger.LogTrace("CommandLine = '{0}'", commandLineCommands);
-                    logger.LogTrace("BuildResponseFile = '{0}'", responseFileCommands);
-                }
+                logger.LogTrace("CommandLine = '{0}'", commandLineCommands);
+                logger.LogTrace("BuildResponseFile = '{0}'", responseFileCommands);
 
                 var clientDirectory = Path.GetDirectoryName(PathToBuiltInTool);
                 if (clientDirectory is null)

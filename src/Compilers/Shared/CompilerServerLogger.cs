@@ -61,19 +61,37 @@ namespace Microsoft.CodeAnalysis.CommandLine
             => logger.Log(CompilerServerLogKind.Trace, message);
 
         internal static void LogTrace(this ICompilerServerLogger logger, string format, params object?[] arguments)
-            => logger.Log(CompilerServerLogKind.Trace, string.Format(format, arguments));
+            => LogFormat(logger, CompilerServerLogKind.Trace, format, arguments);
 
         internal static void LogOperational(this ICompilerServerLogger logger, string message)
             => logger.Log(CompilerServerLogKind.Operational, message);
 
         internal static void LogOperational(this ICompilerServerLogger logger, string format, params object?[] arguments)
-            => logger.Log(CompilerServerLogKind.Operational, string.Format(format, arguments));
+            => LogFormat(logger, CompilerServerLogKind.Operational, format, arguments);
 
         internal static void LogTraceError(this ICompilerServerLogger logger, string message)
-            => logger.Log(CompilerServerLogKind.Trace, $"Error: {message}");
+        {
+            if (logger.IsEnabled(CompilerServerLogKind.Trace))
+            {
+                logger.Log(CompilerServerLogKind.Trace, $"Error: {message}");
+            }
+        }
 
         internal static void LogTraceError(this ICompilerServerLogger logger, string format, params object?[] arguments)
-            => logger.LogTrace($"Error: {format}", arguments);
+        {
+            if (logger.IsEnabled(CompilerServerLogKind.Trace))
+            {
+                logger.Log(CompilerServerLogKind.Trace, "Error: " + string.Format(format, arguments));
+            }
+        }
+
+        private static void LogFormat(ICompilerServerLogger logger, CompilerServerLogKind kind, string format, object?[] arguments)
+        {
+            if (logger.IsEnabled(kind))
+            {
+                logger.Log(kind, string.Format(format, arguments));
+            }
+        }
 
         /// <summary>
         /// Log an exception. Also logs information about inner exceptions.
@@ -93,6 +111,11 @@ namespace Microsoft.CodeAnalysis.CommandLine
             Exception exception,
             string reason)
         {
+            if (!logger.IsEnabled(kind))
+            {
+                return;
+            }
+
             var builder = new StringBuilder();
             AppendException(exception);
 
