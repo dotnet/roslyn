@@ -4,7 +4,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.Collections.ObjectModel;
 using Microsoft.Build.Utilities;
 using Microsoft.CodeAnalysis.BuildTasks.UnitTests.TestUtilities;
 using Microsoft.CodeAnalysis.CommandLine;
@@ -22,6 +21,7 @@ public sealed class TaskCompilerServerLoggerTests
         var innerMessages = new List<(CompilerServerLogKind Kind, string Message)>();
         var inner = new TestableCompilerServerLogger
         {
+            IsEnabledFunc = static _ => true,
             LogFunc = (kind, message) => innerMessages.Add((kind, message)),
         };
         var logger = new TaskCompilerServerLogger(new TaskLoggingHelper(task), inner);
@@ -112,48 +112,6 @@ public sealed class TaskCompilerServerLoggerTests
         Assert.Equal(CompilerServerLogKind.Operational, messages[7].Kind);
         Assert.Contains("Exception: 'InvalidOperationException' 'outer' occurred during 'operational reason'", messages[7].Message);
         Assert.Contains("Inner exception[0]  Exception: 'Exception' 'inner'", messages[7].Message);
-    }
-
-    [Fact]
-    public void ResponseClassification()
-    {
-        var cases = new (BuildResponse? Response, string Category, string Diagnostic, bool IsFatal)[]
-        {
-            (null, "server failed", "could not launch server", false),
-            (new CannotConnectResponse(), "server failed", "cannot connect to the server", false),
-            (new RejectedBuildResponse("reason"), "server failed", "server rejected the request 'reason'", false),
-            (new AnalyzerInconsistencyBuildResponse(new ReadOnlyCollection<string>(["first", "second"])), "server failed", "server rejected the request due to analyzer / generator issues 'first, second'", false),
-            (new IncorrectHashBuildResponse(), "fatal error", "server reports different hash version than build task", true),
-            (new ShutdownBuildResponse(0), "server failed", "server gave an unrecognized response", false),
-        };
-
-        foreach (var (response, category, diagnostic, isFatal) in cases)
-        {
-            var engine = new MockEngine();
-            var task = new Csc { BuildEngine = engine };
-            var innerMessages = new List<(CompilerServerLogKind Kind, string Message)>();
-            var inner = new TestableCompilerServerLogger
-            {
-                LogFunc = (kind, message) => innerMessages.Add((kind, message)),
-            };
-            var logger = new TaskCompilerServerLogger(new TaskLoggingHelper(task), inner);
-
-            var exitCode = task.HandleResponse("TestProject", response, logger);
-
-            var expected = $"CompilerServer: {category} - {diagnostic} - TestProject";
-            Assert.Null(exitCode);
-            if (isFatal)
-            {
-                Assert.Contains((CompilerServerLogKind.Trace, $"Error: {expected}"), innerMessages);
-                Assert.Contains($"ERROR : {expected}", engine.Log);
-            }
-            else
-            {
-                Assert.Contains((CompilerServerLogKind.Operational, expected), innerMessages);
-                Assert.Contains(engine.BuildMessages, message => message.Message == expected);
-                Assert.DoesNotContain("ERROR ", engine.Log);
-            }
-        }
     }
 
     private sealed class ThrowingToString

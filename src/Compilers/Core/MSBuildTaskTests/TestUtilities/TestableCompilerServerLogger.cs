@@ -9,7 +9,7 @@ namespace Microsoft.CodeAnalysis.BuildTasks.UnitTests.TestUtilities
 {
     internal sealed class TestableCompilerServerLogger : ICompilerServerLogger
     {
-        public Func<CompilerServerLogKind, bool> IsEnabledFunc { get; set; } = static _ => true;
+        public Func<CompilerServerLogKind, bool> IsEnabledFunc { get; set; } = static _ => false;
         public Action<CompilerServerLogKind, string> LogFunc { get; set; } = delegate { throw new InvalidOperationException(); };
 
         public bool IsEnabled(CompilerServerLogKind kind) => IsEnabledFunc(kind);
