@@ -16,11 +16,19 @@ namespace Microsoft.CodeAnalysis.UnitTests.CodeRefactorings;
 [UseExportProvider]
 public sealed class RefactoringHelpersSelectionTests
 {
-    [Theory]
-    [InlineData("class C { void M() { M()[|;|] } }")]
-    [InlineData("class C { void M() { [|M()|]; } }")]
-    [InlineData("class C { void M() { [|M();|] } }")]
-    public async Task ExpressionSelectionIncludesStatementSemicolon(string markup)
+    [Fact]
+    public Task SemicolonSelectionFindsInvocation()
+        => VerifyInvocationAsync("class C { void M() { M()[|;|] } }");
+
+    [Fact]
+    public Task InvocationSelectionFindsInvocation()
+        => VerifyInvocationAsync("class C { void M() { [|M()|]; } }");
+
+    [Fact]
+    public Task WholeExpressionStatementSelectionFindsInvocation()
+        => VerifyInvocationAsync("class C { void M() { [|M();|] } }");
+
+    private static async Task VerifyInvocationAsync(string markup)
     {
         using var workspace = TestWorkspace.CreateCSharp(markup);
         var document = workspace.CurrentSolution.Projects.Single().Documents.Single();

@@ -18,17 +18,56 @@ using VerifyCS = CSharpCodeRefactoringVerifier<CSharpAddDebuggerDisplayCodeRefac
 [Trait(Traits.Feature, Traits.Features.CodeActionsAddDebuggerDisplay)]
 public sealed class AddDebuggerDisplayTests
 {
-    [Theory]
-    [InlineData("[|int i;\n    string s;|]")]
-    [InlineData("int [|i;\n    string s|];")]
-    [InlineData("[|int P { get; set; }\n    string Q { get; set; }|]")]
-    [InlineData("[|void M() { }\n    void N() { }|]")]
-    public Task NotOfferedOnSelectedMembers(string members)
+    [Fact]
+    public Task NotOfferedOnSelectedFields()
     {
-        var code = $$"""
+        var code = """
             class C
             {
-                {{members}}
+                [|int i;
+                string s;|]
+            }
+            """;
+
+        return VerifyCS.VerifyRefactoringAsync(code, code);
+    }
+
+    [Fact]
+    public Task NotOfferedOnPartiallySelectedFields()
+    {
+        var code = """
+            class C
+            {
+                int [|i;
+                string s|];
+            }
+            """;
+
+        return VerifyCS.VerifyRefactoringAsync(code, code);
+    }
+
+    [Fact]
+    public Task NotOfferedOnSelectedProperties()
+    {
+        var code = """
+            class C
+            {
+                [|int P { get; set; }
+                string Q { get; set; }|]
+            }
+            """;
+
+        return VerifyCS.VerifyRefactoringAsync(code, code);
+    }
+
+    [Fact]
+    public Task NotOfferedOnSelectedMethods()
+    {
+        var code = """
+            class C
+            {
+                [|void M() { }
+                void N() { }|]
             }
             """;
 
