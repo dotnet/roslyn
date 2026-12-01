@@ -28,104 +28,172 @@ namespace Microsoft.CodeAnalysis.UnitTests.CodeFixes;
 [UseExportProvider]
 public sealed class MemberSelectionCodeFixTests
 {
-    public static TheoryData<string, string, bool> Selections => new()
-    {
-        { LanguageNames.CSharp, "class C { [|int bad;|] string good; }", true },
-        { LanguageNames.CSharp, "class C { int [|bad|]; string good; }", true },
-
-        // Multiple fields in one declaration: selecting either name alone still allows fixes.
-        { LanguageNames.CSharp, "class C { int [||]bad, good; }", true },
-        { LanguageNames.CSharp, "class C { int bad, [||]good; }", true },
-        { LanguageNames.CSharp, "class C { int bad, go[||]od; }", true },
-        { LanguageNames.CSharp, "class C { [||]int bad, good; }", true },
-        { LanguageNames.CSharp, "class C { int [|bad|], good; }", true },
-        { LanguageNames.CSharp, "class C { int bad, [|good|]; }", true },
-        { LanguageNames.CSharp, "class C { int [|bad, good|]; }", false },
-        { LanguageNames.CSharp, "class C { [|int bad, good|]; }", false },
-        { LanguageNames.CSharp, "class C { [|int bad, good;|] }", false },
-
-        { LanguageNames.CSharp, "class C { [|int bad; string good;|] }", false },
-        { LanguageNames.CSharp, "class C { int [|bad; string good|]; }", false },
-        { LanguageNames.CSharp, "class C { [|int bad1; int bad2;|] }", false },
-        { LanguageNames.CSharp, "class C { [|int bad { get; set; }|] string good { get; set; } }", true },
-        { LanguageNames.CSharp, "class C { [|int bad { get; set; } string good { get; set; }|] }", false },
-        { LanguageNames.CSharp, "class C { [|void bad() { }|] void good() { } }", true },
-        { LanguageNames.CSharp, "class C { [|void bad() { } void good() { }|] }", false },
-        { LanguageNames.CSharp, "class C { [|void bad() { } int good;|] }", false },
-        { LanguageNames.CSharp, "class C { void M() { [|int bad = 0; int good = 0;|] } }", true },
-        { LanguageNames.CSharp, "[|class C { int bad; string good; }|]", true },
-        { LanguageNames.CSharp, "class [|C { int bad;|] string good; }", true },
-        { LanguageNames.CSharp, "class C { int bad;[|\nstring good;|] }", true },
-        { LanguageNames.VisualBasic, "Class C\n[|Dim bad As Integer|]\nDim good As String\nEnd Class", true },
-        { LanguageNames.VisualBasic, "Class C\nDim [|bad|] As Integer\nDim good As String\nEnd Class", true },
-
-        // VB puts the type after the names and terminates the declaration with a newline.
-        { LanguageNames.VisualBasic, "Class C\nDim [||]bad, good As Integer\nEnd Class", true },
-        { LanguageNames.VisualBasic, "Class C\nDim bad, [||]good As Integer\nEnd Class", true },
-        { LanguageNames.VisualBasic, "Class C\nDim bad, go[||]od As Integer\nEnd Class", true },
-        { LanguageNames.VisualBasic, "Class C\n[||]Dim bad, good As Integer\nEnd Class", true },
-        { LanguageNames.VisualBasic, "Class C\nDim [|bad|], good As Integer\nEnd Class", true },
-        { LanguageNames.VisualBasic, "Class C\nDim bad, [|good|] As Integer\nEnd Class", true },
-        { LanguageNames.VisualBasic, "Class C\nDim [|bad, good|] As Integer\nEnd Class", false },
-        { LanguageNames.VisualBasic, "Class C\nDim [|bad, good As Integer|]\nEnd Class", false },
-        { LanguageNames.VisualBasic, "Class C\n[|Dim bad, good As Integer|]\nEnd Class", false },
-        { LanguageNames.VisualBasic, "Class C\n[|Dim bad, good As Integer\n|]End Class", false },
-
-        { LanguageNames.VisualBasic, "Class C\n[|Dim bad As Integer\nDim good As String|]\nEnd Class", false },
-        { LanguageNames.VisualBasic, "Class C\nDim [|bad As Integer\nDim good|] As String\nEnd Class", false },
-        { LanguageNames.VisualBasic, "Class C\n[|Dim bad1 As Integer\nDim bad2 As Integer|]\nEnd Class", false },
-        { LanguageNames.VisualBasic, "Class C\n[|Property bad As Integer|]\nProperty good As String\nEnd Class", true },
-        { LanguageNames.VisualBasic, "Class C\n[|Property bad As Integer\nProperty good As String|]\nEnd Class", false },
-        { LanguageNames.VisualBasic, "Class C\n[|Sub bad()\nEnd Sub|]\nSub good()\nEnd Sub\nEnd Class", true },
-        { LanguageNames.VisualBasic, "Class C\n[|Sub bad()\nEnd Sub\nSub good()\nEnd Sub|]\nEnd Class", false },
-        { LanguageNames.VisualBasic, "Class C\n[|Sub bad()\nEnd Sub\nDim good As Integer|]\nEnd Class", false },
-        { LanguageNames.VisualBasic, "Class C\nSub M()\n[|Dim bad = 0\nDim good = 0|]\nEnd Sub\nEnd Class", true },
-        { LanguageNames.VisualBasic, "[|Class C\nDim bad As Integer\nDim good As String\nEnd Class|]", true },
-        { LanguageNames.VisualBasic, "Class [|C\nDim bad As Integer|]\nDim good As String\nEnd Class", true },
-        { LanguageNames.VisualBasic, "Class C\nDim bad As Integer[|\nDim good As String|]\nEnd Class", true },
-    };
+    [Theory]
+    [InlineData(LanguageNames.CSharp, "class C { [|int bad;|] string good; }")]
+    [InlineData(LanguageNames.VisualBasic, "Class C\n[|Dim bad As Integer|]\nDim good As String\nEnd Class")]
+    public Task SingleSelectedFieldKeepsFixes(string language, string markup)
+        => VerifyFixesAvailableAsync(language, markup);
 
     [Theory]
-    [MemberData(nameof(Selections))]
-    public async Task FixesAndAvailabilityRespectSelection(string language, string markup, bool expected)
+    [InlineData(LanguageNames.CSharp, "class C { int [|bad|]; string good; }")]
+    [InlineData(LanguageNames.VisualBasic, "Class C\nDim [|bad|] As Integer\nDim good As String\nEnd Class")]
+    public Task SingleSelectedFieldNameKeepsFixes(string language, string markup)
+        => VerifyFixesAvailableAsync(language, markup);
+
+    [Theory]
+    [InlineData(LanguageNames.CSharp, "class C { int [||]bad, good; }")]
+    [InlineData(LanguageNames.VisualBasic, "Class C\nDim [||]bad, good As Integer\nEnd Class")]
+    public Task CaretAtFirstVariableKeepsFixes(string language, string markup)
+        => VerifyFixesAvailableAsync(language, markup);
+
+    [Theory]
+    [InlineData(LanguageNames.CSharp, "class C { int bad, [||]good; }")]
+    [InlineData(LanguageNames.VisualBasic, "Class C\nDim bad, [||]good As Integer\nEnd Class")]
+    public Task CaretAtSecondVariableKeepsFixes(string language, string markup)
+        => VerifyFixesAvailableAsync(language, markup);
+
+    [Theory]
+    [InlineData(LanguageNames.CSharp, "class C { int bad, go[||]od; }")]
+    [InlineData(LanguageNames.VisualBasic, "Class C\nDim bad, go[||]od As Integer\nEnd Class")]
+    public Task CaretInsideSecondVariableKeepsFixes(string language, string markup)
+        => VerifyFixesAvailableAsync(language, markup);
+
+    [Theory]
+    [InlineData(LanguageNames.CSharp, "class C { [||]int bad, good; }")]
+    [InlineData(LanguageNames.VisualBasic, "Class C\n[||]Dim bad, good As Integer\nEnd Class")]
+    public Task CaretAtDeclarationStartKeepsFixes(string language, string markup)
+        => VerifyFixesAvailableAsync(language, markup);
+
+    [Theory]
+    [InlineData(LanguageNames.CSharp, "class C { int [|bad|], good; }")]
+    [InlineData(LanguageNames.VisualBasic, "Class C\nDim [|bad|], good As Integer\nEnd Class")]
+    public Task SelectedFirstVariableNameKeepsFixes(string language, string markup)
+        => VerifyFixesAvailableAsync(language, markup);
+
+    [Theory]
+    [InlineData(LanguageNames.CSharp, "class C { int bad, [|good|]; }")]
+    [InlineData(LanguageNames.VisualBasic, "Class C\nDim bad, [|good|] As Integer\nEnd Class")]
+    public Task SelectedSecondVariableNameKeepsFixes(string language, string markup)
+        => VerifyFixesAvailableAsync(language, markup);
+
+    [Theory]
+    [InlineData(LanguageNames.CSharp, "class C { int [|bad, good|]; }")]
+    [InlineData(LanguageNames.VisualBasic, "Class C\nDim [|bad, good|] As Integer\nEnd Class")]
+    public Task BothSelectedVariableNamesSuppressFixes(string language, string markup)
+        => VerifyFixesSuppressedAsync(language, markup);
+
+    [Theory]
+    [InlineData(LanguageNames.CSharp, "class C { [|int bad, good|]; }")]
+    [InlineData(LanguageNames.VisualBasic, "Class C\nDim [|bad, good As Integer|]\nEnd Class")]
+    public Task VariableNamesAndTypeSelectionSuppressesFixes(string language, string markup)
+        => VerifyFixesSuppressedAsync(language, markup);
+
+    [Theory]
+    [InlineData(LanguageNames.CSharp, "class C { [|int bad, good;|] }")]
+    [InlineData(LanguageNames.VisualBasic, "Class C\n[|Dim bad, good As Integer|]\nEnd Class")]
+    public Task WholeMultiVariableDeclarationSelectionSuppressesFixes(string language, string markup)
+        => VerifyFixesSuppressedAsync(language, markup);
+
+    [Theory]
+    [InlineData(LanguageNames.CSharp, "class C { [|int bad; string good;|] }")]
+    [InlineData(LanguageNames.VisualBasic, "Class C\n[|Dim bad As Integer\nDim good As String|]\nEnd Class")]
+    public Task MultipleSelectedFieldsWithOneDiagnosticSuppressFixes(string language, string markup)
+        => VerifyFixesSuppressedAsync(language, markup);
+
+    [Theory]
+    [InlineData(LanguageNames.CSharp, "class C { int [|bad; string good|]; }")]
+    [InlineData(LanguageNames.VisualBasic, "Class C\nDim [|bad As Integer\nDim good|] As String\nEnd Class")]
+    public Task PartiallySelectedFieldsSuppressFixes(string language, string markup)
+        => VerifyFixesSuppressedAsync(language, markup);
+
+    [Theory]
+    [InlineData(LanguageNames.CSharp, "class C { [|int bad1; int bad2;|] }")]
+    [InlineData(LanguageNames.VisualBasic, "Class C\n[|Dim bad1 As Integer\nDim bad2 As Integer|]\nEnd Class")]
+    public Task MultipleSelectedFieldsWithTwoDiagnosticsSuppressFixes(string language, string markup)
+        => VerifyFixesSuppressedAsync(language, markup);
+
+    [Theory]
+    [InlineData(LanguageNames.CSharp, "class C { [|int bad { get; set; }|] string good { get; set; } }")]
+    [InlineData(LanguageNames.VisualBasic, "Class C\n[|Property bad As Integer|]\nProperty good As String\nEnd Class")]
+    public Task SingleSelectedPropertyKeepsFixes(string language, string markup)
+        => VerifyFixesAvailableAsync(language, markup);
+
+    [Theory]
+    [InlineData(LanguageNames.CSharp, "class C { [|int bad { get; set; } string good { get; set; }|] }")]
+    [InlineData(LanguageNames.VisualBasic, "Class C\n[|Property bad As Integer\nProperty good As String|]\nEnd Class")]
+    public Task MultipleSelectedPropertiesSuppressFixes(string language, string markup)
+        => VerifyFixesSuppressedAsync(language, markup);
+
+    [Theory]
+    [InlineData(LanguageNames.CSharp, "class C { [|void bad() { }|] void good() { } }")]
+    [InlineData(LanguageNames.VisualBasic, "Class C\n[|Sub bad()\nEnd Sub|]\nSub good()\nEnd Sub\nEnd Class")]
+    public Task SingleSelectedMethodKeepsFixes(string language, string markup)
+        => VerifyFixesAvailableAsync(language, markup);
+
+    [Theory]
+    [InlineData(LanguageNames.CSharp, "class C { [|void bad() { } void good() { }|] }")]
+    [InlineData(LanguageNames.VisualBasic, "Class C\n[|Sub bad()\nEnd Sub\nSub good()\nEnd Sub|]\nEnd Class")]
+    public Task MultipleSelectedMethodsSuppressFixes(string language, string markup)
+        => VerifyFixesSuppressedAsync(language, markup);
+
+    [Theory]
+    [InlineData(LanguageNames.CSharp, "class C { [|void bad() { } int good;|] }")]
+    [InlineData(LanguageNames.VisualBasic, "Class C\n[|Sub bad()\nEnd Sub\nDim good As Integer|]\nEnd Class")]
+    public Task SelectedMethodAndFieldSuppressFixes(string language, string markup)
+        => VerifyFixesSuppressedAsync(language, markup);
+
+    [Theory]
+    [InlineData(LanguageNames.CSharp, "class C { void M() { [|int bad = 0; int good = 0;|] } }")]
+    [InlineData(LanguageNames.VisualBasic, "Class C\nSub M()\n[|Dim bad = 0\nDim good = 0|]\nEnd Sub\nEnd Class")]
+    public Task SelectedLocalVariablesKeepFixes(string language, string markup)
+        => VerifyFixesAvailableAsync(language, markup);
+
+    [Theory]
+    [InlineData(LanguageNames.CSharp, "[|class C { int bad; string good; }|]")]
+    [InlineData(LanguageNames.VisualBasic, "[|Class C\nDim bad As Integer\nDim good As String\nEnd Class|]")]
+    public Task WholeTypeSelectionKeepsFixes(string language, string markup)
+        => VerifyFixesAvailableAsync(language, markup);
+
+    [Theory]
+    [InlineData(LanguageNames.CSharp, "class [|C { int bad;|] string good; }")]
+    [InlineData(LanguageNames.VisualBasic, "Class [|C\nDim bad As Integer|]\nDim good As String\nEnd Class")]
+    public Task SelectionStartingInTypeHeaderKeepsFixes(string language, string markup)
+        => VerifyFixesAvailableAsync(language, markup);
+
+    [Theory]
+    [InlineData(LanguageNames.CSharp, "class C { int bad;[|\nstring good;|] }")]
+    [InlineData(LanguageNames.VisualBasic, "Class C\nDim bad As Integer[|\nDim good As String|]\nEnd Class")]
+    public Task SelectionStartingBeforeSingleMemberKeepsFixes(string language, string markup)
+        => VerifyFixesAvailableAsync(language, markup);
+
+    [Fact]
+    public Task VisualBasicWholeMultiVariableDeclarationIncludingNewlineSuppressesFixes()
+        => VerifyFixesSuppressedAsync(LanguageNames.VisualBasic,
+            """
+            Class C
+            [|Dim bad, good As Integer
+            |]End Class
+            """);
+
+    [Theory]
+    [InlineData(LanguageNames.CSharp, "class C { [|int bad;|] int good; }")]
+    [InlineData(LanguageNames.VisualBasic, "Class C\n[|Dim bad As Integer|]\nDim good As Integer\nEnd Class")]
+    public async Task SingleSelectedMemberKeepsSuppressionAndConfigurationFixes(string language, string markup)
     {
-        using var workspace = CreateWorkspace(language, markup);
-        var hostDocument = workspace.Documents.Single();
-        var document = workspace.CurrentSolution.GetRequiredDocument(hostDocument.Id);
-        var selection = hostDocument.CursorPosition is int position
-            ? new TextSpan(position, 0)
-            : hostDocument.SelectedSpans.Single();
-        var text = await document.GetTextAsync();
-        // Visual Studio can query just one diagnostic while the actual selection spans multiple members.
-        var range = new TextSpan(text.ToString().IndexOf("bad", StringComparison.Ordinal), 3);
-        var service = CreateCodeFixService(workspace, language);
+        var fixes = await GetSuppressionAndConfigurationFixesAsync(language, markup);
 
-        var fixes = await service.GetFixesAsync(document, range, selection, priority: null, CancellationToken.None);
-        var firstFix = await service.GetMostSevereFixAsync(document, range, selection, priority: null, CancellationToken.None);
-
-        Assert.Equal(expected, fixes.Any(collection => collection.Provider is TestFixer));
-        Assert.Equal(expected, firstFix is not null);
-        if (!expected)
-            Assert.Empty(fixes);
+        Assert.NotEmpty(fixes);
+        Assert.All(fixes, collection => Assert.IsAssignableFrom<IConfigurationFixProvider>(collection.Provider));
     }
 
     [Theory]
-    [InlineData(LanguageNames.CSharp, "class C { [|int bad;|] int good; }", true)]
-    [InlineData(LanguageNames.CSharp, "class C { [|int bad; int good;|] }", false)]
-    [InlineData(LanguageNames.VisualBasic, "Class C\n[|Dim bad As Integer|]\nDim good As Integer\nEnd Class", true)]
-    [InlineData(LanguageNames.VisualBasic, "Class C\n[|Dim bad As Integer\nDim good As Integer|]\nEnd Class", false)]
-    public async Task SuppressionAndConfigurationFixesRespectSelection(string language, string markup, bool expected)
+    [InlineData(LanguageNames.CSharp, "class C { [|int bad; int good;|] }")]
+    [InlineData(LanguageNames.VisualBasic, "Class C\n[|Dim bad As Integer\nDim good As Integer|]\nEnd Class")]
+    public async Task MultipleSelectedMembersHideSuppressionAndConfigurationFixes(string language, string markup)
     {
-        using var workspace = CreateWorkspace(language, markup);
-        var document = workspace.CurrentSolution.Projects.Single().Documents.Single();
-        var selection = workspace.Documents.Single().SelectedSpans.Single();
-        var service = CreateCodeFixService(workspace, language);
+        var fixes = await GetSuppressionAndConfigurationFixesAsync(language, markup);
 
-        var fixes = await service.GetFixesAsync(
-            document, selection, selection, CodeActionRequestPriority.Lowest, CancellationToken.None);
-
-        Assert.Equal(expected, !fixes.IsEmpty);
-        Assert.All(fixes, collection => Assert.IsAssignableFrom<IConfigurationFixProvider>(collection.Provider));
+        Assert.Empty(fixes);
     }
 
     [Theory]
@@ -162,7 +230,7 @@ public sealed class MemberSelectionCodeFixTests
     [Theory]
     [InlineData(LanguageNames.CSharp, "class C { [|int bad1; int bad2;|] }")]
     [InlineData(LanguageNames.VisualBasic, "Class C\n[|Dim bad1 As Integer\nDim bad2 As Integer|]\nEnd Class")]
-    public async Task DiagnosticRangesWithoutUserSelectionAndFixAllAreNotFiltered(string language, string markup)
+    public async Task DiagnosticRangesWithoutUserSelectionKeepFixes(string language, string markup)
     {
         using var workspace = CreateWorkspace(language, markup);
         var document = workspace.CurrentSolution.Projects.Single().Documents.Single();
@@ -171,6 +239,18 @@ public sealed class MemberSelectionCodeFixTests
 
         Assert.NotEmpty(await service.GetFixesAsync(document, range, CancellationToken.None));
         Assert.NotNull(await service.GetMostSevereFixAsync(document, range, priority: null, CancellationToken.None));
+    }
+
+    [Theory]
+    [InlineData(LanguageNames.CSharp, "class C { [|int bad1; int bad2;|] }")]
+    [InlineData(LanguageNames.VisualBasic, "Class C\n[|Dim bad1 As Integer\nDim bad2 As Integer|]\nEnd Class")]
+    public async Task FixAllAcrossMultipleMembersRemainsAvailable(string language, string markup)
+    {
+        using var workspace = CreateWorkspace(language, markup);
+        var document = workspace.CurrentSolution.Projects.Single().Documents.Single();
+        var range = workspace.Documents.Single().SelectedSpans.Single();
+        var service = CreateCodeFixService(workspace, language);
+
         Assert.NotNull(await service.GetDocumentFixAllForIdInSpanAsync(
             document, range, TestAnalyzer.Descriptor.Id, DiagnosticSeverity.Warning, CancellationToken.None));
     }
@@ -187,6 +267,52 @@ public sealed class MemberSelectionCodeFixTests
 
         Assert.NotEmpty(await service.GetFixesAsync(document, selection, selection, priority: null, CancellationToken.None));
         Assert.NotNull(await service.GetMostSevereFixAsync(document, selection, selection, priority: null, CancellationToken.None));
+    }
+
+    private static async Task VerifyFixesAvailableAsync(string language, string markup)
+    {
+        var (fixes, firstFix) = await GetFixesForSelectionAsync(language, markup);
+
+        Assert.Contains(fixes, collection => collection.Provider is TestFixer);
+        Assert.NotNull(firstFix);
+    }
+
+    private static async Task VerifyFixesSuppressedAsync(string language, string markup)
+    {
+        var (fixes, firstFix) = await GetFixesForSelectionAsync(language, markup);
+
+        Assert.Empty(fixes);
+        Assert.Null(firstFix);
+    }
+
+    private static async Task<(ImmutableArray<CodeFixCollection> fixes, CodeFixCollection? firstFix)> GetFixesForSelectionAsync(
+        string language, string markup)
+    {
+        using var workspace = CreateWorkspace(language, markup);
+        var hostDocument = workspace.Documents.Single();
+        var document = workspace.CurrentSolution.GetRequiredDocument(hostDocument.Id);
+        var selection = hostDocument.CursorPosition is int position
+            ? new TextSpan(position, 0)
+            : hostDocument.SelectedSpans.Single();
+        var text = await document.GetTextAsync();
+        // Visual Studio can query just one diagnostic while the actual selection spans multiple members.
+        var range = new TextSpan(text.ToString().IndexOf("bad", StringComparison.Ordinal), 3);
+        var service = CreateCodeFixService(workspace, language);
+
+        var fixes = await service.GetFixesAsync(document, range, selection, priority: null, CancellationToken.None);
+        var firstFix = await service.GetMostSevereFixAsync(document, range, selection, priority: null, CancellationToken.None);
+
+        return (fixes, firstFix);
+    }
+
+    private static async Task<ImmutableArray<CodeFixCollection>> GetSuppressionAndConfigurationFixesAsync(string language, string markup)
+    {
+        using var workspace = CreateWorkspace(language, markup);
+        var document = workspace.CurrentSolution.Projects.Single().Documents.Single();
+        var selection = workspace.Documents.Single().SelectedSpans.Single();
+        var service = CreateCodeFixService(workspace, language);
+
+        return await service.GetFixesAsync(document, selection, selection, CodeActionRequestPriority.Lowest, CancellationToken.None);
     }
 
     private static TestWorkspace CreateWorkspace(string language, string markup, TestComposition? composition = null)
