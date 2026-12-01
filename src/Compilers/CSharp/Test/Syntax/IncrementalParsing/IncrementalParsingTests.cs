@@ -3566,6 +3566,20 @@ class D { }
                 .Verify(Diagnostic(ErrorCode.ERR_UnescapedCurly, "}").WithArguments("}").WithLocation(1, 30));
         }
 
+        [Fact, WorkItem(86577, "https://github.com/dotnet/roslyn/issues/86577")]
+        public void InterpolatedStringLanguageVersionDiagnosticWhenTokenBecomesSkippedText()
+        {
+            SourceText oldText = SourceText.From("""class C { string M() => $"\e{1}"; }""");
+            var startTree = SyntaxFactory.ParseSyntaxTree(oldText, TestOptions.Regular12);
+
+            var newText = oldText.WithChanges(new TextChange(new TextSpan(21, 2), ";"));
+            var reparsedTree = startTree.WithChangedText(newText);
+
+            reparsedTree.GetDiagnostics()
+                .Where(d => d.Code == (int)ErrorCode.ERR_FeatureNotAvailableInVersion12)
+                .Verify(Diagnostic(ErrorCode.ERR_FeatureNotAvailableInVersion12, @"\e").WithArguments("string escape character", "13.0").WithLocation(1, 26));
+        }
+
         [Fact]
         public void Goo()
         {
