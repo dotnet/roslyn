@@ -57,7 +57,13 @@ internal sealed class NamingStyleCodeFixProvider() : CodeFixProvider
         var root = await document.GetRequiredSyntaxRootAsync(context.CancellationToken).ConfigureAwait(false);
         var node = root.FindNode(span);
 
-        if (document.GetRequiredLanguageService<ISyntaxFactsService>().IsIdentifierName(node))
+        var syntaxFacts = document.GetRequiredLanguageService<ISyntaxFactsService>();
+        if (syntaxFacts.IsNameOfNamedArgument(node))
+        {
+            // The name of a named tuple-expression argument is nested in the argument that declares the tuple element.
+            node = node.Parent?.FirstAncestorOrSelf<SyntaxNode>(syntaxFacts.IsArgument);
+        }
+        else if (syntaxFacts.IsIdentifierName(node))
         {
             // The location we get from the analyzer only contains the identifier token and when we get its containing node,
             // it is usually the right one (such as a variable declarator, designation or a foreach statement)

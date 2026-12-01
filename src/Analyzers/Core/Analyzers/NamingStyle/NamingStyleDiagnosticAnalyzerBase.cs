@@ -5,7 +5,9 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Immutable;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
+using System.Threading;
 using Microsoft.CodeAnalysis.CodeStyle;
 using Microsoft.CodeAnalysis.NamingStyles;
 using Microsoft.CodeAnalysis.Shared.Extensions;
@@ -38,6 +40,28 @@ internal abstract class NamingStyleDiagnosticAnalyzerBase<TLanguageKindEnum>
     protected abstract ImmutableArray<TLanguageKindEnum> SupportedSyntaxKinds { get; }
 
     protected abstract bool ShouldIgnore(ISymbol symbol);
+
+    /// <summary>
+    /// Returns <see langword="true"/> if <paramref name="node"/>, whose kind is one of <see cref="SupportedSyntaxKinds"/>,
+    /// declares a symbol whose name should be analyzed.
+    /// </summary>
+    protected virtual bool ShouldAnalyzeNode(SyntaxNode node)
+        => true;
+
+    /// <summary>
+    /// Returns <see langword="true"/> if the name of the tuple element declared by <paramref name="declaration"/> is
+    /// determined by another declaration, such as the signature of an overridden or implemented member, and therefore
+    /// cannot be changed independently.
+    /// </summary>
+    protected abstract bool IsTupleElementNameConstrained(
+        SyntaxNode declaration, IFieldSymbol tupleElement, SemanticModel semanticModel, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Returns <see langword="true"/> if <paramref name="member"/> overrides or implements another member, which
+    /// requires its signature to use the tuple element names of that member.
+    /// </summary>
+    protected static bool IsOverrideOrInterfaceImplementation([NotNullWhen(true)] ISymbol? member)
+        => member is not null && (member.IsOverride || !member.ExplicitOrImplicitInterfaceImplementations().IsEmpty);
 
     protected override void InitializeWorker(AnalysisContext context)
         => context.RegisterCompilationStartAction(CompilationStartAction);
@@ -77,7 +101,8 @@ internal abstract class NamingStyleDiagnosticAnalyzerBase<TLanguageKindEnum>
 
         void SyntaxNodeAction(SyntaxNodeAnalysisContext syntaxContext)
         {
-            if (ShouldSkipAnalysis(syntaxContext, notification: null))
+            if (!ShouldAnalyzeNode(syntaxContext.Node) ||
+                ShouldSkipAnalysis(syntaxContext, notification: null))
             {
                 return;
             }
@@ -87,6 +112,16 @@ internal abstract class NamingStyleDiagnosticAnalyzerBase<TLanguageKindEnum>
             {
                 // Catch clauses don't need to have a declaration.
                 return;
+            }
+
+            if (symbol is IFieldSymbol { ContainingType.IsTupleType: true } tupleElement)
+            {
+                // Unnamed tuple elements declare implicit ItemN fields whose names are not written in source.
+                if (tupleElement.IsImplicitlyDeclared ||
+                    IsTupleElementNameConstrained(syntaxContext.Node, tupleElement, syntaxContext.SemanticModel, syntaxContext.CancellationToken))
+                {
+                    return;
+                }
             }
 
             var diagnostic = TryGetDiagnostic(

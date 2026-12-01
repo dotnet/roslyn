@@ -26,6 +26,58 @@ Namespace Microsoft.CodeAnalysis.Editor.VisualBasic.UnitTests.Diagnostics.Naming
 
         ' TODO: everything else apart from locals
 
+        ''' <summary>
+        ''' Tuple element names are checked by a naming rule that applies only to tuple elements.
+        ''' </summary>
+        <Fact>
+        Public Async Function TestTupleElementNamesArePascalCase() As Task
+            Await TestInRegularAndScriptAsync(
+"module C
+    sub M()
+        dim value as ([|foo|] as integer, Bar as integer, integer)
+        dim x = value.foo
+    end sub
+end module",
+"module C
+    sub M()
+        dim value as (Foo as integer, Bar as integer, integer)
+        dim x = value.Foo
+    end sub
+end module",
+                New TestParameters(options:=s_options.TupleElementNamesArePascalCase))
+        End Function
+
+        ''' <summary>
+        ''' Tuple element names required by the signature of an overridden or implemented member are not reported.
+        ''' </summary>
+        <Fact>
+        Public Async Function TestTupleElementNamesConstrainedByInheritedSignatureAreNotReported() As Task
+            Await TestDiagnosticMissingAsync(
+"interface IContract
+    function [Get](value as (foo as integer, bar as integer)) as (foo as integer, bar as integer)
+end interface
+
+mustinherit class Base
+    public mustoverride readonly property Value as (foo as integer, nested as (bar as integer, baz as integer))
+end class
+
+class C
+    inherits Base
+    implements IContract
+
+    [|public function [Get](value as (foo as integer, bar as integer)) as (foo as integer, bar as integer) implements IContract.Get
+        return value
+    end function
+
+    public overrides readonly property Value as (foo as integer, nested as (bar as integer, baz as integer))
+        get
+            return nothing
+        end get
+    end property|]
+end class",
+                New TestParameters(options:=s_options.TupleElementNamesArePascalCase))
+        End Function
+
         <Fact>
         Public Async Function TestCamelCaseParameters() As Task
             Await TestInRegularAndScriptAsync(

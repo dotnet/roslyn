@@ -366,7 +366,8 @@ internal sealed class SymbolSpecification(
         public bool MatchesSymbol(ISymbol symbol)
             => _category switch
             {
-                SymbolCategory.Other => symbol.IsKind((SymbolKind)_kind),
+                // Tuple elements are fields, but only the tuple element kind matches them.
+                SymbolCategory.Other => symbol.IsKind((SymbolKind)_kind) && !symbol.IsTupleField(),
                 SymbolCategory.Type => symbol is ITypeSymbol type && type.TypeKind == (TypeKind)_kind,
                 SymbolCategory.Method => symbol is IMethodSymbol method && method.MethodKind == (MethodKind)_kind,
                 SymbolCategory.TupleElement => symbol.IsTupleField(),

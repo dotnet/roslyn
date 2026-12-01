@@ -90,6 +90,183 @@ public sealed class NamingStylesTests(ITestOutputHelper logger)
             new(options: s_options.SymbolKindsArePascalCase(
                 [new SymbolSpecification.SymbolKindOrTypeKind(SymbolSpecification.SymbolKindOrTypeKind.SymbolCategory.TupleElement, 0)])));
 
+    /// <summary>
+    /// Unnamed tuple elements declare implicit ItemN fields, which are not reported by a tuple-element naming rule.
+    /// </summary>
+    [Fact]
+    public Task TestTupleElementNamingRuleDoesNotApplyToUnnamedTupleElements()
+        => TestDiagnosticMissingAsync(
+            """
+            class C
+            {
+                [|(int, int) _value1;
+                (int first, int) _value2;|]
+            }
+            """,
+            new(options: s_options.TupleElementNamesAreCamelCase));
+
+    /// <summary>
+    /// Tuple element names required by the signature of an overridden or implemented member from metadata, including
+    /// names in parameter types and tuple literals converted to those types, are not reported.
+    /// </summary>
+    [Fact]
+    public Task TestTupleElementNamesConstrainedByInheritedSignatureAreNotReported()
+        => TestDiagnosticMissingAsync(
+            """
+            <Workspace>
+                <Project Language="C#" CommonReferences="true">
+                    <MetadataReferenceFromSource Language="C#" CommonReferences="true">
+                        <Document>
+            public interface IContract
+            {
+                (int foo, int bar) Get((int foo, int bar) value);
+                (int foo, int bar) Value { get; }
+            }
+
+            public abstract class Base
+            {
+                public abstract (int foo, (int bar, int baz) nested) M(System.Func&lt;(int foo, int bar)&gt; value);
+            }
+                        </Document>
+                    </MetadataReferenceFromSource>
+                    <Document>
+            [|class C : Base, IContract
+            {
+                public (int foo, int bar) Get((int foo, int bar) value) => value;
+                public (int foo, int bar) Value => (foo: 1, bar: 2);
+                public override (int foo, (int bar, int baz) nested) M(System.Func&lt;(int foo, int bar)&gt; value) => (foo: 1, nested: (bar: 2, baz: 3));
+            }|]
+                    </Document>
+                </Project>
+            </Workspace>
+            """,
+            new(options: s_options.TupleElementNamesArePascalCase));
+
+    /// <summary>
+    /// Tuple literal element names that come from a target tuple type declared elsewhere, such as the type of a
+    /// local, field, parameter, or async method return, are reported only at the declaration of that type.
+    /// </summary>
+    [Fact]
+    public Task TestTupleLiteralElementNamesFromTargetTypeAreNotReported()
+        => TestDiagnosticMissingAsync(
+            """
+            using System.Threading.Tasks;
+
+            class C
+            {
+                (int foo, int bar) _field;
+
+                async Task<(int foo, int bar)> M((int foo, int bar) parameter)
+                {
+                    (int foo, (int bar, int baz) nested) local = [|(foo: 1, nested: (bar: 2, baz: 3));
+                    _field = (foo: 1, bar: 2);
+                    await M((foo: 1, bar: 2));
+                    return (foo: 1, bar: 2);|]
+                }
+            }
+            """,
+            new(options: s_options.TupleElementNamesArePascalCase));
+
+    /// <summary>
+    /// Element names declared in a tuple literal are reported and renamed along with their references.
+    /// </summary>
+    [Fact]
+    public Task TestTupleLiteralElementNamesArePascalCase()
+        => TestInRegularAndScriptAsync(
+            """
+            class C
+            {
+                void M()
+                {
+                    var value = ([|foo|]: 1, Bar: 2);
+                    _ = value.foo;
+                }
+            }
+            """,
+            """
+            class C
+            {
+                void M()
+                {
+                    var value = (Foo: 1, Bar: 2);
+                    _ = value.Foo;
+                }
+            }
+            """,
+            new(options: s_options.TupleElementNamesArePascalCase));
+
+    /// <summary>
+    /// A tuple-element naming rule applies to tuple elements even when an .editorconfig field naming rule is ordered
+    /// before it.
+    /// </summary>
+    [Fact]
+    public Task TestTupleElementNamingRuleTakesPrecedenceOverFieldNamingRule()
+        => TestInRegularAndScriptAsync(
+            """
+            <Workspace>
+                <Project Language="C#" CommonReferences="true">
+                    <Document>
+            class C
+            {
+                (int [|foo|], int Bar) _value;
+            }
+                    </Document>
+                    <AnalyzerConfigDocument FilePath=".editorconfig">
+            [*.cs]
+            dotnet_naming_symbols.fields.applicable_kinds = field
+            dotnet_naming_style.camel_case.capitalization = camel_case
+            dotnet_naming_rule.fields_are_camel_case.symbols = fields
+            dotnet_naming_rule.fields_are_camel_case.style = camel_case
+            dotnet_naming_rule.fields_are_camel_case.severity = error
+            dotnet_naming_symbols.tuple_elements.applicable_kinds = tuple_element
+            dotnet_naming_style.pascal_case.capitalization = pascal_case
+            dotnet_naming_rule.tuple_elements_are_pascal_case.symbols = tuple_elements
+            dotnet_naming_rule.tuple_elements_are_pascal_case.style = pascal_case
+            dotnet_naming_rule.tuple_elements_are_pascal_case.severity = error
+                    </AnalyzerConfigDocument>
+                </Project>
+            </Workspace>
+            """,
+            """
+            <Workspace>
+                <Project Language="C#" CommonReferences="true">
+                    <Document>
+            class C
+            {
+                (int Foo, int Bar) _value;
+            }
+                    </Document>
+                    <AnalyzerConfigDocument FilePath=".editorconfig">
+            [*.cs]
+            dotnet_naming_symbols.fields.applicable_kinds = field
+            dotnet_naming_style.camel_case.capitalization = camel_case
+            dotnet_naming_rule.fields_are_camel_case.symbols = fields
+            dotnet_naming_rule.fields_are_camel_case.style = camel_case
+            dotnet_naming_rule.fields_are_camel_case.severity = error
+            dotnet_naming_symbols.tuple_elements.applicable_kinds = tuple_element
+            dotnet_naming_style.pascal_case.capitalization = pascal_case
+            dotnet_naming_rule.tuple_elements_are_pascal_case.symbols = tuple_elements
+            dotnet_naming_rule.tuple_elements_are_pascal_case.style = pascal_case
+            dotnet_naming_rule.tuple_elements_are_pascal_case.severity = error
+                    </AnalyzerConfigDocument>
+                </Project>
+            </Workspace>
+            """);
+
+    /// <summary>
+    /// A field naming rule does not apply to tuple elements.
+    /// </summary>
+    [Fact]
+    public Task TestFieldNamingRuleDoesNotApplyToTupleElements()
+        => TestDiagnosticMissingAsync(
+            """
+            class C
+            {
+                ([|int Foo, int Bar|]) _value;
+            }
+            """,
+            new(options: s_options.FieldNamesAreCamelCaseWithUnderscorePrefix));
+
     [Theory]
     [InlineData("M_bar", "bar")]
     [InlineData("S_bar", "bar")]
