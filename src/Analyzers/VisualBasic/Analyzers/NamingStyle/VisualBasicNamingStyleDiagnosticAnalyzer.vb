@@ -19,10 +19,28 @@ Namespace Microsoft.CodeAnalysis.VisualBasic.Diagnostics.Analyzers
                 SyntaxKind.CatchStatement,
                 SyntaxKind.Parameter,
                 SyntaxKind.TypeParameter,
-                SyntaxKind.NamedTupleElement)
+                SyntaxKind.NamedTupleElement,
+                SyntaxKind.SimpleArgument)
+
+        Protected Overrides Function ShouldAnalyzeNode(node As SyntaxNode) As Boolean
+            ' Of all arguments, only explicitly named tuple literal arguments declare a symbol (a tuple element).
+            Return TypeOf node IsNot SimpleArgumentSyntax OrElse TryGetTupleLiteral(node, elementIndex:=Nothing) IsNot Nothing
+        End Function
+
+        Protected Overrides Function TryGetTupleLiteral(node As SyntaxNode, ByRef elementIndex As Integer) As SyntaxNode
+            Dim argument = TryCast(node, SimpleArgumentSyntax)
+            Dim tupleExpression = TryCast(argument?.Parent, TupleExpressionSyntax)
+            If argument IsNot Nothing AndAlso argument.IsNamed AndAlso tupleExpression IsNot Nothing Then
+                elementIndex = tupleExpression.Arguments.IndexOf(argument)
+                Return tupleExpression
+            End If
+
+            elementIndex = -1
+            Return Nothing
+        End Function
 
         Protected Overrides Function IsTupleElementNameConstrained(
-                declaration As SyntaxNode, tupleElement As IFieldSymbol, semanticModel As SemanticModel, cancellationToken As CancellationToken) As Boolean
+                declaration As SyntaxNode, semanticModel As SemanticModel, cancellationToken As CancellationToken) As Boolean
 
             ' Find the member whose signature contains the tuple type.
             Dim current = declaration.Parent

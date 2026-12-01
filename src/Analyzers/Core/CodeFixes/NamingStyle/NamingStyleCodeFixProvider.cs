@@ -57,13 +57,7 @@ internal sealed class NamingStyleCodeFixProvider() : CodeFixProvider
         var root = await document.GetRequiredSyntaxRootAsync(context.CancellationToken).ConfigureAwait(false);
         var node = root.FindNode(span);
 
-        var syntaxFacts = document.GetRequiredLanguageService<ISyntaxFactsService>();
-        if (syntaxFacts.IsNameOfNamedArgument(node))
-        {
-            // The name of a named tuple-expression argument is nested in the argument that declares the tuple element.
-            node = node.Parent?.FirstAncestorOrSelf<SyntaxNode>(syntaxFacts.IsArgument);
-        }
-        else if (syntaxFacts.IsIdentifierName(node))
+        if (document.GetRequiredLanguageService<ISyntaxFactsService>().IsIdentifierName(node))
         {
             // The location we get from the analyzer only contains the identifier token and when we get its containing node,
             // it is usually the right one (such as a variable declarator, designation or a foreach statement)
@@ -88,6 +82,11 @@ internal sealed class NamingStyleCodeFixProvider() : CodeFixProvider
         {
             return;
         }
+
+        // Renaming a tuple element would also rename the same-named element of every tuple with the same shape,
+        // including tuples whose types are declared independently of this element.
+        if (symbol.IsTupleField())
+            return;
 
         var fixedNames = style.MakeCompliant(symbol.Name);
         foreach (var fixedName in fixedNames)
