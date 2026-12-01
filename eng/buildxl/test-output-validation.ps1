@@ -27,12 +27,44 @@ $bin = Join-Path $fixture 'bin'
 $pwsh = Join-Path $PSHOME 'pwsh.exe'
 $runner = Join-Path $PSScriptRoot 'run-unit-tests.ps1'
 
-function Test-Runner([string] $Name, [int] $ExitCode, [string] $Message) {
+function Test-Runner(
+  [string] $Name,
+  [int] $ExitCode,
+  [string] $Message,
+  [string[]] $Arguments = @('--help'),
+  [string] $ExpectedPath
+) {
   $toolchain | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath (Join-Path $fixture 'toolchain.json')
   $phases | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $fixture 'logs\phase-timings.json')
-  $output = (& $pwsh -NoProfile -File $runner -Configuration $Configuration -OutputId $id '--help' 2>&1) -join "`n"
-  if ($LASTEXITCODE -ne $ExitCode -or -not $output.Contains($Message, [StringComparison]::Ordinal)) {
-    throw "${Name}: expected exit $ExitCode and '$Message', got exit ${LASTEXITCODE}:`n$output"
+  $payload = @{
+    Runner = $runner
+    Configuration = $Configuration
+    OutputId = $id
+    Arguments = $Arguments
+  } | ConvertTo-Json -Compress
+  $encodedPayload = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($payload))
+  $command = @'
+$payload = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String("PAYLOAD")) | ConvertFrom-Json -AsHashtable
+$runnerPath = [string] $payload['Runner']
+$configuration = [string] $payload['Configuration']
+$outputId = [string] $payload['OutputId']
+$arguments = [string[]] $payload['Arguments']
+& $runnerPath -Configuration $configuration -OutputId $outputId -RunTestsArguments $arguments
+'@.Replace('PAYLOAD', $encodedPayload)
+  $encodedCommand = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($command))
+  $stdoutPath = Join-Path $fixture 'runner.stdout'
+  $stderrPath = Join-Path $fixture 'runner.stderr'
+  $process = Start-Process -FilePath $pwsh -ArgumentList @('-NoProfile', '-EncodedCommand', $encodedCommand) `
+    -Wait -PassThru -RedirectStandardOutput $stdoutPath -RedirectStandardError $stderrPath
+  $output = (Get-Content -LiteralPath $stdoutPath -Raw) + (Get-Content -LiteralPath $stderrPath -Raw)
+  $actualExitCode = $process.ExitCode
+  $exitMatches = if ($ExitCode -eq -1) { $actualExitCode -ne 0 } else { $actualExitCode -eq $ExitCode }
+  if (-not $exitMatches -or -not $output.Contains($Message, [StringComparison]::Ordinal)) {
+    throw "${Name}: expected exit $ExitCode and '$Message', got exit ${actualExitCode}:`n$output"
+  }
+
+  if ($ExpectedPath -and -not (Test-Path -LiteralPath $ExpectedPath -PathType Container)) {
+    throw "${Name}: expected output at $ExpectedPath."
   }
 
   Write-Host "Passed: $Name"
@@ -46,9 +78,17 @@ try {
   }
   Write-Host 'Passed: preparing an existing toolchain'
 
-  New-Item -ItemType Directory -Path (Join-Path $fixture 'logs') -Force | Out-Null
-  New-Item -ItemType Junction -Path $bin -Target (Join-Path $buildOutput 'bin') | Out-Null
+  New-Item -ItemType Directory -Path (Join-Path $fixture 'logs'), $bin -Force | Out-Null
+  Copy-Item -LiteralPath (Join-Path $buildOutput 'bin\RunTests') -Destination $bin -Recurse
   Test-Runner 'successful full build' 0 'Usage: RunTests'
+
+  $conflictingConfiguration = if ($Configuration -eq 'Debug') { 'Release' } else { 'Debug' }
+  $missingArtifacts = Join-Path $fixture 'missing-artifacts'
+  $missingDotNet = Join-Path $fixture 'missing-dotnet.exe'
+  $expectedResultsDirectory = Join-Path $fixture "TestResults\$Configuration"
+  Test-Runner 'forwarded arguments cannot override validated outputs after --' -1 'Did not find any test assemblies' `
+    @('--', "--artifactspath=$missingArtifacts", "--testConfiguration=$conflictingConfiguration", "--dotnet=$missingDotNet", '--include=^$') `
+    $expectedResultsDirectory
 
   $toolchain.Project = 'src\Tools\RunTests\RunTests.csproj'
   Test-Runner 'partial build cannot certify old test binaries' 1 'Unit tests require a successful full Roslyn.slnx build'
@@ -66,9 +106,8 @@ try {
   Test-Runner 'revision mismatch' 1 'Rebuild or pass -AllowStaleRevision'
 }
 finally {
-  # Remove the junction before deleting fixture metadata; never traverse the real build outputs.
   if (Test-Path -LiteralPath $bin) {
-    [IO.Directory]::Delete($bin)
+    Remove-Item -LiteralPath $bin -Recurse -Force
   }
   foreach ($path in @($fixture, $prepareOutput)) {
     if (Test-Path -LiteralPath $path) {

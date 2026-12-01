@@ -8,7 +8,8 @@ Runs Roslyn unit tests from the outputs of eng\buildxl.ps1.
 Validates that the BuildXL output directory was produced from the current checkout with the requested configuration,
 then runs RunTests against it. Test results and logs are written below <output>\TestResults\<Configuration>.
 Arguments not bound to a parameter (for example --include, --exclude, --testSet:compiler or --testfilter) are
-forwarded to RunTests.
+forwarded to RunTests. The validated artifact path, configuration, and dotnet executable take precedence over
+forwarded values; a standalone -- is removed so those values remain parseable.
 #>
 
 [CmdletBinding(PositionalBinding = $false)]
@@ -70,7 +71,7 @@ foreach ($path in @($dotnet, $runTests)) {
   }
 }
 
-$arguments = @('--dotnet', $dotnet, '--artifactspath', $output, '--testConfiguration', $Configuration)
+$arguments = @($RunTestsArguments | Where-Object { $_ -ne '--' })
 foreach ($framework in $TestFramework) {
   $arguments += "--testFramework:$framework"
 }
@@ -79,7 +80,7 @@ if ($CI) {
   $arguments += '--ci'
 }
 
-$arguments += $RunTestsArguments
+$arguments += @('--dotnet', $dotnet, '--artifactspath', $output, '--testConfiguration', $Configuration)
 
 $previousDotNetRoot = $env:DOTNET_ROOT
 $previousDotNetInstallDir = $env:DOTNET_INSTALL_DIR
