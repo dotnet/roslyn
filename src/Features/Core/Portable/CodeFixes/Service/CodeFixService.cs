@@ -92,10 +92,6 @@ internal sealed partial class CodeFixService : ICodeFixService
         return DiagnosticIdFilter.Include(set);
     }
 
-    public Task<CodeFixCollection?> GetMostSevereFixAsync(
-        TextDocument document, TextSpan range, CodeActionRequestPriority? priority, CancellationToken cancellationToken)
-        => GetMostSevereFixAsync(document, range, selection: null, priority, cancellationToken);
-
     public async Task<CodeFixCollection?> GetMostSevereFixAsync(
         TextDocument document, TextSpan range, TextSpan? selection, CodeActionRequestPriority? priority, CancellationToken cancellationToken)
     {
@@ -170,13 +166,6 @@ internal sealed partial class CodeFixService : ICodeFixService
             return null;
         }
     }
-
-    public IAsyncEnumerable<CodeFixCollection> StreamFixesAsync(
-        TextDocument document,
-        TextSpan range,
-        CodeActionRequestPriority? priority,
-        CancellationToken cancellationToken)
-        => StreamFixesAsync(document, range, selection: null, priority, cancellationToken);
 
     public async IAsyncEnumerable<CodeFixCollection> StreamFixesAsync(
         TextDocument document,
