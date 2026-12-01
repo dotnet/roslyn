@@ -326,27 +326,10 @@ internal sealed class ProjectBuildManager : IDisposable
 
     internal static string[] SplitTargetFrameworks(string targetFrameworksValue)
     {
-        var parts = targetFrameworksValue.Split(';');
-        var result = new string[parts.Length];
-        var count = 0;
-
-        foreach (var part in parts)
-        {
-            var trimmed = part.Trim();
-            if (trimmed.Length > 0)
-            {
-                result[count++] = trimmed;
-            }
-        }
-
-        if (count == result.Length)
-        {
-            return result;
-        }
-
-        var trimmedResult = new string[count];
-        Array.Copy(result, trimmedResult, count);
-        return trimmedResult;
+        return targetFrameworksValue.Split(';')
+            .Select(part => part.Trim())
+            .Where(part => part.Length > 0)
+            .ToArray();
     }
 
     private Task<MSB.Execution.ProjectInstance> BuildProjectInstanceAsync(

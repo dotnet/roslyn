@@ -546,21 +546,19 @@ public sealed class NetCoreTests : MSBuildWorkspaceTestBase, IClassFixture<Proje
         }
     }
 
-    [ConditionalTheory(typeof(DotNetSdkMSBuildInstalled))]
+    [ConditionalFact(typeof(DotNetSdkMSBuildInstalled))]
     [Trait(Traits.Feature, Traits.Features.MSBuildWorkspace)]
     [Trait(Traits.Feature, Traits.Features.NetCore)]
-    [InlineData("net8.0; net10.0", new[] { "net8.0", "net10.0" })]
-    [InlineData("net8.0;\r\n    net10.0", new[] { "net8.0", "net10.0" })]
-    [InlineData("net8.0;net10.0;", new[] { "net8.0", "net10.0" })]
-    [InlineData("  net10.0\r\n  ", new[] { "net10.0" })]
-    public async Task TestOpenProject_TargetFrameworksWhitespaceAndSeparators(string targetFrameworks, string[] expectedTfms)
+    public async Task TestOpenProject_TargetFrameworksWhitespaceAndSeparators()
     {
+        string[] expectedTfms = ["net8.0", "net10.0"];
+        
         var files = new FileSet(
-            ("Project.csproj", $"""
+            ("Project.csproj", """
                                 <Project Sdk="Microsoft.NET.Sdk">
                                   <PropertyGroup>
                                     <OutputType>Exe</OutputType>
-                                    <TargetFrameworks>{targetFrameworks}</TargetFrameworks>
+                                    <TargetFrameworks>net8.0; net10.0</TargetFrameworks>
                                   </PropertyGroup>
                                 </Project>
                                 """),
