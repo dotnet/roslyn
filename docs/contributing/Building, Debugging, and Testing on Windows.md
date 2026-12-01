@@ -50,6 +50,17 @@ Visual Studio integration tests have a separate entry point: run `eng\test-vsi.p
 
 The results of the tests can be viewed in the artifacts/TestResults directory.
 
+### BuildXL
+
+On Windows x64 with PowerShell 7, `eng\buildxl.ps1` builds `Roslyn.slnx` with BuildXL using the SDK and test runtimes pinned by `global.json`. Run the test runner after a successful build to use those outputs:
+
+```powershell
+pwsh -NoProfile -File eng\buildxl.ps1 -Configuration Debug
+pwsh -NoProfile -File eng\buildxl\run-unit-tests.ps1 -Configuration Debug
+```
+
+The test runner requires a successful full `Roslyn.slnx` build; a partial `-Project` build cannot certify test binaries left from an earlier build. It accepts RunTests options after its named parameters; for example, pass `--include <regex>` to select test assemblies. Build outputs, logs, and test results are written under `artifacts\buildxl`. The `EnableBuildXL` pipeline parameter adds a stage that runs alongside the existing stages, with independent Debug and Release Windows BuildXL build-and-test jobs, and is disabled by default.
+
 ### Test Explorer
 
 Tests can be run and debugged from the Test Explorer window. For best performance, we recommend the following:
