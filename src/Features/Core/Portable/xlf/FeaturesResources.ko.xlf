@@ -912,7 +912,7 @@ Make sure to use the "tt" specifier for languages for which it's necessary to ma
       </trans-unit>
       <trans-unit id="Hot_Reload_has_been_disabled">
         <source>Hot Reload has been disabled.</source>
-        <target state="new">Hot Reload has been disabled.</target>
+        <target state="translated">핫 다시 로드를 사용하지 않도록 설정했습니다.</target>
         <note />
       </trans-unit>
       <trans-unit id="Illegal_backslash_at_end_of_pattern">

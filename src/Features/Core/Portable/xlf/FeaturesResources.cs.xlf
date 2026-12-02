@@ -912,7 +912,7 @@ Ujistěte se, že specifikátor tt použijete pro jazyky, pro které je nezbytn�
       </trans-unit>
       <trans-unit id="Hot_Reload_has_been_disabled">
         <source>Hot Reload has been disabled.</source>
-        <target state="new">Hot Reload has been disabled.</target>
+        <target state="translated">Opětovné načítání za provozu bylo zakázáno.</target>
         <note />
       </trans-unit>
       <trans-unit id="Illegal_backslash_at_end_of_pattern">
