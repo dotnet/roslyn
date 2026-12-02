@@ -207,17 +207,17 @@ stages:
           container: 'mcr.microsoft.com/dotnet-buildtools/prereqs:centos-stream9'
           buildArguments: --warnAsError
 
-- stage: Windows_Debug_Tests
-  dependsOn: Windows_Debug_Build
-  variables:
-  # Use the producer's artifact name even when only the test job is retried.
-  - name: testArtifactName
-    value: $[stageDependencies.Windows_Debug_Build.Build_Windows_Debug.outputs['SetTestArtifactName.testArtifactName']]
-  - ${{ if ne(variables['System.TeamProject'], 'public') }}:
-    - group: DotNet-HelixApi-Access
-  jobs:
-  # Temporarily disabled while Helix is unavailable for PR CI.
-  - ${{ if false }}:
+# Temporarily disabled while Helix is unavailable for PR CI.
+- ${{ if false }}:
+  - stage: Windows_Debug_Tests
+    dependsOn: Windows_Debug_Build
+    variables:
+    # Use the producer's artifact name even when only the test job is retried.
+    - name: testArtifactName
+      value: $[stageDependencies.Windows_Debug_Build.Build_Windows_Debug.outputs['SetTestArtifactName.testArtifactName']]
+    - ${{ if ne(variables['System.TeamProject'], 'public') }}:
+      - group: DotNet-HelixApi-Access
+    jobs:
     - template: eng/pipelines/test-windows-job.yml
       parameters:
         jobName: Submit_Windows_Debug_Helix_Tests
@@ -254,18 +254,16 @@ stages:
           testArguments: --testFramework:core --testSet:compiler --testKind:usedassemblies
           helixQueueName: $(HelixWindowsQueueName)
 
-  - ${{ if ne(variables['Build.Reason'], 'PullRequest') }}:
-    - template: eng/pipelines/test-windows-job-single-machine.yml
-      parameters:
-        testRunName: 'Test Windows CoreClr Debug Single Machine'
-        jobName: Test_Windows_CoreClr_Debug_Single_Machine
-        testArtifactName: $(testArtifactName)
-        configuration: Debug
-        poolParameters: ${{ parameters.vs2026PreviewPool }}
-        testArguments: --testFramework:core
+    - ${{ if ne(variables['Build.Reason'], 'PullRequest') }}:
+      - template: eng/pipelines/test-windows-job-single-machine.yml
+        parameters:
+          testRunName: 'Test Windows CoreClr Debug Single Machine'
+          jobName: Test_Windows_CoreClr_Debug_Single_Machine
+          testArtifactName: $(testArtifactName)
+          configuration: Debug
+          poolParameters: ${{ parameters.vs2026PreviewPool }}
+          testArguments: --testFramework:core
 
-  # Temporarily disabled while Helix is unavailable for PR CI.
-  - ${{ if false }}:
     - template: /eng/common/core-templates/job/helix-job-monitor.yml
       parameters:
         helixAccessToken: $(HelixApiAccessToken)
