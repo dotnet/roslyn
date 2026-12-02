@@ -166,12 +166,31 @@ Where:
 - `pdb` is the emitted PDB, when one exists
 - `refassembly` is the emitted reference assembly, when one exists
 - `xmldoc` is the emitted XML documentation file, when one exists
-- `diagnostics` contains two length-prefixed UTF-8 strings: the diagnostic-context hash and the formatted diagnostic output. It is required even when the diagnostic output is empty.
+- `diagnostics` contains two length-prefixed UTF-8 strings: the [diagnostic context](#diagnostic-context) hash and the formatted diagnostic output. It is required even when the diagnostic output is empty.
 - `<dll name>.key` contains the full deterministic key text
 - `created` contains a round-trip UTC timestamp (`O` format) recording when the entry was first stored
 - `last-used` contains a round-trip UTC timestamp updated on every cache hit and on initial store
 
 Only outputs that actually exist for a successful compilation are stored. Optional outputs are omitted when the compilation did not produce them.
+
+### Diagnostic context
+
+The cache replays formatted diagnostic text rather than reconstructing diagnostics for the current request.
+Even when the deterministic key matches, that text can contain original file paths or depend on formatting and localization settings.
+The separate diagnostic-context hash records:
+
+- the selected diagnostic culture and the process's current culture
+- the compilation base directory and effective generated-source base directory
+- whether full paths and C# error end locations are printed, and the environment's newline sequence
+- the ordered source-file paths, metadata-reference display strings, additional-file paths, and supplied analyzer-configuration paths
+
+Paths in this context are not normalized by `PathMap`.
+Repeating a build in the same worktree with the same input paths, cultures, and formatting settings is expected to produce a matching context.
+Moving the build to another worktree, changing the generated-source directory, or changing the diagnostic language or formatting settings can produce a different context even when the deterministic key is unchanged.
+
+If the stored diagnostic output is nonempty, a context mismatch causes a cache miss and normal compilation, avoiding replay of stale paths or incorrectly formatted or localized messages.
+This check is conservative: it also applies when the particular messages contain no paths.
+If the stored diagnostic output is empty, the context need not match, so cross-worktree reuse remains possible.
 
 ## Lookup and population flow
 
@@ -310,7 +329,7 @@ The experiment currently has several important limitations:
 - `PathMap` stability is effectively required for useful cache reuse. Differences in path mapping participate in the deterministic key, so builds that do not normalize machine-specific source paths are much less likely to hit the same cache entry across machines or worktrees.
 - `SourceLink` stability is also required for useful reuse. Differences in Source Link input participate in the deterministic key and will prevent matching builds from sharing cache entries. This likely means that Source Link needs to be disabled for the project.
 - Normal compiler behavior is not fully preserved on cache hits today. Although console diagnostics are replayed, other side effects such as touched-file logs, generated files, SARIF diagnostic logs, and analyzer timing reports are not restored.
-- Entries with nonempty diagnostics are only reused when the diagnostic-rendering context matches. A request in a different context recompiles but does not replace the existing entry.
+- Entries with nonempty diagnostics are only reused when the [diagnostic context](#diagnostic-context) matches. A request in a different context recompiles but does not replace the existing entry.
 - Because the cache key is based on the current deterministic-key computation, the set of inputs that control cache reuse should be treated as an implementation detail of the experiment rather than a guaranteed contract.
 - The on-disk cache format is intentionally provisional and may change without compatibility support.
 
