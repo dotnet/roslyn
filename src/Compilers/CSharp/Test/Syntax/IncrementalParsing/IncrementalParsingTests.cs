@@ -489,6 +489,18 @@ class C { void c() { } }
         }
 
         [Fact]
+        public void RequiredPropertyAfterRemovingMisplacedBrace()
+        {
+            var oldTree = SyntaxFactory.ParseSyntaxTree("class C {} int A => 0; required P => x;", options: TestOptions.RegularPreview);
+            var newTree = oldTree.WithRemoveFirst("}");
+
+            var property = newTree.GetRoot().DescendantNodes().OfType<PropertyDeclarationSyntax>().Last();
+            Assert.True(property.Modifiers.Any(SyntaxKind.RequiredKeyword));
+            Assert.True(property.Identifier.IsMissing);
+            CompareIncToFullParseErrors(newTree, SyntaxFactory.ParseSyntaxTree(newTree.GetText(), options: TestOptions.RegularPreview));
+        }
+
+        [Fact]
         public void TestAttributeToCollectionExpression1()
         {
             var source = @"

@@ -2519,6 +2519,7 @@ namespace Microsoft.CodeAnalysis.CSharp.Syntax.InternalSyntax
                 case SyntaxKind.UnionDeclaration:
                 case SyntaxKind.InterfaceDeclaration:
                 case SyntaxKind.EnumDeclaration:
+                    return true;
                 case SyntaxKind.DelegateDeclaration:
                 case SyntaxKind.EventFieldDeclaration:
                 case SyntaxKind.PropertyDeclaration:
@@ -2531,18 +2532,20 @@ namespace Microsoft.CodeAnalysis.CSharp.Syntax.InternalSyntax
                 case SyntaxKind.FileScopedNamespaceDeclaration:
                 case SyntaxKind.RecordDeclaration:
                 case SyntaxKind.RecordStructDeclaration:
-                    return true;
-                case SyntaxKind.ConstructorDeclaration:
-                    return !isGlobal;
                 case SyntaxKind.FieldDeclaration:
                 case SyntaxKind.MethodDeclaration:
-                    if (!isGlobal || IsScript)
-                    {
-                        return true;
-                    }
-
                     // We can reuse original nodes if they came from the global context as well.
-                    return (this.CurrentNode.Parent is Syntax.CompilationUnitSyntax);
+                    var parent = this.CurrentNode.Parent;
+                    // Brace recovery can move global members into an unterminated top-level type in regular code.
+                    return isGlobal == (parent is Syntax.CompilationUnitSyntax)
+                        && (IsScript || parent is not Syntax.TypeDeclarationSyntax
+                        {
+                            ContainsSkippedText: true,
+                            Parent: Syntax.CompilationUnitSyntax,
+                            CloseBraceToken.IsMissing: true
+                        });
+                case SyntaxKind.ConstructorDeclaration:
+                    return !isGlobal;
 
                 case SyntaxKind.GlobalStatement:
                     return isGlobal;
