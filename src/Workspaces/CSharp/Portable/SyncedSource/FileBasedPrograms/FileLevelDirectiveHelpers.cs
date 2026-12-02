@@ -46,7 +46,7 @@ internal static class FileLevelDirectiveHelpers
             LeadingWhiteSpace = default,
             TrailingWhiteSpace = default,
         };
-        var context = CreateParseContext(info, directive.Content, errorReporter, valueLexer, out var kindSpan);
+        var context = CreateParseContext(info, directive, errorReporter, valueLexer, out var kindSpan);
         var tokens = CSharpDirective.Tokenize(context, out var argumentKind);
         return (kindSpan, argumentKind, tokens);
     }
@@ -160,8 +160,8 @@ internal static class FileLevelDirectiveHelpers
                     LeadingWhiteSpace = whiteSpace.Leading,
                     TrailingWhiteSpace = whiteSpace.Trailing,
                 };
-                var content = ((IgnoredDirectiveTriviaSyntax)trivia.GetStructure()!).Content;
-                var context = CreateParseContext(info, content, errorReporter, valueLexer, out _);
+                var directiveSyntax = (IgnoredDirectiveTriviaSyntax)trivia.GetStructure()!;
+                var context = CreateParseContext(info, directiveSyntax, errorReporter, valueLexer, out _);
 
                 if (CSharpDirective.Parse(context) is { } directive)
                 {
@@ -231,11 +231,12 @@ internal static class FileLevelDirectiveHelpers
 
     private static CSharpDirective.ParseContext CreateParseContext(
         in CSharpDirective.ParseInfo info,
-        SyntaxToken content,
+        IgnoredDirectiveTriviaSyntax directive,
         ErrorReporter errorReporter,
         DirectiveValueLexer valueLexer,
         out TextSpan kindSpan)
     {
+        var content = directive.Content;
         ReadOnlySpan<char> message;
         int messageStart;
         if (content.IsKind(SyntaxKind.StringLiteralToken))
@@ -248,7 +249,7 @@ internal static class FileLevelDirectiveHelpers
         else
         {
             message = default;
-            messageStart = 0;
+            messageStart = directive.ColonToken.Span.End;
         }
 
         var parts = Patterns.Whitespace.Split(message.ToString(), 2);
