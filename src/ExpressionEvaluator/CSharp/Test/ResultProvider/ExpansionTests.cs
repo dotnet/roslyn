@@ -1179,6 +1179,9 @@ class C
             Assert.Equal(DkmEvaluationResultGroupKind.None, evalResult.GroupKind);
             Assert.Equal(DkmEvaluationResultGroupKind.None, children[0].GroupKind);
             Assert.Equal(DkmEvaluationResultGroupKind.StaticMembers, more[0].GroupKind);
+            // These values cross the AD7 GetExtendedInfo boundary as integers.
+            Assert.Equal(0, (int)children[0].GroupKind);
+            Assert.Equal(1, (int)more[0].GroupKind);
             Verify(more,
                 EvalResult("Static members", null, "", "A", DkmEvaluationResultFlags.Expandable | DkmEvaluationResultFlags.ReadOnly, DkmEvaluationResultCategory.Class));
             more = GetChildren(more[0]);

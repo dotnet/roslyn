@@ -118,7 +118,7 @@ namespace Microsoft.CodeAnalysis.ExpressionEvaluator
             ExpansionKind.NativeView => DkmEvaluationResultGroupKind.NativeView,
             ExpansionKind.Default or ExpansionKind.Explicit or ExpansionKind.Error or
                 ExpansionKind.PointerDereference or ExpansionKind.TypeVariable => DkmEvaluationResultGroupKind.None,
-            _ => DkmEvaluationResultGroupKind.Unknown,
+            _ => DkmEvaluationResultGroupKind.None,
         };
 
         public string FullName

@@ -72,7 +72,7 @@ namespace Microsoft.VisualStudio.Debugger.Evaluation
             ReadOnlyCollection<DkmModuleInstance> ExternalModules,
             DkmDataItem DataItem)
         {
-            return Create(InspectionContext, StackFrame, Name, FullName, DkmEvaluationResultGroupKind.Unknown,
+            return Create(InspectionContext, StackFrame, Name, FullName, DkmEvaluationResultGroupKind.None,
                 Flags, Value, EditableValue, Type, Category, Access, StorageType, TypeModifierFlags,
                 Address, CustomUIVisualizers, ExternalModules, RefreshButtonText: null, DataItem);
         }

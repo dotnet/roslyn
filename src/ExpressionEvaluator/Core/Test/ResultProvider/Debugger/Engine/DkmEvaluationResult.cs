@@ -31,7 +31,7 @@ namespace Microsoft.VisualStudio.Debugger.Evaluation
             DkmEvaluationResultFlags Flags,
             string Type,
             DkmDataItem DataItem,
-            DkmEvaluationResultGroupKind GroupKind = DkmEvaluationResultGroupKind.Unknown)
+            DkmEvaluationResultGroupKind GroupKind = DkmEvaluationResultGroupKind.None)
         {
             this.InspectionContext = InspectionContext;
             this.StackFrame = StackFrame;

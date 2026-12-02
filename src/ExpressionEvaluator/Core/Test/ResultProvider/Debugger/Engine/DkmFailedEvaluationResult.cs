@@ -42,7 +42,7 @@ namespace Microsoft.VisualStudio.Debugger.Evaluation
             string Type,
             DkmDataItem DataItem)
         {
-            return Create(InspectionContext, StackFrame, Name, FullName, DkmEvaluationResultGroupKind.Unknown,
+            return Create(InspectionContext, StackFrame, Name, FullName, DkmEvaluationResultGroupKind.None,
                 ErrorMessage, Flags, Type, DkmEvaluationResultCategory.Other, DataItem);
         }
 

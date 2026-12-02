@@ -6,7 +6,6 @@ namespace Microsoft.VisualStudio.Debugger.Evaluation
 {
     public enum DkmEvaluationResultGroupKind
     {
-        Unknown,
         None,
         StaticMembers,
         NonPublicMembers,
@@ -15,6 +14,5 @@ namespace Microsoft.VisualStudio.Debugger.Evaluation
         DynamicView,
         NativeView,
         TypeVariables,
-        Other,
     }
 }

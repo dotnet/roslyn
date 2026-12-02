@@ -46,7 +46,7 @@ namespace Microsoft.VisualStudio.Debugger.Evaluation
             DkmRuntimeInstance TargetRuntime,
             DkmDataItem DataItem)
         {
-            return Create(InspectionContext, StackFrame, Name, FullName, DkmEvaluationResultGroupKind.Unknown,
+            return Create(InspectionContext, StackFrame, Name, FullName, DkmEvaluationResultGroupKind.None,
                 Expression, IntermediateLanguage, TargetRuntime, DkmEvaluationResultCategory.Other,
                 DkmEvaluationResultAccessType.None, DkmEvaluationResultStorageType.None,
                 DkmEvaluationResultTypeModifierFlags.None, DataItem);
