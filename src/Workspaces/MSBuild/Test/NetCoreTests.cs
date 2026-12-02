@@ -552,7 +552,7 @@ public sealed class NetCoreTests : MSBuildWorkspaceTestBase, IClassFixture<Proje
     public async Task TestOpenProject_TargetFrameworksWhitespaceAndSeparators()
     {
         string[] expectedTfms = ["net8.0", "net10.0"];
-        
+
         var files = new FileSet(
             ("Project.csproj", """
                                 <Project Sdk="Microsoft.NET.Sdk">
