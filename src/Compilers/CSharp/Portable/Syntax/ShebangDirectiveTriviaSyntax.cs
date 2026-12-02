@@ -2,12 +2,16 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for more information.
 
+using System;
+using System.ComponentModel;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Microsoft.CodeAnalysis.CSharp.Syntax
 {
     partial class ShebangDirectiveTriviaSyntax
     {
+        [EditorBrowsable(EditorBrowsableState.Never)]
+        [Obsolete("Use the overload that accepts a content token instead.", error: false)]
         public ShebangDirectiveTriviaSyntax Update(
             SyntaxToken hashToken,
             SyntaxToken exclamationToken,
@@ -30,6 +34,8 @@ namespace Microsoft.CodeAnalysis.CSharp
 {
     public static partial class SyntaxFactory
     {
+        [EditorBrowsable(EditorBrowsableState.Never)]
+        [Obsolete("Use the overload that accepts a content token instead.", error: false)]
         public static ShebangDirectiveTriviaSyntax ShebangDirectiveTrivia(
             SyntaxToken hashToken,
             SyntaxToken exclamationToken,
@@ -45,6 +51,8 @@ namespace Microsoft.CodeAnalysis.CSharp
                 isActive);
         }
 
+        [EditorBrowsable(EditorBrowsableState.Never)]
+        [Obsolete("Use the overload that accepts a content token instead.", error: false)]
         public static ShebangDirectiveTriviaSyntax ShebangDirectiveTrivia(bool isActive)
             => ShebangDirectiveTrivia(
                 Token(SyntaxKind.HashToken),

@@ -157,6 +157,7 @@ public sealed class IgnoredDirectiveParsingTests(ITestOutputHelper output) : Par
             Diagnostic(ErrorCode.ERR_PPIgnoredFollowsIf, ":").WithLocation(3, 2));
     }
 
+#pragma warning disable CS0618 // Testing obsolete compatibility overloads
     [Fact]
     public void Api_Shebang()
     {
@@ -233,6 +234,7 @@ public sealed class IgnoredDirectiveParsingTests(ITestOutputHelper output) : Par
         AssertEx.Equal("content", updatedEndOfDirectiveTrivia.Content.ToString());
         AssertEx.Equal("\r\n", updatedEndOfDirectiveTrivia.EndOfDirectiveToken.TrailingTrivia.ToString());
     }
+#pragma warning restore CS0618
 
     [Theory, CombinatorialData]
     public void ShebangNotFirst(bool script, bool featureFlag)

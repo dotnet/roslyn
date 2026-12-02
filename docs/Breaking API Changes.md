@@ -146,6 +146,6 @@ The token is therefore returned by `ChildNodesAndTokens()` and `DescendantTokens
 For parsed syntax trees, the content is no longer stored as `PreprocessingMessageTrivia` in the leading trivia of `EndOfDirectiveToken`.
 Consumers should use `ShebangDirectiveTriviaSyntax.Content` to access the shebang content.
 
-The existing `SyntaxFactory.ShebangDirectiveTrivia` and `ShebangDirectiveTriviaSyntax.Update` overloads remain available.
+The existing `SyntaxFactory.ShebangDirectiveTrivia` and `ShebangDirectiveTriviaSyntax.Update` overloads remain available, but are are obsolete and produce a warning.
 The legacy overloads interpret leading trivia on `EndOfDirectiveToken` as the old encoded content and translate it to the structural representation.
 The new overloads that accept `Content` separately preserve leading trivia on `EndOfDirectiveToken`.
