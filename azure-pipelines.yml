@@ -319,8 +319,8 @@ stages:
       testArtifactName: $(testArtifactName)
       configuration: Release
       poolParameters: ${{ parameters.vs2026PreviewPool }}
-      # Only run the .NET Framework test assemblies that the Linux single-machine leg cannot run.
-      testArguments: --testFramework:desktop --testPlatform x64 --include "CodeAnalysis\.(CSharp\.|VisualBasic\.)?EditorFeatures\.UnitTests|CodeAnalysis\.EditorFeatures2\.UnitTests|VisualStudio|ExpressionCompiler|VisualBasic\.ResultProvider|FunctionResolver|VisualBasic\.(CodeStyle|CommandLine|Scripting)|Scripting\.Desktop|WinRT|InteractiveHost|Build\.Tasks\.CodeAnalysis\.Sdk|Roslyn\.SDK"
+      # Only run the test assemblies that the Linux single-machine leg cannot run (.NET Framework-only or Windows-only .NET).
+      testArguments: --testFramework:desktop --testPlatform x64 --include "CodeAnalysis\.(CSharp\.|VisualBasic\.)?EditorFeatures\.UnitTests|CodeAnalysis\.EditorFeatures2\.UnitTests|VisualStudio|ExpressionCompiler|VisualBasic\.ResultProvider|FunctionResolver|VisualBasic\.(CodeStyle|CommandLine|Scripting|Features\.UnitTests|Workspaces\.UnitTests)|Scripting\.Desktop|WinRT|InteractiveHost|Build\.Tasks\.CodeAnalysis\.Sdk|Roslyn\.SDK|TreeTransforms"
 
 - stage: Unix_Debug_CoreClr
   dependsOn: Unix_Build
