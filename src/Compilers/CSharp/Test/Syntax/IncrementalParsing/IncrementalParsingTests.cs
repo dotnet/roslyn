@@ -479,9 +479,13 @@ class C { void c() { } }
             var startTree = SyntaxFactory.ParseSyntaxTree(oldText, options: TestOptions.Script);
 
             var newText = oldText.WithChanges(new TextChange(new TextSpan(20, 0), "}"));
+            var parsedTree = SyntaxFactory.ParseSyntaxTree(newText, options: TestOptions.Script);
             var reparsedTree = startTree.WithChangedText(newText);
 
             Assert.Equal(SyntaxKind.GlobalStatement, reparsedTree.GetCompilationUnitRoot().Members.Last().Kind());
+            CompareTreeEquivalence(parsedTree.GetCompilationUnitRoot(), reparsedTree.GetCompilationUnitRoot());
+
+            CSharpCompilation.CreateScriptCompilation("repro", syntaxTree: reparsedTree, references: new[] { MscorlibRef }).VerifyDiagnostics();
         }
 
         [Fact]
