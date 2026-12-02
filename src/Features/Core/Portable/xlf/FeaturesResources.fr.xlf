@@ -1022,7 +1022,7 @@ Veillez à utiliser le spécificateur "tt" pour les langues où il est nécessai
       </trans-unit>
       <trans-unit id="Internal_error_Failed_to_start_a_debugging_session">
         <source>Internal error: Failed to start a debugging session.</source>
-        <target state="new">Internal error: Failed to start a debugging session.</target>
+        <target state="translated">Erreur interne : échec du démarrage d’une session de débogage.</target>
         <note />
       </trans-unit>
       <trans-unit id="Introduce_constant">

@@ -1022,7 +1022,7 @@ Ujistěte se, že specifikátor tt použijete pro jazyky, pro které je nezbytn�
       </trans-unit>
       <trans-unit id="Internal_error_Failed_to_start_a_debugging_session">
         <source>Internal error: Failed to start a debugging session.</source>
-        <target state="new">Internal error: Failed to start a debugging session.</target>
+        <target state="translated">Vnitřní chyba: Nepodařilo se spustit ladicí relaci.</target>
         <note />
       </trans-unit>
       <trans-unit id="Introduce_constant">

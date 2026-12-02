@@ -1022,7 +1022,7 @@ Make sure to use the "tt" specifier for languages for which it's necessary to ma
       </trans-unit>
       <trans-unit id="Internal_error_Failed_to_start_a_debugging_session">
         <source>Internal error: Failed to start a debugging session.</source>
-        <target state="new">Internal error: Failed to start a debugging session.</target>
+        <target state="translated">내부 오류: 디버깅 세션을 시작하지 못했습니다.</target>
         <note />
       </trans-unit>
       <trans-unit id="Introduce_constant">
