@@ -4,25 +4,49 @@
 
 using System;
 using System.Globalization;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.CodeAnalysis.LanguageServer.Handler;
+using Microsoft.CodeAnalysis.LanguageServer.Handler.TestHooks;
+using Microsoft.CodeAnalysis.Shared.TestHooks;
 using Microsoft.CommonLanguageServerProtocol.Framework;
+using Roslyn.LanguageServer.Protocol;
 
 namespace Microsoft.CodeAnalysis.LanguageServer;
 
 internal sealed class RoslynRequestExecutionQueue : RequestExecutionQueue<RequestContext>
 {
     private readonly IInitializeManager _initializeManager;
+    private readonly IAsynchronousOperationListener _asyncListener;
 
     /// <summary>
     /// Serial access is guaranteed by the queue.
     /// </summary>
     private CultureInfo? _cultureInfo;
 
-    public RoslynRequestExecutionQueue(AbstractLanguageServer<RequestContext> languageServer, AbstractHandlerProvider handlerProvider)
+    public RoslynRequestExecutionQueue(
+        AbstractLanguageServer<RequestContext> languageServer,
+        AbstractHandlerProvider handlerProvider,
+        IAsynchronousOperationListener asyncListener)
         : base(languageServer, handlerProvider)
     {
         _initializeManager = languageServer.GetLspServices().GetRequiredService<IInitializeManager>();
+        _asyncListener = asyncListener;
+    }
+
+    public override async Task<object?> ExecuteAsync(
+        object? serializedRequest,
+        string methodName,
+        ILspServices lspServices,
+        CancellationToken requestCancellationToken)
+    {
+        // Diagnostics can wait indefinitely for changes. The test wait request must not wait on itself.
+        // Begin tracking before enqueueing so pending notifications are included as well as running handlers.
+        using var token = methodName is Methods.WorkspaceDiagnosticName or WaitForAsyncOperationsHandler.MethodName
+            ? null
+            : _asyncListener.BeginAsyncOperation(methodName);
+
+        return await base.ExecuteAsync(serializedRequest, methodName, lspServices, requestCancellationToken).ConfigureAwait(false);
     }
 
     public override async Task WrapStartRequestTaskAsync(Task requestTask, bool rethrowExceptions)

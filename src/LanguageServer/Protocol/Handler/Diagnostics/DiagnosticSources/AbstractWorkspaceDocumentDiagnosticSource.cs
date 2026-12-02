@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for more information.
 
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Immutable;
 using System.Linq;
 using System.Runtime.CompilerServices;
@@ -30,9 +31,10 @@ internal abstract class AbstractWorkspaceDocumentDiagnosticSource(TextDocument d
         /// <summary>
         /// Cached mapping between a project instance and all the diagnostics computed for it.  This is used so that
         /// once we compute the diagnostics once for a particular project, we don't need to recompute them again as we
-        /// walk every document within it.
+        /// walk every document within it.  The results depend on the analyzer filter, and a scope option change can
+        /// change the filter without producing a new project instance, so the filter is part of the key.
         /// </summary>
-        private static readonly ConditionalWeakTable<Project, AsyncLazy<ILookup<DocumentId, DiagnosticData>>> s_projectToDiagnostics = new();
+        private static readonly ConditionalWeakTable<Project, ConcurrentDictionary<AnalyzerFilter, AsyncLazy<ILookup<DocumentId, DiagnosticData>>>> s_projectToDiagnostics = new();
 
         public override async Task<ImmutableArray<DiagnosticData>> GetDiagnosticsAsync(
             RequestContext context,
@@ -64,20 +66,23 @@ internal abstract class AbstractWorkspaceDocumentDiagnosticSource(TextDocument d
 
         private async ValueTask<ImmutableArray<DiagnosticData>> GetProjectDiagnosticsAsync(CancellationToken cancellationToken)
         {
-            if (!s_projectToDiagnostics.TryGetValue(Document.Project, out var lazyDiagnostics))
+            var filterToDiagnostics = s_projectToDiagnostics.GetValue(Document.Project, static _ => new());
+            if (!filterToDiagnostics.TryGetValue(analyzerFilter, out var lazyDiagnostics))
             {
                 // Extracted into local to prevent captures.
-                lazyDiagnostics = GetLazyDiagnostics();
+                lazyDiagnostics = GetLazyDiagnostics(filterToDiagnostics);
             }
 
             var result = await lazyDiagnostics.GetValueAsync(cancellationToken).ConfigureAwait(false);
             return [.. result[Document.Id]];
 
-            AsyncLazy<ILookup<DocumentId, DiagnosticData>> GetLazyDiagnostics()
+            AsyncLazy<ILookup<DocumentId, DiagnosticData>> GetLazyDiagnostics(
+                ConcurrentDictionary<AnalyzerFilter, AsyncLazy<ILookup<DocumentId, DiagnosticData>>> filterToDiagnostics)
             {
-                return s_projectToDiagnostics.GetValue(
-                    Document.Project,
-                    project => AsyncLazy.Create(
+                var project = Document.Project;
+                return filterToDiagnostics.GetOrAdd(
+                    analyzerFilter,
+                    _ => AsyncLazy.Create(
                         async cancellationToken =>
                         {
                             var service = this.Solution.Services.GetRequiredService<IDiagnosticAnalyzerService>();
