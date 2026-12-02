@@ -500,6 +500,43 @@ class C { void c() { } }
             CompareIncToFullParseErrors(newTree, SyntaxFactory.ParseSyntaxTree(newTree.GetText(), options: TestOptions.RegularPreview));
         }
 
+        [Theory, WorkItem("https://github.com/dotnet/roslyn/issues/86575")]
+        [InlineData("w();", true)]
+        [InlineData("w();", false)]
+        [InlineData("~w();", true)]
+        [InlineData("~w();", false)]
+        [InlineData("~w() {}", true)]
+        [InlineData("~w() {}", false)]
+        [InlineData("ref int x;", true)]
+        [InlineData("ref readonly int x;", true)]
+        [InlineData("scoped ref int x;", true)]
+        [InlineData("await x;", true)]
+        [InlineData("void M() {}", true)]
+        [InlineData("void M() {}", false)]
+        [InlineData("int x;", true)]
+        [InlineData("int x;", false)]
+        [InlineData("int P => 1;", true)]
+        [InlineData("int P => 1;", false)]
+        public void MemberMovedOutOfTypeMatchesFullParse(string member, bool isScript)
+        {
+            var options = isScript ? TestOptions.Script : TestOptions.Regular;
+            const string prefix = "class C{";
+            var oldText = SourceText.From(prefix + member);
+            var startTree = SyntaxFactory.ParseSyntaxTree(oldText, options);
+
+            var newText = oldText.WithChanges(new TextChange(new TextSpan(prefix.Length, 0), "}"));
+            var parsedTree = SyntaxFactory.ParseSyntaxTree(newText, options);
+            var reparsedTree = startTree.WithChangedText(newText);
+
+            CompareTreeEquivalence(parsedTree.GetCompilationUnitRoot(), reparsedTree.GetCompilationUnitRoot());
+            CompareIncToFullParseErrors(reparsedTree, parsedTree);
+
+            var compilation = isScript
+                ? CSharpCompilation.CreateScriptCompilation("repro", syntaxTree: reparsedTree, references: new[] { MscorlibRef })
+                : CreateCompilation(reparsedTree);
+            compilation.GetDiagnostics();
+        }
+
         [Fact]
         public void TestAttributeToCollectionExpression1()
         {
