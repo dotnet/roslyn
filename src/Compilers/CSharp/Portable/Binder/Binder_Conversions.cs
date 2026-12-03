@@ -2365,7 +2365,7 @@ namespace Microsoft.CodeAnalysis.CSharp
 
             var naturalWithArguments = withArgumentsBuilder.ToImmutableAndFree();
             var collectionCreation = naturalWithArguments.Length > 0
-                ? new BoundBadExpression(node.WithElement!.Syntax, isInUnsafeRegion: node.IsInUnsafeRegion, LookupResultKind.Empty, symbols: [], naturalWithArguments, CreateErrorType())
+                ? new BoundBadExpression(node.WithElement!.Syntax, isInUnsafeRegion: InUnsafeRegion, LookupResultKind.Empty, symbols: [], naturalWithArguments, CreateErrorType())
                 : null;
 
             var elementsBuilder = ArrayBuilder<BoundNode>.GetInstance(node.Elements.Length);
@@ -2379,7 +2379,7 @@ namespace Microsoft.CodeAnalysis.CSharp
 
             return new BoundCollectionExpression(
                 node.Syntax,
-                isInUnsafeRegion: node.IsInUnsafeRegion,
+                isInUnsafeRegion: InUnsafeRegion,
                 collectionTypeKind: CollectionExpressionTypeKind.None,
                 placeholder: null,
                 collectionCreation,
@@ -2527,7 +2527,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                     new CSharpRequiredLanguageVersion(MessageID.IDS_FeatureTargetTypedConditional.RequiredVersion()));
             }
 
-            return new BoundConditionalOperator(source.Syntax, isInUnsafeRegion: source.IsInUnsafeRegion, isRef: false, condition, trueExpr, falseExpr, constantValue, source.Type, wasTargetTyped: targetTyped, destination, hasErrors)
+            return new BoundConditionalOperator(source.Syntax, isInUnsafeRegion: InUnsafeRegion, isRef: false, condition, trueExpr, falseExpr, constantValue, source.Type, wasTargetTyped: targetTyped, destination, hasErrors)
                 .WithSuppression(source.IsSuppressed);
         }
 
@@ -2557,7 +2557,7 @@ namespace Microsoft.CodeAnalysis.CSharp
 
             var newSwitchArms = builder.ToImmutableAndFree();
             return new BoundConvertedSwitchExpression(
-                source.Syntax, isInUnsafeRegion: source.IsInUnsafeRegion, source.Type, targetTyped, source.Expression, newSwitchArms, source.ReachabilityDecisionDag,
+                source.Syntax, isInUnsafeRegion: InUnsafeRegion, source.Type, targetTyped, source.Expression, newSwitchArms, source.ReachabilityDecisionDag,
                 source.DefaultLabel, source.ReportedNotExhaustive, destination, hasErrors || source.HasErrors).WithSuppression(source.IsSuppressed);
         }
 
@@ -3153,11 +3153,11 @@ namespace Microsoft.CodeAnalysis.CSharp
             switch (conversion.Kind)
             {
                 case ConversionKind.StackAllocToPointerType:
-                    ReportUnsafeIfNotAllowed(syntax, diagnostics, source.IsInUnsafeRegion, disallowedUnder: MemorySafetyRulesVersion.Version1);
+                    ReportUnsafeIfNotAllowed(syntax, diagnostics, InUnsafeRegion, disallowedUnder: MemorySafetyRulesVersion.Version1);
                     stackAllocType = new PointerTypeSymbol(TypeWithAnnotations.Create(elementType));
                     break;
                 case ConversionKind.StackAllocToSpanType:
-                    ReportUnsafeForUninitializedSpanStackAllocIfRequired(syntax, diagnostics, hasInitializer: boundStackAlloc.InitializerOpt is not null, source.IsInUnsafeRegion);
+                    ReportUnsafeForUninitializedSpanStackAllocIfRequired(syntax, diagnostics, hasInitializer: boundStackAlloc.InitializerOpt is not null, InUnsafeRegion);
 
                     CheckFeatureAvailability(syntax, MessageID.IDS_FeatureRefStructs, diagnostics);
                     stackAllocType = Compilation.GetWellKnownType(WellKnownType.System_Span_T).Construct(elementType);
@@ -3166,7 +3166,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                     throw ExceptionUtilities.UnexpectedValue(conversion.Kind);
             }
 
-            var convertedNode = new BoundConvertedStackAllocExpression(syntax, isInUnsafeRegion: source.IsInUnsafeRegion, elementType, boundStackAlloc.Count, boundStackAlloc.InitializerOpt, stackAllocType, boundStackAlloc.HasErrors);
+            var convertedNode = new BoundConvertedStackAllocExpression(syntax, isInUnsafeRegion: InUnsafeRegion, elementType, boundStackAlloc.Count, boundStackAlloc.InitializerOpt, stackAllocType, boundStackAlloc.HasErrors);
 
             var underlyingConversion = conversion.UnderlyingConversions.Single();
             return CreateConversion(syntax, convertedNode, underlyingConversion, isCast: isCast, conversionGroup, inConversionGroupFlags, destination, diagnostics);
@@ -3247,7 +3247,7 @@ namespace Microsoft.CodeAnalysis.CSharp
 
             BoundExpression result = new BoundConvertedTupleLiteral(
                 sourceTuple.Syntax,
-                isInUnsafeRegion: sourceTuple.IsInUnsafeRegion,
+                isInUnsafeRegion: InUnsafeRegion,
                 sourceTuple,
                 wasTargetTyped: true,
                 convertedArguments.ToImmutableAndFree(),
