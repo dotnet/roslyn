@@ -3,7 +3,7 @@ name: validation-insertion
 description: >-
   Create a Visual Studio validation insertion for a Roslyn PR by running Roslyn
   PR Validation, finding the generated insertion PR and its source branch, and
-  monitoring builds, RPS/DDRITs, and Speedometer through a results summary.
+  optionally monitoring builds, RPS/DDRITs, and Speedometer.
   Use when asked to test a Roslyn PR in VS, create a validation insertion,
   or get insertion performance numbers.
 ---
@@ -37,12 +37,17 @@ Get the Roslyn PR number or URL and read its live metadata and head SHA:
 gh pr view <pr> --repo dotnet/roslyn --json number,url,title,headRefOid,baseRefName,state
 ```
 
-Use the full head SHA as `CommitSHA`. Determine the VS target from
-`eng/config/PublishData.json` on the pipeline branch unless the user requested
-an override. Record any requested toolset or optimization settings; preserve
-the pipeline defaults otherwise.
+Use the full head SHA as `CommitSHA`. Let the pipeline choose its default VS
+target unless the user requested an override. Record any requested toolset or
+optimization settings; preserve the pipeline defaults otherwise.
 
-During monitoring setup, use the host's question tool to ask:
+Ask whether the user wants ongoing monitoring and failure diagnosis unless they
+have already stated their preferences. Finding the insertion PR and queueing its
+policies may require waiting for the initial validation pipeline. If the user
+declines ongoing monitoring, ask whether they want to wait for that step; if
+not, report the validation build link and stop without setting up a schedule.
+
+If the user wants failure diagnosis, use the host's question tool to ask:
 
 > Do you have a local Visual Studio repository you want me to use for context
 > and skills when diagnosing failed builds, DDRITs, or Speedometer runs?
@@ -50,10 +55,11 @@ During monitoring setup, use the host's question tool to ask:
 
 Offer a path field and a skip option. If the user already supplied a checkout
 for this purpose, confirm that choice rather than asking them to find it again.
-If they decline or have no checkout, record that failure diagnosis is disabled.
-Continue queueing, monitoring, collecting reported failures, and summarizing
-results, but skip source-based investigation and potential-cause analysis. Do
-not search for another checkout or infer permission from one on disk.
+If they decline diagnosis or have no checkout, record that source-based diagnosis
+is disabled. Continue the requested queueing and monitoring, collect reported
+failures, and summarize results, but skip source-based investigation and
+potential-cause analysis. Do not search for another checkout or infer permission
+from one on disk.
 
 If a checkout is supplied, verify the path, read its agent instructions, and
 discover its applicable build, PR, test, and performance investigation skills.
@@ -73,25 +79,33 @@ Verify the live definition and parameters before queueing. The DevDiv entry
 point is **Roslyn PR Validation**, definition **8972**, organization
 `https://dev.azure.com/devdiv`, project **DevDiv**.
 
-Run the pipeline from its own `main` branch, passing the Roslyn PR commit as a
-parameter, not as the pipeline's source revision:
+Match [the PR validation workflow](../../workflows/pr-validation.yml): use the
+PR's base branch as the pipeline branch for `release/*` and `feature/*`, and
+`main` otherwise. This also determines which branch's `PublishData.json` supplies
+the default VS target. Pass the Roslyn PR commit separately as a parameter, not
+as the pipeline's source revision:
 
 ```powershell
-az pipelines run --id 8972 --branch refs/heads/main `
+az pipelines run --id 8972 --branch refs/heads/<pipeline-branch> `
   --org https://dev.azure.com/devdiv --project DevDiv `
-  --parameters PRNumber=<pr> CommitSHA=<full-head-sha> EnforceLatestCommit=true `
-    InsertToolset=true SkipApplyOptimizationData=false VisualStudioBranchName=default
+  --parameters PRNumber=<pr> CommitSHA=<full-head-sha> EnforceLatestCommit=true
 ```
+
+Omit `VisualStudioBranchName` to use the pipeline's `default`; pass it only for
+an explicitly requested override. Determine the actual target from the insertion
+output or the created PR, not by guessing it in advance. Pass `InsertToolset` or
+`SkipApplyOptimizationData` only when the user requests non-default settings.
 
 On Windows, omit `VisualStudioCherryPickSHA` to use its default. Passing the
 literal `(default)` through `az.cmd` can break command parsing. Do not supply
 a cherry-pick unless the user requested it.
 
-Save the returned build ID and URL immediately. Monitor Build, Publish, and
-Insert to VS. A successful build without a completed insertion is not enough.
-Record the BAR build ID when available. Verify the `PRNumber` and commit tags,
-parameters, and insertion logs: the build's top-level `sourceVersion` identifies
-the pipeline checkout, not necessarily the Roslyn payload.
+Save the returned build ID and URL immediately. If the user agreed to wait,
+monitor Build, Publish, and Insert to VS. A successful build without a completed
+insertion is not enough. Record the BAR build ID when available. Verify the
+`PRNumber` and commit tags, parameters, and insertion logs: the build's top-level
+`sourceVersion` identifies the pipeline checkout, not necessarily the Roslyn
+payload.
 
 With `EnforceLatestCommit=true`, setup verifies the head and normally builds
 the Roslyn PR merge ref, as implemented in `eng/setup-pr-validation.ps1`.
@@ -100,34 +114,53 @@ do not silently disable this protection or reuse stale results.
 
 ## 3. Find the real insertion PR and branch
 
-Read the **Create VS Insertion PR** task output in **Insert to VS** for the
-created PR link. If absent, query active VS PRs narrowly by target branch and
-creation window, then inspect candidate descriptions and insertion provenance.
-Use the available AzDO tools, or the Azure DevOps CLI:
+Find the PR link in the validation build's **Extensions** tab or the **Create VS
+Insertion PR** task output in **Insert to VS**. If the link is unavailable or
+invalid, report the validation build status and blocker; do not search for a
+candidate PR or queue downstream validation.
+
+Inspect the linked PR using the available AzDO tools, or the Azure DevOps CLI:
 
 ```powershell
-az repos pr list --repository VS --target-branch <vs-target> --status active `
-  --org https://dev.azure.com/devdiv --project DevDiv
 az repos pr show --id <insertion-pr> --org https://dev.azure.com/devdiv
 ```
-
-Require evidence linking the candidate to this validation build and Roslyn PR
-and SHA. A matching title, newest timestamp, or an earlier insertion of the same
-PR is insufficient. If evidence is ambiguous, resolve it before queueing runs.
 
 Record the PR URL and its actual `sourceRefName`, `targetRefName`, and
 `lastMergeSourceCommit`, `lastMergeTargetCommit`, and `lastMergeCommit` IDs.
 The source is the bot-created insertion branch, not the Roslyn branch or the
 synthetic `refs/pull/<insertion-pr>/merge` ref. Keep the insertion draft.
 
-If an authorized VS patch is required, use a separate worktree from that source
-branch. Verify the patch is not already present, preserve the requested content
-and message, push normally through the configured remote, and verify the PR's
-new source and regenerated merge commits before proceeding. Use
+When source-based diagnosis or an authorized VS patch needs that branch, load the
+VS checkout's `managing-prs` skill. If its `origin` URL contains `/_optimized/`,
+the branch is normally hidden: insertion branches are not starred by default, and
+the user probably has not starred it. Do not star it, change `origin`, or add a
+persistent remote. Fetch only that branch from the non-optimized URL into a local
+namespace:
+
+```powershell
+$branch = '<sourceRefName without refs/heads/>'
+$remoteUrl = git -C <vs-repo> config --get remote.origin.url
+$fetchUrl = $remoteUrl -replace '/_optimized/', '/'
+git -C <vs-repo> fetch $fetchUrl "+refs/heads/${branch}:refs/remotes/validation-insertion/${branch}"
+git -C <vs-repo> rev-parse "refs/remotes/validation-insertion/${branch}"
+```
+
+Verify the fetched SHA matches the PR's `lastMergeSourceCommit`. For read-only
+diagnosis, inspect that ref without switching branches. Do not fetch all
+branches from the non-optimized URL.
+
+If an authorized VS patch is required, ask how the user wants to use their VS
+checkout before creating a worktree or switching branches. Respect existing work
+and avoid disturbing other users of the checkout; if no safe option is approved,
+report the blocker. Verify the patch is not already present, preserve the requested
+content and message, push normally through the configured remote, and verify the
+PR's new source and regenerated merge commits before proceeding. Use
 `git -c commit.gpgsign=false cherry-pick --no-edit <sha>` only when that signing
-override is authorized. If an optimized VS remote hides the branch, consult the
-checkout's repository tooling; do not substitute a remote URL or force-push.
-Do not require a local VS checkout when no source modification is needed.
+override is authorized. Base any authorized patch on the fetched ref above. If
+the configured remote rejects the push, report the blocker; do not substitute a
+remote URL or force-push.
+Require a local VS checkout only for source-based diagnosis or an authorized source
+change.
 
 ## 4. Queue policy-backed validation
 
@@ -170,10 +203,12 @@ results appear. Persist those relationships in session state.
 
 ## 5. Monitor to actual results
 
-Set up the host's persistent monitoring facility when available, normally at
-30-minute intervals for unattended runs. Save its handle and include the session
-state path in the monitoring prompt. Do not claim unattended monitoring if no
-facility is active; report that limitation. Avoid duplicate schedules and runs.
+If ongoing monitoring was not requested, report the queued runs and their current
+status and stop. Otherwise, set up the host's persistent monitoring facility when
+available, normally at 30-minute intervals for unattended runs. Save its handle
+and include the session state path in the monitoring prompt. Do not claim unattended
+monitoring if no facility is active; report that limitation. Avoid duplicate
+schedules and runs.
 
 Each check should:
 
