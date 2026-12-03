@@ -300,7 +300,9 @@ internal sealed class CSharpSemanticQuickInfoProvider() : CommonSemanticQuickInf
         {
             ImmutableArray<IParameterSymbol> parameters = symbol switch
             {
-                IMethodSymbol method => method.Parameters,
+                // For reduced extension method calls (e.g. 's.M()'), 'Parameters' excludes the 'this' parameter.
+                // Look at the unreduced method so that an oblivious receiver parameter is considered as well.
+                IMethodSymbol method => (method.GetConstructedReducedFrom() ?? method).Parameters,
                 IPropertySymbol property => property.Parameters,
                 _ => [],
             };
