@@ -2545,6 +2545,8 @@ namespace Microsoft.CodeAnalysis.CSharp.Syntax.InternalSyntax
                             CloseBraceToken.IsMissing: true
                         });
                 case SyntaxKind.ConstructorDeclaration:
+                    // At the top level, a constructor's text parses as something else ('w();' is a global statement
+                    // in script code, or a method without a return type in regular code), so never reuse one there.
                     return !isGlobal;
 
                 case SyntaxKind.GlobalStatement:
