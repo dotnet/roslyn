@@ -221,7 +221,7 @@ internal sealed class CSharpUseImplicitTypeHelper : CSharpTypeStyleHelper
             return false;
 
         // The member group can miss the method actually called, so make sure the call binds to the one we checked.
-        if (!invocationOp.TargetMethod.OriginalDefinition.Equals(method.GetOriginalUnreducedDefinition()))
+        if (!invocationOp.TargetMethod.GetOriginalUnreducedDefinition().Equals(method.GetOriginalUnreducedDefinition()))
             return false;
 
         var argumentOp = invocationOp.Arguments.FirstOrDefault(a => a.Syntax == argument);
