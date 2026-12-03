@@ -48,14 +48,13 @@ internal sealed class CSharpRemoveUnnecessaryLambdaExpressionDiagnosticAnalyzer(
                 var expressionType = context.Compilation.ExpressionOfTType();
                 var conditionalAttributeType = context.Compilation.ConditionalAttribute();
 
-                // Lambdas in top level statements live in the compiler generated Program type. The symbol start action
-                // below skips implicitly declared types, as no user code can be found for them to write to a field, so
-                // those lambdas are analyzed here directly instead. A null containing type is handled the same way, so
-                // a lambda never falls through both registrations without being analyzed.
+                // Lambdas in a script or interactive submission live in the implicitly declared Script type, which
+                // never gets a symbol start action, so they are analyzed here directly. Everything else, top level
+                // statements included, goes through the symbol start action below.
                 context.RegisterSyntaxNodeAction(
                     context =>
                     {
-                        if (context.ContainingSymbol?.ContainingType is null or { IsImplicitlyDeclared: true })
+                        if (context.ContainingSymbol?.ContainingType is { IsImplicitlyDeclared: true })
                             AnalyzeSyntax(context, expressionType, conditionalAttributeType, containingType: null, deferredDiagnostics: null);
                     },
                     SyntaxKind.SimpleLambdaExpression, SyntaxKind.ParenthesizedLambdaExpression, SyntaxKind.AnonymousMethodExpression);
