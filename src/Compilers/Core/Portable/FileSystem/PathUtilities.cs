@@ -11,6 +11,7 @@ using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Text;
 #if !MSBUILDWORKSPACE_BUILDHOST
 using Microsoft.CodeAnalysis.PooledObjects;
@@ -31,7 +32,7 @@ namespace Roslyn.Utilities
         internal const string ThisDirectory = ".";
         internal static readonly string DirectorySeparatorStr = new(DirectorySeparatorChar, 1);
         internal const char VolumeSeparatorChar = ':';
-        internal static bool IsUnixLikePlatform => PlatformInformation.IsUnix;
+        internal static bool IsUnixLikePlatform => !RuntimeInformation.IsOSPlatform(OSPlatform.Windows);
 
         /// <summary>
         /// True if the character is the platform directory separator character or the alternate directory separator.
@@ -105,7 +106,7 @@ namespace Roslyn.Utilities
             var path = Path.Combine(parentPath, directoryName);
 
 #if NET
-            if (!PlatformInformation.IsWindows)
+            if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
             {
                 Directory.CreateDirectory(path, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
                 return path;

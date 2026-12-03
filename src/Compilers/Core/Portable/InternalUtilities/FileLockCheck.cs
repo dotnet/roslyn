@@ -124,7 +124,7 @@ internal static class FileLockCheck
 
     public static ImmutableArray<(int processId, string applicationName)> TryGetLockingProcessInfos(string path)
     {
-        if (!PlatformInformation.IsWindows)
+        if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
         {
             return [];
         }

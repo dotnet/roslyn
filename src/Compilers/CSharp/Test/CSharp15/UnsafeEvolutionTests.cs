@@ -3270,7 +3270,7 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             options: TestOptions.ReleaseExe).VerifyDiagnostics();
 
         // https://github.com/dotnet/roslyn/issues/77389
-        expectedDiagnostics = PlatformInformation.IsWindows
+        expectedDiagnostics = RuntimeInformation.IsOSPlatform(OSPlatform.Windows)
             ? [
                 // error CS8911: Using a function pointer type in this context is not supported.
                 Diagnostic(ErrorCode.ERR_FunctionPointerTypesInAttributeNotSupported).WithLocation(1, 1),
@@ -3325,7 +3325,7 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             .VerifyDiagnostics(expectedDiagnostics);
 
         // https://github.com/dotnet/roslyn/issues/77389
-        expectedDiagnostics = PlatformInformation.IsWindows
+        expectedDiagnostics = RuntimeInformation.IsOSPlatform(OSPlatform.Windows)
             ? [
                 // error CS8911: Using a function pointer type in this context is not supported.
                 Diagnostic(ErrorCode.ERR_FunctionPointerTypesInAttributeNotSupported).WithLocation(1, 1),

@@ -693,7 +693,7 @@ namespace Microsoft.CodeAnalysis.CommandLine
         {
             // Prefix with username and elevation
             bool isAdmin = false;
-            if (PlatformInformation.IsWindows)
+            if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
             {
                 var currentIdentity = WindowsIdentity.GetCurrent();
                 var principal = new WindowsPrincipal(currentIdentity);

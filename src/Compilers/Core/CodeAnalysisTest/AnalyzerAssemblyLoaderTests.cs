@@ -10,6 +10,7 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using System.Text;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Diagnostics;
@@ -54,7 +55,7 @@ namespace Microsoft.CodeAnalysis.UnitTests
             var builder = ArrayBuilder<object>.GetInstance();
             builder.Add(AnalyzerTestKind.LoadDirect);
 
-            if (PlatformInformation.IsWindows)
+            if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
                 builder.Add(AnalyzerTestKind.ShadowLoad);
 
 #if NET
@@ -1667,7 +1668,7 @@ Delta.2: Test D2
         [ConditionalFact(typeof(WindowsOnly))]
         public void AssemblyLoading_CacheStressTest()
         {
-            Debug.Assert(PlatformInformation.IsWindows);
+            Debug.Assert(RuntimeInformation.IsOSPlatform(OSPlatform.Windows));
             const int count = 300;
             const string source = """
                 using System.Text;
@@ -1738,7 +1739,7 @@ Delta.2: Test D2
                 state: (tempDir.Path, shadowMirror.Path),
                 static (AnalyzerAssemblyLoader _, AssemblyLoadTestFixture _, object state) =>
                 {
-                    Debug.Assert(PlatformInformation.IsWindows);
+                    Debug.Assert(RuntimeInformation.IsOSPlatform(OSPlatform.Windows));
                     var (analyzerDirectory, mirrorBaseDirectory) = ((string, string))state;
                     var shadowResolver = new ShadowCopyAnalyzerPathResolver(mirrorBaseDirectory);
                     using var pruningLoader = new AnalyzerAssemblyLoader([shadowResolver]);
@@ -1773,7 +1774,7 @@ Delta.2: Test D2
         public void AssemblyLoading_NoCacheStressTest()
         {
             // Verify that loader functions properly even when caching is disabled (EnableHardLinks = false).
-            Debug.Assert(PlatformInformation.IsWindows);
+            Debug.Assert(RuntimeInformation.IsOSPlatform(OSPlatform.Windows));
             const int count = 300;
             const string source = """
                 using System.Text;
@@ -1847,7 +1848,7 @@ Delta.2: Test D2
 
             AnalyzerAssemblyLoader createShadowCopyLoader()
             {
-                Debug.Assert(PlatformInformation.IsWindows);
+                Debug.Assert(RuntimeInformation.IsOSPlatform(OSPlatform.Windows));
                 return new AnalyzerAssemblyLoader([new ShadowCopyAnalyzerPathResolver(Temp.CreateDirectory().Path)], [AnalyzerAssemblyLoader.DiskAnalyzerAssemblyResolver], alc);
             }
 
