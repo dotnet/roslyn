@@ -1504,13 +1504,26 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
             {
                 var baseParameter = baseParameters[i];
                 var overrideParameter = overrideParameters[i + overrideParameterOffset];
-                if (!isValidScopedConversion(allowVariance, baseParameter.EffectiveScope, baseParameter.HasUnscopedRefAttribute, overrideParameter.EffectiveScope, overrideParameter.HasUnscopedRefAttribute))
+                if (!IsValidScopedConversion(allowVariance, baseParameter, overrideParameter))
                 {
                     reportMismatchInParameterType(diagnostics, baseMethod, overrideMethod, overrideParameter, topLevel: true, extraArgument);
                     hasErrors = true;
                 }
             }
             return hasErrors;
+        }
+
+        internal static bool IsValidScopedConversion(
+            bool allowVariance,
+            ParameterSymbol baseParameter,
+            ParameterSymbol overrideParameter)
+        {
+            return isValidScopedConversion(
+                allowVariance,
+                baseParameter.EffectiveScope,
+                baseParameter.HasUnscopedRefAttribute,
+                overrideParameter.EffectiveScope,
+                overrideParameter.HasUnscopedRefAttribute);
 
             static bool isValidScopedConversion(
                 bool allowVariance,
