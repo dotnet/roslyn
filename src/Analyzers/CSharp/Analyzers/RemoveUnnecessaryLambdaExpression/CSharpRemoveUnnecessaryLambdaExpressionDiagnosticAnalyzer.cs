@@ -160,7 +160,7 @@ internal sealed class CSharpRemoveUnnecessaryLambdaExpressionDiagnosticAnalyzer(
         if (MayHaveSideEffects(invokedExpression))
             return;
 
-        var privateField = GetFieldThatCanChange(semanticModel, containingType, invokedExpression, cancellationToken);
+        var privateField = GetWritableReceiverField(semanticModel, containingType, invokedExpression, cancellationToken);
 
         // Looks like a reasonable candidate to simplify.  Now switch to semantics to check for sure.
 
@@ -413,9 +413,9 @@ internal sealed class CSharpRemoveUnnecessaryLambdaExpressionDiagnosticAnalyzer(
     }
 
     /// <summary>
-    /// Gets the private field a lambda calls through when that field could be set to something else after the lambda
-    /// is made. A lambda like that is only reported once the whole type has been analyzed and the field is known not to
-    /// be written.
+    /// Returns the field when the method is called on a private, non-readonly field of this type, like
+    /// <c>_list.Contains</c>. A lambda like that is only reported once the whole type has been analyzed and nothing
+    /// assigns the field.
     /// </summary>
     /// <remarks>
     /// For example:
@@ -438,18 +438,20 @@ internal sealed class CSharpRemoveUnnecessaryLambdaExpressionDiagnosticAnalyzer(
     /// and returns true. <c>_list.Contains</c> reads <c>_list</c> once, when the delegate is made, so <c>func(2)</c> would
     /// look in the old list and return false.
     /// </remarks>
-    private static IFieldSymbol? GetFieldThatCanChange(
+    private static IFieldSymbol? GetWritableReceiverField(
         SemanticModel semanticModel, INamedTypeSymbol? containingType, ExpressionSyntax invokedExpression, CancellationToken cancellationToken)
     {
         // In a script there is no symbol end action to wait for, so nothing can be deferred.
         if (containingType is null)
             return null;
 
-        // Only a call like `_list.Contains(...)` reads something before the call. A plain `Contains(...)` doesn't.
+        // A plain `Contains(...)` has no receiver to read. Writing into the list, like `_list[x] = y`, doesn't matter,
+        // as the lambda and the method group use the same list.
         if (invokedExpression is not MemberAccessExpressionSyntax { Expression: var receiver })
             return null;
 
-        // What is read must be a field. A readonly field doesn't change once the constructor has run.
+        // A readonly field is only assigned in a constructor or initializer, and IsFieldWrite doesn't count those, so
+        // skipping it misses nothing.
         if (semanticModel.GetSymbolInfo(receiver, cancellationToken).Symbol is not IFieldSymbol { IsReadOnly: false } field)
             return null;
 
@@ -463,7 +465,8 @@ internal sealed class CSharpRemoveUnnecessaryLambdaExpressionDiagnosticAnalyzer(
 
     /// <summary>
     /// Whether <paramref name="operation"/> writes to what it refers to: <c>_f = x</c>, <c>_f++</c>, <c>ref _f</c>, or,
-    /// for a struct, setting a property on it like <c>_point.X = 1</c>, which changes the struct itself.
+    /// for a struct, setting a property on it like <c>_point.X = 1</c> or calling a method that isn't readonly on it like
+    /// <c>_point.Offset(1, 1)</c>, which change the struct itself.
     /// </summary>
     private static bool IsWrittenTo(IOperation? operation, ISymbol owningSymbol)
     {
@@ -476,9 +479,12 @@ internal sealed class CSharpRemoveUnnecessaryLambdaExpressionDiagnosticAnalyzer(
 
         // Accessing an indexer/property off of a value type will read/write the value type depending on how the
         // indexer/property itself is used.
-        return operation is { Type.IsValueType: true, Parent: IPropertyReferenceOperation }
-            ? IsWrittenTo(operation.Parent, owningSymbol)
-            : false;
+        if (operation is { Type.IsValueType: true, Parent: IPropertyReferenceOperation })
+            return IsWrittenTo(operation.Parent, owningSymbol);
+
+        // A method that isn't readonly can change the value type it is called on.
+        return operation is { Type.IsValueType: true, Parent: IInvocationOperation { TargetMethod.IsReadOnly: false } invocation } &&
+            invocation.Instance == operation;
     }
 
     /// <summary>
