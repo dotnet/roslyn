@@ -40,6 +40,62 @@ public sealed class RazorSourceGeneratorComponentTests : RazorSourceGeneratorTes
         }
         """;
 
+    [Theory, WorkItem("https://github.com/dotnet/aspnetcore/issues/65994")]
+    [InlineData(null, "", false)]
+    [InlineData("true", "", true)]
+    [InlineData("true", """type="text" """, true)]
+    [InlineData("true", """type="checkbox" """, false)]
+    [InlineData("true", """type="@InputType" """, false)]
+    [InlineData("true", """@attributes="AdditionalAttributes" """, false)]
+    public async Task ManualInputBinding_EmitsValueUpdateMetadataOnlyForOptedInTextInputs(string? option, string additionalAttributes, bool emitsMetadata)
+    {
+        var project = CreateTestProject(new()
+        {
+            ["Component.razor"] = $$"""
+                @using System.Collections.Generic
+                @using Microsoft.AspNetCore.Components.Web
+
+                <input {{additionalAttributes}}value="@userModel.Phone"
+                       @oninput="e => userModel.Phone = e.Value?.ToString() ?? string.Empty" />
+
+                @code {
+                    private readonly UserModel userModel = new();
+                    private string InputType => "text";
+                    private Dictionary<string, object> AdditionalAttributes => new() { ["type"] = "checkbox" };
+
+                    private sealed class UserModel
+                    {
+                        public string? Phone { get; set; }
+                    }
+                }
+                """,
+        });
+        var compilation = await project.GetCompilationAsync();
+        var driver = await GetDriverAsync(project, options =>
+        {
+            if (option is not null)
+            {
+                options.TestGlobalOptions["build_property.RazorEnableManualInputBinding"] = option;
+            }
+        });
+
+        var result = RunGenerator(compilation!, ref driver);
+
+        Assert.Empty(result.Diagnostics);
+        var source = Assert.Single(result.GeneratedSources).SourceText.ToString();
+        Assert.Contains("""
+            "oninput", global::Microsoft.AspNetCore.Components.EventCallback.Factory.Create<global::Microsoft.AspNetCore.Components.ChangeEventArgs>
+            """, source);
+        if (emitsMetadata)
+        {
+            Assert.Contains("""SetUpdatesAttributeName("value");""", source);
+        }
+        else
+        {
+            Assert.DoesNotContain("SetUpdatesAttributeName", source);
+        }
+    }
+
     [Fact, WorkItem("https://github.com/dotnet/razor/issues/10991")]
     public async Task ImportsRazor()
     {
