@@ -59,7 +59,7 @@ public sealed class NamingStylesTests(ITestOutputHelper logger)
     /// Verifies that the tuple element name in the selected span is reported and that no code fix is offered for it,
     /// since renaming a tuple element also renames the elements of independently declared tuples of the same shape.
     /// </summary>
-    private async Task TestTupleElementNameReportedWithoutFixAsync(string markup, OptionsCollection options = null)
+    private async Task TestTupleElementNameReportedWithoutFixAsync(string markup, OptionsCollection? options = null)
     {
         await TestDiagnosticInfoAsync(markup, parseOptions: null, compilationOptions: null, options, IDEDiagnosticIds.NamingRuleId, DiagnosticSeverity.Error);
         await TestMissingAsync(markup, new TestParameters(options: options));
