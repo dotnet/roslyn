@@ -176,7 +176,12 @@ internal sealed class BuildHostProcessManager : IAsyncDisposable
                 }
                 else if (PathUtilities.Comparer.Equals(processPath, dotnetPath))
                 {
-                    return buildHostProcess;
+                    if (HasCompatibleDotNetEnvironment(processStartInfo.Environment, dotnetPath))
+                    {
+                        return buildHostProcess;
+                    }
+
+                    _logger?.LogInformation(".NET BuildHost environment conflicts with the selected SDK at {DotnetPath}; restarting with a normalized environment.", dotnetPath);
                 }
             }
             catch (Exception e)
@@ -204,6 +209,27 @@ internal sealed class BuildHostProcessManager : IAsyncDisposable
             BuildHostProcessKind.Mono => CreateMonoBuildHostStartInfo(pipeName),
             _ => throw ExceptionUtilities.UnexpectedValue(buildHostKind)
         };
+    }
+
+    internal static bool HasCompatibleDotNetEnvironment(IDictionary<string, string?> environment, string dotnetPath)
+    {
+        var dotnetDirectory = Path.GetDirectoryName(dotnetPath);
+        foreach (var (key, value) in environment)
+        {
+            if (key.StartsWith("DOTNET_ROOT", Environment.EnvironmentVariableComparison)
+                && !PathUtilities.Comparer.Equals(value, dotnetDirectory))
+            {
+                return false;
+            }
+
+            if (string.Equals(key, "DOTNET_HOST_PATH", Environment.EnvironmentVariableComparison)
+                && !PathUtilities.Comparer.Equals(value, dotnetPath))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private void BuildHostProcess_Disconnected(object? sender, EventArgs e)

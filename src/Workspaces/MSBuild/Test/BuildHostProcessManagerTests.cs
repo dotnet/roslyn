@@ -21,6 +21,10 @@ using Xunit;
 
 namespace Microsoft.CodeAnalysis.MSBuild.UnitTests;
 
+[CollectionDefinition(nameof(BuildHostProcessManagerTests), DisableParallelization = true)]
+public sealed class BuildHostProcessManagerTestCollection;
+
+[Collection(nameof(BuildHostProcessManagerTests))]
 public sealed class BuildHostProcessManagerTests
 {
     [Fact]
@@ -35,11 +39,66 @@ public sealed class BuildHostProcessManagerTests
         Assert.Null(location.BuildHostProcessPath);
     }
 
+    [Theory]
+    [InlineData("DOTNET_ROOT")]
+    [InlineData("DOTNET_ROOT(x86)")]
+    [InlineData("DOTNET_ROOT_X64")]
+    [InlineData("DOTNET_ROOT_X86")]
+    [InlineData("DOTNET_ROOT_ARM64")]
+    [InlineData("DOTNET_HOST_PATH")]
+    public void ConflictingDotNetEnvironmentPreventsBuildHostReuse(string variableName)
+    {
+        var dotnetDirectory = Path.GetFullPath("selected-dotnet");
+        var dotnetPath = Path.Combine(dotnetDirectory, "dotnet");
+        var environment = new Dictionary<string, string?>
+        {
+            [variableName] = Path.GetFullPath("other-dotnet"),
+        };
+
+        Assert.False(BuildHostProcessManager.HasCompatibleDotNetEnvironment(environment, dotnetPath));
+    }
+
+    [Fact]
+    public void CompatibleDotNetEnvironmentAllowsBuildHostReuse()
+    {
+        var dotnetDirectory = Path.GetFullPath("selected-dotnet");
+        var dotnetPath = Path.Combine(dotnetDirectory, "dotnet");
+        var environment = new Dictionary<string, string?>
+        {
+            ["DOTNET_ROOT"] = dotnetDirectory,
+            ["DOTNET_ROOT_X64"] = dotnetDirectory,
+            ["DOTNET_HOST_PATH"] = dotnetPath,
+        };
+
+        Assert.True(BuildHostProcessManager.HasCompatibleDotNetEnvironment(environment, dotnetPath));
+        environment.Clear();
+        Assert.True(BuildHostProcessManager.HasCompatibleDotNetEnvironment(environment, dotnetPath));
+    }
+
     [ConditionalFact(typeof(DotNetSdkMSBuildInstalled), typeof(Bitness64))]
     public async Task BuildHostUsesDotNetFromSelectedSdk()
+        => await AssertBuildHostUsesDotNetFromSelectedSdkAsync();
+
+    [ConditionalFact(typeof(DotNetSdkMSBuildInstalled), typeof(Bitness64))]
+    public async Task BuildHostRestartsWithConflictingDotNetHostPath()
+    {
+        var originalHostPath = Environment.GetEnvironmentVariable("DOTNET_HOST_PATH");
+        try
+        {
+            Environment.SetEnvironmentVariable("DOTNET_HOST_PATH", Path.GetFullPath("other-dotnet"));
+            await AssertBuildHostUsesDotNetFromSelectedSdkAsync(requireRestart: true);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("DOTNET_HOST_PATH", originalHostPath);
+        }
+    }
+
+    private static async Task AssertBuildHostUsesDotNetFromSelectedSdkAsync(bool requireRestart = false)
     {
         using var tempRoot = new TempRoot();
         var projectPath = tempRoot.CreateDirectory().CreateFile("test.csproj").Path;
+        var initialEnvironment = BuildHostProcessManager.CreateBuildHostStartInfo(BuildHostProcessKind.NetCore, pipeName: "", dotnetPath: null).Environment;
         var loggerProvider = new BuildHostLoggerProvider();
         using var loggerFactory = new LoggerFactory();
         loggerFactory.AddProvider(loggerProvider);
@@ -58,7 +117,13 @@ public sealed class BuildHostProcessManagerTests
         Assert.True(
             PathUtilities.Comparer.Equals(loggerProvider.ProcessPaths[^1], msbuildLocation.BuildHostProcessPath),
             $"Build host reported '{msbuildLocation.BuildHostProcessPath}', expected '{loggerProvider.ProcessPaths[^1]}'.");
-        if (PathUtilities.Comparer.Equals(loggerProvider.ProcessPaths[0], selectedDotnetPath))
+        if (requireRestart)
+        {
+            Assert.Equal(2, loggerProvider.ProcessPaths.Count);
+        }
+
+        if (PathUtilities.Comparer.Equals(loggerProvider.ProcessPaths[0], selectedDotnetPath)
+            && BuildHostProcessManager.HasCompatibleDotNetEnvironment(initialEnvironment, selectedDotnetPath))
         {
             Assert.Single(loggerProvider.ProcessPaths);
         }
@@ -88,8 +153,16 @@ public sealed class BuildHostProcessManagerTests
                     if (SpinWait.SpinUntil(() =>
                     {
                         process.Refresh();
-                        mainModule = process.MainModule;
-                        return mainModule is not null && PathUtilities.Comparer.Equals(Path.GetFileName(mainModule.FileName), dotnetName);
+                        try
+                        {
+                            mainModule = process.MainModule;
+                            return mainModule is not null && PathUtilities.Comparer.Equals(Path.GetFileName(mainModule.FileName), dotnetName);
+                        }
+                        catch (NullReferenceException)
+                        {
+                            // .NET Framework can observe a partially initialized process module.
+                            return false;
+                        }
                     }, TimeSpan.FromSeconds(10)))
                     {
                         ProcessPaths.Add(mainModule!.FileName);
