@@ -2247,6 +2247,31 @@ public sealed class RemoveUnnecessaryLambdaExpressionTests
             """);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/73259")]
+    public Task TestWithWriteToPrivateFieldInNestedType()
+        => TestMissingInRegularAndScriptAsync("""
+            using System;
+            using System.Collections.Generic;
+
+            public class C
+            {
+                private List<int> _list = new() { 1 };
+
+                private Func<int, bool> M()
+                {
+                    return x => _list.Contains(x);
+                }
+
+                private class D
+                {
+                    public void N(C c)
+                    {
+                        c._list = new() { 2 };
+                    }
+                }
+            }
+            """);
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/73259")]
     public Task TestWithWriteToPrivateFieldInConstructor()
         => TestInRegularAndScriptAsync("""
             using System;
