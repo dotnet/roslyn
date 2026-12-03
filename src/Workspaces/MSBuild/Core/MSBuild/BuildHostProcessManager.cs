@@ -137,7 +137,7 @@ internal sealed class BuildHostProcessManager : IAsyncDisposable
                 throw new Exception($"The build host was started but we were unable to connect to it's pipe. The process exited with {process.ExitCode}. Process output:{Environment.NewLine}{buildHostProcess.GetBuildHostProcessOutput()}", innerException: e);
             }
 
-            string processPath;
+            string? processPath;
 
             try
             {
@@ -153,8 +153,6 @@ internal sealed class BuildHostProcessManager : IAsyncDisposable
                 // When running on .NET Core, we need to find the right SDK location that can load our project and restart the BuildHost if required.
                 // When dotnetPath is null, the BuildHost is started with the default dotnet executable, which may not be the right one for the project.
 
-                processPath = GetProcessPath();
-
                 // The running BuildHost will be able to search through all the SDK install locations for a usable MSBuild instance.
                 var msbuildLocation = await buildHostProcess.BuildHost.FindBestMSBuildAsync(projectOrSolutionFilePath, cancellationToken).ConfigureAwait(false);
                 if (msbuildLocation is null)
@@ -165,9 +163,18 @@ internal sealed class BuildHostProcessManager : IAsyncDisposable
                 // The layout of the SDK is such that the dotnet executable is always at the same relative path from the MSBuild location.
                 dotnetPath = Path.GetFullPath(Path.Combine(msbuildLocation.Path, $"../../{DotnetExecutable}"));
 
-                // If the dotnetPath is null or the file doesn't exist, we can't do anything about it; the BuildHost will just use the default dotnet executable.
-                // If the dotnetPath is the same as processPath then we are already running from the right dotnet executable, so we don't need to relaunch.
-                if (dotnetPath is null || processPath == dotnetPath || !File.Exists(dotnetPath))
+                // If the file doesn't exist, we can't do anything about it; the BuildHost will just use the default dotnet executable.
+                if (!File.Exists(dotnetPath))
+                {
+                    return buildHostProcess;
+                }
+
+                processPath = msbuildLocation.BuildHostProcessPath;
+                if (processPath is null)
+                {
+                    _logger?.LogWarning("The .NET BuildHost did not report its process path; restarting with the dotnet executable for the selected SDK at {DotnetPath}.", dotnetPath);
+                }
+                else if (PathUtilities.Comparer.Equals(processPath, dotnetPath))
                 {
                     return buildHostProcess;
                 }
@@ -182,16 +189,10 @@ internal sealed class BuildHostProcessManager : IAsyncDisposable
 
             // We need to relaunch the .NET BuildHost from a different dotnet instance.
             await buildHostProcess.DisposeAsync().ConfigureAwait(false);
-            _logger?.LogInformation(".NET BuildHost started from {ProcessPath} reloading to start from {DotnetPath} to match necessary SDK location.", processPath, dotnetPath);
+            _logger?.LogInformation(".NET BuildHost started from {ProcessPath} reloading to start from {DotnetPath} to match necessary SDK location.", processPath ?? "<unknown>", dotnetPath);
 
             return await NoLock_GetBuildHostAsync(buildHostKind, projectOrSolutionFilePath, dotnetPath, cancellationToken).ConfigureAwait(false);
         }
-
-#if NET
-        static string GetProcessPath() => Environment.ProcessPath ?? throw new InvalidOperationException("Unable to determine the path of the current process.");
-#else
-        static string GetProcessPath() => Process.GetCurrentProcess().MainModule?.FileName ?? throw new InvalidOperationException("Unable to determine the path of the current process.");
-#endif
     }
 
     internal static ProcessStartInfo CreateBuildHostStartInfo(BuildHostProcessKind buildHostKind, string pipeName, string? dotnetPath)
