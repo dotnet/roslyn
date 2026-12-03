@@ -7734,6 +7734,74 @@ Documentation("This example shows how to specify the GenericClass<T> cref.",
             MainDescription("void X.M()"),
             NullabilityAnalysis(""));
 
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/80875")]
+    public Task NullableMethodThatIsVoidWithObliviousParameter()
+        => TestWithOptionsAsync(TestOptions.Regular8,
+            """
+            class X
+            {
+                void M(string s) { }
+                void N()
+                {
+            #nullable enable
+                    $$M("");
+                }
+            }
+            """,
+            MainDescription("void X.M(string s)"),
+            NullabilityAnalysis(string.Format(FeaturesResources._0_is_not_nullable_aware, "M")));
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/80875")]
+    public Task NullableMethodThatReturnsValueTypeWithObliviousParameter()
+        => TestWithOptionsAsync(TestOptions.Regular8,
+            """
+            class X
+            {
+                int M(string s) => 0;
+                void N()
+                {
+            #nullable enable
+                    int i = $$M("");
+                }
+            }
+            """,
+            MainDescription("int X.M(string s)"),
+            NullabilityAnalysis(string.Format(FeaturesResources._0_is_not_nullable_aware, "M")));
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/80875")]
+    public Task NullableMethodThatIsVoidWithObliviousValueTypeParameter()
+        => TestWithOptionsAsync(TestOptions.Regular8,
+            """
+            class X
+            {
+                void M(int i) { }
+                void N()
+                {
+            #nullable enable
+                    $$M(0);
+                }
+            }
+            """,
+            MainDescription("void X.M(int i)"),
+            NullabilityAnalysis(""));
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/80875")]
+    public Task NullableMethodThatIsVoidWithNullableAwareParameters()
+        => TestWithOptionsAsync(TestOptions.Regular8,
+            """
+            #nullable enable
+            class X
+            {
+                void M(string s, string? s2) { }
+                void N()
+                {
+                    $$M("", null);
+                }
+            }
+            """,
+            MainDescription("void X.M(string s, string? s2)"),
+            NullabilityAnalysis(""));
+
     [Fact]
     public Task NullableNotShownPriorToLanguageVersion8()
         => TestWithOptionsAsync(TestOptions.Regular7_3,
