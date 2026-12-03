@@ -153,6 +153,9 @@
   <data name="IDS_XMLNOINCLUDE" xml:space="preserve">
     <value> No matching elements were found for the following include tag </value>
   </data>
+  <data name="IDS_XMLNOMATCHINGELEMENTS" xml:space="preserve">
+    <value>No matching XML elements were found.</value>
+  </data>
   <data name="IDS_XMLMISSINGINCLUDEFILE" xml:space="preserve">
     <value>Missing file attribute</value>
   </data>

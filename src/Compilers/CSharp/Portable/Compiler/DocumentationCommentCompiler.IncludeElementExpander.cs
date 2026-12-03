@@ -376,7 +376,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                             }
                         }
 
-                        if (loadedElements != null && loadedElements.Length > 0)
+                        if (loadedElements.Length > 0)
                         {
                             // change the current XML file path for nodes contained in the document:
                             XNode[] result = RewriteMany(loadedElements, resolvedFilePath, originatingSyntax);
@@ -391,6 +391,10 @@ namespace Microsoft.CodeAnalysis.CSharp
                                 commentMessage = null;
                                 return result;
                             }
+                        }
+                        else
+                        {
+                            includeDiagnostics.Add(ErrorCode.WRN_FailedInclude, location, filePathValue, xpathValue, new LocalizableErrorArgument(MessageID.IDS_XMLNOMATCHINGELEMENTS));
                         }
 
                         commentMessage = MakeCommentMessage(location, MessageID.IDS_XMLNOINCLUDE);

@@ -2,6 +2,17 @@
 
 This document lists known breaking changes in Roslyn after .NET 11 general release (.NET SDK version 11.0.100) through .NET 12 general release (.NET SDK version 12.0.100).
 
+## Unmatched XML documentation includes report CS1589
+
+When documentation comments are diagnosed, an `<include>` element whose XPath selects no XML elements now reports warning CS1589.
+Previously, the compiler only wrote a comment to the generated XML documentation file.
+The generated XML documentation remains unchanged.
+
+Projects that treat warnings as errors can now fail for previously silent unmatched includes.
+Correct the XPath or the included XML so that the XPath selects the intended elements.
+For intentionally unmatched includes, suppress CS1589 with `NoWarn` or `#pragma warning disable CS1589`.
+This also suppresses other include failures covered by CS1589.
+
 ## `safe` requires `/unsafe`
 
 ***Introduced in Visual Studio 2026 version 18.13***

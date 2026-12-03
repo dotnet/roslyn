@@ -38,6 +38,7 @@ namespace Microsoft.CodeAnalysis.CSharp
         IDS_XMLMISSINGINCLUDEFILE = MessageBase + 10009,
         IDS_XMLMISSINGINCLUDEPATH = MessageBase + 10010,
         IDS_GlobalNamespace = MessageBase + 10011,
+        IDS_XMLNOMATCHINGELEMENTS = MessageBase + 10012,
         IDS_FeatureGenerics = MessageBase + 12500,
         IDS_FeatureAnonDelegates = MessageBase + 12501,
         IDS_FeatureModuleAttrLoc = MessageBase + 12502,
