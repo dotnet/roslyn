@@ -6,8 +6,7 @@ applyTo: "src/Razor/**/*.{cs,vb}"
 
 Razor was merged into the Roslyn repo from `dotnet/razor`, and most files keep
 their original sub-tree layout
-(`src/Razor/src/Razor/...`, `src/Razor/src/Compiler/...`, `src/Razor/src/Shared/...`,
-`src/Razor/src/Analyzers/...`).
+(`src/Razor/src/Razor/...`, `src/Razor/src/Compiler/...`, `src/Razor/src/Shared/...`).
 
 ## Critical Rules
 
@@ -15,6 +14,9 @@ their original sub-tree layout
   The bug is more likely in existing logic than a missing feature.
 - **Helpers**: Review existing helpers (`UsingDirectiveHelper`, `AddUsingsHelper`, etc.)
   before writing new utility methods. Don't duplicate.
+- **Language versions**: When adding or changing a version-gated Razor language feature, update
+  the corresponding entry in [`docs/razor/language-versions.md`](../../docs/razor/language-versions.md),
+  including any minimum C# language version the feature requires.
 - **Warning levels**: Track warnings with non-zero `RazorWarningLevel` values in
   [`docs/razor/warning-levels.md`](../../docs/razor/warning-levels.md), including the diagnostic
   ID, warning level, exact message, and trigger condition.
