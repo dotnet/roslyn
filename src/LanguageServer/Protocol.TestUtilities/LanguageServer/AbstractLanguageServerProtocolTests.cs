@@ -938,11 +938,31 @@ public abstract partial class AbstractLanguageServerProtocolTests
 
         internal LspWorkspaceManager GetManager() => GetRequiredLspService<LspWorkspaceManager>();
 
+        internal async Task<LspWorkspaceContext?> CaptureLspDocumentContextAsync(LSP.TextDocumentIdentifier identifier, CancellationToken cancellationToken = default)
+        {
+            var manager = GetManager();
+            var capturedContext = await manager.CaptureLspDocumentContextAsync(
+                identifier, manager.GetTrackedDocuments(), allowProjectLoading: false, cancellationToken).ConfigureAwait(false);
+            return capturedContext is null ? null : await capturedContext.ResolveAsync(cancellationToken).ConfigureAwait(false);
+        }
+
+        internal async Task<LspWorkspaceContext?> CaptureLspSolutionContextAsync(CancellationToken cancellationToken = default)
+        {
+            var manager = GetManager();
+            var capturedContext = await manager.CaptureLspWorkspaceContextAsync(
+                manager.GetTrackedDocuments(), allowProjectLoading: false, cancellationToken).ConfigureAwait(false);
+            return capturedContext is null ? null : await capturedContext.ResolveAsync(cancellationToken).ConfigureAwait(false);
+        }
+
         internal AbstractLanguageServer<RequestContext>.TestAccessor GetServerAccessor() => _languageServer.Value.GetTestAccessor();
+
+        internal ILspServices GetLspServices() => _languageServer.Value.GetLspServices();
 
         internal T GetRequiredLspService<T>() where T : class => _languageServer.Value.GetTestAccessor().GetRequiredLspService<T>();
 
-        internal ImmutableArray<SourceText> GetTrackedTexts() => [.. GetManager().GetTrackedLspText().Values.Select(v => v.SourceText)];
+        internal ImmutableArray<SourceText> GetTrackedTexts() => [.. GetManager().GetTrackedDocuments().Values.Select(v => v.SourceText)];
+
+        internal Task GetClientRpcCompletionTask() => _clientRpc.Completion;
 
         internal async ValueTask RunCodeAnalysisAsync(ProjectId? projectId)
         {
@@ -960,19 +980,25 @@ public abstract partial class AbstractLanguageServerProtocolTests
 
         public async ValueTask DisposeAsync()
         {
+            var languageServer = _languageServer.Value;
+            var serverRpc = languageServer.GetTestAccessor().GetServerRpc();
+
             // Some tests will manually call shutdown and exit, so attempting to call this during dispose
             // will fail as the server's jsonrpc instance will be disposed of.
-            if (!_languageServer.Value.GetTestAccessor().HasShutdownStarted())
+            if (!languageServer.GetTestAccessor().HasShutdownStarted())
             {
                 await ShutdownTestServerAsync();
                 await ExitTestServerAsync();
             }
 
             // Wait for all the exit notifications to run to completion.
-            await _languageServer.Value.WaitForExitAsync();
+            await languageServer.WaitForExitAsync();
+            await AssertServerShuttingDownAsync().ConfigureAwait(false);
+
+            await JsonRpcTestDisposalHelper.DisposeAndWaitForCompletionAsync(serverRpc).ConfigureAwait(false);
+            await JsonRpcTestDisposalHelper.DisposeAndWaitForCompletionAsync(_clientRpc).ConfigureAwait(false);
 
             TestWorkspace.Dispose();
-            _clientRpc.Dispose();
         }
     }
 }
