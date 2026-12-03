@@ -85,7 +85,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             }
             else if (source.Type is not null && filterConversion(conversion, result))
             {
-                var placeholder2 = new BoundValuePlaceholder(source.Syntax, isInUnsafeRegion: source.IsInUnsafeRegion, source.Type);
+                var placeholder2 = new BoundValuePlaceholder(source.Syntax, isInUnsafeRegion: false, source.Type);
                 var result2 = createConversion(syntax, placeholder2, conversion, isCast, conversionGroupOpt: new ConversionGroup(conversion), InConversionGroupFlags.Unspecified, wasCompilerGenerated, destination, BindingDiagnosticBag.Discarded, hasErrors);
                 Debug.Assert(BoundNode.GetConversion(result2, placeholder2) == conversion);
             }
@@ -399,7 +399,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                             case true:
                                 _ = CreateConversion(
                                         syntax,
-                                        new BoundValuePlaceholder(source.Syntax, isInUnsafeRegion: source.IsInUnsafeRegion, source.Type.GetNullableUnderlyingType()),
+                                        new BoundValuePlaceholder(source.Syntax, isInUnsafeRegion: false, source.Type.GetNullableUnderlyingType()),
                                         conversion.UnderlyingConversions[0],
                                         isCast: false,
                                         conversionGroupOpt: null,
@@ -430,7 +430,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                     {
                         _ = CreateConversion(
                                 syntax,
-                                new BoundValuePlaceholder(source.Syntax, isInUnsafeRegion: source.IsInUnsafeRegion, source.Type.GetNullableUnderlyingType()),
+                                new BoundValuePlaceholder(source.Syntax, isInUnsafeRegion: false, source.Type.GetNullableUnderlyingType()),
                                 conversion.UnderlyingConversions[0],
                                 isCast: false,
                                 conversionGroupOpt: null,
@@ -459,7 +459,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                         {
                             _ = CreateConversion(
                                     syntax,
-                                    new BoundValuePlaceholder(source.Syntax, isInUnsafeRegion: source.IsInUnsafeRegion, sourceTypes[i].Type),
+                                    new BoundValuePlaceholder(source.Syntax, isInUnsafeRegion: false, sourceTypes[i].Type),
                                     elementConversions[i],
                                     isCast: false,
                                     conversionGroupOpt: null,
@@ -807,7 +807,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             {
                 return new BoundInterpolatedString(
                     unconvertedSource.Syntax,
-                    isInUnsafeRegion: unconvertedSource.IsInUnsafeRegion,
+                    isInUnsafeRegion: InUnsafeRegion,
                     interpolationData: null,
                     BindInterpolatedStringParts(unconvertedSource, diagnostics),
                     unconvertedSource.ConstantValueOpt,
@@ -1470,7 +1470,7 @@ namespace Microsoft.CodeAnalysis.CSharp
 
                     var builderCall = new BoundCall(
                         syntax,
-                        isInUnsafeRegion: projectionCall.IsInUnsafeRegion,
+                        isInUnsafeRegion: @this._binder.InUnsafeRegion,
                         receiverOpt: null,
                         // No receiver.  So no concern about cloning.
                         initialBindingReceiverIsSubjectToCloning: ThreeState.False,

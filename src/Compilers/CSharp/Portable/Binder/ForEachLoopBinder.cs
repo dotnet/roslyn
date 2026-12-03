@@ -666,7 +666,7 @@ namespace Microsoft.CodeAnalysis.CSharp
 
                 convertedCollectionExpression = new BoundConversion(
                     collectionExpr.Syntax,
-                    isInUnsafeRegion: collectionExpr.IsInUnsafeRegion,
+                    isInUnsafeRegion: InUnsafeRegion,
                     collectionExpr,
                     collectionConversionClassification,
                     @checked: CheckOverflowAtRuntime,
@@ -887,7 +887,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                 }
 
                 var enumeratorInfoDiagnostics = BindingDiagnosticBag.GetInstance(diagnostics);
-                BoundExpression span = new BoundValuePlaceholder(collectionExpr.Syntax, isInUnsafeRegion: collectionExpr.IsInUnsafeRegion, spanType).MakeCompilerGenerated();
+                BoundExpression span = new BoundValuePlaceholder(collectionExpr.Syntax, isInUnsafeRegion: InUnsafeRegion, spanType).MakeCompilerGenerated();
 #if DEBUG
                 var originalSpan = span;
 #endif
@@ -1587,7 +1587,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                     Debug.Assert(!collectionConversion.IsUnion);
                     collectionExpr = new BoundConversion(
                         collectionExpr.Syntax,
-                        isInUnsafeRegion: collectionExpr.IsInUnsafeRegion,
+                        isInUnsafeRegion: InUnsafeRegion,
                         collectionExpr,
                         collectionConversion,
                         @checked: CheckOverflowAtRuntime,

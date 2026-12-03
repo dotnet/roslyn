@@ -72,7 +72,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                         Debug.Assert(left.Type is { });
 
                         right = BindToNaturalType(right, diagnostics);
-                        var placeholder = new BoundValuePlaceholder(right.Syntax, isInUnsafeRegion: right.IsInUnsafeRegion, left.HasDynamicType() ? left.Type : right.Type).MakeCompilerGenerated();
+                        var placeholder = new BoundValuePlaceholder(right.Syntax, isInUnsafeRegion: InUnsafeRegion, left.HasDynamicType() ? left.Type : right.Type).MakeCompilerGenerated();
                         var finalDynamicConversion = this.Compilation.Conversions.ClassifyConversionFromExpression(placeholder, left.Type, isChecked: CheckOverflowAtRuntime, ref useSiteInfo);
                         diagnostics.Add(node, useSiteInfo);
                         var conversion = (BoundConversion)CreateConversion(node, placeholder, finalDynamicConversion, isCast: true, conversionGroupOpt: null, InConversionGroupFlags.Unspecified, left.Type, diagnostics);
@@ -1621,7 +1621,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             {
                 if (left.Type is not null)
                 {
-                    CreateConversion(left.Syntax, new BoundValuePlaceholder(left.Syntax, isInUnsafeRegion: left.IsInUnsafeRegion, left.Type).MakeCompilerGenerated(), implicitConversion, isCast: false, conversionGroupOpt: null, InConversionGroupFlags.Unspecified, booleanType, diagnostics);
+                    CreateConversion(left.Syntax, new BoundValuePlaceholder(left.Syntax, isInUnsafeRegion: false, left.Type).MakeCompilerGenerated(), implicitConversion, isCast: false, conversionGroupOpt: null, InConversionGroupFlags.Unspecified, booleanType, diagnostics);
                 }
                 else
                 {
@@ -1651,7 +1651,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             // Stack Trace:
             //     at CallSite.Target(Closure, CallSite, Object, Nullable`1)
             //     at System.Dynamic.UpdateDelegates.UpdateAndExecute2[T0,T1,TRet](CallSite site, T0 arg0, T1 arg1)
-            var operandPlaceholder = new BoundValuePlaceholder(left.Syntax, isInUnsafeRegion: left.IsInUnsafeRegion, namedType).MakeCompilerGenerated();
+            var operandPlaceholder = new BoundValuePlaceholder(left.Syntax, isInUnsafeRegion: false, namedType).MakeCompilerGenerated();
             UnaryOperatorAnalysisResult result = operatorOverloadResolution(left.Syntax, operandPlaceholder, isNegative ? UnaryOperatorKind.False : UnaryOperatorKind.True, diagnostics);
 
             if (result.HasValue)

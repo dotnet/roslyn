@@ -2692,7 +2692,9 @@ namespace Microsoft.CodeAnalysis.CSharp
                 // The expression could not be bound. Insert a fake conversion
                 // around it to bool and keep on going.
                 // NOTE: no user-defined conversion candidates.
-                return BoundConversion.Synthesized(node, BindToTypeForErrorRecovery(expr), Conversion.NoConversion, false, explicitCastInCode: false, conversionGroupOpt: null, InConversionGroupFlags.Unspecified, ConstantValue.NotAvailable, boolean, hasErrors: true);
+                return new BoundConversion(node, isInUnsafeRegion: InUnsafeRegion, BindToTypeForErrorRecovery(expr), Conversion.NoConversion, @checked: false,
+                    explicitCastInCode: false, conversionGroupOpt: null, InConversionGroupFlags.Unspecified, ConstantValue.NotAvailable, boolean, hasErrors: true)
+                { WasCompilerGenerated = true };
             }
 
             // Oddly enough, "if(dyn)" is bound not as a dynamic conversion to bool, but as a dynamic
@@ -2761,7 +2763,9 @@ namespace Microsoft.CodeAnalysis.CSharp
             {
                 // No. Give a "not convertible to bool" error.
                 GenerateImplicitConversionError(diagnostics, node, conversion, expr, boolean);
-                return BoundConversion.Synthesized(node, expr, Conversion.NoConversion, false, explicitCastInCode: false, conversionGroupOpt: null, InConversionGroupFlags.Unspecified, ConstantValue.NotAvailable, boolean, hasErrors: true);
+                return new BoundConversion(node, isInUnsafeRegion: InUnsafeRegion, expr, Conversion.NoConversion, @checked: false,
+                    explicitCastInCode: false, conversionGroupOpt: null, InConversionGroupFlags.Unspecified, ConstantValue.NotAvailable, boolean, hasErrors: true)
+                { WasCompilerGenerated = true };
             }
 
             UnaryOperatorSignature signature = best.Signature;
