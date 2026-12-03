@@ -271,7 +271,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             BoundInterpolatedString constructWithoutData(ImmutableArray<BoundExpression> parts)
                 => new BoundInterpolatedString(
                     unconvertedInterpolatedString.Syntax,
-                    isInUnsafeRegion: unconvertedInterpolatedString.IsInUnsafeRegion,
+                    isInUnsafeRegion: InUnsafeRegion,
                     interpolationData: null,
                     parts,
                     unconvertedInterpolatedString.ConstantValueOpt,
@@ -524,21 +524,21 @@ namespace Microsoft.CodeAnalysis.CSharp
         {
             var @string = GetSpecialType(SpecialType.System_String, diagnostics, rootSyntax);
 
-            Func<BoundUnconvertedInterpolatedString, int, (ImmutableArray<ImmutableArray<BoundExpression>>, TypeSymbol), BoundExpression> interpolationFactory =
+            Func<BoundUnconvertedInterpolatedString, int, (ImmutableArray<ImmutableArray<BoundExpression>>, TypeSymbol, bool), BoundExpression> interpolationFactory =
                 createInterpolation;
-            Func<BoundBinaryOperator, BoundExpression, BoundExpression, (ImmutableArray<ImmutableArray<BoundExpression>>, TypeSymbol), BoundExpression> binaryOperatorFactory =
+            Func<BoundBinaryOperator, BoundExpression, BoundExpression, (ImmutableArray<ImmutableArray<BoundExpression>>, TypeSymbol, bool), BoundExpression> binaryOperatorFactory =
                 createBinaryOperator;
 
-            var rewritten = (BoundBinaryOperator)originalOperator.RewriteInterpolatedStringAddition((appendCalls, @string), interpolationFactory, binaryOperatorFactory);
+            var rewritten = (BoundBinaryOperator)originalOperator.RewriteInterpolatedStringAddition((appendCalls, @string, InUnsafeRegion), interpolationFactory, binaryOperatorFactory);
 
             return rewritten.Update(BoundBinaryOperator.UncommonData.InterpolatedStringHandlerAddition(data));
 
-            static BoundInterpolatedString createInterpolation(BoundUnconvertedInterpolatedString expression, int i, (ImmutableArray<ImmutableArray<BoundExpression>> AppendCalls, TypeSymbol _) arg)
+            static BoundInterpolatedString createInterpolation(BoundUnconvertedInterpolatedString expression, int i, (ImmutableArray<ImmutableArray<BoundExpression>> AppendCalls, TypeSymbol _, bool IsInUnsafeRegion) arg)
             {
                 Debug.Assert(arg.AppendCalls.Length > i);
                 return new BoundInterpolatedString(
                     expression.Syntax,
-                    isInUnsafeRegion: expression.IsInUnsafeRegion,
+                    isInUnsafeRegion: arg.IsInUnsafeRegion,
                     interpolationData: null,
                     arg.AppendCalls[i],
                     expression.ConstantValueOpt,
@@ -546,10 +546,10 @@ namespace Microsoft.CodeAnalysis.CSharp
                     expression.HasErrors);
             }
 
-            static BoundBinaryOperator createBinaryOperator(BoundBinaryOperator original, BoundExpression left, BoundExpression right, (ImmutableArray<ImmutableArray<BoundExpression>> _, TypeSymbol @string) arg)
+            static BoundBinaryOperator createBinaryOperator(BoundBinaryOperator original, BoundExpression left, BoundExpression right, (ImmutableArray<ImmutableArray<BoundExpression>> _, TypeSymbol @string, bool IsInUnsafeRegion) arg)
                 => new BoundBinaryOperator(
                     original.Syntax,
-                    isInUnsafeRegion: original.IsInUnsafeRegion,
+                    isInUnsafeRegion: arg.IsInUnsafeRegion,
                     BinaryOperatorKind.StringConcatenation,
                     left,
                     right,
@@ -601,7 +601,7 @@ namespace Microsoft.CodeAnalysis.CSharp
 
             return new BoundInterpolatedString(
                 unconvertedInterpolatedString.Syntax,
-                isInUnsafeRegion: unconvertedInterpolatedString.IsInUnsafeRegion,
+                isInUnsafeRegion: InUnsafeRegion,
                 interpolationData,
                 appendCalls[0],
                 unconvertedInterpolatedString.ConstantValueOpt,

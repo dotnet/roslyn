@@ -142,7 +142,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             // value escape analysis for the Deconstruct() method group.
             bool hasErrors = !MakeDeconstructionConversion(
                                     boundRHS.Type,
-                                    boundRHS.IsInUnsafeRegion,
+                                    isInputInUnsafeRegion: boundRHS.IsInUnsafeRegion,
                                     node,
                                     boundRHS.Syntax,
                                     diagnostics,
@@ -307,7 +307,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                 {
                     var elementSyntax = syntax.Kind() == SyntaxKind.TupleExpression ? ((TupleExpressionSyntax)syntax).Arguments[i] : syntax;
 
-                    hasErrors |= !MakeDeconstructionConversion(tupleOrDeconstructedTypes[i], InUnsafeRegion, elementSyntax, rightSyntax, diagnostics,
+                    hasErrors |= !MakeDeconstructionConversion(tupleOrDeconstructedTypes[i], isInputInUnsafeRegion: InUnsafeRegion, elementSyntax, rightSyntax, diagnostics,
                         variable.NestedVariables, out nestedConversion);
 
                     Debug.Assert(nestedConversion.Kind == ConversionKind.Deconstruction);

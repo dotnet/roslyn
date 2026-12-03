@@ -119,14 +119,19 @@ namespace Microsoft.CodeAnalysis.CSharp
 
                             case ParameterSyntax parameterSyntax: // Initializer for a generated property based on record parameters
 
-                                binderFactory ??= compilation.GetBinderFactory(syntaxRef.SyntaxTree);
+                                if (firstDebugImports == null)
+                                {
+                                    if (binderFactory == null)
+                                    {
+                                        binderFactory = compilation.GetBinderFactory(syntaxRef.SyntaxTree);
+                                    }
 
-                                var parameterBinder = binderFactory.GetBinder(parameterSyntax);
-                                firstDebugImports ??= parameterBinder.ImportChain;
+                                    firstDebugImports = binderFactory.GetBinder(parameterSyntax).ImportChain;
+                                }
 
-                                boundInitializers.Add(new BoundFieldEqualsValue(parameterSyntax, isInUnsafeRegion: parameterBinder.InUnsafeRegion, fieldSymbol, ImmutableArray<LocalSymbol>.Empty,
+                                boundInitializers.Add(new BoundFieldEqualsValue(parameterSyntax, isInUnsafeRegion: false, fieldSymbol, ImmutableArray<LocalSymbol>.Empty,
                                                                                 new BoundParameter(parameterSyntax,
-                                                                                                   isInUnsafeRegion: parameterBinder.InUnsafeRegion,
+                                                                                                   isInUnsafeRegion: false,
                                                                                                    ((SynthesizedRecordPropertySymbol)fieldSymbol.AssociatedSymbol).BackingParameter).MakeCompilerGenerated()));
                                 break;
 

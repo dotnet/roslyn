@@ -9661,7 +9661,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                 }
                 else
                 {
-                    indexerAccess = binder.BindIndexerOrIndexedPropertyAccess(syntax, binder.InUnsafeRegion, receiver, filteredCandidates, analyzedArguments, out bool foundApplicable, ref useSiteInfo, diagnostics).MakeCompilerGenerated();
+                    indexerAccess = binder.BindIndexerOrIndexedPropertyAccess(syntax, receiver, filteredCandidates, analyzedArguments, out bool foundApplicable, ref useSiteInfo, diagnostics).MakeCompilerGenerated();
                     filteredCandidates.Free();
                     return foundApplicable;
                 }
@@ -9815,7 +9815,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             Debug.Assert(resolutionResult.Result.ConversionForArg(0).Exists);
             resolutionResult = resolutionResult.WithResult(resolutionResult.Result.WithoutReceiverArgument());
 
-            extensionIndexerAccess = binder.BindResolvedIndexerOrIndexedPropertyAccess(syntax, binder.InUnsafeRegion, receiver, analyzedArguments, diagnostics,
+            extensionIndexerAccess = binder.BindResolvedIndexerOrIndexedPropertyAccess(syntax, receiver, analyzedArguments, diagnostics,
                 argumentNames, argumentRefKinds, resolutionResult);
 
             result.Free();
@@ -10347,7 +10347,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                 {
                     var propertyGroup = (BoundPropertyGroup)receiver;
                     Debug.Assert(propertyGroup.ReceiverOpt is not null);
-                    return BindIndexedPropertyAccess(node, InUnsafeRegion, propertyGroup.ReceiverOpt, propertyGroup.Properties, analyzedArguments, diagnostics);
+                    return BindIndexedPropertyAccess(node, propertyGroup.ReceiverOpt, propertyGroup.Properties, analyzedArguments, diagnostics);
                 }
 
                 receiver = CheckValue(receiver, BindValueKind.RValue, diagnostics);
@@ -10652,7 +10652,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                     return BindArrayAccess(node, expr, arguments, diagnostics);
 
                 case TypeKind.Dynamic:
-                    return BindDynamicIndexer(node, InUnsafeRegion, expr, arguments, ImmutableArray<PropertySymbol>.Empty, diagnostics);
+                    return BindDynamicIndexer(node, expr, arguments, ImmutableArray<PropertySymbol>.Empty, diagnostics);
 
                 case TypeKind.Pointer:
                     return BindPointerElementAccess(node, expr, arguments, diagnostics);
@@ -10970,7 +10970,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                 }
 
                 instanceRealIndexerDiagnostics = BindingDiagnosticBag.GetInstance(diagnostics);
-                indexerAccessExpression = BindIndexerOrIndexedPropertyAccess(node, InUnsafeRegion, expr, indexerGroup, analyzedArguments, out foundApplicableRealInstanceIndexer, ref useSiteInfo, instanceRealIndexerDiagnostics);
+                indexerAccessExpression = BindIndexerOrIndexedPropertyAccess(node, expr, indexerGroup, analyzedArguments, out foundApplicableRealInstanceIndexer, ref useSiteInfo, instanceRealIndexerDiagnostics);
                 indexerGroup.Free();
             }
 
@@ -11052,6 +11052,11 @@ namespace Microsoft.CodeAnalysis.CSharp
 
         private BoundExpression BindIndexedPropertyAccess(BoundPropertyGroup propertyGroup, bool mustHaveAllOptionalParameters, BindingDiagnosticBag diagnostics)
         {
+            if (InUnsafeRegion != propertyGroup.IsInUnsafeRegion)
+            {
+                return WithUnsafeRegion(propertyGroup.IsInUnsafeRegion).BindIndexedPropertyAccess(propertyGroup, mustHaveAllOptionalParameters, diagnostics);
+            }
+
             var syntax = propertyGroup.Syntax;
             var receiver = propertyGroup.ReceiverOpt;
             Debug.Assert(receiver is not null);
@@ -11065,7 +11070,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                     properties[0].ToDisplayString(s_propertyGroupFormat));
                 return BoundIndexerAccess.ErrorAccess(
                     syntax,
-                    propertyGroup.IsInUnsafeRegion,
+                    InUnsafeRegion,
                     receiver,
                     CreateErrorPropertySymbol(properties),
                     ImmutableArray<BoundExpression>.Empty,
@@ -11075,13 +11080,13 @@ namespace Microsoft.CodeAnalysis.CSharp
             }
 
             var arguments = AnalyzedArguments.GetInstance();
-            var result = BindIndexedPropertyAccess(syntax, propertyGroup.IsInUnsafeRegion, receiver, properties, arguments, diagnostics);
+            var result = BindIndexedPropertyAccess(syntax, receiver, properties, arguments, diagnostics);
             arguments.Free();
             return result;
         }
 
 #nullable enable
-        private BoundExpression BindIndexedPropertyAccess(SyntaxNode syntax, bool isInUnsafeRegion, BoundExpression receiver, ImmutableArray<PropertySymbol> propertyGroup, AnalyzedArguments arguments, BindingDiagnosticBag diagnostics)
+        private BoundExpression BindIndexedPropertyAccess(SyntaxNode syntax, BoundExpression receiver, ImmutableArray<PropertySymbol> propertyGroup, AnalyzedArguments arguments, BindingDiagnosticBag diagnostics)
         {
             Debug.Assert(receiver is not null);
             // TODO: We're creating an extra copy of the properties array in BindIndexerOrIndexedProperty
@@ -11089,7 +11094,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             var properties = ArrayBuilder<PropertySymbol>.GetInstance();
             properties.AddRange(propertyGroup);
             var useSiteInfo = GetNewCompoundUseSiteInfo(diagnostics);
-            var result = BindIndexerOrIndexedPropertyAccess(syntax, isInUnsafeRegion, receiver, properties, arguments, foundApplicable: out _, ref useSiteInfo, diagnostics);
+            var result = BindIndexerOrIndexedPropertyAccess(syntax, receiver, properties, arguments, foundApplicable: out _, ref useSiteInfo, diagnostics);
             diagnostics.Add(syntax, useSiteInfo);
             properties.Free();
             return result;
@@ -11098,7 +11103,6 @@ namespace Microsoft.CodeAnalysis.CSharp
 
         private BoundExpression BindDynamicIndexer(
              SyntaxNode syntax,
-             bool isInUnsafeRegion,
              BoundExpression receiver,
              AnalyzedArguments arguments,
              ImmutableArray<PropertySymbol> applicableProperties,
@@ -11132,7 +11136,7 @@ namespace Microsoft.CodeAnalysis.CSharp
 
             return new BoundDynamicIndexerAccess(
                 syntax,
-                isInUnsafeRegion,
+                InUnsafeRegion,
                 receiver,
                 argArray,
                 arguments.GetNames(),
@@ -11144,7 +11148,6 @@ namespace Microsoft.CodeAnalysis.CSharp
 
         private BoundExpression BindIndexerOrIndexedPropertyAccess(
             SyntaxNode syntax,
-            bool isInUnsafeRegion,
             BoundExpression receiver,
             ArrayBuilder<PropertySymbol> propertyGroup,
             AnalyzedArguments analyzedArguments,
@@ -11175,16 +11178,15 @@ namespace Microsoft.CodeAnalysis.CSharp
 
                 overloadResolutionResult.Free();
                 foundApplicable = true;
-                return BindDynamicIndexer(syntax, isInUnsafeRegion, receiver, analyzedArguments, finalApplicableCandidates.SelectAsArray(r => r.Member), diagnostics);
+                return BindDynamicIndexer(syntax, receiver, analyzedArguments, finalApplicableCandidates.SelectAsArray(r => r.Member), diagnostics);
             }
 
             foundApplicable = overloadResolutionResult.HasAnyApplicableMember;
-            return BindIndexerOrIndexedPropertyAccessContinued(syntax, isInUnsafeRegion, receiver, propertyGroup, analyzedArguments, overloadResolutionResult, diagnostics);
+            return BindIndexerOrIndexedPropertyAccessContinued(syntax, receiver, propertyGroup, analyzedArguments, overloadResolutionResult, diagnostics);
         }
 
         private BoundExpression BindIndexerOrIndexedPropertyAccessContinued(
             SyntaxNode syntax,
-            bool isInUnsafeRegion,
             BoundExpression receiver,
             ArrayBuilder<PropertySymbol> propertyGroup,
             AnalyzedArguments analyzedArguments,
@@ -11223,7 +11225,7 @@ namespace Microsoft.CodeAnalysis.CSharp
 
                 propertyAccess = BoundIndexerAccess.ErrorAccess(
                     syntax,
-                    isInUnsafeRegion,
+                    InUnsafeRegion,
                     receiver,
                     property,
                     arguments,
@@ -11234,7 +11236,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             else
             {
                 MemberResolutionResult<PropertySymbol> resolutionResult = overloadResolutionResult.ValidResult;
-                propertyAccess = BindResolvedIndexerOrIndexedPropertyAccess(syntax, isInUnsafeRegion, receiver, analyzedArguments, diagnostics,
+                propertyAccess = BindResolvedIndexerOrIndexedPropertyAccess(syntax, receiver, analyzedArguments, diagnostics,
                     argumentNames, argumentRefKinds, resolutionResult);
             }
 
@@ -11242,7 +11244,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             return propertyAccess;
         }
 
-        private BoundIndexerAccess BindResolvedIndexerOrIndexedPropertyAccess(SyntaxNode syntax, bool isInUnsafeRegion, BoundExpression receiver, AnalyzedArguments analyzedArguments, BindingDiagnosticBag diagnostics, ImmutableArray<string> argumentNames, ImmutableArray<RefKind> argumentRefKinds, MemberResolutionResult<PropertySymbol> resolutionResult)
+        private BoundIndexerAccess BindResolvedIndexerOrIndexedPropertyAccess(SyntaxNode syntax, BoundExpression receiver, AnalyzedArguments analyzedArguments, BindingDiagnosticBag diagnostics, ImmutableArray<string> argumentNames, ImmutableArray<RefKind> argumentRefKinds, MemberResolutionResult<PropertySymbol> resolutionResult)
         {
             PropertySymbol property = resolutionResult.Member;
 
@@ -11274,7 +11276,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             // the indexer is being used in a 'get', or 'set', or 'get+set' (compound assignment) context.
             return new BoundIndexerAccess(
                 syntax,
-                isInUnsafeRegion,
+                InUnsafeRegion,
                 receiver,
                 initialBindingReceiverIsSubjectToCloning: ReceiverIsSubjectToCloning(receiver, property),
                 property,
