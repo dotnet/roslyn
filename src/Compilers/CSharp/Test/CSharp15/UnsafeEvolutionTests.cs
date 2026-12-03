@@ -4503,7 +4503,7 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             //     System.Span<int> e = stackalloc int[3] { 1, 2 };
             Diagnostic(ErrorCode.ERR_ArrayInitializerIncorrectLength, "stackalloc int[3] { 1, 2 }").WithArguments("3").WithLocation(11, 26));
 
-        var expectedDiagnosticsWithoutOptIn = new[]
+        var expectedDiagnostics = new[]
         {
             // (11,26): error CS0847: An array initializer of length '3' is expected
             //     System.Span<int> e = stackalloc int[3] { 1, 2 };
@@ -4511,20 +4511,20 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
         };
 
         CreateCompilationWithSpan(source, options: TestOptions.UnsafeReleaseExe)
-            .VerifyDiagnostics(expectedDiagnosticsWithoutOptIn);
+            .VerifyDiagnostics(expectedDiagnostics);
 
         CreateCompilationWithSpan(source,
             parseOptions: TestOptions.RegularNext,
             options: TestOptions.UnsafeReleaseExe)
-            .VerifyDiagnostics(expectedDiagnosticsWithoutOptIn);
+            .VerifyDiagnostics(expectedDiagnostics);
 
         CreateCompilationWithSpan(source, options: TestOptions.UnsafeReleaseExe.WithUpdatedMemorySafetyRules())
-            .VerifyDiagnostics(expectedDiagnosticsWithoutOptIn);
+            .VerifyDiagnostics(expectedDiagnostics);
 
         CreateCompilationWithSpan(source,
             parseOptions: TestOptions.RegularNext,
             options: TestOptions.UnsafeReleaseExe.WithUpdatedMemorySafetyRules())
-            .VerifyDiagnostics(expectedDiagnosticsWithoutOptIn);
+            .VerifyDiagnostics(expectedDiagnostics);
 
         CreateCompilationWithSpan(source,
             parseOptions: TestOptions.Regular15,
