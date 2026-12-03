@@ -1832,6 +1832,16 @@ internal static class ProjectDataWriter
 		{
 			if (string.IsNullOrEmpty(path)) continue;
 			string[] segments = path.Split('/');
+
+			// Keep the root of absolute paths ("/usr/..." or "//server/share/...")
+			// on the first segment so the reader can still recognize them as rooted.
+			int rootLength = 0;
+			while (rootLength < path.Length && path[rootLength] == '/') rootLength++;
+			if (rootLength > 0 && rootLength < segments.Length && segments[rootLength].Length > 0)
+			{
+				segments[rootLength] = path[..rootLength] + segments[rootLength];
+			}
+
 			PathTrieNode node = root;
 			for (int i = 0; i < segments.Length; i++)
 			{
