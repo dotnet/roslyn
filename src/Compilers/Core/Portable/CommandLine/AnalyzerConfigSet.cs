@@ -488,13 +488,17 @@ namespace Microsoft.CodeAnalysis
                     _duplicates = ImmutableDictionary.CreateBuilder<string, ImmutableDictionary<string, (int, ArrayBuilder<string>)>.Builder>(Section.NameEqualityComparer);
                 }
 
-                MergeSection(config.PathToFile, config.GlobalSection, config.GlobalLevel, isGlobalSection: true);
+                // Resolve relative properties before merging, while the original config directory is available.
+                var globalSection = ResolveConfigRelativeOptions(config.GlobalSection, config.NormalizedDirectory);
+
+                MergeSection(config.PathToFile, globalSection, config.GlobalLevel, isGlobalSection: true);
                 foreach (var section in config.NamedSections)
                 {
                     if (IsAbsoluteEditorConfigPath(section.Name))
                     {
                         // Let's recreate the section with the name unescaped, since we can then properly merge and match it later
-                        var unescapedSection = new Section(UnescapeSectionName(section.Name), section.Properties);
+                        var resolvedSection = ResolveConfigRelativeOptions(section, config.NormalizedDirectory);
+                        var unescapedSection = new Section(UnescapeSectionName(resolvedSection.Name), resolvedSection.Properties);
 
                         MergeSection(config.PathToFile, unescapedSection, config.GlobalLevel, isGlobalSection: false);
                     }
@@ -549,6 +553,72 @@ namespace Microsoft.CodeAnalysis
                 GlobalAnalyzerConfig globalConfig = new GlobalAnalyzerConfig(globalSection, namedSectionBuilder.ToImmutableAndFree());
                 _values = null;
                 return globalConfig;
+            }
+
+            private static Section ResolveConfigRelativeOptions(Section section, string configDirectory)
+            {
+                var properties = section.Properties;
+                ImmutableDictionary<string, string>.Builder? resolvedProperties = null;
+
+                foreach (var (key, relativePath) in properties)
+                {
+                    if (!key.StartsWith(ConfigRelativeOptionKeyPrefix, StringComparison.Ordinal))
+                    {
+                        continue;
+                    }
+
+                    resolvedProperties ??= properties.ToBuilder();
+                    resolvedProperties.Remove(key);
+
+                    var optionKey = key.AsSpan(ConfigRelativeOptionKeyPrefix.Length).Trim();
+                    if (optionKey.Length == 0)
+                    {
+                        continue;
+                    }
+
+                    var targetKey = optionKey.ToString();
+                    if (resolvedProperties.ContainsKey(targetKey))
+                    {
+                        continue;
+                    }
+
+                    var resolvedPath = ResolveRelativePath(relativePath, configDirectory);
+                    if (resolvedPath is not null)
+                    {
+                        resolvedProperties.Add(targetKey, resolvedPath);
+                    }
+                }
+
+                return resolvedProperties is null
+                    ? section
+                    : new Section(section.Name, resolvedProperties.ToImmutable());
+            }
+
+            private static string? ResolveRelativePath(string relativePath, string configDirectory)
+            {
+                if (relativePath.Length == 0)
+                {
+                    return string.Empty;
+                }
+
+                var hasTrailingSeparator = PathUtilities.IsAnyDirectorySeparator(relativePath[^1]);
+                var resolvedPath = FileUtilities.ResolveRelativePath(relativePath, baseDirectory: configDirectory);
+                var normalizedPath = resolvedPath is not null ? FileUtilities.TryNormalizeAbsolutePath(resolvedPath) : null;
+                if (normalizedPath is null)
+                {
+                    return null;
+                }
+
+                if (hasTrailingSeparator)
+                {
+                    return PathUtilities.EnsureTrailingSeparator(normalizedPath);
+                }
+
+                // Preserve the separator on a filesystem root so "C:\" does not become the drive-relative "C:".
+                var pathRoot = PathUtilities.GetPathRoot(normalizedPath);
+                return normalizedPath.Length > pathRoot.Length
+                    ? PathUtilities.TrimTrailingSeparators(normalizedPath)
+                    : normalizedPath;
             }
 
             private Section GetSection(string sectionName)
