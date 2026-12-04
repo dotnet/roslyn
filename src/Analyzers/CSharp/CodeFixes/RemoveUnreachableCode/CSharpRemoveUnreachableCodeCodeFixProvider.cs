@@ -13,8 +13,8 @@ using Microsoft.CodeAnalysis.CodeFixes;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Editing;
 using Microsoft.CodeAnalysis.Host.Mef;
+using Microsoft.CodeAnalysis.PooledObjects;
 using Microsoft.CodeAnalysis.Shared.Extensions;
-using Roslyn.Utilities;
 
 namespace Microsoft.CodeAnalysis.CSharp.RemoveUnreachableCode;
 
@@ -53,7 +53,7 @@ internal sealed class CSharpRemoveUnreachableCodeCodeFixProvider() : SyntaxEdito
         SyntaxEditor editor,
         CancellationToken cancellationToken)
     {
-        var statementsToRemove = new SetWithInsertionOrder<SyntaxNode>();
+        using var _ = PooledHashSet<SyntaxNode>.GetInstance(out var removedStatements);
         foreach (var diagnostic in diagnostics)
         {
             var firstUnreachableStatementLocation = diagnostic.AdditionalLocations[0];
@@ -63,25 +63,29 @@ internal sealed class CSharpRemoveUnreachableCodeCodeFixProvider() : SyntaxEdito
             if (firstUnreachableStatement is null)
                 continue;
 
-            statementsToRemove.Add(firstUnreachableStatement);
+            RemoveStatement(firstUnreachableStatement);
 
             var sections = RemoveUnreachableCodeHelpers.GetSubsequentUnreachableSections(firstUnreachableStatement);
             foreach (var section in sections)
             {
                 foreach (var statement in section)
                 {
-                    statementsToRemove.Add(statement);
+                    RemoveStatement(statement);
                 }
             }
         }
 
-        foreach (var statement in statementsToRemove)
+        return;
+
+        void RemoveStatement(SyntaxNode statement)
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            // Removing an enclosing statement also removes any unreachable statements inside it.
-            if (statement.Ancestors().Any(statementsToRemove.Contains))
-                continue;
+            // Fix All visits diagnostics in source order, so an earlier removal may already cover this statement.
+            if (statement.AncestorsAndSelf().Any(removedStatements.Contains))
+                return;
+
+            removedStatements.Add(statement);
 
             if (statement.Parent?.Kind()
                     is not SyntaxKind.Block
