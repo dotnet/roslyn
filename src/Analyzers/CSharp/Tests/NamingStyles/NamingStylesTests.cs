@@ -8,6 +8,8 @@ using Microsoft.CodeAnalysis.CodeFixes;
 using Microsoft.CodeAnalysis.CodeFixes.NamingStyles;
 using Microsoft.CodeAnalysis.CSharp.Diagnostics.NamingStyles;
 using Microsoft.CodeAnalysis.Diagnostics;
+using Microsoft.CodeAnalysis.Diagnostics.Analyzers.NamingStyles;
+using Microsoft.CodeAnalysis.Editor.UnitTests.CodeActions;
 using Microsoft.CodeAnalysis.Editor.UnitTests.Diagnostics.NamingStyles;
 using Microsoft.CodeAnalysis.Editor.UnitTests.Workspaces;
 using Microsoft.CodeAnalysis.Test.Utilities;
@@ -52,6 +54,274 @@ public sealed class NamingStylesTests(ITestOutputHelper logger)
             }
             """,
             new(options: s_options.ClassNamesArePascalCase));
+
+    /// <summary>
+    /// Verifies that the tuple element name in the selected span is reported and that no code fix is offered for it,
+    /// since renaming a tuple element also renames the elements of independently declared tuples of the same shape.
+    /// </summary>
+    private async Task TestTupleElementNameReportedWithoutFixAsync(string markup, OptionsCollection? options = null)
+    {
+        await TestDiagnosticInfoAsync(markup, parseOptions: null, compilationOptions: null, options, IDEDiagnosticIds.NamingRuleId, DiagnosticSeverity.Error);
+        await TestMissingAsync(markup, new TestParameters(options: options));
+    }
+
+    /// <summary>
+    /// Tuple element names are reported by a naming rule that applies only to tuple elements.
+    /// </summary>
+    [Fact]
+    public Task TestTupleElementNamesArePascalCase()
+        => TestTupleElementNameReportedWithoutFixAsync(
+            """
+            class C
+            {
+                (int [|foo|], int Bar) _value;
+            }
+            """,
+            s_options.SymbolKindsArePascalCase(
+                [new SymbolSpecification.SymbolKindOrTypeKind(SymbolSpecification.SymbolKindOrTypeKind.SymbolCategory.TupleElement, 0)]));
+
+    /// <summary>
+    /// A tuple element name is reported without a code fix, because renaming it would also rename the same-named
+    /// element of an independently declared tuple of the same shape.
+    /// </summary>
+    [Fact]
+    public Task TestTupleElementNameInSameShapedTuplesIsReportedWithoutFix()
+        => TestTupleElementNameReportedWithoutFixAsync(
+            """
+            class C
+            {
+                void M()
+                {
+                    (int [|foo|], int Bar) a = default;
+                    (int foo, int Bar) b = default;
+                    _ = a.foo;
+                    _ = b.foo;
+                }
+            }
+            """,
+            s_options.TupleElementNamesArePascalCase);
+
+    /// <summary>
+    /// A tuple-element naming rule does not apply to ordinary fields.
+    /// </summary>
+    [Fact]
+    public Task TestTupleElementNamingRuleDoesNotApplyToOrdinaryFields()
+        => TestMissingInRegularAndScriptAsync(
+            """
+            class C
+            {
+                int [|foo|];
+            }
+            """,
+            new(options: s_options.SymbolKindsArePascalCase(
+                [new SymbolSpecification.SymbolKindOrTypeKind(SymbolSpecification.SymbolKindOrTypeKind.SymbolCategory.TupleElement, 0)])));
+
+    /// <summary>
+    /// Unnamed tuple elements declare implicit ItemN fields, which are not reported by a tuple-element naming rule.
+    /// </summary>
+    [Fact]
+    public Task TestTupleElementNamingRuleDoesNotApplyToUnnamedTupleElements()
+        => TestDiagnosticMissingAsync(
+            """
+            class C
+            {
+                [|(int, int) _value1;
+                (int first, int) _value2;|]
+            }
+            """,
+            new(options: s_options.TupleElementNamesAreCamelCase));
+
+    /// <summary>
+    /// Tuple element names required by the signature of an overridden or implemented member from metadata are not
+    /// reported. This includes names in parameter types, names in the type of a positional record parameter whose
+    /// property implements an interface property, and names in tuple literals converted to such a signature's type,
+    /// including nullable tuple returns, iterator and async iterator elements, and conditional expression branches.
+    /// </summary>
+    [Fact]
+    public Task TestTupleElementNamesConstrainedByInheritedSignatureAreNotReported()
+        => TestDiagnosticMissingAsync(
+            """
+            <Workspace>
+                <Project Language="C#" CommonReferencesNet9="true">
+                    <MetadataReferenceFromSource Language="C#" CommonReferencesNet9="true">
+                        <Document>
+            using System;
+            using System.Collections.Generic;
+
+            public interface IContract
+            {
+                (int foo, int bar) Get((int foo, int bar) value);
+                (int foo, int bar) Value { get; }
+            }
+
+            public abstract class Base
+            {
+                public abstract (int foo, (int bar, int baz) nested) M(Func&lt;(int foo, int bar)&gt; value);
+                public abstract (int foo, int bar)? GetNullable();
+                public abstract (int foo, int bar) GetConditional(bool condition);
+                public abstract IEnumerable&lt;(int foo, int bar)&gt; GetSequence();
+                public abstract IAsyncEnumerable&lt;(int foo, int bar)&gt; GetAsyncSequence();
+            }
+                        </Document>
+                    </MetadataReferenceFromSource>
+                    <Document>
+            using System;
+            using System.Collections.Generic;
+            using System.Threading.Tasks;
+
+            [|class C : Base, IContract
+            {
+                public (int foo, int bar) Get((int foo, int bar) value) => value;
+                public (int foo, int bar) Value => (foo: 1, bar: 2);
+                public override (int foo, (int bar, int baz) nested) M(Func&lt;(int foo, int bar)&gt; value) => (foo: 1, nested: (bar: 2, baz: 3));
+                public override (int foo, int bar)? GetNullable() => (foo: 1, bar: 2);
+                public override (int foo, int bar) GetConditional(bool condition) => condition ? (foo: 1, bar: 2) : (foo: 3, bar: 4);
+
+                public override IEnumerable&lt;(int foo, int bar)&gt; GetSequence()
+                {
+                    yield return (foo: 1, bar: 2);
+                }
+
+                public override async IAsyncEnumerable&lt;(int foo, int bar)&gt; GetAsyncSequence()
+                {
+                    await Task.Yield();
+                    yield return (foo: 1, bar: 2);
+                }
+            }
+
+            record R((int foo, int bar) Value) : IContract
+            {
+                public (int foo, int bar) Get((int foo, int bar) value) => value;
+            }|]
+                    </Document>
+                </Project>
+            </Workspace>
+            """,
+            new(options: s_options.TupleElementNamesArePascalCase));
+
+    /// <summary>
+    /// Tuple literal element names that come from a target tuple type declared elsewhere, such as the type of a
+    /// local, nullable local, field, parameter, async method return, or iterator element, are reported only at the
+    /// declaration of that type, including when the literal is a branch of a conditional, switch, or null-coalescing
+    /// expression. A using alias keeps the declarations of the target types outside the selected span.
+    /// </summary>
+    [Fact]
+    public Task TestTupleLiteralElementNamesFromTargetTypeAreNotReported()
+        => TestDiagnosticMissingAsync(
+            """
+            using System.Collections.Generic;
+            using System.Threading.Tasks;
+            using Pair = (int foo, int bar);
+
+            class C
+            {
+                Pair _field;
+
+                async Task<Pair> M(Pair parameter, bool condition)
+                {
+                    (int foo, (int bar, int baz) nested) local = [|(foo: 1, nested: (bar: 2, baz: 3));
+                    Pair? nullable = (foo: 1, bar: 2);
+                    _field = (foo: 1, bar: 2);
+                    _field = condition ? (foo: 1, bar: 2) : (foo: 3, bar: 4);
+                    _field = condition switch { true => (foo: 1, bar: 2), false => (foo: 3, bar: 4) };
+                    _field = nullable ?? (foo: 1, bar: 2);
+                    await M((foo: 1, bar: 2), condition);
+
+                    IEnumerable<Pair> GetSequence()
+                    {
+                        yield return (foo: 1, bar: 2);
+                    }
+
+                    return (foo: 1, bar: 2);|]
+                }
+            }
+            """,
+            new(options: s_options.TupleElementNamesArePascalCase));
+
+    /// <summary>
+    /// Element names declared in a tuple literal without a target tuple type are reported.
+    /// </summary>
+    [Fact]
+    public Task TestTupleLiteralElementNamesArePascalCase()
+        => TestTupleElementNameReportedWithoutFixAsync(
+            """
+            class C
+            {
+                void M()
+                {
+                    var value = ([|foo|]: 1, Bar: 2);
+                    _ = value.foo;
+                }
+            }
+            """,
+            s_options.TupleElementNamesArePascalCase);
+
+    /// <summary>
+    /// Element names declared in the tuple literal branches of a conditional expression whose type is inferred from
+    /// its branches are reported in each branch.
+    /// </summary>
+    [Theory]
+    [InlineData("([|foo|]: 1, Bar: 2) : (foo: 3, Bar: 4)")]
+    [InlineData("(foo: 1, Bar: 2) : ([|foo|]: 3, Bar: 4)")]
+    public Task TestTupleLiteralElementNamesInConditionalWithoutTargetTypeAreReported(string branches)
+        => TestTupleElementNameReportedWithoutFixAsync(
+            $$"""
+            class C
+            {
+                void M(bool condition)
+                {
+                    var value = condition ? {{branches}};
+                }
+            }
+            """,
+            s_options.TupleElementNamesArePascalCase);
+
+    /// <summary>
+    /// A tuple-element naming rule applies to tuple elements even when an .editorconfig field naming rule is ordered
+    /// before it.
+    /// </summary>
+    [Fact]
+    public Task TestTupleElementNamingRuleTakesPrecedenceOverFieldNamingRule()
+        => TestTupleElementNameReportedWithoutFixAsync(
+            """
+            <Workspace>
+                <Project Language="C#" CommonReferences="true">
+                    <Document>
+            class C
+            {
+                (int [|foo|], int Bar) _value;
+            }
+                    </Document>
+                    <AnalyzerConfigDocument FilePath=".editorconfig">
+            [*.cs]
+            dotnet_naming_symbols.fields.applicable_kinds = field
+            dotnet_naming_style.camel_case.capitalization = camel_case
+            dotnet_naming_rule.fields_are_camel_case.symbols = fields
+            dotnet_naming_rule.fields_are_camel_case.style = camel_case
+            dotnet_naming_rule.fields_are_camel_case.severity = error
+            dotnet_naming_symbols.tuple_elements.applicable_kinds = tuple_element
+            dotnet_naming_style.pascal_case.capitalization = pascal_case
+            dotnet_naming_rule.tuple_elements_are_pascal_case.symbols = tuple_elements
+            dotnet_naming_rule.tuple_elements_are_pascal_case.style = pascal_case
+            dotnet_naming_rule.tuple_elements_are_pascal_case.severity = error
+                    </AnalyzerConfigDocument>
+                </Project>
+            </Workspace>
+            """);
+
+    /// <summary>
+    /// A field naming rule does not apply to tuple elements.
+    /// </summary>
+    [Fact]
+    public Task TestFieldNamingRuleDoesNotApplyToTupleElements()
+        => TestDiagnosticMissingAsync(
+            """
+            class C
+            {
+                ([|int Foo, int Bar|]) _value;
+            }
+            """,
+            new(options: s_options.FieldNamesAreCamelCaseWithUnderscorePrefix));
 
     [Theory]
     [InlineData("M_bar", "bar")]
