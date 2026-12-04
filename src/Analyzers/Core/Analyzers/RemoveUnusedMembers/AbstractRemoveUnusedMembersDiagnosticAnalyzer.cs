@@ -243,6 +243,8 @@ internal abstract class AbstractRemoveUnusedMembersDiagnosticAnalyzer<
                 symbolStartContext.RegisterOperationAction(AnalyzeFunctionParameterDefaults, OperationKind.AnonymousFunction, OperationKind.LocalFunction);
                 symbolStartContext.RegisterOperationAction(AnalyzeNameOfOperation, OperationKind.NameOf);
                 symbolStartContext.RegisterOperationAction(AnalyzeObjectCreationOperation, OperationKind.ObjectCreation);
+                symbolStartContext.RegisterOperationAction(AnalyzePatternBasedIndexingOperation, OperationKind.ListPattern, OperationKind.SlicePattern, OperationKind.ImplicitIndexerReference);
+                symbolStartContext.RegisterOperationAction(AnalyzeCollectionExpressionOperation, OperationKind.CollectionExpression);
 
                 // We bail out reporting diagnostics for named types if it contains following kind of operations:
                 //  1. Invalid operations, i.e. erroneous code: We do so to ensure that we don't report false positives
@@ -540,6 +542,58 @@ internal abstract class AbstractRemoveUnusedMembersDiagnosticAnalyzer<
             OnSymbolUsage(symbols.CurrentProperty, ValueUsageInfo.Read);
             OnSymbolUsage(symbols.GetEnumeratorMethod, ValueUsageInfo.Read);
             OnSymbolUsage(symbols.MoveNextMethod, ValueUsageInfo.Read);
+        }
+
+        private void AnalyzePatternBasedIndexingOperation(OperationAnalysisContext operationContext)
+        {
+            // List patterns, slice patterns and implicit Index/Range indexing bind to the 'Length'/'Count'
+            // property, the indexer and 'Slice' without a member reference in the operation tree.
+            switch (operationContext.Operation)
+            {
+                case IListPatternOperation listPattern:
+                    OnSymbolUsage(listPattern.LengthSymbol, ValueUsageInfo.Read);
+                    OnSymbolUsage(listPattern.IndexerSymbol, ValueUsageInfo.Read);
+                    break;
+
+                case ISlicePatternOperation slicePattern:
+                    OnSymbolUsage(slicePattern.SliceSymbol, ValueUsageInfo.Read);
+                    break;
+
+                case IImplicitIndexerReferenceOperation implicitIndexerReference:
+                    OnSymbolUsage(implicitIndexerReference.LengthSymbol, ValueUsageInfo.Read);
+                    OnSymbolUsage(implicitIndexerReference.IndexerSymbol, ValueUsageInfo.Read);
+                    break;
+            }
+        }
+
+        private void AnalyzeCollectionExpressionOperation(OperationAnalysisContext operationContext)
+        {
+            var collectionExpression = (ICollectionExpressionOperation)operationContext.Operation;
+
+            // The constructor or [CollectionBuilder] method that creates the collection.
+            OnSymbolUsage(collectionExpression.ConstructMethod, ValueUsageInfo.Read);
+
+            // When the collection is created with a constructor, the elements are added through an 'Add' method that
+            // the operation tree doesn't expose, so conservatively consider every 'Add' method accessible at this
+            // location as read, including extension methods and extension block members.
+            if (collectionExpression is { ConstructMethod.MethodKind: MethodKind.Constructor, Elements.Length: > 0, Type: { } collectionType, SemanticModel: { } semanticModel })
+            {
+                var addMethods = semanticModel.LookupSymbols(
+                    collectionExpression.Syntax.SpanStart,
+                    collectionType,
+                    WellKnownMemberNames.CollectionInitializerAddMethodName,
+                    includeReducedExtensionMethods: true);
+
+                foreach (var symbol in addMethods)
+                {
+                    if (symbol is not IMethodSymbol addMethod)
+                        continue;
+
+                    OnSymbolUsage(addMethod, ValueUsageInfo.Read);
+                    OnSymbolUsage(addMethod.ReducedFrom, ValueUsageInfo.Read);
+                    OnSymbolUsage(addMethod.TryGetCorrespondingExtensionBlockMethod(), ValueUsageInfo.Read);
+                }
+            }
         }
 
         private void AnalyzeInvocationOperation(OperationAnalysisContext operationContext)
