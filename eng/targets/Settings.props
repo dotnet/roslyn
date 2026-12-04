@@ -13,6 +13,14 @@
 
     <VSSDKTargetPlatformRegRootSuffix>RoslynDev</VSSDKTargetPlatformRegRootSuffix>
 
+    <!--
+      Roslyn uses the Arcade output layout. Setting ArtifactsPath, as BenchmarkDotNet does for its generated
+      projects, would otherwise turn on the SDK artifacts layout. That layout stops appending the target framework
+      to Arcade's output and intermediate paths, so multi-targeted projects overwrite their own outputs.
+      Default UseArtifactsOutput to false before the SDK chooses its default, but preserve an explicitly set value.
+    -->
+    <UseArtifactsOutput Condition="'$(UseArtifactsOutput)' == ''">false</UseArtifactsOutput>
+
     <!-- TODO: https://github.com/dotnet/roslyn/issues/71667 -->
     <NoWarn>$(NoWarn);NU1507;NU1510</NoWarn>
 
