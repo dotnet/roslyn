@@ -578,8 +578,8 @@ public class ProjectDataWriterTests
 	[Fact]
 	public void EmitCompressed_RoundTripsThroughReader()
 	{
-		var paths = new List<string>
-		{
+		AssertRoundTrips(
+		[
 			"Contracts/CultureInfoFormatter.cs",
 			"Contracts/DataModel/DataModelReadiness.cs",
 			"Contracts/DataModel/Project.cs",
@@ -587,7 +587,25 @@ public class ProjectDataWriterTests
 			"Program.cs",
 			"<NUGET>/foo/1.0/lib/net8.0/Foo.dll",
 			"<NUGET>/foo/1.0/lib/net8.0/Bar.dll",
-		};
+		]);
+	}
+
+	[Fact]
+	public void EmitCompressed_RoundTripsRootedPaths()
+	{
+		AssertRoundTrips(
+		[
+			"//server/share/lib/Bar.dll",
+			"//server/share/lib/Foo.dll",
+			"//other/share/Baz.dll",
+			"/usr/lib/Foo.dll",
+			"C:/Program Files/Unity/netstandard.dll",
+			"Program.cs",
+		]);
+	}
+
+	private static void AssertRoundTrips(List<string> paths)
+	{
 		paths.Sort(StringComparer.OrdinalIgnoreCase);
 		var sb = new StringBuilder();
 		ProjectDataWriter.EmitCompressed(sb, paths, 0);
