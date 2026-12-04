@@ -19342,5 +19342,281 @@ I1(x);";
             }
             EOF();
         }
+
+        [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86686")]
+        public void EnumMember_InvalidAttribute_Literal()
+        {
+            UsingTree("enum E{[0]}",
+                // (1,8): error CS1513: } expected
+                // enum E{[0]}
+                Diagnostic(ErrorCode.ERR_RbraceExpected, "[").WithLocation(1, 8),
+                // (1,8): error CS8803: Top-level statements must precede namespace and type declarations.
+                // enum E{[0]}
+                Diagnostic(ErrorCode.ERR_TopLevelStatementAfterNamespaceOrType, "[0]").WithLocation(1, 8),
+                // (1,11): error CS1002: ; expected
+                // enum E{[0]}
+                Diagnostic(ErrorCode.ERR_SemicolonExpected, "}").WithLocation(1, 11),
+                // (1,11): error CS1022: Type or namespace definition, or end-of-file expected
+                // enum E{[0]}
+                Diagnostic(ErrorCode.ERR_EOFExpected, "}").WithLocation(1, 11));
+
+            N(SyntaxKind.CompilationUnit);
+            {
+                N(SyntaxKind.EnumDeclaration);
+                {
+                    N(SyntaxKind.EnumKeyword);
+                    N(SyntaxKind.IdentifierToken, "E");
+                    N(SyntaxKind.OpenBraceToken);
+                    M(SyntaxKind.CloseBraceToken);
+                }
+                N(SyntaxKind.GlobalStatement);
+                {
+                    N(SyntaxKind.ExpressionStatement);
+                    {
+                        N(SyntaxKind.CollectionExpression);
+                        {
+                            N(SyntaxKind.OpenBracketToken);
+                            N(SyntaxKind.ExpressionElement);
+                            {
+                                N(SyntaxKind.NumericLiteralExpression);
+                                {
+                                    N(SyntaxKind.NumericLiteralToken, "0");
+                                }
+                            }
+                            N(SyntaxKind.CloseBracketToken);
+                        }
+                        M(SyntaxKind.SemicolonToken);
+                    }
+                }
+                N(SyntaxKind.EndOfFileToken);
+            }
+            EOF();
+        }
+
+        [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86686")]
+        public void EnumMember_InvalidAttribute_AfterMember()
+        {
+            UsingTree("enum E{A [1]}",
+                // (1,10): error CS1513: } expected
+                // enum E{A [1]}
+                Diagnostic(ErrorCode.ERR_RbraceExpected, "[").WithLocation(1, 10),
+                // (1,10): error CS8803: Top-level statements must precede namespace and type declarations.
+                // enum E{A [1]}
+                Diagnostic(ErrorCode.ERR_TopLevelStatementAfterNamespaceOrType, "[1]").WithLocation(1, 10),
+                // (1,13): error CS1002: ; expected
+                // enum E{A [1]}
+                Diagnostic(ErrorCode.ERR_SemicolonExpected, "}").WithLocation(1, 13),
+                // (1,13): error CS1022: Type or namespace definition, or end-of-file expected
+                // enum E{A [1]}
+                Diagnostic(ErrorCode.ERR_EOFExpected, "}").WithLocation(1, 13));
+
+            N(SyntaxKind.CompilationUnit);
+            {
+                N(SyntaxKind.EnumDeclaration);
+                {
+                    N(SyntaxKind.EnumKeyword);
+                    N(SyntaxKind.IdentifierToken, "E");
+                    N(SyntaxKind.OpenBraceToken);
+                    N(SyntaxKind.EnumMemberDeclaration);
+                    {
+                        N(SyntaxKind.IdentifierToken, "A");
+                    }
+                    M(SyntaxKind.CloseBraceToken);
+                }
+                N(SyntaxKind.GlobalStatement);
+                {
+                    N(SyntaxKind.ExpressionStatement);
+                    {
+                        N(SyntaxKind.CollectionExpression);
+                        {
+                            N(SyntaxKind.OpenBracketToken);
+                            N(SyntaxKind.ExpressionElement);
+                            {
+                                N(SyntaxKind.NumericLiteralExpression);
+                                {
+                                    N(SyntaxKind.NumericLiteralToken, "1");
+                                }
+                            }
+                            N(SyntaxKind.CloseBracketToken);
+                        }
+                        M(SyntaxKind.SemicolonToken);
+                    }
+                }
+                N(SyntaxKind.EndOfFileToken);
+            }
+            EOF();
+        }
+
+        [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86686")]
+        public void EnumMember_InvalidAttribute_BeforeMember()
+        {
+            UsingTree("enum E{A, [0] B}",
+                // (1,11): error CS1513: } expected
+                // enum E{A, [0] B}
+                Diagnostic(ErrorCode.ERR_RbraceExpected, "[").WithLocation(1, 11),
+                // (1,11): error CS8803: Top-level statements must precede namespace and type declarations.
+                // enum E{A, [0] B}
+                Diagnostic(ErrorCode.ERR_TopLevelStatementAfterNamespaceOrType, "[0] ").WithLocation(1, 11),
+                // (1,15): error CS1002: ; expected
+                // enum E{A, [0] B}
+                Diagnostic(ErrorCode.ERR_SemicolonExpected, "B").WithLocation(1, 15),
+                // (1,16): error CS1001: Identifier expected
+                // enum E{A, [0] B}
+                Diagnostic(ErrorCode.ERR_IdentifierExpected, "}").WithLocation(1, 16),
+                // (1,16): error CS1002: ; expected
+                // enum E{A, [0] B}
+                Diagnostic(ErrorCode.ERR_SemicolonExpected, "}").WithLocation(1, 16),
+                // (1,16): error CS1022: Type or namespace definition, or end-of-file expected
+                // enum E{A, [0] B}
+                Diagnostic(ErrorCode.ERR_EOFExpected, "}").WithLocation(1, 16));
+
+            N(SyntaxKind.CompilationUnit);
+            {
+                N(SyntaxKind.EnumDeclaration);
+                {
+                    N(SyntaxKind.EnumKeyword);
+                    N(SyntaxKind.IdentifierToken, "E");
+                    N(SyntaxKind.OpenBraceToken);
+                    N(SyntaxKind.EnumMemberDeclaration);
+                    {
+                        N(SyntaxKind.IdentifierToken, "A");
+                    }
+                    N(SyntaxKind.CommaToken);
+                    M(SyntaxKind.CloseBraceToken);
+                }
+                N(SyntaxKind.GlobalStatement);
+                {
+                    N(SyntaxKind.ExpressionStatement);
+                    {
+                        N(SyntaxKind.CollectionExpression);
+                        {
+                            N(SyntaxKind.OpenBracketToken);
+                            N(SyntaxKind.ExpressionElement);
+                            {
+                                N(SyntaxKind.NumericLiteralExpression);
+                                {
+                                    N(SyntaxKind.NumericLiteralToken, "0");
+                                }
+                            }
+                            N(SyntaxKind.CloseBracketToken);
+                        }
+                        M(SyntaxKind.SemicolonToken);
+                    }
+                }
+                N(SyntaxKind.GlobalStatement);
+                {
+                    N(SyntaxKind.LocalDeclarationStatement);
+                    {
+                        N(SyntaxKind.VariableDeclaration);
+                        {
+                            N(SyntaxKind.IdentifierName);
+                            {
+                                N(SyntaxKind.IdentifierToken, "B");
+                            }
+                            M(SyntaxKind.VariableDeclarator);
+                            {
+                                M(SyntaxKind.IdentifierToken);
+                            }
+                        }
+                        M(SyntaxKind.SemicolonToken);
+                    }
+                }
+                N(SyntaxKind.EndOfFileToken);
+            }
+            EOF();
+        }
+
+        [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86686")]
+        public void EnumMember_Indexer()
+        {
+            UsingTree("enum C{this[0] = 1;}",
+                // (1,8): error CS1041: Identifier expected; 'this' is a keyword
+                // enum C{this[0] = 1;}
+                Diagnostic(ErrorCode.ERR_IdentifierExpectedKW, "this").WithArguments("", "this").WithLocation(1, 8),
+                // (1,12): error CS1513: } expected
+                // enum C{this[0] = 1;}
+                Diagnostic(ErrorCode.ERR_RbraceExpected, "[").WithLocation(1, 12),
+                // (1,12): error CS8803: Top-level statements must precede namespace and type declarations.
+                // enum C{this[0] = 1;}
+                Diagnostic(ErrorCode.ERR_TopLevelStatementAfterNamespaceOrType, "[0] = 1;").WithLocation(1, 12),
+                // (1,20): error CS1022: Type or namespace definition, or end-of-file expected
+                // enum C{this[0] = 1;}
+                Diagnostic(ErrorCode.ERR_EOFExpected, "}").WithLocation(1, 20));
+
+            N(SyntaxKind.CompilationUnit);
+            {
+                N(SyntaxKind.EnumDeclaration);
+                {
+                    N(SyntaxKind.EnumKeyword);
+                    N(SyntaxKind.IdentifierToken, "C");
+                    N(SyntaxKind.OpenBraceToken);
+                    M(SyntaxKind.CloseBraceToken);
+                }
+                N(SyntaxKind.GlobalStatement);
+                {
+                    N(SyntaxKind.ExpressionStatement);
+                    {
+                        N(SyntaxKind.SimpleAssignmentExpression);
+                        {
+                            N(SyntaxKind.CollectionExpression);
+                            {
+                                N(SyntaxKind.OpenBracketToken);
+                                N(SyntaxKind.ExpressionElement);
+                                {
+                                    N(SyntaxKind.NumericLiteralExpression);
+                                    {
+                                        N(SyntaxKind.NumericLiteralToken, "0");
+                                    }
+                                }
+                                N(SyntaxKind.CloseBracketToken);
+                            }
+                            N(SyntaxKind.EqualsToken);
+                            N(SyntaxKind.NumericLiteralExpression);
+                            {
+                                N(SyntaxKind.NumericLiteralToken, "1");
+                            }
+                        }
+                        N(SyntaxKind.SemicolonToken);
+                    }
+                }
+                N(SyntaxKind.EndOfFileToken);
+            }
+            EOF();
+        }
+
+        [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86686")]
+        public void EnumMember_ValidAttribute()
+        {
+            UsingTree("enum E{[A] B}");
+
+            N(SyntaxKind.CompilationUnit);
+            {
+                N(SyntaxKind.EnumDeclaration);
+                {
+                    N(SyntaxKind.EnumKeyword);
+                    N(SyntaxKind.IdentifierToken, "E");
+                    N(SyntaxKind.OpenBraceToken);
+                    N(SyntaxKind.EnumMemberDeclaration);
+                    {
+                        N(SyntaxKind.AttributeList);
+                        {
+                            N(SyntaxKind.OpenBracketToken);
+                            N(SyntaxKind.Attribute);
+                            {
+                                N(SyntaxKind.IdentifierName);
+                                {
+                                    N(SyntaxKind.IdentifierToken, "A");
+                                }
+                            }
+                            N(SyntaxKind.CloseBracketToken);
+                        }
+                        N(SyntaxKind.IdentifierToken, "B");
+                    }
+                    N(SyntaxKind.CloseBraceToken);
+                }
+                N(SyntaxKind.EndOfFileToken);
+            }
+            EOF();
+        }
     }
 }
