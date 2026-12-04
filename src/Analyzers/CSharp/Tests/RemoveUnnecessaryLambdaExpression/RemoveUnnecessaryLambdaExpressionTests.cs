@@ -2221,4 +2221,290 @@ public sealed class RemoveUnnecessaryLambdaExpressionTests
                 string? Quux(object o) => null;
             }
             """);
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/73259")]
+    public Task TestWithWriteToPrivateFieldInOtherMethod()
+        => TestMissingInRegularAndScriptAsync("""
+            using System;
+            using System.Collections.Generic;
+
+            public class C
+            {
+                private List<int> _list = new() { 1 };
+
+                public bool N()
+                {
+                    var func = M();
+                    _list = new() { 2 };
+                    return func(2);
+                }
+
+                private Func<int, bool> M()
+                {
+                    return x => _list.Contains(x);
+                }
+            }
+            """);
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/73259")]
+    public Task TestWithWriteToPrivateFieldInNestedType()
+        => TestMissingInRegularAndScriptAsync("""
+            using System;
+            using System.Collections.Generic;
+
+            public class C
+            {
+                private List<int> _list = new() { 1 };
+
+                private Func<int, bool> M()
+                {
+                    return x => _list.Contains(x);
+                }
+
+                private class D
+                {
+                    public void N(C c)
+                    {
+                        c._list = new() { 2 };
+                    }
+                }
+            }
+            """);
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/73259")]
+    public Task TestWithIndexerWriteIntoPrivateField()
+        => TestInRegularAndScriptAsync("""
+            using System;
+            using System.Collections.Generic;
+
+            public class C
+            {
+                private List<int> _list = new() { 1 };
+
+                public void N()
+                {
+                    _list[0] = 2;
+                }
+
+                private Func<int, bool> M()
+                {
+                    return [|x => |]_list.Contains(x);
+                }
+            }
+            """, """
+            using System;
+            using System.Collections.Generic;
+
+            public class C
+            {
+                private List<int> _list = new() { 1 };
+
+                public void N()
+                {
+                    _list[0] = 2;
+                }
+
+                private Func<int, bool> M()
+                {
+                    return _list.Contains;
+                }
+            }
+            """);
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/73259")]
+    public Task TestWithIndexerWriteToPrivateStructField()
+        => TestMissingInRegularAndScriptAsync("""
+            using System;
+
+            public struct S
+            {
+                private int _value;
+                public int this[int i] { get => _value; set => _value = value; }
+                public readonly bool Contains(int x) => _value == x;
+            }
+
+            public class C
+            {
+                private S _s;
+
+                public void N()
+                {
+                    _s[0] = 2;
+                }
+
+                private Func<int, bool> M()
+                {
+                    return x => _s.Contains(x);
+                }
+            }
+            """);
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/73259")]
+    public Task TestWithMutatingCallOnPrivateStructField()
+        => TestMissingInRegularAndScriptAsync("""
+            using System;
+
+            public struct S
+            {
+                private int _value;
+                public void Change() => _value++;
+                public readonly bool Contains(int x) => _value == x;
+            }
+
+            public class C
+            {
+                private S _s;
+
+                public void N()
+                {
+                    _s.Change();
+                }
+
+                private Func<int, bool> M()
+                {
+                    return x => _s.Contains(x);
+                }
+            }
+            """);
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/73259")]
+    public Task TestWithWriteToPrivateFieldInConstructor()
+        => TestInRegularAndScriptAsync("""
+            using System;
+            using System.Collections.Generic;
+
+            public class C
+            {
+                private List<int> _list;
+
+                public C(List<int> list)
+                {
+                    _list = list;
+                }
+
+                private Func<int, bool> M()
+                {
+                    return [|x => |]_list.Contains(x);
+                }
+            }
+            """, """
+            using System;
+            using System.Collections.Generic;
+
+            public class C
+            {
+                private List<int> _list;
+
+                public C(List<int> list)
+                {
+                    _list = list;
+                }
+
+                private Func<int, bool> M()
+                {
+                    return _list.Contains;
+                }
+            }
+            """);
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/73259")]
+    public Task TestWithWriteToPrivateFieldInOtherPartialPart()
+        => TestMissingInRegularAndScriptAsync("""
+            using System;
+            using System.Collections.Generic;
+
+            public partial class C
+            {
+                private List<int> _list = new() { 1 };
+
+                private Func<int, bool> M()
+                {
+                    return x => _list.Contains(x);
+                }
+            }
+
+            public partial class C
+            {
+                public void N()
+                {
+                    _list = new() { 2 };
+                }
+            }
+            """);
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/73259")]
+    public Task TestWithPrivateFieldInPartialTypeNotWritten()
+        => TestInRegularAndScriptAsync("""
+            using System;
+            using System.Collections.Generic;
+
+            public partial class C
+            {
+                private List<int> _list = new() { 1 };
+
+                private Func<int, bool> M()
+                {
+                    return [|x => |]_list.Contains(x);
+                }
+            }
+
+            public partial class C
+            {
+                public int N() => _list.Count;
+            }
+            """, """
+            using System;
+            using System.Collections.Generic;
+
+            public partial class C
+            {
+                private List<int> _list = new() { 1 };
+
+                private Func<int, bool> M()
+                {
+                    return _list.Contains;
+                }
+            }
+
+            public partial class C
+            {
+                public int N() => _list.Count;
+            }
+            """);
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/73259")]
+    public Task TestWithOuterPrivateFieldInNestedType()
+        => TestInRegularAndScriptAsync("""
+            using System;
+            using System.Collections.Generic;
+
+            public class C
+            {
+                private List<int> _list = new() { 1 };
+
+                private class D
+                {
+                    private Func<int, bool> M(C c)
+                    {
+                        return [|x => |]c._list.Contains(x);
+                    }
+                }
+            }
+            """, """
+            using System;
+            using System.Collections.Generic;
+
+            public class C
+            {
+                private List<int> _list = new() { 1 };
+
+                private class D
+                {
+                    private Func<int, bool> M(C c)
+                    {
+                        return c._list.Contains;
+                    }
+                }
+            }
+            """);
 }
