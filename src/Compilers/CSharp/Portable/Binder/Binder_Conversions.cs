@@ -335,7 +335,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                 ConstantValue? constantValue = this.FoldConstantConversion(syntax, source, conversion, destination, diagnostics);
                 if (conversion.Kind == ConversionKind.DefaultLiteral)
                 {
-                    source = new BoundDefaultExpression(source.Syntax, isInUnsafeRegion: source.IsInUnsafeRegion, targetType: null, constantValue, type: destination)
+                    source = new BoundDefaultExpression(source.Syntax, isInUnsafeRegion: InUnsafeRegion, targetType: null, constantValue, type: destination)
                         .WithSuppression(source.IsSuppressed);
                 }
 
