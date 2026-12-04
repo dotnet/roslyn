@@ -5,6 +5,7 @@
 using System;
 using System.Collections.Immutable;
 using System.Composition;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.CodeAnalysis.CodeActions;
@@ -13,6 +14,7 @@ using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Editing;
 using Microsoft.CodeAnalysis.Host.Mef;
 using Microsoft.CodeAnalysis.Shared.Extensions;
+using Roslyn.Utilities;
 
 namespace Microsoft.CodeAnalysis.CSharp.RemoveUnreachableCode;
 
@@ -51,6 +53,7 @@ internal sealed class CSharpRemoveUnreachableCodeCodeFixProvider() : SyntaxEdito
         SyntaxEditor editor,
         CancellationToken cancellationToken)
     {
+        var statementsToRemove = new SetWithInsertionOrder<SyntaxNode>();
         foreach (var diagnostic in diagnostics)
         {
             var firstUnreachableStatementLocation = diagnostic.AdditionalLocations[0];
@@ -60,23 +63,26 @@ internal sealed class CSharpRemoveUnreachableCodeCodeFixProvider() : SyntaxEdito
             if (firstUnreachableStatement is null)
                 continue;
 
-            RemoveStatement(editor, firstUnreachableStatement);
+            statementsToRemove.Add(firstUnreachableStatement);
 
             var sections = RemoveUnreachableCodeHelpers.GetSubsequentUnreachableSections(firstUnreachableStatement);
             foreach (var section in sections)
             {
                 foreach (var statement in section)
                 {
-                    RemoveStatement(editor, statement);
+                    statementsToRemove.Add(statement);
                 }
             }
         }
 
-        return;
-
-        // Local function
-        static void RemoveStatement(SyntaxEditor editor, SyntaxNode statement)
+        foreach (var statement in statementsToRemove)
         {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            // Removing an enclosing statement also removes any unreachable statements inside it.
+            if (statement.Ancestors().Any(statementsToRemove.Contains))
+                continue;
+
             if (statement.Parent?.Kind()
                     is not SyntaxKind.Block
                     and not SyntaxKind.SwitchSection
