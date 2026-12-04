@@ -70,7 +70,7 @@ namespace Microsoft.CodeAnalysis.CSharp.Syntax.InternalSyntax
             }
             else
             {
-                _oldTreeCursor = Cursor.FromRoot(oldTree).MoveToFirstChild();
+                _oldTreeCursor = Cursor.FromRoot(oldTree).MoveToFirstChild(lexer.Options);
                 _newPosition = 0;
             }
 
