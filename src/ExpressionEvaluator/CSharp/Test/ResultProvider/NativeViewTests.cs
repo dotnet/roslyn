@@ -5,6 +5,7 @@
 #nullable disable
 
 using System;
+using System.Linq;
 using Microsoft.CodeAnalysis.ExpressionEvaluator;
 using Microsoft.VisualStudio.Debugger.Clr;
 using Microsoft.VisualStudio.Debugger.Evaluation;
@@ -62,6 +63,7 @@ namespace Microsoft.CodeAnalysis.CSharp.ExpressionEvaluator.UnitTests
                         Verify(children,
                             EvalFailedResult("Native View", "To inspect the native object, enable native code debugging."));
                     }
+                    Assert.Equal(DkmEvaluationResultGroupKind.NativeView, children.Single().GroupKind);
                 }
             }
         }

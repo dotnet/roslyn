@@ -137,10 +137,14 @@ class C : IEnumerable
                         "o, results",
                         DkmEvaluationResultFlags.Expandable | DkmEvaluationResultFlags.ReadOnly | DkmEvaluationResultFlags.ExpansionHasSideEffects,
                         DkmEvaluationResultCategory.Method));
+                Assert.Equal(DkmEvaluationResultGroupKind.None, evalResult.GroupKind);
+                Assert.Equal(DkmEvaluationResultGroupKind.None, children[0].GroupKind);
+                Assert.Equal(DkmEvaluationResultGroupKind.ResultsView, children[1].GroupKind);
                 children = GetChildren(children[1]);
                 Verify(children,
                     EvalResult("[0]", "1", "object {int}", "new System.Linq.SystemCore_EnumerableDebugView(o).Items[0]"),
                     EvalResult("[1]", "2", "object {int}", "new System.Linq.SystemCore_EnumerableDebugView(o).Items[1]"));
+                Assert.All(children, child => Assert.Equal(DkmEvaluationResultGroupKind.None, child.GroupKind));
             }
         }
 

@@ -36,10 +36,14 @@ namespace Microsoft.CodeAnalysis.CSharp.ExpressionEvaluator.UnitTests
             var dynamicView = GetChildren(result).Last();
             Verify(dynamicView,
                 EvalResult(Resources.DynamicView, Resources.DynamicViewValueWarning, "", "o, dynamic", DkmEvaluationResultFlags.Expandable | DkmEvaluationResultFlags.ReadOnly));
-            Verify(GetChildren(dynamicView),
+            Assert.Equal(DkmEvaluationResultGroupKind.None, result.GroupKind);
+            Assert.Equal(DkmEvaluationResultGroupKind.DynamicView, dynamicView.GroupKind);
+            var dynamicMembers = GetChildren(dynamicView);
+            Verify(dynamicMembers,
                 EvalResult("NumForks", "2", "System.Int32", "new Microsoft.CSharp.RuntimeBinder.DynamicMetaObjectProviderDebugView(o).Items[0]", DkmEvaluationResultFlags.ReadOnly),
                 EvalResult("Philosophers", "{object[3]}", "System.Object[]", "new Microsoft.CSharp.RuntimeBinder.DynamicMetaObjectProviderDebugView(o).Items[1]", DkmEvaluationResultFlags.ReadOnly),
                 EvalResult("WhatsForDinner", "\"Crab Cakes\"", "System.String", "new Microsoft.CSharp.RuntimeBinder.DynamicMetaObjectProviderDebugView(o).Items[2]", DkmEvaluationResultFlags.ReadOnly));
+            Assert.All(dynamicMembers, member => Assert.Equal(DkmEvaluationResultGroupKind.None, member.GroupKind));
         }
 
         [Fact]

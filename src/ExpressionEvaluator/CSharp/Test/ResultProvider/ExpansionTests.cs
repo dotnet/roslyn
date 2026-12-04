@@ -818,6 +818,9 @@ class C9
                     EvalResult("x", "1", "int", "c8.B.Item1"),
                     EvalResult("y", "2", "int", "c8.B.Item2"),
                     EvalResult("Raw View", "(1, 2)", "(int x, int y)", "c8.B, raw", flags: DkmEvaluationResultFlags.Expandable | DkmEvaluationResultFlags.ReadOnly, category: DkmEvaluationResultCategory.Data));
+                Assert.Equal(DkmEvaluationResultGroupKind.None, tupleChildren[0].GroupKind);
+                Assert.Equal(DkmEvaluationResultGroupKind.None, tupleChildren[1].GroupKind);
+                Assert.Equal(DkmEvaluationResultGroupKind.RawView, tupleChildren[2].GroupKind);
 
                 type = runtime.GetType("C9");
                 value = type.Instantiate();

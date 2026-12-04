@@ -49,7 +49,7 @@ namespace Microsoft.CodeAnalysis.ExpressionEvaluator
             catch (DkmException)
             {
                 // Native View requires native debugging to be enabled.
-                return new EvalResult(Resources.NativeView, Resources.NativeViewNotNativeDebugging, inspectionContext);
+                return new EvalResult(Resources.NativeView, Resources.NativeViewNotNativeDebugging, inspectionContext, DkmEvaluationResultGroupKind.NativeView);
             }
 
             var name = "(IUnknown*)0x" + string.Format(IntPtr.Size == 4 ? "{0:x8}" : "{0:x16}", comObject.NativeComPointer);

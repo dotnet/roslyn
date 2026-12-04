@@ -41,10 +41,12 @@ class B : A
             var evalResult = FormatResult("typevars", value);
             Verify(evalResult,
                 EvalResult("Type variables", "", "", null, DkmEvaluationResultFlags.Expandable | DkmEvaluationResultFlags.ReadOnly, DkmEvaluationResultCategory.Data));
+            Assert.Equal(DkmEvaluationResultGroupKind.TypeVariables, evalResult.GroupKind);
             var children = GetChildren(evalResult);
             Verify(children,
                 EvalResult("T", "int", "int", null, DkmEvaluationResultFlags.ReadOnly, DkmEvaluationResultCategory.Data),
                 EvalResult("U", "B", "B", null, DkmEvaluationResultFlags.ReadOnly, DkmEvaluationResultCategory.Data));
+            Assert.All(children, child => Assert.Equal(DkmEvaluationResultGroupKind.None, child.GroupKind));
         }
     }
 }
