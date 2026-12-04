@@ -54,7 +54,10 @@ internal sealed class CSharpRemoveUnreachableCodeCodeFixProvider() : SyntaxEdito
         CancellationToken cancellationToken)
     {
         using var _ = PooledHashSet<SyntaxNode>.GetInstance(out var removedStatements);
-        foreach (var diagnostic in diagnostics)
+
+        // Process diagnostics from the outside in so we can skip nested statements once their
+        // enclosing statement has been marked for removal.
+        foreach (var diagnostic in diagnostics.OrderBy(static d => d.Location.SourceSpan.Start))
         {
             var firstUnreachableStatementLocation = diagnostic.AdditionalLocations[0];
             var firstUnreachableStatement = CSharpRemoveUnreachableCodeDiagnosticAnalyzer.TryGetContainingStatement(
@@ -81,7 +84,6 @@ internal sealed class CSharpRemoveUnreachableCodeCodeFixProvider() : SyntaxEdito
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            // Fix All visits diagnostics in source order, so an earlier removal may already cover this statement.
             if (statement.AncestorsAndSelf().Any(removedStatements.Contains))
                 return;
 
