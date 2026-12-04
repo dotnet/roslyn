@@ -2867,11 +2867,6 @@
         <target state="translated">アドレス取得式のオペランドが確実に割り当てられていません。オペランドが割り当てられていることを確認するか、unsafe コンテキストを使用してください。</target>
         <note />
       </trans-unit>
-      <trans-unit id="ERR_UnsafeUninitializedStackAlloc">
-        <source>stackalloc expression without an initializer inside SkipLocalsInit may only be used in an unsafe context</source>
-        <target state="translated">SkipLocalsInit 内の初期化子のない stackalloc 式は、安全でないコンテキストでのみ使用できます</target>
-        <note>'stackalloc' and 'SkipLocalsInit' are identifiers, should not be localized.</note>
-      </trans-unit>
       <trans-unit id="ERR_UnscopedRefAttributeInterfaceImplementation">
         <source>UnscopedRefAttribute cannot be applied to an interface implementation because implemented member '{0}' doesn't have this attribute.</source>
         <target state="translated">実装されたメンバー '{0}' には UnscopedRefAttribute が含まれていないため、この属性をインターフェイスの実装に適用することはできません。</target>
