@@ -236,15 +236,13 @@ public sealed class MergeProjectDataSlicesTask : Microsoft.Build.Utilities.Task
 			return;
 		}
 
-		if (!File.Exists(this.ResolvedOutputPath))
-		{
-			this.Log.LogMessage(MessageImportance.Low, "ProjectData: no stale output to delete at {0}.", this.ResolvedOutputPath);
-			return;
-		}
-
 		try
 		{
 			File.Delete(this.ResolvedOutputPath);
+		}
+		catch (DirectoryNotFoundException)
+		{
+			this.Log.LogMessage(MessageImportance.Low, "ProjectData: no stale output to delete at {0}; its directory does not exist.", this.ResolvedOutputPath);
 		}
 		catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
 		{

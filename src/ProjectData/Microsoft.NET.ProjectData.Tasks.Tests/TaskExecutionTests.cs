@@ -1394,6 +1394,10 @@ public class TaskExecutionTests
 				message.Importance == MessageImportance.Low &&
 				message.Message!.Contains("no slices were produced", StringComparison.Ordinal) &&
 				message.Message.Contains(projectFile, StringComparison.Ordinal));
+			Assert.Contains(engine.Messages, message =>
+				message.Importance == MessageImportance.Low &&
+				message.Message!.Contains("no stale output to delete", StringComparison.Ordinal) &&
+				message.Message.Contains(outputPath, StringComparison.Ordinal));
 		}
 		finally
 		{
@@ -1421,6 +1425,10 @@ public class TaskExecutionTests
 			Assert.True(task.Execute());
 			Assert.False(task.Succeeded);
 			Assert.Empty(engine.Warnings);
+			Assert.Contains(engine.Messages, message =>
+				message.Importance == MessageImportance.Low &&
+				message.Message!.Contains("no stale output to delete", StringComparison.Ordinal) &&
+				message.Message.Contains(outputPath, StringComparison.Ordinal));
 		}
 		finally
 		{
