@@ -82,10 +82,7 @@ public sealed class RazorSourceGeneratorComponentTests : RazorSourceGeneratorTes
         var result = RunGenerator(compilation!, ref driver);
 
         Assert.Empty(result.Diagnostics);
-        var source = Assert.Single(result.GeneratedSources).SourceText.ToString();
-        Assert.Contains("""
-            "oninput", global::Microsoft.AspNetCore.Components.EventCallback.Factory.Create<global::Microsoft.AspNetCore.Components.ChangeEventArgs>
-            """, source);
+        var source = result.ImplGeneratedSources().Single().SourceText.ToString();
         if (emitsMetadata)
         {
             Assert.Contains("""SetUpdatesAttributeName("value");""", source);
@@ -94,6 +91,39 @@ public sealed class RazorSourceGeneratorComponentTests : RazorSourceGeneratorTes
         {
             Assert.DoesNotContain("SetUpdatesAttributeName", source);
         }
+    }
+
+    [Fact, WorkItem("https://github.com/dotnet/aspnetcore/issues/65994")]
+    public async Task ManualInputBinding_OptionalEventCallbackGuardsValueUpdateMetadata()
+    {
+        var project = CreateTestProject(new()
+        {
+            ["Component.razor"] = """
+                @using Microsoft.AspNetCore.Components
+                @using Microsoft.AspNetCore.Components.Web
+
+                <input @oninput="OnInput" value="@Value" />
+
+                @code {
+                    [Parameter] public EventCallback<ChangeEventArgs> OnInput { get; set; }
+                    [Parameter] public string Value { get; set; } = string.Empty;
+                }
+                """,
+        });
+        var compilation = await project.GetCompilationAsync();
+        var driver = await GetDriverAsync(project, options =>
+        {
+            options.TestGlobalOptions["build_property.RazorEnableManualInputBinding"] = "true";
+        });
+
+        var result = RunGenerator(compilation!, ref driver);
+
+        Assert.Empty(result.Diagnostics);
+        var source = result.ImplGeneratedSources().Single().SourceText.ToString();
+        var metadataCallIndex = source.IndexOf("""SetUpdatesAttributeName("value");""", StringComparison.Ordinal);
+        Assert.True(metadataCallIndex >= 0);
+        Assert.Contains("if (__eventCallback_", source);
+        Assert.True(source.LastIndexOf(".HasDelegate)", metadataCallIndex, StringComparison.Ordinal) >= 0);
     }
 
     [Fact, WorkItem("https://github.com/dotnet/razor/issues/10991")]
