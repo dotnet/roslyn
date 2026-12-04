@@ -472,6 +472,71 @@ class C { void c() { } }
                             SyntaxKind.SemicolonToken);
         }
 
+        [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86575")]
+        public void ScriptInvocationAfterClosingClassIsGlobalStatement()
+        {
+            SourceText oldText = SourceText.From("void w() {} class C{w();");
+            var startTree = SyntaxFactory.ParseSyntaxTree(oldText, options: TestOptions.Script);
+
+            var newText = oldText.WithChanges(new TextChange(new TextSpan(20, 0), "}"));
+            var parsedTree = SyntaxFactory.ParseSyntaxTree(newText, options: TestOptions.Script);
+            var reparsedTree = startTree.WithChangedText(newText);
+
+            Assert.Equal(SyntaxKind.GlobalStatement, reparsedTree.GetCompilationUnitRoot().Members.Last().Kind());
+            CompareTreeEquivalence(parsedTree.GetCompilationUnitRoot(), reparsedTree.GetCompilationUnitRoot());
+
+            CSharpCompilation.CreateScriptCompilation("repro", syntaxTree: reparsedTree, references: new[] { MscorlibRef }).VerifyDiagnostics();
+        }
+
+        [Fact]
+        public void RequiredPropertyAfterRemovingMisplacedBrace()
+        {
+            var oldTree = SyntaxFactory.ParseSyntaxTree("class C {} int A => 0; required P => x;", options: TestOptions.RegularPreview);
+            var newTree = oldTree.WithRemoveFirst("}");
+
+            var property = newTree.GetRoot().DescendantNodes().OfType<PropertyDeclarationSyntax>().Last();
+            Assert.True(property.Modifiers.Any(SyntaxKind.RequiredKeyword));
+            Assert.True(property.Identifier.IsMissing);
+            CompareIncToFullParseErrors(newTree, SyntaxFactory.ParseSyntaxTree(newTree.GetText(), options: TestOptions.RegularPreview));
+        }
+
+        [Theory, WorkItem("https://github.com/dotnet/roslyn/issues/86575")]
+        [InlineData("w();", true)]
+        [InlineData("w();", false)]
+        [InlineData("~w();", true)]
+        [InlineData("~w();", false)]
+        [InlineData("~w() {}", true)]
+        [InlineData("~w() {}", false)]
+        [InlineData("ref int x;", true)]
+        [InlineData("ref readonly int x;", true)]
+        [InlineData("scoped ref int x;", true)]
+        [InlineData("await x;", true)]
+        [InlineData("void M() {}", true)]
+        [InlineData("void M() {}", false)]
+        [InlineData("int x;", true)]
+        [InlineData("int x;", false)]
+        [InlineData("int P => 1;", true)]
+        [InlineData("int P => 1;", false)]
+        public void MemberMovedOutOfTypeMatchesFullParse(string member, bool isScript)
+        {
+            var options = isScript ? TestOptions.Script : TestOptions.Regular;
+            const string prefix = "class C{";
+            var oldText = SourceText.From(prefix + member);
+            var startTree = SyntaxFactory.ParseSyntaxTree(oldText, options);
+
+            var newText = oldText.WithChanges(new TextChange(new TextSpan(prefix.Length, 0), "}"));
+            var parsedTree = SyntaxFactory.ParseSyntaxTree(newText, options);
+            var reparsedTree = startTree.WithChangedText(newText);
+
+            CompareTreeEquivalence(parsedTree.GetCompilationUnitRoot(), reparsedTree.GetCompilationUnitRoot());
+            CompareIncToFullParseErrors(reparsedTree, parsedTree);
+
+            var compilation = isScript
+                ? CSharpCompilation.CreateScriptCompilation("repro", syntaxTree: reparsedTree, references: new[] { MscorlibRef })
+                : CreateCompilation(reparsedTree);
+            compilation.GetDiagnostics();
+        }
+
         [Fact]
         public void TestAttributeToCollectionExpression1()
         {
