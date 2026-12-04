@@ -19,7 +19,6 @@ namespace Microsoft.CodeAnalysis.CSharp.UnitTests.Symbols.Metadata.PE
 {
     public class LoadingAttributes : CSharpTestBase
     {
-        // ILAssembler preserves the order of duplicate custom attributes; Roslyn uses the last match.
         private const decimal ExpectedDecimal = -8m;
 
         [Fact]

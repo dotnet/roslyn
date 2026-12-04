@@ -3956,7 +3956,7 @@ public sealed class StatementEditingTests : EditingTestBase
             }
 
             """;
-        CommonTestBase.CompileIL("""
+        var delegateDefs = CommonTestBase.CompileIL("""
 
             .class public auto ansi sealed D1
                    extends [mscorlib]System.MulticastDelegate
@@ -4003,6 +4003,7 @@ public sealed class StatementEditingTests : EditingTestBase
 
         var edits = GetTopEdits(src1, src2);
 
+        Assert.NotNull(delegateDefs);
         // TODO
         edits.VerifySemanticDiagnostics();
     }

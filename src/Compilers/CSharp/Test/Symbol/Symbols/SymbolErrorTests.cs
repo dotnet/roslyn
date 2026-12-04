@@ -20598,7 +20598,7 @@ internal abstract event System.EventHandler E;";
 {
 	.assembly extern Destination1
 }
-{|ILA0065:.class|} extern forwarder Destination.TestClass
+.class extern forwarder Destination.TestClass
 {
 	.assembly extern Destination2
 }
@@ -20671,7 +20671,7 @@ namespace ForwardingNamespace
 {
 	.assembly extern Destination1
 }
-{|ILA0065:.class|} extern forwarder Destination.TestClass
+.class extern forwarder Destination.TestClass
 {
 	.assembly extern Destination2
 }";
@@ -20713,27 +20713,27 @@ namespace ForwardingNamespace
 {
 	.assembly extern Destination1
 }
-{|ILA0065:.class|} extern forwarder Destination.TestClass
+.class extern forwarder Destination.TestClass
 {
 	.assembly extern Destination2
 }
-{|ILA0065:.class|} extern forwarder Destination.TestClass
+.class extern forwarder Destination.TestClass
 {
 	.assembly extern Destination3
 }
-{|ILA0065:.class|} extern forwarder Destination.TestClass
+.class extern forwarder Destination.TestClass
 {
 	.assembly extern Destination4
 }
-{|ILA0065:.class|} extern forwarder Destination.TestClass
+.class extern forwarder Destination.TestClass
 {
 	.assembly extern Destination5
 }
-{|ILA0065:.class|} extern forwarder Destination.TestClass
+.class extern forwarder Destination.TestClass
 {
 	.assembly extern Destination1
 }
-{|ILA0065:.class|} extern forwarder Destination.TestClass
+.class extern forwarder Destination.TestClass
 {
 	.assembly extern Destination2
 }";
@@ -20803,7 +20803,7 @@ namespace A
 {
 	.assembly extern D1
 }
-{|ILA0065:.class|} extern forwarder C.ClassC
+.class extern forwarder C.ClassC
 {
 	.assembly extern D2
 }";
@@ -20871,7 +20871,7 @@ namespace A
 {
 	.assembly extern D
 }
-{|ILA0065:.class|} extern forwarder C.ClassC
+.class extern forwarder C.ClassC
 {
 	.assembly extern D
 }";
@@ -20920,7 +20920,7 @@ namespace C
 {
 	.assembly extern D1
 }
-{|ILA0065:.class|} extern forwarder Testspace.TestType
+.class extern forwarder Testspace.TestType
 {
 	.assembly extern D2
 }";
@@ -20940,7 +20940,7 @@ namespace C
 {
 	.assembly extern D
 }
-{|ILA0065:.class|} extern forwarder Testspace.TestType
+.class extern forwarder Testspace.TestType
 {
 	.assembly extern D
 }";
@@ -20974,7 +20974,7 @@ namespace Testspace
 {
 	.assembly extern D1
 }
-{|ILA0065:.class|} extern forwarder Testspace.TestType
+.class extern forwarder Testspace.TestType
 {
 	.assembly extern D2
 }";
@@ -21023,7 +21023,7 @@ namespace UserSpace
 {
 	.assembly extern D1
 }
-{|ILA0065:.class|} extern forwarder Testspace.TestType
+.class extern forwarder Testspace.TestType
 {
 	.assembly extern D2
 }";
@@ -21038,7 +21038,7 @@ namespace UserSpace
 {
 	.assembly extern D3
 }
-{|ILA0065:.class|} extern forwarder Testspace.TestType
+.class extern forwarder Testspace.TestType
 {
 	.assembly extern D4
 }";
@@ -21115,7 +21115,7 @@ namespace B
 {
 	.assembly extern D
 }
-{|ILA0065:.class|} extern forwarder C.ClassC
+.class extern forwarder C.ClassC
 {
 	.assembly extern E
 }";

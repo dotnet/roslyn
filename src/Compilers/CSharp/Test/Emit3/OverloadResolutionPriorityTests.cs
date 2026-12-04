@@ -2250,7 +2250,7 @@ public class OverloadResolutionPriorityTests : CSharpTestBase
     [Fact]
     public void AttributeAppliedTwiceMethod_Metadata()
     {
-        // Equivalent to the IL below, which preserves the attribute order (1, then 2).
+        // Equivalent to:
         // public class C
         // {
         //     [OverloadResolutionPriority(1)]
@@ -2357,7 +2357,7 @@ public class OverloadResolutionPriorityTests : CSharpTestBase
     [Fact]
     public void AttributeAppliedTwiceConstructor_Metadata()
     {
-        // Equivalent to the IL below, which preserves the attribute order (1, then 2).
+        // Equivalent to:
         // public class C
         // {
         //     [OverloadResolutionPriority(1)]
@@ -2472,7 +2472,7 @@ public class OverloadResolutionPriorityTests : CSharpTestBase
     [Fact]
     public void AttributeAppliedTwiceIndexer_Metadata()
     {
-        // Equivalent to the IL below, which preserves the attribute order (1, then 2).
+        // Equivalent to:
         // public class C
         // {
         //     [OverloadResolutionPriority(1)]
