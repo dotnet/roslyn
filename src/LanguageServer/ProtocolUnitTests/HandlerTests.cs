@@ -12,6 +12,8 @@ using System.Threading.Tasks;
 using Microsoft.CodeAnalysis.ErrorReporting;
 using Microsoft.CodeAnalysis.Host.Mef;
 using Microsoft.CodeAnalysis.LanguageServer.Handler;
+using Microsoft.CodeAnalysis.LanguageServer.Handler.TestHooks;
+using Microsoft.CodeAnalysis.Shared.TestHooks;
 using Microsoft.CodeAnalysis.Test.Utilities;
 using Microsoft.CommonLanguageServerProtocol.Framework;
 using Roslyn.LanguageServer.Protocol;
@@ -106,6 +108,92 @@ public sealed class HandlerTests : AbstractLanguageServerProtocolTests
         await server.ExecuteNotification0Async(TestNotificationWithoutParamsHandler.MethodName);
         var response = await server.GetRequiredLspService<TestNotificationWithoutParamsHandler>().ResultSource.Task;
         Assert.Equal(typeof(TestNotificationWithoutParamsHandler).Name, response);
+    }
+
+    [Theory, CombinatorialData]
+    public async Task AsyncOperationListenerTracksRequestsAndNotifications(bool mutatingLspWorkspace, bool notification, bool mutatesSolutionState)
+    {
+        await using var server = await CreateTestLspServerAsync("", mutatingLspWorkspace);
+        var started = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var response = new TaskCompletionSource<TestConfigurableResponse>(TaskCreationOptions.RunContinuationsAsynchronously);
+        TestConfigurableDocumentHandler.ConfigureHandler(server, mutatesSolutionState, requiresLspSolution: false, (_, _) =>
+        {
+            started.SetResult(true);
+            return response.Task;
+        });
+
+        var request = new TestRequestWithDocument(new TextDocumentIdentifier
+        {
+            DocumentUri = ProtocolConversions.CreateAbsoluteDocumentUri(@"C:\test.cs")
+        });
+        var waiter = server.TestWorkspace.ExportProvider.GetExportedValue<AsynchronousOperationListenerProvider>().GetWaiter(FeatureAttribute.LanguageServer);
+        var requestTask = notification
+            ? server.ExecuteNotificationAsync(TestConfigurableDocumentHandler.MethodName, request)
+            : server.ExecuteRequestAsync<TestRequestWithDocument, TestConfigurableResponse>(TestConfigurableDocumentHandler.MethodName, request, CancellationToken.None);
+
+        try
+        {
+            await started.Task;
+            Assert.True(waiter.HasPendingWork);
+            Assert.False(waiter.ExpeditedWaitAsync().IsCompleted);
+        }
+        finally
+        {
+            response.TrySetResult(new TestConfigurableResponse("completed"));
+        }
+
+        await requestTask;
+        await waiter.ExpeditedWaitAsync();
+        Assert.False(waiter.HasPendingWork);
+    }
+
+    [Theory, CombinatorialData]
+    public async Task AsyncOperationListenerCompletesAfterRequestFailure(bool mutatingLspWorkspace, bool canceled)
+    {
+        await using var server = await CreateTestLspServerAsync("", mutatingLspWorkspace);
+        var started = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var response = new TaskCompletionSource<TestConfigurableResponse>(TaskCreationOptions.RunContinuationsAsynchronously);
+        TestConfigurableDocumentHandler.ConfigureHandler(server, mutatesSolutionState: false, requiresLspSolution: false, (_, _) =>
+        {
+            started.SetResult(true);
+            return response.Task;
+        });
+
+        var request = new TestRequestWithDocument(new TextDocumentIdentifier
+        {
+            DocumentUri = ProtocolConversions.CreateAbsoluteDocumentUri(@"C:\test.cs")
+        });
+        var waiter = server.TestWorkspace.ExportProvider.GetExportedValue<AsynchronousOperationListenerProvider>().GetWaiter(FeatureAttribute.LanguageServer);
+        var requestTask = server.ExecuteRequestAsync<TestRequestWithDocument, TestConfigurableResponse>(
+            TestConfigurableDocumentHandler.MethodName, request, CancellationToken.None);
+
+        try
+        {
+            await started.Task;
+            Assert.True(waiter.HasPendingWork);
+        }
+        finally
+        {
+            if (canceled)
+                response.TrySetCanceled();
+            else
+                response.TrySetException(new LocalRpcException("Expected test failure") { ErrorCode = LspErrorCodes.ContentModified });
+        }
+
+        await Assert.ThrowsAnyAsync<Exception>(() => requestTask);
+        await waiter.ExpeditedWaitAsync();
+        Assert.False(waiter.HasPendingWork);
+    }
+
+    [Theory, CombinatorialData]
+    public async Task WaitForAsyncOperationsDoesNotTrackItself(bool mutatingLspWorkspace)
+    {
+        await using var server = await CreateTestLspServerAsync("", mutatingLspWorkspace);
+
+        var response = await server.ExecuteRequestAsync<WaitForAsyncOperationsParams, WaitForAsyncOperationsResponse>(
+            WaitForAsyncOperationsHandler.MethodName, new([FeatureAttribute.LanguageServer]), CancellationToken.None);
+
+        Assert.NotNull(response);
     }
 
     [Theory, CombinatorialData]

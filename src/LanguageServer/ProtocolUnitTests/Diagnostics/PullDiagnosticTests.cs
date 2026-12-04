@@ -14,6 +14,7 @@ using Microsoft.CodeAnalysis.EditAndContinue;
 using Microsoft.CodeAnalysis.EditAndContinue.UnitTests;
 using Microsoft.CodeAnalysis.Host;
 using Microsoft.CodeAnalysis.LanguageServer.Handler.Diagnostics;
+using Microsoft.CodeAnalysis.LanguageServer.Handler.TestHooks;
 using Microsoft.CodeAnalysis.Options;
 using Microsoft.CodeAnalysis.Shared.Extensions;
 using Microsoft.CodeAnalysis.Shared.TestHooks;
@@ -35,6 +36,31 @@ namespace Microsoft.CodeAnalysis.LanguageServer.UnitTests.Diagnostics;
 
 public sealed class PullDiagnosticTests(ITestOutputHelper testOutputHelper) : AbstractPullDiagnosticTestsBase(testOutputHelper)
 {
+    [Theory, CombinatorialData]
+    public async Task WaitForAsyncOperationsExcludesWorkspaceDiagnostics(bool mutatingLspWorkspace)
+    {
+        await using var server = await CreateTestWorkspaceWithDiagnosticsAsync(
+            "class C { }", mutatingLspWorkspace, BackgroundAnalysisScope.FullSolution, useVSDiagnostics: false);
+        await RunGetWorkspacePullDiagnosticsAsync(server, triggerConnectionClose: false);
+
+        using var cancellationSource = new CancellationTokenSource();
+        var diagnosticsTask = server.ExecuteRequestAsync<WorkspaceDiagnosticParams, WorkspaceDiagnosticReport>(
+            Methods.WorkspaceDiagnosticName, new() { PreviousResultId = [] }, cancellationSource.Token);
+
+        try
+        {
+            await server.ExecuteRequestAsync<WaitForAsyncOperationsParams, WaitForAsyncOperationsResponse>(
+                WaitForAsyncOperationsHandler.MethodName, new([FeatureAttribute.LanguageServer]), CancellationToken.None);
+            Assert.False(diagnosticsTask.IsCompleted);
+        }
+        finally
+        {
+            cancellationSource.Cancel();
+        }
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => diagnosticsTask);
+    }
+
     #region Document Diagnostics
 
     [Theory, CombinatorialData]
@@ -2341,6 +2367,26 @@ public sealed class PullDiagnosticTests(ITestOutputHelper testOutputHelper) : Ab
         Assert.Equal(2, results.Length);
         Assert.Equal("CS1513", results[0].Diagnostics!.Single().Code);
         AssertEx.Empty(results[1].Diagnostics);
+    }
+
+    [Theory, CombinatorialData]
+    public async Task TestWorkspaceDiagnosticsForClosedFilesSwitchAnalyzerScopeOffWithCompilerScopeOn(bool useVSDiagnostics, bool mutatingLspWorkspace)
+    {
+        var markup = "class A {";
+        await using var testLspServer = await CreateTestWorkspaceWithDiagnosticsAsync(
+            markup, mutatingLspWorkspace, BackgroundAnalysisScope.FullSolution, useVSDiagnostics, CompilerDiagnosticsScope.FullSolution,
+            additionalAnalyzers: [new CSharpSyntaxAnalyzer()]);
+
+        var results = await RunGetWorkspacePullDiagnosticsAsync(testLspServer);
+        AssertEx.SetEqual(["CS1513", CSharpSyntaxAnalyzer.RuleId], results[0].Diagnostics!.Select(d => d.Code!.Value.Second));
+
+        // The project does not change, so the server must not reuse diagnostics computed with the old analyzer filter.
+        var options = testLspServer.TestWorkspace.ExportProvider.GetExportedValue<IGlobalOptionService>();
+        options.SetGlobalOption(SolutionCrawlerOptionsStorage.BackgroundAnalysisScopeOption, LanguageNames.CSharp, BackgroundAnalysisScope.OpenFiles);
+
+        results = await RunGetWorkspacePullDiagnosticsAsync(testLspServer, previousResults: CreateDiagnosticParamsFromPreviousReports(results));
+
+        Assert.Equal("CS1513", results[0].Diagnostics!.Single().Code);
     }
 
     internal static async Task InsertInClosedDocumentAsync(TestLspServer testLspServer, DocumentId documentId, string textToInsert, int? position = null)
