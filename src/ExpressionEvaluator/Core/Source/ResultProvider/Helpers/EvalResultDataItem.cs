@@ -108,6 +108,25 @@ namespace Microsoft.CodeAnalysis.ExpressionEvaluator
         public readonly bool CanFavorite;
         public readonly bool IsFavorite;
 
+        /// <summary>
+        /// Identifies the synthetic group (Raw View, Native View, ...) this row represents. Usually derived
+        /// from <see cref="Kind"/>, but specified explicitly when a row uses a different kind for rendering.
+        /// </summary>
+        public readonly DkmEvaluationResultGroupKind GroupKind;
+
+        private static DkmEvaluationResultGroupKind GetGroupKind(ExpansionKind kind) => kind switch
+        {
+            ExpansionKind.StaticMembers => DkmEvaluationResultGroupKind.StaticMembers,
+            ExpansionKind.NonPublicMembers => DkmEvaluationResultGroupKind.NonPublicMembers,
+            ExpansionKind.RawView => DkmEvaluationResultGroupKind.RawView,
+            ExpansionKind.ResultsView => DkmEvaluationResultGroupKind.ResultsView,
+            ExpansionKind.DynamicView => DkmEvaluationResultGroupKind.DynamicView,
+            ExpansionKind.NativeView => DkmEvaluationResultGroupKind.NativeView,
+            ExpansionKind.Default or ExpansionKind.Explicit or ExpansionKind.Error or
+                ExpansionKind.PointerDereference or ExpansionKind.TypeVariable => DkmEvaluationResultGroupKind.None,
+            _ => DkmEvaluationResultGroupKind.None,
+        };
+
         public string FullName
         {
             get
@@ -124,7 +143,11 @@ namespace Microsoft.CodeAnalysis.ExpressionEvaluator
             }
         }
 
-        public EvalResult(string name, string errorMessage, DkmInspectionContext inspectionContext)
+        public EvalResult(
+            string name,
+            string errorMessage,
+            DkmInspectionContext inspectionContext,
+            DkmEvaluationResultGroupKind groupKind = DkmEvaluationResultGroupKind.None)
             : this(
                 ExpansionKind.Error,
                 name: name,
@@ -141,7 +164,8 @@ namespace Microsoft.CodeAnalysis.ExpressionEvaluator
                 category: DkmEvaluationResultCategory.Other,
                 flags: DkmEvaluationResultFlags.None,
                 editableValue: null,
-                inspectionContext: inspectionContext)
+                inspectionContext: inspectionContext,
+                groupKind: groupKind)
         {
         }
 
@@ -165,7 +189,8 @@ namespace Microsoft.CodeAnalysis.ExpressionEvaluator
             string displayName = null,
             string displayType = null,
             bool canFavorite = false,
-            bool isFavorite = false)
+            bool isFavorite = false,
+            DkmEvaluationResultGroupKind? groupKind = null)
         {
             Debug.Assert(name != null);
             Debug.Assert(formatSpecifiers != null);
@@ -193,6 +218,7 @@ namespace Microsoft.CodeAnalysis.ExpressionEvaluator
             this.DisplayType = displayType;
             this.CanFavorite = canFavorite;
             this.IsFavorite = isFavorite;
+            this.GroupKind = groupKind ?? GetGroupKind(kind);
         }
 
         internal EvalResultDataItem ToDataItem()
@@ -230,7 +256,8 @@ namespace Microsoft.CodeAnalysis.ExpressionEvaluator
                 displayName: DisplayName,
                 displayType: DisplayType,
                 canFavorite: false,
-                isFavorite: IsFavorite);
+                isFavorite: IsFavorite,
+                groupKind: GroupKind);
 
         }
 
