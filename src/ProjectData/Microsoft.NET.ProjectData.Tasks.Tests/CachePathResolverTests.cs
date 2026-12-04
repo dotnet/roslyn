@@ -2,6 +2,7 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for more information.
 
+using Microsoft.Build.Framework;
 using Roslyn.Test.Utilities;
 using Xunit;
 
@@ -250,6 +251,24 @@ public class CachePathResolverTests
 		string path = @"C:\Other\obj\Debug\net8.0\NuGet\0123456789ABCDEF\Pkg\1.0.0\content\File.cs";
 
 		Assert.Equal(path.Replace('\\', '/'), resolver.ToPortable(path));
+	}
+
+	[ConditionalTheory(typeof(WindowsOnly))]
+	[InlineData(@"D:\Other\obj\Debug\net10.0\NuGet\0123456789ABCDEF\Pkg\1.0.0\Foo.dll", "D:/Other/obj/Debug/net10.0/NuGet/0123456789ABCDEF/Pkg/1.0.0/Foo.dll")]
+	[InlineData(@"\\server\share\Foo.dll", "//server/share/Foo.dll")]
+	public void ToPortable_TaskEnvironment_PreservesCrossRootPaths(string inputPath, string expected)
+	{
+		TaskEnvironment taskEnvironment = TaskEnvironment.CreateWithProjectDirectoryAndEnvironment(
+			@"C:\Projects\App",
+			new Dictionary<string, string> { ["NUGET_PACKAGES"] = "packages" });
+		ProjectDataEnvironment environment = new(
+			taskEnvironment.GetEnvironmentVariable,
+			static _ => string.Empty,
+			path => Path.GetFullPath(taskEnvironment.GetAbsolutePath(path).Value));
+		CachePathResolver resolver = new(@"C:\Projects\App\App.csproj", environment);
+
+		Assert.Equal("<NUGET>/Pkg/1.0.0/Foo.dll", resolver.ToPortable(@"packages\Pkg\1.0.0\Foo.dll"));
+		Assert.Equal(expected, resolver.ToPortable(inputPath));
 	}
 
 	[Fact]
