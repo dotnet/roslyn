@@ -3352,6 +3352,11 @@
         <target state="translated">указатель</target>
         <note />
       </trans-unit>
+      <trans-unit id="IDS_XMLNOMATCHINGELEMENTS">
+        <source>No matching XML elements were found.</source>
+        <target state="new">No matching XML elements were found.</target>
+        <note />
+      </trans-unit>
       <trans-unit id="INF_TooManyBoundLambdas">
         <source>Compiling requires binding the lambda expression at least {0} times. Consider declaring the lambda expression with explicit parameter types, or if the containing method call is generic, consider using explicit type arguments.</source>
         <target state="translated">Компиляция требует по крайней мере {0}-кратной привязки лямбда-выражения. Рассмотрите возможность объявления лямбда-выражения с явными типами параметров или, если содержащий его вызов метода является универсальным, рассмотрите возможность использования аргументов явного типа.</target>

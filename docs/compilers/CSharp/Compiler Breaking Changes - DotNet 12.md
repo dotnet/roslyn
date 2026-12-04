@@ -166,3 +166,16 @@ To preserve the previous behavior, specify the type arguments explicitly:
 ```cs
 M<int, B>(t: 0, u: new B(), f: x => x, g: x => (I<A>)null, h: y => y);
 ```
+
+## Unmatched XML documentation includes report CS1589
+
+***Introduced in Visual Studio 2026 version 18.15***
+
+When documentation comments are diagnosed, an `<include>` element whose XPath selects no XML elements now reports warning CS1589.
+Previously, the compiler only wrote a comment to the generated XML documentation file.
+The generated XML documentation remains unchanged.
+
+Projects that treat warnings as errors can now fail for previously silent unmatched includes.
+Correct the XPath or the included XML so that the XPath selects the intended elements.
+For intentionally unmatched includes, suppress CS1589 with `NoWarn` or `#pragma warning disable CS1589`.
+This also suppresses other include failures covered by CS1589.

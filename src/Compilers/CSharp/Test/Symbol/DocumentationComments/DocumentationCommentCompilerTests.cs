@@ -4488,6 +4488,7 @@ class C4 {{ }}
         #region Include
 
         [Fact]
+        [WorkItem("https://github.com/dotnet/roslyn/issues/47808")]
         public void IncludeNone()
         {
             var xml = @"
@@ -4502,7 +4503,10 @@ class C {{ }}
 ";
 
             var comp = CreateCompilationUtil(string.Format(sourceTemplate, xmlFilePath));
-            var actual = GetDocumentationCommentText(comp);
+            var actual = GetDocumentationCommentText(comp,
+                Diagnostic(ErrorCode.WRN_FailedInclude, string.Format("<include file='{0}' path='//target'/>", xmlFilePath))
+                    .WithArguments(xmlFilePath, "//target", "No matching XML elements were found.")
+                    .WithLocation(2, 5));
 
             var expectedTemplate = (@"
 <?xml version=""1.0""?>
@@ -4518,6 +4522,85 @@ class C {{ }}
 </doc>
 ").Trim();
             Assert.Equal(string.Format(expectedTemplate, xmlFilePath), actual);
+        }
+
+        [Theory]
+        [InlineData("root/element[@name='missing']")]
+        [InlineData("root/element/*")]
+        [WorkItem("https://github.com/dotnet/roslyn/issues/47808")]
+        public void IncludeNoMatchingElements(string xpath)
+        {
+            var xmlFile = Temp.CreateFile(extension: ".xml").WriteAllText("""<root><element name="existing"/></root>""");
+            var include = $"""<include file="{xmlFile.Path}" path="{xpath}"/>""";
+            var comp = CreateCompilationUtil($$"""
+                /// {{include}}
+                class C { }
+                """);
+
+            comp.VerifyEmitDiagnostics(
+                Diagnostic(ErrorCode.WRN_FailedInclude, include)
+                    .WithArguments(xmlFile.Path, xpath, "No matching XML elements were found.")
+                    .WithLocation(1, 5));
+        }
+
+        [Theory]
+        [InlineData(DocumentationMode.Diagnose, ReportDiagnostic.Default)]
+        [InlineData(DocumentationMode.Diagnose, ReportDiagnostic.Error)]
+        [InlineData(DocumentationMode.Diagnose, ReportDiagnostic.Suppress)]
+        [InlineData(DocumentationMode.Parse, ReportDiagnostic.Default)]
+        [InlineData(DocumentationMode.None, ReportDiagnostic.Default)]
+        [WorkItem("https://github.com/dotnet/roslyn/issues/47808")]
+        public void IncludeNoMatchingElements_DiagnosticOptions(DocumentationMode documentationMode, ReportDiagnostic reportDiagnostic)
+        {
+            var xmlFile = Temp.CreateFile(extension: ".xml").WriteAllText("<root/>");
+            var include = $"""<include file="{xmlFile.Path}" path="//target"/>""";
+            var source = $$"""
+                /// {{include}}
+                class C { }
+                """;
+            var comp = CreateCompilation(source,
+                targetFramework: TargetFramework.Mscorlib40,
+                options: TestOptions.ReleaseDll.WithXmlReferenceResolver(XmlFileResolver.Default).WithSpecificDiagnosticOptions(
+                    new[] { new KeyValuePair<string, ReportDiagnostic>("CS1589", reportDiagnostic) }),
+                parseOptions: TestOptions.Regular.WithDocumentationMode(documentationMode));
+
+            if (documentationMode == DocumentationMode.Diagnose && reportDiagnostic != ReportDiagnostic.Suppress)
+            {
+                comp.VerifyEmitDiagnostics(
+                    Diagnostic(ErrorCode.WRN_FailedInclude, include)
+                        .WithArguments(xmlFile.Path, "//target", "No matching XML elements were found.")
+                        .WithWarningAsError(reportDiagnostic == ReportDiagnostic.Error)
+                        .WithLocation(1, 5));
+            }
+            else
+            {
+                comp.VerifyEmitDiagnostics();
+            }
+        }
+
+        [Fact]
+        [WorkItem("https://github.com/dotnet/roslyn/issues/47808")]
+        public void IncludeNoMatchingElements_Nested()
+        {
+            var target = Temp.CreateFile(extension: ".xml").WriteAllText("<root/>");
+            var xmlFile = Temp.CreateFile(extension: ".xml").WriteAllText($"""
+                <root>
+                  <include file="{target.Path}" path="//target"/>
+                </root>
+                """);
+            var comp = CreateCompilationUtil($$"""
+                /// <include file="{{xmlFile.Path}}" path="root/include"/>
+                class C { }
+                """);
+
+            var diagnostics = comp.GetEmitDiagnostics();
+            diagnostics.Verify(
+                Diagnostic(ErrorCode.WRN_FailedInclude)
+                    .WithArguments(target.Path, "//target", "No matching XML elements were found."));
+            var lineSpan = Assert.Single(diagnostics).Location.GetLineSpan();
+            Assert.Equal(xmlFile.Path, lineSpan.Path);
+            Assert.Equal(1, lineSpan.StartLinePosition.Line);
+            Assert.Equal(3, lineSpan.StartLinePosition.Character);
         }
 
         [Fact]
@@ -4648,7 +4731,10 @@ class C {{ }}
 ";
 
             var comp = CreateCompilationUtil(string.Format(sourceTemplate, xmlFilePath));
-            var actual = GetDocumentationCommentText(comp);
+            var actual = GetDocumentationCommentText(comp,
+                Diagnostic(ErrorCode.WRN_FailedInclude, string.Format("<include file='{0}' path='//target'>", xmlFilePath))
+                    .WithArguments(xmlFilePath, "//target", "No matching XML elements were found.")
+                    .WithLocation(2, 5));
 
             var expectedTemplate = (@"
 <?xml version=""1.0""?>
@@ -5272,7 +5358,9 @@ class C {{ }}
 ";
             var comp = CreateCompilationUtil(string.Format(sourceTemplate, xmlFilePath1));
 
-            var actual = GetDocumentationCommentText(comp);
+            var actual = GetDocumentationCommentText(comp,
+                Diagnostic(ErrorCode.WRN_FailedInclude, string.Format("<include file='{0}' path='//stuff'/>", xmlFilePath1))
+                    .WithArguments(xmlFilePath1, "//stuff", "No matching XML elements were found."));
             var expectedTemplate = (@"
 <?xml version=""1.0""?>
 <doc>
