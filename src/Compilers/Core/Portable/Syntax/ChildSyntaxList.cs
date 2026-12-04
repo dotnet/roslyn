@@ -257,24 +257,6 @@ namespace Microsoft.CodeAnalysis
             return true;
         }
 
-        /// <summary>
-        /// Produces <see cref="SlotData"/> for the slot that holds <paramref name="token"/> in its parent's children.
-        /// Returns false when the token is not among them: <c>ShebangDirectiveTriviaSyntax.Content</c> creates a token
-        /// with the parent and index of <c>EndOfDirectiveToken</c> (https://github.com/dotnet/roslyn/issues/86561).
-        /// </summary>
-        internal static bool TryGetSlotData(in SyntaxToken token, out SlotData slotData)
-        {
-            Debug.Assert(token.Parent != null);
-
-            slotData = new SlotData(token.Parent);
-            bool found = GetGreenChildAt(token.Parent, token.Index, ref slotData) == token.Node;
-
-            // Catch any other token that is missing from its parent's children. Core can't reference the C# syntax
-            // kind, so compare its name.
-            Debug.Assert(found || (token.Parent.Language == LanguageNames.CSharp && token.Parent.Green.KindText == "ShebangDirectiveTrivia"));
-            return found;
-        }
-
         private static SyntaxNodeOrToken ItemInSlot(SyntaxNode node, int index, GreenNode? greenChild, int slotIndex, int idx, int position)
         {
             Debug.Assert(greenChild != null);
