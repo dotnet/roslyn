@@ -3920,6 +3920,120 @@ public sealed partial class UseLocalFunctionTests : AbstractCSharpDiagnosticProv
             }
             """);
 
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86649")]
+    public Task TestWithParamsDelegateParameter_ImplicitlyTypedLambda()
+        => TestInRegularAndScriptAsync(
+            """
+            delegate int Counter(params int[] items);
+
+            class Program
+            {
+                static void Main()
+                {
+                    Counter [||]count = items => items.Length;
+                    count();
+                    count(1, 2);
+                }
+            }
+            """,
+            """
+            delegate int Counter(params int[] items);
+
+            class Program
+            {
+                static void Main()
+                {
+                    static int count(params int[] items) => items.Length;
+                    count();
+                    count(1, 2);
+                }
+            }
+            """);
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86649")]
+    public Task TestWithParamsDelegateParameter_ExplicitlyTypedLambda()
+        => TestInRegularAndScriptAsync(
+            """
+            delegate int Counter(params int[] items);
+
+            class Program
+            {
+                static void Main()
+                {
+                    Counter [||]count = (int[] items) => items.Length;
+                    count(1, 2);
+                }
+            }
+            """,
+            """
+            delegate int Counter(params int[] items);
+
+            class Program
+            {
+                static void Main()
+                {
+                    static int count(params int[] items) => items.Length;
+                    count(1, 2);
+                }
+            }
+            """);
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86649")]
+    public Task TestWithParamsDelegateParameter_AnonymousMethod()
+        => TestInRegularAndScriptAsync(
+            """
+            delegate int Counter(params int[] items);
+
+            class Program
+            {
+                static void Main()
+                {
+                    Counter [||]count = delegate (int[] items) { return items.Length; };
+                    count(1, 2);
+                }
+            }
+            """,
+            """
+            delegate int Counter(params int[] items);
+
+            class Program
+            {
+                static void Main()
+                {
+                    static int count(params int[] items) { return items.Length; }
+                    count(1, 2);
+                }
+            }
+            """);
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86649")]
+    public Task TestWithParamsDelegateParameter_ParameterlessAnonymousMethod()
+        => TestInRegularAndScriptAsync(
+            """
+            delegate int Counter(params int[] items);
+
+            class Program
+            {
+                static void Main()
+                {
+                    Counter [||]zero = delegate { return 0; };
+                    zero();
+                }
+            }
+            """,
+            """
+            delegate int Counter(params int[] items);
+
+            class Program
+            {
+                static void Main()
+                {
+                    static int zero(params int[] items) { return 0; }
+                    zero();
+                }
+            }
+            """);
+
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/68439")]
     public Task TestImplicitlyTypedLambdaCSharp10()
         => TestInRegularAndScriptAsync(
