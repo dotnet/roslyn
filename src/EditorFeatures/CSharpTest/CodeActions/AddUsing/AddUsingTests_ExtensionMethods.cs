@@ -13,6 +13,58 @@ namespace Microsoft.CodeAnalysis.Editor.CSharp.UnitTests.AddUsing;
 [Trait(Traits.Feature, Traits.Features.CodeActionsAddImport)]
 public sealed partial class AddUsingTests
 {
+    [Theory, CombinatorialData]
+    public Task TestExtensionMethodWhenTypeInferenceFails(TestHost testHost)
+    => TestAsync(
+        """
+            using Existing;
+
+            class C
+            {
+                int M(string value) => value.[|FirstOrDefaultAsync|]();
+            }
+
+            namespace Existing
+            {
+                static class Extensions
+                {
+                    public static int FirstOrDefaultAsync<T>(this T[] source) => 0;
+                }
+            }
+
+            namespace Queries
+            {
+                static class Extensions
+                {
+                    public static int FirstOrDefaultAsync(this string source) => 1;
+                }
+            }
+            """,
+        """
+            using Existing;
+            using Queries;
+
+            class C
+            {
+                int M(string value) => value.FirstOrDefaultAsync();
+            }
+
+            namespace Existing
+            {
+                static class Extensions
+                {
+                    public static int FirstOrDefaultAsync<T>(this T[] source) => 0;
+                }
+            }
+
+            namespace Queries
+            {
+                static class Extensions
+                {
+                    public static int FirstOrDefaultAsync(this string source) => 1;
+                }
+            }
+            """, testHost);
     [Fact]
     public Task TestWhereExtension()
         => TestInRegularAndScriptAsync(

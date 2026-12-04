@@ -115,6 +115,7 @@ internal sealed class CSharpAddImportFeatureService() : AbstractAddImportFeature
                 }
 
                 break;
+            case CS0411:
             case CS1955:
                 break;
 
