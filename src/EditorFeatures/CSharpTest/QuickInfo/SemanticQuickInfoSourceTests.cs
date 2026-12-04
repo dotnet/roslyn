@@ -7734,6 +7734,135 @@ Documentation("This example shows how to specify the GenericClass<T> cref.",
             MainDescription("void X.M()"),
             NullabilityAnalysis(""));
 
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/80875")]
+    public Task NullableMethodThatIsVoidWithObliviousParameter()
+        => TestWithOptionsAsync(TestOptions.Regular8,
+            """
+            class X
+            {
+                void M(string s) { }
+                void N()
+                {
+            #nullable enable
+                    $$M("");
+                }
+            }
+            """,
+            MainDescription("void X.M(string s)"),
+            NullabilityAnalysis(string.Format(FeaturesResources._0_is_not_nullable_aware, "M")));
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/80875")]
+    public Task NullableMethodThatReturnsValueTypeWithObliviousParameter()
+        => TestWithOptionsAsync(TestOptions.Regular8,
+            """
+            class X
+            {
+                int M(string s) => 0;
+                void N()
+                {
+            #nullable enable
+                    int i = $$M("");
+                }
+            }
+            """,
+            MainDescription("int X.M(string s)"),
+            NullabilityAnalysis(string.Format(FeaturesResources._0_is_not_nullable_aware, "M")));
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/80875")]
+    public Task NullableMethodThatIsVoidWithObliviousValueTypeParameter()
+        => TestWithOptionsAsync(TestOptions.Regular8,
+            """
+            class X
+            {
+                void M(int i) { }
+                void N()
+                {
+            #nullable enable
+                    $$M(0);
+                }
+            }
+            """,
+            MainDescription("void X.M(int i)"),
+            NullabilityAnalysis(""));
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/80875")]
+    public Task NullableMethodThatIsVoidWithNullableAwareParameters()
+        => TestWithOptionsAsync(TestOptions.Regular8,
+            """
+            #nullable enable
+            class X
+            {
+                void M(string s, string? s2) { }
+                void N()
+                {
+                    $$M("", null);
+                }
+            }
+            """,
+            MainDescription("void X.M(string s, string? s2)"),
+            NullabilityAnalysis(""));
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/80875")]
+    public Task NullableReducedExtensionMethodWithObliviousReceiverParameter()
+        => TestWithOptionsAsync(TestOptions.Regular8,
+            """
+            static class E
+            {
+                public static void M(this string s) { }
+            }
+
+            class X
+            {
+                void N()
+                {
+            #nullable enable
+                    "".$$M();
+                }
+            }
+            """,
+            MainDescription($"({CSharpFeaturesResources.extension}) void string.M()"),
+            NullabilityAnalysis(string.Format(FeaturesResources._0_is_not_nullable_aware, "M")));
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/80875")]
+    public Task NullableIndexerThatReturnsValueTypeWithObliviousParameter()
+        => TestWithOptionsAsync(TestOptions.Regular8,
+            """
+            class C
+            {
+                public int this[string s] { get { return 0; } }
+
+                void M()
+                {
+            #nullable enable
+                    var x = new C()$$[""];
+                }
+            }
+            """,
+            MainDescription("int C.this[string s] { get; }"),
+            NullabilityAnalysis(string.Format(FeaturesResources._0_is_not_nullable_aware, "this")));
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/80875")]
+    public Task NullableIndexerFlowStateTakesPrecedenceOverObliviousParameter()
+        => TestWithOptionsAsync(TestOptions.Regular8,
+            """
+            class C
+            {
+            #nullable enable
+                public string? this[
+            #nullable disable
+                    string s
+            #nullable enable
+                    ] { get { return null; } }
+
+                void M()
+                {
+                    var x = new C()$$[""];
+                }
+            }
+            """,
+            MainDescription("string? C.this[string s] { get; }"),
+            NullabilityAnalysis(string.Format(FeaturesResources._0_may_be_null_here, "this")));
+
     [Fact]
     public Task NullableNotShownPriorToLanguageVersion8()
         => TestWithOptionsAsync(TestOptions.Regular7_3,
