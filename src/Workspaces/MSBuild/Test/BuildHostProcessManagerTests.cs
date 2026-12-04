@@ -3,15 +3,189 @@
 // See the LICENSE file in the project root for more information.
 
 using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Text.Json;
+using System.Threading;
+using System.Threading.Tasks;
+using Microsoft.CodeAnalysis.Test.Utilities;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Roslyn.Test.Utilities;
+using Roslyn.Utilities;
 using Xunit;
 
 namespace Microsoft.CodeAnalysis.MSBuild.UnitTests;
 
+[CollectionDefinition(nameof(BuildHostProcessManagerTests), DisableParallelization = true)]
+public sealed class BuildHostProcessManagerTestCollection;
+
+[Collection(nameof(BuildHostProcessManagerTests))]
 public sealed class BuildHostProcessManagerTests
 {
+    [Fact]
+    public void MSBuildLocation_DeserializesResponseWithoutProcessPath()
+    {
+        var location = JsonSerializer.Deserialize<MSBuildLocation>(
+            """{"path":"sdk","version":"1.0"}""", JsonSettings.SingleLineSerializerOptions);
+
+        Assert.NotNull(location);
+        Assert.Equal("sdk", location.Path);
+        Assert.Equal("1.0", location.Version);
+        Assert.Null(location.BuildHostProcessPath);
+    }
+
+    [Theory]
+    [InlineData("DOTNET_ROOT")]
+    [InlineData("DOTNET_ROOT(x86)")]
+    [InlineData("DOTNET_ROOT_X64")]
+    [InlineData("DOTNET_ROOT_X86")]
+    [InlineData("DOTNET_ROOT_ARM64")]
+    [InlineData("DOTNET_HOST_PATH")]
+    public void ConflictingDotNetEnvironmentPreventsBuildHostReuse(string variableName)
+    {
+        var dotnetDirectory = Path.GetFullPath("selected-dotnet");
+        var dotnetPath = Path.Combine(dotnetDirectory, "dotnet");
+        var environment = new Dictionary<string, string?>
+        {
+            [variableName] = Path.GetFullPath("other-dotnet"),
+        };
+
+        Assert.False(BuildHostProcessManager.HasCompatibleDotNetEnvironment(environment, dotnetPath));
+    }
+
+    [Fact]
+    public void CompatibleDotNetEnvironmentAllowsBuildHostReuse()
+    {
+        var dotnetDirectory = Path.GetFullPath("selected-dotnet");
+        var dotnetPath = Path.Combine(dotnetDirectory, "dotnet");
+        var environment = new Dictionary<string, string?>
+        {
+            ["DOTNET_ROOT"] = dotnetDirectory,
+            ["DOTNET_ROOT_X64"] = dotnetDirectory,
+            ["DOTNET_HOST_PATH"] = dotnetPath,
+        };
+
+        Assert.True(BuildHostProcessManager.HasCompatibleDotNetEnvironment(environment, dotnetPath));
+        environment.Clear();
+        Assert.True(BuildHostProcessManager.HasCompatibleDotNetEnvironment(environment, dotnetPath));
+    }
+
+    [ConditionalFact(typeof(DotNetSdkMSBuildInstalled), typeof(Bitness64))]
+    public async Task BuildHostUsesDotNetFromSelectedSdk()
+        => await AssertBuildHostUsesDotNetFromSelectedSdkAsync();
+
+    [ConditionalFact(typeof(DotNetSdkMSBuildInstalled), typeof(Bitness64))]
+    public async Task BuildHostRestartsWithConflictingDotNetHostPath()
+    {
+        var originalHostPath = Environment.GetEnvironmentVariable("DOTNET_HOST_PATH");
+        try
+        {
+            Environment.SetEnvironmentVariable("DOTNET_HOST_PATH", Path.GetFullPath("other-dotnet"));
+            await AssertBuildHostUsesDotNetFromSelectedSdkAsync(requireRestart: true);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("DOTNET_HOST_PATH", originalHostPath);
+        }
+    }
+
+    private static async Task AssertBuildHostUsesDotNetFromSelectedSdkAsync(bool requireRestart = false)
+    {
+        using var tempRoot = new TempRoot();
+        var projectPath = tempRoot.CreateDirectory().CreateFile("test.csproj").Path;
+        var initialEnvironment = BuildHostProcessManager.CreateBuildHostStartInfo(BuildHostProcessKind.NetCore, pipeName: "", dotnetPath: null).Environment;
+        var loggerProvider = new BuildHostLoggerProvider();
+        using var loggerFactory = new LoggerFactory();
+        loggerFactory.AddProvider(loggerProvider);
+        await using var manager = new BuildHostProcessManager([], loggerFactory: loggerFactory);
+
+        var host = await manager.GetBuildHostAsync(BuildHostProcessKind.NetCore, projectPath, dotnetPath: null, CancellationToken.None);
+        var msbuildLocation = await host.FindBestMSBuildAsync(projectPath, CancellationToken.None);
+        Assert.NotNull(msbuildLocation);
+
+        var dotnetName = Path.DirectorySeparatorChar == '\\' ? "dotnet.exe" : "dotnet";
+        var selectedDotnetPath = Path.GetFullPath(Path.Combine(msbuildLocation.Path, "..", "..", dotnetName));
+        Assert.True(File.Exists(selectedDotnetPath), $"Could not find '{selectedDotnetPath}'.");
+
+        Assert.True(loggerProvider.ProcessPathErrors.Count == 0, string.Join(Environment.NewLine, loggerProvider.ProcessPathErrors));
+        Assert.NotEmpty(loggerProvider.ProcessPaths);
+        Assert.True(
+            PathUtilities.Comparer.Equals(loggerProvider.ProcessPaths[^1], msbuildLocation.BuildHostProcessPath),
+            $"Build host reported '{msbuildLocation.BuildHostProcessPath}', expected '{loggerProvider.ProcessPaths[^1]}'.");
+        if (requireRestart)
+        {
+            Assert.Equal(2, loggerProvider.ProcessPaths.Count);
+        }
+
+        if (PathUtilities.Comparer.Equals(loggerProvider.ProcessPaths[0], selectedDotnetPath)
+            && BuildHostProcessManager.HasCompatibleDotNetEnvironment(initialEnvironment, selectedDotnetPath))
+        {
+            Assert.Single(loggerProvider.ProcessPaths);
+        }
+        else
+        {
+            Assert.Equal(2, loggerProvider.ProcessPaths.Count);
+            Assert.True(PathUtilities.Comparer.Equals(selectedDotnetPath, loggerProvider.ProcessPaths[1]));
+        }
+    }
+
+    private sealed class BuildHostLoggerProvider : ILoggerProvider
+    {
+        public List<string> ProcessPaths { get; } = [];
+        public List<string> ProcessPathErrors { get; } = [];
+
+        public ILogger CreateLogger(string categoryName)
+        {
+            const string prefix = "BuildHost PID ";
+            if (categoryName.StartsWith(prefix, StringComparison.Ordinal))
+            {
+                var processId = int.Parse(categoryName.Substring(prefix.Length), CultureInfo.InvariantCulture);
+                try
+                {
+                    using var process = Process.GetProcessById(processId);
+                    ProcessModule? mainModule = null;
+                    var dotnetName = Path.DirectorySeparatorChar == '\\' ? "dotnet.exe" : "dotnet";
+                    if (SpinWait.SpinUntil(() =>
+                    {
+                        process.Refresh();
+                        try
+                        {
+                            mainModule = process.MainModule;
+                            return mainModule is not null && PathUtilities.Comparer.Equals(Path.GetFileName(mainModule.FileName), dotnetName);
+                        }
+                        catch (NullReferenceException)
+                        {
+                            // .NET Framework can observe a partially initialized process module.
+                            return false;
+                        }
+                    }, TimeSpan.FromSeconds(10)))
+                    {
+                        ProcessPaths.Add(mainModule!.FileName);
+                    }
+                    else
+                    {
+                        ProcessPathErrors.Add($"Could not read the executable path for build host {processId}.");
+                    }
+                }
+                catch (Exception e) when (e is Win32Exception or InvalidOperationException or ArgumentException or NotSupportedException)
+                {
+                    ProcessPathErrors.Add($"Could not read the executable path for build host {processId}: {e}");
+                }
+            }
+
+            return NullLogger.Instance;
+        }
+
+        public void Dispose()
+        {
+        }
+    }
+
     [Fact]
     public void ProcessStartInfo_ForNetCore_RollsForwardToLatestPreview()
     {

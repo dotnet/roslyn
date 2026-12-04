@@ -26,4 +26,10 @@ internal sealed class MSBuildLocation(string path, string version)
     /// </summary>
     [DataMember(Order = 1)]
     public string Version { get; } = version;
+
+    /// <summary>
+    /// The executable path of the build host reporting this location, if available.
+    /// </summary>
+    [DataMember(Order = 2)]
+    public string? BuildHostProcessPath { get; init; }
 }
