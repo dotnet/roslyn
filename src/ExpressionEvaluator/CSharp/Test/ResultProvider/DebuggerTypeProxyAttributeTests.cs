@@ -16,6 +16,7 @@ namespace Microsoft.CodeAnalysis.CSharp.ExpressionEvaluator.UnitTests
 {
     public class DebuggerTypeProxyAttributeTests : CSharpResultProviderTestBase
     {
+        [WorkItem("https://devdiv.visualstudio.com/DevDiv/_workitems/edit/3085012")]
         [Fact]
         public void Proxy()
         {

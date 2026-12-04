@@ -8,12 +8,14 @@ using System.Collections.Immutable;
 using Microsoft.CodeAnalysis.CSharp.Test.Utilities;
 using Microsoft.CodeAnalysis.ExpressionEvaluator;
 using Microsoft.VisualStudio.Debugger.Evaluation;
+using Roslyn.Test.Utilities;
 using Xunit;
 
 namespace Microsoft.CodeAnalysis.CSharp.ExpressionEvaluator.UnitTests
 {
     public class TypeVariablesExpansionTests : CSharpResultProviderTestBase
     {
+        [WorkItem("https://devdiv.visualstudio.com/DevDiv/_workitems/edit/3085012")]
         [Fact]
         public void TypeVariables()
         {

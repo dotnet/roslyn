@@ -667,7 +667,7 @@ class C
                 EvalResult("B", "null", "int?", "(new C()).r.B", flags: DkmEvaluationResultFlags.CanFavorite, category: DkmEvaluationResultCategory.Property));
         }
 
-        [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/72544"), WorkItem("https://github.com/dotnet/roslyn/issues/81763")]
+        [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/72544"), WorkItem("https://github.com/dotnet/roslyn/issues/81763"), WorkItem("https://devdiv.visualstudio.com/DevDiv/_workitems/edit/3085012")]
         public void RefReturnProperty()
         {
             var source =
