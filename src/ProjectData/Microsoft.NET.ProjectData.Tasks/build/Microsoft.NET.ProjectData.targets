@@ -106,14 +106,29 @@
         other's slices and the merge target only picks up its own project's
         slices.
     -->
+    <!--
+      A project can declare both TargetFramework and TargetFrameworks (for example, a
+      Directory.Build.props that pins one framework over an inherited list). The SDK builds
+      that shape as a single-target project: IsCrossTargetingBuild is not set and no outer
+      build exists to merge slices. Treat an evaluation as a cross-targeting inner build only
+      when an outer build dispatched it, which the SDK signals by passing TargetFramework as a
+      global property. A project cannot override a global property, so probe by attempting a
+      temporary override and restoring the original value immediately.
+    -->
+    <_ProjectDataTargetFrameworkBeforeProbe Condition="'$(TargetFrameworks)' != '' and '$(TargetFramework)' != ''">$(TargetFramework)</_ProjectDataTargetFrameworkBeforeProbe>
+    <TargetFramework Condition="'$(_ProjectDataTargetFrameworkBeforeProbe)' != ''">$(TargetFramework)__ProjectDataGlobalPropertyProbe</TargetFramework>
+    <_ProjectDataIsInnerBuild Condition="'$(_ProjectDataTargetFrameworkBeforeProbe)' != '' and '$(TargetFramework)' == '$(_ProjectDataTargetFrameworkBeforeProbe)'">true</_ProjectDataIsInnerBuild>
+    <TargetFramework Condition="'$(_ProjectDataTargetFrameworkBeforeProbe)' != ''">$(_ProjectDataTargetFrameworkBeforeProbe)</TargetFramework>
+    <_ProjectDataTargetFrameworkBeforeProbe />
+
     <_ProjectDataPath Condition="'$(EnableProjectDataInProjectFolder)' == 'true'">$(MSBuildProjectFullPath).lscache</_ProjectDataPath>
     <_ProjectDataAppendRuntimeIdentifierToIntermediateOutputPath Condition="'$(RuntimeIdentifier)' != '' and
                                                                             '$(_UsingDefaultRuntimeIdentifier)' != 'true' and
                                                                             ('$(AppendRuntimeIdentifierToOutputPath)' == 'true' or
                                                                               ('$(AppendRuntimeIdentifierToOutputPath)' == '' and '$(UsingNETSdkDefaults)' == 'true'))">true</_ProjectDataAppendRuntimeIdentifierToIntermediateOutputPath>
     <_ProjectDataSlicePath>$(IntermediateOutputPath)$(MSBuildProjectFile).slice</_ProjectDataSlicePath>
-    <_ProjectDataSlicePath Condition="'$(TargetFrameworks)' != '' and '$(TargetFramework)' != '' and '$(_ProjectDataAppendRuntimeIdentifierToIntermediateOutputPath)' != 'true'">$(BaseIntermediateOutputPath)$(Configuration)/$(TargetFramework)/$(MSBuildProjectFile).slice</_ProjectDataSlicePath>
-    <_ProjectDataSlicePath Condition="'$(TargetFrameworks)' != '' and '$(TargetFramework)' != '' and '$(_ProjectDataAppendRuntimeIdentifierToIntermediateOutputPath)' == 'true'">$(BaseIntermediateOutputPath)$(Configuration)/$(TargetFramework)/$(RuntimeIdentifier)/$(MSBuildProjectFile).slice</_ProjectDataSlicePath>
+    <_ProjectDataSlicePath Condition="'$(_ProjectDataIsInnerBuild)' == 'true' and '$(_ProjectDataAppendRuntimeIdentifierToIntermediateOutputPath)' != 'true'">$(BaseIntermediateOutputPath)$(Configuration)/$(TargetFramework)/$(MSBuildProjectFile).slice</_ProjectDataSlicePath>
+    <_ProjectDataSlicePath Condition="'$(_ProjectDataIsInnerBuild)' == 'true' and '$(_ProjectDataAppendRuntimeIdentifierToIntermediateOutputPath)' == 'true'">$(BaseIntermediateOutputPath)$(Configuration)/$(TargetFramework)/$(RuntimeIdentifier)/$(MSBuildProjectFile).slice</_ProjectDataSlicePath>
     <_ProjectDataUserFolderStampPath>$(IntermediateOutputPath)$(MSBuildProjectFile).lscache.stamp</_ProjectDataUserFolderStampPath>
     <_ProjectDataPreserveExistingProjectFolderOutput Condition="'$(EnableProjectDataInProjectFolder)' == 'true' and '$(OS)' != 'Windows_NT'">true</_ProjectDataPreserveExistingProjectFolderOutput>
     <_ProjectDataPreserveExistingProjectFolderOutput Condition="'$(_ProjectDataPreserveExistingProjectFolderOutput)' == ''">false</_ProjectDataPreserveExistingProjectFolderOutput>
@@ -277,7 +292,7 @@
           Condition="'$(_ProjectDataShouldWriteUnsupportedMarker)' == 'true'">
     <Delete Files="$(_ProjectDataPath)"
             TreatErrorsAsWarnings="true"
-            Condition="('$(TargetFrameworks)' == '' or '$(TargetFramework)' == '') and
+            Condition="'$(_ProjectDataIsInnerBuild)' != 'true' and
                        '$(_ProjectDataPath)' != '' and
                        Exists('$(_ProjectDataPath)') and
                        ('$(_ProjectDataPreserveExistingProjectFolderOutput)' != 'true' or '$(_ProjectDataUnsupportedReason)' != 'ExcludeFromBuildTrue')" />
@@ -288,7 +303,7 @@
 
   <Target Name="_WriteUnsupportedProjectDataMarker"
           Condition="'$(_ProjectDataShouldWriteUnsupportedMarker)' == 'true' and
-                    ('$(TargetFrameworks)' == '' or '$(TargetFramework)' == '')">
+                    '$(_ProjectDataIsInnerBuild)' != 'true'">
     <Microsoft.NET.ProjectData.Tasks.WriteUnsupportedProjectDataMarkerTask
       ProjectFilePath="$(MSBuildProjectFullPath)"
       Reason="$(_ProjectDataUnsupportedReason)" />
@@ -315,7 +330,7 @@
     </Microsoft.NET.ProjectData.Tasks.GetProjectDataCachePathTask>
     <PropertyGroup>
       <_ProjectDataCompileOutputPath Condition="'$(_ProjectDataPath)' != ''">$(_ProjectDataPath)</_ProjectDataCompileOutputPath>
-      <_ProjectDataCompileOutputPath Condition="'$(TargetFrameworks)' != ''">$(_ProjectDataSlicePath)</_ProjectDataCompileOutputPath>
+      <_ProjectDataCompileOutputPath Condition="'$(_ProjectDataIsInnerBuild)' == 'true'">$(_ProjectDataSlicePath)</_ProjectDataCompileOutputPath>
       <NonExistentFile Condition="'$(NonExistentFile)' == '' and
                                  '$(_ProjectDataCompileOutputPath)' != '' and
                                  (!Exists('$(_ProjectDataCompileOutputPath)') or Exists('$(_ProjectDataUnsupportedMarkerPath)'))">$(IntermediateOutputPath)projectdata.force-corecompile.never</NonExistentFile>
@@ -429,12 +444,10 @@
       <SkipCompilerExecution>true</SkipCompilerExecution>
       <_ProjectDataBuildAttemptSliceRoot Condition="'$(_ProjectDataBuildAttemptProjectId)' != ''">$(BaseIntermediateOutputPath)$(Configuration)/.csdevkit/projectdata-attempts/$(ProjectDataBuildReceiptAttemptId)/$(_ProjectDataBuildAttemptProjectId)</_ProjectDataBuildAttemptSliceRoot>
       <_ProjectDataSlicePath Condition="'$(_ProjectDataBuildAttemptSliceRoot)' != '' and
-                                       '$(TargetFrameworks)' != '' and
-                                       '$(TargetFramework)' != '' and
+                                       '$(_ProjectDataIsInnerBuild)' == 'true' and
                                        '$(_ProjectDataAppendRuntimeIdentifierToIntermediateOutputPath)' != 'true'">$(_ProjectDataBuildAttemptSliceRoot)/$(TargetFramework)/$(MSBuildProjectFile).slice</_ProjectDataSlicePath>
       <_ProjectDataSlicePath Condition="'$(_ProjectDataBuildAttemptSliceRoot)' != '' and
-                                       '$(TargetFrameworks)' != '' and
-                                       '$(TargetFramework)' != '' and
+                                       '$(_ProjectDataIsInnerBuild)' == 'true' and
                                        '$(_ProjectDataAppendRuntimeIdentifierToIntermediateOutputPath)' == 'true'">$(_ProjectDataBuildAttemptSliceRoot)/$(TargetFramework)/$(RuntimeIdentifier)/$(MSBuildProjectFile).slice</_ProjectDataSlicePath>
     </PropertyGroup>
   </Target>
@@ -559,8 +572,7 @@
           DependsOnTargets="_ProjectDataPrepareProperties;_ProjectDataPrepareSdkAnalyzerConfigPolicy"
           Condition="'$(_ProjectDataCanWriteOutput)' == 'true' and
                      ('$(_ProjectDataBuildActive)' == 'true' or '$(EnableProjectDataOnBuild)' == 'true') and
-                     '$(TargetFrameworks)' != '' and
-                     '$(TargetFramework)' != ''">
+                     '$(_ProjectDataIsInnerBuild)' == 'true'">
 
     <ItemGroup>
       <_ProjectDataSliceDimensions Include="TargetFramework">
@@ -604,7 +616,8 @@
           DependsOnTargets="_ProjectDataPrepareProperties;_ProjectDataPrepareSdkAnalyzerConfigPolicy"
           Condition="'$(_ProjectDataCanWriteOutput)' == 'true' and
                      ('$(_ProjectDataBuildActive)' == 'true' or '$(EnableProjectDataOnBuild)' == 'true') and
-                     '$(TargetFrameworks)' == '' and
+                     '$(IsCrossTargetingBuild)' != 'true' and
+                     '$(_ProjectDataIsInnerBuild)' != 'true' and
                      '$(EnableProjectDataInProjectFolder)' == 'true'">
 
     <Microsoft.NET.ProjectData.Tasks.WriteProjectDataSliceTask
@@ -642,7 +655,8 @@
           DependsOnTargets="_ProjectDataPrepareProperties;_ProjectDataPrepareSdkAnalyzerConfigPolicy"
           Condition="'$(_ProjectDataCanWriteOutput)' == 'true' and
                      ('$(_ProjectDataBuildActive)' == 'true' or '$(EnableProjectDataOnBuild)' == 'true') and
-                     '$(TargetFrameworks)' == '' and
+                     '$(IsCrossTargetingBuild)' != 'true' and
+                     '$(_ProjectDataIsInnerBuild)' != 'true' and
                      '$(EnableProjectDataInProjectFolder)' != 'true'">
 
     <Microsoft.NET.ProjectData.Tasks.WriteProjectDataSliceTask
