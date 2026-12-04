@@ -135,6 +135,10 @@ parameters:
     default:
       name: $(PoolName)
       demands: ImageOverride -equals $(Vs2026PreviewQueueName)
+  - name: EnableBuildXL
+    displayName: Build the repository with BuildXL in separate Windows legs
+    type: boolean
+    default: false
 
 stages:
 - stage: Windows_Debug_Build
@@ -162,6 +166,19 @@ stages:
       poolParameters: ${{ parameters.vs2026PreviewPool }}
       restoreArguments: -msbuildEngine dotnet /p:UsingToolVSSDK=false /p:GenerateSatelliteAssemblies=false
       buildArguments: -msbuildEngine dotnet /p:UsingToolVSSDK=false /p:GenerateSatelliteAssemblies=false /p:PublishReadyToRun=false
+
+- ${{ if eq(parameters.EnableBuildXL, true) }}:
+  - stage: Windows_BuildXL
+    dependsOn: []
+    jobs:
+    - template: eng/pipelines/build-buildxl-windows-job.yml
+      parameters:
+        configuration: Debug
+        poolParameters: ${{ parameters.vs2026PreviewPool }}
+    - template: eng/pipelines/build-buildxl-windows-job.yml
+      parameters:
+        configuration: Release
+        poolParameters: ${{ parameters.vs2026PreviewPool }}
 
 - stage: Unix_Build
   dependsOn: []

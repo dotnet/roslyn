@@ -1,0 +1,116 @@
+<Project>
+  <!--
+    Imported only by eng\buildxl.ps1 through BeforeMicrosoftNETSdkTargets.
+
+    MSBuild drops RuntimeIdentifier and SelfContained from references to RID-agnostic projects by querying
+    IsRidAgnostic at execution time. BuildXL's static project graph cannot run that query, so a RID passed
+    to a RID-specific project (for example, the Razor CoreComponents references) would otherwise flow to
+    every library below it and fail with NETSDK1047. Remove them unless the reference sets a RID explicitly.
+  -->
+  <ItemGroup Condition=" '$(RuntimeIdentifier)' != '' ">
+    <ProjectReference Update="@(ProjectReference)">
+      <GlobalPropertiesToRemove Condition=" !$([System.String]::Copy('%(AdditionalProperties)').Contains('RuntimeIdentifier=')) ">%(GlobalPropertiesToRemove);RuntimeIdentifier;SelfContained</GlobalPropertiesToRemove>
+    </ProjectReference>
+  </ItemGroup>
+
+  <!--
+    A reference that pins TargetFramework through AdditionalProperties is an inner-build node in the graph, so the
+    graph has no outer node to answer GetTargetFrameworks. The framework is already fixed, so skip the query.
+  -->
+  <ItemGroup>
+    <ProjectReference Update="@(ProjectReference)">
+      <SkipGetTargetFrameworkProperties Condition=" $([System.String]::Copy('%(AdditionalProperties)').Contains('TargetFramework=')) ">true</SkipGetTargetFrameworkProperties>
+    </ProjectReference>
+  </ItemGroup>
+
+  <!-- Pack-on-build asks referenced projects for _GetProjectVersion. -->
+  <ItemGroup Condition=" '$(GeneratePackageOnBuild)' == 'true' ">
+    <GraphIsolationExemptReference Include="$(RepoRoot)src\VisualStudio\IntegrationTest\Harness\IntegrationTestServiceDev18\Microsoft.VisualStudio.IntegrationTestService.Dev18.csproj" />
+    <ProjectReferenceTargets Include="Pack" Targets="_GetProjectVersion" OuterBuild="true" />
+  </ItemGroup>
+
+  <!--
+    These projects are queried by nested MSBuild tasks for their default target or GetTargetPath. Their build outputs
+    are already ordered through ProjectReference; allow those follow-up queries to use the MSBuild result cache.
+  -->
+  <ItemGroup>
+    <GraphIsolationExemptReference Include="$(RepoRoot)src\ExpressionEvaluator\Core\Source\FunctionResolver\Microsoft.CodeAnalysis.FunctionResolver.csproj" />
+    <GraphIsolationExemptReference Include="$(RepoRoot)src\LanguageServer\Microsoft.CodeAnalysis.LanguageServer\Microsoft.CodeAnalysis.LanguageServer.csproj" />
+    <GraphIsolationExemptReference Include="$(RepoRoot)src\VisualStudio\DevKit\Impl\Microsoft.VisualStudio.LanguageServices.DevKit.csproj" />
+    <GraphIsolationExemptReference Include="$(RepoRoot)src\VisualStudio\IntegrationTest\Harness\SourceGenerator\Microsoft.VisualStudio.Extensibility.Testing.SourceGenerator.csproj" />
+  </ItemGroup>
+
+  <!--
+    CopyPublishedOutputProjectReference items are built by nested MSBuild tasks and are intentionally not standard
+    project references. Add build-only graph edges so BuildXL orders them before the consuming test project.
+  -->
+  <ItemGroup Condition=" '$(MSBuildProjectName)' == 'InteractiveHost.UnitTests' ">
+    <ProjectReference Include="..\HostProcess\x86\InteractiveHost32.csproj"
+                      ReferenceOutputAssembly="false"
+                      Private="false" />
+    <ProjectReference Include="..\HostProcess\x64\InteractiveHost64.csproj"
+                      SetTargetFramework="TargetFramework=net472"
+                      ReferenceOutputAssembly="false"
+                      Private="false" />
+    <ProjectReference Include="..\HostProcess\x64\InteractiveHost64.csproj"
+                      SetTargetFramework="TargetFramework=$(NetVS)-windows"
+                      ReferenceOutputAssembly="false"
+                      Private="false" />
+    <GraphIsolationExemptReference Include="$(RepoRoot)src\Interactive\HostProcess\x86\InteractiveHost32.csproj" />
+    <GraphIsolationExemptReference Include="$(RepoRoot)src\Interactive\HostProcess\x64\InteractiveHost64.csproj" />
+    <ProjectReferenceTargets Include="Build" Targets="PublishVsixItems" SkipNonexistentTargets="true" />
+  </ItemGroup>
+
+  <ItemGroup Condition=" '$(MSBuildProjectName)' == 'InteractiveHost64' ">
+    <ProjectReferenceTargets Include="PublishVsixItems" Targets="GetCopyToPublishDirectoryItems" SkipNonexistentTargets="true" />
+  </ItemGroup>
+
+  <!-- The custom publish reference is still queried by MSBuild; order its NetVS build in the graph and reuse that result. -->
+  <ItemGroup Condition=" '$(MSBuildProjectName)' == 'Microsoft.CodeAnalysis.CSharp.Features.UnitTests' ">
+    <ProjectReference Include="..\..\Tools\SemanticSearch\ReferenceAssemblies\SemanticSearch.ReferenceAssemblies.csproj"
+                      SetTargetFramework="TargetFramework=$(NetVS)"
+                      SkipGetTargetFrameworkProperties="true"
+                      ReferenceOutputAssembly="false"
+                      Private="false" />
+    <GraphIsolationExemptReference Include="$(RepoRoot)src\Tools\SemanticSearch\ReferenceAssemblies\SemanticSearch.ReferenceAssemblies.csproj" />
+  </ItemGroup>
+
+  <!--
+    The test project has net472 and NetVS graph nodes, both of which query the same NetVS reference-assembly project.
+    Let the graph build it once, then consume its generated files instead of rebuilding it from each test node.
+  -->
+  <Target Name="_BuildXL_UseSemanticSearchReferenceAssemblies"
+          BeforeTargets="_DeploySemanticSearchRefAssemblies"
+          Condition=" '$(MSBuildProjectName)' == 'Microsoft.CodeAnalysis.CSharp.Features.UnitTests' and '$(IsGraphBuild)' == 'true' ">
+    <ItemGroup>
+      <SemanticSearch_RefAssemblies Include="$(ArtifactsObjDir)SemanticSearch.ReferenceAssemblies\$(Configuration)\$(NetVS)\GeneratedRefAssemblies\*.dll" />
+    </ItemGroup>
+  </Target>
+
+  <!--
+    Integration test targets copy files from the referenced language-server outputs after project-reference
+    resolution. Make the GetTargetPath query part of the static graph protocol.
+  -->
+  <ItemGroup Condition=" '$(MSBuildProjectName)' == 'Microsoft.CodeAnalysis.LanguageServer.UnitTests' or '$(MSBuildProjectName)' == 'Microsoft.CodeAnalysis.LanguageServer.ProcessHost.UnitTests' ">
+    <ProjectReferenceTargets Include="Build" Targets="GetTargetPath" />
+  </ItemGroup>
+
+  <!--
+    DeployNetFrameworkBuildHost builds every BuildHost target framework with an <MSBuild> task, which the graph cannot
+    see. Declare the same calls as references so each inner build is a graph dependency with the requested targets.
+  -->
+  <ItemGroup Condition=" '$(MSBuildProjectName)' == 'Microsoft.CodeAnalysis.Workspaces.MSBuild' and '$(TargetFramework)' != '' ">
+    <ProjectReference Include="$(RepoRoot)src\Workspaces\MSBuild\BuildHost\Microsoft.CodeAnalysis.Workspaces.MSBuild.BuildHost.csproj"
+                      SetTargetFramework="TargetFramework=net472"
+                      ReferenceOutputAssembly="false"
+                      PrivateAssets="all"
+                      Condition=" '$(DotNetBuildSourceOnly)' != 'true' " />
+    <ProjectReference Include="$(RepoRoot)src\Workspaces\MSBuild\BuildHost\Microsoft.CodeAnalysis.Workspaces.MSBuild.BuildHost.csproj"
+                      SetTargetFramework="TargetFramework=$(NetRoslynBuildHostNetCoreVersion)"
+                      ReferenceOutputAssembly="false"
+                      PrivateAssets="all" />
+    <ProjectReferenceTargets Include="Build"
+                             Targets="BuiltProjectOutputGroup;ReferenceCopyLocalPathsOutputGroup;GetProjectDepsJsonFile"
+                             SkipNonexistentTargets="true" />
+  </ItemGroup>
+</Project>
