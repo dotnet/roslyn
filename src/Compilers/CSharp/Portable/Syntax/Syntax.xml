@@ -5210,7 +5210,6 @@
     </Field>
     <Field Name="IsActive" Type="bool" Override="true"/>
   </Node>
-  <!-- The text following '!' up to end of line is represented by the Content token. -->
   <Node Name="ShebangDirectiveTriviaSyntax" Base="DirectiveTriviaSyntax">
     <Kind Name="ShebangDirectiveTrivia"/>
     <Field Name="HashToken" Type="SyntaxToken" Override="true">
