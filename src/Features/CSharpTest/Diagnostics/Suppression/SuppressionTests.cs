@@ -2650,7 +2650,7 @@ public abstract partial class CSharpSuppressionTests : AbstractSuppressionDiagno
         internal override Tuple<DiagnosticAnalyzer, IConfigurationFixProvider> CreateDiagnosticProviderAndFixer(Workspace workspace)
             => new(new UserDiagnosticAnalyzer(), new CSharpSuppressionCodeFixProvider());
 
-        private const string AttributeDefinition = """
+        internal const string AttributeDefinition = """
             namespace System.Diagnostics.CodeAnalysis
             {
                 [AttributeUsage(AttributeTargets.All, AllowMultiple = true)]
@@ -2691,6 +2691,40 @@ public abstract partial class CSharpSuppressionTests : AbstractSuppressionDiagno
         [Fact]
         public Task TestNoSuppressionWithoutUnconditionalSuppressMessageAttribute()
             => TestMissingAsync("""
+                [|class Class|]
+                {
+                }
+                """);
+    }
+
+    [Trait(Traits.Feature, Traits.Features.CodeActionsSuppression)]
+    [WorkItem("https://github.com/dotnet/roslyn/issues/84848")]
+    public sealed class CSharpUnconditionalAndNotConfigurableSuppressionTests : CSharpSuppressionTests
+    {
+        protected override int CodeActionIndex => 0;
+
+        private sealed class UserDiagnosticAnalyzer : DiagnosticAnalyzer
+        {
+            private readonly DiagnosticDescriptor _descriptor =
+                new("TrimDiagnostic", "TrimDiagnostic", "TrimDiagnostic", "TrimDiagnostic", DiagnosticSeverity.Warning, isEnabledByDefault: true,
+                    customTags: [WellKnownDiagnosticTags.RequiresUnconditionalSuppressMessageAttribute, WellKnownDiagnosticTags.NotConfigurable]);
+
+            public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => [_descriptor];
+
+            public override void Initialize(AnalysisContext context)
+                => context.RegisterSyntaxNodeAction(
+                    c => c.ReportDiagnostic(Diagnostic.Create(_descriptor, ((ClassDeclarationSyntax)c.Node).Identifier.GetLocation())),
+                    SyntaxKind.ClassDeclaration);
+        }
+
+        internal override Tuple<DiagnosticAnalyzer, IConfigurationFixProvider> CreateDiagnosticProviderAndFixer(Workspace workspace)
+            => new(new UserDiagnosticAnalyzer(), new CSharpSuppressionCodeFixProvider());
+
+        [Fact]
+        public Task TestNoSuppressionWhenAlsoNotConfigurable()
+            => TestMissingAsync($$"""
+                {{CSharpUnconditionalSuppressMessageSuppressionTests.AttributeDefinition}}
+
                 [|class Class|]
                 {
                 }
