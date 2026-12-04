@@ -1368,6 +1368,74 @@ public class TaskExecutionTests
 		}
 	}
 
+	[Fact]
+	public void MergeTask_DoesNotWarn_WhenNoSlicesAndStaleOutputDirectoryDoesNotExist()
+	{
+		string tempRoot = CreateTempRoot();
+		try
+		{
+			string projectFile = Path.Combine(tempRoot, "src", "Package", "Package.csproj");
+			string outputPath = Path.Combine(tempRoot, "user-cache", "missing", "Package.csproj.lscache");
+			string missingSlicePath = Path.Combine(tempRoot, "obj", "Debug", "net472", "Package.csproj.slice");
+			var engine = new BuildEngineStub();
+			var task = new MergeProjectDataSlicesTask
+			{
+				BuildEngine = engine,
+				ProjectFilePath = projectFile,
+				OutputPath = outputPath,
+				SliceFiles = [new Microsoft.Build.Utilities.TaskItem(missingSlicePath)],
+				TargetFrameworks = "net472;netstandard2.0",
+			};
+
+			Assert.True(task.Execute());
+			Assert.False(task.FoundSlices);
+			Assert.Empty(engine.Warnings);
+			Assert.Contains(engine.Messages, message =>
+				message.Importance == MessageImportance.Low &&
+				message.Message!.Contains("no slices were produced", StringComparison.Ordinal) &&
+				message.Message.Contains(projectFile, StringComparison.Ordinal));
+			Assert.Contains(engine.Messages, message =>
+				message.Importance == MessageImportance.Low &&
+				message.Message!.Contains("no stale output to delete", StringComparison.Ordinal) &&
+				message.Message.Contains(outputPath, StringComparison.Ordinal));
+		}
+		finally
+		{
+			DeleteTempRoot(tempRoot);
+		}
+	}
+
+	[Fact]
+	public void SliceTask_DoesNotWarn_WhenStaleOutputDirectoryDoesNotExist()
+	{
+		string tempRoot = CreateTempRoot();
+		try
+		{
+			string outputPath = Path.Combine(tempRoot, "obj", "missing", "App.csproj.slice");
+			var engine = new BuildEngineStub();
+			var task = new WriteProjectDataSliceTask
+			{
+				BuildEngine = engine,
+				ProjectFilePath = Path.Combine(tempRoot, "App.csproj"),
+				OutputPath = outputPath,
+				CoreCompileForced = true,
+				CommandLineArguments = [],
+			};
+
+			Assert.True(task.Execute());
+			Assert.False(task.Succeeded);
+			Assert.Empty(engine.Warnings);
+			Assert.Contains(engine.Messages, message =>
+				message.Importance == MessageImportance.Low &&
+				message.Message!.Contains("no stale output to delete", StringComparison.Ordinal) &&
+				message.Message.Contains(outputPath, StringComparison.Ordinal));
+		}
+		finally
+		{
+			DeleteTempRoot(tempRoot);
+		}
+	}
+
 	[Theory]
 	// A bare NuGet version is a minimum, so the resolved version may legitimately be higher.
 	// Stale restore validation separately compares the current request with project.assets.json.
