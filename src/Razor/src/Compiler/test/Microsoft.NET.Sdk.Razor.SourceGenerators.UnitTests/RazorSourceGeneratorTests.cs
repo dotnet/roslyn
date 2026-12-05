@@ -744,6 +744,9 @@ namespace MyApp.Pages
             Assert.Contains("GetCount() => 2", result.DeclGeneratedSources().Single().SourceText.ToString());
             result.VerifyIncrementalSteps("DeclSources", IncrementalStepRunReason.Modified);
             result.VerifyIncrementalSteps("FastTagHelpers", IncrementalStepRunReason.Cached);
+            result.VerifyIncrementalSteps("TagHelperDiscoveryReferences", IncrementalStepRunReason.Unchanged);
+            result.VerifyIncrementalSteps("TagHelperDiscoveryCompilation", IncrementalStepRunReason.Cached);
+            result.VerifyIncrementalSteps("TagHelpersFromReferences", IncrementalStepRunReason.Cached);
 
             // The cached compilation can be older than the immediately preceding edit.
             var updatedAgain = new TestAdditionalText("Pages/Counter.razor",
@@ -754,6 +757,8 @@ namespace MyApp.Pages
             Assert.Empty(result.Diagnostics);
             Assert.Contains("GetCount() => 3", result.DeclGeneratedSources().Single().SourceText.ToString());
             result.VerifyIncrementalSteps("FastTagHelpers", IncrementalStepRunReason.Cached);
+            result.VerifyIncrementalSteps("TagHelperDiscoveryReferences", IncrementalStepRunReason.Unchanged);
+            result.VerifyIncrementalSteps("TagHelperDiscoveryCompilation", IncrementalStepRunReason.Cached);
         }
 
         [Fact]
@@ -779,6 +784,8 @@ namespace MyApp.Pages
             Assert.Empty(result.Diagnostics);
             Assert.Contains(updatedSource, outputCompilation.SyntaxTrees);
             result.VerifyIncrementalSteps("FastTagHelpers", IncrementalStepRunReason.Cached);
+            result.VerifyIncrementalSteps("TagHelperDiscoveryReferences", IncrementalStepRunReason.Unchanged);
+            result.VerifyIncrementalSteps("TagHelperDiscoveryCompilation", IncrementalStepRunReason.Cached);
         }
 
         [Fact]
@@ -977,6 +984,8 @@ namespace MyApp.Pages
             Assert.All(externalComponentDescriptors, static tagHelper =>
                 Assert.Contains("Second", tagHelper.Documentation ?? string.Empty, StringComparison.Ordinal));
 #pragma warning restore RSEXPERIMENTAL004
+            result.VerifyIncrementalSteps("TagHelperDiscoveryReferences", IncrementalStepRunReason.Modified);
+            result.VerifyIncrementalSteps("TagHelperDiscoveryCompilation", IncrementalStepRunReason.Modified);
             result.VerifyIncrementalSteps("TagHelpersFromReferences", IncrementalStepRunReason.Modified);
         }
 
@@ -2473,6 +2482,33 @@ public class SurveyPrompt : ComponentBase
                 stream.Position = 0;
                 return MetadataReference.CreateFromStream(stream);
             }
+        }
+
+        [Fact]
+        public async Task IncrementalCompilation_WhenChecksumOptionChanges_DiscoveryStaysCached()
+        {
+            var project = CreateTestProject(new()
+            {
+                ["Pages/Index.cshtml"] = "<h1>Hello world</h1>",
+            });
+            var compilation = await project.GetCompilationAsync();
+            var (driver, _, options) = await GetDriverWithAdditionalTextAndProviderAsync(project, trackSteps: true);
+
+            var result = RunGenerator(compilation!, ref driver);
+            Assert.Empty(result.Diagnostics);
+            Assert.DoesNotContain("RazorSourceChecksumAttribute", result.GeneratedSources.Single().SourceText.ToString());
+
+            options = options.Clone();
+            options.TestGlobalOptions["build_property.GenerateRazorMetadataSourceChecksumAttributes"] = "true";
+            driver = driver.WithUpdatedAnalyzerConfigOptions(options);
+
+            result = RunGenerator(compilation!, ref driver);
+
+            Assert.Empty(result.Diagnostics);
+            Assert.Contains("RazorSourceChecksumAttribute", result.GeneratedSources.Single().SourceText.ToString());
+            result.VerifyIncrementalSteps("RazorSourceGeneratorOptions", IncrementalStepRunReason.Modified);
+            result.VerifyIncrementalSteps("FastTagHelpers", IncrementalStepRunReason.Cached);
+            result.VerifyIncrementalSteps("TagHelpersFromReferences", IncrementalStepRunReason.Cached);
         }
 
         [Fact]
