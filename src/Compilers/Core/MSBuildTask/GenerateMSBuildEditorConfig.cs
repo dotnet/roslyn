@@ -6,6 +6,7 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Text;
 using Microsoft.Build.Framework;
 using Microsoft.Build.Utilities;
@@ -166,6 +167,6 @@ namespace Microsoft.CodeAnalysis.BuildTasks
         /// Both methods should be kept in sync.
         /// </remarks>
         private static string NormalizeWithForwardSlash(string p)
-            => PlatformInformation.IsUnix ? p : p.Replace('\\', '/');
+            => !RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? p : p.Replace('\\', '/');
     }
 }

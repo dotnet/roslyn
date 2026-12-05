@@ -5,6 +5,7 @@
 using System;
 using System.Collections.Immutable;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
 using Roslyn.Utilities;
@@ -16,7 +17,7 @@ namespace Microsoft.CodeAnalysis.Emit
     /// </summary>
     public sealed class EmitOptions : IEquatable<EmitOptions>
     {
-        internal static readonly EmitOptions Default = PlatformInformation.IsWindows
+        internal static readonly EmitOptions Default = RuntimeInformation.IsOSPlatform(OSPlatform.Windows)
             ? new EmitOptions()
             : new EmitOptions().WithDebugInformationFormat(DebugInformationFormat.PortablePdb);
 

@@ -8,6 +8,7 @@ using System.Collections.Generic;
 using System.ComponentModel.Composition;
 using System.Diagnostics;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.CodeAnalysis;
@@ -185,7 +186,7 @@ internal sealed class ProjectCodeModelFactory : IProjectCodeModelFactory, IDispo
         static bool IsInputPending()
         {
             // The code below invokes into user32.dll, which is not available in non-Windows.
-            if (PlatformInformation.IsUnix)
+            if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
                 return false;
 
             // The return value of GetQueueStatus is HIWORD:LOWORD.

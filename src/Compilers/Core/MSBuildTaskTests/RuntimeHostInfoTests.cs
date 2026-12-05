@@ -28,7 +28,7 @@ public sealed class RuntimeHostInfoTests(ITestOutputHelper output) : TestBase
     {
         // Our test infra uses `subst` which the .NET Core's implementation of `ResolveLinkTarget` wouldn't resolve,
         // hence we always use our Win32 polyfill on Windows to ensure paths are fully normalized and can be compared in tests.
-        var resolvedPath = PlatformInformation.IsWindows
+        var resolvedPath = RuntimeInformation.IsOSPlatform(OSPlatform.Windows)
             ? NativeMethods.ResolveLinkTargetWin32(path, returnFinalTarget: true)
             : File.ResolveLinkTarget(path, returnFinalTarget: true);
         if (resolvedPath != null)
@@ -123,7 +123,7 @@ public sealed class RuntimeHostInfoTests(ITestOutputHelper output) : TestBase
             File.CreateSymbolicLink(path: symlinkPath, pathToTarget: globalDotNetExe.Path);
         }
         catch (Exception ex) when (
-            PlatformInformation.IsWindows &&
+            RuntimeInformation.IsOSPlatform(OSPlatform.Windows) &&
             !string.Equals(Environment.GetEnvironmentVariable("ROSLYN_TEST_CI"), "true", StringComparison.OrdinalIgnoreCase) &&
             (ex is IOException { HResult: unchecked((int)0x80070522) } ||
              ex is System.ComponentModel.Win32Exception { NativeErrorCode: 1314 }))

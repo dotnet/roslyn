@@ -7,6 +7,7 @@
 using System;
 using System.IO;
 using System.IO.Pipes;
+using System.Runtime.InteropServices;
 using System.Security.AccessControl;
 using System.Security.Principal;
 using Roslyn.Utilities;
@@ -25,7 +26,7 @@ namespace Microsoft.CodeAnalysis
 
         private static string GetPipeNameOrPath(string pipeName)
         {
-            if (PlatformInformation.IsUnix)
+            if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
             {
                 // If we're on a Unix machine then named pipes are implemented using Unix Domain Sockets.
                 // Most Unix systems have a maximum path length limit for Unix Domain Sockets, with
@@ -55,7 +56,7 @@ namespace Microsoft.CodeAnalysis
         /// </summary>
         internal static bool CheckClientElevationMatches(NamedPipeServerStream pipeStream)
         {
-            if (PlatformInformation.IsWindows)
+            if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
             {
                 var serverIdentity = getIdentity();
 
@@ -131,7 +132,7 @@ namespace Microsoft.CodeAnalysis
         /// </summary>
         internal static bool CheckPipeConnectionOwnership(NamedPipeClientStream pipeStream)
         {
-            if (PlatformInformation.IsWindows)
+            if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
             {
                 var currentIdentity = WindowsIdentity.GetCurrent();
                 var currentOwner = currentIdentity.Owner;

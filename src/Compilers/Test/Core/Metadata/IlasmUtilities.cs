@@ -45,7 +45,7 @@ namespace Microsoft.CodeAnalysis.Test.Utilities
                     "ilasm.exe");
             }
 
-            var ilasmExeName = PlatformInformation.IsWindows ? "ilasm.exe" : "ilasm";
+            var ilasmExeName = RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? "ilasm.exe" : "ilasm";
             var directory = Path.GetDirectoryName(RuntimeUtilities.GetAssemblyLocation(typeof(RuntimeUtilities)));
             string ridName;
             if (ExecutionConditionUtil.IsWindows)

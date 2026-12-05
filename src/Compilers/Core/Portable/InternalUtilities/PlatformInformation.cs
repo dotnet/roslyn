@@ -12,16 +12,10 @@ using System.Runtime.InteropServices;
 namespace Roslyn.Utilities
 {
     /// <summary>
-    /// This class provides simple properties for determining whether the current platform is Windows or Unix-based.
+    /// This class provides simple properties for determining whether the current runtime.
     /// </summary>
     internal static class PlatformInformation
     {
-#if NET5_0_OR_GREATER
-        [SupportedOSPlatformGuard("windows")]
-#endif
-        public static bool IsWindows => RuntimeInformation.IsOSPlatform(OSPlatform.Windows);
-
-        public static bool IsUnix => !IsWindows;
         public static bool IsRunningOnMono
         {
             get
@@ -57,6 +51,6 @@ namespace Roslyn.Utilities
             }
         }
 
-        public static string ExeExtension => IsWindows ? ".exe" : string.Empty;
+        public static string ExeExtension => RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? ".exe" : string.Empty;
     }
 }

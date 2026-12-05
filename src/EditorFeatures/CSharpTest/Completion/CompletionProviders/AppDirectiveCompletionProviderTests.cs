@@ -6,6 +6,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using Microsoft.CodeAnalysis.Completion;
 using Microsoft.CodeAnalysis.Completion.Providers;
@@ -118,7 +119,7 @@ public sealed class ProjectAppDirectiveCompletionProviderTests : AbstractAppDire
             """;
 
         // In this case, only stuff like drive roots would be recommended.
-        var expectedRoot = PlatformInformation.IsWindows ? "C:" : "/";
+        var expectedRoot = RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? "C:" : "/";
         await VerifyItemExistsAsync(markup, expectedRoot);
     }
 
@@ -225,7 +226,7 @@ public sealed class RefAppDirectiveCompletionProviderTests : AbstractAppDirectiv
             """;
 
         // In this case, only stuff like drive roots would be recommended.
-        var expectedRoot = PlatformInformation.IsWindows ? "C:" : "/";
+        var expectedRoot = RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? "C:" : "/";
         await VerifyItemExistsAsync(markup, expectedRoot);
         await VerifyItemIsAbsentAsync(markup, expectedItem: "*.cs");
         await VerifyItemIsAbsentAsync(markup, expectedItem: "**/*.cs");
@@ -309,7 +310,7 @@ public sealed class IncludeAppDirectiveCompletionProviderTests : AbstractAppDire
             """;
 
         // In this case, only stuff like drive roots would be recommended.
-        var expectedRoot = PlatformInformation.IsWindows ? "C:" : "/";
+        var expectedRoot = RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? "C:" : "/";
         await VerifyItemExistsAsync(markup, expectedRoot);
         await VerifyItemIsAbsentAsync(markup, expectedItem: "*.cs");
         await VerifyItemIsAbsentAsync(markup, expectedItem: "**/*.cs");
@@ -319,7 +320,7 @@ public sealed class IncludeAppDirectiveCompletionProviderTests : AbstractAppDire
     public async Task PathRecommendation_Virtual_02()
     {
         // Test a virtual file scenario with an absolute path
-        var root = PlatformInformation.IsWindows ? "C:/temp" : "/temp";
+        var root = RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? "C:/temp" : "/temp";
         var code = $"""
             #:include {root}$$
             """;
