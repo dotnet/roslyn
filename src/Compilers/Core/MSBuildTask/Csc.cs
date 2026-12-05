@@ -1,4 +1,4 @@
-﻿// Licensed to the .NET Foundation under one or more agreements.
+// Licensed to the .NET Foundation under one or more agreements.
 // The .NET Foundation licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for more information.
 
@@ -345,7 +345,6 @@ namespace Microsoft.CodeAnalysis.BuildTasks
 
         /// <summary>
         /// The C# compiler (starting with Whidbey) supports assembly aliasing for references.
-        /// See spec at http://devdiv/spectool/Documents/Whidbey/VCSharp/Design%20Time/M3%20DCRs/DCR%20Assembly%20aliases.doc.
         /// This method handles the necessary work of looking at the "Aliases" attribute on
         /// the incoming "References" items, and making sure to generate the correct
         /// command-line on csc.exe.  The syntax for aliasing a reference is:
