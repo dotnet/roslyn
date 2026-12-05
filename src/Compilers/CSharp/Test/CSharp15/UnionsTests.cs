@@ -4,6 +4,7 @@
 
 #nullable disable
 
+using System;
 using System.Collections.Immutable;
 using System.Linq;
 using System.Threading;
@@ -16607,21 +16608,24 @@ class Program
 [System.Runtime.CompilerServices.Union]
 class S1 : S1.IUnionMembers
 {
-    private readonly object _value;
-    S1(int x)
-    {
-        System.Console.Write(""int {"");
-        System.Console.Write(x);
-        System.Console.Write(""} "");
-        _value = x;
-    }
+    object IUnionMembers.Value => throw null!;
 
-    object IUnionMembers.Value => _value;
+    public interface IUnionMembers  
+    {
+        public static S1? Create(int x) => throw null!;
+        public static S1 Create(string x) => throw null!;
+        public object Value { get; }
+    }
+}
+
+[System.Runtime.CompilerServices.Union]
+class S2<T> : S2<T>.IUnionMembers where T : class?
+{
+    object IUnionMembers.Value => throw null!;
     
     public interface IUnionMembers  
     {
-        public static S1? Create(int x) => new S1(x);
-
+        public static S2<T?> Create(int x) => throw null!;
         public object Value { get; }
     }
 }
@@ -16630,15 +16634,46 @@ class Program
 {
     static S1 Test1()
     {
+#line 100
         return 10;
     }   
+
+    static S1 Test2()
+    {
+#line 200
+        return 10!;
+    }   
+
+    static S2<T> Test3<T>() where T : class
+    {
+#line 300
+        return 10;
+    }   
+
+    static S2<T> Test4<T>() where T : class
+    {
+#line 400
+        return 10!;
+    }   
+
+    static S1 Test5(bool b, int x, string y)
+    {
+#line 500
+        return b ? x : y;
+    }
 }
 ";
             var comp = CreateCompilation([src, UnionAttributeSource]);
             comp.VerifyDiagnostics(
-                // (30,16): warning CS8603: Possible null reference return.
+                // (100,16): warning CS8603: Possible null reference return.
                 //         return 10;
-                Diagnostic(ErrorCode.WRN_NullReferenceReturn, "10").WithLocation(30, 16)
+                Diagnostic(ErrorCode.WRN_NullReferenceReturn, "10").WithLocation(100, 16),
+                // (300,16): warning CS8619: Nullability of reference types in value of type 'S2<T?>' doesn't match target type 'S2<T>'.
+                //         return 10;
+                Diagnostic(ErrorCode.WRN_NullabilityMismatchInAssignment, "10").WithArguments("S2<T?>", "S2<T>").WithLocation(300, 16),
+                // (500,16): warning CS8603: Possible null reference return.
+                //         return b ? x : y;
+                Diagnostic(ErrorCode.WRN_NullReferenceReturn, "b ? x : y").WithLocation(500, 16)
                 );
         }
 
@@ -22460,6 +22495,1068 @@ class Program
                 //         _ = s.Value.ToString();
                 Diagnostic(ErrorCode.WRN_NullReferenceReceiver, "s").WithLocation(250, 13)
                 );
+        }
+
+        [Fact]
+        [WorkItem("https://github.com/dotnet/roslyn/issues/86225")]
+        public void NullableAnalysis_84_Conversion_UnderConditional()
+        {
+            var src = @"
+#nullable enable
+
+union U1(int, string);
+
+struct U2
+{
+    public static implicit operator U2(string s) => new U2();
+}
+
+class Program
+{
+    static U1? Test1(bool b, U1 u1)
+    {
+#line 100
+        return b ? u1 : null;
+    }
+
+    static U1 Test2()
+    {
+#line 200
+        return null;
+    }
+
+    static U1? Test3(bool b, U1 u1)
+    {
+#line 300
+        return b ? u1 : (U1)null;
+    }
+
+    static U1? Test4(bool b, U1 u1)
+    {
+#line 400
+        return b switch { true => u1, false => null };
+    }
+
+    static U1? Test5(bool b, U1 u1)
+    {
+#line 500
+        return b switch { true => u1, false => (U1)null };
+    }
+
+    static U2? Test6(bool b, U2 u2)
+    {
+#line 600
+        return b ? u2 : null;
+    }
+
+    static U2? Test7(bool b, U2 u2)
+    {
+#line 700
+        return b switch { true => u2, false => null };
+    }
+
+    static string? Test8(bool b, string s)
+    {
+#line 800
+        return b ? s : null;
+    }
+
+    static string? Test9(bool b, string s)
+    {
+#line 900
+        return b switch { true => s, false => null };
+    }
+
+    static string Test10(bool b, string s)
+    {
+#line 1000
+        return b ? s : null;
+    }
+
+    static string Test11(bool b, string s)
+    {
+#line 1100
+        return b switch { true => s, false => null };
+    }
+}
+";
+            var comp = CreateCompilation([src, UnionAttributeSource, IUnionSource]);
+
+            var verifier = CompileAndVerify(comp).VerifyDiagnostics(
+                // (100,25): warning CS8625: Cannot convert null literal to non-nullable reference type.
+                //         return b ? u1 : null;
+                Diagnostic(ErrorCode.WRN_NullAsNonNullable, "null").WithLocation(100, 25),
+                // (200,16): warning CS8625: Cannot convert null literal to non-nullable reference type.
+                //         return null;
+                Diagnostic(ErrorCode.WRN_NullAsNonNullable, "null").WithLocation(200, 16),
+                // (300,25): warning CS8604: Possible null reference argument for parameter 'value' in 'U1.U1(string value)'.
+                //         return b ? u1 : (U1)null;
+                Diagnostic(ErrorCode.WRN_NullReferenceArgument, "(U1)null").WithArguments("value", "U1.U1(string value)").WithLocation(300, 25),
+                // (400,48): warning CS8625: Cannot convert null literal to non-nullable reference type.
+                //         return b switch { true => u1, false => null };
+                Diagnostic(ErrorCode.WRN_NullAsNonNullable, "null").WithLocation(400, 48),
+                // (500,48): warning CS8604: Possible null reference argument for parameter 'value' in 'U1.U1(string value)'.
+                //         return b switch { true => u1, false => (U1)null };
+                Diagnostic(ErrorCode.WRN_NullReferenceArgument, "(U1)null").WithArguments("value", "U1.U1(string value)").WithLocation(500, 48),
+                // (600,25): warning CS8625: Cannot convert null literal to non-nullable reference type.
+                //         return b ? u2 : null;
+                Diagnostic(ErrorCode.WRN_NullAsNonNullable, "null").WithLocation(600, 25),
+                // (700,48): warning CS8625: Cannot convert null literal to non-nullable reference type.
+                //         return b switch { true => u2, false => null };
+                Diagnostic(ErrorCode.WRN_NullAsNonNullable, "null").WithLocation(700, 48),
+                // (1000,16): warning CS8603: Possible null reference return.
+                //         return b ? s : null;
+                Diagnostic(ErrorCode.WRN_NullReferenceReturn, "b ? s : null").WithLocation(1000, 16),
+                // (1100,16): warning CS8603: Possible null reference return.
+                //         return b switch { true => s, false => null };
+                Diagnostic(ErrorCode.WRN_NullReferenceReturn, "b switch { true => s, false => null }").WithLocation(1100, 16)
+                );
+
+            verifier.VerifyIL("Program.Test1", """
+{
+  // Code size       18 (0x12)
+  .maxstack  1
+  IL_0000:  ldarg.0
+  IL_0001:  brtrue.s   IL_000b
+  IL_0003:  ldnull
+  IL_0004:  newobj     "U1..ctor(string)"
+  IL_0009:  br.s       IL_000c
+  IL_000b:  ldarg.1
+  IL_000c:  newobj     "U1?..ctor(U1)"
+  IL_0011:  ret
+}
+""");
+
+            verifier.VerifyIL("Program.Test4", """
+{
+  // Code size       21 (0x15)
+  .maxstack  1
+  .locals init (U1 V_0)
+  IL_0000:  ldarg.0
+  IL_0001:  brfalse.s  IL_0007
+  IL_0003:  ldarg.1
+  IL_0004:  stloc.0
+  IL_0005:  br.s       IL_000e
+  IL_0007:  ldnull
+  IL_0008:  newobj     "U1..ctor(string)"
+  IL_000d:  stloc.0
+  IL_000e:  ldloc.0
+  IL_000f:  newobj     "U1?..ctor(U1)"
+  IL_0014:  ret
+}
+""");
+
+            verifier.VerifyIL("Program.Test6", """
+{
+  // Code size       18 (0x12)
+  .maxstack  1
+  IL_0000:  ldarg.0
+  IL_0001:  brtrue.s   IL_000b
+  IL_0003:  ldnull
+  IL_0004:  call       "U2 U2.op_Implicit(string)"
+  IL_0009:  br.s       IL_000c
+  IL_000b:  ldarg.1
+  IL_000c:  newobj     "U2?..ctor(U2)"
+  IL_0011:  ret
+}
+""");
+
+            verifier.VerifyIL("Program.Test7", """
+{
+  // Code size       21 (0x15)
+  .maxstack  1
+  .locals init (U2 V_0)
+  IL_0000:  ldarg.0
+  IL_0001:  brfalse.s  IL_0007
+  IL_0003:  ldarg.1
+  IL_0004:  stloc.0
+  IL_0005:  br.s       IL_000e
+  IL_0007:  ldnull
+  IL_0008:  call       "U2 U2.op_Implicit(string)"
+  IL_000d:  stloc.0
+  IL_000e:  ldloc.0
+  IL_000f:  newobj     "U2?..ctor(U2)"
+  IL_0014:  ret
+}
+
+""");
+        }
+
+        [Fact]
+        [WorkItem("https://github.com/dotnet/roslyn/issues/86225")]
+        public void NullableAnalysis_85_Conversion_UnderConditional()
+        {
+            var src = @"
+#nullable enable
+
+union U1(int, string);
+
+struct U2
+{
+    public static implicit operator U2(string s) => new U2();
+}
+
+class Program
+{
+    static U1? Test1(bool b, U1 u1)
+    {
+#line 100
+        return b ? null : u1;
+    }
+
+    static U1? Test4(bool b, U1 u1)
+    {
+#line 400
+        return b switch { true => null, false => u1 };
+    }
+
+    static U2? Test6(bool b, U2 u2)
+    {
+#line 600
+        return b ? null : u2;
+    }
+
+    static U2? Test7(bool b, U2 u2)
+    {
+#line 700
+        return b switch { true => null, false => u2 };
+    }
+
+    static string? Test8(bool b, string s)
+    {
+#line 800
+        return b ? null : s;
+    }
+
+    static string? Test9(bool b, string s)
+    {
+#line 900
+        return b switch { true => null, false => s };
+    }
+
+    static string Test10(bool b, string s)
+    {
+#line 1000
+        return b ? null : s;
+    }
+
+    static string Test11(bool b, string s)
+    {
+#line 1100
+        return b switch { true => null, false => s };
+    }
+}
+";
+            var comp = CreateCompilation([src, UnionAttributeSource, IUnionSource]);
+
+            var verifier = CompileAndVerify(comp).VerifyDiagnostics(
+                // (100,20): warning CS8625: Cannot convert null literal to non-nullable reference type.
+                //         return b ? null : u1;
+                Diagnostic(ErrorCode.WRN_NullAsNonNullable, "null").WithLocation(100, 20),
+                // (400,35): warning CS8625: Cannot convert null literal to non-nullable reference type.
+                //         return b switch { true => null, false => u1 };
+                Diagnostic(ErrorCode.WRN_NullAsNonNullable, "null").WithLocation(400, 35),
+                // (600,20): warning CS8625: Cannot convert null literal to non-nullable reference type.
+                //         return b ? null : u2;
+                Diagnostic(ErrorCode.WRN_NullAsNonNullable, "null").WithLocation(600, 20),
+                // (700,35): warning CS8625: Cannot convert null literal to non-nullable reference type.
+                //         return b switch { true => null, false => u2 };
+                Diagnostic(ErrorCode.WRN_NullAsNonNullable, "null").WithLocation(700, 35),
+                // (1000,16): warning CS8603: Possible null reference return.
+                //         return b ? null : s;
+                Diagnostic(ErrorCode.WRN_NullReferenceReturn, "b ? null : s").WithLocation(1000, 16),
+                // (1100,16): warning CS8603: Possible null reference return.
+                //         return b switch { true => null, false => s };
+                Diagnostic(ErrorCode.WRN_NullReferenceReturn, "b switch { true => null, false => s }").WithLocation(1100, 16)
+                );
+
+            verifier.VerifyIL("Program.Test1", """
+{
+  // Code size       18 (0x12)
+  .maxstack  1
+  IL_0000:  ldarg.0
+  IL_0001:  brtrue.s   IL_0006
+  IL_0003:  ldarg.1
+  IL_0004:  br.s       IL_000c
+  IL_0006:  ldnull
+  IL_0007:  newobj     "U1..ctor(string)"
+  IL_000c:  newobj     "U1?..ctor(U1)"
+  IL_0011:  ret
+}
+""");
+
+            verifier.VerifyIL("Program.Test4", """
+{
+  // Code size       21 (0x15)
+  .maxstack  1
+  .locals init (U1 V_0)
+  IL_0000:  ldarg.0
+  IL_0001:  brfalse.s  IL_000c
+  IL_0003:  ldnull
+  IL_0004:  newobj     "U1..ctor(string)"
+  IL_0009:  stloc.0
+  IL_000a:  br.s       IL_000e
+  IL_000c:  ldarg.1
+  IL_000d:  stloc.0
+  IL_000e:  ldloc.0
+  IL_000f:  newobj     "U1?..ctor(U1)"
+  IL_0014:  ret
+}
+""");
+
+            verifier.VerifyIL("Program.Test6", """
+{
+  // Code size       18 (0x12)
+  .maxstack  1
+  IL_0000:  ldarg.0
+  IL_0001:  brtrue.s   IL_0006
+  IL_0003:  ldarg.1
+  IL_0004:  br.s       IL_000c
+  IL_0006:  ldnull
+  IL_0007:  call       "U2 U2.op_Implicit(string)"
+  IL_000c:  newobj     "U2?..ctor(U2)"
+  IL_0011:  ret
+}
+""");
+
+            verifier.VerifyIL("Program.Test7", """
+{
+  // Code size       21 (0x15)
+  .maxstack  1
+  .locals init (U2 V_0)
+  IL_0000:  ldarg.0
+  IL_0001:  brfalse.s  IL_000c
+  IL_0003:  ldnull
+  IL_0004:  call       "U2 U2.op_Implicit(string)"
+  IL_0009:  stloc.0
+  IL_000a:  br.s       IL_000e
+  IL_000c:  ldarg.1
+  IL_000d:  stloc.0
+  IL_000e:  ldloc.0
+  IL_000f:  newobj     "U2?..ctor(U2)"
+  IL_0014:  ret
+}
+""");
+        }
+
+        [Fact]
+        [WorkItem("https://github.com/dotnet/roslyn/issues/86225")]
+        public void NullableAnalysis_86_Conversion_UnderConditional()
+        {
+            var src = @"
+#nullable enable
+
+[System.Runtime.CompilerServices.Union]
+class U1
+{
+    public U1(int x) => throw null!;
+    public U1(string x) => throw null!;
+    public object? Value => throw null!;
+}
+
+class U2
+{
+    public static implicit operator U2(string s) => new U2();
+}
+
+class Program
+{
+    static U1? Test1(bool b, U1 u1)
+    {
+#line 100
+        return b ? u1 : null;
+    }
+
+    static U1 Test2()
+    {
+#line 200
+        return null;
+    }
+
+    static U1? Test3(bool b, U1 u1)
+    {
+#line 300
+        return b ? u1 : (U1)null;
+    }
+
+    static U1? Test4(bool b, U1 u1)
+    {
+#line 400
+        return b switch { true => u1, false => null };
+    }
+
+    static U1? Test5(bool b, U1 u1)
+    {
+#line 500
+        return b switch { true => u1, false => (U1)null };
+    }
+
+    static U2? Test6(bool b, U2 u2)
+    {
+#line 600
+        return b ? u2 : null;
+    }
+
+    static U2? Test7(bool b, U2 u2)
+    {
+#line 700
+        return b switch { true => u2, false => null };
+    }
+
+    static U1 Test8(bool b, U1 u1)
+    {
+#line 800
+        return b ? u1 : null;
+    }
+
+    static U1 Test9(bool b, U1 u1)
+    {
+#line 900
+        return b switch { true => u1, false => null };
+    }
+
+    static U2 Test10(bool b, U2 u2)
+    {
+#line 1000
+        return b ? u2 : null;
+    }
+
+    static U2 Test11(bool b, U2 u2)
+    {
+#line 1100
+        return b switch { true => u2, false => null };
+    }
+}
+";
+            var comp = CreateCompilation([src, UnionAttributeSource]);
+
+            var verifier = CompileAndVerify(comp).VerifyDiagnostics(
+                // (200,16): warning CS8603: Possible null reference return.
+                //         return null;
+                Diagnostic(ErrorCode.WRN_NullReferenceReturn, "null").WithLocation(200, 16),
+                // (300,25): warning CS8600: Converting null literal or possible null value to non-nullable type.
+                //         return b ? u1 : (U1)null;
+                Diagnostic(ErrorCode.WRN_ConvertingNullableToNonNullable, "(U1)null").WithLocation(300, 25),
+                // (500,48): warning CS8600: Converting null literal or possible null value to non-nullable type.
+                //         return b switch { true => u1, false => (U1)null };
+                Diagnostic(ErrorCode.WRN_ConvertingNullableToNonNullable, "(U1)null").WithLocation(500, 48),
+                // (800,16): warning CS8603: Possible null reference return.
+                //         return b ? u1 : null;
+                Diagnostic(ErrorCode.WRN_NullReferenceReturn, "b ? u1 : null").WithLocation(800, 16),
+                // (900,16): warning CS8603: Possible null reference return.
+                //         return b switch { true => u1, false => null };
+                Diagnostic(ErrorCode.WRN_NullReferenceReturn, "b switch { true => u1, false => null }").WithLocation(900, 16),
+                // (1000,16): warning CS8603: Possible null reference return.
+                //         return b ? u2 : null;
+                Diagnostic(ErrorCode.WRN_NullReferenceReturn, "b ? u2 : null").WithLocation(1000, 16),
+                // (1100,16): warning CS8603: Possible null reference return.
+                //         return b switch { true => u2, false => null };
+                Diagnostic(ErrorCode.WRN_NullReferenceReturn, "b switch { true => u2, false => null }").WithLocation(1100, 16)
+                );
+
+            verifier.VerifyIL("Program.Test1", """
+{
+  // Code size        7 (0x7)
+  .maxstack  1
+  IL_0000:  ldarg.0
+  IL_0001:  brtrue.s   IL_0005
+  IL_0003:  ldnull
+  IL_0004:  ret
+  IL_0005:  ldarg.1
+  IL_0006:  ret
+}
+""");
+
+            verifier.VerifyIL("Program.Test4", """
+{
+  // Code size       11 (0xb)
+  .maxstack  1
+  .locals init (U1 V_0)
+  IL_0000:  ldarg.0
+  IL_0001:  brfalse.s  IL_0007
+  IL_0003:  ldarg.1
+  IL_0004:  stloc.0
+  IL_0005:  br.s       IL_0009
+  IL_0007:  ldnull
+  IL_0008:  stloc.0
+  IL_0009:  ldloc.0
+  IL_000a:  ret
+}
+""");
+
+            verifier.VerifyIL("Program.Test6", """
+{
+  // Code size        7 (0x7)
+  .maxstack  1
+  IL_0000:  ldarg.0
+  IL_0001:  brtrue.s   IL_0005
+  IL_0003:  ldnull
+  IL_0004:  ret
+  IL_0005:  ldarg.1
+  IL_0006:  ret
+}
+""");
+
+            verifier.VerifyIL("Program.Test7", """
+{
+  // Code size       11 (0xb)
+  .maxstack  1
+  .locals init (U2 V_0)
+  IL_0000:  ldarg.0
+  IL_0001:  brfalse.s  IL_0007
+  IL_0003:  ldarg.1
+  IL_0004:  stloc.0
+  IL_0005:  br.s       IL_0009
+  IL_0007:  ldnull
+  IL_0008:  stloc.0
+  IL_0009:  ldloc.0
+  IL_000a:  ret
+}
+""");
+        }
+
+        [Fact]
+        [WorkItem("https://github.com/dotnet/roslyn/issues/86225")]
+        public void NullableAnalysis_87_Conversion_UnderConditional()
+        {
+            var src = @"
+#nullable enable
+
+[System.Runtime.CompilerServices.Union]
+class U1
+{
+    public U1(int x) => throw null!;
+    public U1(string x) => throw null!;
+    public object? Value => throw null!;
+}
+
+class U2
+{
+    public static implicit operator U2(string s) => new U2();
+}
+
+class Program
+{
+    static U1? Test1(bool b, U1 u1)
+    {
+#line 100
+        return b ? null : u1;
+    }
+
+    static U1? Test4(bool b, U1 u1)
+    {
+#line 400
+        return b switch { true => null, false => u1 };
+    }
+
+    static U2? Test6(bool b, U2 u2)
+    {
+#line 600
+        return b ? null : u2;
+    }
+
+    static U2? Test7(bool b, U2 u2)
+    {
+#line 700
+        return b switch { true => null, false => u2 };
+    }
+
+    static U1 Test8(bool b, U1 u1)
+    {
+#line 800
+        return b ? null : u1;
+    }
+
+    static U1 Test9(bool b, U1 u1)
+    {
+#line 900
+        return b switch { true => null, false => u1 };
+    }
+
+    static U2 Test10(bool b, U2 u2)
+    {
+#line 1000
+        return b ? null : u2;
+    }
+
+    static U2 Test11(bool b, U2 u2)
+    {
+#line 1100
+        return b switch { true => null, false => u2 };
+    }
+}
+";
+            var comp = CreateCompilation([src, UnionAttributeSource]);
+
+            var verifier = CompileAndVerify(comp).VerifyDiagnostics(
+                // (800,16): warning CS8603: Possible null reference return.
+                //         return b ? null : u1;
+                Diagnostic(ErrorCode.WRN_NullReferenceReturn, "b ? null : u1").WithLocation(800, 16),
+                // (900,16): warning CS8603: Possible null reference return.
+                //         return b switch { true => null, false => u1 };
+                Diagnostic(ErrorCode.WRN_NullReferenceReturn, "b switch { true => null, false => u1 }").WithLocation(900, 16),
+                // (1000,16): warning CS8603: Possible null reference return.
+                //         return b ? null : u2;
+                Diagnostic(ErrorCode.WRN_NullReferenceReturn, "b ? null : u2").WithLocation(1000, 16),
+                // (1100,16): warning CS8603: Possible null reference return.
+                //         return b switch { true => null, false => u2 };
+                Diagnostic(ErrorCode.WRN_NullReferenceReturn, "b switch { true => null, false => u2 }").WithLocation(1100, 16)
+                );
+
+            verifier.VerifyIL("Program.Test1", """
+{
+  // Code size        7 (0x7)
+  .maxstack  1
+  IL_0000:  ldarg.0
+  IL_0001:  brtrue.s   IL_0005
+  IL_0003:  ldarg.1
+  IL_0004:  ret
+  IL_0005:  ldnull
+  IL_0006:  ret
+}
+""");
+
+            verifier.VerifyIL("Program.Test4", """
+{
+  // Code size       11 (0xb)
+  .maxstack  1
+  .locals init (U1 V_0)
+  IL_0000:  ldarg.0
+  IL_0001:  brfalse.s  IL_0007
+  IL_0003:  ldnull
+  IL_0004:  stloc.0
+  IL_0005:  br.s       IL_0009
+  IL_0007:  ldarg.1
+  IL_0008:  stloc.0
+  IL_0009:  ldloc.0
+  IL_000a:  ret
+}
+""");
+
+            verifier.VerifyIL("Program.Test6", """
+{
+  // Code size        7 (0x7)
+  .maxstack  1
+  IL_0000:  ldarg.0
+  IL_0001:  brtrue.s   IL_0005
+  IL_0003:  ldarg.1
+  IL_0004:  ret
+  IL_0005:  ldnull
+  IL_0006:  ret
+}
+""");
+
+            verifier.VerifyIL("Program.Test7", """
+{
+  // Code size       11 (0xb)
+  .maxstack  1
+  .locals init (U2 V_0)
+  IL_0000:  ldarg.0
+  IL_0001:  brfalse.s  IL_0007
+  IL_0003:  ldnull
+  IL_0004:  stloc.0
+  IL_0005:  br.s       IL_0009
+  IL_0007:  ldarg.1
+  IL_0008:  stloc.0
+  IL_0009:  ldloc.0
+  IL_000a:  ret
+}
+""");
+        }
+
+        [Fact]
+        public void NullableAnalysis_88_Conversion()
+        {
+            var src = @"
+#nullable enable
+
+#nullable enable
+
+[System.Runtime.CompilerServices.Union]
+struct U1
+{
+    public U1(C<string> value) { }
+    public object? Value => null;
+}
+
+struct U2
+{
+    public static implicit operator U2(C<string> s) => new U2();
+}
+
+class C<T>;
+
+public class C
+{
+    static void M1(C<string?>[] items)
+    {
+#line 100
+        foreach (U1 u in items!)
+        { }
+    }
+
+    static void M2(C<string?>[] items)
+    {
+#line 200
+        foreach (U1 u in items)
+        { }
+    }
+
+    static void M3(C<string?>[] items)
+    {
+#line 300
+        foreach (U2 u in items!)
+        { }
+    }
+
+    static void M4(C<string?>[] items)
+    {
+#line 400
+        foreach (U2 u in items)
+        { }
+    }
+}
+";
+            var comp = CreateCompilation([src, UnionAttributeSource]);
+
+            comp.VerifyDiagnostics(
+                // (200,21): warning CS8620: Argument of type 'C<string?>' cannot be used for parameter 'value' of type 'C<string>' in 'U1.U1(C<string> value)' due to differences in the nullability of reference types.
+                //         foreach (U1 u in items)
+                Diagnostic(ErrorCode.WRN_NullabilityMismatchInArgument, "u").WithArguments("C<string?>", "C<string>", "value", "U1.U1(C<string> value)").WithLocation(200, 21),
+                // (400,21): warning CS8619: Nullability of reference types in value of type 'C<string?>' doesn't match target type 'C<string>'.
+                //         foreach (U2 u in items)
+                Diagnostic(ErrorCode.WRN_NullabilityMismatchInAssignment, "u").WithArguments("C<string?>", "C<string>").WithLocation(400, 21)
+                );
+        }
+
+        [Fact]
+        public void NullableAnalysis_89_Conversion()
+        {
+            var src = @"
+#nullable enable
+
+#nullable enable
+
+[System.Runtime.CompilerServices.Union]
+struct U1
+{
+    public U1(C value) { }
+    public object? Value => null;
+}
+
+struct U2
+{
+    public static implicit operator U2(C s) => new U2();
+}
+
+public class C
+{
+    static void M1(C?[] items)
+    {
+#line 100
+        foreach (U1 u in items!)
+        { }
+    }
+
+    static void M2(C?[] items)
+    {
+#line 200
+        foreach (U1 u in items)
+        { }
+    }
+
+    static void M3(C?[] items)
+    {
+#line 300
+        foreach (U2 u in items!)
+        { }
+    }
+
+    static void M4(C?[] items)
+    {
+#line 400
+        foreach (U2 u in items)
+        { }
+    }
+}
+";
+            var comp = CreateCompilation([src, UnionAttributeSource]);
+
+            comp.VerifyDiagnostics(
+                // (200,21): warning CS8604: Possible null reference argument for parameter 'value' in 'U1.U1(C value)'.
+                //         foreach (U1 u in items)
+                Diagnostic(ErrorCode.WRN_NullReferenceArgument, "u").WithArguments("value", "U1.U1(C value)").WithLocation(200, 21),
+                // (400,18): warning CS8604: Possible null reference argument for parameter 's' in 'U2.implicit operator U2(C s)'.
+                //         foreach (U2 u in items)
+                Diagnostic(ErrorCode.WRN_NullReferenceArgument, "U2").WithArguments("s", "U2.implicit operator U2(C s)").WithLocation(400, 18)
+                );
+        }
+
+        [Fact]
+        [WorkItem("https://github.com/dotnet/roslyn/issues/86491")]
+        public void NullableAnalysis_90_Conversion()
+        {
+            var src = @"
+#nullable enable
+
+public union U(string, int);
+
+public class C
+{
+    public static void M()
+    {
+        for (int i = 0; i < 1; i++)
+        {
+#line 100
+            U value = (string?)null;
+        }
+    }
+}
+";
+            var comp = CreateCompilation([src, UnionAttributeSource, IUnionSource]);
+
+            comp.VerifyEmitDiagnostics(
+                // (100,23): warning CS8604: Possible null reference argument for parameter 'value' in 'U.U(string value)'.
+                //             U value = (string?)null;
+                Diagnostic(ErrorCode.WRN_NullReferenceArgument, "(string?)null").WithArguments("value", "U.U(string value)").WithLocation(100, 23)
+                );
+        }
+
+        [Fact]
+        [WorkItem("https://github.com/dotnet/roslyn/issues/86491")]
+        public void NullableAnalysis_91_Conversion()
+        {
+            var src = @"
+#nullable enable
+
+public union U(string?, int);
+
+public class C
+{
+    static void M((string?, int) input)
+    {
+        for (int i = 0; i < 1; i++)
+        {
+#line 100
+            (U, int) value = input;
+        }
+    }
+}
+";
+            var comp = CreateCompilation([src, UnionAttributeSource, IUnionSource]);
+
+            comp.VerifyEmitDiagnostics();
+        }
+
+        [Theory]
+        [CombinatorialData]
+        [WorkItem("https://github.com/dotnet/roslyn/issues/86491")]
+        public void NullableAnalysis_92_Conversion_ValueState(bool assignNull)
+        {
+            var src = $$"""
+ #nullable enable
+ public union U(string?, int);
+ public class C
+ {
+     static void M()
+     {
+         string? source = "";
+         (string?, int) input = ("", 0);
+         for (int i = 0; i < 2; i++)
+         {
+             U direct = source;
+             (U, int) tuple = input;
+ #line 100
+             direct.Value.ToString();
+ #line 200
+             tuple.Item1.Value.ToString();
+             source = {{(assignNull ? "null" : "\"\"")}};
+             input.Item1 = source;
+         }
+     }
+ }
+ """;
+            var comp = CreateCompilation([src, UnionAttributeSource, IUnionSource]);
+            if (assignNull)
+            {
+                comp.VerifyEmitDiagnostics(
+                    // (100,13): warning CS8602: Dereference of a possibly null reference.
+                    //             direct.Value.ToString();
+                    Diagnostic(ErrorCode.WRN_NullReferenceReceiver, "direct.Value").WithLocation(100, 13),
+                    // (200,13): warning CS8602: Dereference of a possibly null reference.
+                    //             tuple.Item1.Value.ToString();
+                    Diagnostic(ErrorCode.WRN_NullReferenceReceiver, "tuple.Item1.Value").WithLocation(200, 13)
+                    );
+            }
+            else
+            {
+                comp.VerifyEmitDiagnostics();
+            }
+        }
+
+        [Fact]
+        [WorkItem("https://github.com/dotnet/roslyn/issues/86491")]
+        public void NullableAnalysis_93_Conversion_TuplePostCondition()
+        {
+            var src = @"
+ #nullable enable
+ [System.Runtime.CompilerServices.Union]
+ struct U
+ {
+     public U(int value) => throw null!;
+     public U([System.Diagnostics.CodeAnalysis.NotNull] string? value) => throw null!;
+     public object? Value => throw null!;
+ }
+ class C
+ {
+     static void M((string?, int) input)
+     {
+         for (int i = 0; i < 2; i++)
+         {
+             (U, int) value = input;
+             input.Item1.ToString();
+             input.Item1 = null;
+         }
+     }
+ }
+ ";
+            var comp = CreateCompilation([src, UnionAttributeSource, NotNullAttributeDefinition]);
+            comp.VerifyEmitDiagnostics();
+        }
+
+        [Theory]
+        [CombinatorialData]
+        [WorkItem("https://github.com/dotnet/roslyn/issues/86491")]
+        public void NullableAnalysis_94_Conversion_NullableUnion_BackEdge(bool assignNull)
+        {
+            var src = $$"""
+#nullable enable
+
+public union U(string?, int);
+
+public class C
+{
+    static void M()
+    {
+        string? source = "";
+        (string?, int) input = ("", 0);
+        for (int i = 0; i < 2; i++)
+        {
+            U? direct = source;
+            (U?, int) tuple = input;
+#line 100
+            direct.Value.Value.ToString();
+#line 200
+            tuple.Item1.Value.Value.ToString();
+            source = {{(assignNull ? "null" : "\"\"")}};
+            input.Item1 = source;
+        }
+    }
+}
+""";
+            var comp = CreateCompilation([src, UnionAttributeSource, IUnionSource]);
+
+            if (assignNull)
+            {
+                comp.VerifyEmitDiagnostics(
+                    // (100,13): warning CS8602: Dereference of a possibly null reference.
+                    Diagnostic(ErrorCode.WRN_NullReferenceReceiver, "direct.Value.Value").WithLocation(100, 13),
+                    // (200,13): warning CS8602: Dereference of a possibly null reference.
+                    Diagnostic(ErrorCode.WRN_NullReferenceReceiver, "tuple.Item1.Value.Value").WithLocation(200, 13)
+                    );
+            }
+            else
+            {
+                comp.VerifyEmitDiagnostics();
+            }
+        }
+
+        [Fact]
+        [WorkItem("https://github.com/dotnet/roslyn/issues/86491")]
+        public void NullableAnalysis_95_Conversion_TupleMultipleElements()
+        {
+            var src = """
+#nullable enable
+
+public union U(string?, int?);
+
+public class C
+{
+    static void M()
+    {
+        (string?, int?) input = ("", 0);
+        for (int i = 0; i < 2; i++)
+        {
+            (U, U) converted = input;
+#line 300
+            converted.Item1.Value.ToString();
+#line 400
+            converted.Item2.Value.ToString();
+            input.Item1 = null;
+            input.Item2 = 1;
+        }
+    }
+}
+""";
+            var comp = CreateCompilation([src, UnionAttributeSource, IUnionSource]);
+
+            comp.VerifyEmitDiagnostics(
+                // (300,13): warning CS8602: Dereference of a possibly null reference.
+                Diagnostic(ErrorCode.WRN_NullReferenceReceiver, "converted.Item1.Value").WithLocation(300, 13)
+                );
+        }
+
+        [Fact]
+        [WorkItem("https://github.com/dotnet/roslyn/issues/86608")]
+        public void NullableAnalysis_96_Issue_86608()
+        {
+            var src = """
+#nullable enable
+
+using System.Threading.Tasks;
+
+sealed record A;
+sealed record B;
+union U(A, B);
+
+static class Repro
+{
+    public static async Task<string> Warns(Task<U> task)
+    {
+        var (text, _) = await task switch
+        {
+            A => ("a", 0),
+            B => ("b", 1)
+        };
+        return text;
+    }
+
+    public static async Task<string> AwaitFirst(Task<U> task)
+    {
+        var value = await task;
+        var (text, _) = value switch
+        {
+            A => ("a", 0),
+            B => ("b", 1)
+        };
+        return text;
+    }
+
+    public static async Task<string> DeconstructAfterSwitch(Task<U> task)
+    {
+        var pair = await task switch
+        {
+            A => ("a", 0),
+            B => ("b", 1)
+        };
+        var (text, _) = pair;
+        return text;
+    }
+}
+""";
+            var comp = CreateCompilation([src, UnionAttributeSource, IUnionSource]);
+
+            comp.VerifyEmitDiagnostics();
         }
 
         [Fact]
@@ -48205,8 +49302,12 @@ class Program
             Assert.True(members[2].IsImplicitlyDeclared);
             Assert.False(members[^3].IsStatic);
             Assert.True(members[^3].IsImplicitlyDeclared);
+            Assert.True(((MethodSymbol)members[^3]).IsConstructor());
+            Assert.True(((MethodSymbol)members[^3]).Parameters.Single().IsImplicitlyDeclared);
             Assert.False(members[^2].IsStatic);
             Assert.True(members[^2].IsImplicitlyDeclared);
+            Assert.True(((MethodSymbol)members[^2]).IsConstructor());
+            Assert.True(((MethodSymbol)members[^2]).Parameters.Single().IsImplicitlyDeclared);
 
             var tree = comp1.SyntaxTrees.First();
             var model = comp1.GetSemanticModel(tree);
@@ -48218,7 +49319,9 @@ class Program
             Assert.Equal(s1Decl, members[1].DeclaringSyntaxReferences.Single().GetSyntax());
             Assert.Equal(s1Decl, members[2].DeclaringSyntaxReferences.Single().GetSyntax());
             Assert.Empty(members[^3].DeclaringSyntaxReferences);
+            Assert.Empty(((MethodSymbol)members[^3]).Parameters.Single().DeclaringSyntaxReferences);
             Assert.Empty(members[^2].DeclaringSyntaxReferences);
+            Assert.Empty(((MethodSymbol)members[^2]).Parameters.Single().DeclaringSyntaxReferences);
 
             var location = members[0].Locations.Single();
             Assert.Equal(members[1].Locations.Single(), location);
@@ -48228,8 +49331,10 @@ class Program
             Assert.Equal(s1Decl, location.SourceTree.GetRoot().FindNode(location.SourceSpan));
             location = members[^3].Locations.Single();
             Assert.Equal("bool", location.SourceTree.GetRoot().FindNode(location.SourceSpan).ToString());
+            Assert.Equal(location, ((MethodSymbol)members[^3]).Parameters.Single().Locations.Single());
             location = members[^2].Locations.Single();
             Assert.Equal("int", location.SourceTree.GetRoot().FindNode(location.SourceSpan).ToString());
+            Assert.Equal(location, ((MethodSymbol)members[^2]).Parameters.Single().Locations.Single());
 
             Assert.Same(s1, model.GetDeclaredSymbol(s1Decl).GetSymbol());
             Assert.Null(model.GetDeclaredSymbol(s1Decl.ParameterList));
@@ -48526,14 +49631,50 @@ static union S1(int, bool)
 union S1(int, int)
 {
 }
+
+#line 200
+union S2(int)
+{
+    public S2(int x) { }
+}
+
+#line 300
+partial union S3
+{
+    public S3(int x) { }
+}
+
+#line 400
+partial union S3(int)
+{
+}
 ";
             var comp = CreateCompilation([src, UnionAttributeSource, IUnionSource]);
 
-            // https://github.com/dotnet/roslyn/issues/82636: Consider reporting a more informative error.
             comp.VerifyEmitDiagnostics(
+                // https://github.com/dotnet/roslyn/issues/82636: Consider reporting a more informative error.
                 // (100,15): error CS0111: Type 'S1' already defines a member called 'S1' with the same parameter types
                 // union S1(int, int)
-                Diagnostic(ErrorCode.ERR_MemberAlreadyExists, "int").WithArguments("S1", "S1").WithLocation(100, 15)
+                Diagnostic(ErrorCode.ERR_MemberAlreadyExists, "int").WithArguments("S1", "S1").WithLocation(100, 15),
+
+                // (202,12): error CS0111: Type 'S2' already defines a member called 'S2' with the same parameter types
+                //     public S2(int x) { }
+                Diagnostic(ErrorCode.ERR_MemberAlreadyExists, "S2").WithArguments("S2", "S2").WithLocation(202, 12),
+                // (202,12): error CS9374: Explicitly declared public constructors with a single parameter are not permitted in a 'union' declaration.
+                //     public S2(int x) { }
+                Diagnostic(ErrorCode.ERR_InstanceCtorWithOneParameterInUnion, "S2").WithLocation(202, 12),
+                // (202,12): error CS9375: A constructor declared in a 'union' declaration must have a 'this' initializer that calls a synthesized constructor or an explicitly declared constructor.
+                //     public S2(int x) { }
+                Diagnostic(ErrorCode.ERR_UnionConstructorCallsDefaultConstructor, "S2").WithLocation(202, 12),
+                // (302,12): error CS0111: Type 'S3' already defines a member called 'S3' with the same parameter types
+                //     public S3(int x) { }
+                Diagnostic(ErrorCode.ERR_MemberAlreadyExists, "S3").WithArguments("S3", "S3").WithLocation(302, 12),
+                // (302,12): error CS9374: Explicitly declared public constructors with a single parameter are not permitted in a 'union' declaration.
+                //     public S3(int x) { }
+                Diagnostic(ErrorCode.ERR_InstanceCtorWithOneParameterInUnion, "S3").WithLocation(302, 12),
+                // (302,12): error CS9375: A constructor declared in a 'union' declaration must have a 'this' initializer that calls a synthesized constructor or an explicitly declared constructor.
+                //     public S3(int x) { }
+                Diagnostic(ErrorCode.ERR_UnionConstructorCallsDefaultConstructor, "S3").WithLocation(302, 12)
                 );
         }
 
@@ -48660,6 +49801,12 @@ union S1(System.ArgIterator, int);
             var comp = CreateCompilation([src, UnionAttributeSource, IUnionSource], targetFramework: TargetFramework.NetCoreApp);
             Assert.True(comp.GetTypeByMetadataName("S1").IsUnionType);
             VerifyCaseTypes(comp, "S1", ["System.ArgIterator", "System.Int32"]);
+
+            comp.GetDeclarationDiagnostics().Verify(
+                // (100,10): error CS9371: Cannot convert type 'ArgIterator' to 'object' via an implicit reference or boxing conversion
+                // union S1(System.ArgIterator, int);
+                Diagnostic(ErrorCode.ERR_NoImplicitConversionToObject, "System.ArgIterator").WithArguments("System.ArgIterator").WithLocation(100, 10)
+                );
 
             comp.VerifyEmitDiagnostics(
                 // (100,10): error CS9371: Cannot convert type 'ArgIterator' to 'object' via an implicit reference or boxing conversion
@@ -49434,9 +50581,44 @@ union U2(
 union U3(
     int // c
 );
+
+union U4(
+#line 800
+    this int
+);
+
+union U5(
+#line 900
+    params int[]
+);
+
+union U6(
+#line 1000
+    scoped ref int
+);
+
+union U7(
+#line 1100
+    ref ref int
+);
 ";
 
             var comp = CreateCompilation([unionSrc, UnionAttributeSource, IUnionSource]);
+
+            Assert.Equal(RefKind.None, comp.SourceModule.GlobalNamespace.GetTypeMember("U1").InstanceConstructors.Where(c => c.Parameters is [{ Type.SpecialType: SpecialType.System_SByte }]).Single().Parameters[0].RefKind);
+
+            var ushortParameter = (SourceParameterSymbol)comp.SourceModule.GlobalNamespace.GetTypeMember("U1").InstanceConstructors.Where(c => c.Parameters is [{ Type.SpecialType: SpecialType.System_UInt16 }]).Single().Parameters[0];
+            Assert.False(ushortParameter.HasExplicitDefaultValue);
+            Assert.False(ushortParameter.HasDefaultArgumentSyntax);
+            Assert.False(ushortParameter.IsMetadataOptional);
+            Assert.False(ushortParameter.IsOptional);
+            Assert.Throws<InvalidOperationException>(() => ushortParameter.ExplicitDefaultValue);
+            Assert.Null(ushortParameter.ExplicitDefaultConstantValue);
+
+            Assert.False(comp.SourceModule.GlobalNamespace.GetTypeMember("U5").InstanceConstructors.Where(c => c.ParameterCount == 1).Single().Parameters[0].IsParams);
+
+            Assert.Equal(ScopedKind.None, comp.SourceModule.GlobalNamespace.GetTypeMember("U6").InstanceConstructors.Where(c => c.ParameterCount == 1).Single().Parameters[0].DeclaredScope);
+
             comp.VerifyDiagnostics(
                 // (100,5): error CS1073: Unexpected token '['
                 //     [Optional] byte,
@@ -49455,7 +50637,19 @@ union U3(
                 Diagnostic(ErrorCode.ERR_UnexpectedToken, "=").WithArguments("=").WithLocation(500, 9),
                 // (500,11): error CS1525: Invalid expression term ')'
                 //     int = )
-                Diagnostic(ErrorCode.ERR_InvalidExprTerm, ")").WithArguments(")").WithLocation(500, 11)
+                Diagnostic(ErrorCode.ERR_InvalidExprTerm, ")").WithArguments(")").WithLocation(500, 11),
+                // (800,5): error CS1073: Unexpected token 'this'
+                //     this int
+                Diagnostic(ErrorCode.ERR_UnexpectedToken, "this").WithArguments("this").WithLocation(800, 5),
+                // (900,5): error CS1073: Unexpected token 'params'
+                //     params int[]
+                Diagnostic(ErrorCode.ERR_UnexpectedToken, "params").WithArguments("params").WithLocation(900, 5),
+                // (1000,5): error CS1073: Unexpected token 'scoped'
+                //     scoped ref int
+                Diagnostic(ErrorCode.ERR_UnexpectedToken, "scoped").WithArguments("scoped").WithLocation(1000, 5),
+                // (1100,5): error CS1073: Unexpected token 'ref'
+                //     ref ref int
+                Diagnostic(ErrorCode.ERR_UnexpectedToken, "ref").WithArguments("ref").WithLocation(1100, 5)
                 );
         }
 
@@ -49781,6 +50975,102 @@ partial union S1(int, bool);
   IL_000d:  ret
 }
 ");
+        }
+
+        [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86075")]
+        public void UnionDeclaration_43_Recursive()
+        {
+            var source = """
+union U1(U1, U2);
+union U2(U1, U2);
+""";
+
+            var comp = CreateEmptyCompilation(
+                [source, UnionAttributeSource, IUnionSource],
+                options: TestOptions.ReleaseDll.WithConcurrentBuild(false),
+                skipUsesIsNullable: true);
+
+            comp.GetDiagnostics();
+            VerifyCaseTypes(comp, "U1", ["U1", "U2"]);
+            VerifyCaseTypes(comp, "U2", ["U1", "U2"]);
+        }
+
+        [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86075")]
+        public void UnionDeclaration_44_Recursive()
+        {
+            var source = """
+union U1(U1, U2);
+union U2(U1, U2);
+""";
+
+            var comp = CreateCompilation([source, UnionAttributeSource, IUnionSource]);
+            comp.MakeTypeMissing(SpecialType.System_Object);
+            VerifyCaseTypes(comp, "U1", ["U1", "U2"]);
+            VerifyCaseTypes(comp, "U2", ["U1", "U2"]);
+        }
+
+        [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86583")]
+        public void UnionDeclaration_45_InconsistentAccessibility()
+        {
+            var source = """
+public union Outer1(Outer1.Inner)
+{
+    private class Inner;
+}
+
+public union U2(Internal);
+
+class Internal;
+
+union U3(Internal);
+
+union Outer4(Outer4.Inner)
+{
+    private class Inner;
+}
+
+union Outer5(Outer5.Inner)
+{
+    internal class Inner;
+}
+
+public union Outer6(Outer6.Inner)
+{
+    public class Inner;
+}
+""";
+
+            var comp = CreateCompilation([source, UnionAttributeSource, IUnionSource]);
+            comp.VerifyDiagnostics(
+                // (1,21): error CS0051: Inconsistent accessibility: parameter type 'Outer1.Inner' is less accessible than method 'Outer1.Outer1(Outer1.Inner)'
+                // public union Outer1(Outer1.Inner)
+                Diagnostic(ErrorCode.ERR_BadVisParamType, "Outer1.Inner").WithArguments("Outer1.Outer1(Outer1.Inner)", "Outer1.Inner").WithLocation(1, 21),
+                // (6,17): error CS0051: Inconsistent accessibility: parameter type 'Internal' is less accessible than method 'U2.U2(Internal)'
+                // public union U2(Internal);
+                Diagnostic(ErrorCode.ERR_BadVisParamType, "Internal").WithArguments("U2.U2(Internal)", "Internal").WithLocation(6, 17),
+                // (12,14): error CS0051: Inconsistent accessibility: parameter type 'Outer4.Inner' is less accessible than method 'Outer4.Outer4(Outer4.Inner)'
+                // union Outer4(Outer4.Inner)
+                Diagnostic(ErrorCode.ERR_BadVisParamType, "Outer4.Inner").WithArguments("Outer4.Outer4(Outer4.Inner)", "Outer4.Inner").WithLocation(12, 14)
+                );
+        }
+
+        [Fact]
+        public void UnionDeclaration_46_FileTypes()
+        {
+            var source = """
+union U1(FileType);
+
+file class FileType;
+
+file union U2(FileType);
+""";
+
+            var comp = CreateCompilation([source, UnionAttributeSource, IUnionSource]);
+            comp.VerifyDiagnostics(
+                // (1,10): error CS9051: File-local type 'FileType' cannot be used in a member signature in non-file-local type 'U1'.
+                // union U1(FileType);
+                Diagnostic(ErrorCode.ERR_FileTypeDisallowedInSignature, "FileType").WithArguments("FileType", "U1").WithLocation(1, 10)
+                );
         }
 
         [Fact]
@@ -60327,6 +61617,31 @@ public union TestUnion(string, int)
             {
                 Interlocked.Increment(ref FireCount22);
                 Assert.Equal("TestUnion", context.Symbol.ToTestDisplayString());
+            }
+        }
+
+        [Fact]
+        public void CaseTypeAttributes_03()
+        {
+            var unionSrc = @"
+union U1([My] int);
+
+class MyAttribute : System.Attribute;
+";
+
+            var comp = CreateCompilation([unionSrc, UnionAttributeSource, IUnionSource]);
+            comp.VerifyDiagnostics(
+                // (2,10): error CS1073: Unexpected token '['
+                // union U1([My] int);
+                Diagnostic(ErrorCode.ERR_UnexpectedToken, "[").WithArguments("[").WithLocation(2, 10)
+                );
+
+            validate(comp.SourceModule);
+
+            void validate(ModuleSymbol m)
+            {
+                var u1Ctor = m.GlobalNamespace.GetTypeMember("U1").InstanceConstructors.Where(c => c.ParameterCount == 1).Single();
+                AssertEx.Equal([], u1Ctor.Parameters[0].GetAttributes().Select(a => a.ToString()));
             }
         }
     }

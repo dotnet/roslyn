@@ -164,7 +164,7 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
             AsyncMethodChecks(addTo);
 
             var diagnostics = BindingDiagnosticBag.GetInstance(withDiagnostics: false, withDependencies: addTo.AccumulatesDependencies);
-            if (IsEntryPointCandidate && !IsGenericMethod &&
+            if (!_binder.IsSemanticModelBinder && IsEntryPointCandidate && !IsGenericMethod &&
                 ContainingSymbol is SynthesizedSimpleProgramEntryPointSymbol &&
                 compilation.HasEntryPointSignature(this, diagnostics).IsCandidate)
             {
@@ -222,7 +222,7 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
             var parameters = ParameterHelpers.MakeParameters(
                 WithTypeParametersBinder,
                 this,
-                this.Syntax.ParameterList,
+                this.Syntax.ParameterList.Parameters,
                 arglistToken: out arglistToken,
                 allowRefOrOut: true,
                 allowThis: true,

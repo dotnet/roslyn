@@ -4695,16 +4695,6 @@ namespace Microsoft.CodeAnalysis.CSharp
             hasErrors = !inLegalPosition;
             if (inLegalPosition && !isStackallocTargetTyped(node))
             {
-                var hasInitializer = node switch
-                {
-                    StackAllocArrayCreationExpressionSyntax { Initializer: null } => false,
-                    StackAllocArrayCreationExpressionSyntax => true,
-                    ImplicitStackAllocArrayCreationExpressionSyntax => true,
-                    _ => throw ExceptionUtilities.UnexpectedValue(node.Kind()),
-                };
-
-                ReportUnsafeForUninitializedSpanStackAllocIfRequired(node, diagnostics, hasInitializer);
-
                 CheckFeatureAvailability(node, MessageID.IDS_FeatureRefStructs, diagnostics);
 
                 var spanType = GetWellKnownType(WellKnownType.System_Span_T, diagnostics, node);
@@ -11803,6 +11793,11 @@ namespace Microsoft.CodeAnalysis.CSharp
 #nullable enable
         internal NamedTypeSymbol? GetMethodGroupDelegateType(BoundMethodGroup node)
         {
+            if (InParameterDefaultValue)
+            {
+                return null;
+            }
+
             var method = GetUniqueSignatureFromMethodGroup(node, out bool useParams);
             if (method is null)
             {
