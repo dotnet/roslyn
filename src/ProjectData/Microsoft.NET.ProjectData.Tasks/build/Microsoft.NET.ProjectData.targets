@@ -11,21 +11,27 @@
 <Project>
 
   <UsingTask TaskName="Microsoft.NET.ProjectData.Tasks.WriteProjectDataSliceTask"
+             Runtime="NET"
              AssemblyFile="$(MSBuildThisFileDirectory)Microsoft.NET.ProjectData.Tasks.dll" />
 
   <UsingTask TaskName="Microsoft.NET.ProjectData.Tasks.MergeProjectDataSlicesTask"
+             Runtime="NET"
              AssemblyFile="$(MSBuildThisFileDirectory)Microsoft.NET.ProjectData.Tasks.dll" />
 
   <UsingTask TaskName="Microsoft.NET.ProjectData.Tasks.WriteUnsupportedProjectDataMarkerTask"
+             Runtime="NET"
              AssemblyFile="$(MSBuildThisFileDirectory)Microsoft.NET.ProjectData.Tasks.dll" />
 
   <UsingTask TaskName="Microsoft.NET.ProjectData.Tasks.ValidateProjectDataPackagesTask"
+             Runtime="NET"
              AssemblyFile="$(MSBuildThisFileDirectory)Microsoft.NET.ProjectData.Tasks.dll" />
 
   <UsingTask TaskName="Microsoft.NET.ProjectData.Tasks.WriteProjectDataBuildReceiptTask"
+             Runtime="NET"
              AssemblyFile="$(MSBuildThisFileDirectory)Microsoft.NET.ProjectData.Tasks.dll" />
 
   <UsingTask TaskName="Microsoft.NET.ProjectData.Tasks.GetProjectDataBuildProjectIdTask"
+             Runtime="NET"
              AssemblyFile="$(MSBuildThisFileDirectory)Microsoft.NET.ProjectData.Tasks.dll" />
 
   <UsingTask TaskName="Microsoft.NET.ProjectData.Tasks.GetProjectDataCachePathTask"
