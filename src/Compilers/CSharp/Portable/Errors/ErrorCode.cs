@@ -2515,7 +2515,7 @@ namespace Microsoft.CodeAnalysis.CSharp
         WRN_DeprecatedFeatureFlag = 9402,
         ERR_UnsafeUnassignedAddressOf = 9403,
 
-        WRN_UninitializedNonNullableEvent = 9402,
+        WRN_UninitializedNonNullableEvent = 9404,
 
         // Note: you will need to do the following after adding errors:
         //  1) Update ErrorFacts.IsBuildOnlyDiagnostic (src/Compilers/CSharp/Portable/Errors/ErrorFacts.cs)

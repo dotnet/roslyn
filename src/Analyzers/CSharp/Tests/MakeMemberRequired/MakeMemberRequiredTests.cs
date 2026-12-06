@@ -447,7 +447,7 @@ public sealed class MakeMemberRequiredTests
             
             class MyClass
             {
-                public event System.EventHandler {|CS9402:MyEvent|};
+                public event System.EventHandler {|CS9404:MyEvent|};
             }
             """,
             LanguageVersion = LanguageVersion.CSharp11,
