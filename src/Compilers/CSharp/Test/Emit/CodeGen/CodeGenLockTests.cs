@@ -2139,7 +2139,7 @@ class C1
   }
   IL_004e:  ret
 }
-");;
+");
         }
 
         [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86658")]
@@ -2264,7 +2264,7 @@ class C1
   }
   IL_0083:  ret
 }
-");;
+");
         }
 
         [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86658")]
@@ -2380,7 +2380,7 @@ class C1
   }
   IL_006c:  ret
 }
-");;
+");
         }
 
         [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86658")]
