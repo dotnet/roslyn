@@ -234,28 +234,38 @@ public class CompletionListMergerTest : ToolingTestBase
     }
 
     [Fact]
-    public void Merge_EditRange_OnlyOneListHasEditRange_Preserved()
+    public void Merge_EditRange_OnlyOneListHasEditRange_Dematerialized()
     {
-        // Arrange — only listA has an EditRange
+        // Arrange — only listA has an EditRange, and listB's item relies on InsertText
         var editRange = new LspRange { Start = new Position(1, 0), End = new Position(1, 10) };
         var listA = new RazorVSInternalCompletionList
         {
             ItemDefaults = new CompletionListItemDefaults { EditRange = editRange },
-            Items = [new VSInternalCompletionItem { Label = "item1", TextEditText = "item1" }]
+            Items = [new VSInternalCompletionItem { Label = "item1", TextEditText = "replaced1" }]
         };
         var listB = new RazorVSInternalCompletionList
         {
-            Items = [new VSInternalCompletionItem { Label = "item2", TextEdit = new TextEdit { Range = new LspRange { Start = new Position(2, 0), End = new Position(2, 5) }, NewText = "item2" } }]
+            Items = [new VSInternalCompletionItem { Label = "item2 - with extra info", InsertText = "item2" }]
         };
 
         // Act
         var merged = CompletionListMerger.Merge(listA, listB);
 
-        // Assert — listA's item still uses TextEditText (EditRange not dematerialized)
+        // Assert — listA's EditRange is moved onto its own item, so it doesn't leak onto listB's item,
+        // which would cause the client to insert its Label instead of its InsertText
         Assert.NotNull(merged);
+        Assert.Null(merged.ItemDefaults?.EditRange);
+
         var item1 = Assert.Single(merged.Items, i => i.Label == "item1");
-        Assert.Equal("item1", ((VSInternalCompletionItem)item1).TextEditText);
-        Assert.Null(item1.TextEdit);
+        Assert.NotNull(item1.TextEdit);
+        var textEdit1 = (TextEdit)item1.TextEdit.Value;
+        Assert.Equal("replaced1", textEdit1.NewText);
+        Assert.Equal(editRange, textEdit1.Range);
+        Assert.Null(((VSInternalCompletionItem)item1).TextEditText);
+
+        var item2 = Assert.Single(merged.Items, i => i.Label == "item2 - with extra info");
+        Assert.Null(item2.TextEdit);
+        Assert.Equal("item2", item2.InsertText);
     }
 
     [Fact]
