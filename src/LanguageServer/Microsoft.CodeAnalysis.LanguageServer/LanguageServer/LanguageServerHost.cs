@@ -2,9 +2,11 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for more information.
 
+using System.Diagnostics;
 using Microsoft.CodeAnalysis.Internal.Log;
 using Microsoft.CodeAnalysis.LanguageServer.Handler;
 using Microsoft.CodeAnalysis.LanguageServer.HostWorkspace;
+using Microsoft.CodeAnalysis.LanguageServer.Logging;
 using Microsoft.CodeAnalysis.LanguageServer.Telemetry;
 using Microsoft.CommonLanguageServerProtocol.Framework;
 using Microsoft.Extensions.Logging;
@@ -92,6 +94,7 @@ internal sealed class LanguageServerHost
                 typeRefResolver);
 
             var lspServices = _roslynLanguageServer.GetLspServices();
+            _jsonRpc.TraceSource.FollowLogLevel(lspServices.GetRequiredService<LspLoggerFactory>().LogConfiguration);
             GlobalLogger = lspServices.GetRequiredService<ILoggerFactory>().CreateLogger("Global");
             // Pass the telemetry instance to the initializer so it can set common properties for client information on initialize.
             lspServices.GetRequiredService<TelemetryClientNameInitializeHandler>().SetTelemetryInstance(languageServerTelemetry);
@@ -185,6 +188,8 @@ internal sealed class LanguageServerHost
 
     public ILspServices GetLspServices()
         => _roslynLanguageServer.GetLspServices();
+
+    internal TraceSource JsonRpcTraceSource => _jsonRpc.TraceSource;
 
     private void DisposeTelemetry()
     {

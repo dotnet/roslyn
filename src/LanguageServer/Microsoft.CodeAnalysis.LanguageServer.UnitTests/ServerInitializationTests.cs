@@ -3,6 +3,8 @@
 // See the LICENSE file in the project root for more information.
 
 using System.Collections.Concurrent;
+using System.Diagnostics;
+using Microsoft.CodeAnalysis.LanguageServer.BrokeredServices;
 using Microsoft.CodeAnalysis.LanguageServer.LanguageServer.Handler.Logging;
 using Microsoft.CodeAnalysis.LanguageServer.Logging;
 using Microsoft.CommonLanguageServerProtocol.Framework;
@@ -123,6 +125,46 @@ public sealed class ServerInitializationTests(ITestOutputHelper testOutputHelper
             {
                 await Task.Delay(50);
             }
+        }
+    }
+
+    [Fact]
+    public async Task TraceSourcesFollowLogLevelAsync()
+    {
+        await using var server = await CreateLanguageServerAsync(
+            serverConfiguration: DefaultServerConfiguration with { InitialLogLevel = LogLevel.Information });
+        var brokerSource = server.GetRequiredLspService<ServiceBrokerFactory>().TraceSource;
+        var jsonRpcSource = server.GetJsonRpcTraceSource();
+        var brokerLog = WriteDefaultListenerToFile(brokerSource);
+        var jsonRpcLog = WriteDefaultListenerToFile(jsonRpcSource);
+
+        brokerSource.TraceEvent(TraceEventType.Verbose, 0, "broker verbose at information");
+        brokerSource.TraceEvent(TraceEventType.Information, 0, "broker information at information");
+        jsonRpcSource.TraceEvent(TraceEventType.Verbose, 0, "jsonrpc verbose at information");
+        jsonRpcSource.TraceEvent(TraceEventType.Information, 0, "jsonrpc information at information");
+
+        await server.ExecuteNotificationAsync(UpdateLogLevelHandler.MethodName, new { logLevel = nameof(LogLevel.Debug) });
+        await WaitForConditionAsync(() => server.GetRequiredLspService<LspLoggerFactory>().LogConfiguration.LogLevel == LogLevel.Debug);
+
+        brokerSource.TraceEvent(TraceEventType.Verbose, 0, "broker verbose at debug");
+        jsonRpcSource.TraceEvent(TraceEventType.Verbose, 0, "jsonrpc verbose at debug");
+
+        var brokerOutput = File.ReadAllText(brokerLog);
+        Assert.DoesNotContain("broker verbose at information", brokerOutput);
+        Assert.Contains("broker information at information", brokerOutput);
+        Assert.Contains("broker verbose at debug", brokerOutput);
+
+        var jsonRpcOutput = File.ReadAllText(jsonRpcLog);
+        Assert.DoesNotContain("jsonrpc verbose at information", jsonRpcOutput);
+        Assert.Contains("jsonrpc information at information", jsonRpcOutput);
+        Assert.Contains("jsonrpc verbose at debug", jsonRpcOutput);
+
+        string WriteDefaultListenerToFile(TraceSource source)
+        {
+            // The default listener writes to syslog on Unix. A log file shows what it receives on every platform.
+            var path = Path.Combine(TempRoot.CreateDirectory().Path, $"{source.Name}.log");
+            source.Listeners.OfType<DefaultTraceListener>().Single().LogFileName = path;
+            return path;
         }
     }
 }
