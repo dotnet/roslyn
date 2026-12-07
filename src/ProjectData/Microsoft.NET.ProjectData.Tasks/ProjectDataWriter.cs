@@ -2073,6 +2073,14 @@ internal static class ProjectDataWriter
 			writer.Write("@CustomToolNamespace=");
 			writer.WriteLine(customToolNamespace);
 		}
+
+		string stronglyTypedLanguage = item.GetMetadata(ProjectItems.EmbeddedResource.StronglyTypedLanguage);
+		if (!string.IsNullOrEmpty(stronglyTypedLanguage))
+		{
+			WriteIndent(writer, indent);
+			writer.Write("@StronglyTypedLanguage=");
+			writer.WriteLine(stronglyTypedLanguage);
+		}
 	}
 
 	private static void EmitMetadataReferenceMetadata(TextWriter writer, int indent, ITaskItem item)
