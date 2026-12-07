@@ -8,6 +8,7 @@ using System.Linq;
 using Microsoft.CodeAnalysis.CodeStyle;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.LanguageServer.Features.Diagnostics;
+using Microsoft.CodeAnalysis.LanguageServer.Handler;
 using Microsoft.CodeAnalysis.LanguageServer.Handler.Diagnostics;
 using Microsoft.CodeAnalysis.Options;
 using Microsoft.CodeAnalysis.PooledObjects;
@@ -37,14 +38,20 @@ internal static partial class ProtocolConversions
     /// <param name="supportsVisualStudioExtensions">Whether the client is Visual Studio</param>
     /// <param name="project">The project the diagnostic is relevant to</param>
     /// <param name="globalOptionService">The global options service</param>
-    public static ImmutableArray<LSP.Diagnostic> ConvertDiagnostic(DiagnosticData diagnosticData, bool supportsVisualStudioExtensions, Project project, IGlobalOptionService globalOptionService)
+    /// <param name="context">The request context used to log invalid diagnostic data</param>
+    public static ImmutableArray<LSP.Diagnostic> ConvertDiagnostic(
+        DiagnosticData diagnosticData,
+        bool supportsVisualStudioExtensions,
+        Project project,
+        IGlobalOptionService globalOptionService,
+        RequestContext? context = null)
     {
         if (!ShouldIncludeHiddenDiagnostic(diagnosticData, supportsVisualStudioExtensions))
         {
             return [];
         }
 
-        var diagnostic = CreateLspDiagnostic(diagnosticData, project, supportsVisualStudioExtensions);
+        var diagnostic = CreateLspDiagnostic(diagnosticData, project, supportsVisualStudioExtensions, context);
 
         // Check if we need to handle the unnecessary tag (fading).
         if (!diagnosticData.CustomTags.Contains(WellKnownDiagnosticTags.Unnecessary))
@@ -78,7 +85,7 @@ internal static partial class ProtocolConversions
             diagnosticsBuilder.Add(diagnostic);
             foreach (var location in unnecessaryLocations)
             {
-                var additionalDiagnostic = CreateLspDiagnostic(diagnosticData, project, supportsVisualStudioExtensions);
+                var additionalDiagnostic = CreateLspDiagnostic(diagnosticData, project, supportsVisualStudioExtensions, context: null);
                 additionalDiagnostic.Severity = LSP.DiagnosticSeverity.Hint;
                 additionalDiagnostic.Range = GetRange(location);
                 additionalDiagnostic.Tags = [DiagnosticTag.Unnecessary, VSDiagnosticTags.HiddenInEditor, VSDiagnosticTags.HiddenInErrorList, VSDiagnosticTags.SuppressEditorToolTip];
@@ -107,7 +114,8 @@ internal static partial class ProtocolConversions
     private static LSP.VSDiagnostic CreateLspDiagnostic(
         DiagnosticData diagnosticData,
         Project project,
-        bool supportsVisualStudioExtensions)
+        bool supportsVisualStudioExtensions,
+        RequestContext? context)
     {
         Contract.ThrowIfNull(diagnosticData.Message, $"Got a document diagnostic that did not have a {nameof(diagnosticData.Message)}");
 
@@ -116,7 +124,7 @@ internal static partial class ProtocolConversions
         var diagnostic = new LSP.VSDiagnostic
         {
             Code = diagnosticData.Id,
-            CodeDescription = ProtocolConversions.HelpLinkToCodeDescription(diagnosticData.HelpLink),
+            CodeDescription = ProtocolConversions.HelpLinkToCodeDescription(diagnosticData.HelpLink, context, diagnosticData.Id),
             Message = diagnosticData.Message,
             Severity = ConvertDiagnosticSeverity(diagnosticData.Severity),
             Tags = ConvertTags(diagnosticData),

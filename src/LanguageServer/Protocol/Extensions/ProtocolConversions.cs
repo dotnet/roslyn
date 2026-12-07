@@ -621,9 +621,24 @@ internal static partial class ProtocolConversions
         }
     }
 
-    public static LSP.CodeDescription? HelpLinkToCodeDescription(string? helpLinkUri)
+    public static LSP.CodeDescription? HelpLinkToCodeDescription(
+        string? helpLinkUri,
+        RequestContext? context = null,
+        string? diagnosticId = null)
     {
-        return !string.IsNullOrEmpty(helpLinkUri) ? new LSP.CodeDescription { Href = new DocumentUri(helpLinkUri) } : null;
+        if (string.IsNullOrEmpty(helpLinkUri))
+            return null;
+
+        try
+        {
+            var parsedUri = ParsedUri.Parse(helpLinkUri, strict: true);
+            return new LSP.CodeDescription { Href = new DocumentUri(parsedUri) };
+        }
+        catch (UriFormatException)
+        {
+            context?.TraceWarning($"Ignoring invalid help link '{helpLinkUri}' for diagnostic '{diagnosticId}'.");
+            return null;
+        }
     }
 
     public static LSP.SymbolKind NavigateToKindToSymbolKind(string kind)
