@@ -62356,5 +62356,25 @@ class Program
                 Diagnostic(ErrorCode.ERR_UnionCaseForbiddenAttribute, "System.Diagnostics.CodeAnalysis.NotNull").WithLocation(20, 10)
                 );
         }
+
+        [Fact]
+        public void CaseTypeAttributes_19_EnumeratorCancellation()
+        {
+            var unionSrc = @"
+using System.Runtime.CompilerServices;
+
+union U1(
+#line 400
+    [EnumeratorCancellation] ushort
+    );
+";
+
+            var comp = CreateCompilation([unionSrc, UnionAttributeSource, IUnionSource, EnumeratorCancellationAttributeType]);
+            comp.VerifyDiagnostics(
+                // (400,6): warning CS8424: The EnumeratorCancellationAttribute applied to parameter 'value' will have no effect. The attribute is only effective on a parameter of type CancellationToken in an async-iterator method returning IAsyncEnumerable
+                //     [EnumeratorCancellation] ushort
+                Diagnostic(ErrorCode.WRN_UnconsumedEnumeratorCancellationAttributeUsage, "EnumeratorCancellation").WithArguments("value").WithLocation(400, 6)
+                );
+        }
     }
 }

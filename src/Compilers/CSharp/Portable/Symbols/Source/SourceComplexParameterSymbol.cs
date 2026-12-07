@@ -1288,7 +1288,7 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
         {
             if (needsReporting())
             {
-                diagnostics.Add(ErrorCode.WRN_UnconsumedEnumeratorCancellationAttributeUsage, node.Name.Location, ParameterSyntax.Identifier.ValueText);
+                diagnostics.Add(ErrorCode.WRN_UnconsumedEnumeratorCancellationAttributeUsage, node.Name.Location, Name);
             }
 
             bool needsReporting()
