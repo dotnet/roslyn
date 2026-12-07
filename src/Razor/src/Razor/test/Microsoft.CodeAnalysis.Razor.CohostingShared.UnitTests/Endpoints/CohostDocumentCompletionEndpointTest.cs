@@ -2149,6 +2149,42 @@ public partial class CohostDocumentCompletionEndpointTest(ITestOutputHelper test
     }
 
     [Fact]
+    [WorkItem("https://devdiv.visualstudio.com/DevDiv/_workitems/edit/3107449")]
+    public async Task LegacyFormTagHelperAttribute_InsertsQuotedValue()
+    {
+        var result = await VerifyCompletionListAsync(
+            input: """
+                <div>
+                    <form $$></form>
+                </div>
+                """,
+            completionContext: new VSInternalCompletionContext()
+            {
+                InvokeKind = VSInternalCompletionInvokeKind.Typing,
+                TriggerCharacter = " ",
+                TriggerKind = CompletionTriggerKind.TriggerCharacter
+            },
+            expectedItemLabels: ["asp-action"],
+            itemToResolve: "asp-action",
+            expected: """
+                <div>
+                    <form asp-action="$0"></form>
+                </div>
+                """,
+#if VSCODE
+            htmlItemLabels: ["style"],
+            expectedResolvedItemDescription: "string FormTagHelper.Action",
+#else
+            expectedResolvedItemDescription: "string Microsoft.AspNetCore.Mvc.TagHelpers.FormTagHelper.Action",
+#endif
+            fileKind: RazorFileKind.Legacy);
+
+        Assert.NotNull(result);
+        var item = Assert.Single(result.Items, item => item.Label == "asp-action");
+        Assert.Equal(InsertTextFormat.Snippet, item.InsertTextFormat);
+    }
+
+    [Fact]
     public async Task TagHelperAttributes_NoAutoInsertQuotes_Completion()
     {
         await VerifyCompletionListAsync(
@@ -2442,6 +2478,28 @@ public partial class CohostDocumentCompletionEndpointTest(ITestOutputHelper test
         Assert.Null(item.TextEdit);
     }
 #endif
+
+    [RoslynConditionalFact(typeof(IsEnglishLocal))]
+    public async Task CSharp_AwaitKeyword_AtTransition()
+    {
+        await VerifyCompletionListAsync(
+            input: """
+                @awai$$
+                """,
+            completionContext: new VSInternalCompletionContext()
+            {
+                InvokeKind = VSInternalCompletionInvokeKind.Explicit,
+                TriggerCharacter = null,
+                TriggerKind = CompletionTriggerKind.Invoked
+            },
+            expectedItemLabels: ["char", "DateTime", "await"],
+            itemToResolve: "await",
+            expectedResolvedItemDescription: "await Keyword\r\nAsynchronously waits for the task to finish.",
+            expected: """
+                @using System.Threading.Tasks
+                @await
+                """);
+    }
 
     [RoslynConditionalFact(typeof(IsEnglishLocal))]
     [WorkItem("https://github.com/dotnet/razor/issues/13202")]
@@ -2935,19 +2993,20 @@ public partial class CohostDocumentCompletionEndpointTest(ITestOutputHelper test
         }
 
         SourceText? changedText = null;
-        if (result.TextEdit is { Value: TextEdit edit })
+        if (result.Command is { Arguments: [_, TextEdit textEdit, ..] })
+        {
+            Assert.NotNull(expected);
+
+            var text = await document.GetTextAsync(DisposalToken).ConfigureAwait(false);
+            // Complex C# completions use a no-op TextEdit and apply the actual edit through the command.
+            changedText = text.WithChanges(text.GetTextChange(textEdit));
+        }
+        else if (result.TextEdit is { Value: TextEdit edit })
         {
             Assert.NotNull(expected);
 
             var text = await document.GetTextAsync(DisposalToken).ConfigureAwait(false);
             changedText = text.WithChanges(text.GetTextChange(edit));
-        }
-        else if (result.Command is { Arguments: [_, TextEdit textEdit, ..] })
-        {
-            Assert.NotNull(expected);
-
-            var text = await document.GetTextAsync(DisposalToken).ConfigureAwait(false);
-            changedText = text.WithChanges(text.GetTextChange(textEdit));
         }
         else if (itemDefaults?.EditRange?.Value is LspRange editRange)
         {
