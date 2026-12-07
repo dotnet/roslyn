@@ -46,8 +46,8 @@ internal static class CompletionListMerger
 
         var mergedItemDefaultsData = MergeData(razorCompletionList.ItemDefaults?.Data, delegatedCompletionList.ItemDefaults?.Data);
 
-        // After EnsureMergeableEditRange, either both lists share the same EditRange (safe to pick either),
-        // or neither list has one, because any EditRange that didn't apply to every item was dematerialized.
+        // After EnsureMergeableEditRange, any remaining list-level range is safe: both lists shared it, or items from
+        // the other list have explicit edits (with resolve-on-commit items left for their resolver).
         var mergedEditRange = razorCompletionList.ItemDefaults?.EditRange ?? delegatedCompletionList.ItemDefaults?.EditRange;
 
         var mergedCompletionList = new RazorVSInternalCompletionList()
@@ -194,12 +194,49 @@ internal static class CompletionListMerger
             return;
         }
 
-        // Ranges differ, or only one list has an EditRange. In the latter case we can't just keep it, because then it
-        // would apply to the other list's items too, and the client would replace that range with their TextEditText or
-        // Label, ignoring their InsertText. So dematerialize both to per-item TextEdits, and let the post-merge optimizer
-        // evaluate the full combined list.
+        // Keep the range as a list default for its own items, but prevent it from changing how items from the other
+        // list are inserted after the lists are merged.
+        if (editRangeA is LspRange onlyRangeA && editRangeB is null)
+        {
+            ApplyEditRangeToItemsWithoutDefault(completionListB, onlyRangeA);
+            return;
+        }
+
+        if (editRangeB is LspRange onlyRangeB && editRangeA is null)
+        {
+            ApplyEditRangeToItemsWithoutDefault(completionListA, onlyRangeB);
+            return;
+        }
+
+        // When both lists have different ranges, dematerialize both to per-item TextEdits, and let the post-merge
+        // optimizer evaluate the full combined list.
         DematerializeEditRange(completionListA);
         DematerializeEditRange(completionListB);
+
+        static void ApplyEditRangeToItemsWithoutDefault(RazorVSInternalCompletionList completionList, LspRange range)
+        {
+            foreach (var item in completionList.Items)
+            {
+                if (item.TextEdit is not null ||
+                    item.VsResolveTextEditOnCommit)
+                {
+                    continue;
+                }
+
+                var insertText = item.InsertText ?? item.Label;
+                if (insertText == (item.TextEditText ?? item.Label))
+                {
+                    continue;
+                }
+
+                // Preserve insertion text that differs from the label so the other list's default range can't make the
+                // client insert the label instead. Keep resolve-on-commit items deferred; their resolver computes the
+                // actual edit, and setting one here makes Roslyn reject the resolve request.
+                item.TextEdit = new TextEdit { Range = range, NewText = insertText };
+                item.InsertText = null;
+                item.TextEditText = null;
+            }
+        }
 
         static void DematerializeEditRange(RazorVSInternalCompletionList completionList)
         {
@@ -216,7 +253,7 @@ internal static class CompletionListMerger
 
             foreach (var item in completionList.Items)
             {
-                if (item.TextEdit is null)
+                if (item.TextEdit is null && !item.VsResolveTextEditOnCommit)
                 {
                     // Reconstruct TextEdit from EditRange + TextEditText (or Label as fallback).
                     var newText = item.TextEditText ?? item.Label;

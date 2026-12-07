@@ -986,7 +986,7 @@ public partial class CohostDocumentCompletionEndpointTest(ITestOutputHelper test
                 @code{
                     void foo()
                     {
-                        
+
                     }
                 }
 
@@ -1000,6 +1000,21 @@ public partial class CohostDocumentCompletionEndpointTest(ITestOutputHelper test
             },
             expectedItemLabels: expectedLabels,
             itemToResolve: "page",
+            expected: """
+                @page
+                This is a Razor document.
+
+                <div></div>
+
+                @code{
+                    void foo()
+                    {
+
+                    }
+                }
+
+                The end.
+                """,
             expectedResolvedItemDescription: "Mark the page as a routable component.");
     }
 
@@ -1956,6 +1971,13 @@ public partial class CohostDocumentCompletionEndpointTest(ITestOutputHelper test
             },
             expectedItemLabels: ["style", "dir", "FormName", "OnValidSubmit", "@..."],
             itemToResolve: "FormName",
+            expected: """
+                This is a Razor document.
+
+                <EditForm FormName="$0"></EditForm>
+
+                The end.
+                """,
 #if VSCODE
             htmlItemLabels: ["style", "dir"],
             expectedResolvedItemDescription: "string EditForm.FormName");
@@ -2090,6 +2112,13 @@ public partial class CohostDocumentCompletionEndpointTest(ITestOutputHelper test
             },
             expectedItemLabels: ["style", "dir", "FormName", "OnValidSubmit", "@..."],
             itemToResolve: "FormName",
+            expected: """
+                This is a Razor document.
+
+                <EditForm FormName="$0"/>
+
+                The end.
+                """,
 #if VSCODE
             htmlItemLabels: ["style", "dir"],
             expectedResolvedItemDescription: "string EditForm.FormName");
