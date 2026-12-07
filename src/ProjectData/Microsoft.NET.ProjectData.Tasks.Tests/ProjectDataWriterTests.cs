@@ -12,6 +12,40 @@ namespace Microsoft.NET.ProjectData.Tasks.Tests;
 
 public class ProjectDataWriterTests
 {
+	private const string CurrentVersion = "version=2.5";
+
+	[Theory]
+	[InlineData("CSharp")]
+	[InlineData("VB")]
+	public void EmbeddedResource_WritesGenerationOwnershipWhenLanguageIsSet(string language)
+	{
+		Mock<ITaskItem> resource = new();
+		resource.Setup(item => item.ItemSpec).Returns("Assets/Resources.resx");
+		resource.Setup(item => item.GetMetadata("Generator")).Returns("ResXFileCodeGenerator");
+		resource.Setup(item => item.GetMetadata("LastGenOutput")).Returns("Assets/Resources.Designer.cs");
+		resource.Setup(item => item.GetMetadata("StronglyTypedLanguage")).Returns(language);
+
+		string content = Build(embeddedResources: [resource.Object]);
+
+		Assert.Contains("@Generator=ResXFileCodeGenerator", content);
+		Assert.Contains("@LastGenOutput=Assets/Resources.Designer.cs", content);
+		Assert.Contains("@StronglyTypedLanguage=" + language + "\n", content);
+	}
+
+	[Fact]
+	public void EmbeddedResource_DoesNotWriteEmptyGenerationLanguage()
+	{
+		Mock<ITaskItem> resource = new();
+		resource.Setup(item => item.ItemSpec).Returns("Assets/Resources.resx");
+		resource.Setup(item => item.GetMetadata("Generator")).Returns("ResXFileCodeGenerator");
+		resource.Setup(item => item.GetMetadata("LastGenOutput")).Returns("Assets/Resources.Designer.cs");
+		resource.Setup(item => item.GetMetadata("StronglyTypedLanguage")).Returns(string.Empty);
+
+		string content = Build(embeddedResources: [resource.Object]);
+
+		Assert.DoesNotContain("@StronglyTypedLanguage=", content);
+	}
+
 	private static string Build(
 		string? projectPath = null,
 		bool writeHeader = true,
@@ -163,7 +197,7 @@ public class ProjectDataWriterTests
 	{
 		string content = Build();
 
-		Assert.StartsWith("version=2.4", content);
+		Assert.StartsWith(CurrentVersion, content);
 		Assert.Contains("aka.ms/lscache", content);
 		Assert.Contains("dotnet.projectsystem.cacheInProjectFolder", content);
 	}
