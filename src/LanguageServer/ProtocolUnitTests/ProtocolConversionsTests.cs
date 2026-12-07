@@ -42,10 +42,11 @@ public sealed class ProtocolConversionsTests : AbstractLanguageServerProtocolTes
     }
 
     [Theory]
+    [InlineData("https://go.microsoft.com/fwlink/?linkid=874285", "https://go.microsoft.com/fwlink/?linkid=874285")]
     [InlineData("https://example.com/help", "https://example.com/help")]
     [InlineData("http://example.com/help", "http://example.com/help")]
     [InlineData("custom://example.com/help", "custom://example.com/help")]
-    [InlineData("file:///C:/help", "file:///c%3A/help")]
+    [InlineData("file:///C:/help", "file:///C:/help")]
     public void HelpLinkToCodeDescription_Valid(string helpLinkUri, string expectedUri)
     {
         var codeDescription = ProtocolConversions.HelpLinkToCodeDescription(helpLinkUri);

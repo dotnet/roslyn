@@ -9,6 +9,7 @@ using System.Collections.Immutable;
 using System.Diagnostics.CodeAnalysis;
 using System.Threading;
 using System.Threading.Tasks;
+using Microsoft.CommonLanguageServerProtocol.Framework;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Options;
 using Microsoft.CodeAnalysis.PooledObjects;
@@ -176,7 +177,7 @@ internal abstract partial class AbstractPullDiagnosticHandler<TDiagnosticsParams
             if (newResult != null)
             {
                 ReportCurrentDiagnostics(
-                    diagnosticSource, newResult.Value.Data, progress, newResult.Value.ResultId, clientCapabilities, context);
+                    diagnosticSource, newResult.Value.Data, progress, newResult.Value.ResultId, clientCapabilities, context.Logger);
             }
             else
             {
@@ -270,7 +271,7 @@ internal abstract partial class AbstractPullDiagnosticHandler<TDiagnosticsParams
         BufferedProgress<TReport> progress,
         string newResultId,
         ClientCapabilities clientCapabilities,
-        RequestContext context)
+        ILspLogger logger)
     {
         using var _ = ArrayBuilder<LSP.Diagnostic>.GetInstance(out var result);
 
@@ -285,7 +286,7 @@ internal abstract partial class AbstractPullDiagnosticHandler<TDiagnosticsParams
         }
 
         foreach (var diagnostic in diagnostics)
-            result.AddRange(ConvertDiagnostic(diagnosticSource, diagnostic, clientCapabilities, context));
+            result.AddRange(ConvertDiagnostic(diagnosticSource, diagnostic, clientCapabilities, logger));
 
         var report = CreateReport(documentIdentifier, result.ToArray(), newResultId, clientCapabilities);
         progress.Report(report);
@@ -309,13 +310,13 @@ internal abstract partial class AbstractPullDiagnosticHandler<TDiagnosticsParams
         IDiagnosticSource diagnosticSource,
         DiagnosticData diagnosticData,
         ClientCapabilities capabilities,
-        RequestContext context)
+        ILspLogger logger)
     {
         return ProtocolConversions.ConvertDiagnostic(
             diagnosticData,
             capabilities.HasVisualStudioLspCapability(),
             diagnosticSource.GetProject(),
             GlobalOptions,
-            context);
+            logger);
     }
 }

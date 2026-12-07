@@ -12,6 +12,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
+using Microsoft.CommonLanguageServerProtocol.Framework;
 using Microsoft.CodeAnalysis.DocumentHighlighting;
 using Microsoft.CodeAnalysis.ErrorReporting;
 using Microsoft.CodeAnalysis.Formatting;
@@ -623,7 +624,7 @@ internal static partial class ProtocolConversions
 
     public static LSP.CodeDescription? HelpLinkToCodeDescription(
         string? helpLinkUri,
-        RequestContext? context = null,
+        ILspLogger? logger = null,
         string? diagnosticId = null)
     {
         if (string.IsNullOrEmpty(helpLinkUri))
@@ -631,12 +632,12 @@ internal static partial class ProtocolConversions
 
         try
         {
-            var parsedUri = ParsedUri.Parse(helpLinkUri, strict: true);
-            return new LSP.CodeDescription { Href = new DocumentUri(parsedUri) };
+            ParsedUri.Parse(helpLinkUri, strict: true);
+            return new LSP.CodeDescription { Href = new DocumentUri(helpLinkUri) };
         }
         catch (UriFormatException)
         {
-            context?.TraceWarning($"Ignoring invalid help link '{helpLinkUri}' for diagnostic '{diagnosticId}'.");
+            logger?.LogWarning($"Ignoring invalid help link '{helpLinkUri}' for diagnostic '{diagnosticId}'.");
             return null;
         }
     }
