@@ -70,7 +70,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             Debug.Assert(!IsConditionalState);
             if ((object)symbol != null)
             {
-                NoteRead(symbol, rangeVariableUnderlyingParameter: null, readSyntax: null);
+                NoteRead(symbol);
 
                 if (this.State.Reachable)
                 {

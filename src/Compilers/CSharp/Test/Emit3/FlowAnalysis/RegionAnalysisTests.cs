@@ -1764,6 +1764,61 @@ class Program
         }
 
         [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86179")]
+        public void TestAddressOfStructFieldReceiverRegion()
+        {
+            var source = """
+                unsafe class C
+                {
+                    static void AddressOf()
+                    {
+                        S s = default;
+                        System.Action a = () =>
+                        {
+                            int* p = &s.F;
+                        };
+                    }
+
+                    static void Read()
+                    {
+                        S s = default;
+                        System.Action a = () =>
+                        {
+                            int x = s.F;
+                        };
+                    }
+                }
+
+                public struct S
+                {
+                    public int F;
+                }
+                """;
+
+            var comp = CreateCompilation(source, options: TestOptions.UnsafeReleaseDll);
+            comp.VerifyDiagnostics(
+                // (8,22): error CS1686: Local 's' or its members cannot have their address taken and be used inside an anonymous method or lambda expression
+                //             int* p = &s.F;
+                Diagnostic(ErrorCode.ERR_LocalCantBeFixedAndHoisted, "&s.F").WithArguments("s").WithLocation(8, 22));
+
+            var tree = comp.SyntaxTrees.Single();
+            var receivers = tree.GetRoot().DescendantNodes().OfType<MemberAccessExpressionSyntax>().Select(m => m.Expression).ToArray();
+            Assert.Equal(2, receivers.Length);
+            var model = comp.GetSemanticModel(tree);
+
+            // For a region of just `s`, `&s.F` (in `C.AddressOf`) gives the same results as the ordinary read `s.F` (in `C.Read`).
+            foreach (var receiver in receivers)
+            {
+                var analysis = model.AnalyzeDataFlow(receiver);
+                Assert.True(analysis.Succeeded);
+                Assert.Equal("s", GetSymbolNamesJoined(analysis.ReadInside));
+                Assert.Equal("s", GetSymbolNamesJoined(analysis.ReadOutside));
+                Assert.Null(GetSymbolNamesJoined(analysis.DataFlowsIn));
+                Assert.Null(GetSymbolNamesJoined(analysis.CapturedInside));
+                Assert.Equal("s", GetSymbolNamesJoined(analysis.CapturedOutside));
+            }
+        }
+
+        [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86179")]
         public void TestAddressOfUnreachableLocal()
         {
             var source = """
@@ -1809,6 +1864,101 @@ class Program
                 Assert.Null(GetSymbolNamesJoined(analysis.ReadOutside));
                 Assert.Null(GetSymbolNamesJoined(analysis.DataFlowsIn));
             }
+        }
+
+        [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86179")]
+        public void TestUnreachableRefArgument()
+        {
+            var source = """
+                class C
+                {
+                    static void Reachable(int x)
+                    {
+                        M(ref x);
+                    }
+
+                    static void Unreachable(int x)
+                    {
+                        return;
+                        M(ref x);
+                    }
+
+                    static void M(ref int x) { }
+                }
+                """;
+
+            var comp = CreateCompilation(source);
+            comp.VerifyDiagnostics(
+                // (11,9): warning CS0162: Unreachable code detected
+                //         M(ref x);
+                Diagnostic(ErrorCode.WRN_UnreachableCode, "M").WithLocation(11, 9));
+
+            var tree = comp.SyntaxTrees.Single();
+            var arguments = tree.GetRoot().DescendantNodes().OfType<ArgumentSyntax>().ToArray();
+            Assert.Equal(2, arguments.Length);
+            var model = comp.GetSemanticModel(tree);
+
+            // In reachable code, the argument is also read after the call, in case the method doesn't write it.
+            var reachable = model.AnalyzeDataFlow(arguments[0].Expression);
+            Assert.True(reachable.Succeeded);
+            Assert.Equal("x", GetSymbolNamesJoined(reachable.ReadInside));
+            Assert.Equal("x", GetSymbolNamesJoined(reachable.ReadOutside));
+
+            // In unreachable code, only the read of the argument before the call is recorded.
+            var unreachable = model.AnalyzeDataFlow(arguments[1].Expression);
+            Assert.True(unreachable.Succeeded);
+            Assert.Equal("x", GetSymbolNamesJoined(unreachable.ReadInside));
+            Assert.Null(GetSymbolNamesJoined(unreachable.ReadOutside));
+        }
+
+        [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86179")]
+        public void TestUnreachableRefFieldAssignment()
+        {
+            var source = """
+                class C
+                {
+                    static void Reachable(R r)
+                    {
+                        r.F = 1;
+                    }
+
+                    static void Unreachable(R r)
+                    {
+                        return;
+                        r.F = 1;
+                    }
+                }
+
+                ref struct R
+                {
+                    public ref int F;
+
+                    public R(ref int f)
+                    {
+                        F = ref f;
+                    }
+                }
+                """;
+
+            var comp = CreateCompilation(source, targetFramework: TargetFramework.Net80);
+            comp.VerifyDiagnostics(
+                // (11,9): warning CS0162: Unreachable code detected
+                //         r.F = 1;
+                Diagnostic(ErrorCode.WRN_UnreachableCode, "r").WithLocation(11, 9));
+
+            var tree = comp.SyntaxTrees.Single();
+            var assignments = tree.GetRoot().DescendantNodes().OfType<AssignmentExpressionSyntax>().Where(a => a.Left is MemberAccessExpressionSyntax).ToArray();
+            Assert.Equal(2, assignments.Length);
+            var model = comp.GetSemanticModel(tree);
+
+            // Assigning through the ref field reads `r.F` to get the reference, but that read is recorded only in reachable code.
+            var reachable = model.AnalyzeDataFlow(assignments[0]);
+            Assert.True(reachable.Succeeded);
+            Assert.Equal("r", GetSymbolNamesJoined(reachable.ReadInside));
+
+            var unreachable = model.AnalyzeDataFlow(assignments[1]);
+            Assert.True(unreachable.Succeeded);
+            Assert.Null(GetSymbolNamesJoined(unreachable.ReadInside));
         }
 
         [WorkItem(543987, "http://vstfdevdiv:8080/DevDiv2/DevDiv/_workitems/edit/543987")]
