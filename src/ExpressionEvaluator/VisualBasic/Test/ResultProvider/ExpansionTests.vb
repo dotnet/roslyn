@@ -135,6 +135,7 @@ End Class"
                     EvalResult(fullName, "4", "Integer", fullName, DkmEvaluationResultFlags.None))
         End Sub
 
+        <WorkItem("https://devdiv.visualstudio.com/DevDiv/_workitems/edit/3085012")>
         <Fact>
         Public Sub StaticMembers()
             Dim source =

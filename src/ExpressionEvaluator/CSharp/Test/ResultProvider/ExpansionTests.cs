@@ -1132,6 +1132,7 @@ unsafe class C
                 EvalResult("*ptr", "Cannot dereference '*ptr'. The pointer is not valid.", "byte", "*ptr", DkmEvaluationResultFlags.ExceptionThrown));
         }
 
+        [WorkItem("https://devdiv.visualstudio.com/DevDiv/_workitems/edit/3085012")]
         [Fact]
         public void StaticMembers()
         {
@@ -2504,6 +2505,7 @@ class D : C
         /// <summary>
         /// Do not copy state from parent.
         /// </summary>
+        [WorkItem("https://devdiv.visualstudio.com/DevDiv/_workitems/edit/3085012")]
         [Fact, WorkItem("http://vstfdevdiv:8080/DevDiv2/DevDiv/_workitems/edit/1028624")]
         public void DoNotCopyParentState()
         {
