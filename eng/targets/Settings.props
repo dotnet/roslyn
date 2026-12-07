@@ -31,6 +31,9 @@
     <ProduceReferenceAssembly>true</ProduceReferenceAssembly>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <GenerateFullPaths>true</GenerateFullPaths>
+    <!-- ProjectData generation is opt-in in the 11.0.100 SDK.
+         Restrict it to .NET MSBuild until the SDK's tasks explicitly declare Runtime="NET". -->
+    <EnableProjectDataOnBuild Condition="'$(MSBuildRuntimeType)' == 'Core'">true</EnableProjectDataOnBuild>
     <EnableWindowsTargeting Condition="'$(DotNetBuildSourceOnly)' != 'true'">true</EnableWindowsTargeting>
 
     <!-- Set to non-existent file to prevent common targets from importing Microsoft.CodeAnalysis.targets -->

@@ -22,6 +22,14 @@ namespace Microsoft.NET.ProjectData.Tasks.Tests;
 public class ForwardCompatTests
 {
 	private const int CurrentMajor = 2;
+	private const string CurrentVersion = "version=2.5";
+	private static readonly string NewerVersion = GetNextMinorVersion(CurrentVersion);
+
+	private static string GetNextMinorVersion(string version)
+	{
+		Version parsedVersion = Version.Parse(version["version=".Length..]);
+		return $"version={parsedVersion.Major}.{parsedVersion.Minor + 1}";
+	}
 
 	// --- Reusable fake-future fixture ------------------------------------------------------------
 
@@ -543,7 +551,7 @@ public class ForwardCompatTests
 		// it (resurfacing the exact churn this feature prevents).
 		string existing = string.Join("\n", new[]
 		{
-			"version=2.4",
+			NewerVersion,
 			string.Empty,
 			"[project]",
 			"project=Sample.csproj",
@@ -578,7 +586,7 @@ public class ForwardCompatTests
 		// resurrect (the candidate is authoritative — the reference legitimately has no alias now).
 		string existing = string.Join("\n", new[]
 		{
-			"version=2.4",
+			NewerVersion,
 			string.Empty,
 			"[project]",
 			"project=Sample.csproj",
@@ -634,12 +642,12 @@ public class ForwardCompatTests
 	{
 		// Existing is a newer minor with no other unknown data; the stamp must be carried forward so
 		// the file does not flip-flop minors as different versions open it.
-		string existing = FutureCacheBuilder.SingleTarget(version: "version=2.5");
+		string existing = FutureCacheBuilder.SingleTarget(version: NewerVersion);
 		string candidate = FutureCacheBuilder.SingleTarget(version: "version=2");
 
 		string merged = ForwardCompat.PreserveUnknownData(existing, candidate, CurrentMajor);
 
-		Assert.StartsWith("version=2.5\n", merged);
+		Assert.StartsWith(NewerVersion + "\n", merged);
 	}
 
 	[Fact]
@@ -656,12 +664,12 @@ public class ForwardCompatTests
 
 	[Theory]
 	// existing newer minor, same major → gate open (preserve can carry data forward)
-	[InlineData("version=2.4", "version=2", 2, true)]
+	[InlineData(CurrentVersion, "version=2", 2, true)]
 	[InlineData("version=2.1", "version=2.0", 2, true)]
 	// same or older minor → gate closed (nothing this writer can't already produce)
 	[InlineData("version=2", "version=2", 2, false)]
 	[InlineData("version=2.0", "version=2", 2, false)]
-	[InlineData("version=2", "version=2.4", 2, false)]
+	[InlineData("version=2", CurrentVersion, 2, false)]
 	// present-but-unorderable existing minor (multi-part / non-numeric) → gate OPEN, conservatively,
 	// so a newer writer that stamps a non-integer minor never causes us to skip preservation
 	[InlineData("version=2.0.5", "version=2", 2, true)]
@@ -694,7 +702,7 @@ public class ForwardCompatTests
 	public void ExistingHasNewerMinor_SkipsLeadingCommentLines()
 	{
 		// A leading comment line must not hide the version header from the byte probe.
-		byte[] existing = Encoding.UTF8.GetBytes("# leading comment\nversion=2.4\n");
+		byte[] existing = Encoding.UTF8.GetBytes("# leading comment\n" + CurrentVersion + "\n");
 		byte[] candidate = Encoding.UTF8.GetBytes(FutureCacheBuilder.SingleTarget(version: "version=2"));
 
 		Assert.True(ForwardCompat.ExistingHasNewerMinor(existing, candidate, CurrentMajor));
@@ -707,7 +715,7 @@ public class ForwardCompatTests
 		// must skip it (like the reader) so a newer-minor legacy file is still recognized for
 		// preservation instead of being treated as an unparseable header (which would drop data).
 		byte[] existing = Encoding.UTF8.GetBytes(
-			"hash=0000000000000000000000000000000000000000000000000000000000000000\nversion=2.4\n");
+			"hash=0000000000000000000000000000000000000000000000000000000000000000\n" + CurrentVersion + "\n");
 		byte[] candidate = Encoding.UTF8.GetBytes(FutureCacheBuilder.SingleTarget(version: "version=2"));
 
 		Assert.True(ForwardCompat.ExistingHasNewerMinor(existing, candidate, CurrentMajor));
@@ -716,7 +724,7 @@ public class ForwardCompatTests
 	[Fact]
 	public void Preserves_All_Levels_Together_Deterministically()
 	{
-		string existing = FutureCacheBuilder.SingleTarget(version: "version=2.5", unknownSection: true, unknownProperty: true, unknownMetadata: true);
+		string existing = FutureCacheBuilder.SingleTarget(version: NewerVersion, unknownSection: true, unknownProperty: true, unknownMetadata: true);
 		string candidate = FutureCacheBuilder.SingleTarget();
 
 		string first = ForwardCompat.PreserveUnknownData(existing, candidate, CurrentMajor);
@@ -727,7 +735,7 @@ public class ForwardCompatTests
 		Assert.Contains("[futureSection]", first);
 		Assert.Contains("FutureProp=onward", first);
 		Assert.Contains("Program.cs\n @futureMeta=42", first);
-		Assert.StartsWith("version=2.5\n", first);
+		Assert.StartsWith(NewerVersion + "\n", first);
 	}
 
 	[Fact]
@@ -764,7 +772,7 @@ public class ForwardCompatTests
 			"Program.cs",
 		}.Concat(meta is null ? Array.Empty<string>() : new[] { " " + meta }));
 
-		string existing = "version=2.4\n" + slice("net8.0", "@futureMetaA=8") + "\n---\n" + slice("net9.0", "@futureMetaB=9") + "\n";
+		string existing = NewerVersion + "\n" + slice("net8.0", "@futureMetaA=8") + "\n---\n" + slice("net9.0", "@futureMetaB=9") + "\n";
 		string candidate = "version=2\n" + slice("net8.0", null) + "\n---\n" + slice("net9.0", null) + "\n";
 
 		string merged = ForwardCompat.PreserveUnknownData(existing, candidate, CurrentMajor);
@@ -797,7 +805,7 @@ public class ForwardCompatTests
 			Directory.CreateDirectory(dir);
 
 			// On disk: a file a NEWER minor authored, still carrying a legacy hash header.
-			string newer = FutureCacheBuilder.SingleTarget(version: "version=2.5", unknownSection: true, unknownProperty: true, unknownMetadata: true);
+			string newer = FutureCacheBuilder.SingleTarget(version: NewerVersion, unknownSection: true, unknownProperty: true, unknownMetadata: true);
 			File.WriteAllText(outputPath, $"hash={new string('0', 64)}\n{newer}", new UTF8Encoding(false));
 
 			// The current (older) writer regenerates the candidate it knows about.
@@ -807,7 +815,7 @@ public class ForwardCompatTests
 			string result = File.ReadAllText(outputPath);
 
 			Assert.DoesNotContain("hash=", result);
-			Assert.StartsWith("version=2.5\n", result);   // newer minor stamp carried forward
+			Assert.StartsWith(NewerVersion + "\n", result);   // newer minor stamp carried forward
 			Assert.Contains("[futureSection]", result);
 			Assert.Contains("FutureProp=onward", result);
 			Assert.Contains("Program.cs\n @futureMeta=42", result);
@@ -827,7 +835,7 @@ public class ForwardCompatTests
 		try
 		{
 			Directory.CreateDirectory(dir);
-			string newer = FutureCacheBuilder.SingleTarget(version: "version=2.5", unknownSection: true, unknownProperty: true, unknownMetadata: true);
+			string newer = FutureCacheBuilder.SingleTarget(version: NewerVersion, unknownSection: true, unknownProperty: true, unknownMetadata: true);
 			File.WriteAllText(outputPath, $"hash={new string('0', 64)}\n{newer}", new UTF8Encoding(false));
 
 			string candidate = FutureCacheBuilder.SingleTarget();
@@ -907,7 +915,7 @@ public class ForwardCompatTests
 			ProjectDataMerger.Merge(outPath, Path.Combine(dir, "obj", "**", "Sample.csproj.slice"), "net8.0;net9.0");
 			string merged = File.ReadAllText(outPath).Replace("\r\n", "\n");
 
-			string newer = BumpPrimaryVersion(merged, "version=2.5")
+			string newer = BumpPrimaryVersion(merged, NewerVersion)
 				.Replace("AssemblyName=Sample", "AssemblyName=Sample\nFutureProp=onward")
 				.Replace("Program.cs\n", "Program.cs\n @futureMeta=42\n");
 			File.WriteAllText(outPath, newer, new UTF8Encoding(false));
@@ -960,7 +968,7 @@ public class ForwardCompatTests
 			// is only ever authored by a newer-minor writer, which stamps the file accordingly.
 			int net9Index = merged.IndexOf("TargetFramework=net9.0", StringComparison.Ordinal);
 			Assert.True(net9Index >= 0);
-			string newer = BumpPrimaryVersion(merged, "version=2.5") + "\n[futureSection]\nfuture-section-payload\n";
+			string newer = BumpPrimaryVersion(merged, NewerVersion) + "\n[futureSection]\nfuture-section-payload\n";
 			File.WriteAllText(outPath, newer, new UTF8Encoding(false));
 
 			ProjectDataMerger.Merge(outPath, Path.Combine(dir, "obj", "**", "Sample.csproj.slice"), "net8.0;net9.0");
@@ -1034,8 +1042,8 @@ public class ForwardCompatTests
 		// If this fails because you intentionally changed the emittable set: bump the minor in the
 		// cache schema (which flows to CacheFormat.VersionHeader) and update ExpectedMinor +
 		// ExpectedEmittableHash below to the values printed in the failure message.
-		const int ExpectedMinor = 4;
-		const string ExpectedEmittableHash = "A71C4946BB1F563A622EFDD4FEB13D2300629A2A515942819E3F4E637928EA78";
+		const int ExpectedMinor = 5;
+		const string ExpectedEmittableHash = "F6F0A6DC86DC4D4F6167E46DBFCB00FD15222E9B2CA902D6F80D302532DC9608";
 
 		// Metadata is hashed AS item-type:key pairs (not a flattened union) so that reusing an
 		// existing metadata NAME on a different item type — which leaves ProjectItems.AllMetadata
