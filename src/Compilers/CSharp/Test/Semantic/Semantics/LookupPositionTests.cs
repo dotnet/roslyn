@@ -3047,6 +3047,70 @@ record C(int X)
             TestLookupNames(text, expectedNames);
         }
 
+        [Fact]
+        public void UnionDeclaration()
+        {
+            string text = @"
+`union U1`<[My2(nameof(My1Attribute))][My4(nameof(M1))][My3(typeof(My1Attribute))] T`>(
+        [My1] int,
+        [My2(nameof(T))] string,
+        [My2(nameof(My1Attribute))] byte,
+        [My2(nameof(M1))] short,
+        [My3(typeof(My1Attribute))] sbyte,
+        [My3(typeof(U1<>))] uint,
+        My1Attribute,
+        [My2(nameof(" + Microsoft.CodeAnalysis.CSharp.Symbols.ParameterSymbol.ValueParameterName + @"))] long
+        ) : I1
+`{
+    public class My1Attribute : System.Attribute;
+
+    public static void M1(){}
+
+    public interface I1;
+`}
+
+#pragma warning disable CS9113 // Parameter 'x' is unread.
+class My2Attribute(string x) : System.Attribute;
+class My3Attribute(System.Type x) : System.Attribute;
+class My4Attribute(string x) : System.Attribute;
+";
+
+            var members = Add(
+                "System.Boolean System.Object.Equals(System.Object obj)",
+                "System.Boolean System.Object.Equals(System.Object objA, System.Object objB)",
+                "System.Boolean System.Object.ReferenceEquals(System.Object objA, System.Object objB)",
+                "System.Boolean System.ValueType.Equals(System.Object obj)",
+                "System.Int32 System.Object.GetHashCode()",
+                "System.Int32 System.ValueType.GetHashCode()",
+                "System.Object System.Object.MemberwiseClone()",
+                "System.Object? U1<T>.Value { get; }",
+                "System.String System.Object.ToString()",
+                "System.String System.ValueType.ToString()",
+                "System.Type System.Object.GetType()",
+                "U1<T>.My1Attribute",
+                "void System.Object.Finalize()",
+                "void U1<T>.M1()",
+                "U1<T>.I1"
+                );
+
+            var expectedNames = MakeExpectedSymbols(
+                Add( // Global
+                    "Microsoft",
+                    "My2Attribute",
+                    "My3Attribute",
+                    "My4Attribute",
+                    "System",
+                    "U1<T>"),
+                Add("T"),
+                members,
+                s_pop,
+                members,
+                Combine(s_pop, s_pop)
+            );
+
+            TestLookupNames(text, expectedNames);
+        }
+
         /// <summary>
         /// Given a program, calls LookupNames at each character position and verifies the results.
         /// 
@@ -3112,7 +3176,7 @@ record C(int X)
             keyPositions = keyPositionBuilder.ToArrayAndFree();
             var text = textBuilder.ToString();
 
-            var parseOptions = TestOptions.Regular9.WithDocumentationMode(DocumentationMode.Diagnose);
+            var parseOptions = TestOptions.RegularPreview.WithDocumentationMode(DocumentationMode.Diagnose);
             var compilation = CreateCompilationWithMscorlib40(text, parseOptions: parseOptions);
             var tree = compilation.SyntaxTrees[0];
             return compilation.GetSemanticModel(tree);

@@ -8396,4 +8396,13 @@ To remove the warning, you can use /reference instead (set the Embed Interop Typ
   <data name="IDS_FeatureTypeParameterInferenceFromConstraints" xml:space="preserve">
     <value>type parameter inference from constraints</value>
   </data>
+  <data name="IDS_FeatureUnionCaseAttributes" xml:space="preserve">
+    <value>attributes on union case types</value>
+  </data>
+  <data name="ERR_UnionCaseOptionalOrDefaultValueAttributes" xml:space="preserve">
+    <value>Cannot use an attribute that would make a union case value parameter optional or have a default value.</value>
+  </data>
+  <data name="ERR_UnionCaseForbiddenAttribute" xml:space="preserve">
+    <value>Cannot use this attribute on a union case value parameter.</value>
+  </data>
 </root>
