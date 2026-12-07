@@ -146,7 +146,7 @@ public sealed class ServerInitializationTests(ITestOutputHelper testOutputHelper
         jsonRpcSource.TraceEvent(TraceEventType.Warning, 0, "jsonrpc warning at information");
 
         await server.ExecuteNotificationAsync(UpdateLogLevelHandler.MethodName, new { logLevel = nameof(LogLevel.Debug) });
-        await WaitForConditionAsync(() => server.GetRequiredLspService<LspLoggerFactory>().LogConfiguration.LogLevel == LogLevel.Debug);
+        await WaitForConditionAsync(() => brokerSource.Switch.Level == SourceLevels.Verbose);
 
         brokerSource.TraceEvent(TraceEventType.Verbose, 0, "broker verbose at debug");
         jsonRpcSource.TraceEvent(TraceEventType.Verbose, 0, "jsonrpc verbose at debug");
