@@ -2394,7 +2394,7 @@ class C1
                 using System.Threading;
 
                 var gate = new object();
-                Check(gate);
+                try { Check(gate); } catch (FormatException) { }
                 Console.Write(Monitor.IsEntered(gate));
 
                 static void Check(object gate)
@@ -2409,7 +2409,7 @@ class C1
                         {
                             lock (gate) { throw new FormatException(); }
                         }
-                        catch (Exception e2) when (e2 switch { ArgumentException => true, FormatException => true, _ => false }) { }
+                        catch (Exception e2) when (e2 switch { ArgumentException => true, _ => false }) { }
                     }
                 }
                 """;
