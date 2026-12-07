@@ -46,10 +46,8 @@ internal static class CompletionListMerger
 
         var mergedItemDefaultsData = MergeData(razorCompletionList.ItemDefaults?.Data, delegatedCompletionList.ItemDefaults?.Data);
 
-        // After EnsureMergeableEditRange, one of three states holds:
-        // 1. At most one list had an EditRange (no conflict, pick the non-null one).
-        // 2. Both share the same range (safe to pick either).
-        // 3. Ranges differed and both were dematerialized to null.
+        // After EnsureMergeableEditRange, either both lists share the same EditRange (safe to pick either),
+        // or neither list has one, because any EditRange that didn't apply to every item was dematerialized.
         var mergedEditRange = razorCompletionList.ItemDefaults?.EditRange ?? delegatedCompletionList.ItemDefaults?.EditRange;
 
         var mergedCompletionList = new RazorVSInternalCompletionList()
@@ -181,10 +179,9 @@ internal static class CompletionListMerger
         var editRangeA = completionListA.ItemDefaults?.EditRange?.Value;
         var editRangeB = completionListB.ItemDefaults?.EditRange?.Value;
 
-        if (editRangeA is null || editRangeB is null)
+        if (editRangeA is null && editRangeB is null)
         {
-            // At most one list uses EditRange — no conflict. The merged list can
-            // just take whichever is non-null (handled by the merged ItemDefaults).
+            // Neither list uses EditRange, so there's nothing to merge.
             return;
         }
 
@@ -197,8 +194,10 @@ internal static class CompletionListMerger
             return;
         }
 
-        // Ranges differ — dematerialize both to per-item TextEdits so the post-merge
-        // optimizer can evaluate the full combined list correctly.
+        // Ranges differ, or only one list has an EditRange. In the latter case we can't just keep it, because then it
+        // would apply to the other list's items too, and the client would replace that range with their TextEditText or
+        // Label, ignoring their InsertText. So dematerialize both to per-item TextEdits, and let the post-merge optimizer
+        // evaluate the full combined list.
         DematerializeEditRange(completionListA);
         DematerializeEditRange(completionListB);
 
