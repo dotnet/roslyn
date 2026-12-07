@@ -511,6 +511,11 @@
         <target state="translated">'unsafe' değiştiricisi gereksiz</target>
         <note />
       </trans-unit>
+      <trans-unit id="unsafe_modifier_is_unnecessary_add_safety_documentation_to_keep_it">
+        <source>'unsafe' modifier is unnecessary; add &lt;safety&gt; documentation to keep it</source>
+        <target state="new">'unsafe' modifier is unnecessary; add &lt;safety&gt; documentation to keep it</target>
+        <note />
+      </trans-unit>
     </body>
   </file>
 </xliff>
