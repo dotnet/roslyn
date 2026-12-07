@@ -237,8 +237,8 @@
   <data name="FeatureName_ExtensionMessageHandler" xml:space="preserve">
     <value>Extension message handler</value>
   </data>
-  <data name="FeatureName_Initialization" xml:space="preserve">
-    <value>Initialization</value>
+  <data name="FeatureName_RemoteHostSettingsProvider" xml:space="preserve">
+    <value>Remote host settings provider</value>
   </data>
   <data name="FeatureName_CopilotChangeAnalysis" xml:space="preserve">
     <value>Copilot change analysis</value>

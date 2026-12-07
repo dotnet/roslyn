@@ -92,11 +92,6 @@
         <target state="translated">상속 여백</target>
         <note />
       </trans-unit>
-      <trans-unit id="FeatureName_Initialization">
-        <source>Initialization</source>
-        <target state="translated">초기화</target>
-        <note />
-      </trans-unit>
       <trans-unit id="FeatureName_KeepAlive">
         <source>Keep alive service</source>
         <target state="translated">서비스 연결 유지</target>
@@ -135,6 +130,11 @@
       <trans-unit id="FeatureName_RelatedDocuments">
         <source>Related documents</source>
         <target state="translated">관련 문서</target>
+        <note />
+      </trans-unit>
+      <trans-unit id="FeatureName_RemoteHostSettingsProvider">
+        <source>Remote host settings provider</source>
+        <target state="new">Remote host settings provider</target>
         <note />
       </trans-unit>
       <trans-unit id="FeatureName_Renamer">

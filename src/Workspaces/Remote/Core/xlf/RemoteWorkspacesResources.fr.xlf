@@ -92,11 +92,6 @@
         <target state="translated">Marge d’héritage</target>
         <note />
       </trans-unit>
-      <trans-unit id="FeatureName_Initialization">
-        <source>Initialization</source>
-        <target state="translated">Initialisation</target>
-        <note />
-      </trans-unit>
       <trans-unit id="FeatureName_KeepAlive">
         <source>Keep alive service</source>
         <target state="translated">Maintenir le service actif</target>
@@ -135,6 +130,11 @@
       <trans-unit id="FeatureName_RelatedDocuments">
         <source>Related documents</source>
         <target state="translated">Documents connexes</target>
+        <note />
+      </trans-unit>
+      <trans-unit id="FeatureName_RemoteHostSettingsProvider">
+        <source>Remote host settings provider</source>
+        <target state="new">Remote host settings provider</target>
         <note />
       </trans-unit>
       <trans-unit id="FeatureName_Renamer">
