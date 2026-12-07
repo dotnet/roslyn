@@ -10,6 +10,52 @@ Namespace Microsoft.CodeAnalysis.Editor.VisualBasic.UnitTests.AddDebuggerDisplay
     <Trait(Traits.Feature, Traits.Features.CodeActionsAddDebuggerDisplay)>
     Public NotInheritable Class AddDebuggerDisplayTests
         <Fact>
+        Public Async Function NotOfferedOnSelectedFields() As Task
+            Dim code = "
+Class C
+    [|Dim i As Integer
+    Dim s As String|]
+End Class"
+
+            Await VerifyVB.VerifyRefactoringAsync(code, code)
+        End Function
+
+        <Fact>
+        Public Async Function NotOfferedOnPartiallySelectedFields() As Task
+            Dim code = "
+Class C
+    Dim [|i As Integer
+    Dim s|] As String
+End Class"
+
+            Await VerifyVB.VerifyRefactoringAsync(code, code)
+        End Function
+
+        <Fact>
+        Public Async Function NotOfferedOnSelectedProperties() As Task
+            Dim code = "
+Class C
+    [|Property P As Integer
+    Property Q As String|]
+End Class"
+
+            Await VerifyVB.VerifyRefactoringAsync(code, code)
+        End Function
+
+        <Fact>
+        Public Async Function NotOfferedOnSelectedMethods() As Task
+            Dim code = "
+Class C
+    [|Sub M()
+    End Sub
+    Sub N()
+    End Sub|]
+End Class"
+
+            Await VerifyVB.VerifyRefactoringAsync(code, code)
+        End Function
+
+        <Fact>
         Public Async Function OfferedOnEmptyClass() As Task
             Await VerifyVB.VerifyRefactoringAsync("
 [||]Class C

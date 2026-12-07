@@ -6,8 +6,7 @@ applyTo: "src/Razor/**/*.{cs,vb}"
 
 Razor was merged into the Roslyn repo from `dotnet/razor`, and most files keep
 their original sub-tree layout
-(`src/Razor/src/Razor/...`, `src/Razor/src/Compiler/...`, `src/Razor/src/Shared/...`,
-`src/Razor/src/Analyzers/...`).
+(`src/Razor/src/Razor/...`, `src/Razor/src/Compiler/...`, `src/Razor/src/Shared/...`).
 
 ## Critical Rules
 

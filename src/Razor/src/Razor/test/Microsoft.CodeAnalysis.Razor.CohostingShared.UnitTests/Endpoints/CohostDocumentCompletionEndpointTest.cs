@@ -413,7 +413,14 @@ public partial class CohostDocumentCompletionEndpointTest(ITestOutputHelper test
             },
             expectedItemLabels: ["char", "DateTime", "Exception"],
             itemToResolve: "DateTime",
-            expectedResolvedItemDescription: "readonly struct System.DateTime");
+            expectedResolvedItemDescription: "readonly struct System.DateTime",
+            expected: """
+                This is a Razor document.
+
+                <div>@DateTime</div>
+
+                The end.
+                """);
     }
 
     [Fact]
@@ -492,6 +499,18 @@ public partial class CohostDocumentCompletionEndpointTest(ITestOutputHelper test
             expectedItemLabels: ["char", "DateTime", "Exception"],
             itemToResolve: "DateTime",
             expectedResolvedItemDescription: "readonly struct System.DateTime",
+            expected: """
+                @page
+                @model IndexModel
+                @{
+                    ViewData["Title"] = "Home page";
+                }
+                @DateTime
+                <div class="text-center">
+                    <h1 class="display-4">Welcome</h1>
+                    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+                </div>
+                """,
             fileKind: RazorFileKind.Legacy);
     }
 
@@ -967,7 +986,7 @@ public partial class CohostDocumentCompletionEndpointTest(ITestOutputHelper test
                 @code{
                     void foo()
                     {
-                        
+
                     }
                 }
 
@@ -981,6 +1000,21 @@ public partial class CohostDocumentCompletionEndpointTest(ITestOutputHelper test
             },
             expectedItemLabels: expectedLabels,
             itemToResolve: "page",
+            expected: """
+                @page
+                This is a Razor document.
+
+                <div></div>
+
+                @code{
+                    void foo()
+                    {
+
+                    }
+                }
+
+                The end.
+                """,
             expectedResolvedItemDescription: "Mark the page as a routable component.");
     }
 
@@ -1678,6 +1712,13 @@ public partial class CohostDocumentCompletionEndpointTest(ITestOutputHelper test
             },
             expectedItemLabels: ["style", "dir", "@rendermode", "@bind-..."],
             itemToResolve: "@rendermode",
+            expected: """
+                This is a Razor document.
+
+                <div @rendermode="$0"></div>
+
+                The end.
+                """,
 #if VSCODE
             htmlItemLabels: ["style", "dir"],
             expectedResolvedItemDescription: """
@@ -1689,6 +1730,65 @@ public partial class CohostDocumentCompletionEndpointTest(ITestOutputHelper test
             expectedResolvedItemDescription: """
                 IComponentRenderMode Microsoft.AspNetCore.Components.RenderMode.RenderMode
                 Specifies the render mode for a component.
+                """);
+#endif
+    }
+
+    // The @bind docs have <code> blocks in their summary, so this checks they're formatted rather than shown as raw XML
+    [Fact]
+    [WorkItem("https://github.com/dotnet/roslyn/issues/85487")]
+    public async Task DirectiveAttributeCompletion_FormatsDocumentation()
+    {
+        await VerifyCompletionListAsync(
+            input: """
+                This is a Razor document.
+
+                <div @$$></div>
+
+                The end.
+                """,
+            completionContext: new VSInternalCompletionContext()
+            {
+                InvokeKind = VSInternalCompletionInvokeKind.Typing,
+                TriggerCharacter = "@",
+                TriggerKind = CompletionTriggerKind.TriggerCharacter
+            },
+            expectedItemLabels: ["@bind-..."],
+            itemToResolve: "@bind-...",
+            expected: """
+                This is a Razor document.
+
+                <div @bind-></div>
+
+                The end.
+                """,
+#if VSCODE
+            htmlItemLabels: ["style", "dir"],
+            expectedResolvedItemDescription: """
+                Dictionary<string, object> Bind.Bind
+
+                Binds the provided expression to an attribute and a change event, based on the naming of the bind attribute. For example:
+
+                @bind-value="..."
+
+                and
+
+                @bind-value:event="onchange"
+
+                will assign the current value of the expression to the 'value' attribute, and assign a delegate that attempts to set the value to the 'onchange' attribute.
+                """);
+#else
+            expectedResolvedItemDescription: """
+                Dictionary<string, object> Microsoft.AspNetCore.Components.Bind.Bind
+                Binds the provided expression to an attribute and a change event, based on the naming of the bind attribute. For example:
+
+                @bind-value="..."
+
+                and
+
+                @bind-value:event="onchange"
+
+                will assign the current value of the expression to the 'value' attribute, and assign a delegate that attempts to set the value to the 'onchange' attribute.
                 """);
 #endif
     }
@@ -1891,12 +1991,126 @@ public partial class CohostDocumentCompletionEndpointTest(ITestOutputHelper test
             },
             expectedItemLabels: ["style", "dir", "FormName", "OnValidSubmit", "@..."],
             itemToResolve: "FormName",
+            expected: """
+                This is a Razor document.
+
+                <EditForm FormName="$0"></EditForm>
+
+                The end.
+                """,
 #if VSCODE
             htmlItemLabels: ["style", "dir"],
             expectedResolvedItemDescription: "string EditForm.FormName");
 #else
             expectedResolvedItemDescription: "string Microsoft.AspNetCore.Components.Forms.EditForm.FormName");
 #endif
+    }
+
+    [Fact]
+    [WorkItem("https://github.com/dotnet/roslyn/issues/85487")]
+    public async Task ComponentAttributeCompletion_FormatsDocumentation()
+    {
+        // Request standard LSP documentation in both hosts so this checks the formatter, not VS's classified signature.
+        UpdateClientLSPInitializationOptions(options =>
+        {
+            options.ClientCapabilities.SupportsVisualStudioExtensions = false;
+            options.ClientCapabilities.TextDocument!.Completion!.CompletionItem!.DocumentationFormat = [MarkupKind.PlainText];
+            return options;
+        });
+
+        await VerifyCompletionListAsync(
+            input: """
+                @using Test
+
+                <DocComponent $$ />
+                """,
+            completionContext: new VSInternalCompletionContext()
+            {
+                InvokeKind = VSInternalCompletionInvokeKind.Explicit,
+                TriggerKind = CompletionTriggerKind.Invoked
+            },
+            expectedItemLabels: ["Value"],
+            htmlItemLabels: [],
+            itemToResolve: "Value",
+            expectedResolvedItemDescription: """
+                int DocComponent.Value
+
+                Use int for whole numbers.
+
+                Values must be positive.
+                """,
+            expectedResolvedItemDocumentationKind: MarkupKind.PlainText,
+            additionalFiles:
+            [
+                ("DocComponent.cs", """
+                    using Microsoft.AspNetCore.Components;
+
+                    namespace Test;
+
+                    public class DocComponent : ComponentBase
+                    {
+                        /// <summary>
+                        /// Use <see cref="System.Int32"/> for <c>whole numbers</c>.
+                        /// <para>Values must be positive.</para>
+                        /// </summary>
+                        [Parameter]
+                        public int Value { get; set; }
+                    }
+                    """)
+            ]);
+    }
+
+    [Fact]
+    [WorkItem("https://github.com/dotnet/roslyn/issues/85487")]
+    public async Task ComponentAttributeCompletion_FormatsDocumentation_Markdown()
+    {
+        UpdateClientLSPInitializationOptions(options =>
+        {
+            options.ClientCapabilities.SupportsVisualStudioExtensions = false;
+            options.ClientCapabilities.TextDocument!.Completion!.CompletionItem!.DocumentationFormat = [MarkupKind.Markdown];
+            return options;
+        });
+
+        await VerifyCompletionListAsync(
+            input: """
+                @using Test
+
+                <DocComponent $$ />
+                """,
+            completionContext: new VSInternalCompletionContext()
+            {
+                InvokeKind = VSInternalCompletionInvokeKind.Explicit,
+                TriggerKind = CompletionTriggerKind.Invoked
+            },
+            expectedItemLabels: ["Value"],
+            htmlItemLabels: [],
+            itemToResolve: "Value",
+            expectedResolvedItemDescription: """
+                **int** DocComponent.**Value**
+
+                Use&nbsp;int&nbsp;for&nbsp;`whole numbers`\.  
+                  
+                Values must be positive\.
+                """,
+            expectedResolvedItemDocumentationKind: MarkupKind.Markdown,
+            additionalFiles:
+            [
+                ("DocComponent.cs", """
+                    using Microsoft.AspNetCore.Components;
+
+                    namespace Test;
+
+                    public class DocComponent : ComponentBase
+                    {
+                        /// <summary>
+                        /// Use <see cref="System.Int32"/> for <c>whole numbers</c>.
+                        /// <para>Values must be positive.</para>
+                        /// </summary>
+                        [Parameter]
+                        public int Value { get; set; }
+                    }
+                    """)
+            ]);
     }
 
     [Fact]
@@ -1918,6 +2132,13 @@ public partial class CohostDocumentCompletionEndpointTest(ITestOutputHelper test
             },
             expectedItemLabels: ["style", "dir", "FormName", "OnValidSubmit", "@..."],
             itemToResolve: "FormName",
+            expected: """
+                This is a Razor document.
+
+                <EditForm FormName="$0"/>
+
+                The end.
+                """,
 #if VSCODE
             htmlItemLabels: ["style", "dir"],
             expectedResolvedItemDescription: "string EditForm.FormName");
@@ -2215,6 +2436,33 @@ public partial class CohostDocumentCompletionEndpointTest(ITestOutputHelper test
                 """);
     }
 
+#if !VSCODE
+    [RoslynConditionalFact(typeof(IsEnglishLocal))]
+    public async Task CSharp_AwaitKeywordInMarkup()
+    {
+        var result = await VerifyCompletionListAsync(
+            input: "<div>@awa$$</div>",
+            completionContext: new VSInternalCompletionContext()
+            {
+                InvokeKind = VSInternalCompletionInvokeKind.Explicit,
+                TriggerKind = CompletionTriggerKind.Invoked
+            },
+            expectedItemLabels: ["await"],
+            itemToResolve: "await",
+            expectedResolvedItemDescription: "await Keyword\r\nAsynchronously waits for the task to finish.",
+            expected: """
+                @using System.Threading.Tasks
+                <div>@await</div>
+                """);
+
+        Assert.NotNull(result);
+        Assert.NotNull(result.ItemDefaults?.EditRange);
+        var item = Assert.Single(result.Items, static item => item.Label == "await");
+        Assert.True(item.VsResolveTextEditOnCommit);
+        Assert.Null(item.TextEdit);
+    }
+#endif
+
     [RoslynConditionalFact(typeof(IsEnglishLocal))]
     [WorkItem("https://github.com/dotnet/razor/issues/13202")]
     public async Task CSharp_AwaitKeyword_OutsideCodeBlock()
@@ -2484,6 +2732,7 @@ public partial class CohostDocumentCompletionEndpointTest(ITestOutputHelper test
         TimeSpan? retryTimeout = null,
         (string fileName, string contents)[]? additionalFiles = null,
         Action<RazorProjectBuilder>? projectConfigure = null,
+        MarkupKind? expectedResolvedItemDocumentationKind = null,
         bool miscellaneousFile = false)
     {
         var document = CreateProjectAndRazorDocument(
@@ -2621,7 +2870,7 @@ public partial class CohostDocumentCompletionEndpointTest(ITestOutputHelper test
             Assert.NotNull(item);
             Assert.NotNull(expectedResolvedItemDescription);
 
-            await VerifyCompletionResolveAsync(document, completionListCache, item, expected, expectedResolvedItemDescription, request.Position);
+            await VerifyCompletionResolveAsync(document, completionListCache, item, result.ItemDefaults, expected, expectedResolvedItemDescription, request.Position, expectedResolvedItemDocumentationKind);
         }
 
         return result;
@@ -2673,9 +2922,11 @@ public partial class CohostDocumentCompletionEndpointTest(ITestOutputHelper test
         CodeAnalysis.TextDocument document,
         CompletionListCache completionListCache,
         VSInternalCompletionItem item,
+        CompletionListItemDefaults? itemDefaults,
         string? expected,
         string expectedResolvedItemDescription,
-        Position position)
+        Position position,
+        MarkupKind? expectedResolvedItemDocumentationKind = null)
     {
         // We expect data to be a JsonElement, so for tests we have to _not_ strongly type
         item.Data = JsonSerializer.SerializeToElement(item.Data, JsonHelpers.JsonSerializerOptions);
@@ -2698,6 +2949,13 @@ public partial class CohostDocumentCompletionEndpointTest(ITestOutputHelper test
 
         Assert.NotNull(result);
 
+        if (expectedResolvedItemDocumentationKind is not null)
+        {
+            Assert.Null(result.Description);
+            var documentation = Assert.IsType<MarkupContent>(result.Documentation?.Value);
+            Assert.Equal(expectedResolvedItemDocumentationKind, documentation.Kind);
+        }
+
         SourceText? changedText = null;
         if (result.TextEdit is { Value: TextEdit edit })
         {
@@ -2712,6 +2970,14 @@ public partial class CohostDocumentCompletionEndpointTest(ITestOutputHelper test
 
             var text = await document.GetTextAsync(DisposalToken).ConfigureAwait(false);
             changedText = text.WithChanges(text.GetTextChange(textEdit));
+        }
+        else if (itemDefaults?.EditRange?.Value is LspRange editRange)
+        {
+            // When the list has a default edit range, and the item doesn't have its own TextEdit, the LSP spec says the client
+            // replaces that range with TextEditText, or the Label if there isn't one. InsertText is ignored, which is what
+            // VS does, so we need to do the same here or we'll miss bugs where the wrong text gets inserted.
+            var text = await document.GetTextAsync(DisposalToken).ConfigureAwait(false);
+            changedText = text.WithChanges(text.GetTextChange(new TextEdit { Range = editRange, NewText = result.TextEditText ?? result.Label }));
         }
         else if (result.InsertText is { } insertText)
         {
@@ -2768,8 +3034,9 @@ public partial class CohostDocumentCompletionEndpointTest(ITestOutputHelper test
         {
             AssertEx.EqualOrDiff(expectedResolvedItemDescription, description);
         }
-        else if (result.Documentation is { Value: MarkupContent { Kind.Value: "plaintext" } content })
+        else if (result.Documentation is { Value: MarkupContent content })
         {
+            Assert.Equal(expectedResolvedItemDocumentationKind ?? MarkupKind.PlainText, content.Kind);
             AssertEx.EqualOrDiff(expectedResolvedItemDescription, content.Value);
         }
         else
