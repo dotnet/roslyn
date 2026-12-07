@@ -2387,6 +2387,33 @@ public partial class CohostDocumentCompletionEndpointTest(ITestOutputHelper test
                 """);
     }
 
+#if !VSCODE
+    [RoslynConditionalFact(typeof(IsEnglishLocal))]
+    public async Task CSharp_AwaitKeywordInMarkup()
+    {
+        var result = await VerifyCompletionListAsync(
+            input: "<div>@awa$$</div>",
+            completionContext: new VSInternalCompletionContext()
+            {
+                InvokeKind = VSInternalCompletionInvokeKind.Explicit,
+                TriggerKind = CompletionTriggerKind.Invoked
+            },
+            expectedItemLabels: ["await"],
+            itemToResolve: "await",
+            expectedResolvedItemDescription: "await Keyword\r\nAsynchronously waits for the task to finish.",
+            expected: """
+                @using System.Threading.Tasks
+                <div>@await</div>
+                """);
+
+        Assert.NotNull(result);
+        Assert.NotNull(result.ItemDefaults?.EditRange);
+        var item = Assert.Single(result.Items, static item => item.Label == "await");
+        Assert.True(item.VsResolveTextEditOnCommit);
+        Assert.Null(item.TextEdit);
+    }
+#endif
+
     [RoslynConditionalFact(typeof(IsEnglishLocal))]
     [WorkItem("https://github.com/dotnet/razor/issues/13202")]
     public async Task CSharp_AwaitKeyword_OutsideCodeBlock()
