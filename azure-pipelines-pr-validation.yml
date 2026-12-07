@@ -276,6 +276,10 @@ extends:
           displayName: Reset BuildNumber
           condition: succeeded()
 
+        - template: /eng/common/core-templates/steps/redact-logs.yml@self
+          parameters:
+            logsPath: '$(Build.SourcesDirectory)/artifacts/log/$(BuildConfiguration)'
+
       # Publish to Build Asset Registry
       - template: /eng/common/templates-official/job/publish-build-assets.yml@self
         parameters:
