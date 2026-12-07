@@ -413,7 +413,14 @@ public partial class CohostDocumentCompletionEndpointTest(ITestOutputHelper test
             },
             expectedItemLabels: ["char", "DateTime", "Exception"],
             itemToResolve: "DateTime",
-            expectedResolvedItemDescription: "readonly struct System.DateTime");
+            expectedResolvedItemDescription: "readonly struct System.DateTime",
+            expected: """
+                This is a Razor document.
+
+                <div>@DateTime</div>
+
+                The end.
+                """);
     }
 
     [Fact]
@@ -492,6 +499,18 @@ public partial class CohostDocumentCompletionEndpointTest(ITestOutputHelper test
             expectedItemLabels: ["char", "DateTime", "Exception"],
             itemToResolve: "DateTime",
             expectedResolvedItemDescription: "readonly struct System.DateTime",
+            expected: """
+                @page
+                @model IndexModel
+                @{
+                    ViewData["Title"] = "Home page";
+                }
+                @DateTime
+                <div class="text-center">
+                    <h1 class="display-4">Welcome</h1>
+                    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+                </div>
+                """,
             fileKind: RazorFileKind.Legacy);
     }
 
@@ -1658,6 +1677,13 @@ public partial class CohostDocumentCompletionEndpointTest(ITestOutputHelper test
             },
             expectedItemLabels: ["style", "dir", "@rendermode", "@bind-..."],
             itemToResolve: "@rendermode",
+            expected: """
+                This is a Razor document.
+
+                <div @rendermode="$0"></div>
+
+                The end.
+                """,
 #if VSCODE
             htmlItemLabels: ["style", "dir"],
             expectedResolvedItemDescription: """
@@ -1694,6 +1720,13 @@ public partial class CohostDocumentCompletionEndpointTest(ITestOutputHelper test
             },
             expectedItemLabels: ["@bind-..."],
             itemToResolve: "@bind-...",
+            expected: """
+                This is a Razor document.
+
+                <div @bind-></div>
+
+                The end.
+                """,
 #if VSCODE
             htmlItemLabels: ["style", "dir"],
             expectedResolvedItemDescription: """
