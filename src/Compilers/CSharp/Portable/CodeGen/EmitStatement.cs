@@ -711,7 +711,7 @@ oneMoreTime:
                     _diagnostics.Add(ErrorCode.ERR_ModuleEmitFailure, block.Syntax.Location, ((Cci.INamedEntity)_module).Name, "Exception handling is not allowed in exception filters");
                 }
 
-                _builder.OpenLocalScope(ScopeType.TryCatchFinally);
+                _builder.OpenLocalScope(ScopeType.TryCatchFinally, deferTryBlockFreeSlots: false);
 
                 _builder.OpenLocalScope(ScopeType.Try);
 
@@ -952,12 +952,11 @@ oneMoreTime:
                 (statement.CatchBlocks.Length > 0) &&
                 (statement.FinallyBlockOpt != null));
 
-            // Slots freed in the protected region must not be reused by exception filters
-            // because filters run before the nested finally handlers of the protected region.
-            bool deferFreeSlots = !emitNestedScopes && statement.CatchBlocks.Any(static c => c.ExceptionFilterOpt != null);
-            int deferredFreeSlotsCount = deferFreeSlots ? _builder.LocalSlotManager.StartDeferringFreeSlots() : 0;
+            // Only the scope that contains the catch blocks has exception filters
+            // (the outer scope of nested scopes contains just the finally block).
+            bool hasExceptionFilters = !emitNestedScopes && statement.CatchBlocks.Any(static c => c.ExceptionFilterOpt != null);
 
-            _builder.OpenLocalScope(ScopeType.TryCatchFinally);
+            _builder.OpenLocalScope(ScopeType.TryCatchFinally, deferTryBlockFreeSlots: hasExceptionFilters);
 
             _builder.OpenLocalScope(ScopeType.Try);
             // IL requires catches and finally block to be distinct try
@@ -978,22 +977,12 @@ oneMoreTime:
             // Close the Try scope
             _builder.CloseLocalScope();
 
-            if (deferFreeSlots)
-            {
-                _builder.LocalSlotManager.StopDeferringFreeSlots();
-            }
-
             if (!emitNestedScopes)
             {
                 foreach (var catchBlock in statement.CatchBlocks)
                 {
                     EmitCatchBlock(catchBlock);
                 }
-            }
-
-            if (deferFreeSlots)
-            {
-                _builder.LocalSlotManager.ReleaseDeferredFreeSlots(deferredFreeSlotsCount);
             }
 
             if (!emitCatchesOnly && (statement.FinallyBlockOpt != null))

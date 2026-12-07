@@ -629,6 +629,11 @@ namespace Microsoft.CodeAnalysis.CodeGen
             public override void CloseScope(ILBuilder builder)
             {
                 Debug.Assert(LeaderBlock != null);
+
+                if (_type == ScopeType.Try && _containingScope.DefersFreeSlots)
+                {
+                    builder.LocalSlotManager.StopDeferringFreeSlots();
+                }
             }
 
             public override BasicBlock CreateBlock(ILBuilder builder)
@@ -679,6 +684,12 @@ namespace Microsoft.CodeAnalysis.CodeGen
             private readonly object _endLabel;
             private readonly ExceptionHandlerScope _containingHandler;
 
+            /// <summary>
+            /// Set if slots freed in the try block are deferred until the handlers are emitted;
+            /// the value is the one to pass to <see cref="LocalSlotManager.ReleaseDeferredFreeSlots"/>.
+            /// </summary>
+            private int? _deferredFreeSlotsCount;
+
             public ExceptionHandlerContainerScope(ExceptionHandlerScope containingHandler)
             {
                 _handlers = ImmutableArray.CreateBuilder<ExceptionHandlerScope>(2);
@@ -689,6 +700,15 @@ namespace Microsoft.CodeAnalysis.CodeGen
             public ExceptionHandlerScope ContainingHandler => _containingHandler;
 
             public object EndLabel => _endLabel;
+
+            public bool DefersFreeSlots => _deferredFreeSlotsCount != null;
+
+            public void StartDeferringFreeSlots(LocalSlotManager slotManager)
+            {
+                Debug.Assert(_handlers.Count == 0);
+                Debug.Assert(!DefersFreeSlots);
+                _deferredFreeSlotsCount = slotManager.StartDeferringFreeSlots();
+            }
 
             public override ScopeType Type => ScopeType.TryCatchFinally;
 
@@ -709,6 +729,11 @@ namespace Microsoft.CodeAnalysis.CodeGen
             public override void CloseScope(ILBuilder builder)
             {
                 Debug.Assert(_handlers.Count > 1);
+
+                if (_deferredFreeSlotsCount is int deferredFreeSlotsCount)
+                {
+                    builder.LocalSlotManager.ReleaseDeferredFreeSlots(deferredFreeSlotsCount);
+                }
 
                 // Fix up the NextExceptionHandler reference of each leader block.
                 var tryScope = _handlers[0];
