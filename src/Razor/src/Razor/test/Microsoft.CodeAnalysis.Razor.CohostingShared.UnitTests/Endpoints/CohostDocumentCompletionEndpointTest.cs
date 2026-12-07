@@ -2759,7 +2759,7 @@ public partial class CohostDocumentCompletionEndpointTest(ITestOutputHelper test
             Assert.NotNull(item);
             Assert.NotNull(expectedResolvedItemDescription);
 
-            await VerifyCompletionResolveAsync(document, completionListCache, item, expected, expectedResolvedItemDescription, request.Position, expectedResolvedItemDocumentationKind);
+            await VerifyCompletionResolveAsync(document, completionListCache, item, result.ItemDefaults, expected, expectedResolvedItemDescription, request.Position, expectedResolvedItemDocumentationKind);
         }
 
         return result;
@@ -2811,6 +2811,7 @@ public partial class CohostDocumentCompletionEndpointTest(ITestOutputHelper test
         CodeAnalysis.TextDocument document,
         CompletionListCache completionListCache,
         VSInternalCompletionItem item,
+        CompletionListItemDefaults? itemDefaults,
         string? expected,
         string expectedResolvedItemDescription,
         Position position,
@@ -2858,6 +2859,14 @@ public partial class CohostDocumentCompletionEndpointTest(ITestOutputHelper test
 
             var text = await document.GetTextAsync(DisposalToken).ConfigureAwait(false);
             changedText = text.WithChanges(text.GetTextChange(textEdit));
+        }
+        else if (itemDefaults?.EditRange?.Value is LspRange editRange)
+        {
+            // When the list has a default edit range, and the item doesn't have its own TextEdit, the LSP spec says the client
+            // replaces that range with TextEditText, or the Label if there isn't one. InsertText is ignored, which is what
+            // VS does, so we need to do the same here or we'll miss bugs where the wrong text gets inserted.
+            var text = await document.GetTextAsync(DisposalToken).ConfigureAwait(false);
+            changedText = text.WithChanges(text.GetTextChange(new TextEdit { Range = editRange, NewText = result.TextEditText ?? result.Label }));
         }
         else if (result.InsertText is { } insertText)
         {
