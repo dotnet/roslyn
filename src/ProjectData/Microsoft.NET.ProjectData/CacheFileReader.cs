@@ -126,7 +126,10 @@ public static class CacheFileReader
 				catch (Exception ex) when (IsRecoverableCacheReadException(ex))
 				{
 					donorOptions.TraceWarning(
-						$"[donor] Failed to read donor ProjectData file {donor.FilePath} for recipient project {projectFilePath}: {ex.Message}");
+						"[donor] Failed to read donor ProjectData file {0} for recipient project {1}: {2}",
+						donor.FilePath,
+						projectFilePath,
+						ex.Message);
 				}
 			}
 

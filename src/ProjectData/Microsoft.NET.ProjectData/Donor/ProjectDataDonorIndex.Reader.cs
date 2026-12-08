@@ -254,7 +254,11 @@ public static partial class ProjectDataDonorIndex
 {
 	// Limit Git enrichment; remaining candidates retain freshness order.
 	private const int GitMetadataCandidateLimit = 5;
-	private static readonly ConcurrentDictionary<string, (string Fingerprint, IReadOnlyList<ProjectDataDonorIndexEntry> Selection)> SelectionCache = new(PathComparer);
+	private const int MaximumCachedSelections = 64;
+
+	// Every recipient project in a workspace shares one selection, so concurrent loads wait on a
+	// single Git ranking instead of each spawning their own Git processes.
+	private static readonly ConcurrentDictionary<string, (string Fingerprint, Lazy<(IReadOnlyList<ProjectDataDonorIndexEntry> Selection, bool Cancelled)> Selection)> SelectionCache = new(PathComparer);
 
 	internal static int SelectionCacheCount => SelectionCache.Count;
 
@@ -266,8 +270,14 @@ public static partial class ProjectDataDonorIndex
 			return [];
 		string key = $"{Path.GetFullPath(indexPath)}|{Path.GetFullPath(workspaceRoot)}|{options.GitDistanceTopK}";
 		string fingerprint = $"{indexFile.LastWriteTimeUtc.Ticks}|{indexFile.Length}|{GetRecipientMetadataFingerprint(workspaceRoot, context)}";
-		if (SelectionCache.TryGetValue(key, out var cached) && cached.Fingerprint == fingerprint)
-			return cached.Selection;
+		if (SelectionCache.TryGetValue(key, out var cached)
+			&& cached.Fingerprint == fingerprint
+			&& cached.Selection.IsValueCreated
+			&& !cached.Selection.Value.Cancelled)
+		{
+			return cached.Selection.Value.Selection;
+		}
+
 		ProjectDataDonorIndexFile index;
 		try
 		{
@@ -290,10 +300,39 @@ public static partial class ProjectDataDonorIndex
 			.ToList();
 		if (candidates.Count == 0)
 			return [];
-		IReadOnlyList<ProjectDataDonorIndexEntry> selection = CreateSelection(candidates, workspaceRoot, options, context);
-		if (!context.WasCancelled)
-			SelectionCache[key] = (fingerprint, selection);
-		return selection;
+		while (true)
+		{
+			var created = (fingerprint, new Lazy<(IReadOnlyList<ProjectDataDonorIndexEntry>, bool)>(
+				() => (CreateSelection(candidates, workspaceRoot, options, context), context.WasCancelled)));
+			var entry = SelectionCache.AddOrUpdate(key, created, (_, existing) => existing.Fingerprint == fingerprint ? existing : created);
+			(IReadOnlyList<ProjectDataDonorIndexEntry> selection, bool cancelled) = entry.Selection.Value;
+			if (!cancelled)
+			{
+				TrimSelectionCache(key);
+				return selection;
+			}
+
+			// Another caller's cancellation must not decide this caller's ranking or be cached.
+			RemoveSelection(key, entry);
+			if (context.WasCancelled || context.GetRemainingMilliseconds() == 0)
+				return selection;
+		}
+	}
+
+	private static void RemoveSelection(
+		string key,
+		(string Fingerprint, Lazy<(IReadOnlyList<ProjectDataDonorIndexEntry> Selection, bool Cancelled)> Selection) entry)
+		=> SelectionCache.TryRemove(KeyValuePair.Create(key, entry));
+
+	private static void TrimSelectionCache(string retainedKey)
+	{
+		foreach (string key in SelectionCache.Keys)
+		{
+			if (SelectionCache.Count <= MaximumCachedSelections)
+				return;
+			if (!PathComparer.Equals(key, retainedKey))
+				SelectionCache.TryRemove(key, out _);
+		}
 	}
 
 	private static ProjectDataDonorIndexEntry GetWorkspaceMetadata(string workspaceRoot, GitQueryContext context)

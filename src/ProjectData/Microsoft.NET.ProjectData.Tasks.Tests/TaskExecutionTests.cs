@@ -342,6 +342,60 @@ public class TaskExecutionTests
 	}
 
 	[Fact]
+	public void ProjectDataBuildAttemptManifest_MalformedFieldDefaultsOnlyThatField()
+	{
+		string tempRoot = CreateTempRoot();
+		try
+		{
+			Directory.CreateDirectory(tempRoot);
+			File.WriteAllText(
+				ProjectDataBuildAttemptManifest.GetManifestFilePath(tempRoot),
+				"""
+				{
+				  "version": 1,
+				  "attemptId": "attempt-1",
+				  "buildFinished": true,
+				  "buildSucceeded": true,
+				  "diagnostics": [{ "line": 1.5, "code": "CS1" }, null, { "code": null, "context": { "nodeId": 3 } }]
+				}
+				""");
+
+			Assert.True(ProjectDataBuildAttemptManifest.TryRead(tempRoot, "attempt-1", out ProjectDataBuildAttemptManifest manifest));
+			Assert.True(manifest.BuildFinished);
+			Assert.True(manifest.BuildSucceeded);
+			Assert.Equal(2, manifest.Diagnostics.Length);
+			Assert.Equal(0, manifest.Diagnostics[0].Line);
+			Assert.Equal("CS1", manifest.Diagnostics[0].Code);
+			Assert.Equal(string.Empty, manifest.Diagnostics[1].Code);
+			Assert.Equal(3, manifest.Diagnostics[1].Context!.NodeId);
+		}
+		finally
+		{
+			DeleteTempRoot(tempRoot);
+		}
+	}
+
+	[Theory]
+	[InlineData("""{ "version": "1", "attemptId": "attempt-1" }""")]
+	[InlineData("""{ "version": 1, "attemptId": 1 }""")]
+	[InlineData("""[]""")]
+	public void ProjectDataBuildAttemptManifest_WrongKindIdentity_ReturnsFalse(string json)
+	{
+		string tempRoot = CreateTempRoot();
+		try
+		{
+			Directory.CreateDirectory(tempRoot);
+			File.WriteAllText(ProjectDataBuildAttemptManifest.GetManifestFilePath(tempRoot), json);
+
+			Assert.False(ProjectDataBuildAttemptManifest.TryRead(tempRoot, "attempt-1", out _));
+		}
+		finally
+		{
+			DeleteTempRoot(tempRoot);
+		}
+	}
+
+	[Fact]
 	public void ProjectDataBuildCompletionLogger_CapsPerProjectAndGlobalDiagnostics()
 	{
 		string tempRoot = CreateTempRoot();
@@ -1721,7 +1775,7 @@ public class TaskExecutionTests
 		};
 
 		Assert.False(task.Execute());
-		Assert.Contains(engine.Errors, error => error.Message?.Contains("restore graph does not contain declared PackageReference items: Declared.Package", StringComparison.Ordinal) == true);
+		Assert.Contains(engine.Errors, error => error.Message?.Contains("because the restore graph does not contain declared PackageReference items: Declared.Package", StringComparison.Ordinal) == true);
 		Assert.Contains(engine.Errors, error => error.Message?.Contains($"package files are missing: Other.Package/2.0.0 at {missingPath}", StringComparison.Ordinal) == true);
 	}
 

@@ -51,34 +51,57 @@ public sealed class ProjectDataBuildAttemptManifest
 			if (!File.Exists(path))
 				return false;
 
-			string json = File.ReadAllText(path);
-			using JsonDocument document = JsonDocument.Parse(json);
+			using JsonDocument document = JsonDocument.Parse(File.ReadAllText(path));
 			JsonElement root = document.RootElement;
-			if (root.ValueKind != JsonValueKind.Object ||
-				!root.TryGetProperty("version", out JsonElement versionElement) ||
-				!versionElement.TryGetInt32(out int version) ||
-				version != SchemaVersion ||
-				!root.TryGetProperty("attemptId", out JsonElement attemptElement) ||
-				attemptElement.GetString() != attemptId)
+			if (root.ValueKind != JsonValueKind.Object
+				|| Int(root, "version") != SchemaVersion
+				|| Get(root, "attemptId", JsonValueKind.String)?.GetString() != attemptId)
+			{
 				return false;
-
-			ProjectDataBuildAttemptManifest read = new();
-			try
-			{
-				read = JsonSerializer.Deserialize(
-					json,
-					ProjectDataBuildJsonSerializerContext.Default.ProjectDataBuildAttemptManifest) ?? read;
-			}
-			catch (JsonException)
-			{
 			}
 
-			read.Version = version;
-			read.AttemptId = attemptId;
-			read.Submissions ??= [];
-			read.Contexts ??= [];
-			read.Diagnostics ??= [];
-			manifest = read;
+			// Read field by field so one malformed value defaults only that value.
+			manifest = new()
+			{
+				AttemptId = attemptId,
+				BuildFinished = Bool(root, "buildFinished"),
+				BuildSucceeded = Bool(root, "buildSucceeded"),
+				BuildCancelled = Bool(root, "buildCancelled"),
+				ProjectDataBuildSubmissionObserved = Bool(root, "projectDataBuildSubmissionObserved"),
+				CompletedUtc = Str(root, "completedUtc"),
+				TruncatedDiagnosticCount = Int(root, "truncatedDiagnosticCount"),
+				TruncatedSubmissionCount = Int(root, "truncatedSubmissionCount"),
+				TruncatedContextCount = Int(root, "truncatedContextCount"),
+				Submissions = Objects(root, "submissions", static element => new ProjectDataBuildSubmissionRecord
+				{
+					SubmissionId = Int(element, "submissionId"),
+					Phase = Str(element, "phase"),
+					MSBuildIsRestoring = Bool(element, "msBuildIsRestoring"),
+					EntryProjects = Strings(element, "entryProjects"),
+					TargetNames = Strings(element, "targetNames"),
+					Context = Context(element, "context"),
+				}),
+				Contexts = Objects(root, "contexts", static element => new ProjectDataBuildContextRecord
+				{
+					Kind = Str(element, "kind"),
+					ProjectFilePath = Str(element, "projectFilePath"),
+					Context = Context(element, "context"),
+					ParentContext = Context(element, "parentContext"),
+				}),
+				Diagnostics = Objects(root, "diagnostics", static element => new ProjectDataBuildDiagnosticRecord
+				{
+					Severity = Str(element, "severity"),
+					Phase = Str(element, "phase"),
+					ProjectFilePath = Str(element, "projectFilePath"),
+					ProjectFilePathSource = Str(element, "projectFilePathSource"),
+					FilePath = Str(element, "filePath"),
+					Code = Str(element, "code"),
+					Message = Str(element, "message"),
+					Line = Int(element, "line"),
+					Column = Int(element, "column"),
+					Context = Context(element, "context"),
+				}),
+			};
 			return true;
 		}
 		catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or FormatException or ArgumentException or NotSupportedException)
@@ -90,6 +113,43 @@ public sealed class ProjectDataBuildAttemptManifest
 			return false;
 		}
 	}
+
+	private static JsonElement? Get(JsonElement owner, string name, JsonValueKind kind)
+		=> owner.TryGetProperty(name, out JsonElement value) && value.ValueKind == kind ? value : null;
+
+	private static string Str(JsonElement owner, string name)
+		=> Get(owner, name, JsonValueKind.String)?.GetString() ?? string.Empty;
+
+	private static int Int(JsonElement owner, string name)
+		=> Get(owner, name, JsonValueKind.Number) is { } value && value.TryGetInt32(out int result) ? result : 0;
+
+	private static bool Bool(JsonElement owner, string name)
+		=> Get(owner, name, JsonValueKind.True) is not null;
+
+	private static string[] Strings(JsonElement owner, string name)
+		=> Get(owner, name, JsonValueKind.Array) is { } array
+			? [.. array.EnumerateArray().Where(static e => e.ValueKind == JsonValueKind.String).Select(static e => e.GetString() ?? string.Empty)]
+			: [];
+
+	private static T[] Objects<T>(JsonElement owner, string name, Func<JsonElement, T> read)
+		=> Get(owner, name, JsonValueKind.Array) is { } array
+			? [.. array.EnumerateArray().Where(static e => e.ValueKind == JsonValueKind.Object).Select(read)]
+			: [];
+
+	private static ProjectDataBuildEventContextRecord? Context(JsonElement owner, string name)
+		=> Get(owner, name, JsonValueKind.Object) is { } element
+			? new()
+			{
+				NodeId = Int(element, "nodeId"),
+				ProjectContextId = Int(element, "projectContextId"),
+				ProjectInstanceId = Int(element, "projectInstanceId"),
+				TargetId = Int(element, "targetId"),
+				TaskId = Int(element, "taskId"),
+				SubmissionId = Int(element, "submissionId"),
+				EvaluationId = Int(element, "evaluationId"),
+				BuildRequestId = Get(element, "buildRequestId", JsonValueKind.Number) is { } id && id.TryGetInt64(out long value) ? value : 0,
+			}
+			: null;
 }
 
 public sealed class ProjectDataBuildSubmissionRecord

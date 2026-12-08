@@ -135,7 +135,7 @@ public sealed class ValidateProjectDataPackagesTask : Microsoft.Build.Utilities.
 
 		string[] messages =
 		[
-			"restore graph does not contain declared PackageReference items: {0}. Run restore successfully before ProjectDataBuild.",
+			"the restore graph does not contain declared PackageReference items: {0}. Run restore successfully before ProjectDataBuild.",
 			"declared PackageReference items have no evaluated version request: {0}. Restore may be stale or central package version metadata may be missing. Run restore successfully before ProjectDataBuild.",
 			"declared PackageReference versions are not satisfied by the restore graph: {0}. Run restore successfully before ProjectDataBuild.",
 			"declared PackageReference requests differ from the restore graph: {0}. Run restore successfully before ProjectDataBuild.",

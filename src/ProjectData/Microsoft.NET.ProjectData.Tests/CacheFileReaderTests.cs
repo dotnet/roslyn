@@ -1890,14 +1890,16 @@ public class CacheFileReaderTests : IDisposable
 		}
 	}
 
-	[Fact]
-	public async Task ReadProjectCacheAsync_MalformedPathInFirstDonor_TriesNextDonor()
+	[Theory]
+	[InlineData("bad-donor")]
+	[InlineData("bad-{donor}")]
+	public async Task ReadProjectCacheAsync_MalformedPathInFirstDonor_TriesNextDonor(string badDonorName)
 	{
 		string tempRoot = CreateTempRoot();
 		try
 		{
 			string recipientRoot = Path.Combine(tempRoot, "recipient");
-			string badDonorRoot = Path.Combine(tempRoot, "bad-donor");
+			string badDonorRoot = Path.Combine(tempRoot, badDonorName);
 			string goodDonorRoot = Path.Combine(tempRoot, "good-donor");
 			string indexPath = Path.Combine(tempRoot, "index", "lscache-donor-index.json");
 			string recipientProject = Path.Combine(recipientRoot, "src", "App", "App.csproj");
