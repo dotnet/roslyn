@@ -582,7 +582,7 @@ namespace Microsoft.CodeAnalysis
                         continue;
                     }
 
-                    var resolvedPath = ResolveRelativePath(relativePath, configDirectory);
+                    var resolvedPath = ResolveConfigRelativePath(relativePath, configDirectory);
                     if (resolvedPath is not null)
                     {
                         resolvedProperties.Add(targetKey, resolvedPath);
@@ -594,7 +594,7 @@ namespace Microsoft.CodeAnalysis
                     : new Section(section.Name, resolvedProperties.ToImmutable());
             }
 
-            private static string? ResolveRelativePath(string relativePath, string configDirectory)
+            private static string? ResolveConfigRelativePath(string relativePath, string configDirectory)
             {
                 if (relativePath.Length == 0)
                 {
