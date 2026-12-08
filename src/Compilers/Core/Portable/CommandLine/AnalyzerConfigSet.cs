@@ -492,9 +492,7 @@ namespace Microsoft.CodeAnalysis
                 foreach (var section in config.NamedSections)
                 {
                     // Resolve relative paths before merging, while the original config directory is available.
-                    var sectionPath = IsAbsoluteEditorConfigPath(section.Name)
-                        ? UnescapeSectionName(section.Name)
-                        : TryResolveRelativeEditorConfigPath(section.Name, config.NormalizedDirectory);
+                    var sectionPath = TryResolveGlobalConfigSectionName(section.Name, config.NormalizedDirectory);
                     if (sectionPath is not null)
                     {
                         var unescapedSection = new Section(sectionPath, section.Properties);
