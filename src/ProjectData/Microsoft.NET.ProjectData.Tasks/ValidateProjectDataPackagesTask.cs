@@ -71,7 +71,7 @@ public sealed class ValidateProjectDataPackagesTask : Microsoft.Build.Utilities.
 
 			if (restored is null)
 			{
-				string? versionError = ResolvedVersionError(id, requested, ResolvedVersion(package), requestedRange);
+				string? versionError = VersionError(id, requested, PackagePart(package, version: true), requestedRange);
 				if (versionError is not null)
 					errors[2].Add(versionError);
 				continue;
@@ -88,7 +88,7 @@ public sealed class ValidateProjectDataPackagesTask : Microsoft.Build.Utilities.
 					errors[3].Add($"{id} (current assets '{currentAssets}', restored assets '{restoredAssets}')");
 			}
 
-			string? resolvedError = ResolvedVersionError(id, requested, ResolvedVersion(package), requestedRange);
+			string? resolvedError = VersionError(id, requested, PackagePart(package, version: true), requestedRange);
 			if (resolvedError is not null)
 				errors[2].Add(resolvedError);
 		}
@@ -163,9 +163,7 @@ public sealed class ValidateProjectDataPackagesTask : Microsoft.Build.Utilities.
 		var result = new Dictionary<string, ITaskItem>(StringComparer.OrdinalIgnoreCase);
 		foreach (ITaskItem package in this.ResolvedPackages)
 		{
-			string id = package.GetMetadata("Name");
-			if (string.IsNullOrWhiteSpace(id))
-				id = SlashPart(package.ItemSpec, before: true);
+			string id = PackagePart(package, version: false);
 			if (!string.IsNullOrWhiteSpace(id))
 				result[id] = package;
 			string path = package.GetMetadata("Path");
@@ -209,13 +207,13 @@ public sealed class ValidateProjectDataPackagesTask : Microsoft.Build.Utilities.
 					return null;
 				foreach (JsonProperty dependency in dependencies.EnumerateObject())
 				{
-					if (!StringProperty(dependency.Value, "target", out string target))
+					if (!Scalar(dependency.Value, "target", JsonValueKind.String, static value => value.GetString() ?? "", out string target))
 						return this.AssetsError<RestoreGraph>($"dependency request '{dependency.Name}' for target framework '{this.TargetFramework}' has no string target");
 					if (!target.Equals("Package", StringComparison.OrdinalIgnoreCase))
 						continue;
-					if (!StringProperty(dependency.Value, "version", out string version) || string.IsNullOrWhiteSpace(version))
+					if (!Scalar(dependency.Value, "version", JsonValueKind.String, static value => value.GetString() ?? "", out string version) || string.IsNullOrWhiteSpace(version))
 						return this.AssetsError<RestoreGraph>($"package dependency request '{dependency.Name}' for target framework '{this.TargetFramework}' has no string version");
-					if (BooleanProperty(dependency.Value, "autoReferenced", out bool auto) && auto)
+					if (Scalar(dependency.Value, "autoReferenced", JsonValueKind.True, static value => value.GetBoolean(), out bool auto, JsonValueKind.False) && auto)
 						autoReferenced.Add(dependency.Name);
 					if (!this.ReadAssets(dependency, out AssetSelection selection))
 						return null;
@@ -287,39 +285,39 @@ public sealed class ValidateProjectDataPackagesTask : Microsoft.Build.Utilities.
 
 	private Dictionary<string, string>? ReadCentralVersions(JsonElement framework)
 	{
-		var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 		if (!this.PinningEnabled || !Property(framework, "centralPackageVersions", out JsonElement versions))
-			return result;
+			return new(StringComparer.OrdinalIgnoreCase);
 		if (!this.RequireObject(versions, $"central package versions for target framework '{this.TargetFramework}'"))
 			return null;
-		foreach (JsonProperty version in versions.EnumerateObject())
-		{
-			if (version.Value.ValueKind != JsonValueKind.String || string.IsNullOrWhiteSpace(version.Value.GetString()))
-				return this.AssetsError<Dictionary<string, string>>($"central package version '{version.Name}' for target framework '{this.TargetFramework}' has no string version");
-			result[version.Name] = version.Value.GetString()!;
-		}
-
-		return result;
+		return this.ReadVersions(versions, "central package version", valuesAreObjects: false);
 	}
 
 	private Dictionary<string, string>? ReadCentralTransitive(JsonElement root, IReadOnlyDictionary<string, string> direct)
 	{
-		var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 		if (!this.PinningEnabled || !Property(root, "centralTransitiveDependencyGroups", out JsonElement groups))
-			return result;
+			return new(StringComparer.OrdinalIgnoreCase);
 		if (!this.RequireObject(groups, "central transitive dependency groups"))
 			return null;
 		if (!this.FrameworkGroup(groups, out JsonElement group))
-			return result;
+			return new(StringComparer.OrdinalIgnoreCase);
 		if (!this.RequireObject(group, $"central transitive dependency group for target framework '{this.TargetFramework}'"))
 			return null;
-		foreach (JsonProperty dependency in group.EnumerateObject())
+		return this.ReadVersions(group, "central transitive dependency request", valuesAreObjects: true, direct);
+	}
+
+	private Dictionary<string, string>? ReadVersions(JsonElement source, string subject, bool valuesAreObjects, IReadOnlyDictionary<string, string>? excluded = null)
+	{
+		var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+		foreach (JsonProperty entry in source.EnumerateObject())
 		{
-			if (direct.ContainsKey(dependency.Name))
+			if (excluded?.ContainsKey(entry.Name) == true)
 				continue;
-			if (!StringProperty(dependency.Value, "version", out string version) || string.IsNullOrWhiteSpace(version))
-				return this.AssetsError<Dictionary<string, string>>($"central transitive dependency request '{dependency.Name}' for target framework '{this.TargetFramework}' has no string version");
-			result[dependency.Name] = version;
+			string? version = valuesAreObjects
+				? Scalar(entry.Value, "version", JsonValueKind.String, static value => value.GetString() ?? "", out string nestedVersion) ? nestedVersion : null
+				: entry.Value.ValueKind == JsonValueKind.String ? entry.Value.GetString() : null;
+			if (string.IsNullOrWhiteSpace(version))
+				return this.AssetsError<Dictionary<string, string>>($"{subject} '{entry.Name}' for target framework '{this.TargetFramework}' has no string version");
+			result[entry.Name] = version;
 		}
 
 		return result;
@@ -340,7 +338,7 @@ public sealed class ValidateProjectDataPackagesTask : Microsoft.Build.Utilities.
 			return null;
 		foreach (JsonProperty dependency in target.EnumerateObject())
 		{
-			if (!StringProperty(dependency.Value, "type", out string type))
+			if (!Scalar(dependency.Value, "type", JsonValueKind.String, static value => value.GetString() ?? "", out string type))
 				return this.AssetsError<Dictionary<string, string>>($"resolved dependency '{dependency.Name}' for target framework '{this.TargetFramework}' has no string type");
 			if (!type.Equals("package", StringComparison.OrdinalIgnoreCase))
 				continue;
@@ -353,9 +351,7 @@ public sealed class ValidateProjectDataPackagesTask : Microsoft.Build.Utilities.
 		return result;
 	}
 
-	private bool FrameworkGroup(JsonElement groups, out JsonElement group)
-		=> (!string.IsNullOrWhiteSpace(this.TargetFrameworkMoniker) && Property(groups, this.TargetFrameworkMoniker, out group)) ||
-			Property(groups, this.TargetFramework, out group);
+	private bool FrameworkGroup(JsonElement groups, out JsonElement group) => (!string.IsNullOrWhiteSpace(this.TargetFrameworkMoniker) && Property(groups, this.TargetFrameworkMoniker, out group)) || Property(groups, this.TargetFramework, out group);
 
 	private bool RequireObject(JsonElement value, string subject)
 	{
@@ -401,12 +397,6 @@ public sealed class ValidateProjectDataPackagesTask : Microsoft.Build.Utilities.
 		return false;
 	}
 
-	private static bool StringProperty(JsonElement element, string name, out string value)
-		=> Scalar(element, name, JsonValueKind.String, static property => property.GetString() ?? "", out value);
-
-	private static bool BooleanProperty(JsonElement element, string name, out bool value)
-		=> Scalar(element, name, JsonValueKind.True, static property => property.GetBoolean(), out value, JsonValueKind.False);
-
 	private static bool Scalar<T>(JsonElement element, string name, JsonValueKind kind, Func<JsonElement, T> convert, out T value, JsonValueKind alternateKind = JsonValueKind.Undefined)
 	{
 		if (Property(element, name, out JsonElement property) && (property.ValueKind == kind || property.ValueKind == alternateKind))
@@ -419,15 +409,11 @@ public sealed class ValidateProjectDataPackagesTask : Microsoft.Build.Utilities.
 		return false;
 	}
 
-	private static string? VersionError(string id, string requested, string resolved)
+	private static string? VersionError(string id, string requested, string resolved, VersionRange? range = null)
 	{
-		if (!VersionRange.TryParse(requested, out VersionRange? range))
+		if (range is null && !VersionRange.TryParse(requested, out range))
 			return $"{id} (invalid requested version '{requested}')";
-		return ResolvedVersionError(id, requested, resolved, range);
-	}
 
-	private static string? ResolvedVersionError(string id, string requested, string resolved, VersionRange range)
-	{
 		if (!NuGetVersion.TryParse(resolved, out NuGetVersion? version))
 			return $"{id} (requested '{requested}', invalid resolved version '{resolved}')";
 		return !range.Satisfies(version) || (range.Float is not null && !range.Float.Satisfies(version))
@@ -450,57 +436,35 @@ public sealed class ValidateProjectDataPackagesTask : Microsoft.Build.Utilities.
 	{
 		if (string.IsNullOrWhiteSpace(value))
 			return defaultValue;
-		PackageAssetFlags result = 0;
-		bool found = false;
-		foreach (string part in value.Split([separator], StringSplitOptions.RemoveEmptyEntries))
-		{
-			string token = part.Trim();
-			if (token.Length == 0)
-				continue;
-			found = true;
-			if (AssetNames.TryGetValue(token, out PackageAssetFlags flag))
-				result |= flag;
-			if (expandBuildTransitive && token.Equals("buildtransitive", StringComparison.OrdinalIgnoreCase))
-				result |= PackageAssetFlags.Build;
-		}
-
-		return found ? result : defaultValue;
+		string[] tokens = value.Split([separator], StringSplitOptions.RemoveEmptyEntries)
+			.Select(static part => part.Trim())
+			.Where(static token => token.Length > 0)
+			.ToArray();
+		return tokens.Length == 0
+			? defaultValue
+			: tokens.Aggregate(PackageAssetFlags.None, (result, token) =>
+			{
+				PackageAssetFlags flag = token.All(char.IsLetter) && Enum.TryParse(token, ignoreCase: true, out PackageAssetFlags parsed) ? parsed : 0;
+				return result | flag | (expandBuildTransitive && token.Equals("buildtransitive", StringComparison.OrdinalIgnoreCase) ? PackageAssetFlags.Build : 0);
+			});
 	}
 
-	private static string ResolvedVersion(ITaskItem package)
+	private static string PackagePart(ITaskItem package, bool version)
 	{
-		string version = package.GetMetadata("Version");
-		return string.IsNullOrWhiteSpace(version) ? SlashPart(package.ItemSpec, before: false) : version;
+		string value = package.GetMetadata(version ? "Version" : "Name");
+		if (!string.IsNullOrWhiteSpace(value))
+			return value;
+		int slash = package.ItemSpec.LastIndexOf('/');
+		return version
+			? slash >= 0 ? package.ItemSpec.Substring(slash + 1) : ""
+			: slash >= 0 ? package.ItemSpec.Substring(0, slash) : package.ItemSpec;
 	}
-
-	private static string SlashPart(string identity, bool before)
-	{
-		int slash = identity.LastIndexOf('/');
-		return before
-			? slash >= 0 ? identity.Substring(0, slash) : identity
-			: slash >= 0 ? identity.Substring(slash + 1) : "";
-	}
-
-	private static readonly Dictionary<string, PackageAssetFlags> AssetNames = new(StringComparer.OrdinalIgnoreCase)
-	{
-		["all"] = PackageAssetFlags.All,
-		["runtime"] = PackageAssetFlags.Runtime,
-		["compile"] = PackageAssetFlags.Compile,
-		["build"] = PackageAssetFlags.Build,
-		["contentfiles"] = PackageAssetFlags.ContentFiles,
-		["native"] = PackageAssetFlags.Native,
-		["analyzers"] = PackageAssetFlags.Analyzers,
-		["buildtransitive"] = PackageAssetFlags.BuildTransitive,
-	};
 
 	private sealed record RestoreGraph(
-		Dictionary<string, string> Direct,
-		Dictionary<string, AssetSelection> Assets,
+		Dictionary<string, string> Direct, Dictionary<string, AssetSelection> Assets,
 		HashSet<string> AutoReferenced,
-		Dictionary<string, string> CentralVersions,
-		Dictionary<string, string> CentralTransitive,
-		Dictionary<string, string> Resolved,
-		bool? PinningEnabled);
+		Dictionary<string, string> CentralVersions, Dictionary<string, string> CentralTransitive,
+		Dictionary<string, string> Resolved, bool? PinningEnabled);
 
 	[Flags]
 	private enum PackageAssetFlags
