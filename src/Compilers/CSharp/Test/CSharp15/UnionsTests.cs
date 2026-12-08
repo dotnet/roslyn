@@ -62376,5 +62376,75 @@ union U1(
                 Diagnostic(ErrorCode.WRN_UnconsumedEnumeratorCancellationAttributeUsage, "EnumeratorCancellation").WithArguments("value").WithLocation(400, 6)
                 );
         }
+
+        [Fact]
+        public void CaseTypeAttributes_20_CallerMemberName_SemanticModel()
+        {
+            var source = @"
+using System;
+using System.Runtime.CompilerServices;
+
+union U([A] int);
+
+class AAttribute : Attribute
+{
+    public AAttribute([CallerMemberName] string name = ""fallback"") { }
+}
+";
+            var comp = CreateCompilation([source, UnionAttributeSource, IUnionSource]);
+            CompileAndVerify(comp, symbolValidator: validate, sourceSymbolValidator: validate).VerifyDiagnostics();
+
+            void validate(ModuleSymbol m)
+            {
+                var u1Ctor = m.GlobalNamespace.GetTypeMember("U").InstanceConstructors.Where(c => c.ParameterCount == 1).Single();
+                AssertEx.Equal([@"AAttribute("".ctor"")"], u1Ctor.Parameters[0].GetAttributes().Select(a => a.ToString()));
+            }
+
+            var tree = comp.SyntaxTrees.First();
+            var syntax = tree.GetRoot().DescendantNodes().OfType<AttributeSyntax>().First();
+            SemanticModel model = comp.GetSemanticModel(tree);
+            var attributeOperation = (IAttributeOperation)model.GetOperation(syntax);
+            assertOperation(attributeOperation);
+
+            var a = SyntaxFactory.ParseSyntaxTree("[A]").GetRoot().DescendantNodes().OfType<AttributeSyntax>().Single();
+            Assert.True(model.TryGetSpeculativeSemanticModel(syntax.Position, a, out var speculativeModel));
+            attributeOperation = (IAttributeOperation)speculativeModel.GetOperation(a);
+            assertOperation(attributeOperation);
+
+            static void assertOperation(IAttributeOperation attributeOperation)
+            {
+                var creation = (IObjectCreationOperation)attributeOperation.Operation;
+                AssertEx.Equal(@"AAttribute..ctor([System.String name = ""fallback""])", creation.Constructor.ToTestDisplayString());
+                IArgumentOperation argument = creation.Arguments.Single();
+                Assert.True(argument.IsImplicit);
+                Assert.Equal(ArgumentKind.DefaultValue, argument.ArgumentKind);
+                Assert.True(argument.Value.ConstantValue.HasValue);
+                Assert.Equal(".ctor", argument.Value.ConstantValue.Value);
+            }
+        }
+
+        [Fact]
+        public void CaseTypeAttributes_21_SemanticModel_AttributeTarget()
+        {
+            var source = """
+                union U([A] int, [A] string);
+
+                class AAttribute : System.Attribute;
+                """;
+            var comp = CreateCompilation([source, UnionAttributeSource, IUnionSource]);
+            CompileAndVerify(comp).VerifyDiagnostics();
+
+            var tree = comp.SyntaxTrees.First();
+            var model = (CSharpSemanticModel)comp.GetSemanticModel(tree);
+            var parameterList = tree.GetRoot().DescendantNodes().OfType<UnionDeclarationSyntax>().Single().ParameterList;
+
+            foreach (var parameterSyntax in parameterList.Parameters)
+            {
+                var attribute = parameterSyntax.AttributeLists.Single().Attributes.Single();
+                ContextualAttributeBinder binder = Binder.TryGetContextualAttributeBinder(model.GetEnclosingBinder(attribute.SpanStart));
+                var parameter = (SourceParameterSymbol)binder.AttributeTarget;
+                Assert.Same(parameterSyntax, parameter.SyntaxReference.GetSyntax());
+            }
+        }
     }
 }
