@@ -94,6 +94,7 @@ internal static class ProjectDataMerger
 					yield return new(path, isPreferred, ParseSlice(File.ReadAllText(path)));
 			}
 		}
+
 		static SliceCandidate SelectCurrent(IGrouping<string, SliceCandidate> candidates)
 		{
 			SliceCandidate? preferred = candidates
@@ -160,6 +161,7 @@ internal static class ProjectDataMerger
 				WriteSection(writer, section, slice.ListSections.GetValueOrDefault(section) ?? []);
 			return;
 		}
+
 		List<string> sharedProject = Intersect(slices.Select(static slice => slice.ProjectLines));
 		List<string> sharedProperties = Intersect(slices.Select(static slice => slice.Properties));
 		Dictionary<string, List<string>> sharedSections = ListSectionNames.ToDictionary(static section => section, section => IntersectSection(slices, section),
@@ -182,6 +184,7 @@ internal static class ProjectDataMerger
 					: [];
 			}
 		}
+
 		writer.WriteLine();
 		WriteProjectSection(writer, sharedProject);
 		WriteSection(writer, CacheFormat.Sections.Properties, sharedProperties);
@@ -243,6 +246,7 @@ internal static class ProjectDataMerger
 			var sharedLines = new HashSet<string>(shared, StringComparer.Ordinal);
 			return lines.Where(line => !sharedLines.Contains(line));
 		}
+
 		var sharedGroups = new HashSet<string>(GroupByIndentation(shared).Select(static group => string.Join("\n", group)),
 			StringComparer.Ordinal);
 		return GroupByIndentation(lines)
@@ -271,6 +275,7 @@ internal static class ProjectDataMerger
 				groups.Add([]);
 			groups[^1].Add(line);
 		}
+
 		return groups;
 	}
 
@@ -333,6 +338,7 @@ internal static class ProjectDataMerger
 				};
 				continue;
 			}
+
 			if (currentSection == CacheFormat.Sections.Project)
 			{
 				if (line == CacheFormat.PrimaryMarker)
@@ -348,6 +354,7 @@ internal static class ProjectDataMerger
 					: line);
 			}
 		}
+
 		return data;
 	}
 
@@ -361,6 +368,7 @@ internal static class ProjectDataMerger
 			SliceData slice = ParseSlice(segments[0]);
 			return slice.SliceDimensions.Count == 0 ? [] : [slice];
 		}
+
 		SliceData shared = ParseSlice(segments[0]);
 		return segments.Skip(1)
 			.Select(ParseSlice)
@@ -383,6 +391,7 @@ internal static class ProjectDataMerger
 			if (lines.Count > 0)
 				combined.ListSections[section] = lines;
 		}
+
 		return combined;
 	}
 
@@ -416,9 +425,13 @@ internal static class ProjectDataMerger
 	internal sealed class SliceData
 	{
 		public List<string> ProjectLines { get; } = [];
+
 		public List<string> SliceDimensions { get; } = [];
+
 		public List<string> Properties { get; } = [];
+
 		public Dictionary<string, List<string>> ListSections { get; } = new(StringComparer.Ordinal);
+
 		public bool IsPrimary { get; set; }
 	}
 

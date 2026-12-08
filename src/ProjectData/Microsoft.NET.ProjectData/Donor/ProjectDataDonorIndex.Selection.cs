@@ -12,8 +12,11 @@ public static partial class ProjectDataDonorIndex
 	private const int GitMetadataCandidateLimit = 5;
 	private static readonly ConcurrentDictionary<string, SelectionCacheValue> SelectionCache = new(PathComparer);
 	private static readonly ConcurrentDictionary<string, WorkspaceCacheValue> WorkspaceMetadataCache = new(PathComparer);
+
 	internal static int SelectionCacheCount => SelectionCache.Count;
+
 	internal static int WorkspaceMetadataCacheCount => WorkspaceMetadataCache.Count;
+
 	private static ProjectDataDonorSelection GetSelection(
 		string indexPath, string workspaceRoot, ProjectDataDonorOptions options, GitQueryContext context)
 	{
@@ -36,6 +39,7 @@ public static partial class ProjectDataDonorIndex
 			options.TraceWarning("[donor] Failed to read donor index {0}: {1}", indexPath, ex.Message);
 			return ProjectDataDonorSelection.Empty;
 		}
+
 		if (index.Version != CurrentVersion)
 			return ProjectDataDonorSelection.Empty;
 		List<ProjectDataDonorIndexEntry> candidates = index.Entries
@@ -50,6 +54,7 @@ public static partial class ProjectDataDonorIndex
 			SelectionCache[key] = new(fingerprint, selection);
 		return selection;
 	}
+
 	private static ProjectDataDonorIndexEntry GetWorkspaceMetadata(string workspaceRoot, GitQueryContext context)
 	{
 		string key = Path.GetFullPath(workspaceRoot);
@@ -66,6 +71,7 @@ public static partial class ProjectDataDonorIndex
 			WorkspaceMetadataCache[key] = new(fingerprint, metadata);
 		return metadata;
 	}
+
 	private static ProjectDataDonorSelection CreateSelection(
 		List<ProjectDataDonorIndexEntry> candidates, string workspaceRoot,
 		ProjectDataDonorOptions options, GitQueryContext context)
@@ -87,9 +93,11 @@ public static partial class ProjectDataDonorIndex
 				candidates.Count);
 			return new(candidates);
 		}
+
 		ranked.AddRange(candidates.Skip(GitMetadataCandidateLimit).Select(entry => entry with { Head = null }));
 		return new(ranked);
 	}
+
 	private static List<ProjectDataDonorIndexEntry> RefineWithGitDistance(
 		List<ProjectDataDonorIndexEntry> entries, ProjectDataDonorIndexEntry recipient,
 		string workspaceRoot, int topK, GitQueryContext context)
@@ -105,20 +113,26 @@ public static partial class ProjectDataDonorIndex
 		result.AddRange(entries.Where(entry => seen.Add(NormalizePath(entry.Path))));
 		return result;
 	}
+
 	private static int Compare(
 		ProjectDataDonorIndexEntry left, ProjectDataDonorIndexEntry right, ProjectDataDonorIndexEntry recipient)
 	{
 		int exactHead = IsExactHead(right, recipient).CompareTo(IsExactHead(left, recipient));
 		return exactHead != 0 ? exactHead : TimestampScore(right).CompareTo(TimestampScore(left));
 	}
+
 	private static bool IsExactHead(ProjectDataDonorIndexEntry entry, ProjectDataDonorIndexEntry recipient)
 		=> !string.IsNullOrEmpty(entry.Head) && entry.Head == recipient.Head;
+
 	private static long TimestampScore(ProjectDataDonorIndexEntry entry)
 		=> entry.NewestMtimeMs ?? entry.UpdatedUtc?.ToUnixTimeMilliseconds() ?? 0;
+
 	private sealed record ProjectDataDonorSelection(IReadOnlyList<ProjectDataDonorIndexEntry> RankedEntries)
 	{
 		internal static ProjectDataDonorSelection Empty { get; } = new([]);
 	}
+
 	private sealed record SelectionCacheValue(string Fingerprint, ProjectDataDonorSelection Selection);
+
 	private sealed record WorkspaceCacheValue(string Fingerprint, ProjectDataDonorIndexEntry Metadata);
 }

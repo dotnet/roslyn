@@ -7,8 +7,12 @@ namespace Microsoft.NET.ProjectData;
 public sealed record CachedEmbeddedResource
 {
 	public required string FilePath { get; init; }
+
 	public string? Generator { get; init; }
+
 	public string? LastGenOutput { get; init; }
+
 	public string? CustomToolNamespace { get; init; }
+
 	public string? StronglyTypedLanguage { get; init; }
 }

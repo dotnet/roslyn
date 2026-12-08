@@ -10,18 +10,21 @@ namespace Microsoft.NET.ProjectData;
 internal static class SdkKnownPackResolver
 {
 	private static readonly ConcurrentDictionary<string, KnownPacks> Cache = new(StringComparers.Paths);
+
 	public static bool TryGetTargetingPackVersionForSdk(
 		string? sdkPath,
 		string packName,
 		string? targetFramework,
 		out string? targetingPackVersion)
 		=> TryGet(sdkPath, packName, targetFramework, analyzer: false, out targetingPackVersion);
+
 	public static bool TryGetSdkAnalyzerPackVersionForSdk(
 		string? sdkPath,
 		string packageId,
 		string? targetFramework,
 		out string? packageVersion)
 		=> TryGet(sdkPath, packageId, targetFramework, analyzer: true, out packageVersion);
+
 	private static bool TryGet(string? sdkPath, string name, string? targetFramework, bool analyzer, out string? version)
 	{
 		version = null;
@@ -39,8 +42,10 @@ internal static class SdkKnownPackResolver
 				return true;
 			}
 		}
+
 		return false;
 	}
+
 	private static KnownPacks GetPacks(string sdkPath)
 	{
 		string fullPath = Path.GetFullPath(sdkPath).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
@@ -48,6 +53,7 @@ internal static class SdkKnownPackResolver
 			fullPath = Path.GetDirectoryName(fullPath) ?? fullPath;
 		return Cache.GetOrAdd(fullPath, Parse);
 	}
+
 	private static KnownPacks Parse(string sdkPath)
 	{
 		string path = Path.Join(sdkPath, "Microsoft.NETCoreSdk.BundledVersions.props");
@@ -71,6 +77,7 @@ internal static class SdkKnownPackResolver
 					continue;
 				(isFramework ? frameworks : analyzers).Add(new(targetFramework, name, version));
 			}
+
 			return new([.. frameworks], [.. analyzers]);
 		}
 		catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Xml.XmlException)
@@ -80,6 +87,7 @@ internal static class SdkKnownPackResolver
 			return KnownPacks.Empty;
 		}
 	}
+
 	private static bool TargetFrameworkMatches(string known, string requested)
 	{
 		if (string.Equals(known, requested, StringComparison.OrdinalIgnoreCase))
@@ -90,6 +98,7 @@ internal static class SdkKnownPackResolver
 			&& knownVersion.Major == requestedVersion.Major
 			&& knownVersion.Minor == requestedVersion.Minor;
 	}
+
 	internal static bool TryParseTfm(string? tfm, out string identifier, out Version version)
 	{
 		identifier = "";
@@ -105,9 +114,11 @@ internal static class SdkKnownPackResolver
 		string value = tfm[start..];
 		return Version.TryParse(value.Contains('.') ? value : value + ".0", out version!);
 	}
+
 	private sealed record KnownPacks(KnownPack[] Frameworks, KnownPack[] Analyzers)
 	{
 		public static readonly KnownPacks Empty = new([], []);
 	}
+
 	private readonly record struct KnownPack(string TargetFramework, string Name, string Version);
 }

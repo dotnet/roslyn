@@ -17,14 +17,17 @@ internal static class FrameworkAnalyzerSelection
 		["Microsoft.AspNetCore.Http.RequestDelegateGenerator.dll"] = "Microsoft.AspNetCore.Http.Generated",
 		["Microsoft.Extensions.Configuration.Binder.SourceGeneration.dll"] = "Microsoft.Extensions.Configuration.Binder.SourceGeneration",
 	};
+
 	public static bool IsFingerprintLine(string line)
 		=> line.StartsWith(InterceptorsNamespacesKey, StringComparison.Ordinal)
 			|| line.StartsWith(FrameworkPacksKey, StringComparison.Ordinal);
+
 	public static IEnumerable<string> GetFingerprintLines(string? interceptorsNamespaces, IEnumerable<string> frameworkPacks)
 	{
 		yield return InterceptorsNamespacesKey + NormalizeInterceptorsNamespaces(interceptorsNamespaces);
 		yield return FrameworkPacksKey + string.Join(";", new SortedSet<string>(frameworkPacks, StringComparer.OrdinalIgnoreCase));
 	}
+
 	public static string? GetInterceptorsNamespaces(IEnumerable<string> commandLineArguments)
 	{
 		string? result = null;
@@ -38,6 +41,7 @@ internal static class FrameworkAnalyzerSelection
 				result = null;
 				continue;
 			}
+
 			const string prefix = "features:";
 			if (!option.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
 				continue;
@@ -50,12 +54,15 @@ internal static class FrameworkAnalyzerSelection
 					result = "true";
 			}
 		}
+
 		return result;
 	}
+
 	public static string NormalizeInterceptorsNamespaces(string? value)
 		=> string.IsNullOrEmpty(value)
 			? ""
 			: string.Join(";", new SortedSet<string>(value.Split(';', StringSplitOptions.RemoveEmptyEntries), StringComparer.Ordinal));
+
 	public static bool IsPermittedByInterceptorsNamespaces(string analyzerFileName, string? interceptorsNamespaces)
 	{
 		if (!InterceptorGenerators.TryGetValue(analyzerFileName, out string? generatorNamespace))
@@ -69,8 +76,10 @@ internal static class FrameworkAnalyzerSelection
 					&& generatorNamespace[value.Length] == '.'))
 				return true;
 		}
+
 		return false;
 	}
+
 	private static string Unquote(string value)
 		=> value.Length >= 2 && value[0] == '"' && value[^1] == '"' ? value[1..^1] : value;
 }

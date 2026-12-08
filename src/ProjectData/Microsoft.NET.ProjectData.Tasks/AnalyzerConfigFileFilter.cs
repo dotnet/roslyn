@@ -72,6 +72,7 @@ internal static class AnalyzerConfigFileFilter
 			if (!string.IsNullOrEmpty(directory))
 				result.Add(Normalize(directory));
 		}
+
 		if (result.Count == 0)
 			result.Add(Normalize(resolver.ProjectDirectory));
 		return [.. result];
@@ -103,13 +104,16 @@ internal static class AnalyzerConfigFileFilter
 				&& line[(equals + 1)..].Trim().Equals("true", StringComparison.OrdinalIgnoreCase))
 				return true;
 		}
+
 		return false;
 	}
 
 	private static bool IsEditorConfig(string path)
 		=> Path.GetFileName(path).Equals(".editorconfig", StringComparison.OrdinalIgnoreCase);
+
 	private static bool IsAncestorOrSame(string parent, string child)
 		=> PathsEqual(parent, child) || IsAncestor(parent, child);
+
 	private static bool IsAncestor(string parent, string child)
 	{
 		if (string.IsNullOrEmpty(parent) || string.IsNullOrEmpty(child))
@@ -117,13 +121,17 @@ internal static class AnalyzerConfigFileFilter
 		string prefix = Normalize(parent) + Path.DirectorySeparatorChar;
 		return Normalize(child).StartsWith(prefix, StringComparisons.Paths);
 	}
+
 	private static bool PathsEqual(string left, string right)
 		=> Normalize(left).Equals(Normalize(right), StringComparisons.Paths);
+
 	private static string Normalize(string path)
 		=> Path.GetFullPath(path).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+
 	private static bool IsSafeSegment(string value)
 		=> !string.IsNullOrWhiteSpace(value)
 			&& !value.Contains("..", StringComparison.Ordinal)
 			&& value.IndexOfAny('/', '\\') < 0;
+
 	private readonly record struct ConfigPath(string Absolute, string Portable);
 }

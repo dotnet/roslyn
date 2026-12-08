@@ -11,12 +11,16 @@ namespace Microsoft.NET.ProjectData;
 internal static class FrameworkListExpander
 {
 	private static readonly ConcurrentDictionary<string, CachedExpansion> Cache = new(StringComparers.Paths);
+
 	internal sealed record ExpansionResult
 	{
 		public required ImmutableArray<string> ManagedAssemblyPaths { get; init; }
+
 		public required ImmutableArray<string> AnalyzerCsPaths { get; init; }
+
 		public static readonly ExpansionResult Empty = new() { ManagedAssemblyPaths = [], AnalyzerCsPaths = [] };
 	}
+
 	public static ExpansionResult Expand(string packDir, CancellationToken cancellationToken)
 	{
 		cancellationToken.ThrowIfCancellationRequested();
@@ -25,6 +29,7 @@ internal static class FrameworkListExpander
 		expansion.ReportWarning(cancellationToken);
 		return expansion.Result;
 	}
+
 	private static CachedExpansion Parse(string packDir)
 	{
 		string path = Path.Join(packDir, "data", "FrameworkList.xml");
@@ -57,10 +62,13 @@ internal static class FrameworkListExpander
 			return new(ExpansionResult.Empty, path, ex.Message);
 		}
 	}
+
 	private sealed class CachedExpansion(ExpansionResult result, string? warningPath = null, string? warning = null)
 	{
 		private int warningReported;
+
 		public ExpansionResult Result { get; } = result;
+
 		public void ReportWarning(CancellationToken cancellationToken)
 		{
 			cancellationToken.ThrowIfCancellationRequested();

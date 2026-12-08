@@ -7,5 +7,6 @@ namespace Microsoft.NET.ProjectData;
 public sealed record CachedProjectReference
 {
 	public required string FilePath { get; init; }
+
 	public bool? ReferenceOutputAssembly { get; init; }
 }

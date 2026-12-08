@@ -9,12 +9,15 @@ public sealed class StringPool
 {
 	private readonly ConcurrentDictionary<string, string> values = new(StringComparer.Ordinal);
 	private readonly Action? onGetOrAdd;
+
 	public StringPool()
 		: this(onGetOrAdd: null)
 	{
 	}
+
 	internal StringPool(Action? onGetOrAdd)
 		=> this.onGetOrAdd = onGetOrAdd;
+
 	public string GetOrAdd(string value)
 	{
 		this.onGetOrAdd?.Invoke();

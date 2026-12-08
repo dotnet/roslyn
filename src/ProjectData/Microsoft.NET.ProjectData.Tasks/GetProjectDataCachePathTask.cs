@@ -12,10 +12,13 @@ public sealed class GetProjectDataCachePathTask : Microsoft.Build.Utilities.Task
 {
 	[Required]
 	public string ProjectFilePath { get; set; } = string.Empty;
+
 	[Output]
 	public string CachePath { get; set; } = string.Empty;
+
 	[Output]
 	public string UnsupportedMarkerPath { get; set; } = string.Empty;
+
 	public override bool Execute()
 	{
 		try
@@ -27,8 +30,10 @@ public sealed class GetProjectDataCachePathTask : Microsoft.Build.Utilities.Task
 		{
 			this.Log.LogWarning("ProjectData: failed to resolve user-cache path for {0}: {1}", this.ProjectFilePath, ex.Message);
 		}
+
 		return true;
 	}
+
 	internal static bool IsRecoverable(Exception ex)
 		=> ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or InvalidOperationException or CryptographicException;
 }
@@ -37,9 +42,12 @@ public sealed class WriteUnsupportedProjectDataMarkerTask : Microsoft.Build.Util
 {
 	[Required]
 	public string ProjectFilePath { get; set; } = string.Empty;
+
 	public string Reason { get; set; } = string.Empty;
+
 	[Output]
 	public string MarkerPath { get; set; } = string.Empty;
+
 	public override bool Execute()
 	{
 		try
@@ -59,8 +67,10 @@ public sealed class WriteUnsupportedProjectDataMarkerTask : Microsoft.Build.Util
 		{
 			this.Log.LogWarning("ProjectData: failed to write unsupported marker for {0}: {1}", this.ProjectFilePath, ex.Message);
 		}
+
 		return true;
 	}
+
 	private static bool IsRecoverableMarkerWriteException(Exception ex)
 		=> GetProjectDataCachePathTask.IsRecoverable(ex);
 }
@@ -69,10 +79,13 @@ public sealed class WriteProjectDataBuildReceiptTask : Microsoft.Build.Utilities
 {
 	[Required]
 	public string ReceiptDirectory { get; set; } = string.Empty;
+
 	[Required]
 	public string AttemptId { get; set; } = string.Empty;
+
 	[Required]
 	public string ProjectFilePath { get; set; } = string.Empty;
+
 	public override bool Execute()
 	{
 		try
@@ -97,8 +110,10 @@ public sealed class GetProjectDataBuildProjectIdTask : Microsoft.Build.Utilities
 {
 	[Required]
 	public string ProjectFilePath { get; set; } = string.Empty;
+
 	[Output]
 	public string ProjectId { get; set; } = string.Empty;
+
 	public override bool Execute()
 	{
 		try

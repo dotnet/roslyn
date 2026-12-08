@@ -22,6 +22,7 @@ public static class ProjectDataSnapshotFactory
 			ProjectItems.EmbeddedResource.StronglyTypedLanguage,
 		],
 		StringComparers.ItemMetadataName);
+
 	public static ImmutableArray<ProjectDataSnapshot> CreateSnapshots(ImmutableArray<CachedSliceData> slices, string? solutionPath = null)
 	{
 		if (slices.IsDefaultOrEmpty)
@@ -33,8 +34,10 @@ public static class ProjectDataSnapshotFactory
 			ProjectDataSnapshot sharedSnapshot = CreateSnapshot(shared, solutionPath);
 			return [.. specific.Select(slice => Merge(sharedSnapshot, CreateSnapshot(slice, solutionPath)))];
 		}
+
 		return [.. slices.Select(slice => CreateSnapshot(slice, solutionPath))];
 	}
+
 	public static IReadOnlyList<string> ValidateRequiredData(ImmutableArray<ProjectDataSnapshot> snapshots)
 		=> [.. snapshots.SelectMany(snapshot =>
 		{
@@ -46,6 +49,7 @@ public static class ProjectDataSnapshotFactory
 					.Where(itemType => !snapshot.ItemsByType.ContainsKey(itemType))
 					.Select(itemType => $"item:{itemType} (slice:{slice})"));
 		})];
+
 	public static ProjectDataSnapshot CreateSnapshot(CachedSliceData slice, string? solutionPath = null)
 		=> new(
 			slice.ProjectFilePath,
@@ -55,6 +59,7 @@ public static class ProjectDataSnapshotFactory
 			slice.IsPrimary,
 			slice.LastDesignTimeBuildSucceeded,
 			slice.Capabilities);
+
 	private static ProjectDataSnapshot Merge(ProjectDataSnapshot shared, ProjectDataSnapshot slice)
 	{
 		var items = shared.ItemsByType.ToBuilder();
@@ -80,6 +85,7 @@ public static class ProjectDataSnapshotFactory
 			slice.LastDesignTimeBuildSucceeded || shared.LastDesignTimeBuildSucceeded,
 			capabilities);
 	}
+
 	private static KeyValueCollection BuildProperties(ImmutableDictionary<string, string> source, string? solutionPath)
 	{
 		Dictionary<string, string> values = new(source, StringComparers.PropertyName);
@@ -89,6 +95,7 @@ public static class ProjectDataSnapshotFactory
 			values[ProjectProperties.SolutionPath] = solutionPath;
 		return BuildCollection(PropertySchema, values);
 	}
+
 	private static KeyValueCollection BuildCollection(KeySchema baseSchema, IReadOnlyDictionary<string, string> values)
 	{
 		string[] extras = [.. values.Keys.Where(key => !baseSchema.TryGetIndex(key, out _))];
@@ -101,8 +108,10 @@ public static class ProjectDataSnapshotFactory
 			if (schema.TryGetIndex(key, out int index))
 				result[index] = value;
 		}
+
 		return new(schema, ImmutableArray.Create(result));
 	}
+
 	private static ImmutableDictionary<string, ImmutableArray<ProjectDataItem>> BuildItems(CachedSliceData slice)
 	{
 		var items = ImmutableDictionary.CreateBuilder<string, ImmutableArray<ProjectDataItem>>(StringComparers.ItemType);
@@ -129,10 +138,13 @@ public static class ProjectDataSnapshotFactory
 		items[ProjectItems.CommandLineArgument] = Simple(slice.CommandLineArguments);
 		return items.ToImmutable();
 	}
+
 	private static ImmutableArray<ProjectDataItem> Convert<T>(ImmutableArray<T> source, Func<T, ProjectDataItem> convert)
 		=> source.IsDefaultOrEmpty ? [] : [.. source.Select(convert)];
+
 	private static ImmutableArray<ProjectDataItem> Simple(ImmutableArray<string> paths)
 		=> paths.IsDefaultOrEmpty ? [] : [.. paths.Select(static path => new ProjectDataItem(path, KeyValueCollection.Empty))];
+
 	private static ProjectDataItem Item(string path, KeySchema schema, params string?[] values)
 		=> new(path, new(schema, ImmutableArray.Create(values)));
 }

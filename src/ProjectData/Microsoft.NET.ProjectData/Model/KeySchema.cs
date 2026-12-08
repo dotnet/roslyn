@@ -8,10 +8,12 @@ public sealed class KeySchema
 {
 	private readonly Dictionary<string, int> keyToIndex;
 	private readonly string[] keys;
+
 	public KeySchema(IReadOnlyList<string> keys)
 		: this(keys, StringComparers.PropertyName)
 	{
 	}
+
 	public KeySchema(IReadOnlyList<string> keys, StringComparer comparer)
 	{
 		this.keys = new string[keys.Count];
@@ -22,8 +24,12 @@ public sealed class KeySchema
 			this.keyToIndex[keys[i]] = i;
 		}
 	}
+
 	public int Count => this.keys.Length;
+
 	public string GetKey(int index) => this.keys[index];
+
 	public bool TryGetIndex(string key, out int index) => this.keyToIndex.TryGetValue(key, out index);
+
 	public int GetIndexOrNegativeOne(string key) => this.keyToIndex.TryGetValue(key, out int index) ? index : -1;
 }

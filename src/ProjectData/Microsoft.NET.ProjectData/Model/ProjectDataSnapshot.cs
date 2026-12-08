@@ -21,11 +21,18 @@ public sealed class ProjectDataSnapshot
 			(projectPath, dimensions, properties, itemsByType, isPrimary, lastDesignTimeBuildSucceeded);
 		this.Capabilities = capabilities.IsDefault ? [] : capabilities;
 	}
+
 	public string ProjectPath { get; }
+
 	public ImmutableDictionary<string, string> Dimensions { get; }
+
 	public KeyValueCollection Properties { get; }
+
 	public ImmutableDictionary<string, ImmutableArray<ProjectDataItem>> ItemsByType { get; }
+
 	public bool IsPrimary { get; }
+
 	public bool LastDesignTimeBuildSucceeded { get; }
+
 	public ImmutableArray<string> Capabilities { get; }
 }

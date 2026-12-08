@@ -18,8 +18,10 @@ public static partial class ProjectDataDonorIndex
 			cancellationToken.ThrowIfCancellationRequested();
 			yield return candidate;
 		}
+
 		cancellationToken.ThrowIfCancellationRequested();
 	}
+
 	internal static IEnumerable<ProjectDataDonorCandidate> EnumerateDonorCandidatesCore(
 		string recipientProjectFilePath, ProjectDataDonorOptions? options, GitQueryContext context)
 	{
@@ -37,6 +39,7 @@ public static partial class ProjectDataDonorIndex
 		{
 			yield break;
 		}
+
 		bool probeUserCache = true;
 		foreach (ProjectDataDonorIndexEntry entry in GetSelection(indexPath, workspaceRoot, options, context).RankedEntries)
 		{
@@ -61,9 +64,11 @@ public static partial class ProjectDataDonorIndex
 			}
 		}
 	}
+
 	static partial void OnIndexUpdated()
 		=> SelectionCache.Clear();
 }
+
 public readonly struct ProjectDataDonorCandidate
 {
 	public ProjectDataDonorCandidate(string filePath, string workspaceRoot)
@@ -71,21 +76,32 @@ public readonly struct ProjectDataDonorCandidate
 		this.FilePath = filePath;
 		this.WorkspaceRoot = workspaceRoot;
 	}
+
 	public string FilePath { get; }
+
 	public string WorkspaceRoot { get; }
 }
+
 public sealed class ProjectDataDonorOptions
 {
 	private readonly HashSet<string> reportedDonorRoots = new(ProjectDataDonorIndex.PathComparer);
+
 	public static ProjectDataDonorOptions Default { get; } = new();
+
 	public bool Enabled { get; set; } = IsEnabledByEnvironmentValue(
 		Environment.GetEnvironmentVariable("DOTNET_PROJECTDATA_DONOR_ENABLED"));
+
 	public string? IndexPath { get; set; }
+
 	public string? WorkspaceRoot { get; set; }
+
 	public int GitDistanceTopK { get; set; } = 4;
+
 	public TraceSource? DiagnosticTraceSource { get; set; }
+
 	internal static bool IsEnabledByEnvironmentValue(string? value)
 		=> value != "0" && !string.Equals(value, "false", StringComparison.OrdinalIgnoreCase);
+
 	internal void TraceDonorUsed(string workspaceRoot)
 	{
 		lock (this.reportedDonorRoots)
@@ -93,10 +109,13 @@ public sealed class ProjectDataDonorOptions
 			if (!this.reportedDonorRoots.Add(workspaceRoot))
 				return;
 		}
+
 		this.Trace(TraceEventType.Information, "[donor] Using ProjectData from {0}", workspaceRoot);
 	}
+
 	internal void TraceWarning(string format, params object?[] args)
 		=> this.Trace(TraceEventType.Warning, format, args);
+
 	private void Trace(TraceEventType eventType, string format, params object?[] args)
 	{
 		if (this.DiagnosticTraceSource is { } source)

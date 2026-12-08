@@ -28,6 +28,7 @@ public sealed class DataModelSchemaGenerator : IIncrementalGenerator
 		("projectHeaderPrefix", "ProjectHeaderPrefix"), ("languagePrefix", "LanguagePrefix"),
 		("primaryMarker", "PrimaryMarker"), ("lastDtbSucceededMarker", "LastDtbSucceededMarker"),
 	];
+
 	public void Initialize(IncrementalGeneratorInitializationContext context)
 	{
 		context.RegisterSourceOutput(context.AdditionalTextsProvider.Collect().Combine(context.CompilationProvider), static (output, input) =>
@@ -42,13 +43,16 @@ public sealed class DataModelSchemaGenerator : IIncrementalGenerator
 					Report(output, candidate.Path, null, $"multiple additional files named '{SchemaFileName}' were provided.");
 					return;
 				}
+
 				file = candidate;
 			}
+
 			if (file is null)
 			{
 				Report(output, SchemaFileName, null, "the required schema additional file was not provided.");
 				return;
 			}
+
 			SourceText? text;
 			try
 			{
@@ -59,11 +63,13 @@ public sealed class DataModelSchemaGenerator : IIncrementalGenerator
 				Report(output, file.Path, null, $"the schema file could not be read: {ex.Message}");
 				return;
 			}
+
 			if (text is null)
 			{
 				Report(output, file.Path, null, "the schema file could not be read.");
 				return;
 			}
+
 			Schema schema;
 			try
 			{
@@ -79,6 +85,7 @@ public sealed class DataModelSchemaGenerator : IIncrementalGenerator
 				Report(output, file.Path, text, ex.Message);
 				return;
 			}
+
 			string ns = input.Right.AssemblyName == "CSDevKit" ? "CSDevKit.Contracts.DataModel" : input.Right.AssemblyName ?? "";
 			Add(output, "ProjectProperties.g.cs", ProjectProperties(schema, ns));
 			Add(output, "ProjectItems.g.cs", ProjectItems(schema, ns));
@@ -88,13 +95,16 @@ public sealed class DataModelSchemaGenerator : IIncrementalGenerator
 				Add(output, "TypedProperties.g.cs", TypedProperties(schema, ns));
 		});
 	}
+
 	private static void Add(SourceProductionContext context, string name, string source)
 		=> context.AddSource(name, SourceText.From(source, Encoding.UTF8, SourceHashAlgorithm.Sha256));
+
 	private static void Report(SourceProductionContext context, string path, SourceText? text, string detail)
 	{
 		Location location = text is null ? Location.None : Location.Create(path, new(0, 0), new(new(0, 0), new(0, 0)));
 		context.ReportDiagnostic(Diagnostic.Create(InvalidSchema, location, path, detail));
 	}
+
 	private static Schema Parse(string json)
 	{
 		using JsonDocument document = JsonDocument.Parse(json);
@@ -110,6 +120,7 @@ public sealed class DataModelSchemaGenerator : IIncrementalGenerator
 		JsonElement sentinelsElement = Object(Required(root, "pathSentinels", "pathSentinels"), "'pathSentinels'");
 		return new(required, optional, items, format, Sentinels(sentinelsElement));
 	}
+
 	private static List<PropertyDef> Properties(JsonElement array, string path, HashSet<string> names)
 	{
 		List<PropertyDef> result = [];
@@ -126,8 +137,10 @@ public sealed class DataModelSchemaGenerator : IIncrementalGenerator
 			_ = String(property, "value", itemPath, optional: true);
 			result.Add(new(name, Description(property, itemPath)));
 		}
+
 		return result;
 	}
+
 	private static List<ItemDef> Items(JsonElement element)
 	{
 		List<ItemDef> result = [];
@@ -140,8 +153,10 @@ public sealed class DataModelSchemaGenerator : IIncrementalGenerator
 			JsonElement item = Object(property.Value, $"field '{path}'");
 			result.Add(new(property.Name, Description(item, path), Boolean(item, "required", path), Metadata(item, path, property.Name)));
 		}
+
 		return result;
 	}
+
 	private static List<string> Metadata(JsonElement item, string path, string itemName)
 	{
 		if (!item.TryGetProperty("metadata", out JsonElement array))
@@ -160,8 +175,10 @@ public sealed class DataModelSchemaGenerator : IIncrementalGenerator
 				throw Invalid($"Field '{itemPath}' produces duplicate generated member name '{member}'.");
 			result.Add(name);
 		}
+
 		return result;
 	}
+
 	private static CacheFormatDef Format(JsonElement element, HashSet<string> itemNames)
 	{
 		string version = String(element, "versionHeader", "cacheFormat")!;
@@ -189,8 +206,10 @@ public sealed class DataModelSchemaGenerator : IIncrementalGenerator
 				throw Invalid($"Field '{path}.itemType' references unknown item type '{itemType}'.");
 			sections.Add(new(name, Description(section, path), itemType));
 		}
+
 		return new(version, values, sections);
 	}
+
 	private static List<(string Name, string Value)> Sentinels(JsonElement element)
 	{
 		List<(string Name, string Value)> result = [];
@@ -206,14 +225,17 @@ public sealed class DataModelSchemaGenerator : IIncrementalGenerator
 			string value = String(property.Value, $"pathSentinels.{property.Name}");
 			result.Add((property.Name, value));
 		}
+
 		return result;
 	}
+
 	private static JsonElement Required(JsonElement parent, string name, string path, JsonValueKind kind = JsonValueKind.Object)
 	{
 		if (!parent.TryGetProperty(name, out JsonElement value))
 			throw Invalid($"Required field '{path}' is missing.");
 		return Kind(value, kind, $"field '{path}'");
 	}
+
 	private static JsonElement Object(JsonElement value, string subject)
 	{
 		Kind(value, JsonValueKind.Object, subject);
@@ -223,12 +245,14 @@ public sealed class DataModelSchemaGenerator : IIncrementalGenerator
 				throw Invalid($"{Upper(subject)} contains duplicate field '{property.Name}'.");
 		return value;
 	}
+
 	private static JsonElement Kind(JsonElement value, JsonValueKind kind, string subject)
 	{
 		if (value.ValueKind != kind)
 			throw Invalid($"{Upper(subject)} must be a JSON {KindName(kind)}, but found {KindName(value.ValueKind)}.");
 		return value;
 	}
+
 	private static string? String(JsonElement parent, string name, string path, bool optional = false, bool identifier = false)
 	{
 		if (!parent.TryGetProperty(name, out JsonElement value))
@@ -237,11 +261,13 @@ public sealed class DataModelSchemaGenerator : IIncrementalGenerator
 				return null;
 			throw Invalid($"Required field '{path}.{name}' is missing.");
 		}
+
 		string result = String(value, $"{path}.{name}");
 		if (identifier)
 			Identifier(result, $"Field '{path}.{name}'");
 		return result;
 	}
+
 	private static string String(JsonElement value, string path)
 	{
 		Kind(value, JsonValueKind.String, $"field '{path}'");
@@ -251,6 +277,7 @@ public sealed class DataModelSchemaGenerator : IIncrementalGenerator
 		Token(result!, $"Field '{path}'");
 		return result!;
 	}
+
 	private static string Description(JsonElement parent, string path)
 	{
 		if (!parent.TryGetProperty("description", out JsonElement value))
@@ -260,6 +287,7 @@ public sealed class DataModelSchemaGenerator : IIncrementalGenerator
 		Token(result, $"Field '{path}.description'");
 		return result;
 	}
+
 	private static bool Boolean(JsonElement parent, string name, string path)
 	{
 		if (!parent.TryGetProperty(name, out JsonElement value))
@@ -268,25 +296,31 @@ public sealed class DataModelSchemaGenerator : IIncrementalGenerator
 			throw Invalid($"{Upper($"field '{path}.{name}'")} must be a JSON boolean, but found {KindName(value.ValueKind)}.");
 		return value.GetBoolean();
 	}
+
 	private static void Identifier(string value, string subject)
 	{
 		if (string.IsNullOrWhiteSpace(value) || !IdentifierStart(value[0]) || value.Skip(1).Any(static c => !IdentifierPart(c)) || Keywords.Contains(value))
 			throw Invalid($"{subject} must be a valid, non-keyword C# identifier, but found '{value}'.");
 	}
+
 	private static bool IdentifierStart(char value)
 		=> value == '_' || char.GetUnicodeCategory(value) is UnicodeCategory.UppercaseLetter or UnicodeCategory.LowercaseLetter or UnicodeCategory.TitlecaseLetter or UnicodeCategory.ModifierLetter or UnicodeCategory.OtherLetter or UnicodeCategory.LetterNumber;
+
 	private static bool IdentifierPart(char value)
 		=> IdentifierStart(value) || char.GetUnicodeCategory(value) is UnicodeCategory.DecimalDigitNumber or UnicodeCategory.ConnectorPunctuation or UnicodeCategory.SpacingCombiningMark or UnicodeCategory.NonSpacingMark or UnicodeCategory.Format;
+
 	private static void Token(string value, string subject)
 	{
 		if (value.Any(static c => char.IsControl(c) || c is '\u2028' or '\u2029'))
 			throw Invalid($"{subject} cannot contain control characters or Unicode line separators.");
 	}
+
 	private static bool ValidVersion(string value)
 	{
 		string[] parts = value.StartsWith("version=", StringComparison.Ordinal) ? value.Substring(8).Split('.') : [];
 		return parts.Length is 1 or 2 && parts.All(static part => part.Length > 0 && part.All(static c => c is >= '0' and <= '9') && int.TryParse(part, NumberStyles.None, CultureInfo.InvariantCulture, out _));
 	}
+
 	private static string KindName(JsonValueKind kind) => kind switch
 	{
 		JsonValueKind.Object => "object",
@@ -298,11 +332,17 @@ public sealed class DataModelSchemaGenerator : IIncrementalGenerator
 		JsonValueKind.Undefined => "undefined value",
 		_ => kind.ToString(),
 	};
+
 	private static string Upper(string value) => char.ToUpperInvariant(value[0]) + value.Substring(1);
+
 	private static string Pascal(string value) => value.Length == 0 ? value : Upper(value);
+
 	private static string Xml(string value) => value.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;");
+
 	private static string Literal(string value) => value.Replace("\\", "\\\\").Replace("\"", "\\\"");
+
 	private static SchemaValidationException Invalid(string message) => new(message);
+
 	private static StringBuilder File(string ns, string? usingDirective = null, bool nullable = false)
 	{
 		StringBuilder builder = new();
@@ -316,10 +356,12 @@ public sealed class DataModelSchemaGenerator : IIncrementalGenerator
 			builder.AppendLine(usingDirective);
 			builder.AppendLine();
 		}
+
 		builder.AppendLine($"namespace {ns};");
 		builder.AppendLine();
 		return builder;
 	}
+
 	private static string ProjectProperties(Schema schema, string ns)
 	{
 		StringBuilder builder = File(ns);
@@ -329,11 +371,13 @@ public sealed class DataModelSchemaGenerator : IIncrementalGenerator
 			builder.AppendLine($"\t/// <summary>{Xml(property.Description)}</summary>");
 			builder.AppendLine($"\tpublic const string {property.Name} = \"{property.Name}\";");
 		}
+
 		Array(builder, "Required", schema.Required.Select(static property => property.Name));
 		Array(builder, "All", schema.Required.Concat(schema.Optional).Select(static property => property.Name));
 		builder.AppendLine("}");
 		return builder.ToString();
 	}
+
 	private static string ProjectItems(Schema schema, string ns)
 	{
 		StringBuilder builder = File(ns, "using System.Collections.Generic;");
@@ -352,6 +396,7 @@ public sealed class DataModelSchemaGenerator : IIncrementalGenerator
 				builder.AppendLine("\t}");
 			}
 		}
+
 		Array(builder, "AllItemTypes", schema.Items.Select(static item => item.Name));
 		Array(builder, "RequiredItemTypes", schema.Items.Where(static item => item.Required).Select(static item => item.Name));
 		Array(builder, "AllMetadata", schema.Items.SelectMany(static item => item.Metadata).Distinct(StringComparer.Ordinal));
@@ -359,6 +404,7 @@ public sealed class DataModelSchemaGenerator : IIncrementalGenerator
 		builder.AppendLine("}");
 		return builder.ToString();
 	}
+
 	private static string TypedProperties(Schema schema, string ns)
 	{
 		StringBuilder builder = File(ns, "using System;", nullable: true);
@@ -375,6 +421,7 @@ public sealed class DataModelSchemaGenerator : IIncrementalGenerator
 				? $"\tpublic string {property.Name} => this.inner[ProjectProperties.{property.Name}] ?? throw new InvalidOperationException(\"Required Data Model property '\" + ProjectProperties.{property.Name} + \"' is missing. The .lscache file may be incomplete or the property merge failed.\");"
 				: $"\tpublic string? {property.Name} => this.inner[ProjectProperties.{property.Name}];");
 		}
+
 		Lines(
 			builder,
 			"}",
@@ -385,6 +432,7 @@ public sealed class DataModelSchemaGenerator : IIncrementalGenerator
 			"}");
 		return builder.ToString();
 	}
+
 	private static string CacheFormat(Schema schema, string ns)
 	{
 		CacheFormatDef format = schema.Format;
@@ -398,6 +446,7 @@ public sealed class DataModelSchemaGenerator : IIncrementalGenerator
 				? $"\tpublic const char {member} = '{(value is "'" ? "\\'" : value is "\\" ? "\\\\" : value)}';"
 				: $"\tpublic const string {member} = \"{Literal(value)}\";");
 		}
+
 		Lines(builder, "\tpublic static class Sections", "\t{");
 		foreach (SectionDef section in format.Sections)
 		{
@@ -405,11 +454,13 @@ public sealed class DataModelSchemaGenerator : IIncrementalGenerator
 				builder.AppendLine($"\t\t/// <summary>{Xml(section.Description)}</summary>");
 			builder.AppendLine($"\t\tpublic const string {Pascal(section.Name)} = \"{Literal(section.Name)}\";");
 		}
+
 		Array(builder, "All", format.Sections.Select(static section => section.Name), "\t\t");
 		Map(builder, "MetadataBySection", format.Sections.Select(section => (section.Name, (IEnumerable<string>)(schema.Items.FirstOrDefault(item => item.Name == section.ItemType)?.Metadata ?? []))).Where(static entry => entry.Item2.Any()), "\t\t");
 		Lines(builder, "\t}", "", "\tpublic static string SectionHeader(string name) => SectionOpen + name + SectionClose;", "}");
 		return builder.ToString();
 	}
+
 	private static string PathSentinels(List<(string Name, string Value)> sentinels, string ns)
 	{
 		StringBuilder builder = File(ns);
@@ -419,13 +470,16 @@ public sealed class DataModelSchemaGenerator : IIncrementalGenerator
 		builder.AppendLine("}");
 		return builder.ToString();
 	}
+
 	private static void Array(StringBuilder builder, string name, IEnumerable<string> values, string indent = "\t")
 		=> builder.AppendLine($"{indent}public static readonly string[] {name} = [{string.Join(", ", values.Select(static value => $"\"{Literal(value)}\""))}];");
+
 	private static void Lines(StringBuilder builder, params string[] lines)
 	{
 		foreach (string line in lines)
 			builder.AppendLine(line);
 	}
+
 	private static void Map(StringBuilder builder, string name, IEnumerable<(string, IEnumerable<string>)> entries, string indent = "\t")
 	{
 		Lines(builder, $"{indent}public static readonly Dictionary<string, string[]> {name} = new(System.StringComparer.Ordinal)", $"{indent}{{");
@@ -433,10 +487,16 @@ public sealed class DataModelSchemaGenerator : IIncrementalGenerator
 			builder.AppendLine($"{indent}\t[\"{Literal(key)}\"] = [{string.Join(", ", values.Select(static value => $"\"{Literal(value)}\""))}],");
 		builder.AppendLine($"{indent}}};");
 	}
+
 	private sealed record PropertyDef(string Name, string Description);
+
 	private sealed record ItemDef(string Name, string Description, bool Required, List<string> Metadata);
+
 	private sealed record SectionDef(string Name, string Description, string? ItemType);
+
 	private sealed record CacheFormatDef(string Version, Dictionary<string, string> Values, List<SectionDef> Sections);
+
 	private sealed record Schema(List<PropertyDef> Required, List<PropertyDef> Optional, List<ItemDef> Items, CacheFormatDef Format, List<(string Name, string Value)> Sentinels);
+
 	private sealed class SchemaValidationException(string message) : Exception(message);
 }

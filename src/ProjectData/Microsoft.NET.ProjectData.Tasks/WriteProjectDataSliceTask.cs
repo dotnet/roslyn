@@ -11,26 +11,47 @@ public sealed class WriteProjectDataSliceTask : Microsoft.Build.Utilities.Task
 {
 	[Required]
 	public string ProjectFilePath { get; set; } = "";
+
 	public string OutputPath { get; set; } = "";
+
 	public string IntermediateOutputPath { get; set; } = "";
+
 	public string DonorCacheIndexPath { get; set; } = "";
+
 	public string DonorCacheWorkspaceRoot { get; set; } = "";
+
 	public bool WriteHeader { get; set; }
+
 	public bool IsPrimary { get; set; }
+
 	public bool LastDtbSucceeded { get; set; }
+
 	public bool CoreCompileForced { get; set; }
+
 	public ITaskItem[]? SliceDimensions { get; set; }
+
 	public ITaskItem[]? Properties { get; set; }
+
 	public string[]? CommandLineArguments { get; set; }
+
 	public ITaskItem[]? SourceFiles { get; set; }
+
 	public ITaskItem[]? MetadataReferences { get; set; }
+
 	public ITaskItem[]? AnalyzerReferences { get; set; }
+
 	public string[]? AnalyzerConfigFiles { get; set; }
+
 	public string[]? AdditionalFiles { get; set; }
+
 	public ITaskItem[]? EmbeddedResources { get; set; }
+
 	public ITaskItem[]? ProjectReferences { get; set; }
+
 	public string[]? Capabilities { get; set; }
+
 	public ITaskItem[]? SdkKnownAnalyzerPacks { get; set; }
+
 	public ITaskItem[]? SdkAnalyzerConfigPolicy { get; set; }
 
 	[Output]
@@ -38,6 +59,7 @@ public sealed class WriteProjectDataSliceTask : Microsoft.Build.Utilities.Task
 
 	[Output]
 	public string ResolvedOutputPath { get; set; } = "";
+
 	public override bool Execute()
 	{
 		try
@@ -62,6 +84,7 @@ public sealed class WriteProjectDataSliceTask : Microsoft.Build.Utilities.Task
 					reason);
 				return true;
 			}
+
 			if (this.CommandLineArguments is null or { Length: 0 })
 			{
 				if (!this.CoreCompileForced)
@@ -72,6 +95,7 @@ public sealed class WriteProjectDataSliceTask : Microsoft.Build.Utilities.Task
 						this.ProjectFilePath);
 					return true;
 				}
+
 				this.HandleUnsupported("CompilerCommandLineArgumentsEmpty");
 				this.Log.LogMessage(
 					MessageImportance.Low,
@@ -79,6 +103,7 @@ public sealed class WriteProjectDataSliceTask : Microsoft.Build.Utilities.Task
 					this.ProjectFilePath);
 				return true;
 			}
+
 			ProjectDataWriter.AtomicWriteStreamed(
 				this.ResolvedOutputPath,
 				writer => ProjectDataWriter.WriteContent(writer, this),
@@ -97,8 +122,10 @@ public sealed class WriteProjectDataSliceTask : Microsoft.Build.Utilities.Task
 				this.ProjectFilePath,
 				exception);
 		}
+
 		return true;
 	}
+
 	private void HandleUnsupported(string reason)
 	{
 		if (!this.IsPrimary
@@ -110,6 +137,7 @@ public sealed class WriteProjectDataSliceTask : Microsoft.Build.Utilities.Task
 		if (this.IsPrimary)
 			UnsupportedProjectDataMarker.Write(this.ProjectFilePath, reason);
 	}
+
 	private void RecordDonorIndexEntry()
 	{
 		ProjectDataDonorWriteOptions options = new()
@@ -131,6 +159,7 @@ public sealed class WriteProjectDataSliceTask : Microsoft.Build.Utilities.Task
 				: "ProjectData: failed to update donor index for {0}: {1}",
 			recorded ? [message] : [this.ProjectFilePath, message]);
 	}
+
 	internal void ReportDuplicateItem(ProjectDataDuplicateItemDiagnostic diagnostic)
 		=> this.Log.LogMessage(
 			MessageImportance.Low,
@@ -139,9 +168,12 @@ public sealed class WriteProjectDataSliceTask : Microsoft.Build.Utilities.Task
 			diagnostic.ProjectFilePath,
 			diagnostic.ItemSpec,
 			this.ResolvedOutputPath);
+
 	private static string? NullIfEmpty(string value) => string.IsNullOrEmpty(value) ? null : value;
+
 	private static bool PathsEqual(string left, string right)
 		=> Path.GetFullPath(left).Equals(Path.GetFullPath(right), StringComparisons.Paths);
+
 	private void DeleteFileIfExists(string path)
 	{
 		if (string.IsNullOrEmpty(path))

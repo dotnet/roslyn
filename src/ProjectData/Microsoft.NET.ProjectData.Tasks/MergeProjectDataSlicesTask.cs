@@ -10,13 +10,21 @@ namespace Microsoft.NET.ProjectData.Tasks;
 public sealed class MergeProjectDataSlicesTask : Microsoft.Build.Utilities.Task
 {
 	public string OutputPath { get; set; } = string.Empty;
+
 	public string SliceGlob { get; set; } = string.Empty;
+
 	public ITaskItem[]? SliceFiles { get; set; }
+
 	public bool PreserveExistingSlices { get; set; }
+
 	public string TargetFrameworks { get; set; } = string.Empty;
+
 	public string ProjectFilePath { get; set; } = string.Empty;
+
 	public string IntermediateOutputPath { get; set; } = string.Empty;
+
 	public string DonorCacheIndexPath { get; set; } = string.Empty;
+
 	public string DonorCacheWorkspaceRoot { get; set; } = string.Empty;
 
 	[Output]
@@ -35,6 +43,7 @@ public sealed class MergeProjectDataSlicesTask : Microsoft.Build.Utilities.Task
 			this.Log.LogError("MergeProjectDataSlicesTask requires either OutputPath or ProjectFilePath to be specified.");
 			return false;
 		}
+
 		bool candidateSlicesFound = false;
 		try
 		{
@@ -67,6 +76,7 @@ public sealed class MergeProjectDataSlicesTask : Microsoft.Build.Utilities.Task
 			{
 				preferred = ProjectDataMerger.FindSlices(this.SliceGlob).ToArray();
 			}
+
 			candidateSlicesFound = preferred.Length > 0 || discovered.Length > 0;
 			int count = ProjectDataMerger.Merge(this.ResolvedOutputPath, preferred,
 				discovered,
@@ -81,6 +91,7 @@ public sealed class MergeProjectDataSlicesTask : Microsoft.Build.Utilities.Task
 					this.SliceGlob);
 				return true;
 			}
+
 			this.Succeeded = true;
 			UnsupportedProjectDataMarker.Delete(this.ProjectFilePath);
 			this.RecordDonorIndexEntry();
@@ -95,6 +106,7 @@ public sealed class MergeProjectDataSlicesTask : Microsoft.Build.Utilities.Task
 				this.ProjectFilePath,
 				ex);
 		}
+
 		return true;
 	}
 

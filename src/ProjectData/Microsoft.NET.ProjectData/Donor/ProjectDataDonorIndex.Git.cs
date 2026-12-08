@@ -44,6 +44,7 @@ public static partial class ProjectDataDonorIndex
 				string worktreeRef = Path.Combine(gitDirectory, relativePath);
 				parts.Add(FileFingerprint(File.Exists(worktreeRef) ? worktreeRef : Path.Combine(commonDirectory, relativePath), context));
 			}
+
 			parts.Add(FileFingerprint(Path.Combine(commonDirectory, "packed-refs"), context));
 			parts.Add(FileFingerprint(Path.Combine(commonDirectory, "reftable", "tables.list"), context));
 			if (!PathComparer.Equals(gitDirectory, commonDirectory))
@@ -105,8 +106,10 @@ public static partial class ProjectDataDonorIndex
 				catch (InvalidOperationException)
 				{
 				}
+
 				return null;
 			}
+
 			string output = process.StandardOutput.ReadToEnd();
 			_ = process.StandardError.ReadToEnd();
 			return process.ExitCode == 0 ? output.Trim() : null;
@@ -129,18 +132,25 @@ public static partial class ProjectDataDonorIndex
 			: this(cancellationToken, GitQueryTimeoutMilliseconds)
 		{
 		}
+
 		internal GitQueryContext(CancellationToken cancellationToken, int timeoutMilliseconds)
 		{
 			ArgumentOutOfRangeException.ThrowIfNegative(timeoutMilliseconds);
 			this.cancellationToken = cancellationToken;
 			this.timeoutMilliseconds = timeoutMilliseconds;
 		}
+
 		public bool WasCancelled => this.wasCancelled;
+
 		public bool TimedOut => this.timedOut;
+
 		public bool WasInterrupted => this.WasCancelled || this.TimedOut;
+
 		public int TimeoutMilliseconds => this.timeoutMilliseconds;
+
 		public bool IsCancellationRequested
 			=> this.wasCancelled |= this.cancellationToken.IsCancellationRequested;
+
 		public int GetRemainingMilliseconds()
 		{
 			if (this.IsCancellationRequested)

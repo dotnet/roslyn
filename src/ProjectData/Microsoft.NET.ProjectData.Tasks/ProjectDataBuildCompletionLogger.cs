@@ -29,9 +29,13 @@ public sealed class ProjectDataBuildCompletionLogger : ILogger
 	private bool initialized;
 	private bool emitWarningFrames;
 	private IEventSource? eventSource;
+
 	public LoggerVerbosity Verbosity { get; set; } = LoggerVerbosity.Quiet;
+
 	public string? Parameters { get; set; }
+
 	internal TextWriter DiagnosticWriter { get; set; } = Console.Error;
+
 	public void Initialize(IEventSource eventSource)
 	{
 		try
@@ -53,6 +57,7 @@ public sealed class ProjectDataBuildCompletionLogger : ILogger
 			TryWriteLoggerError($"ProjectDataBuild completion logger failed to initialize: {ex.Message}");
 		}
 	}
+
 	public void Shutdown()
 	{
 		try
@@ -70,6 +75,7 @@ public sealed class ProjectDataBuildCompletionLogger : ILogger
 			TryWriteLoggerError($"ProjectDataBuild completion logger failed during shutdown: {ex.Message}");
 		}
 	}
+
 	private void OnAnyEventRaised(object sender, BuildEventArgs e)
 	{
 		_ = sender;
@@ -113,6 +119,7 @@ public sealed class ProjectDataBuildCompletionLogger : ILogger
 			TryWriteLoggerError($"ProjectDataBuild completion logger ignored an event failure: {ex.Message}");
 		}
 	}
+
 	private void RecordSubmission(BuildSubmissionStartedEventArgs submission)
 	{
 		string[] targets = submission.TargetNames?.Where(target => !string.IsNullOrWhiteSpace(target)).ToArray() ?? [];
@@ -125,6 +132,7 @@ public sealed class ProjectDataBuildCompletionLogger : ILogger
 			this.manifest.TruncatedSubmissionCount++;
 			return;
 		}
+
 		this.phaseBySubmission[submission.SubmissionId] = phase;
 		this.submissions.Add(new()
 		{
@@ -136,6 +144,7 @@ public sealed class ProjectDataBuildCompletionLogger : ILogger
 			Context = ConvertContext(submission.BuildEventContext),
 		});
 	}
+
 	private void RecordContext(string kind, string? projectFile, BuildEventContext? context, BuildEventContext? parentContext)
 	{
 		if (this.contexts.Count >= MaxContexts)
@@ -143,6 +152,7 @@ public sealed class ProjectDataBuildCompletionLogger : ILogger
 			this.manifest.TruncatedContextCount++;
 			return;
 		}
+
 		string path = projectFile ?? string.Empty;
 		string key = GetContextKey(context);
 		if (key.Length > 0 && path.Length > 0)
@@ -155,14 +165,17 @@ public sealed class ProjectDataBuildCompletionLogger : ILogger
 			ParentContext = ConvertContext(parentContext),
 		});
 	}
+
 	private void RecordDiagnostic(BuildErrorEventArgs error)
 		=> this.RecordDiagnostic(
 			"Error", error.ProjectFile, error.File, error.Code, error.Message,
 			error.LineNumber, error.ColumnNumber, error.BuildEventContext, emitFrame: true);
+
 	private void RecordDiagnostic(BuildWarningEventArgs warning)
 		=> this.RecordDiagnostic(
 			"Warning", warning.ProjectFile, warning.File, warning.Code, warning.Message,
 			warning.LineNumber, warning.ColumnNumber, warning.BuildEventContext, this.emitWarningFrames);
+
 	private void RecordDiagnostic(
 		string severity, string? projectFile, string? file, string? code, string? message,
 		int line, int column, BuildEventContext? context, bool emitFrame)
@@ -190,8 +203,10 @@ public sealed class ProjectDataBuildCompletionLogger : ILogger
 				existing.Phase = diagnostic.Phase;
 				existing.Context = diagnostic.Context;
 			}
+
 			return;
 		}
+
 		string projectKey = GetProjectKey(resolvedProject);
 		int projectCount = this.diagnostics.Count(existing =>
 			GetProjectKey(existing.ProjectFilePath).Equals(projectKey, StringComparison.OrdinalIgnoreCase));
@@ -213,11 +228,13 @@ public sealed class ProjectDataBuildCompletionLogger : ILogger
 		if (emitFrame)
 			this.EmitDiagnostic(diagnostic);
 	}
+
 	private int FindWarning(string? projectKey)
 		=> this.diagnostics.FindLastIndex(existing =>
 			existing.Severity.Equals("Warning", StringComparison.OrdinalIgnoreCase) &&
 			(projectKey is null ||
 			GetProjectKey(existing.ProjectFilePath).Equals(projectKey, StringComparison.OrdinalIgnoreCase)));
+
 	private (string Path, string Source) ResolveProject(string? file, string? projectFile, BuildEventContext? context)
 	{
 		if (IsProjectFilePath(file))
@@ -228,6 +245,7 @@ public sealed class ProjectDataBuildCompletionLogger : ILogger
 			return (contextProject, ProjectDataBuildDiagnosticRecord.ContextProjectPathSource);
 		return (projectFile ?? string.Empty, ProjectDataBuildDiagnosticRecord.UnknownProjectPathSource);
 	}
+
 	private static bool AreEquivalent(ProjectDataBuildDiagnosticRecord left, ProjectDataBuildDiagnosticRecord right)
 		=> left.Severity.Equals(right.Severity, StringComparison.OrdinalIgnoreCase) &&
 			left.ProjectFilePath.Equals(right.ProjectFilePath, StringComparisons.Paths) &&
@@ -236,10 +254,12 @@ public sealed class ProjectDataBuildCompletionLogger : ILogger
 			left.Line == right.Line &&
 			left.Column == right.Column &&
 			left.Message == right.Message;
+
 	private static int PhasePriority(string phase)
 		=> phase.Equals("ProjectDataBuild", StringComparison.OrdinalIgnoreCase)
 			? 2
 			: phase.Equals("Restore", StringComparison.OrdinalIgnoreCase) ? 1 : 0;
+
 	private void EmitDiagnostic(ProjectDataBuildDiagnosticRecord diagnostic)
 	{
 		try
@@ -251,10 +271,12 @@ public sealed class ProjectDataBuildCompletionLogger : ILogger
 			TryWriteLoggerError($"ProjectDataBuild completion logger failed to emit a provisional diagnostic: {ex.Message}");
 		}
 	}
+
 	private string GetPhase(BuildEventContext? context)
 		=> context is not null && this.phaseBySubmission.TryGetValue(context.SubmissionId, out string? phase)
 			? phase
 			: this.latestPhase;
+
 	private void WriteEvidence()
 	{
 		if (!this.initialized)
@@ -277,6 +299,7 @@ public sealed class ProjectDataBuildCompletionLogger : ILogger
 			TryWriteLoggerError($"ProjectDataBuild completion logger failed to write evidence: {ex.Message}");
 		}
 	}
+
 	private static bool TryParseParameters(string? parameters, out string receiptDirectory, out string attemptId, out bool emitWarningFrames)
 	{
 		receiptDirectory = attemptId = string.Empty;
@@ -299,6 +322,7 @@ public sealed class ProjectDataBuildCompletionLogger : ILogger
 			return false;
 		}
 	}
+
 	private static string ClassifyPhase(bool isRestoring, IReadOnlyList<string> targets)
 	{
 		if (targets.Any(target => target.Equals("ProjectDataBuild", StringComparison.OrdinalIgnoreCase)))
@@ -307,6 +331,7 @@ public sealed class ProjectDataBuildCompletionLogger : ILogger
 			return "Restore";
 		return "Unknown";
 	}
+
 	private static bool TryGetBooleanGlobalProperty(IReadOnlyDictionary<string, string?>? properties, string name)
 	{
 		if (properties is null)
@@ -315,10 +340,12 @@ public sealed class ProjectDataBuildCompletionLogger : ILogger
 			value = properties.FirstOrDefault(pair => pair.Key.Equals(name, StringComparison.OrdinalIgnoreCase)).Value;
 		return bool.TryParse(value, out bool result) && result;
 	}
+
 	private static bool IsNuGetDiagnosticCode(string? code)
 		=> code is { Length: > 2 } &&
 			code.StartsWith("NU", StringComparison.OrdinalIgnoreCase) &&
 			code.AsSpan(2).IndexOfAnyExceptInRange('0', '9') < 0;
+
 	private static ProjectDataBuildEventContextRecord? ConvertContext(BuildEventContext? context)
 		=> context is null
 			? null
@@ -333,14 +360,18 @@ public sealed class ProjectDataBuildCompletionLogger : ILogger
 				EvaluationId = context.EvaluationId,
 				BuildRequestId = context.BuildRequestId,
 			};
+
 	private static string GetContextKey(BuildEventContext? context)
 		=> context is null
 			? string.Empty
 			: $"{context.NodeId}:{context.ProjectContextId}:{context.ProjectInstanceId}:{context.SubmissionId}:{context.EvaluationId}:{context.BuildRequestId}";
+
 	private static string GetProjectKey(string path)
 		=> path.Length == 0 ? "<global>" : path;
+
 	private static bool IsProjectFilePath(string? path)
 		=> ProjectExtensions.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase);
+
 	private static void TryWriteLoggerError(string message)
 	{
 		try

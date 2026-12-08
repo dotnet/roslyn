@@ -21,19 +21,23 @@ public sealed class CachePathResolver
 	private readonly string[] nugetFolders, dotnetRoots;
 	private readonly string? netFxRefRoot;
 	private readonly string? netSdkPath;
+
 	public CachePathResolver()
 		: this(null, null, ResolveDotNetRootsFromEnvironment(), ResolveNuGetFoldersFromEnvironment(), ResolveNetFxRefRootFromEnvironment())
 	{
 	}
+
 	public CachePathResolver(string sdkVersion)
 		: this(sdkVersion, null, ResolveDotNetRootsFromEnvironment(), ResolveNuGetFoldersFromEnvironment(), ResolveNetFxRefRootFromEnvironment())
 		=> ArgumentException.ThrowIfNullOrEmpty(sdkVersion);
+
 	public CachePathResolver(string sdkVersion, string sdkPath)
 		: this(sdkVersion, sdkPath, ResolveDotNetRootsFromEnvironment(), ResolveNuGetFoldersFromEnvironment(), ResolveNetFxRefRootFromEnvironment())
 	{
 		ArgumentException.ThrowIfNullOrEmpty(sdkVersion);
 		ArgumentException.ThrowIfNullOrEmpty(sdkPath);
 	}
+
 	internal CachePathResolver(
 		string? sdkVersion,
 		string? sdkPath,
@@ -57,7 +61,9 @@ public sealed class CachePathResolver
 			this.netSdkPath = this.LocateSdkPath(sdkVersion) ?? this.GuessSdkPath(sdkVersion);
 		}
 	}
+
 	public bool IsNetSdkBound => this.netSdkPath is not null;
+
 	public string ToAbsolute(string portablePath, string projectDirectory)
 	{
 		ArgumentNullException.ThrowIfNull(portablePath);
@@ -66,6 +72,7 @@ public sealed class CachePathResolver
 			? result
 			: ResolveProjectRelativePath(portablePath, projectDirectory);
 	}
+
 	public string MakeAbsolute(string text, string projectDirectory)
 	{
 		ArgumentNullException.ThrowIfNull(text);
@@ -81,8 +88,10 @@ public sealed class CachePathResolver
 			int bodyStart = index + sentinel.Length + (requiresSlash ? 1 : 0);
 			return text[..index] + this.ResolveSentinel(sentinel, text[bodyStart..], projectDirectory);
 		}
+
 		return text;
 	}
+
 	public string? FindRefPackDirectory(string packName, string? targetFramework)
 		=> FindHighestVersionDirectory(
 			this.dotnetRoots.Select(root => Path.Join(root, "packs", packName)),
@@ -90,8 +99,10 @@ public sealed class CachePathResolver
 
 	public string? FindNuGetFrameworkPackDirectory(string packName, string? targetFramework)
 		=> this.FindSdkKnownPackage(packName, targetFramework, analyzer: false);
+
 	public string? FindSdkAnalyzerPackDirectory(string packageId, string? targetFramework)
 		=> this.FindSdkKnownPackage(packageId, targetFramework, analyzer: true);
+
 	public string? ResolveNetFrameworkReferenceAssembly(string entry)
 	{
 		if (!IsSafeNetFrameworkReferenceAssemblyEntry(entry))
@@ -102,6 +113,7 @@ public sealed class CachePathResolver
 			if (File.Exists(installed))
 				return installed;
 		}
+
 		int slash = entry.IndexOf('/');
 		if (slash <= 0)
 			return null;
@@ -114,6 +126,7 @@ public sealed class CachePathResolver
 		string candidate = Path.Join(package, "build", ".NETFramework", entry.Replace('/', Path.DirectorySeparatorChar));
 		return File.Exists(candidate) ? candidate : null;
 	}
+
 	public bool TryResolveNetFrameworkReferenceAssemblyPath(string portablePath, out string? resolvedPath)
 	{
 		const string prefix = PathSentinels.NetFxRef + "/";
@@ -122,9 +135,11 @@ public sealed class CachePathResolver
 			resolvedPath = null;
 			return false;
 		}
+
 		resolvedPath = this.ResolveNetFrameworkReferenceAssembly(portablePath[prefix.Length..]);
 		return true;
 	}
+
 	public IEnumerable<string> ResolveSdkAnalyzerConfigPolicy(string policy, string? targetFramework)
 	{
 		if (this.netSdkPath is null || !TryParsePolicy(policy, out string identity, out Dictionary<string, string> properties))
@@ -144,9 +159,11 @@ public sealed class CachePathResolver
 					file = this.ResolveCodeStyleConfigFile(language, properties, targetFramework);
 			}
 		}
+
 		if (file is not null)
 			yield return file;
 	}
+
 	internal static string RepairLegacyCrossRootPath(string portablePath)
 	{
 		if (!OperatingSystem.IsWindows())
@@ -162,6 +179,7 @@ public sealed class CachePathResolver
 				? rest.ToString()
 				: portablePath;
 	}
+
 	private bool TryResolveLeadingSentinel(string path, string projectDirectory, out string result)
 	{
 		foreach (string sentinel in Sentinels)
@@ -175,9 +193,11 @@ public sealed class CachePathResolver
 				return true;
 			}
 		}
+
 		result = "";
 		return false;
 	}
+
 	private string ResolveSentinel(string sentinel, string body, string projectDirectory)
 		=> sentinel switch
 		{
@@ -189,6 +209,7 @@ public sealed class CachePathResolver
 			PathSentinels.Path => ResolveProjectRelativePath(body, projectDirectory),
 			_ => throw new InvalidOperationException($"Unhandled sentinel '{sentinel}'."),
 		};
+
 	private static string ResolveFromRoots(string[] roots, string relativePath)
 	{
 		string? existing = roots.Select(root => Join(root, relativePath)).FirstOrDefault(File.Exists);
@@ -200,6 +221,7 @@ public sealed class CachePathResolver
 		string path = RepairLegacyCrossRootPath(portablePath).Replace('/', Path.DirectorySeparatorChar);
 		return Path.GetFullPath(Path.IsPathRooted(path) ? path : Path.Join(projectDirectory, path));
 	}
+
 	private string ResolveNuGetPpPath(string relativePath, string projectDirectory)
 	{
 		string objDirectory = Path.Join(projectDirectory, "obj");
@@ -219,8 +241,10 @@ public sealed class CachePathResolver
 		catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
 		{
 		}
+
 		return Path.Join(objDirectory, "NuGet", suffix);
 	}
+
 	private static string? FindNuGetPpFile(string objDirectory, string suffix, bool debug)
 	{
 		string debugSegment = $"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}Debug{Path.DirectorySeparatorChar}";
@@ -230,11 +254,13 @@ public sealed class CachePathResolver
 			.Select(path => Path.Join(path, suffix))
 			.FirstOrDefault(File.Exists);
 	}
+
 	private static bool IsSafeRelativePath(string path)
 		=> !string.IsNullOrEmpty(path)
 			&& path[0] is not ('/' or '\\')
 			&& !Path.IsPathRooted(path)
 			&& !path.Split(['/', '\\']).Contains("..", StringComparer.Ordinal);
+
 	private string? FindSdkKnownPackage(
 		string packageId,
 		string? targetFramework,
@@ -251,8 +277,10 @@ public sealed class CachePathResolver
 			if (exact is not null)
 				return exact;
 		}
+
 		return this.FindHighestNuGetPackageDirectory(packageId, ParseTfmMajor(targetFramework));
 	}
+
 	private string? FindNuGetPackageDirectory(string packageId, string? version)
 	{
 		if (string.IsNullOrWhiteSpace(version))
@@ -263,10 +291,12 @@ public sealed class CachePathResolver
 			.Select(package => FindChildDirectory(package, version))
 			.FirstOrDefault(static directory => directory is not null);
 	}
+
 	private string? FindHighestNuGetPackageDirectory(string packageId, int? requiredMajor)
 		=> FindHighestVersionDirectory(
 			this.nugetFolders.Select(root => FindChildDirectory(root, packageId)).OfType<string>(),
 			requiredMajor);
+
 	private static string? FindHighestVersionDirectory(IEnumerable<string> roots, int? requiredMajor)
 	{
 		(string? Path, PackageVersion Version) best = roots
@@ -279,18 +309,22 @@ public sealed class CachePathResolver
 			.MaxBy(static candidate => candidate.Version);
 		return best.Path;
 	}
+
 	private string RequireNetSdkPath()
 		=> this.netSdkPath ?? throw new InvalidOperationException(
 			"This CachePathResolver was constructed without an SDK binding and cannot resolve <NETSDK> paths. " +
 			"Check IsNetSdkBound before calling ToAbsolute on paths that may contain the <NETSDK> sentinel.");
+
 	private string? LocateSdkPath(string version)
 		=> this.dotnetRoots
 			.Select(root => Path.Join(root, "sdk", version))
 			.FirstOrDefault(Directory.Exists) is string path
 				? NormalizeFolderPath(path)
 				: null;
+
 	private string GuessSdkPath(string version)
 		=> NormalizeFolderPath(Path.Join(this.dotnetRoots.FirstOrDefault() ?? "", "sdk", version));
+
 	private string? ResolveNetAnalyzersConfigFile(Dictionary<string, string> properties, string? targetFramework)
 	{
 		SdkAnalysisLevelDefaults defaults = this.GetSdkAnalysisLevelDefaults();
@@ -311,6 +345,7 @@ public sealed class CachePathResolver
 			+ ".globalconfig";
 		return ExistingSdkFile("analyzers", "build", "config", fileName.ToLowerInvariant());
 	}
+
 	private string? ResolveCodeStyleConfigFile(string language, Dictionary<string, string> properties, string? targetFramework)
 	{
 		string analysisLevel = Get(properties, "AnalysisLevel");
@@ -327,18 +362,22 @@ public sealed class CachePathResolver
 		{
 			return null;
 		}
+
 		string mode = NormalizeAnalysisMode(FirstValue(styleMode, styleSuffix)).ToLowerInvariant();
 		return ExistingSdkFile("codestyle", language, "build", "config", $"analysislevelstyle_{mode}.globalconfig");
 	}
+
 	private string? ExistingSdkFile(params string[] parts)
 	{
 		string path = Path.Join([this.netSdkPath!, "Sdks", "Microsoft.NET.Sdk", .. parts]);
 		return File.Exists(path) ? path : null;
 	}
+
 	private SdkAnalysisLevelDefaults GetSdkAnalysisLevelDefaults()
 		=> this.netSdkPath is null
 			? SdkAnalysisLevelDefaults.CreateFallback(null)
 			: SdkDefaults.GetOrAdd(this.netSdkPath, ParseSdkAnalysisLevelDefaults);
+
 	private static SdkAnalysisLevelDefaults ParseSdkAnalysisLevelDefaults(string sdkPath)
 	{
 		SdkAnalysisLevelDefaults fallback = SdkAnalysisLevelDefaults.CreateFallback(ParseSdkMajor(sdkPath));
@@ -360,6 +399,7 @@ public sealed class CachePathResolver
 			return fallback;
 		}
 	}
+
 	private static string? ReadElement(string content, string name)
 	{
 		string startTag = $"<{name}>";
@@ -370,6 +410,7 @@ public sealed class CachePathResolver
 		string value = content[start..end].Trim();
 		return value.Length == 0 || value.Contains('<') ? null : value;
 	}
+
 	private static bool TryParsePolicy(string policy, out string identity, out Dictionary<string, string> properties)
 	{
 		string[] segments = policy.Split('|');
@@ -388,8 +429,10 @@ public sealed class CachePathResolver
 					.Replace("%25", "%", StringComparison.OrdinalIgnoreCase);
 			}
 		}
+
 		return true;
 	}
+
 	private static string ComputeEffectiveAnalysisLevel(string analysisLevel, string? targetFramework, SdkAnalysisLevelDefaults defaults)
 	{
 		analysisLevel = FirstValue(analysisLevel, GetDefaultAnalysisLevel(targetFramework, defaults));
@@ -403,12 +446,14 @@ public sealed class CachePathResolver
 			return defaults.Preview;
 		return level;
 	}
+
 	private static string GetDefaultAnalysisLevel(string? targetFramework, SdkAnalysisLevelDefaults defaults)
 	{
 		if (!TryParseNetTfm(targetFramework, out Version version) || version.Major < 5)
 			return "";
 		return VersionEquals(version, defaults.Latest) ? "latest" : $"{version.Major}.{version.Minor}";
 	}
+
 	private static (string Prefix, string Suffix) SplitAnalysisLevel(string value)
 	{
 		int separator = value.IndexOf('-');
@@ -416,6 +461,7 @@ public sealed class CachePathResolver
 			? ("", "")
 			: (value[..separator], value[(separator + 1)..]);
 	}
+
 	private static string NormalizeAnalysisMode(string mode)
 	{
 		if (string.Equals(mode, "AllEnabledByDefault", StringComparison.OrdinalIgnoreCase))
@@ -424,22 +470,27 @@ public sealed class CachePathResolver
 			return "None";
 		return FirstValue(mode, "Default");
 	}
+
 	private static string TrimTrailingDotZero(string value)
 	{
 		while (value.EndsWith(".0", StringComparison.Ordinal))
 			value = value[..^2];
 		return value;
 	}
+
 	private static bool VersionGreaterThanOrEquals(string version, string minimum)
 		=> PackageVersion.TryParse(version, out PackageVersion left)
 			&& PackageVersion.TryParse(minimum, out PackageVersion right)
 			&& left.CompareTo(right) >= 0;
+
 	private static bool VersionEquals(Version left, string right)
 		=> PackageVersion.TryParse(right, out PackageVersion version)
 			&& left.Major == version.Version.Major
 			&& left.Minor == version.Version.Minor;
+
 	private static int? ParseTfmMajor(string? targetFramework)
 		=> TryParseNetTfm(targetFramework, out Version version) ? version.Major : null;
+
 	private static bool TryParseNetTfm(string? targetFramework, out Version version)
 	{
 		version = new(0, 0);
@@ -454,14 +505,18 @@ public sealed class CachePathResolver
 		string value = targetFramework[start..end];
 		return value.Length > 0 && Version.TryParse(value.Contains('.') ? value : value + ".0", out version!);
 	}
+
 	private static int? ParseSdkMajor(string sdkPath)
 		=> PackageVersion.TryParse(Path.GetFileName(sdkPath.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)), out PackageVersion version)
 			? version.Version.Major
 			: null;
+
 	private static string Get(Dictionary<string, string> properties, string name)
 		=> properties.GetValueOrDefault(name) ?? "";
+
 	private static string FirstValue(params string?[] values)
 		=> values.FirstOrDefault(static value => !string.IsNullOrWhiteSpace(value)) ?? "";
+
 	private static string? FindChildDirectory(string parent, string name)
 	{
 		string direct = Path.Join(parent, name);
@@ -470,12 +525,14 @@ public sealed class CachePathResolver
 		string lower = Path.Join(parent, name.ToLowerInvariant());
 		return Directory.Exists(lower) ? lower : null;
 	}
+
 	private static bool IsSafePathSegment(string value)
 		=> !string.IsNullOrWhiteSpace(value)
 			&& value.IndexOfAny(Path.GetInvalidFileNameChars()) < 0
 			&& !value.Contains("..", StringComparison.Ordinal)
 			&& !value.Contains('/')
 			&& !value.Contains('\\');
+
 	private static bool IsSafeNetFrameworkReferenceAssemblyEntry(string entry)
 	{
 		if (string.IsNullOrWhiteSpace(entry)
@@ -486,14 +543,17 @@ public sealed class CachePathResolver
 		{
 			return false;
 		}
+
 		int slash = entry.IndexOf('/');
 		return slash > 0 && IsSafeNetFrameworkVersion(entry[..slash]);
 	}
+
 	private static bool IsSafeNetFrameworkVersion(string version)
 		=> version.StartsWith("v", StringComparison.OrdinalIgnoreCase)
 			&& Version.TryParse(version[1..], out _)
 			&& !version.Contains('/')
 			&& !version.Contains('\\');
+
 	private static string? GetNetFrameworkReferenceAssembliesPackageId(string version)
 	{
 		if (!IsSafeNetFrameworkVersion(version))
@@ -503,11 +563,13 @@ public sealed class CachePathResolver
 			? "Microsoft.NETFramework.ReferenceAssemblies.net" + string.Concat(parts)
 			: null;
 	}
+
 	private static string[] AddSdkDotNetRoot(string[] roots, string sdkPath)
 	{
 		string? root = TryGetDotNetRootFromSdkPath(sdkPath);
 		return root is null || roots.Contains(root, StringComparers.Paths) ? roots : [root, .. roots];
 	}
+
 	private static string? TryGetDotNetRootFromSdkPath(string sdkPath)
 	{
 		string sdkDirectory = NormalizeFolderPath(sdkPath).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
@@ -516,6 +578,7 @@ public sealed class CachePathResolver
 			? Path.GetDirectoryName(sdkParent) is string root ? NormalizeFolderPath(root) : null
 			: null;
 	}
+
 	private static string[] ResolveNuGetFoldersFromEnvironment()
 	{
 		string? configured = Environment.GetEnvironmentVariable("NUGET_PACKAGES");
@@ -524,8 +587,10 @@ public sealed class CachePathResolver
 		string? profile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
 		return string.IsNullOrEmpty(profile) ? [] : [NormalizeFolderPath(Path.Join(profile, ".nuget", "packages"))];
 	}
+
 	private static string[] ResolveDotNetRootsFromEnvironment()
 		=> [.. EnumerateDotNetRoots().Where(Directory.Exists).Select(NormalizeFolderPath).Distinct(StringComparers.Paths)];
+
 	private static IEnumerable<string> EnumerateDotNetRoots()
 	{
 		string? configured = Environment.GetEnvironmentVariable("DOTNET_ROOT");
@@ -542,12 +607,14 @@ public sealed class CachePathResolver
 			yield return "/usr/share/dotnet";
 			yield return "/usr/local/share/dotnet";
 		}
+
 		string? profile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
 		if (string.IsNullOrEmpty(profile))
 			profile = Environment.GetEnvironmentVariable("HOME");
 		if (!string.IsNullOrEmpty(profile))
 			yield return Path.Join(profile, ".dotnet");
 	}
+
 	private static string? ResolveNetFxRefRootFromEnvironment()
 	{
 		if (!OperatingSystem.IsWindows())
@@ -556,15 +623,19 @@ public sealed class CachePathResolver
 		string path = Path.Join(programFiles, "Reference Assemblies", "Microsoft", "Framework", ".NETFramework");
 		return !string.IsNullOrEmpty(programFiles) && Directory.Exists(path) ? NormalizeFolderPath(path) : null;
 	}
+
 	private static string NormalizeFolderPath(string path)
 		=> Path.GetFullPath(path).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
+
 	private static string Join(string root, string portablePath)
 		=> Path.Join(root, portablePath.Replace('/', Path.DirectorySeparatorChar));
+
 	private readonly record struct SdkAnalysisLevelDefaults(string None, string Latest, string Preview)
 	{
 		public static SdkAnalysisLevelDefaults CreateFallback(int? sdkMajor)
 			=> new("4.0", sdkMajor is > 0 ? $"{sdkMajor}.0" : "", sdkMajor is > 0 ? $"{sdkMajor + 1}.0" : "");
 	}
+
 	private readonly record struct PackageVersion(Version Version, bool IsPrerelease, string Original) : IComparable<PackageVersion>
 	{
 		public int CompareTo(PackageVersion other)
@@ -576,6 +647,7 @@ public sealed class CachePathResolver
 				return this.IsPrerelease ? -1 : 1;
 			return string.Compare(this.Original, other.Original, StringComparison.OrdinalIgnoreCase);
 		}
+
 		public static bool TryParse(string? value, out PackageVersion version)
 		{
 			version = default;

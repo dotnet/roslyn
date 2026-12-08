@@ -8,6 +8,8 @@ public readonly struct ProjectDataItem
 {
 	public ProjectDataItem(string itemSpec, KeyValueCollection metadata)
 		=> (this.ItemSpec, this.Metadata) = (itemSpec, metadata);
+
 	public string ItemSpec { get; }
+
 	public KeyValueCollection Metadata { get; }
 }

@@ -11,6 +11,7 @@ public static class ProjectDataBuildReceipt
 {
 	public const int SchemaVersion = 2;
 	public const string AggregateCompletionFileName = "aggregate.completed";
+
 	public static string GetReceiptFilePath(string receiptDirectory, string projectFilePath)
 	{
 		Require(receiptDirectory, nameof(receiptDirectory));
@@ -21,8 +22,10 @@ public static class ProjectDataBuildReceipt
 		string hash = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(path)));
 		return Path.Combine(receiptDirectory, hash + ".completed");
 	}
+
 	public static string GetAggregateCompletionFilePath(string receiptDirectory)
 		=> Path.Combine(Require(receiptDirectory, nameof(receiptDirectory)), AggregateCompletionFileName);
+
 	public static string Write(string receiptDirectory, string attemptId, string projectFilePath)
 	{
 		Validate(receiptDirectory, attemptId);
@@ -31,6 +34,7 @@ public static class ProjectDataBuildReceipt
 		ProjectDataEvidenceFile.WriteText(path, $"version={SchemaVersion}\nattempt={attemptId}\nproject={project}\n");
 		return path;
 	}
+
 	public static bool TryRead(
 		string receiptDirectory, string attemptId, string projectFilePath, out ProjectDataBuildReceiptData receipt)
 	{
@@ -52,6 +56,7 @@ public static class ProjectDataBuildReceipt
 			{
 				return false;
 			}
+
 			receipt = new() { AttemptId = readAttempt, ProjectFilePath = readProject, ReceiptFilePath = path };
 			return true;
 		}
@@ -64,6 +69,7 @@ public static class ProjectDataBuildReceipt
 			return false;
 		}
 	}
+
 	public static void WriteAggregateCompletion(string receiptDirectory, string attemptId)
 	{
 		Validate(receiptDirectory, attemptId);
@@ -71,6 +77,7 @@ public static class ProjectDataBuildReceipt
 			GetAggregateCompletionFilePath(receiptDirectory),
 			$"version={SchemaVersion}\nattempt={attemptId}\n");
 	}
+
 	public static bool TryReadAggregateCompletion(string receiptDirectory, string attemptId)
 	{
 		try
@@ -94,20 +101,24 @@ public static class ProjectDataBuildReceipt
 			return false;
 		}
 	}
+
 	private static bool HasVersion(Dictionary<string, string> values)
 		=> values.TryGetValue("version", out string? text) &&
 			int.TryParse(text, out int version) &&
 			version == SchemaVersion;
+
 	private static bool PathsEqual(string left, string right)
 		=> string.Equals(
 			Path.TrimEndingDirectorySeparator(Path.GetFullPath(left)),
 			Path.TrimEndingDirectorySeparator(Path.GetFullPath(right)),
 			OperatingSystem.IsLinux() ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase);
+
 	private static void Validate(string receiptDirectory, string attemptId)
 	{
 		Require(receiptDirectory, nameof(receiptDirectory));
 		Require(attemptId, nameof(attemptId));
 	}
+
 	private static string Require(string value, string parameterName)
 		=> !string.IsNullOrWhiteSpace(value)
 			? value
@@ -117,12 +128,16 @@ public static class ProjectDataBuildReceipt
 public sealed class ProjectDataBuildReceiptData
 {
 	public string AttemptId { get; set; } = string.Empty;
+
 	public string ProjectFilePath { get; set; } = string.Empty;
+
 	public string ReceiptFilePath { get; set; } = string.Empty;
 }
+
 internal static class ProjectDataEvidenceFile
 {
 	private static readonly Encoding Utf8NoBom = new UTF8Encoding(false);
+
 	internal static Dictionary<string, string> ReadValues(string path, bool strict, CancellationToken cancellationToken = default)
 	{
 		Dictionary<string, string> values = new(StringComparer.Ordinal);
@@ -136,6 +151,7 @@ internal static class ProjectDataEvidenceFile
 					throw new FormatException($"Evidence file '{path}' contains a malformed line.");
 				continue;
 			}
+
 			string key = line[..separator];
 			string value = line[(separator + 1)..];
 			if (strict && !values.TryAdd(key, value))
@@ -143,8 +159,10 @@ internal static class ProjectDataEvidenceFile
 			if (!strict)
 				values[key] = value;
 		}
+
 		return values;
 	}
+
 	internal static void WriteText(string path, string content, bool compareExisting = true)
 	{
 		Directory.CreateDirectory(Path.GetDirectoryName(path)!);
@@ -167,6 +185,7 @@ internal static class ProjectDataEvidenceFile
 			}
 		}
 	}
+
 	internal static string HashFile(string path, CancellationToken cancellationToken)
 	{
 		cancellationToken.ThrowIfCancellationRequested();
@@ -175,8 +194,10 @@ internal static class ProjectDataEvidenceFile
 		cancellationToken.ThrowIfCancellationRequested();
 		return hash;
 	}
+
 	internal static string HashText(string value)
 		=> Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(value)));
+
 	internal static bool IsRecoverable(Exception ex)
 		=> ex is IOException
 			or UnauthorizedAccessException
@@ -190,6 +211,7 @@ internal static class ProjectDataEvidenceFile
 public static class UserFolderCachePath
 {
 	private const string CacheRootVariable = "DOTNET_PROJECTDATA_CACHE_DIR";
+
 	public static string Compute(string projectFilePath)
 	{
 		if (string.IsNullOrEmpty(projectFilePath))
@@ -198,6 +220,7 @@ public static class UserFolderCachePath
 		string hash = Convert.ToHexStringLower(SHA1.HashData(Encoding.UTF8.GetBytes(input)));
 		return Path.Combine(GetCacheBaseDirectory(), hash[..2], hash[2..]);
 	}
+
 	internal static bool TryCompute(string projectFilePath, out string cacheFilePath)
 	{
 		try
@@ -211,6 +234,7 @@ public static class UserFolderCachePath
 			return false;
 		}
 	}
+
 	public static string GetCacheBaseDirectory()
 	{
 		string? path = Environment.GetEnvironmentVariable(CacheRootVariable);
@@ -233,12 +257,14 @@ public static class UserFolderCachePath
 				path = string.IsNullOrWhiteSpace(home) ? null : Path.Combine(home, ".cache");
 			}
 		}
+
 		if (!string.IsNullOrWhiteSpace(path))
 			return OperatingSystem.IsWindows()
 				? Path.Combine(path, "Microsoft", "dotnet-projectdata")
 				: Path.Combine(path, "dotnet-projectdata");
 		throw new InvalidOperationException($"Unable to determine the ProjectData cache root. Set {CacheRootVariable}.");
 	}
+
 	public static string FileExtension => ".lscache";
 }
 
@@ -248,8 +274,10 @@ public static class UnsupportedProjectDataMarker
 	public const int RulesVersion = 2;
 	private static readonly string[] AncestorInputFileNames =
 		["Directory.Build.props", "Directory.Build.targets", "Directory.Packages.props", "global.json"];
+
 	public static string GetMarkerFilePath(string projectFilePath)
 		=> UserFolderCachePath.Compute(projectFilePath) + ".unsupported";
+
 	public static bool TryReadValid(
 		string projectFilePath, CancellationToken cancellationToken, out UnsupportedProjectDataMarkerData marker)
 	{
@@ -272,6 +300,7 @@ public static class UnsupportedProjectDataMarker
 			{
 				return false;
 			}
+
 			marker = new()
 			{
 				ProjectFilePath = project,
@@ -293,6 +322,7 @@ public static class UnsupportedProjectDataMarker
 			return false;
 		}
 	}
+
 	public static string Write(string projectFilePath, string reason)
 	{
 		if (string.IsNullOrWhiteSpace(reason))
@@ -317,9 +347,11 @@ public static class UnsupportedProjectDataMarker
 				projectFilePath,
 				ex.Message);
 		}
+
 		ProjectDataEvidenceFile.WriteText(path, content, compareExisting: false);
 		return path;
 	}
+
 	public static void Delete(string projectFilePath)
 	{
 		try
@@ -334,8 +366,10 @@ public static class UnsupportedProjectDataMarker
 				ex.Message);
 		}
 	}
+
 	public static string ComputeProjectFingerprint(string projectFilePath, CancellationToken cancellationToken)
 		=> ProjectDataEvidenceFile.HashFile(Path.GetFullPath(projectFilePath), cancellationToken);
+
 	public static string ComputeAncestorInputsFingerprint(string projectFilePath, CancellationToken cancellationToken)
 	{
 		List<string> inputs = [];
@@ -349,6 +383,7 @@ public static class UnsupportedProjectDataMarker
 				.Where(File.Exists)
 				.Select(Path.GetFullPath));
 		}
+
 		inputs.Sort(PathComparer);
 		StringBuilder text = new();
 		foreach (string input in inputs)
@@ -357,19 +392,25 @@ public static class UnsupportedProjectDataMarker
 			text.AppendLine(NormalizePath(input));
 			text.AppendLine(ProjectDataEvidenceFile.HashFile(input, cancellationToken));
 		}
+
 		cancellationToken.ThrowIfCancellationRequested();
 		return ProjectDataEvidenceFile.HashText(text.ToString());
 	}
+
 	private static bool HasVersion(Dictionary<string, string> values, string name, int expected)
 		=> values.TryGetValue(name, out string? text) && int.TryParse(text, out int version) && version == expected;
+
 	private static bool PathsEqual(string left, string right)
 		=> string.Equals(Path.GetFullPath(left), Path.GetFullPath(right),
 			OperatingSystem.IsLinux() ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase);
+
 	private static string NormalizePath(string path)
 		=> OperatingSystem.IsLinux() ? Path.GetFullPath(path) : Path.GetFullPath(path).ToLowerInvariant();
+
 	private static int PathComparer(string left, string right)
 		=> string.Compare(left, right,
 			OperatingSystem.IsLinux() ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase);
+
 	private static bool IsRecoverableMarkerException(Exception ex)
 		=> ProjectDataEvidenceFile.IsRecoverable(ex);
 }
@@ -377,8 +418,12 @@ public static class UnsupportedProjectDataMarker
 public sealed class UnsupportedProjectDataMarkerData
 {
 	public string ProjectFilePath { get; set; } = string.Empty;
+
 	public string Reason { get; set; } = string.Empty;
+
 	public string MarkerFilePath { get; set; } = string.Empty;
+
 	public string ProjectFingerprint { get; set; } = string.Empty;
+
 	public string InputsFingerprint { get; set; } = string.Empty;
 }
