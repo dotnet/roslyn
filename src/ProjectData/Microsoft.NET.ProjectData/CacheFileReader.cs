@@ -3,6 +3,8 @@
 // See the LICENSE file in the project root for more information.
 
 using System.Collections.Immutable;
+using System.Collections.Concurrent;
+using System.Xml.Linq;
 
 namespace Microsoft.NET.ProjectData;
 
@@ -15,14 +17,13 @@ public enum ProjectDataCacheSource
 	Donor,
 }
 
-public readonly struct ProjectDataCacheReadResult
+public readonly struct ProjectDataCacheReadResult(
+	ImmutableArray<CachedSliceData> slices,
+	ProjectDataCacheSource source)
 {
-	public ProjectDataCacheReadResult(ImmutableArray<CachedSliceData> slices, ProjectDataCacheSource source)
-		=> (this.Slices, this.Source) = (slices, source);
+	public ImmutableArray<CachedSliceData> Slices { get; } = slices;
 
-	public ImmutableArray<CachedSliceData> Slices { get; }
-
-	public ProjectDataCacheSource Source { get; }
+	public ProjectDataCacheSource Source { get; } = source;
 }
 
 public static class CacheFileReader
@@ -97,12 +98,7 @@ public static class CacheFileReader
 			if (File.Exists(projectCache))
 				return new(await ReadCacheFileAsync(projectCache, projectFilePath, null, resolver, stringPool, cancellationToken).ConfigureAwait(false), ProjectDataCacheSource.ProjectFolder);
 			bool hasUserFolder = UserFolderCachePath.TryCompute(projectFilePath, out string userCache);
-			if (!hasUserFolder)
-			{
-				System.Diagnostics.Trace.TraceWarning(
-					$"[lscache] User-folder cache root is unavailable for project {projectFilePath}; continuing with marker and donor fallback.");
-			}
-			else if (File.Exists(userCache))
+			if (hasUserFolder && File.Exists(userCache))
 			{
 				return new(
 					await ReadCacheFileAsync(userCache, projectFilePath, projectFilePath, resolver, stringPool, cancellationToken).ConfigureAwait(false),
@@ -125,13 +121,9 @@ public static class CacheFileReader
 						return new(slices, ProjectDataCacheSource.Donor);
 					}
 				}
+
 				catch (Exception ex) when (IsRecoverableCacheReadException(ex))
 				{
-					donorOptions.TraceWarning(
-						"[donor] Failed to read donor ProjectData file {0} for recipient project {1}: {2}",
-						donor.FilePath,
-						projectFilePath,
-						ex.Message);
 				}
 			}
 
@@ -139,16 +131,14 @@ public static class CacheFileReader
 		}
 		catch (Exception ex) when (IsRecoverableCacheReadException(ex))
 		{
-			System.Diagnostics.Trace.TraceWarning($"[lscache] Failed to read project cache for {projectFilePath}: {ex.Message}");
 			return new([], ProjectDataCacheSource.None);
 		}
 	}
 
 	public static string GetCacheFilePathForWatching(string projectFilePath, bool cacheInProject)
-	{
-		string projectCache = GetProjectFolderCacheFilePath(projectFilePath);
-		return File.Exists(projectCache) ? projectCache : GetUserFolderCacheFilePath(projectFilePath);
-	}
+		=> File.Exists(projectFilePath + CacheFileExtension)
+			? projectFilePath + CacheFileExtension
+			: GetUserFolderCacheFilePath(projectFilePath);
 
 	private static async Task<ImmutableArray<CachedSliceData>> ReadCacheFileAsync(
 		string cacheFilePath,
@@ -205,19 +195,13 @@ public static class CacheFileReader
 		ArgumentNullException.ThrowIfNull(projectDirectory);
 		ArgumentNullException.ThrowIfNull(projectFilePath);
 		cancellationToken.ThrowIfCancellationRequested();
-		string? firstLineRaw = await ReadLineAsync(reader, cancellationToken).ConfigureAwait(false);
-		string? versionLine = firstLineRaw;
+		string? versionLine = await ReadLineAsync(reader, cancellationToken).ConfigureAwait(false);
+		// Remove at cache format 3.0; see src/ProjectData/cache-format.md.
 		bool hadHashHeader = versionLine?.StartsWith(CacheFormat.HashHeaderPrefix, StringComparison.Ordinal) == true;
 		if (hadHashHeader)
 			versionLine = await ReadLineAsync(reader, cancellationToken).ConfigureAwait(false);
 		if (!TryParseMajorVersion(versionLine, out int fileMajorVersion) || fileMajorVersion != CurrentMajorVersion)
-		{
-			System.Diagnostics.Trace.TraceWarning(
-				$"[lscache-diag] Unsupported cache version for {projectFilePath}: first-raw='{firstLineRaw ?? "<null>"}' " +
-				$"(len={firstLineRaw?.Length ?? -1}) hadHashHeader={hadHashHeader} version-line='{versionLine ?? "<null>"}' " +
-				$"parsedMajor={fileMajorVersion} expectedMajor={CurrentMajorVersion}");
 			return [];
-		}
 
 		if (versionLine != CacheFormat.VersionHeader)
 		{
@@ -261,12 +245,6 @@ public static class CacheFileReader
 			}
 
 			current ??= new(resolver, projectDirectory, stringPool, authoritativeProjectReferenceDefaults, cancellationToken);
-			if (GetSectionLines(current, section) is List<string> sectionLines)
-			{
-				sectionLines.Add(line);
-				continue;
-			}
-
 			switch (section)
 			{
 				case CacheFormat.Sections.Project:
@@ -297,6 +275,9 @@ public static class CacheFileReader
 				case CacheFormat.Sections.Capabilities:
 					current.Capabilities.Add(current.Pool(line));
 					break;
+				default:
+					current.AddSectionLine(section, line);
+					break;
 			}
 		}
 
@@ -323,23 +304,12 @@ public static class CacheFileReader
 		if (expectedProjectFilePath is not null
 			&& (declaredProjectFilePath is null
 				|| !string.Equals(declaredProjectFilePath, expectedProjectFilePath, StringComparisons.Paths)))
-		{
-			System.Diagnostics.Trace.TraceWarning(
-				$"[lscache-diag] Declared project path mismatch: declared='{declaredProjectFilePath ?? "<null>"}' " +
-				$"expected='{expectedProjectFilePath}' projectFilePath='{projectFilePath}' projectDirectory='{projectDirectory}' slices.Count={slices.Length}");
 			return [];
-		}
 
 		if (slices.Length > 0)
 		{
 			System.Diagnostics.Trace.TraceInformation(
 				$"[lscache-diag] Read {slices.Length} slice(s) for {projectFilePath} " +
-				$"(declared='{declaredProjectFilePath ?? "<null>"}', expected='{expectedProjectFilePath ?? "<null>"}')");
-		}
-		else
-		{
-			System.Diagnostics.Trace.TraceWarning(
-				$"[lscache-diag] Read 0 slices for {projectFilePath} despite passing header check " +
 				$"(declared='{declaredProjectFilePath ?? "<null>"}', expected='{expectedProjectFilePath ?? "<null>"}')");
 		}
 
@@ -357,22 +327,6 @@ public static class CacheFileReader
 					: resolver.ToAbsolute(value, projectDirectory);
 		}
 	}
-
-	private static List<string>? GetSectionLines(SliceBuilder builder, string? section)
-		=> section switch
-		{
-			CacheFormat.Sections.SourceFiles => builder.SourceFileLines,
-			CacheFormat.Sections.MetadataReferences => builder.MetadataReferenceLines,
-			CacheFormat.Sections.AnalyzerReferences => builder.AnalyzerReferenceLines,
-			CacheFormat.Sections.FrameworkPacks => builder.FrameworkPacks,
-			CacheFormat.Sections.SdkAnalyzerPacks => builder.SdkAnalyzerPacks,
-			CacheFormat.Sections.SdkAnalyzerConfigPolicy => builder.SdkAnalyzerConfigPolicy,
-			CacheFormat.Sections.AnalyzerConfigFiles => builder.AnalyzerConfigFileLines,
-			CacheFormat.Sections.AdditionalFiles => builder.AdditionalFileLines,
-			CacheFormat.Sections.EmbeddedResources => builder.EmbeddedResourceLines,
-			CacheFormat.Sections.ProjectReferences => builder.ProjectReferenceLines,
-			_ => null,
-		};
 
 	internal static List<(string Path, Dictionary<string, string>? Metadata)> ExpandCompressedPaths(
 		List<string> lines,
@@ -439,6 +393,7 @@ public static class CacheFileReader
 
 	private static bool HasAuthoritativeProjectReferenceDefaults(string versionHeader)
 	{
+		// Remove at cache format 3.0; see src/ProjectData/cache-format.md.
 		ReadOnlySpan<char> value = versionHeader.AsSpan(VersionLinePrefix.Length);
 		int dot = value.IndexOf('.');
 		return dot >= 0
@@ -454,7 +409,9 @@ public static class CacheFileReader
 		foreach (SliceBuilder builder in builders.Where(static builder => builder.SliceDimensions.Count > 0))
 		{
 			builder.InheritedCommandLineArguments = shared.CommandLineArguments;
-			builder.FrameworkPacks = [.. shared.FrameworkPacks.Concat(builder.FrameworkPacks).Distinct(StringComparer.OrdinalIgnoreCase)];
+			List<string> packs = [.. shared.FrameworkPacks.Concat(builder.FrameworkPacks).Distinct(StringComparer.OrdinalIgnoreCase)];
+			builder.FrameworkPacks.Clear();
+			builder.FrameworkPacks.AddRange(packs);
 			if (shared.FrameworkAnalyzerReferences is not null)
 			{
 				builder.FrameworkAnalyzerReferences ??= new(StringComparer.OrdinalIgnoreCase);
@@ -476,14 +433,12 @@ public static class CacheFileReader
 		bool authoritativeProjectReferenceDefaults,
 		CancellationToken cancellationToken)
 	{
+		private readonly Dictionary<string, List<string>> sectionLines = [];
+
 		public string LanguageName = "";
 		public bool IsPrimary, LastDesignTimeBuildSucceeded;
 		public Dictionary<string, string> SliceDimensions = [], Properties = [];
 		public List<string> CommandLineArguments = [];
-		public List<string> SourceFileLines = [], AdditionalFileLines = [], EmbeddedResourceLines = [];
-		public List<string> MetadataReferenceLines = [], AnalyzerReferenceLines = [], ProjectReferenceLines = [];
-		public List<string> AnalyzerConfigFileLines = [];
-		public List<string> FrameworkPacks = [], SdkAnalyzerPacks = [], SdkAnalyzerConfigPolicy = [];
 		public HashSet<string>? FrameworkAnalyzerReferences;
 		public List<string> FrameworkAnalyzerFingerprints = [];
 		public List<string> Capabilities = [];
@@ -492,7 +447,15 @@ public static class CacheFileReader
 		public HashSet<string>? InheritedExplicitMetadataReferenceNames;
 		public HashSet<string>? InheritedExplicitAnalyzerReferenceNames;
 
+		public List<string> FrameworkPacks => this.GetLines(CacheFormat.Sections.FrameworkPacks);
+
 		public string Pool(string value) => stringPool?.GetOrAdd(value) ?? value;
+
+		public void AddSectionLine(string? section, string line)
+		{
+			if (section is not null)
+				this.GetLines(section).Add(line);
+		}
 
 		public void AddKeyValue(Dictionary<string, string> values, string line, bool resolveValue)
 		{
@@ -505,7 +468,7 @@ public static class CacheFileReader
 
 		public CachedSliceData Build(string projectFilePath)
 		{
-			(ImmutableArray<string> managed, ImmutableArray<string> frameworkAnalyzers) = this.ExpandFrameworkPacks(projectFilePath);
+			(ImmutableArray<string> managed, ImmutableArray<string> frameworkAnalyzers) = this.ExpandFrameworkPacks();
 			ImmutableArray<string> analyzers = frameworkAnalyzers.AddRange(this.ExpandSdkAnalyzerPacks());
 			return new()
 			{
@@ -513,16 +476,22 @@ public static class CacheFileReader
 				ProjectFilePath = projectFilePath,
 				SliceDimensions = this.SliceDimensions.ToImmutableDictionary(),
 				CommandLineArguments = [.. this.CommandLineArguments],
-				SourceFiles = this.ConvertPaths(this.SourceFileLines, static (path, metadata) => new CachedSourceFile
+				SourceFiles = this.ConvertPaths(this.GetLines(CacheFormat.Sections.SourceFiles), static (path, metadata) => new CachedSourceFile
 				{
 					FilePath = path,
 					Link = Metadata(metadata, "link") is { Length: > 0 } link ? link : null,
 				}),
 				MetadataReferences = this.BuildMetadataReferences(managed),
-				AnalyzerReferences = this.BuildAnalyzerReferences(analyzers),
+				AnalyzerReferences = this.AddPackEntries(
+					this.ConvertPaths(this.GetLines(CacheFormat.Sections.AnalyzerReferences), static (path, _) => path, filterNetSdk: true),
+					analyzers,
+					static path => path,
+					this.Pool,
+					this.InheritedExplicitAnalyzerReferenceNames,
+					out this.ExplicitAnalyzerReferenceNames),
 				AnalyzerConfigFiles = this.BuildAnalyzerConfigFiles(),
-				AdditionalFiles = this.BuildSimplePaths(this.AdditionalFileLines),
-				EmbeddedResources = this.ConvertPaths(this.EmbeddedResourceLines, static (path, metadata) => new CachedEmbeddedResource
+				AdditionalFiles = this.ConvertPaths(this.GetLines(CacheFormat.Sections.AdditionalFiles), static (path, _) => path, filterNetSdk: true),
+				EmbeddedResources = this.ConvertPaths(this.GetLines(CacheFormat.Sections.EmbeddedResources), static (path, metadata) => new CachedEmbeddedResource
 				{
 					FilePath = path,
 					Generator = Metadata(metadata, ProjectItems.EmbeddedResource.Generator),
@@ -530,7 +499,7 @@ public static class CacheFileReader
 					CustomToolNamespace = Metadata(metadata, ProjectItems.EmbeddedResource.CustomToolNamespace),
 					StronglyTypedLanguage = Metadata(metadata, ProjectItems.EmbeddedResource.StronglyTypedLanguage),
 				}),
-				ProjectReferences = this.ConvertPaths(this.ProjectReferenceLines, (path, metadata) => new CachedProjectReference
+				ProjectReferences = this.ConvertPaths(this.GetLines(CacheFormat.Sections.ProjectReferences), (path, metadata) => new CachedProjectReference
 				{
 					FilePath = path,
 					ReferenceOutputAssembly = Metadata(metadata, ProjectItems.ProjectReference.ReferenceOutputAssembly) is string value
@@ -544,7 +513,7 @@ public static class CacheFileReader
 			};
 		}
 
-		private (ImmutableArray<string> Managed, ImmutableArray<string> Analyzers) ExpandFrameworkPacks(string projectFilePath)
+		private (ImmutableArray<string> Managed, ImmutableArray<string> Analyzers) ExpandFrameworkPacks()
 		{
 			if (this.FrameworkPacks.Count == 0)
 				return ([], []);
@@ -553,7 +522,7 @@ public static class CacheFileReader
 				? this.CommandLineArguments
 				: this.InheritedCommandLineArguments.Concat(this.CommandLineArguments);
 			string? interceptorsNamespaces = FrameworkAnalyzerSelection.GetInterceptorsNamespaces(commandLine);
-			HashSet<string>? allowList = this.GetCurrentFrameworkAnalyzerAllowList(interceptorsNamespaces, projectFilePath, targetFramework);
+			HashSet<string>? allowList = this.GetCurrentFrameworkAnalyzerAllowList(interceptorsNamespaces);
 			ImmutableArray<string>.Builder managed = ImmutableArray.CreateBuilder<string>();
 			ImmutableArray<string>.Builder analyzers = ImmutableArray.CreateBuilder<string>();
 			foreach (string packName in this.FrameworkPacks)
@@ -581,22 +550,17 @@ public static class CacheFileReader
 			return (managed.ToImmutable(), analyzers.ToImmutable());
 		}
 
-		private HashSet<string>? GetCurrentFrameworkAnalyzerAllowList(
-			string? interceptorsNamespaces,
-			string projectFilePath,
-			string? targetFramework)
+		private HashSet<string>? GetCurrentFrameworkAnalyzerAllowList(string? interceptorsNamespaces)
 		{
 			if (this.FrameworkAnalyzerReferences is null)
 				return null;
+			// Remove at cache format 3.0; see src/ProjectData/cache-format.md.
+			// Older writers preserve unknown sections, so trust the allow-list only while its inputs still match.
 			HashSet<string> expected = new(
 				FrameworkAnalyzerSelection.GetFingerprintLines(interceptorsNamespaces, this.FrameworkPacks),
 				StringComparer.Ordinal);
 			if (expected.SetEquals(this.FrameworkAnalyzerFingerprints))
 				return this.FrameworkAnalyzerReferences;
-			System.Diagnostics.Trace.TraceInformation(
-				$"[lscache] Ignoring stale [{CacheFormat.Sections.FrameworkAnalyzerReferences}] for {projectFilePath} ({targetFramework ?? "<none>"}): " +
-				$"recorded '{string.Join("|", this.FrameworkAnalyzerFingerprints)}' current '{string.Join("|", expected)}'. " +
-				"Filtering framework analyzers by InterceptorsNamespaces instead.");
 			return null;
 		}
 
@@ -604,7 +568,7 @@ public static class CacheFileReader
 		{
 			ImmutableArray<string>.Builder result = ImmutableArray.CreateBuilder<string>();
 			string? targetFramework = this.GetTargetFramework();
-			foreach (string packageId in this.SdkAnalyzerPacks)
+			foreach (string packageId in this.GetLines(CacheFormat.Sections.SdkAnalyzerPacks))
 			{
 				if (string.IsNullOrWhiteSpace(packageId)
 					|| resolver.FindSdkAnalyzerPackDirectory(packageId, targetFramework) is not string packageDirectory)
@@ -628,8 +592,9 @@ public static class CacheFileReader
 
 		private ImmutableArray<string> BuildAnalyzerConfigFiles()
 		{
-			ImmutableArray<string> explicitFiles = this.BuildSimplePaths(this.AnalyzerConfigFileLines);
-			if (this.SdkAnalyzerConfigPolicy.Count == 0)
+			ImmutableArray<string> explicitFiles = this.ConvertPaths(this.GetLines(CacheFormat.Sections.AnalyzerConfigFiles), static (path, _) => path, filterNetSdk: true);
+			List<string> policies = this.GetLines(CacheFormat.Sections.SdkAnalyzerConfigPolicy);
+			if (policies.Count == 0)
 				return explicitFiles;
 			if (!resolver.IsNetSdkBound)
 			{
@@ -642,27 +607,15 @@ public static class CacheFileReader
 			return
 			[
 				.. explicitFiles,
-				.. this.SdkAnalyzerConfigPolicy.SelectMany(policy => resolver.ResolveSdkAnalyzerConfigPolicy(policy, this.GetTargetFramework())).Select(this.Pool),
+				.. policies.SelectMany(policy => resolver.ResolveSdkAnalyzerConfigPolicy(policy, this.GetTargetFramework())).Select(this.Pool),
 			];
-		}
-
-		private ImmutableArray<string> BuildAnalyzerReferences(ImmutableArray<string> packReferences)
-		{
-			ImmutableArray<string> explicitReferences = this.BuildSimplePaths(this.AnalyzerReferenceLines);
-			return this.AddPackEntries(
-				explicitReferences,
-				packReferences,
-				static path => path,
-				this.Pool,
-				this.InheritedExplicitAnalyzerReferenceNames,
-				out this.ExplicitAnalyzerReferenceNames);
 		}
 
 		private ImmutableArray<CachedMetadataReference> BuildMetadataReferences(ImmutableArray<string> packReferences)
 		{
 			bool warnedMissingNetFx = false;
 			List<CachedMetadataReference> explicitReferences = [];
-			foreach ((string portablePath, Dictionary<string, string>? metadata) in ExpandCompressedPaths(this.MetadataReferenceLines, cancellationToken))
+			foreach ((string portablePath, Dictionary<string, string>? metadata) in ExpandCompressedPaths(this.GetLines(CacheFormat.Sections.MetadataReferences), cancellationToken))
 			{
 				cancellationToken.ThrowIfCancellationRequested();
 				string? path;
@@ -716,6 +669,7 @@ public static class CacheFileReader
 			explicitNames = new(explicitEntries.Select(entry => Path.GetFileName(getPath(entry))), StringComparer.OrdinalIgnoreCase);
 			if (packPaths.IsDefaultOrEmpty)
 				return explicitEntries;
+			// Explicit NuGet and project references win when a framework pack contains the same file name.
 			HashSet<string> conflicts = inheritedNames is null
 				? explicitNames
 				: new(explicitNames, StringComparer.OrdinalIgnoreCase);
@@ -727,9 +681,6 @@ public static class CacheFileReader
 				.. packPaths.Where(path => !conflicts.Contains(Path.GetFileName(path))).Select(create),
 			];
 		}
-
-		private ImmutableArray<string> BuildSimplePaths(List<string> lines)
-			=> this.ConvertPaths(lines, static (path, _) => path, filterNetSdk: true);
 
 		private ImmutableArray<T> ConvertPaths<T>(
 			List<string> lines,
@@ -766,7 +717,69 @@ public static class CacheFileReader
 			=> this.SliceDimensions.GetValueOrDefault(ProjectProperties.TargetFramework)
 				?? this.Properties.GetValueOrDefault(ProjectProperties.TargetFramework);
 
+		private List<string> GetLines(string section)
+		{
+			if (!this.sectionLines.TryGetValue(section, out List<string>? lines))
+				this.sectionLines.Add(section, lines = []);
+			return lines;
+		}
+
 		private static string? Metadata(Dictionary<string, string>? metadata, string name)
 			=> metadata?.GetValueOrDefault(name);
+	}
+}
+
+internal static class FrameworkListExpander
+{
+	private static readonly ConcurrentDictionary<string, byte> ReportedWarnings = new(StringComparers.Paths);
+
+	internal sealed record ExpansionResult(
+		ImmutableArray<string> ManagedAssemblyPaths,
+		ImmutableArray<string> AnalyzerCsPaths)
+	{
+		public static readonly ExpansionResult Empty = new([], []);
+	}
+
+	public static ExpansionResult Expand(string packDir, CancellationToken cancellationToken)
+	{
+		cancellationToken.ThrowIfCancellationRequested();
+		(ExpansionResult result, string? warning) = Parse(packDir);
+		cancellationToken.ThrowIfCancellationRequested();
+		if (warning is not null && ReportedWarnings.TryAdd(packDir, 0))
+			System.Diagnostics.Trace.TraceWarning(
+				"[lscache] Failed to parse framework-list manifest at {0}: {1}",
+				Path.Join(packDir, "data", "FrameworkList.xml"),
+				warning);
+		return result;
+	}
+
+	private static (ExpansionResult Result, string? Warning) Parse(string packDir)
+	{
+		string path = Path.Join(packDir, "data", "FrameworkList.xml");
+		if (!File.Exists(path))
+			return (ExpansionResult.Empty, null);
+		try
+		{
+			ImmutableArray<string>.Builder managed = ImmutableArray.CreateBuilder<string>();
+			ImmutableArray<string>.Builder analyzers = ImmutableArray.CreateBuilder<string>();
+			foreach (XElement file in XDocument.Load(path).Root?.Elements("File") ?? [])
+			{
+				string? relativePath = (string?)file.Attribute("Path");
+				if (string.IsNullOrEmpty(relativePath))
+					continue;
+				string absolutePath = Path.Join(packDir, relativePath.Replace('/', Path.DirectorySeparatorChar));
+				if (string.Equals((string?)file.Attribute("Type"), "Managed", StringComparison.OrdinalIgnoreCase))
+					managed.Add(absolutePath);
+				else if (string.Equals((string?)file.Attribute("Type"), "Analyzer", StringComparison.OrdinalIgnoreCase)
+					&& string.Equals((string?)file.Attribute("Language"), "cs", StringComparison.OrdinalIgnoreCase))
+					analyzers.Add(absolutePath);
+			}
+
+			return (new(managed.ToImmutable(), analyzers.ToImmutable()), null);
+		}
+		catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Xml.XmlException)
+		{
+			return (ExpansionResult.Empty, ex.Message);
+		}
 	}
 }

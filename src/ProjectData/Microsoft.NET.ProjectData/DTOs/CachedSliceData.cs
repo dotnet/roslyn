@@ -38,3 +38,39 @@ public sealed record CachedSliceData
 
 	public bool LastDesignTimeBuildSucceeded { get; init; }
 }
+
+public sealed record CachedSourceFile
+{
+	public required string FilePath { get; init; }
+
+	public string? Link { get; init; }
+}
+
+public sealed record CachedMetadataReference
+{
+	public required string FilePath { get; init; }
+
+	public required ImmutableArray<string> Aliases { get; init; }
+
+	public bool EmbedInteropTypes { get; init; }
+}
+
+public sealed record CachedProjectReference
+{
+	public required string FilePath { get; init; }
+
+	public bool? ReferenceOutputAssembly { get; init; }
+}
+
+public sealed record CachedEmbeddedResource
+{
+	public required string FilePath { get; init; }
+
+	public string? Generator { get; init; }
+
+	public string? LastGenOutput { get; init; }
+
+	public string? CustomToolNamespace { get; init; }
+
+	public string? StronglyTypedLanguage { get; init; }
+}
