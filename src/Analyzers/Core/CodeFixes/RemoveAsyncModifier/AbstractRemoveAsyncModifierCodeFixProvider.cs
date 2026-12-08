@@ -121,15 +121,18 @@ internal abstract class AbstractRemoveAsyncModifierCodeFixProvider<TReturnStatem
         KnownTaskTypes knownTypes,
         CancellationToken cancellationToken)
     {
-        if (IsTaskType(returnType, knownTypes))
+        // Only an anonymous type in the return type prevents writing the type argument explicitly.
+        if (!returnType.ContainsAnonymousType())
             return true;
 
-        var unwrappedReturnType = returnType.GetTypeArguments()[0];
-        if (!unwrappedReturnType.ContainsAnonymousType())
-            return true;
-
-        if (!returnType.OriginalDefinition.Equals(knownTypes.TaskOfTType))
+        if (!returnType.OriginalDefinition.Equals(knownTypes.TaskOfTType) ||
+            returnType is not INamedTypeSymbol { TypeArguments: [var unwrappedReturnType] })
+        {
             return false;
+        }
+
+        // The type argument of Task.FromResult has to be inferred, and Task<T> is invariant, so each returned expression
+        // must have exactly the type T for the result to be Task<T>.
 
         if (generator.GetExpression(node) is TExpressionSyntax expressionBody)
             return unwrappedReturnType.Equals(semanticModel.GetTypeInfo(expressionBody, cancellationToken).Type);

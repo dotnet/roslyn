@@ -1198,6 +1198,106 @@ public sealed class RemoveAsyncModifierTests
     }
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86738")]
+    public Task Lambda_TaskOfAnonymousType_MultipleReturnStatements()
+        => new VerifyCS.Test
+        {
+            TestCode = """
+            using System.Threading.Tasks;
+
+            class C
+            {
+                void M(bool b)
+                {
+                    var load = {|IDE0390:async|} () =>
+                    {
+                        if (b)
+                            return new { Id = 1 };
+
+                        return new { Id = 2 };
+                    };
+                }
+            }
+            """,
+            FixedCode = """
+            using System.Threading.Tasks;
+
+            class C
+            {
+                void M(bool b)
+                {
+                    var load = () =>
+                    {
+                        if (b)
+                            return Task.FromResult(new { Id = 1 });
+
+                        return Task.FromResult(new { Id = 2 });
+                    };
+                }
+            }
+            """,
+            LanguageVersion = LanguageVersion.CSharp10,
+        }.RunAsync();
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86738")]
+    public async Task Lambda_TaskOfAnonymousType_ReturnStatementTypeDiffers_Missing()
+    {
+        var source = """
+            using System;
+            using System.Collections.Generic;
+            using System.Threading.Tasks;
+
+            class C
+            {
+                void Run<T>(T seed, Func<Task<IEnumerable<T>>> func) { }
+
+                void M()
+                {
+                    Run(new { A = 1 }, {|IDE0390:async|} () =>
+                    {
+                        return new[] { new { A = 1 } };
+                    });
+                }
+            }
+            """;
+
+        await new VerifyCS.Test
+        {
+            TestCode = source,
+            FixedCode = source,
+        }.RunAsync();
+    }
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86738")]
+    public Task Method_TaskOfObject_ReturnStatementsOfDifferentType()
+        => VerifyCS.VerifyCodeFixAsync("""
+            using System.Threading.Tasks;
+
+            class C
+            {
+                {|IDE0390:async|} Task<object> M(bool b)
+                {
+                    if (b)
+                        return "a";
+
+                    return "b";
+                }
+            }
+            """, """
+            using System.Threading.Tasks;
+
+            class C
+            {
+                Task<object> M(bool b)
+                {
+                    if (b)
+                        return Task.FromResult<object>("a");
+
+                    return Task.FromResult<object>("b");
+                }
+            }
+            """);
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86738")]
     public async Task Lambda_ValueTaskOfAnonymousType_Missing()
     {
         var source = """
