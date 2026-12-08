@@ -8,135 +8,64 @@ using System.Xml.Linq;
 
 namespace Microsoft.NET.ProjectData;
 
-/// <summary>
-/// Expands an SDK ref-pack directory into the list of managed metadata references
-/// and CS analyzer references it contributes, by reading the pack's
-/// <c>data/FrameworkList.xml</c> manifest. Mirrors what the SDK targets do at build
-/// time (<c>ResolveTargetingPackAssets</c>) and what
-/// <c>dotnet run file.cs</c> does in the C# file fast path.
-/// </summary>
 internal static class FrameworkListExpander
 {
-	private static readonly ConcurrentDictionary<string, Lazy<CachedExpansion>> Cache = new(StringComparers.Paths);
-
-	internal sealed class ExpansionResult
+	private static readonly ConcurrentDictionary<string, CachedExpansion> Cache = new(StringComparers.Paths);
+	internal sealed record ExpansionResult
 	{
 		public required ImmutableArray<string> ManagedAssemblyPaths { get; init; }
 		public required ImmutableArray<string> AnalyzerCsPaths { get; init; }
-
-		public static readonly ExpansionResult Empty = new()
-		{
-			ManagedAssemblyPaths = [],
-			AnalyzerCsPaths = [],
-		};
+		public static readonly ExpansionResult Empty = new() { ManagedAssemblyPaths = [], AnalyzerCsPaths = [] };
 	}
-
-	/// <summary>
-	/// Reads <c>FrameworkList.xml</c> under <paramref name="packDir"/>/data/ and returns
-	/// the absolute paths of <c>Type="Managed"</c> entries (metadata references) and
-	/// <c>Type="Analyzer" Language="cs"</c> entries (analyzer references). Results are
-	/// cached by <paramref name="packDir"/> for the lifetime of the process.
-	/// </summary>
 	public static ExpansionResult Expand(string packDir, CancellationToken cancellationToken)
 	{
 		cancellationToken.ThrowIfCancellationRequested();
-
-		// Wrap the IO+XML parse in Lazy so racing callers can't trigger duplicate parses.
-		CachedExpansion expansion = Cache.GetOrAdd(
-			packDir,
-			static dir => new Lazy<CachedExpansion>(() => ParseFrameworkList(dir), LazyThreadSafetyMode.ExecutionAndPublication)).Value;
-
+		CachedExpansion expansion = Cache.GetOrAdd(packDir, Parse);
 		cancellationToken.ThrowIfCancellationRequested();
 		expansion.ReportWarning(cancellationToken);
-		cancellationToken.ThrowIfCancellationRequested();
 		return expansion.Result;
 	}
-
-	private static CachedExpansion ParseFrameworkList(string packDir)
+	private static CachedExpansion Parse(string packDir)
 	{
-		string manifestPath = Path.Join(packDir, "data", "FrameworkList.xml");
-		if (!File.Exists(manifestPath))
-		{
+		string path = Path.Join(packDir, "data", "FrameworkList.xml");
+		if (!File.Exists(path))
 			return new(ExpansionResult.Empty);
-		}
-
-		XDocument doc;
 		try
 		{
-			doc = XDocument.Load(manifestPath, LoadOptions.None);
+			XElement? root = XDocument.Load(path).Root;
+			if (root is null)
+				return new(ExpansionResult.Empty);
+			(string Type, string? Language, string Path)[] files =
+			[
+				.. root.Elements("File")
+					.Select(static file => ((string?)file.Attribute("Type") ?? "", (string?)file.Attribute("Language"), (string?)file.Attribute("Path")))
+					.Where(static file => !string.IsNullOrEmpty(file.Item3))
+					.Select(file => (file.Item1, file.Item2, Path.Join(packDir, file.Item3!.Replace('/', Path.DirectorySeparatorChar)))),
+			];
+			return new(new()
+			{
+				ManagedAssemblyPaths = [.. files.Where(static file => string.Equals(file.Type, "Managed", StringComparison.OrdinalIgnoreCase)).Select(static file => file.Path)],
+				AnalyzerCsPaths =
+				[
+					.. files.Where(static file => string.Equals(file.Type, "Analyzer", StringComparison.OrdinalIgnoreCase)
+						&& string.Equals(file.Language, "cs", StringComparison.OrdinalIgnoreCase)).Select(static file => file.Path),
+				],
+			});
 		}
 		catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Xml.XmlException)
 		{
-			return new(ExpansionResult.Empty, manifestPath, ex.Message);
+			return new(ExpansionResult.Empty, path, ex.Message);
 		}
-
-		ImmutableArray<string>.Builder managed = ImmutableArray.CreateBuilder<string>();
-		ImmutableArray<string>.Builder analyzers = ImmutableArray.CreateBuilder<string>();
-
-		XElement? root = doc.Root;
-		if (root is null)
-		{
-			return new(ExpansionResult.Empty);
-		}
-
-		foreach (XElement file in root.Elements("File"))
-		{
-			string? type = (string?)file.Attribute("Type");
-			string? path = (string?)file.Attribute("Path");
-			if (string.IsNullOrEmpty(path)) continue;
-
-			string absolutePath = Path.Join(packDir, path.Replace('/', Path.DirectorySeparatorChar));
-
-			if (string.Equals(type, "Managed", StringComparison.OrdinalIgnoreCase))
-			{
-				managed.Add(absolutePath);
-			}
-			else if (string.Equals(type, "Analyzer", StringComparison.OrdinalIgnoreCase))
-			{
-				string? language = (string?)file.Attribute("Language");
-				if (string.Equals(language, "cs", StringComparison.OrdinalIgnoreCase))
-				{
-					analyzers.Add(absolutePath);
-				}
-			}
-		}
-
-		return new(new ExpansionResult
-		{
-			ManagedAssemblyPaths = managed.ToImmutable(),
-			AnalyzerCsPaths = analyzers.ToImmutable(),
-		});
 	}
-
-	private sealed class CachedExpansion(ExpansionResult result, string? warningPath = null, string? warningMessage = null)
+	private sealed class CachedExpansion(ExpansionResult result, string? warningPath = null, string? warning = null)
 	{
-		private readonly object warningGate = new();
-		private bool warningReported;
-
+		private int warningReported;
 		public ExpansionResult Result { get; } = result;
-
 		public void ReportWarning(CancellationToken cancellationToken)
 		{
 			cancellationToken.ThrowIfCancellationRequested();
-			if (warningPath is null)
-			{
-				return;
-			}
-
-			lock (this.warningGate)
-			{
-				if (this.warningReported)
-				{
-					return;
-				}
-
-				cancellationToken.ThrowIfCancellationRequested();
-				System.Diagnostics.Trace.TraceWarning(
-					"[lscache] Failed to parse framework-list manifest at {0}: {1}",
-					warningPath,
-					warningMessage);
-				this.warningReported = true;
-			}
+			if (warningPath is not null && Interlocked.Exchange(ref this.warningReported, 1) == 0)
+				System.Diagnostics.Trace.TraceWarning("[lscache] Failed to parse framework-list manifest at {0}: {1}", warningPath, warning);
 		}
 	}
 }

@@ -6,9 +6,6 @@ using System.Collections.Immutable;
 
 namespace Microsoft.NET.ProjectData;
 
-/// <summary>
-/// Represents the parsed data of a single project configuration slice from a <c>.lscache</c> file.
-/// </summary>
 public sealed record CachedSliceData
 {
 	public required string LanguageName { get; init; }

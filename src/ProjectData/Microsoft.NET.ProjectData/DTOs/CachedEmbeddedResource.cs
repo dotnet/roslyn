@@ -4,10 +4,6 @@
 
 namespace Microsoft.NET.ProjectData;
 
-/// <summary>
-/// Represents a cached embedded resource item from the <c>[embeddedResources]</c> section
-/// of a <c>.lscache</c> file, with its associated metadata.
-/// </summary>
 public sealed record CachedEmbeddedResource
 {
 	public required string FilePath { get; init; }
