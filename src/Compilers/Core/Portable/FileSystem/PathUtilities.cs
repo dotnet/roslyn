@@ -650,7 +650,9 @@ namespace Roslyn.Utilities
             return relativePath;
         }
 
-        private static readonly char[] s_pathChars = new char[] { VolumeSeparatorChar, DirectorySeparatorChar, AltDirectorySeparatorChar };
+        private static readonly char[] s_pathChars = IsUnixLikePlatform
+            ? new char[] { DirectorySeparatorChar, AltDirectorySeparatorChar }
+            : new char[] { VolumeSeparatorChar, DirectorySeparatorChar, AltDirectorySeparatorChar };
 
         private static string[] GetPathParts(string path)
         {

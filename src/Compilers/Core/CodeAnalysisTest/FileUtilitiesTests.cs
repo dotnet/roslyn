@@ -300,6 +300,11 @@ namespace Microsoft.CodeAnalysis.UnitTests
         [InlineData(@"x:\", @"x:/")]
         public void TestExpandAbsolutePathWithRelativeParts_Windows(string input, string expected) => TestExpandAbsolutePathWithRelativeParts(input, expected);
 
+        [ConditionalTheory(typeof(UnixLikeOnly))]
+        [InlineData("/a:b/file.cs", "/a:b/file.cs")]
+        [InlineData("/a:b/../file.cs", "/file.cs")]
+        public void TestExpandAbsolutePathWithRelativeParts_Unix(string input, string expected) => TestExpandAbsolutePathWithRelativeParts(input, expected);
+
         [Theory]
         [InlineData("/", "/")]
         [InlineData("/a/b/c", "/a/b/c")]
