@@ -489,7 +489,7 @@ namespace Microsoft.CodeAnalysis
                 }
 
                 // Resolve relative properties before merging, while the original config directory is available.
-                var globalSection = ResolveConfigRelativeOptions(config.GlobalSection, config.NormalizedDirectory);
+                var globalSection = ResolveConfigRelativePaths(config.GlobalSection, config.NormalizedDirectory);
 
                 MergeSection(config.PathToFile, globalSection, config.GlobalLevel, isGlobalSection: true);
                 foreach (var section in config.NamedSections)
@@ -497,7 +497,7 @@ namespace Microsoft.CodeAnalysis
                     if (IsAbsoluteEditorConfigPath(section.Name))
                     {
                         // Let's recreate the section with the name unescaped, since we can then properly merge and match it later
-                        var resolvedSection = ResolveConfigRelativeOptions(section, config.NormalizedDirectory);
+                        var resolvedSection = ResolveConfigRelativePaths(section, config.NormalizedDirectory);
                         var unescapedSection = new Section(UnescapeSectionName(resolvedSection.Name), resolvedSection.Properties);
 
                         MergeSection(config.PathToFile, unescapedSection, config.GlobalLevel, isGlobalSection: false);
@@ -555,14 +555,14 @@ namespace Microsoft.CodeAnalysis
                 return globalConfig;
             }
 
-            private static Section ResolveConfigRelativeOptions(Section section, string configDirectory)
+            private static Section ResolveConfigRelativePaths(Section section, string configDirectory)
             {
                 var properties = section.Properties;
                 ImmutableDictionary<string, string>.Builder? resolvedProperties = null;
 
                 foreach (var (key, relativePath) in properties)
                 {
-                    if (!key.StartsWith(ConfigRelativeOptionKeyPrefix, StringComparison.Ordinal))
+                    if (!key.StartsWith(ConfigRelativePathKeyPrefix, StringComparison.Ordinal))
                     {
                         continue;
                     }
@@ -570,7 +570,7 @@ namespace Microsoft.CodeAnalysis
                     resolvedProperties ??= properties.ToBuilder();
                     resolvedProperties.Remove(key);
 
-                    var optionKey = key.AsSpan(ConfigRelativeOptionKeyPrefix.Length).Trim();
+                    var optionKey = key.AsSpan(ConfigRelativePathKeyPrefix.Length).Trim();
                     if (optionKey.Length == 0)
                     {
                         continue;

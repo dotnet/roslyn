@@ -2389,7 +2389,7 @@ is_global = true
         }
 
         [Theory, CombinatorialData]
-        public void ConfigRelativeOptions(bool overrideValues)
+        public void ConfigRelativePaths(bool overrideValues)
         {
             using var temp = new TempRoot();
             var configDirectory = temp.CreateDirectory().Path;
@@ -2405,17 +2405,17 @@ is_global = true
                 : "";
             var relativePathConfig = Parse($$"""
                 is_global = true
-                config_relative_option.build_property.ProjectDir = ./
-                config_relative_option.build_property.MSBuildProjectDirectory = .
-                config_relative_option.build_property.IntermediateOutputPath = obj/Debug/
-                config_relative_option.build_property.OutDir = bin/Debug/
-                config_relative_option.build_property.ApplicationManifest = obj/app.manifest
+                config_relative_path.build_property.ProjectDir = ./
+                config_relative_path.build_property.MSBuildProjectDirectory = .
+                config_relative_path.build_property.IntermediateOutputPath = obj/Debug/
+                config_relative_path.build_property.OutDir = bin/Debug/
+                config_relative_path.build_property.ApplicationManifest = obj/app.manifest
                 {{explicitOptions}}
                 """, Path.Combine(configDirectory, ".globalconfig"));
             var relativePathOptions = AnalyzerConfigSet.Create(
                 ImmutableArray.Create(relativePathConfig)).GlobalConfigOptions.AnalyzerOptions;
 
-            Assert.DoesNotContain(relativePathOptions.Keys, key => key.StartsWith(ConfigRelativeOptionKeyPrefix, StringComparison.Ordinal));
+            Assert.DoesNotContain(relativePathOptions.Keys, key => key.StartsWith(ConfigRelativePathKeyPrefix, StringComparison.Ordinal));
             Assert.Equal(
                 overrideValues ? "explicit project dir" : PathUtilities.EnsureTrailingSeparator(configDirectory),
                 relativePathOptions["build_property.ProjectDir"]);
@@ -2434,18 +2434,18 @@ is_global = true
 
             var emptyPathConfig = Parse("""
                 is_global = true
-                config_relative_option.build_property.ApplicationManifest =
+                config_relative_path.build_property.ApplicationManifest =
                 """, Path.Combine(configDirectory, ".globalconfig"));
             var emptyPathOptions = AnalyzerConfigSet.Create(
                 ImmutableArray.Create(emptyPathConfig)).GlobalConfigOptions.AnalyzerOptions;
 
-            Assert.DoesNotContain(emptyPathOptions.Keys, key => key.StartsWith(ConfigRelativeOptionKeyPrefix, StringComparison.Ordinal));
+            Assert.DoesNotContain(emptyPathOptions.Keys, key => key.StartsWith(ConfigRelativePathKeyPrefix, StringComparison.Ordinal));
             Assert.True(emptyPathOptions.TryGetValue("build_property.ApplicationManifest", out var applicationManifest));
             Assert.Empty(applicationManifest);
         }
 
         [Fact]
-        public void ConfigRelativeOptionsUseOriginWhenMerging()
+        public void ConfigRelativePathsUseOriginWhenMerging()
         {
             using var temp = new TempRoot();
             var firstConfigDirectory = temp.CreateDirectory().Path;
@@ -2453,12 +2453,12 @@ is_global = true
             var firstConfig = Parse("""
                 is_global = true
                 global_level = 1
-                config_relative_option.build_property.ProjectDir = lower/
+                config_relative_path.build_property.ProjectDir = lower/
                 """, Path.Combine(firstConfigDirectory, ".globalconfig"));
             var secondConfig = Parse("""
                 is_global = true
                 global_level = 2
-                config_relative_option.build_property.ProjectDir = higher/
+                config_relative_path.build_property.ProjectDir = higher/
                 """, Path.Combine(secondConfigDirectory, ".globalconfig"));
 
             var set = AnalyzerConfigSet.Create(
@@ -2472,7 +2472,7 @@ is_global = true
         }
 
         [Theory, CombinatorialData]
-        public void ConfigRelativeOptionInNamedSection(bool overrideValue)
+        public void ConfigRelativePathInNamedSection(bool overrideValue)
         {
             using var temp = new TempRoot();
             var configDirectory = temp.CreateDirectory().Path;
@@ -2485,15 +2485,15 @@ is_global = true
                 is_global = true
 
                 [/source.cs]
-                config_relative_option.build_property.ProjectDir = obj/
-                config_relative_option.build_metadata.AdditionalFiles.RelativePath = resources/
+                config_relative_path.build_property.ProjectDir = obj/
+                config_relative_path.build_metadata.AdditionalFiles.RelativePath = resources/
                 {{explicitOption}}
                 """, Path.Combine(configDirectory, ".globalconfig"));
 
             var options = AnalyzerConfigSet.Create(
                 ImmutableArray.Create(config)).GetOptionsForSourcePath("/source.cs").AnalyzerOptions;
 
-            Assert.DoesNotContain(options.Keys, key => key.StartsWith(ConfigRelativeOptionKeyPrefix, StringComparison.Ordinal));
+            Assert.DoesNotContain(options.Keys, key => key.StartsWith(ConfigRelativePathKeyPrefix, StringComparison.Ordinal));
             Assert.Equal(
                 overrideValue
                     ? "explicit project dir"
@@ -2505,18 +2505,18 @@ is_global = true
         }
 
         [Fact]
-        public void DuplicateConfigRelativeOptionsAtSameLevelAreUnset()
+        public void DuplicateConfigRelativePathsAtSameLevelAreUnset()
         {
             using var temp = new TempRoot();
             var firstConfigPath = Path.Combine(temp.CreateDirectory().Path, ".globalconfig");
             var secondConfigPath = Path.Combine(temp.CreateDirectory().Path, ".globalconfig");
             var firstConfig = Parse("""
                 is_global = true
-                config_relative_option.build_property.ProjectDir = first/
+                config_relative_path.build_property.ProjectDir = first/
                 """, firstConfigPath);
             var secondConfig = Parse("""
                 is_global = true
-                config_relative_option.build_property.ProjectDir = second/
+                config_relative_path.build_property.ProjectDir = second/
                 """, secondConfigPath);
 
             var set = AnalyzerConfigSet.Create(
@@ -2531,12 +2531,12 @@ is_global = true
         }
 
         [Fact]
-        public void ConfigRelativeOptionWithoutTargetKeyIsIgnored()
+        public void ConfigRelativePathWithoutTargetKeyIsIgnored()
         {
             using var temp = new TempRoot();
             var config = Parse("""
                 is_global = true
-                config_relative_option. = obj/
+                config_relative_path. = obj/
                 """, Path.Combine(temp.CreateDirectory().Path, ".globalconfig"));
 
             var options = AnalyzerConfigSet.Create(
@@ -2546,13 +2546,13 @@ is_global = true
         }
 
         [Fact]
-        public void ConfigRelativeOptionPreservesRootSeparator()
+        public void ConfigRelativePathPreservesRootSeparator()
         {
             using var temp = new TempRoot();
             var root = PathUtilities.GetPathRoot(temp.CreateDirectory().Path);
             var config = Parse("""
                 is_global = true
-                config_relative_option.build_property.ProjectDir = .
+                config_relative_path.build_property.ProjectDir = .
                 """, Path.Combine(root, ".globalconfig"));
 
             var options = AnalyzerConfigSet.Create(
@@ -2562,12 +2562,12 @@ is_global = true
         }
 
         [ConditionalFact(typeof(WindowsOnly))]
-        public void ConfigRelativeOptionInvalidPathIsIgnored()
+        public void ConfigRelativePathInvalidPathIsIgnored()
         {
             using var temp = new TempRoot();
             var config = Parse("""
                 is_global = true
-                config_relative_option.build_property.ProjectDir = C:relative
+                config_relative_path.build_property.ProjectDir = C:relative
                 """, Path.Combine(temp.CreateDirectory().Path, ".globalconfig"));
 
             var options = AnalyzerConfigSet.Create(

@@ -25,21 +25,21 @@ AnalyzerConfig files can be passed to the command-line compiler through the
 
 ## Config-relative options
 
-Global analyzer config files can declare config-relative path-valued analyzer options with keys beginning with `config_relative_option.`.
+Global analyzer config files can declare config-relative path-valued analyzer options with keys beginning with `config_relative_path.`.
 The remainder of the key is the analyzer config option key to provide, and the value is a path relative to the analyzer config file.
 For example:
 
 ```ini
 is_global = true
-config_relative_option.build_property.ProjectDir = ./
-config_relative_option.build_property.MSBuildProjectDirectory = .
-config_relative_option.build_property.IntermediateOutputPath = obj/Debug/
-config_relative_option.build_property.OutDir = bin/Debug/
-config_relative_option.build_property.ApplicationManifest = obj/app.manifest
+config_relative_path.build_property.ProjectDir = ./
+config_relative_path.build_property.MSBuildProjectDirectory = .
+config_relative_path.build_property.IntermediateOutputPath = obj/Debug/
+config_relative_path.build_property.OutDir = bin/Debug/
+config_relative_path.build_property.ApplicationManifest = obj/app.manifest
 ```
 
 The compiler resolves the path relative to the containing analyzer config file.
-It exposes each resolved path under the full option key after the `config_relative_option.` prefix.
+It exposes each resolved path under the full option key after the `config_relative_path.` prefix.
 A trailing separator in the relative value requests a trailing separator in the resolved value,
 which allows the config to describe both directory properties and file properties.
 An empty relative value produces an empty option value.
@@ -48,10 +48,10 @@ For example, a named section can produce a metadata option:
 
 ```ini
 [/path/to/file.resx]
-config_relative_option.build_metadata.AdditionalFiles.RelativeDir = Resources/
+config_relative_path.build_metadata.AdditionalFiles.RelativeDir = Resources/
 ```
 
 Within the same section, an explicit option with the target key overrides the corresponding config-relative value.
 Across global config files, resolved properties are merged with the normal `global_level` precedence rules:
 a higher-level value wins, while equal-level values conflict and are omitted.
-The `config_relative_option` directives are not exposed to analyzers.
+The `config_relative_path` directives are not exposed to analyzers.

@@ -5852,7 +5852,7 @@ public sealed class SolutionTests : TestBase
     }
 
     [Fact]
-    public void ConfigRelativeOptionsUseAnalyzerConfigFilePath()
+    public void ConfigRelativePathsUseAnalyzerConfigFilePath()
     {
         using var workspace = CreateWorkspace();
         var projectId = ProjectId.CreateNewId();
@@ -5863,11 +5863,11 @@ public sealed class SolutionTests : TestBase
         var configDocumentId = DocumentId.CreateNewId(projectId);
         var analyzerConfigText = """
             is_global = true
-            config_relative_option.build_property.ProjectDir = ./
-            config_relative_option.build_property.MSBuildProjectDirectory = .
-            config_relative_option.build_property.IntermediateOutputPath = obj/Debug/
-            config_relative_option.build_property.OutDir = bin/Debug/
-            config_relative_option.build_property.ApplicationManifest = obj/app.manifest
+            config_relative_path.build_property.ProjectDir = ./
+            config_relative_path.build_property.MSBuildProjectDirectory = .
+            config_relative_path.build_property.IntermediateOutputPath = obj/Debug/
+            config_relative_path.build_property.OutDir = bin/Debug/
+            config_relative_path.build_property.ApplicationManifest = obj/app.manifest
             """;
         var solution = workspace.CurrentSolution
             .AddProject(ProjectInfo.Create(
@@ -5883,12 +5883,12 @@ public sealed class SolutionTests : TestBase
                 SourceText.From(analyzerConfigText),
                 filePath: configFilePath);
 
-        AssertConfigRelativeOptions(
+        AssertConfigRelativePaths(
             solution.GetRequiredProject(projectId),
             configFilePath);
 
         var updatedSolution = solution.WithProjectFilePath(projectId, secondProjectFilePath);
-        AssertConfigRelativeOptions(
+        AssertConfigRelativePaths(
             updatedSolution.GetRequiredProject(projectId),
             configFilePath);
 
@@ -5899,17 +5899,17 @@ public sealed class SolutionTests : TestBase
                 ".globalconfig",
                 SourceText.From(analyzerConfigText),
                 filePath: movedConfigFilePath);
-        AssertConfigRelativeOptions(
+        AssertConfigRelativePaths(
             movedConfigSolution.GetRequiredProject(projectId),
             movedConfigFilePath);
 
-        static void AssertConfigRelativeOptions(Project project, string configFilePath)
+        static void AssertConfigRelativePaths(Project project, string configFilePath)
         {
             var configDirectory = PathUtilities.GetDirectoryName(configFilePath);
             Assert.NotNull(configDirectory);
             var options = project.GetAnalyzerConfigOptions()!.Value.ConfigOptionsWithoutFallback;
 
-            Assert.Empty(options.Keys.Where(key => key.StartsWith("config_relative_option", StringComparison.Ordinal)));
+            Assert.Empty(options.Keys.Where(key => key.StartsWith("config_relative_path", StringComparison.Ordinal)));
             Assert.True(options.TryGetValue("build_property.ProjectDir", out var projectDir));
             Assert.Equal(PathUtilities.EnsureTrailingSeparator(configDirectory), projectDir);
             Assert.True(options.TryGetValue("build_property.MSBuildProjectDirectory", out var msbuildProjectDirectory));
