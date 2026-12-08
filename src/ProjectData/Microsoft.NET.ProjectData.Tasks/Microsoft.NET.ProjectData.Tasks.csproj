@@ -47,17 +47,9 @@
   <ItemGroup>
     <!-- Link the parts of Microsoft.NET.ProjectData that we are using; we could switch this over to consuming the
          library directly. -->
-    <Compile Include="..\Microsoft.NET.ProjectData\UserFolderCachePath.cs" Link="Shared\UserFolderCachePath.cs" />
-    <Compile Include="..\Microsoft.NET.ProjectData\Donor\ProjectDataDonorConfiguration.cs" Link="Shared\ProjectDataDonorConfiguration.cs" />
     <Compile Include="..\Microsoft.NET.ProjectData\Donor\ProjectDataDonorIndex.cs" Link="Shared\ProjectDataDonorIndex.cs" />
-    <Compile Include="..\Microsoft.NET.ProjectData\Donor\ProjectDataDonorIndex.Serialization.cs" Link="Shared\ProjectDataDonorIndex.Serialization.cs" />
-    <Compile Include="..\Microsoft.NET.ProjectData\Donor\ProjectDataDonorIndexEntry.cs" Link="Shared\ProjectDataDonorIndexEntry.cs" />
-    <Compile Include="..\Microsoft.NET.ProjectData\Donor\ProjectDataDonorWriteOptions.cs" Link="Shared\ProjectDataDonorWriteOptions.cs" />
-    <Compile Include="..\Microsoft.NET.ProjectData\UnsupportedProjectDataMarker.cs" Link="Shared\UnsupportedProjectDataMarker.cs" />
     <Compile Include="..\Microsoft.NET.ProjectData\ProjectDataBuildReceipt.cs" Link="Shared\ProjectDataBuildReceipt.cs" />
     <Compile Include="..\Microsoft.NET.ProjectData\ProjectDataBuildAttemptManifest.cs" Link="Shared\ProjectDataBuildAttemptManifest.cs" />
-    <Compile Include="..\Microsoft.NET.ProjectData\ProjectDataBuildDiagnosticProtocol.cs" Link="Shared\ProjectDataBuildDiagnosticProtocol.cs" />
-    <Compile Include="..\Microsoft.NET.ProjectData\HexEncoder.cs" Link="Shared\HexEncoder.cs" />
     <Compile Include="..\Microsoft.NET.ProjectData\FrameworkAnalyzerSelection.cs" Link="Shared\FrameworkAnalyzerSelection.cs" />
   </ItemGroup>
 

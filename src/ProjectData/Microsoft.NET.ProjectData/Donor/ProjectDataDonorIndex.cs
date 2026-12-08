@@ -2,46 +2,27 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for more information.
 
-using System.Runtime.InteropServices;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace Microsoft.NET.ProjectData;
 
-/// <summary>
-/// Reads and writes the repo-scoped donor index used to bootstrap ProjectData caches across sibling worktrees.
-/// </summary>
 public static partial class ProjectDataDonorIndex
 {
 	private const int CurrentVersion = 2;
-	private const string IndexDirectoryName = "dotnet-projectdata";
 	private const string IndexFileName = "lscache-donor-index.json";
-	private static readonly TimeSpan IndexLockTimeout = TimeSpan.FromSeconds(10);
-	private static readonly object WriteGate = new();
-	// Keep these semantics inside the source-linked donor implementation until Tasks targets net11.0
-	// and can reference Microsoft.NET.ProjectData instead of compiling its own copy.
 	internal static StringComparer PathComparer { get; } =
-		RuntimeInformation.IsOSPlatform(OSPlatform.Linux) ? StringComparer.Ordinal : StringComparer.OrdinalIgnoreCase;
+		OperatingSystem.IsLinux() ? StringComparer.Ordinal : StringComparer.OrdinalIgnoreCase;
 	private static StringComparison PathComparison { get; } =
-		RuntimeInformation.IsOSPlatform(OSPlatform.Linux) ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
-
-	public static bool TryRecordWrite(
-		string projectFilePath,
-		string cacheFilePath,
-		ProjectDataDonorWriteOptions? options,
-		out string? message)
+		OperatingSystem.IsLinux() ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
+	public static bool TryRecordWrite(string projectFilePath, string cacheFilePath, ProjectDataDonorWriteOptions? options, out string? message)
 	{
 		message = null;
 		if (string.IsNullOrEmpty(projectFilePath) || string.IsNullOrEmpty(cacheFilePath) || !File.Exists(cacheFilePath))
-		{
 			return false;
-		}
-
-		options ??= new ProjectDataDonorWriteOptions();
+		options ??= new();
 		if (!options.Enabled)
-		{
 			return false;
-		}
-
 		try
 		{
 			if (!TryResolveIndexContext(
@@ -53,19 +34,17 @@ public static partial class ProjectDataDonorIndex
 			{
 				return false;
 			}
-
-			lock (WriteGate)
+			using FileStream indexLock = AcquireIndexLock(indexPath);
+			ProjectDataDonorIndexFile index = ReadIndexForWrite(indexPath, out message);
+			index.Upsert(new()
 			{
-				using FileStream indexLock = AcquireIndexLock(indexPath);
-				ProjectDataDonorIndexFile index = ReadIndexForWrite(indexPath, out string? recoveryMessage);
-				ProjectDataDonorIndexEntry entry = CreateWrittenEntry(workspaceRoot, cacheFilePath);
-
-				index.UpsertEntry(entry);
-				WriteIndex(indexPath, index);
-				OnIndexUpdated();
-				message = recoveryMessage;
-			}
-
+				Path = workspaceRoot,
+				NewestMtimeMs = new DateTimeOffset(File.GetLastWriteTimeUtc(cacheFilePath)).ToUnixTimeMilliseconds(),
+				UpdatedUtc = DateTimeOffset.UtcNow,
+			});
+			string json = JsonSerializer.Serialize(index, ProjectDataDonorJsonSerializerContext.Default.ProjectDataDonorIndexFile);
+			ProjectDataEvidenceFile.WriteText(indexPath, json, compareExisting: false);
+			OnIndexUpdated();
 			return true;
 		}
 		catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or InvalidOperationException or ArgumentException or NotSupportedException)
@@ -74,19 +53,36 @@ public static partial class ProjectDataDonorIndex
 			return false;
 		}
 	}
-
+	internal static string? TryResolveDefaultIndexPath(string projectFilePath)
+		=> TryFindRepositoryInfo(projectFilePath, out _, out string commonDirectory)
+			? Path.Combine(commonDirectory, "dotnet-projectdata", IndexFileName)
+			: null;
+	private static bool TryResolveIndexContext(
+		string projectFilePath, string? workspaceRootOverride, string? indexPathOverride,
+		out string workspaceRoot, out string indexPath)
+	{
+		workspaceRoot = workspaceRootOverride is { Length: > 0 } ? NormalizePath(workspaceRootOverride) : string.Empty;
+		indexPath = indexPathOverride is { Length: > 0 } ? Path.GetFullPath(indexPathOverride) : string.Empty;
+		if (workspaceRoot.Length > 0 && indexPath.Length > 0)
+			return true;
+		if (!TryFindRepositoryInfo(projectFilePath, out string foundRoot, out string commonDirectory))
+			return false;
+		workspaceRoot = workspaceRoot.Length > 0 ? workspaceRoot : foundRoot;
+		indexPath = indexPath.Length > 0 ? indexPath : Path.Combine(commonDirectory, "dotnet-projectdata", IndexFileName);
+		return true;
+	}
 	private static FileStream AcquireIndexLock(string indexPath)
 	{
 		string lockPath = indexPath + ".lock";
 		Directory.CreateDirectory(Path.GetDirectoryName(lockPath)!);
-		System.Diagnostics.Stopwatch stopwatch = System.Diagnostics.Stopwatch.StartNew();
+		DateTime deadline = DateTime.UtcNow.AddSeconds(10);
 		while (true)
 		{
 			try
 			{
-				return new FileStream(lockPath, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None, bufferSize: 1);
+				return new(lockPath, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None, bufferSize: 1);
 			}
-			catch (IOException) when (stopwatch.Elapsed < IndexLockTimeout)
+			catch (IOException) when (DateTime.UtcNow < deadline)
 			{
 				Thread.Sleep(25);
 			}
@@ -96,172 +92,152 @@ public static partial class ProjectDataDonorIndex
 			}
 		}
 	}
-
-	internal static string? TryResolveDefaultIndexPath(string projectFilePath)
+	private static ProjectDataDonorIndexFile ReadIndex(string indexPath)
 	{
-		return TryFindRepositoryInfo(projectFilePath, out _, out string? gitCommonDirectory)
-			? Path.Combine(gitCommonDirectory, IndexDirectoryName, IndexFileName)
-			: null;
-	}
-
-	private static bool TryResolveIndexContext(
-		string projectFilePath,
-		string? workspaceRootOverride,
-		string? indexPathOverride,
-		out string workspaceRoot,
-		out string indexPath)
-	{
-		workspaceRoot = string.Empty;
-		indexPath = string.Empty;
-
-		string? candidateWorkspaceRoot = workspaceRootOverride is { Length: > 0 }
-			? NormalizePath(workspaceRootOverride)
-			: null;
-		string? candidateIndexPath = indexPathOverride is { Length: > 0 }
-			? Path.GetFullPath(indexPathOverride)
-			: null;
-
-		if (candidateWorkspaceRoot is null || candidateIndexPath is null)
+		if (!File.Exists(indexPath))
+			return new() { Version = CurrentVersion };
+		using FileStream stream = new(indexPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+		using JsonDocument document = JsonDocument.Parse(stream);
+		JsonElement root = document.RootElement;
+		if (root.ValueKind != JsonValueKind.Object)
+			throw new JsonException($"Donor index '{indexPath}' must contain a JSON object.");
+		int version = 0;
+		if (root.TryGetProperty("version", out JsonElement property) &&
+			(property.ValueKind != JsonValueKind.Number || !property.TryGetInt32(out version)))
 		{
-			if (!TryFindRepositoryInfo(projectFilePath, out string? discoveredWorkspaceRoot, out string? gitCommonDirectory))
-			{
-				return false;
-			}
-
-			candidateWorkspaceRoot ??= discoveredWorkspaceRoot;
-			candidateIndexPath ??= Path.Combine(gitCommonDirectory, IndexDirectoryName, IndexFileName);
+			throw new JsonException("Donor index property 'version' must be a 32-bit integer.");
 		}
-
-		workspaceRoot = NormalizePath(candidateWorkspaceRoot);
-		indexPath = candidateIndexPath;
-		return true;
+		if (version != CurrentVersion)
+			return new() { Version = version };
+		ProjectDataDonorIndexFile index = root.Deserialize(ProjectDataDonorJsonSerializerContext.Default.ProjectDataDonorIndexFile)
+			?? throw new JsonException($"Donor index '{indexPath}' must contain a JSON object.");
+		if (index.Entries is null)
+			throw new JsonException("Donor index property 'entries' must be an array.");
+		if (index.Entries.Any(entry => string.IsNullOrEmpty(entry.Path)))
+			throw new JsonException("Donor index entries must contain a non-empty path.");
+		foreach (ProjectDataDonorIndexEntry entry in index.Entries)
+			entry.Path = Path.GetFullPath(entry.Path);
+		return index;
 	}
-
-	private static bool TryGetRelativePath(string root, string fullPath, out string relativePath)
+	private static ProjectDataDonorIndexFile ReadIndexForWrite(string indexPath, out string? message)
 	{
-		relativePath = string.Empty;
-		string normalizedRoot = EnsureTrailingDirectorySeparator(Path.GetFullPath(root));
-		string normalizedFullPath = Path.GetFullPath(fullPath);
-		if (!normalizedFullPath.StartsWith(normalizedRoot, PathComparison))
-		{
-			return false;
-		}
-
-		relativePath = normalizedFullPath.Substring(normalizedRoot.Length);
-		return relativePath.Length > 0 && !relativePath.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal);
-	}
-
-	private static string EnsureTrailingDirectorySeparator(string path)
-	{
-		if (path.EndsWith(Path.DirectorySeparatorChar.ToString(), StringComparison.Ordinal) ||
-			path.EndsWith(Path.AltDirectorySeparatorChar.ToString(), StringComparison.Ordinal))
-		{
-			return path;
-		}
-
-		return path + Path.DirectorySeparatorChar;
-	}
-
-	private static bool PathsEqual(string left, string right)
-		=> string.Equals(NormalizePath(left), NormalizePath(right), PathComparison);
-
-	private static string NormalizePath(string path)
-	{
-		string fullPath = Path.GetFullPath(path);
-		string root = Path.GetPathRoot(fullPath) ?? string.Empty;
-		return fullPath.Length > root.Length
-			? fullPath.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
-			: fullPath;
-	}
-
-	private static ProjectDataDonorIndexEntry CreateWrittenEntry(
-		string workspaceRoot,
-		string cacheFilePath)
-	{
-		return new ProjectDataDonorIndexEntry
-		{
-			Path = NormalizePath(workspaceRoot),
-			NewestMtimeMs = ToUnixTimeMilliseconds(File.GetLastWriteTimeUtc(cacheFilePath)),
-			UpdatedUtc = DateTimeOffset.UtcNow,
-		};
-	}
-
-	private static bool TryFindRepositoryInfo(string projectFilePath, out string workspaceRoot, out string gitCommonDirectory)
-	{
-		workspaceRoot = string.Empty;
-		gitCommonDirectory = string.Empty;
-
-		string? current = Path.GetDirectoryName(Path.GetFullPath(projectFilePath));
-		while (!string.IsNullOrEmpty(current))
-		{
-			string currentDirectory = current!;
-			string gitPath = Path.Combine(currentDirectory, ".git");
-			if (Directory.Exists(gitPath))
-			{
-				workspaceRoot = currentDirectory;
-				gitCommonDirectory = gitPath;
-				return true;
-			}
-
-			if (File.Exists(gitPath) && TryReadGitFile(gitPath, out string gitDirectory))
-			{
-				workspaceRoot = currentDirectory;
-				gitCommonDirectory = ResolveCommonGitDirectory(gitDirectory);
-				return true;
-			}
-
-			current = Directory.GetParent(current)?.FullName;
-		}
-
-		return false;
-	}
-
-	private static bool TryReadGitFile(string gitFilePath, out string gitDirectory)
-	{
-		gitDirectory = string.Empty;
+		message = null;
 		try
 		{
-			string content = File.ReadAllText(gitFilePath).Trim();
-			const string Prefix = "gitdir:";
-			if (!content.StartsWith(Prefix, StringComparison.OrdinalIgnoreCase))
+			ProjectDataDonorIndexFile index = ReadIndex(indexPath);
+			if (index.Version == CurrentVersion)
+				return index;
+			if (index.Version > CurrentVersion)
+				throw new InvalidOperationException($"Cannot update unsupported donor index version {index.Version}; expected {CurrentVersion}.");
+		}
+		catch (Exception ex) when (ex is JsonException or ArgumentException or NotSupportedException or PathTooLongException)
+		{
+		}
+		string quarantine = $"{indexPath}.corrupt-{DateTimeOffset.UtcNow:yyyyMMddHHmmssfff}-{Guid.NewGuid():N}";
+		File.Move(indexPath, quarantine);
+		message = $"Recovered corrupt donor index '{indexPath}'; the original was preserved at '{quarantine}'.";
+		return new() { Version = CurrentVersion };
+	}
+	private static bool TryFindRepositoryInfo(string projectFilePath, out string workspaceRoot, out string commonDirectory)
+	{
+		for (string? directory = Path.GetDirectoryName(Path.GetFullPath(projectFilePath));
+			directory is not null;
+			directory = Directory.GetParent(directory)?.FullName)
+		{
+			string gitPath = Path.Combine(directory, ".git");
+			if (Directory.Exists(gitPath))
 			{
-				return false;
+				workspaceRoot = directory;
+				commonDirectory = gitPath;
+				return true;
 			}
-
-			string value = content.Substring(Prefix.Length).Trim();
-			gitDirectory = Path.IsPathRooted(value)
-				? Path.GetFullPath(value)
-				: Path.GetFullPath(Path.Combine(Path.GetDirectoryName(gitFilePath)!, value));
+			if (File.Exists(gitPath) && TryReadPathFile(gitPath, "gitdir:", out string gitDirectory))
+			{
+				workspaceRoot = directory;
+				commonDirectory = ResolveCommonGitDirectory(gitDirectory);
+				return true;
+			}
+		}
+		workspaceRoot = commonDirectory = string.Empty;
+		return false;
+	}
+	private static bool TryReadPathFile(string path, string? prefix, out string value)
+	{
+		try
+		{
+			value = File.ReadAllText(path).Trim();
+			if (prefix is not null)
+			{
+				if (!value.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+					return false;
+				value = value[prefix.Length..].Trim();
+			}
+			value = Path.GetFullPath(Path.IsPathRooted(value) ? value : Path.Combine(Path.GetDirectoryName(path)!, value));
 			return true;
 		}
 		catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
 		{
+			value = string.Empty;
 			return false;
 		}
 	}
-
+	private static bool TryReadGitFile(string path, out string gitDirectory)
+		=> TryReadPathFile(path, "gitdir:", out gitDirectory);
 	private static string ResolveCommonGitDirectory(string gitDirectory)
+		=> TryReadPathFile(Path.Combine(gitDirectory, "commondir"), prefix: null, out string commonDirectory)
+			? commonDirectory
+			: gitDirectory;
+	private static bool TryGetRelativePath(string root, string path, out string relativePath)
 	{
-		string commonDirFilePath = Path.Combine(gitDirectory, "commondir");
-		try
-		{
-			if (File.Exists(commonDirFilePath))
-			{
-				string commonDir = File.ReadAllText(commonDirFilePath).Trim();
-				return Path.IsPathRooted(commonDir)
-					? Path.GetFullPath(commonDir)
-					: Path.GetFullPath(Path.Combine(gitDirectory, commonDir));
-			}
-		}
-		catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-		{
-		}
-
-		return gitDirectory;
+		string prefix = Path.EndsInDirectorySeparator(root) ? Path.GetFullPath(root) : Path.GetFullPath(root) + Path.DirectorySeparatorChar;
+		string fullPath = Path.GetFullPath(path);
+		relativePath = fullPath.StartsWith(prefix, PathComparison) ? fullPath[prefix.Length..] : string.Empty;
+		return relativePath.Length > 0;
 	}
-
-	private static long ToUnixTimeMilliseconds(DateTime dateTime)
-		=> new DateTimeOffset(DateTime.SpecifyKind(dateTime, DateTimeKind.Utc)).ToUnixTimeMilliseconds();
-
+	private static string NormalizePath(string path)
+	{
+		string fullPath = Path.GetFullPath(path);
+		return fullPath.Length == Path.GetPathRoot(fullPath)?.Length ? fullPath : Path.TrimEndingDirectorySeparator(fullPath);
+	}
+	internal static bool PathsEqual(string left, string right)
+		=> string.Equals(NormalizePath(left), NormalizePath(right), PathComparison);
 	static partial void OnIndexUpdated();
 }
+
+internal sealed class ProjectDataDonorIndexFile
+{
+	public int Version { get; set; }
+	public List<ProjectDataDonorIndexEntry> Entries { get; set; } = [];
+	internal void Upsert(ProjectDataDonorIndexEntry entry)
+	{
+		ProjectDataDonorIndexEntry? existing = this.Entries.FirstOrDefault(item => ProjectDataDonorIndex.PathsEqual(item.Path, entry.Path));
+		if (existing?.NewestMtimeMs > entry.NewestMtimeMs)
+			entry.NewestMtimeMs = existing.NewestMtimeMs;
+		this.Entries.RemoveAll(item => ProjectDataDonorIndex.PathsEqual(item.Path, entry.Path));
+		this.Entries.Insert(0, entry);
+	}
+}
+
+internal sealed record class ProjectDataDonorIndexEntry
+{
+	public string Path { get; set; } = string.Empty;
+	[JsonIgnore]
+	public string? Head { get; set; }
+	public long? NewestMtimeMs { get; set; }
+	public DateTimeOffset? UpdatedUtc { get; set; }
+}
+
+public sealed class ProjectDataDonorWriteOptions
+{
+	public bool Enabled { get; set; } = IsEnabled(Environment.GetEnvironmentVariable("DOTNET_PROJECTDATA_DONOR_ENABLED"));
+	public string? IndexPath { get; set; }
+	public string? WorkspaceRoot { get; set; }
+	private static bool IsEnabled(string? value)
+		=> value != "0" && !string.Equals(value, "false", StringComparison.OrdinalIgnoreCase);
+}
+[JsonSourceGenerationOptions(
+	PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
+	WriteIndented = true,
+	DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]
+[JsonSerializable(typeof(ProjectDataDonorIndexFile))]
+internal sealed partial class ProjectDataDonorJsonSerializerContext : JsonSerializerContext;
