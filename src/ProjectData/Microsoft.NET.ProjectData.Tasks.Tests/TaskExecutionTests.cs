@@ -211,12 +211,7 @@ public class TaskExecutionTests
 	[Fact]
 	public void UnsupportedProjectDataMarker_DeleteTreatsPathResolutionFailuresAsRecoverable()
 	{
-		MethodInfo? method = typeof(UnsupportedProjectDataMarker).GetMethod(
-			"IsRecoverableMarkerException",
-			BindingFlags.NonPublic | BindingFlags.Static);
-
-		Assert.NotNull(method);
-		Assert.True((bool)method.Invoke(null, [new InvalidOperationException("Unable to determine cache root.")])!);
+		Assert.True(ProjectDataEvidenceFile.IsRecoverable(new InvalidOperationException("Unable to determine cache root.")));
 		UnsupportedProjectDataMarker.Delete(string.Empty);
 	}
 

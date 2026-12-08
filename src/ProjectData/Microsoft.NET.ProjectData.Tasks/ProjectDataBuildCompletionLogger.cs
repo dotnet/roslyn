@@ -26,7 +26,6 @@ public sealed class ProjectDataBuildCompletionLogger : ILogger
 	private string receiptDirectory = string.Empty;
 	private string attemptId = string.Empty;
 	private string latestPhase = "Unknown";
-	private bool initialized;
 	private bool emitWarningFrames;
 	private IEventSource? eventSource;
 
@@ -37,44 +36,35 @@ public sealed class ProjectDataBuildCompletionLogger : ILogger
 	internal TextWriter DiagnosticWriter { get; set; } = Console.Error;
 
 	public void Initialize(IEventSource eventSource)
-	{
-		try
-		{
-			ArgumentNullException.ThrowIfNull(eventSource);
-			if (!TryParseParameters(this.Parameters, out this.receiptDirectory, out this.attemptId, out this.emitWarningFrames))
+		=> RunSafely(
+			() =>
 			{
-				TryWriteLoggerError("ProjectDataBuild completion logger parameters were invalid.");
-				return;
-			}
+				ArgumentNullException.ThrowIfNull(eventSource);
+				if (!TryParseParameters(this.Parameters, out this.receiptDirectory, out this.attemptId, out this.emitWarningFrames))
+				{
+					TryWriteLoggerError("ProjectDataBuild completion logger parameters were invalid.");
+					return;
+				}
 
-			this.initialized = true;
-			this.manifest.AttemptId = this.attemptId;
-			this.eventSource = eventSource;
-			eventSource.AnyEventRaised += this.OnAnyEventRaised;
-		}
-		catch (Exception ex)
-		{
-			TryWriteLoggerError($"ProjectDataBuild completion logger failed to initialize: {ex.Message}");
-		}
-	}
+				this.manifest.AttemptId = this.attemptId;
+				this.eventSource = eventSource;
+				eventSource.AnyEventRaised += this.OnAnyEventRaised;
+			},
+			"ProjectDataBuild completion logger failed to initialize");
 
 	public void Shutdown()
-	{
-		try
-		{
-			if (this.initialized && this.manifest.BuildCancelled && !this.manifest.BuildFinished)
-				this.WriteEvidence();
-			if (this.eventSource is not null)
+		=> RunSafely(
+			() =>
 			{
-				this.eventSource.AnyEventRaised -= this.OnAnyEventRaised;
-				this.eventSource = null;
-			}
-		}
-		catch (Exception ex)
-		{
-			TryWriteLoggerError($"ProjectDataBuild completion logger failed during shutdown: {ex.Message}");
-		}
-	}
+				if (this.eventSource is not null && this.manifest.BuildCancelled && !this.manifest.BuildFinished)
+					this.WriteEvidence();
+				if (this.eventSource is not null)
+				{
+					this.eventSource.AnyEventRaised -= this.OnAnyEventRaised;
+					this.eventSource = null;
+				}
+			},
+			"ProjectDataBuild completion logger failed during shutdown");
 
 	private void OnAnyEventRaised(object sender, BuildEventArgs e)
 	{
@@ -184,7 +174,13 @@ public sealed class ProjectDataBuildCompletionLogger : ILogger
 		ProjectDataBuildDiagnosticRecord diagnostic = new()
 		{
 			Severity = severity,
-			Phase = IsNuGetDiagnosticCode(code) ? "Restore" : this.GetPhase(context),
+			Phase = code is { Length: > 2 } &&
+				code.StartsWith("NU", StringComparison.OrdinalIgnoreCase) &&
+				code.AsSpan(2).IndexOfAnyExceptInRange('0', '9') < 0
+					? "Restore"
+					: context is not null && this.phaseBySubmission.TryGetValue(context.SubmissionId, out string? phase)
+						? phase
+						: this.latestPhase,
 			ProjectFilePath = resolvedProject,
 			ProjectFilePathSource = source,
 			FilePath = file ?? string.Empty,
@@ -194,11 +190,21 @@ public sealed class ProjectDataBuildCompletionLogger : ILogger
 			Column = column,
 			Context = ConvertContext(context),
 		};
-		int duplicate = this.diagnostics.FindIndex(existing => AreEquivalent(existing, diagnostic));
+		int duplicate = this.diagnostics.FindIndex(existing =>
+			existing.Severity.Equals(diagnostic.Severity, StringComparison.OrdinalIgnoreCase) &&
+			existing.ProjectFilePath.Equals(diagnostic.ProjectFilePath, StringComparisons.Paths) &&
+			existing.FilePath.Equals(diagnostic.FilePath, StringComparisons.Paths) &&
+			existing.Code.Equals(diagnostic.Code, StringComparison.OrdinalIgnoreCase) &&
+			existing.Line == diagnostic.Line &&
+			existing.Column == diagnostic.Column &&
+			existing.Message == diagnostic.Message);
 		if (duplicate >= 0)
 		{
 			ProjectDataBuildDiagnosticRecord existing = this.diagnostics[duplicate];
-			if (PhasePriority(diagnostic.Phase) > PhasePriority(existing.Phase))
+			bool higherPriority =
+				diagnostic.Phase == "ProjectDataBuild" && existing.Phase != "ProjectDataBuild" ||
+				diagnostic.Phase == "Restore" && existing.Phase == "Unknown";
+			if (higherPriority)
 			{
 				existing.Phase = diagnostic.Phase;
 				existing.Context = diagnostic.Context;
@@ -216,7 +222,10 @@ public sealed class ProjectDataBuildCompletionLogger : ILogger
 		{
 			string? replacementProject = projectCap ? projectKey : null;
 			int replacement = severity.Equals("Error", StringComparison.OrdinalIgnoreCase)
-				? this.FindWarning(replacementProject)
+				? this.diagnostics.FindLastIndex(existing =>
+					existing.Severity.Equals("Warning", StringComparison.OrdinalIgnoreCase) &&
+					(replacementProject is null ||
+					GetProjectKey(existing.ProjectFilePath).Equals(replacementProject, StringComparison.OrdinalIgnoreCase)))
 				: -1;
 			this.manifest.TruncatedDiagnosticCount++;
 			if (replacement < 0)
@@ -226,14 +235,10 @@ public sealed class ProjectDataBuildCompletionLogger : ILogger
 		else
 			this.diagnostics.Add(diagnostic);
 		if (emitFrame)
-			this.EmitDiagnostic(diagnostic);
+			RunSafely(
+				() => this.DiagnosticWriter.WriteLine(ProjectDataBuildDiagnosticProtocol.Encode(this.attemptId, diagnostic)),
+				"ProjectDataBuild completion logger failed to emit a provisional diagnostic");
 	}
-
-	private int FindWarning(string? projectKey)
-		=> this.diagnostics.FindLastIndex(existing =>
-			existing.Severity.Equals("Warning", StringComparison.OrdinalIgnoreCase) &&
-			(projectKey is null ||
-			GetProjectKey(existing.ProjectFilePath).Equals(projectKey, StringComparison.OrdinalIgnoreCase)));
 
 	private (string Path, string Source) ResolveProject(string? file, string? projectFile, BuildEventContext? context)
 	{
@@ -246,58 +251,26 @@ public sealed class ProjectDataBuildCompletionLogger : ILogger
 		return (projectFile ?? string.Empty, ProjectDataBuildDiagnosticRecord.UnknownProjectPathSource);
 	}
 
-	private static bool AreEquivalent(ProjectDataBuildDiagnosticRecord left, ProjectDataBuildDiagnosticRecord right)
-		=> left.Severity.Equals(right.Severity, StringComparison.OrdinalIgnoreCase) &&
-			left.ProjectFilePath.Equals(right.ProjectFilePath, StringComparisons.Paths) &&
-			left.FilePath.Equals(right.FilePath, StringComparisons.Paths) &&
-			left.Code.Equals(right.Code, StringComparison.OrdinalIgnoreCase) &&
-			left.Line == right.Line &&
-			left.Column == right.Column &&
-			left.Message == right.Message;
-
-	private static int PhasePriority(string phase)
-		=> phase.Equals("ProjectDataBuild", StringComparison.OrdinalIgnoreCase)
-			? 2
-			: phase.Equals("Restore", StringComparison.OrdinalIgnoreCase) ? 1 : 0;
-
-	private void EmitDiagnostic(ProjectDataBuildDiagnosticRecord diagnostic)
-	{
-		try
-		{
-			this.DiagnosticWriter.WriteLine(ProjectDataBuildDiagnosticProtocol.Encode(this.attemptId, diagnostic));
-		}
-		catch (Exception ex)
-		{
-			TryWriteLoggerError($"ProjectDataBuild completion logger failed to emit a provisional diagnostic: {ex.Message}");
-		}
-	}
-
-	private string GetPhase(BuildEventContext? context)
-		=> context is not null && this.phaseBySubmission.TryGetValue(context.SubmissionId, out string? phase)
-			? phase
-			: this.latestPhase;
-
 	private void WriteEvidence()
 	{
-		if (!this.initialized)
+		if (this.eventSource is null)
 			return;
-		try
-		{
-			this.manifest.Submissions = [.. this.submissions];
-			this.manifest.Contexts = [.. this.contexts];
-			this.manifest.Diagnostics = [.. this.diagnostics];
-			string json = JsonSerializer.Serialize(this.manifest,
-				ProjectDataBuildJsonSerializerContext.Default.ProjectDataBuildAttemptManifest);
-			ProjectDataEvidenceFile.WriteText(
-				ProjectDataBuildAttemptManifest.GetManifestFilePath(this.receiptDirectory),
-				json,
-				compareExisting: false);
-			ProjectDataBuildReceipt.WriteAggregateCompletion(this.receiptDirectory, this.attemptId);
-		}
-		catch (Exception ex)
-		{
-			TryWriteLoggerError($"ProjectDataBuild completion logger failed to write evidence: {ex.Message}");
-		}
+
+		RunSafely(
+			() =>
+			{
+				this.manifest.Submissions = [.. this.submissions];
+				this.manifest.Contexts = [.. this.contexts];
+				this.manifest.Diagnostics = [.. this.diagnostics];
+				string json = JsonSerializer.Serialize(this.manifest,
+					ProjectDataBuildJsonSerializerContext.Default.ProjectDataBuildAttemptManifest);
+				ProjectDataEvidenceFile.WriteText(
+					ProjectDataBuildAttemptManifest.GetManifestFilePath(this.receiptDirectory),
+					json,
+					compareExisting: false);
+				ProjectDataBuildReceipt.WriteAggregateCompletion(this.receiptDirectory, this.attemptId);
+			},
+			"ProjectDataBuild completion logger failed to write evidence");
 	}
 
 	private static bool TryParseParameters(string? parameters, out string receiptDirectory, out string attemptId, out bool emitWarningFrames)
@@ -307,9 +280,7 @@ public sealed class ProjectDataBuildCompletionLogger : ILogger
 		string[] parts = parameters?.Split(';') ?? [];
 		if (parts.Length is < 2 or > 3 ||
 			(parts.Length == 3 && !bool.TryParse(parts[2], out emitWarningFrames)))
-		{
 			return false;
-		}
 
 		try
 		{
@@ -323,28 +294,18 @@ public sealed class ProjectDataBuildCompletionLogger : ILogger
 		}
 	}
 
+	// In folded builds, ProjectDataBuild owns non-NuGet diagnostics.
 	private static string ClassifyPhase(bool isRestoring, IReadOnlyList<string> targets)
-	{
-		if (targets.Any(target => target.Equals("ProjectDataBuild", StringComparison.OrdinalIgnoreCase)))
-			return "ProjectDataBuild";
-		if (isRestoring || targets.Any(target => target.Equals("Restore", StringComparison.OrdinalIgnoreCase)))
-			return "Restore";
-		return "Unknown";
-	}
+		=> targets.Any(target => target.Equals("ProjectDataBuild", StringComparison.OrdinalIgnoreCase))
+			? "ProjectDataBuild"
+			: isRestoring || targets.Any(target => target.Equals("Restore", StringComparison.OrdinalIgnoreCase))
+				? "Restore"
+				: "Unknown";
 
 	private static bool TryGetBooleanGlobalProperty(IReadOnlyDictionary<string, string?>? properties, string name)
-	{
-		if (properties is null)
-			return false;
-		if (!properties.TryGetValue(name, out string? value))
-			value = properties.FirstOrDefault(pair => pair.Key.Equals(name, StringComparison.OrdinalIgnoreCase)).Value;
-		return bool.TryParse(value, out bool result) && result;
-	}
-
-	private static bool IsNuGetDiagnosticCode(string? code)
-		=> code is { Length: > 2 } &&
-			code.StartsWith("NU", StringComparison.OrdinalIgnoreCase) &&
-			code.AsSpan(2).IndexOfAnyExceptInRange('0', '9') < 0;
+		=> bool.TryParse(
+			properties?.FirstOrDefault(pair => pair.Key.Equals(name, StringComparison.OrdinalIgnoreCase)).Value,
+			out bool result) && result;
 
 	private static ProjectDataBuildEventContextRecord? ConvertContext(BuildEventContext? context)
 		=> context is null
@@ -372,6 +333,18 @@ public sealed class ProjectDataBuildCompletionLogger : ILogger
 	private static bool IsProjectFilePath(string? path)
 		=> ProjectExtensions.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase);
 
+	private static void RunSafely(Action action, string errorMessage)
+	{
+		try
+		{
+			action();
+		}
+		catch (Exception ex)
+		{
+			TryWriteLoggerError($"{errorMessage}: {ex.Message}");
+		}
+	}
+
 	private static void TryWriteLoggerError(string message)
 	{
 		try
@@ -380,6 +353,129 @@ public sealed class ProjectDataBuildCompletionLogger : ILogger
 		}
 		catch
 		{
+		}
+	}
+}
+
+public sealed class GetProjectDataCachePathTask : Microsoft.Build.Utilities.Task
+{
+	[Required]
+	public string ProjectFilePath { get; set; } = string.Empty;
+
+	[Output]
+	public string CachePath { get; set; } = string.Empty;
+
+	[Output]
+	public string UnsupportedMarkerPath { get; set; } = string.Empty;
+
+	public override bool Execute()
+		=> ProjectDataTaskExecution.Run(
+			() =>
+			{
+				this.CachePath = UserFolderCachePath.Compute(this.ProjectFilePath);
+				this.UnsupportedMarkerPath = UnsupportedProjectDataMarker.GetMarkerFilePath(this.ProjectFilePath);
+			},
+			ProjectDataEvidenceFile.IsRecoverable,
+			ex => this.Log.LogWarning("ProjectData: failed to resolve user-cache path for {0}: {1}", this.ProjectFilePath, ex.Message),
+			errorResult: true);
+}
+
+public sealed class WriteUnsupportedProjectDataMarkerTask : Microsoft.Build.Utilities.Task
+{
+	[Required]
+	public string ProjectFilePath { get; set; } = string.Empty;
+
+	public string Reason { get; set; } = string.Empty;
+
+	[Output]
+	public string MarkerPath { get; set; } = string.Empty;
+
+	public override bool Execute()
+		=> ProjectDataTaskExecution.Run(
+			() =>
+			{
+				string cachePath = UserFolderCachePath.Compute(this.ProjectFilePath);
+				if (File.Exists(cachePath))
+					File.Delete(cachePath);
+				this.MarkerPath = UnsupportedProjectDataMarker.Write(this.ProjectFilePath, this.Reason);
+				this.Log.LogMessage(
+					MessageImportance.Low,
+					"ProjectData: recorded unsupported marker for {0}: {1} ({2})",
+					this.ProjectFilePath,
+					this.MarkerPath,
+					this.Reason);
+			},
+			IsRecoverableMarkerWriteException,
+			ex => this.Log.LogWarning("ProjectData: failed to write unsupported marker for {0}: {1}", this.ProjectFilePath, ex.Message),
+			errorResult: true);
+
+	private static bool IsRecoverableMarkerWriteException(Exception ex)
+		=> ProjectDataEvidenceFile.IsRecoverable(ex);
+}
+
+public sealed class WriteProjectDataBuildReceiptTask : Microsoft.Build.Utilities.Task
+{
+	[Required]
+	public string ReceiptDirectory { get; set; } = string.Empty;
+
+	[Required]
+	public string AttemptId { get; set; } = string.Empty;
+
+	[Required]
+	public string ProjectFilePath { get; set; } = string.Empty;
+
+	public override bool Execute()
+		=> ProjectDataTaskExecution.Run(
+			() =>
+			{
+				string path = ProjectDataBuildReceipt.Write(this.ReceiptDirectory, this.AttemptId, this.ProjectFilePath);
+				this.Log.LogMessage(MessageImportance.Low, "ProjectData: wrote completed receipt for {0}: {1}", this.ProjectFilePath, path);
+			},
+			IsNonFatal,
+			ex => this.Log.LogError(
+				"ProjectData: failed to write completed receipt for {0} in attempt {1}: {2}",
+				this.ProjectFilePath,
+				this.AttemptId,
+				ex.Message),
+			errorResult: false);
+
+	private static bool IsNonFatal(Exception ex)
+		=> ex is not OutOfMemoryException and not StackOverflowException;
+}
+
+public sealed class GetProjectDataBuildProjectIdTask : Microsoft.Build.Utilities.Task
+{
+	[Required]
+	public string ProjectFilePath { get; set; } = string.Empty;
+
+	[Output]
+	public string ProjectId { get; set; } = string.Empty;
+
+	public override bool Execute()
+		=> ProjectDataTaskExecution.Run(
+			() =>
+			{
+				string path = ProjectDataBuildReceipt.GetReceiptFilePath(Path.GetTempPath(), this.ProjectFilePath);
+				this.ProjectId = Path.GetFileNameWithoutExtension(path);
+			},
+			ex => ex is not OutOfMemoryException and not StackOverflowException,
+			ex => this.Log.LogError("ProjectData: failed to compute the build-attempt project identity for {0}: {1}", this.ProjectFilePath, ex.Message),
+			errorResult: false);
+}
+
+internal static class ProjectDataTaskExecution
+{
+	internal static bool Run(Action action, Func<Exception, bool> filter, Action<Exception> onError, bool errorResult)
+	{
+		try
+		{
+			action();
+			return true;
+		}
+		catch (Exception ex) when (filter(ex))
+		{
+			onError(ex);
+			return errorResult;
 		}
 	}
 }

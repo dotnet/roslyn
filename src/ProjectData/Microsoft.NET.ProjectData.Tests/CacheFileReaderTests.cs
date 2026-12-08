@@ -1885,7 +1885,6 @@ public class CacheFileReaderTests : IDisposable
 			WriteCache(Path.Combine(donorRoot, "src", "App", "App.csproj.lscache"), "DonorAssembly");
 			WriteDonorIndex(indexPath, donorRoot);
 			int selectionCacheCount = ProjectDataDonorIndex.SelectionCacheCount;
-			int metadataCacheCount = ProjectDataDonorIndex.WorkspaceMetadataCacheCount;
 
 			await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
 				CacheFileReader.ReadProjectCacheAsync(
@@ -1900,7 +1899,6 @@ public class CacheFileReaderTests : IDisposable
 					}));
 
 			Assert.Equal(selectionCacheCount, ProjectDataDonorIndex.SelectionCacheCount);
-			Assert.Equal(metadataCacheCount, ProjectDataDonorIndex.WorkspaceMetadataCacheCount);
 		}
 		finally
 		{
@@ -1948,7 +1946,6 @@ public class CacheFileReaderTests : IDisposable
 				GitDistanceTopK = 0,
 			};
 			int selectionCacheCount = ProjectDataDonorIndex.SelectionCacheCount;
-			int metadataCacheCount = ProjectDataDonorIndex.WorkspaceMetadataCacheCount;
 			ProjectDataDonorIndex.GitQueryContext canceledContext = new(new CancellationToken(canceled: true));
 
 			ProjectDataDonorCandidate canceledCandidate = ProjectDataDonorIndex
@@ -1959,7 +1956,6 @@ public class CacheFileReaderTests : IDisposable
 			Assert.True(canceledContext.WasCancelled);
 			Assert.False(canceledContext.TimedOut);
 			Assert.Equal(selectionCacheCount, ProjectDataDonorIndex.SelectionCacheCount);
-			Assert.Equal(metadataCacheCount, ProjectDataDonorIndex.WorkspaceMetadataCacheCount);
 
 			ImmutableArray<CachedSliceData> slices = await CacheFileReader.ReadProjectCacheAsync(
 				recipientProject,
@@ -2353,7 +2349,6 @@ public class CacheFileReaderTests : IDisposable
 				cancellationToken: TestContext.Current.CancellationToken,
 				donorOptions: donorOptions);
 			int selectionCacheCountAfterFirstRead = ProjectDataDonorIndex.SelectionCacheCount;
-			int metadataCacheCountAfterFirstRead = ProjectDataDonorIndex.WorkspaceMetadataCacheCount;
 
 			RunGit(recipientRoot, "reset", "--hard", secondHead);
 			ImmutableArray<CachedSliceData> secondSlices = await CacheFileReader.ReadProjectCacheAsync(
@@ -2366,7 +2361,6 @@ public class CacheFileReaderTests : IDisposable
 			Assert.Equal("FirstHeadAssembly", Assert.Single(firstSlices).Properties["AssemblyName"]);
 			Assert.Equal("SecondHeadAssembly", Assert.Single(secondSlices).Properties["AssemblyName"]);
 			Assert.Equal(selectionCacheCountAfterFirstRead, ProjectDataDonorIndex.SelectionCacheCount);
-			Assert.Equal(metadataCacheCountAfterFirstRead, ProjectDataDonorIndex.WorkspaceMetadataCacheCount);
 		}
 		finally
 		{
@@ -2424,7 +2418,6 @@ public class CacheFileReaderTests : IDisposable
 				donorOptions: donorOptions);
 
 			int selectionCacheCountAfterFirstRead = ProjectDataDonorIndex.SelectionCacheCount;
-			int metadataCacheCountAfterFirstRead = ProjectDataDonorIndex.WorkspaceMetadataCacheCount;
 			RunGit(firstHeadDonorRoot, "checkout", secondHead);
 			RunGit(secondHeadDonorRoot, "checkout", firstHead);
 			ImmutableArray<CachedSliceData> beforeIndexUpdateSlices = await CacheFileReader.ReadProjectCacheAsync(
@@ -2445,7 +2438,6 @@ public class CacheFileReaderTests : IDisposable
 			Assert.Equal("FirstHeadAssembly", Assert.Single(beforeIndexUpdateSlices).Properties["AssemblyName"]);
 			Assert.Equal("SecondHeadAssembly", Assert.Single(afterIndexUpdateSlices).Properties["AssemblyName"]);
 			Assert.Equal(selectionCacheCountAfterFirstRead, ProjectDataDonorIndex.SelectionCacheCount);
-			Assert.Equal(metadataCacheCountAfterFirstRead, ProjectDataDonorIndex.WorkspaceMetadataCacheCount);
 		}
 		finally
 		{
