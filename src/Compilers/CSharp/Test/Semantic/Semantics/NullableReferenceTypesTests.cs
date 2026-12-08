@@ -40854,6 +40854,51 @@ class Program
                 Diagnostic(ErrorCode.WRN_NullAsNonNullable, "null").WithLocation(16, 17));
         }
 
+        [Fact, WorkItem(86755, "https://github.com/dotnet/roslyn/issues/86755")]
+        public void DisallowNull_NullableValueType_InObjectInitializer()
+        {
+            var source = @"
+using System.Diagnostics.CodeAnalysis;
+public class C
+{
+    [DisallowNull] public int? P { get; set; }
+    [DisallowNull] public int? F;
+}
+
+class Program
+{
+    static void M(int? i)
+    {
+        var c1 = new C();
+        c1.P = null; // 1
+
+        new C
+        {
+            P = null, // 2
+            F = null // 3
+        };
+
+        new C { P = i }; // 4
+        new C { P = 1, F = 2 };
+    }
+}";
+
+            var comp = CreateNullableCompilation(new[] { source, DisallowNullAttributeDefinition });
+            comp.VerifyDiagnostics(
+                // (14,16): warning CS8607: A possible null value may not be used for a type marked with [NotNull] or [DisallowNull]
+                //         c1.P = null; // 1
+                Diagnostic(ErrorCode.WRN_DisallowNullAttributeForbidsMaybeNullAssignment, "null").WithLocation(14, 16),
+                // (18,17): warning CS8607: A possible null value may not be used for a type marked with [NotNull] or [DisallowNull]
+                //             P = null, // 2
+                Diagnostic(ErrorCode.WRN_DisallowNullAttributeForbidsMaybeNullAssignment, "null").WithLocation(18, 17),
+                // (19,17): warning CS8607: A possible null value may not be used for a type marked with [NotNull] or [DisallowNull]
+                //             F = null // 3
+                Diagnostic(ErrorCode.WRN_DisallowNullAttributeForbidsMaybeNullAssignment, "null").WithLocation(19, 17),
+                // (22,21): warning CS8607: A possible null value may not be used for a type marked with [NotNull] or [DisallowNull]
+                //         new C { P = i }; // 4
+                Diagnostic(ErrorCode.WRN_DisallowNullAttributeForbidsMaybeNullAssignment, "i").WithLocation(22, 21));
+        }
+
         [Fact]
         public void AllowNull_Property_InDeconstructionAssignment()
         {
