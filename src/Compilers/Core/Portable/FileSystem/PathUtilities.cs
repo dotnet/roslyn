@@ -650,13 +650,25 @@ namespace Roslyn.Utilities
             return relativePath;
         }
 
-        private static readonly char[] s_pathChars = IsUnixLikePlatform
-            ? new char[] { DirectorySeparatorChar, AltDirectorySeparatorChar }
-            : new char[] { VolumeSeparatorChar, DirectorySeparatorChar, AltDirectorySeparatorChar };
+        private static readonly char[] s_pathChars = new char[] { DirectorySeparatorChar, AltDirectorySeparatorChar };
 
         private static string[] GetPathParts(string path)
         {
-            var pathParts = path.Split(s_pathChars);
+            string[] pathParts;
+            if (!IsUnixLikePlatform && path.Length >= 2 && path[1] == VolumeSeparatorChar)
+            {
+                var remainingParts = path.Substring(2).Split(s_pathChars);
+                pathParts = new string[remainingParts.Length + 1];
+                pathParts[0] = path.Substring(0, 1);
+                Array.Copy(
+                    sourceArray: remainingParts, sourceIndex: 0,
+                    destinationArray: pathParts, destinationIndex: 1,
+                    length: remainingParts.Length);
+            }
+            else
+            {
+                pathParts = path.Split(s_pathChars);
+            }
 
             // remove references to self directories ('.')
             if (pathParts.Contains(ThisDirectory))

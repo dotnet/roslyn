@@ -279,6 +279,8 @@ namespace Microsoft.CodeAnalysis.UnitTests
         [InlineData(@"x:\a\b\..\c\", "x:/a/c/")]
         [InlineData(@"x:\a\.\.\b\..\c\", "x:/a/c/")]
         [InlineData(@"x:\..\..\a\.\.\b\..\c\", "x:/a/c/")]
+        [InlineData(@"x:\a:b\file.cs", "x:/a:b/file.cs")]
+        [InlineData(@"x:\a:b\..\file.cs", "x:/file.cs")]
         [InlineData(@"\\server\share\a\b\..\c\", "//server/share/a/c/")]
         [InlineData(@"\\server\\share\\a\\.\b\..\c", "//server/share/a/c")]
         [InlineData(@"\\server\share\project\obj\..\..\..\file.cs", "//server/share/file.cs")]
