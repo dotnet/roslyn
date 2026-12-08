@@ -2,13 +2,13 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for more information.
 
+using System.Globalization;
+using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace Microsoft.NET.ProjectData;
 
-/// <summary>
-/// Structured, bounded evidence emitted by the central ProjectDataBuild MSBuild logger.
-/// </summary>
 public sealed class ProjectDataBuildAttemptManifest
 {
 	public const int SchemaVersion = 1;
@@ -27,54 +27,32 @@ public sealed class ProjectDataBuildAttemptManifest
 	public ProjectDataBuildSubmissionRecord[] Submissions { get; set; } = [];
 	public ProjectDataBuildContextRecord[] Contexts { get; set; } = [];
 	public ProjectDataBuildDiagnosticRecord[] Diagnostics { get; set; } = [];
-
 	public static string GetManifestFilePath(string receiptDirectory)
-	{
-		ThrowIfNullOrWhiteSpace(receiptDirectory, nameof(receiptDirectory));
-		return Path.Combine(receiptDirectory, FileName);
-	}
-
+		=> Path.Combine(Require(receiptDirectory, nameof(receiptDirectory)), FileName);
 	public static bool TryRead(string receiptDirectory, string attemptId, out ProjectDataBuildAttemptManifest manifest)
 	{
-		manifest = new ProjectDataBuildAttemptManifest();
+		manifest = new();
 		try
 		{
-			ThrowIfNullOrWhiteSpace(receiptDirectory, nameof(receiptDirectory));
-			ThrowIfNullOrWhiteSpace(attemptId, nameof(attemptId));
-
+			Require(attemptId, nameof(attemptId));
 			string path = GetManifestFilePath(receiptDirectory);
 			if (!File.Exists(path))
+				return false;
+
+			ProjectDataBuildAttemptManifest? read = JsonSerializer.Deserialize(
+				File.ReadAllText(path),
+				ProjectDataBuildJsonSerializerContext.Default.ProjectDataBuildAttemptManifest);
+			if (read is null ||
+				read.Version != SchemaVersion ||
+				!string.Equals(read.AttemptId, attemptId, StringComparison.Ordinal))
 			{
 				return false;
 			}
 
-			using JsonDocument document = JsonDocument.Parse(File.ReadAllText(path));
-			JsonElement root = document.RootElement;
-			if (root.ValueKind != JsonValueKind.Object ||
-				!TryGetInt32(root, "version", out int version) ||
-				version != SchemaVersion ||
-				!TryGetString(root, "attemptId", out string manifestAttemptId) ||
-				!string.Equals(manifestAttemptId, attemptId, StringComparison.Ordinal))
-			{
-				return false;
-			}
-
-			manifest = new ProjectDataBuildAttemptManifest
-			{
-				Version = version,
-				AttemptId = manifestAttemptId,
-				BuildFinished = GetBoolean(root, "buildFinished"),
-				BuildSucceeded = GetBoolean(root, "buildSucceeded"),
-				BuildCancelled = GetBoolean(root, "buildCancelled"),
-				ProjectDataBuildSubmissionObserved = GetBoolean(root, "projectDataBuildSubmissionObserved"),
-				CompletedUtc = GetString(root, "completedUtc"),
-				TruncatedDiagnosticCount = GetInt32(root, "truncatedDiagnosticCount"),
-				TruncatedSubmissionCount = GetInt32(root, "truncatedSubmissionCount"),
-				TruncatedContextCount = GetInt32(root, "truncatedContextCount"),
-				Submissions = ReadSubmissions(root),
-				Contexts = ReadContexts(root),
-				Diagnostics = ReadDiagnostics(root),
-			};
+			read.Submissions ??= [];
+			read.Contexts ??= [];
+			read.Diagnostics ??= [];
+			manifest = read;
 			return true;
 		}
 		catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or FormatException or ArgumentException or NotSupportedException)
@@ -86,173 +64,10 @@ public sealed class ProjectDataBuildAttemptManifest
 			return false;
 		}
 	}
-
-	private static ProjectDataBuildSubmissionRecord[] ReadSubmissions(JsonElement root)
-	{
-		if (!root.TryGetProperty("submissions", out JsonElement submissions) || submissions.ValueKind != JsonValueKind.Array)
-		{
-			return [];
-		}
-
-		List<ProjectDataBuildSubmissionRecord> result = [];
-		foreach (JsonElement element in submissions.EnumerateArray())
-		{
-			if (element.ValueKind != JsonValueKind.Object)
-			{
-				continue;
-			}
-
-			result.Add(new ProjectDataBuildSubmissionRecord
-			{
-				SubmissionId = GetInt32(element, "submissionId"),
-				Phase = GetString(element, "phase"),
-				MSBuildIsRestoring = GetBoolean(element, "msBuildIsRestoring"),
-				EntryProjects = ReadStringArray(element, "entryProjects"),
-				TargetNames = ReadStringArray(element, "targetNames"),
-				Context = ReadContext(element, "context"),
-			});
-		}
-
-		return [.. result];
-	}
-
-	private static ProjectDataBuildContextRecord[] ReadContexts(JsonElement root)
-	{
-		if (!root.TryGetProperty("contexts", out JsonElement contexts) || contexts.ValueKind != JsonValueKind.Array)
-		{
-			return [];
-		}
-
-		List<ProjectDataBuildContextRecord> result = [];
-		foreach (JsonElement element in contexts.EnumerateArray())
-		{
-			if (element.ValueKind != JsonValueKind.Object)
-			{
-				continue;
-			}
-
-			result.Add(new ProjectDataBuildContextRecord
-			{
-				Kind = GetString(element, "kind"),
-				ProjectFilePath = GetString(element, "projectFilePath"),
-				Context = ReadContext(element, "context"),
-				ParentContext = ReadContext(element, "parentContext"),
-			});
-		}
-
-		return [.. result];
-	}
-
-	private static ProjectDataBuildDiagnosticRecord[] ReadDiagnostics(JsonElement root)
-	{
-		if (!root.TryGetProperty("diagnostics", out JsonElement diagnostics) || diagnostics.ValueKind != JsonValueKind.Array)
-		{
-			return [];
-		}
-
-		List<ProjectDataBuildDiagnosticRecord> result = [];
-		foreach (JsonElement element in diagnostics.EnumerateArray())
-		{
-			if (element.ValueKind != JsonValueKind.Object)
-			{
-				continue;
-			}
-
-			result.Add(new ProjectDataBuildDiagnosticRecord
-			{
-				Severity = GetString(element, "severity"),
-				Phase = GetString(element, "phase"),
-				ProjectFilePath = GetString(element, "projectFilePath"),
-				ProjectFilePathSource = GetString(element, "projectFilePathSource"),
-				FilePath = GetString(element, "filePath"),
-				Code = GetString(element, "code"),
-				Message = GetString(element, "message"),
-				Line = GetInt32(element, "line"),
-				Column = GetInt32(element, "column"),
-				Context = ReadContext(element, "context"),
-			});
-		}
-
-		return [.. result];
-	}
-
-	private static ProjectDataBuildEventContextRecord? ReadContext(JsonElement owner, string propertyName)
-	{
-		if (!owner.TryGetProperty(propertyName, out JsonElement element) || element.ValueKind != JsonValueKind.Object)
-		{
-			return null;
-		}
-
-		return new ProjectDataBuildEventContextRecord
-		{
-			NodeId = GetInt32(element, "nodeId"),
-			ProjectContextId = GetInt32(element, "projectContextId"),
-			ProjectInstanceId = GetInt32(element, "projectInstanceId"),
-			TargetId = GetInt32(element, "targetId"),
-			TaskId = GetInt32(element, "taskId"),
-			SubmissionId = GetInt32(element, "submissionId"),
-			EvaluationId = GetInt32(element, "evaluationId"),
-			BuildRequestId = GetInt64(element, "buildRequestId"),
-		};
-	}
-
-	private static string[] ReadStringArray(JsonElement owner, string propertyName)
-	{
-		if (!owner.TryGetProperty(propertyName, out JsonElement element) || element.ValueKind != JsonValueKind.Array)
-		{
-			return [];
-		}
-
-		return [.. element.EnumerateArray()
-			.Where(static value => value.ValueKind == JsonValueKind.String)
-			.Select(static value => value.GetString() ?? string.Empty)];
-	}
-
-	private static bool TryGetString(JsonElement owner, string propertyName, out string value)
-	{
-		value = string.Empty;
-		if (!owner.TryGetProperty(propertyName, out JsonElement element) || element.ValueKind != JsonValueKind.String)
-		{
-			return false;
-		}
-
-		value = element.GetString() ?? string.Empty;
-		return true;
-	}
-
-	private static bool TryGetInt32(JsonElement owner, string propertyName, out int value)
-	{
-		value = 0;
-		return owner.TryGetProperty(propertyName, out JsonElement element) &&
-			element.ValueKind == JsonValueKind.Number &&
-			element.TryGetInt32(out value);
-	}
-
-	private static string GetString(JsonElement owner, string propertyName)
-		=> TryGetString(owner, propertyName, out string value) ? value : string.Empty;
-
-	private static int GetInt32(JsonElement owner, string propertyName)
-		=> TryGetInt32(owner, propertyName, out int value) ? value : 0;
-
-	private static long GetInt64(JsonElement owner, string propertyName)
-		=> owner.TryGetProperty(propertyName, out JsonElement element) &&
-			element.ValueKind == JsonValueKind.Number &&
-			element.TryGetInt64(out long value)
-				? value
-				: 0;
-
-	private static bool GetBoolean(JsonElement owner, string propertyName)
-		=> owner.TryGetProperty(propertyName, out JsonElement element) &&
-			element.ValueKind is JsonValueKind.True or JsonValueKind.False &&
-			element.GetBoolean();
-
-	private static void ThrowIfNullOrWhiteSpace(string value, string parameterName)
-	{
-		if (string.IsNullOrWhiteSpace(value))
-		{
-			throw new ArgumentException("Value cannot be null or whitespace.", parameterName);
-		}
-	}
+	private static string Require(string value, string parameterName)
+		=> !string.IsNullOrWhiteSpace(value)
+			? value
+			: throw new ArgumentException("Value cannot be null or whitespace.", parameterName);
 }
 
 public sealed class ProjectDataBuildSubmissionRecord
@@ -302,4 +117,74 @@ public sealed class ProjectDataBuildEventContextRecord
 	public int SubmissionId { get; set; }
 	public int EvaluationId { get; set; }
 	public long BuildRequestId { get; set; }
+}
+
+[JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
+[JsonSerializable(typeof(ProjectDataBuildAttemptManifest))]
+internal sealed partial class ProjectDataBuildJsonSerializerContext : JsonSerializerContext;
+
+public static class ProjectDataBuildDiagnosticProtocol
+{
+	public const int Version = 1;
+	public const string Prefix = "@@CSDEVKIT_PROJECTDATA_DIAGNOSTIC@@";
+	public static string Encode(string attemptId, ProjectDataBuildDiagnosticRecord diagnostic)
+	{
+		if (string.IsNullOrWhiteSpace(attemptId))
+			throw new ArgumentException("Value cannot be null or whitespace.", nameof(attemptId));
+		ArgumentNullException.ThrowIfNull(diagnostic);
+		return string.Join(
+			"|",
+			Prefix + Version.ToString(CultureInfo.InvariantCulture),
+			EncodeField(attemptId),
+			EncodeField(diagnostic.Phase),
+			EncodeField(diagnostic.Severity),
+			EncodeField(diagnostic.ProjectFilePath),
+			EncodeField(diagnostic.FilePath),
+			EncodeField(diagnostic.Code),
+			diagnostic.Line.ToString(CultureInfo.InvariantCulture),
+			diagnostic.Column.ToString(CultureInfo.InvariantCulture),
+			EncodeField(diagnostic.Message));
+	}
+	public static bool TryDecode(string line, string expectedAttemptId, out ProjectDataBuildDiagnosticRecord diagnostic)
+	{
+		diagnostic = new();
+		if (string.IsNullOrEmpty(line) ||
+			string.IsNullOrEmpty(expectedAttemptId) ||
+			!line.StartsWith(Prefix, StringComparison.Ordinal))
+		{
+			return false;
+		}
+		try
+		{
+			string[] fields = line.Split('|');
+			if (fields.Length != 10 ||
+				fields[0] != Prefix + Version.ToString(CultureInfo.InvariantCulture) ||
+				DecodeField(fields[1]) != expectedAttemptId ||
+				!int.TryParse(fields[7], NumberStyles.Integer, CultureInfo.InvariantCulture, out int lineNumber) ||
+				!int.TryParse(fields[8], NumberStyles.Integer, CultureInfo.InvariantCulture, out int columnNumber))
+			{
+				return false;
+			}
+			diagnostic = new()
+			{
+				Phase = DecodeField(fields[2]),
+				Severity = DecodeField(fields[3]),
+				ProjectFilePath = DecodeField(fields[4]),
+				FilePath = DecodeField(fields[5]),
+				Code = DecodeField(fields[6]),
+				Line = lineNumber,
+				Column = columnNumber,
+				Message = DecodeField(fields[9]),
+			};
+			return true;
+		}
+		catch (Exception ex) when (ex is FormatException or ArgumentException)
+		{
+			return false;
+		}
+	}
+	private static string EncodeField(string? value)
+		=> Convert.ToBase64String(Encoding.UTF8.GetBytes(value ?? string.Empty));
+	private static string DecodeField(string value)
+		=> Encoding.UTF8.GetString(Convert.FromBase64String(value));
 }
