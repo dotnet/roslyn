@@ -1185,7 +1185,7 @@ public sealed class RemoveAsyncModifierTests
 
                 void M()
                 {
-                    Run(new { A = 1 }, {|IDE0390:async|} () => new[] { new { A = 1 } });
+                    Run(new { A = 1 }, async () => new[] { new { A = 1 } });
                 }
             }
             """;
@@ -1252,7 +1252,7 @@ public sealed class RemoveAsyncModifierTests
 
                 void M()
                 {
-                    Run(new { A = 1 }, {|IDE0390:async|} () =>
+                    Run(new { A = 1 }, async () =>
                     {
                         return new[] { new { A = 1 } };
                     });
@@ -1310,7 +1310,7 @@ public sealed class RemoveAsyncModifierTests
 
                 void M()
                 {
-                    Run({|IDE0390:async|} () => new { A = 1 });
+                    Run(async () => new { A = 1 });
                 }
             }
             """;

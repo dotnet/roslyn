@@ -47,6 +47,7 @@ internal abstract class AbstractRemoveUnnecessaryAsyncModifierDiagnosticAnalyzer
         var root = syntaxTree.GetRoot(cancellationToken);
         using var _1 = ArrayBuilder<SyntaxNode>.GetInstance(out var stack);
         using var _2 = ArrayBuilder<SyntaxNode>.GetInstance(out var currentMethodStack);
+        using var _3 = ArrayBuilder<ReturnStatementSyntax>.GetInstance(out var returnStatements);
         stack.Push(root);
 
         while (stack.TryPop(out var current))
@@ -97,6 +98,7 @@ internal abstract class AbstractRemoveUnnecessaryAsyncModifierDiagnosticAnalyzer
         void CheckForNoAwaitExpressions(SyntaxNode methodLike)
         {
             currentMethodStack.Clear();
+            returnStatements.Clear();
             currentMethodStack.Push(methodLike);
 
             var seenAwait = false;
@@ -114,6 +116,8 @@ internal abstract class AbstractRemoveUnnecessaryAsyncModifierDiagnosticAnalyzer
                     // Walk every child to see if we have an await.  Note, we don't stop when we see an await, as we
                     // still need to see if we run into nested methods that need to be analyzed.
                     seenAwait = seenAwait || IsAwait(current);
+                    if (current is ReturnStatementSyntax returnStatement)
+                        returnStatements.Add(returnStatement);
 
                     foreach (var child in current.ChildNodesAndTokens().Reverse())
                     {
@@ -123,12 +127,54 @@ internal abstract class AbstractRemoveUnnecessaryAsyncModifierDiagnosticAnalyzer
                 }
             }
 
-            if (!seenAwait)
+            if (!seenAwait && CanWriteReturnedValues(methodLike))
             {
                 context.ReportDiagnostic(Diagnostic.Create(
                     this.Descriptor,
                     GetAsyncModifier(methodLike).GetLocation()));
             }
+        }
+
+        // Removing 'async' wraps each returned value in a task (for example 'Task.FromResult<T>(value)').  An anonymous
+        // type can't be written as a type argument, so then the type argument has to be inferred: that's only possible
+        // for 'Task<T>', and since 'Task<T>' is invariant, only when every returned expression has exactly the type 'T'.
+        bool CanWriteReturnedValues(SyntaxNode methodLike)
+        {
+            var methodSymbol = methodLike is AnonymousFunctionExpressionSyntax
+                ? semanticModel.GetSymbolInfo(methodLike, cancellationToken).Symbol as IMethodSymbol
+                : semanticModel.GetDeclaredSymbol(methodLike, cancellationToken) as IMethodSymbol;
+
+            var returnType = methodSymbol?.ReturnType;
+            if (!returnType.ContainsAnonymousType())
+                return true;
+
+            if (returnType is not INamedTypeSymbol { TypeArguments: [var unwrappedReturnType] } namedReturnType ||
+                !namedReturnType.OriginalDefinition.Equals(semanticModel.Compilation.TaskOfTType()))
+            {
+                return false;
+            }
+
+            var expressionBody = methodLike switch
+            {
+                AnonymousFunctionExpressionSyntax anonymousFunction => anonymousFunction.ExpressionBody,
+                MethodDeclarationSyntax methodDeclaration => methodDeclaration.ExpressionBody?.Expression,
+                LocalFunctionStatementSyntax localFunction => localFunction.ExpressionBody?.Expression,
+                _ => null,
+            };
+
+            if (expressionBody != null)
+                return unwrappedReturnType.Equals(semanticModel.GetTypeInfo(expressionBody, cancellationToken).Type);
+
+            foreach (var returnStatement in returnStatements)
+            {
+                if (returnStatement.Expression != null &&
+                    !unwrappedReturnType.Equals(semanticModel.GetTypeInfo(returnStatement.Expression, cancellationToken).Type))
+                {
+                    return false;
+                }
+            }
+
+            return true;
         }
 
         static bool IsAwait(SyntaxNode node)
