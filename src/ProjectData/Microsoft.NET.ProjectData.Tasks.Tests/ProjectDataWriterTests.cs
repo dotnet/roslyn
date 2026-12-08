@@ -1115,8 +1115,7 @@ public class ProjectDataWriterTests
 	[Fact]
 	public void AtomicWriteStreamed_NormalizesAndGrowsBeyondInitialBuffer()
 	{
-		// Render well past the pooled writer's initial capacity so the buffer-growth path is
-		// exercised alongside in-place line-ending normalization.
+		// Exercise line-ending normalization on content large enough to require buffer growth.
 		var sb = new StringBuilder();
 		for (int i = 0; i < 5000; i++)
 			sb.Append("reference/path/segment/Some.Package.Name.").Append(i).Append(".dll\r\n");
