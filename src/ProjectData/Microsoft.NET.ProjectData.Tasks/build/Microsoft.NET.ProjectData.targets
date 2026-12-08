@@ -43,9 +43,6 @@
     <_ProjectDataMergeOutputs Condition="'$(_ProjectDataBuildForce)' == 'true'">$(_ProjectDataMergeOutputs);__NonExistentSubDir__\__NonExistentFile__</_ProjectDataMergeOutputs>
     <!-- Avoid an AfterTargets warning on evaluations without DispatchToInnerBuilds. -->
     <_ProjectDataMergeAfterTargets Condition="'$(IsCrossTargetingBuild)' == 'true'">DispatchToInnerBuilds</_ProjectDataMergeAfterTargets>
-    <_ProjectDataWriteAfterTarget Condition="'$(TargetFrameworks)' != ''">_WriteProjectDataSlice</_ProjectDataWriteAfterTarget>
-    <_ProjectDataWriteAfterTarget Condition="'$(TargetFrameworks)' == '' and '$(EnableProjectDataInProjectFolder)' == 'true'">_WriteProjectData</_ProjectDataWriteAfterTarget>
-    <_ProjectDataWriteAfterTarget Condition="'$(TargetFrameworks)' == '' and '$(EnableProjectDataInProjectFolder)' != 'true'">_WriteProjectDataUserFolder</_ProjectDataWriteAfterTarget>
     <ProvideCommandLineArgs Condition="'$(EnableProjectDataOnBuild)' == 'true' and '$(_ProjectDataCanWriteOutput)' == 'true'">true</ProvideCommandLineArgs>
   </PropertyGroup>
   <Import Project="$(CSharpDevKitAdditionalProjectDataTargets)" Condition="'$(CSharpDevKitAdditionalProjectDataTargets)' != ''" />
@@ -231,41 +228,52 @@
   <Target Name="_WriteProjectDataSlice" AfterTargets="CoreCompile" DependsOnTargets="_ProjectDataPrepareProperties;_ProjectDataPrepareSdkAnalyzerConfigPolicy"
           Condition="'$(_ProjectDataCanWriteOutput)' == 'true' and ('$(_ProjectDataBuildActive)' == 'true' or '$(EnableProjectDataOnBuild)' == 'true') and
                      '$(TargetFrameworks)' != '' and
-                     '$(TargetFramework)' != ''" />
-  <Target Name="_WriteProjectData" AfterTargets="CoreCompile" DependsOnTargets="_ProjectDataPrepareProperties;_ProjectDataPrepareSdkAnalyzerConfigPolicy"
-          Condition="'$(_ProjectDataCanWriteOutput)' == 'true' and ('$(_ProjectDataBuildActive)' == 'true' or '$(EnableProjectDataOnBuild)' == 'true') and
-                     '$(TargetFrameworks)' == '' and
-                     '$(EnableProjectDataInProjectFolder)' == 'true'" />
-  <Target Name="_WriteProjectDataUserFolder" AfterTargets="CoreCompile" DependsOnTargets="_ProjectDataPrepareProperties;_ProjectDataPrepareSdkAnalyzerConfigPolicy"
-          Condition="'$(_ProjectDataCanWriteOutput)' == 'true' and ('$(_ProjectDataBuildActive)' == 'true' or '$(EnableProjectDataOnBuild)' == 'true') and
-                     '$(TargetFrameworks)' == '' and
-                     '$(EnableProjectDataInProjectFolder)' != 'true'" />
-  <Target Name="_WriteProjectDataCore" AfterTargets="$(_ProjectDataWriteAfterTarget)">
-    <PropertyGroup>
-      <_ProjectDataWriteOutputPath Condition="'$(TargetFrameworks)' != ''">$(_ProjectDataSlicePath)</_ProjectDataWriteOutputPath>
-      <_ProjectDataWriteOutputPath Condition="'$(TargetFrameworks)' == ''">$(_ProjectDataPath)</_ProjectDataWriteOutputPath>
-      <_ProjectDataWriteHeader Condition="'$(TargetFrameworks)' != ''">false</_ProjectDataWriteHeader>
-      <_ProjectDataWriteHeader Condition="'$(TargetFrameworks)' == ''">true</_ProjectDataWriteHeader>
-      <_ProjectDataWriteIntermediatePath Condition="'$(TargetFrameworks)' == '' and '$(EnableProjectDataInProjectFolder)' == 'true'">$(IntermediateOutputPath)</_ProjectDataWriteIntermediatePath>
-    </PropertyGroup>
-    <ItemGroup Condition="'$(TargetFrameworks)' != ''">
+                     '$(TargetFramework)' != ''">
+    <ItemGroup>
       <_ProjectDataSliceDimensions Include="TargetFramework">
         <Value>$(TargetFramework)</Value>
       </_ProjectDataSliceDimensions>
     </ItemGroup>
-    <Microsoft.NET.ProjectData.Tasks.WriteProjectDataSliceTask ProjectFilePath="$(MSBuildProjectFullPath)" OutputPath="$(_ProjectDataWriteOutputPath)"
-      IntermediateOutputPath="$(_ProjectDataWriteIntermediatePath)" WriteHeader="$(_ProjectDataWriteHeader)"
-      IsPrimary="$(_ProjectDataWriteHeader)" LastDtbSucceeded="true"
+    <Microsoft.NET.ProjectData.Tasks.WriteProjectDataSliceTask ProjectFilePath="$(MSBuildProjectFullPath)" OutputPath="$(_ProjectDataSlicePath)"
+      WriteHeader="false" IsPrimary="false" LastDtbSucceeded="true"
       CoreCompileForced="$(_ProjectDataBuildActive)" SliceDimensions="@(_ProjectDataSliceDimensions)"
       Properties="@(_ProjectDataProperties)" CommandLineArguments="@(CscCommandLineArgs)"
       SourceFiles="@(_ProjectDataSourceFiles)" MetadataReferences="@(ReferencePathWithRefAssemblies)"
       AnalyzerReferences="@(Analyzer)" SdkKnownAnalyzerPacks="@(_ProjectDataSdkKnownAnalyzerPack)"
       SdkAnalyzerConfigPolicy="@(_ProjectDataSdkAnalyzerConfigPolicy)" AnalyzerConfigFiles="@(EditorConfigFiles)"
-      AdditionalFiles="@(AdditionalFiles)" EmbeddedResources="@(EmbeddedResource)" ProjectReferences="@(ProjectReference)" Capabilities="@(ProjectCapability)">
-      <Output TaskParameter="Succeeded" PropertyName="_ProjectDataUserFolderWriteSucceeded" Condition="'$(TargetFrameworks)' == '' and '$(EnableProjectDataInProjectFolder)' != 'true'" />
+      AdditionalFiles="@(AdditionalFiles)" EmbeddedResources="@(EmbeddedResource)" ProjectReferences="@(ProjectReference)"
+      Capabilities="@(ProjectCapability)" />
+  </Target>
+  <Target Name="_WriteProjectData" AfterTargets="CoreCompile" DependsOnTargets="_ProjectDataPrepareProperties;_ProjectDataPrepareSdkAnalyzerConfigPolicy"
+          Condition="'$(_ProjectDataCanWriteOutput)' == 'true' and ('$(_ProjectDataBuildActive)' == 'true' or '$(EnableProjectDataOnBuild)' == 'true') and
+                     '$(TargetFrameworks)' == '' and
+                     '$(EnableProjectDataInProjectFolder)' == 'true'">
+    <Microsoft.NET.ProjectData.Tasks.WriteProjectDataSliceTask ProjectFilePath="$(MSBuildProjectFullPath)" OutputPath="$(_ProjectDataPath)"
+      IntermediateOutputPath="$(IntermediateOutputPath)" WriteHeader="true" IsPrimary="true"
+      LastDtbSucceeded="true" CoreCompileForced="$(_ProjectDataBuildActive)"
+      Properties="@(_ProjectDataProperties)" CommandLineArguments="@(CscCommandLineArgs)"
+      SourceFiles="@(_ProjectDataSourceFiles)" MetadataReferences="@(ReferencePathWithRefAssemblies)"
+      AnalyzerReferences="@(Analyzer)" SdkKnownAnalyzerPacks="@(_ProjectDataSdkKnownAnalyzerPack)"
+      SdkAnalyzerConfigPolicy="@(_ProjectDataSdkAnalyzerConfigPolicy)" AnalyzerConfigFiles="@(EditorConfigFiles)"
+      AdditionalFiles="@(AdditionalFiles)" EmbeddedResources="@(EmbeddedResource)" ProjectReferences="@(ProjectReference)"
+      Capabilities="@(ProjectCapability)" />
+  </Target>
+  <Target Name="_WriteProjectDataUserFolder" AfterTargets="CoreCompile" DependsOnTargets="_ProjectDataPrepareProperties;_ProjectDataPrepareSdkAnalyzerConfigPolicy"
+          Condition="'$(_ProjectDataCanWriteOutput)' == 'true' and ('$(_ProjectDataBuildActive)' == 'true' or '$(EnableProjectDataOnBuild)' == 'true') and
+                     '$(TargetFrameworks)' == '' and
+                     '$(EnableProjectDataInProjectFolder)' != 'true'">
+    <Microsoft.NET.ProjectData.Tasks.WriteProjectDataSliceTask ProjectFilePath="$(MSBuildProjectFullPath)" OutputPath=""
+      WriteHeader="true" IsPrimary="true" LastDtbSucceeded="true" CoreCompileForced="$(_ProjectDataBuildActive)"
+      Properties="@(_ProjectDataProperties)" CommandLineArguments="@(CscCommandLineArgs)"
+      SourceFiles="@(_ProjectDataSourceFiles)" MetadataReferences="@(ReferencePathWithRefAssemblies)"
+      AnalyzerReferences="@(Analyzer)" SdkKnownAnalyzerPacks="@(_ProjectDataSdkKnownAnalyzerPack)"
+      SdkAnalyzerConfigPolicy="@(_ProjectDataSdkAnalyzerConfigPolicy)" AnalyzerConfigFiles="@(EditorConfigFiles)"
+      AdditionalFiles="@(AdditionalFiles)" EmbeddedResources="@(EmbeddedResource)" ProjectReferences="@(ProjectReference)"
+      Capabilities="@(ProjectCapability)">
+      <Output TaskParameter="Succeeded" PropertyName="_ProjectDataUserFolderWriteSucceeded" />
     </Microsoft.NET.ProjectData.Tasks.WriteProjectDataSliceTask>
     <Touch Files="$(_ProjectDataUserFolderStampPath)" AlwaysCreate="true"
-           Condition="'$(TargetFrameworks)' == '' and '$(EnableProjectDataInProjectFolder)' != 'true' and '$(_ProjectDataUserFolderWriteSucceeded)' == 'true'" />
+           Condition="'$(_ProjectDataUserFolderWriteSucceeded)' == 'true'" />
   </Target>
   <Target Name="_MergeProjectDataSlices" AfterTargets="$(_ProjectDataMergeAfterTargets)" Condition="'$(_ProjectDataCanWriteOutput)' == 'true' and
                       ('$(_ProjectDataOuterBuildActive)' == 'true' or '$(EnableProjectDataOnBuild)' == 'true') and
