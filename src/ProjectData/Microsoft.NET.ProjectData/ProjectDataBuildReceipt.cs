@@ -31,7 +31,10 @@ public static class ProjectDataBuildReceipt
 		Validate(receiptDirectory, attemptId);
 		string project = Path.GetFullPath(ProjectDataEvidenceFile.Require(projectFilePath, nameof(projectFilePath)));
 		string path = GetReceiptFilePath(receiptDirectory, project);
-		ProjectDataEvidenceFile.WriteText(path, $"version={SchemaVersion}\nattempt={attemptId}\nproject={project}\n");
+		ProjectDataEvidenceFile.WriteText(
+			path,
+			$"version={SchemaVersion}\nattempt={attemptId}\nproject={project}\n",
+			retryReceipt: true);
 		return path;
 	}
 
@@ -71,7 +74,8 @@ public static class ProjectDataBuildReceipt
 	public static void WriteAggregateCompletion(string receiptDirectory, string attemptId)
 		=> ProjectDataEvidenceFile.WriteText(
 			GetAggregateCompletionFilePath(receiptDirectory),
-			$"version={SchemaVersion}\nattempt={ProjectDataEvidenceFile.Require(attemptId, nameof(attemptId))}\n");
+			$"version={SchemaVersion}\nattempt={ProjectDataEvidenceFile.Require(attemptId, nameof(attemptId))}\n",
+			retryReceipt: true);
 
 	public static bool TryReadAggregateCompletion(string receiptDirectory, string attemptId)
 	{
@@ -142,27 +146,61 @@ internal static class ProjectDataEvidenceFile
 		return values;
 	}
 
-	internal static void WriteText(string path, string content, bool compareExisting = true)
+	internal static void WriteText(
+		string path,
+		string content,
+		bool compareExisting = true,
+		bool retryReceipt = false)
 	{
 		Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-		if (compareExisting && File.Exists(path) && File.ReadAllText(path, Utf8NoBom) == content)
-			return;
-
 		string temporaryPath = $"{path}.{Guid.NewGuid():N}.tmp";
 		try
 		{
 			File.WriteAllText(temporaryPath, content, Utf8NoBom);
-			File.Move(temporaryPath, path, overwrite: true);
+			int attemptCount = retryReceipt ? 8 : 1;
+			for (int attempt = 0; attempt < attemptCount; attempt++)
+			{
+				try
+				{
+					if (File.Exists(path))
+					{
+						if (compareExisting && File.ReadAllText(path, Utf8NoBom) == content)
+							return;
+						File.Replace(temporaryPath, path, destinationBackupFileName: null);
+					}
+					else
+					{
+						File.Move(temporaryPath, path);
+					}
+
+					return;
+				}
+				catch (IOException ex)
+				{
+					if (!retryReceipt)
+						throw;
+					Thread.Sleep(1);
+					if (attempt == attemptCount - 1)
+						throw new IOException(
+							$"Failed to atomically write ProjectData build receipt '{path}' after concurrent write retries.",
+							ex);
+				}
+			}
 		}
 		finally
 		{
-			try
-			{
-				File.Delete(temporaryPath);
-			}
-			catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-			{
-			}
+			DeleteTemporaryFile(temporaryPath);
+		}
+	}
+
+	private static void DeleteTemporaryFile(string path)
+	{
+		try
+		{
+			File.Delete(path);
+		}
+		catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+		{
 		}
 	}
 

@@ -51,14 +51,30 @@ public sealed class ProjectDataBuildAttemptManifest
 			if (!File.Exists(path))
 				return false;
 
-			ProjectDataBuildAttemptManifest? read = JsonSerializer.Deserialize(
-				File.ReadAllText(path),
-				ProjectDataBuildJsonSerializerContext.Default.ProjectDataBuildAttemptManifest);
-			if (read is null ||
-				read.Version != SchemaVersion ||
-				!string.Equals(read.AttemptId, attemptId, StringComparison.Ordinal))
+			string json = File.ReadAllText(path);
+			using JsonDocument document = JsonDocument.Parse(json);
+			JsonElement root = document.RootElement;
+			if (root.ValueKind != JsonValueKind.Object ||
+				!root.TryGetProperty("version", out JsonElement versionElement) ||
+				!versionElement.TryGetInt32(out int version) ||
+				version != SchemaVersion ||
+				!root.TryGetProperty("attemptId", out JsonElement attemptElement) ||
+				attemptElement.GetString() != attemptId)
 				return false;
 
+			ProjectDataBuildAttemptManifest read = new();
+			try
+			{
+				read = JsonSerializer.Deserialize(
+					json,
+					ProjectDataBuildJsonSerializerContext.Default.ProjectDataBuildAttemptManifest) ?? read;
+			}
+			catch (JsonException)
+			{
+			}
+
+			read.Version = version;
+			read.AttemptId = attemptId;
 			read.Submissions ??= [];
 			read.Contexts ??= [];
 			read.Diagnostics ??= [];
@@ -74,7 +90,6 @@ public sealed class ProjectDataBuildAttemptManifest
 			return false;
 		}
 	}
-
 }
 
 public sealed class ProjectDataBuildSubmissionRecord

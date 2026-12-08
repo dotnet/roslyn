@@ -139,7 +139,7 @@ public static partial class ProjectDataDonorIndex
 
 	internal static string GetRecipientMetadataFingerprint(string workspaceRoot, GitQueryContext context)
 	{
-		if (context.IsCancellationRequested)
+		if (context.WasCancelled)
 			return "git-interrupted";
 		try
 		{
@@ -158,11 +158,11 @@ public static partial class ProjectDataDonorIndex
 				$"{FileFingerprint(Path.Combine(commonDirectory, "packed-refs"))}|" +
 				$"{FileFingerprint(Path.Combine(commonDirectory, "reftable", "tables.list"))}|" +
 				FileFingerprint(Path.Combine(gitDirectory, "reftable", "tables.list"));
-			return context.IsCancellationRequested ? "git-interrupted" : fingerprint;
+			return context.WasCancelled ? "git-interrupted" : fingerprint;
 		}
 		catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
 		{
-			return context.IsCancellationRequested
+			return context.WasCancelled
 				? "git-interrupted"
 				: "git-unavailable|" + File.GetLastWriteTimeUtc(Path.Combine(workspaceRoot, ".git")).Ticks;
 		}
@@ -170,8 +170,15 @@ public static partial class ProjectDataDonorIndex
 
 	private static string FileFingerprint(string path)
 	{
-		FileInfo file = new(path);
-		return file.Exists ? $"{path}:{file.LastWriteTimeUtc.Ticks}:{file.Length}" : path + ":missing";
+		try
+		{
+			FileInfo file = new(path);
+			return file.Exists ? $"{path}:{file.LastWriteTimeUtc.Ticks}:{file.Length}" : path + ":missing";
+		}
+		catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+		{
+			return path + ":missing";
+		}
 	}
 
 	private static string? RunGit(GitQueryContext context, string workingDirectory, params string[] arguments)
@@ -193,9 +200,10 @@ public static partial class ProjectDataDonorIndex
 			using Process? process = Process.Start(startInfo);
 			if (process is null)
 				return null;
-			if (!process.WaitForExit(context.GetRemainingMilliseconds()))
+			while (!process.WaitForExit(Math.Min(context.GetRemainingMilliseconds(), 50)))
 			{
-				_ = context.GetRemainingMilliseconds();
+				if (context.GetRemainingMilliseconds() != 0)
+					continue;
 				try
 				{
 					process.Kill();
@@ -233,12 +241,9 @@ public static partial class ProjectDataDonorIndex
 
 		public int TimeoutMilliseconds => this.timeout;
 
-		public bool IsCancellationRequested
-			=> this.WasCancelled;
-
 		public int GetRemainingMilliseconds()
 		{
-			if (this.IsCancellationRequested)
+			if (this.WasCancelled)
 				return 0;
 			return (int)Math.Max(0, this.timeout - (Environment.TickCount64 - this.started));
 		}
@@ -350,5 +355,6 @@ public static partial class ProjectDataDonorIndex
 		=> !string.IsNullOrEmpty(entry.Head) && entry.Head == recipient.Head;
 
 	private static long TimestampScore(ProjectDataDonorIndexEntry entry)
-		=> entry.NewestMtimeMs ?? entry.UpdatedUtc?.ToUnixTimeMilliseconds() ?? 0;
+		=> entry.NewestMtimeMs ??
+			(entry.UpdatedUtc is DateTime updatedUtc ? new DateTimeOffset(updatedUtc).ToUnixTimeMilliseconds() : 0);
 }
