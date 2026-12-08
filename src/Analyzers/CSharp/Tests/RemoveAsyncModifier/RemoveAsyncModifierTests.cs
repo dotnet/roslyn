@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for more information.
 
 using System.Threading.Tasks;
+using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.RemoveAsyncModifier;
 using Microsoft.CodeAnalysis.CSharp.Test.Utilities;
 using Microsoft.CodeAnalysis.Editor.UnitTests.CodeActions;
@@ -1074,6 +1075,153 @@ public sealed class RemoveAsyncModifierTests
                 }
             }
             """);
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86738")]
+    public Task Lambda_TaskOfAnonymousType_ExpressionBody()
+        => new VerifyCS.Test
+        {
+            TestCode = """
+            using System.Threading.Tasks;
+
+            class C
+            {
+                void M()
+                {
+                    var load = {|IDE0390:async|} () => new { Id = 1, Name = "x" };
+                }
+            }
+            """,
+            FixedCode = """
+            using System.Threading.Tasks;
+
+            class C
+            {
+                void M()
+                {
+                    var load = () => Task.FromResult(new { Id = 1, Name = "x" });
+                }
+            }
+            """,
+            LanguageVersion = LanguageVersion.CSharp10,
+        }.RunAsync();
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86738")]
+    public Task Lambda_TaskOfAnonymousType_BlockBody()
+        => new VerifyCS.Test
+        {
+            TestCode = """
+            using System.Threading.Tasks;
+
+            class C
+            {
+                void M()
+                {
+                    var load = {|IDE0390:async|} () =>
+                    {
+                        return new { Id = 1, Name = "x" };
+                    };
+                }
+            }
+            """,
+            FixedCode = """
+            using System.Threading.Tasks;
+
+            class C
+            {
+                void M()
+                {
+                    var load = () =>
+                    {
+                        return Task.FromResult(new { Id = 1, Name = "x" });
+                    };
+                }
+            }
+            """,
+            LanguageVersion = LanguageVersion.CSharp10,
+        }.RunAsync();
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86738")]
+    public Task Lambda_TaskOfGenericOfAnonymousType()
+        => new VerifyCS.Test
+        {
+            TestCode = """
+            using System.Linq;
+            using System.Threading.Tasks;
+
+            class C
+            {
+                void M()
+                {
+                    var load = {|IDE0390:async|} () => new[] { new { A = 1 } }.ToList();
+                }
+            }
+            """,
+            FixedCode = """
+            using System.Linq;
+            using System.Threading.Tasks;
+
+            class C
+            {
+                void M()
+                {
+                    var load = () => Task.FromResult(new[] { new { A = 1 } }.ToList());
+                }
+            }
+            """,
+            LanguageVersion = LanguageVersion.CSharp10,
+        }.RunAsync();
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86738")]
+    public async Task Lambda_TaskOfAnonymousType_ExpressionTypeDiffers_Missing()
+    {
+        var source = """
+            using System;
+            using System.Collections.Generic;
+            using System.Threading.Tasks;
+
+            class C
+            {
+                void Run<T>(T seed, Func<Task<IEnumerable<T>>> func) { }
+
+                void M()
+                {
+                    Run(new { A = 1 }, {|IDE0390:async|} () => new[] { new { A = 1 } });
+                }
+            }
+            """;
+
+        await new VerifyCS.Test
+        {
+            TestCode = source,
+            FixedCode = source,
+        }.RunAsync();
+    }
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86738")]
+    public async Task Lambda_ValueTaskOfAnonymousType_Missing()
+    {
+        var source = """
+            using System;
+            using System.Threading.Tasks;
+
+            class C
+            {
+                void Run<T>(Func<ValueTask<T>> func) { }
+
+                void M()
+                {
+                    Run({|IDE0390:async|} () => new { A = 1 });
+                }
+            }
+            """;
+
+        await new VerifyCS.Test
+        {
+            ReferenceAssemblies = ReferenceAssemblies.NetStandard.NetStandard21,
+            TestCode = source,
+            FixedCode = source,
+        }.RunAsync();
+    }
 
     [Fact]
     public async Task IAsyncEnumerable_Missing()

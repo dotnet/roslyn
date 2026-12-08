@@ -2,6 +2,7 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for more information.
 
+using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Diagnostics;
 using System.Linq;
@@ -46,6 +47,10 @@ internal abstract class AbstractRemoveAsyncModifierCodeFixProvider<TReturnStatem
         if (!ShouldOfferFix(methodSymbol.ReturnType, knownTypes))
             return;
 
+        var syntaxFacts = document.GetRequiredLanguageService<ISyntaxFactsService>();
+        if (!CanWrapReturnedExpressions(syntaxFacts, SyntaxGenerator.GetGenerator(document), semanticModel, node, methodSymbol.ReturnType, knownTypes, cancellationToken))
+            return;
+
         RegisterCodeFix(context, CodeFixesResources.Remove_async_modifier, nameof(CodeFixesResources.Remove_async_modifier));
     }
 
@@ -78,6 +83,9 @@ internal abstract class AbstractRemoveAsyncModifierCodeFixProvider<TReturnStatem
                 continue;
             }
 
+            if (!CanWrapReturnedExpressions(syntaxFacts, generator, semanticModel, node, methodSymbol.ReturnType, knownTypes, cancellationToken))
+                continue;
+
             // We might need to perform control flow analysis as part of the fix, so we need to do it on the original node
             // so do it up front. Nothing in the fixer changes the reachability of the end of the method so this is safe
             var controlFlow = GetControlFlowAnalysis(generator, semanticModel, node);
@@ -98,6 +106,43 @@ internal abstract class AbstractRemoveAsyncModifierCodeFixProvider<TReturnStatem
         => IsTaskType(returnType, knownTypes)
             || returnType.OriginalDefinition.Equals(knownTypes.TaskOfTType)
             || returnType.OriginalDefinition.Equals(knownTypes.ValueTaskOfTType);
+
+    /// <summary>
+    /// An anonymous type can't be written as a type argument, so for <c>Task&lt;T&gt;</c> where <c>T</c> contains one we
+    /// have to rely on inference in <c>Task.FromResult(expr)</c>, which only produces <c>Task&lt;T&gt;</c> when every
+    /// returned expression is exactly of type <c>T</c>. <c>new ValueTask&lt;T&gt;(expr)</c> has no such option.
+    /// </summary>
+    private bool CanWrapReturnedExpressions(
+        ISyntaxFacts syntaxFacts,
+        SyntaxGenerator generator,
+        SemanticModel semanticModel,
+        SyntaxNode node,
+        ITypeSymbol returnType,
+        KnownTaskTypes knownTypes,
+        CancellationToken cancellationToken)
+    {
+        if (IsTaskType(returnType, knownTypes))
+            return true;
+
+        var unwrappedReturnType = returnType.GetTypeArguments()[0];
+        if (!unwrappedReturnType.ContainsAnonymousType())
+            return true;
+
+        if (!returnType.OriginalDefinition.Equals(knownTypes.TaskOfTType))
+            return false;
+
+        if (generator.GetExpression(node) is TExpressionSyntax expressionBody)
+            return unwrappedReturnType.Equals(semanticModel.GetTypeInfo(expressionBody, cancellationToken).Type);
+
+        foreach (var returnSyntax in GetReturnStatements(node))
+        {
+            var returnExpression = syntaxFacts.GetExpressionOfReturnStatement(returnSyntax);
+            if (returnExpression != null && !unwrappedReturnType.Equals(semanticModel.GetTypeInfo(returnExpression, cancellationToken).Type))
+                return false;
+        }
+
+        return true;
+    }
 
     private static bool IsTaskType(ITypeSymbol returnType, KnownTaskTypes knownTypes)
         => returnType.OriginalDefinition.Equals(knownTypes.TaskType)
@@ -176,11 +221,7 @@ internal abstract class AbstractRemoveAsyncModifierCodeFixProvider<TReturnStatem
     {
         var editor = new SyntaxEditor(node, solutionServices);
 
-        // Look for all return statements, but if we find a new node that can have the async modifier we stop
-        // because that will have its own diagnostic and fix, if applicable
-        var returns = node.DescendantNodes(n => n == node || !IsAsyncSupportingFunctionSyntax(n)).OfType<TReturnStatementSyntax>();
-
-        foreach (var returnSyntax in returns)
+        foreach (var returnSyntax in GetReturnStatements(node))
         {
             var returnExpression = syntaxFacts.GetExpressionOfReturnStatement(returnSyntax);
             if (returnExpression is null)
@@ -199,6 +240,11 @@ internal abstract class AbstractRemoveAsyncModifierCodeFixProvider<TReturnStatem
 
         return editor.GetChangedRoot();
     }
+
+    // Look for all return statements, but if we find a new node that can have the async modifier we stop
+    // because that will have its own diagnostic and fix, if applicable
+    private IEnumerable<TReturnStatementSyntax> GetReturnStatements(SyntaxNode node)
+        => node.DescendantNodes(n => n == node || !IsAsyncSupportingFunctionSyntax(n)).OfType<TReturnStatementSyntax>();
 
     private static SyntaxNode GetReturnTaskCompletedTaskStatement(SyntaxGenerator generator, ITypeSymbol returnType, KnownTaskTypes knownTypes)
     {
@@ -223,7 +269,12 @@ internal abstract class AbstractRemoveAsyncModifierCodeFixProvider<TReturnStatem
         {
             var taskTypeExpression = TypeExpressionForStaticMemberAccess(generator, knownTypes.TaskType!);
             var unwrappedReturnType = returnType.GetTypeArguments()[0];
-            var memberName = generator.GenericName(nameof(Task.FromResult), unwrappedReturnType);
+
+            // An anonymous type can't be named, so let the type argument be inferred. CanWrapReturnedExpressions has
+            // already checked that inference produces the right type.
+            var memberName = unwrappedReturnType.ContainsAnonymousType()
+                ? generator.IdentifierName(nameof(Task.FromResult))
+                : generator.GenericName(nameof(Task.FromResult), unwrappedReturnType);
             var taskFromResult = generator.MemberAccessExpression(taskTypeExpression, memberName);
             return generator.InvocationExpression(taskFromResult, expression.WithoutTrivia()).WithTriviaFrom(expression);
         }
