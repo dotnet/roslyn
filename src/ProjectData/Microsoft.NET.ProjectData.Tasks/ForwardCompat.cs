@@ -31,8 +31,9 @@ internal static class ForwardCompat
 		List<Segment> candidateSegments = ParseSegments([.. candidateLines]);
 		if (existingSegments.Count == 0 || candidateSegments.Count == 0)
 			return candidateText;
-		Dictionary<string, Segment> existingByIdentity =
-			existingSegments.ToDictionary(static segment => segment.Identity, StringComparer.Ordinal);
+		Dictionary<string, Segment> existingByIdentity = new(StringComparer.Ordinal);
+		foreach (Segment segment in existingSegments)
+			existingByIdentity[segment.Identity] = segment;
 		Dictionary<int, List<string>> insertions = [];
 		Dictionary<int, List<string>> appends = [];
 		bool changed = false;
@@ -105,13 +106,15 @@ internal static class ForwardCompat
 		int dot = value.IndexOf('.');
 		ReadOnlySpan<char> majorPart = dot < 0 ? value : value[..dot];
 		ReadOnlySpan<char> minorPart = dot < 0 ? "0" : value[(dot + 1)..];
-		if (!int.TryParse(majorPart, out major) || major <= 0)
+		if (majorPart.IsEmpty || majorPart.IndexOfAnyExceptInRange('0', '9') >= 0
+			|| !int.TryParse(majorPart, out major) || major <= 0)
 		{
 			major = -1;
 			return false;
 		}
 
-		if (!int.TryParse(minorPart, out minor) || minor < 0)
+		if (minorPart.IsEmpty || minorPart.IndexOfAnyExceptInRange('0', '9') >= 0
+			|| !int.TryParse(minorPart, out minor) || minor < 0)
 			minor = int.MaxValue;
 		return true;
 	}
@@ -238,12 +241,18 @@ internal static class ForwardCompat
 			}
 
 			CacheFormat.Sections.MetadataBySection.TryGetValue(existingSection.Name, out string[]? known);
+			List<Leaf> existingLeaves = ExpandLeaves(existingSection);
+			if (!existingLeaves.Any(leaf => leaf.Metadata.Any(
+				metadata => known is null || !known.Contains(Key(metadata.Content), StringComparer.OrdinalIgnoreCase))))
+				continue;
+
 			Section? candidateSection = candidate.Sections.FirstOrDefault(section => section.Name == existingSection.Name);
 			if (candidateSection is null)
 				continue;
-			Dictionary<string, Leaf> candidateLeaves = ExpandLeaves(candidateSection)
-				.ToDictionary(static leaf => leaf.Path, StringComparer.Ordinal);
-			foreach (Leaf existingLeaf in ExpandLeaves(existingSection))
+			Dictionary<string, Leaf> candidateLeaves = new(StringComparer.Ordinal);
+			foreach (Leaf leaf in ExpandLeaves(candidateSection))
+				candidateLeaves[leaf.Path] = leaf;
+			foreach (Leaf existingLeaf in existingLeaves)
 			{
 				if (!candidateLeaves.TryGetValue(existingLeaf.Path, out Leaf? candidateLeaf))
 					continue;

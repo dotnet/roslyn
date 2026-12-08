@@ -176,7 +176,8 @@ internal sealed class CachePathResolver
 		List<string> parts = [];
 		parts.AddRange(Enumerable.Repeat("..", baseParts.Length - common));
 		parts.AddRange(fullParts[common..]);
-		return parts.Count == 0 ? "." : string.Join('/', parts);
+		int first = parts.FindIndex(static part => part.Length > 0);
+		return first < 0 ? "." : string.Join('/', parts[first..]);
 	}
 
 	private static ReadOnlySpan<char> GetRoot(ReadOnlySpan<char> path)
@@ -272,5 +273,5 @@ internal sealed class CachePathResolver
 	}
 
 	internal static string NormalizeFolderPath(string path)
-		=> Path.TrimEndingDirectorySeparator(Path.GetFullPath(path)) + Path.DirectorySeparatorChar;
+		=> Path.EndsInDirectorySeparator(path = Path.GetFullPath(path)) ? path : path + Path.DirectorySeparatorChar;
 }

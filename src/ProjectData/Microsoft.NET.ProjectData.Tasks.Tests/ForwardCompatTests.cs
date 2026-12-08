@@ -454,6 +454,20 @@ public class ForwardCompatTests
 	}
 
 	[Fact]
+	public void Preserves_Unknown_Metadata_When_Candidate_Contains_Duplicate_Leaves()
+	{
+		string existing = "version=2.6\n[commandLineArguments]\n/features:strict\n @futureMeta=42\n";
+		string candidate = "version=2.5\n[commandLineArguments]\n/features:strict\n/features:strict\n";
+
+		string merged = ForwardCompat.PreserveUnknownData(existing, candidate, CurrentMajor);
+
+		Assert.EndsWith(
+			"[commandLineArguments]\n/features:strict\n/features:strict\n @futureMeta=42\n",
+			merged,
+			StringComparison.Ordinal);
+	}
+
+	[Fact]
 	public void Drops_Unknown_Metadata_When_Item_Removed_From_Candidate()
 	{
 		// Existing has @futureMeta on a source file the candidate no longer lists.
@@ -710,6 +724,23 @@ public class ForwardCompatTests
 		Assert.NotSame(candidate, ForwardCompat.PreserveUnknownData(existing, candidate, CurrentMajor));
 	}
 
+	[Theory]
+	[InlineData("version=+2", false, -1, 0)]
+	[InlineData("version= 2", false, -1, 0)]
+	[InlineData("version=2.+1", true, 2, int.MaxValue)]
+	public void TryParseVersion_AcceptsOnlyUnsignedDecimalComponents(
+		string header,
+		bool expectedResult,
+		int expectedMajor,
+		int expectedMinor)
+	{
+		bool result = ForwardCompat.TryParseVersion(header, out int major, out int minor);
+
+		Assert.Equal(expectedResult, result);
+		Assert.Equal(expectedMajor, major);
+		Assert.Equal(expectedMinor, minor);
+	}
+
 	[Fact]
 	public void Preserves_All_Levels_Together_Deterministically()
 	{
@@ -780,6 +811,18 @@ public class ForwardCompatTests
 		// @futureMetaA belongs to the net8.0 segment, @futureMetaB to the net9.0 segment.
 		Assert.InRange(metaA, net8, net9);
 		Assert.True(metaB > net9);
+	}
+
+	[Fact]
+	public void Duplicate_Existing_Slice_Identities_Use_Last_Segment()
+	{
+		const string Slice = "[project]\nlanguage=C#\n[sliceDimensions]\nTargetFramework=net8.0\n";
+		string existing = "version=2.6\n" + Slice + "---\n" + Slice;
+		string candidate = "version=2.5\n" + Slice;
+
+		string merged = ForwardCompat.PreserveUnknownData(existing, candidate, CurrentMajor);
+
+		Assert.StartsWith("version=2.6\n", merged);
 	}
 
 	// --- End-to-end through the writer (single-TFM path) -----------------------------------------

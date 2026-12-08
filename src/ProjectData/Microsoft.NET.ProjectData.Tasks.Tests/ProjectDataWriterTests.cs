@@ -227,6 +227,35 @@ public class ProjectDataWriterTests
 	}
 
 	[Fact]
+	public void BuildSdkAnalyzerConfigPolicy_PreservesPolicyFieldOrder()
+	{
+		ITaskItem item = MakeSdkAnalyzerConfigPolicy(
+			("Language", "C#"),
+			("EnableNETAnalyzers", "true"),
+			("EnforceCodeStyleInBuild", "true"),
+			("AnalysisLevel", "8.0-recommended"),
+			("AnalysisMode", "Recommended"),
+			("AnalysisLevelStyle", "8.0-all"),
+			("AnalysisModeStyle", "All"),
+			("AnalysisLevelSuffix", "all"),
+			("AnalysisLevelSuffixStyle", "custom"),
+			("EffectiveAnalysisLevel", "8.0"),
+			("MicrosoftCodeAnalysisNetAnalyzersRulesVersion", "8"),
+			("CodeAnalysisTreatWarningsAsErrors", "true"),
+			("EffectiveCodeAnalysisTreatWarningsAsErrors", "true"));
+
+		SortedSet<string> policies = ProjectDataWriter.BuildSdkAnalyzerConfigPolicy(
+			[item], new ProjectDataWriter.TargetFramework("net10.0", ".NETCoreApp", "v10.0"));
+
+		Assert.Contains(
+			"Microsoft.NET.Sdk/analyzers|AnalysisLevel=8.0-recommended|AnalysisMode=Recommended|AnalysisLevelSuffix=all|CodeAnalysisTreatWarningsAsErrors=true",
+			policies);
+		Assert.Contains(
+			"Microsoft.NET.Sdk/codestyle/cs|AnalysisLevel=8.0-recommended|AnalysisMode=Recommended|AnalysisLevelStyle=8.0-all|AnalysisModeStyle=All|AnalysisLevelSuffix=all|AnalysisLevelSuffixStyle=custom",
+			policies);
+	}
+
+	[Fact]
 	public void WriteHeader_EmitsVersionAndBanner()
 	{
 		string content = Build();
