@@ -1500,6 +1500,41 @@ public class TaskExecutionTests
 		}
 	}
 
+	[Fact]
+	public void ValidatePackagesTask_ReleasesAssetsFileAfterExecute()
+	{
+		string tempRoot = CreateTempRoot();
+		try
+		{
+			string assetsFile = Path.Combine(tempRoot, "project.assets.json");
+			File.WriteAllText(
+				assetsFile,
+				"""
+				{
+				  "project": {
+				    "frameworks": {
+				      "net8.0": {}
+				    }
+				  }
+				}
+				""");
+			var task = new ValidateProjectDataPackagesTask
+			{
+				BuildEngine = new BuildEngineStub(),
+				ProjectFilePath = "App.csproj",
+				AssetsFile = assetsFile,
+				TargetFramework = "net8.0",
+			};
+
+			Assert.True(task.Execute());
+			using FileStream stream = File.Open(assetsFile, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+		}
+		finally
+		{
+			DeleteTempRoot(tempRoot);
+		}
+	}
+
 	[Theory]
 	[InlineData("", "", "", null, null, true)]
 	[InlineData(";", "", "", null, null, true)]

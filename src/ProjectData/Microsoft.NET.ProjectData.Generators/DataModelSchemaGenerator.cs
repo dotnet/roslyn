@@ -101,6 +101,8 @@ public sealed class DataModelSchemaGenerator : IIncrementalGenerator
 		var propertyNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 		List<PropertyDef> required = Properties(Required(properties, "required", "properties.required", JsonValueKind.Array), "properties.required", propertyNames);
 		List<PropertyDef> optional = Properties(Required(properties, "optional", "properties.optional", JsonValueKind.Array), "properties.optional", propertyNames);
+		if (required.Count + optional.Count == 0)
+			throw Invalid("Field 'properties' must define at least one property.");
 		List<ItemDef> items = Items(Object(Required(root, "items", "items"), "'items'"));
 		CacheFormatDef format = Format(Object(Required(root, "cacheFormat", "cacheFormat"), "'cacheFormat'"), new(items.Select(static item => item.Name), StringComparer.Ordinal));
 		return new(required, optional, items, format, Sentinels(Object(Required(root, "pathSentinels", "pathSentinels"), "'pathSentinels'")));
@@ -129,16 +131,21 @@ public sealed class DataModelSchemaGenerator : IIncrementalGenerator
 	private static List<ItemDef> Items(JsonElement element)
 	{
 		List<ItemDef> result = [];
+		var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 		foreach (JsonProperty property in element.EnumerateObject())
 		{
 			string path = $"items.{property.Name}";
 			Identifier(property.Name, "Item name");
 			if (property.Name is "ProjectItems" or "AllItemTypes" or "RequiredItemTypes" or "AllMetadata" or "MetadataByItemType")
 				throw Invalid($"Item name '{property.Name}' is reserved by the generated ProjectItems type.");
+			if (!names.Add(property.Name))
+				throw Invalid($"Item name '{property.Name}' is duplicated.");
 			JsonElement item = Object(property.Value, $"field '{path}'");
 			result.Add((property.Name, String(item, "description", path, optional: true, allowEmpty: true) ?? "", Boolean(item, "required", path), Metadata(item, path, property.Name)));
 		}
 
+		if (result.Count == 0)
+			throw Invalid("Field 'items' must define at least one item.");
 		return result;
 	}
 
@@ -148,12 +155,15 @@ public sealed class DataModelSchemaGenerator : IIncrementalGenerator
 			return [];
 		Kind(array, JsonValueKind.Array, $"field '{path}.metadata'");
 		List<string> result = [];
+		var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 		var members = new HashSet<string>(StringComparer.Ordinal) { "ItemType", itemName };
 		int index = 0;
 		foreach (JsonElement value in array.EnumerateArray())
 		{
 			string itemPath = $"{path}.metadata[{index++}]";
 			string name = String(value, itemPath);
+			if (!names.Add(name))
+				throw Invalid($"Metadata name '{name}' is duplicated in field '{path}.metadata'.");
 			string member = Pascal(name);
 			Identifier(member, $"Field '{itemPath}'");
 			if (!members.Add(member))
@@ -174,7 +184,11 @@ public sealed class DataModelSchemaGenerator : IIncrementalGenerator
 			values.Add(field, String(element, field, "cacheFormat")!);
 		if (values["commentChar"].Length != 1)
 			throw Invalid("Field 'cacheFormat.commentChar' must contain exactly one character.");
+		foreach ((string left, string right) in new[] { ("sectionOpen", "sectionClose"), ("projectHeaderPrefix", "languagePrefix"), ("primaryMarker", "lastDtbSucceededMarker") })
+			if (values[left] == values[right])
+				throw Invalid($"Fields 'cacheFormat.{left}' and 'cacheFormat.{right}' must be different.");
 		List<SectionDef> sections = [];
+		var names = new HashSet<string>(StringComparer.Ordinal);
 		var members = new HashSet<string>(StringComparer.Ordinal) { "Sections", "All", "MetadataBySection" };
 		int index = 0;
 		foreach (JsonElement value in Required(element, "sections", "cacheFormat.sections", JsonValueKind.Array).EnumerateArray())
@@ -184,6 +198,8 @@ public sealed class DataModelSchemaGenerator : IIncrementalGenerator
 			string name = String(section, "name", path)!;
 			string member = Pascal(name);
 			Identifier(member, $"Field '{path}.name'");
+			if (!names.Add(name))
+				throw Invalid($"Section name '{name}' is duplicated in field 'cacheFormat.sections'.");
 			if (!members.Add(member))
 				throw Invalid($"Field '{path}.name' produces duplicate generated member name '{member}'.");
 			string? itemType = String(section, "itemType", path, optional: true);
@@ -192,6 +208,8 @@ public sealed class DataModelSchemaGenerator : IIncrementalGenerator
 			sections.Add((name, String(section, "description", path, optional: true, allowEmpty: true) ?? "", itemType));
 		}
 
+		if (sections.Count == 0)
+			throw Invalid("Field 'cacheFormat.sections' must define at least one section.");
 		return new(version, values, sections);
 	}
 
@@ -199,6 +217,7 @@ public sealed class DataModelSchemaGenerator : IIncrementalGenerator
 	{
 		List<(string Name, string Value)> result = [];
 		var names = new HashSet<string>(StringComparer.Ordinal) { "PathSentinels" };
+		var values = new HashSet<string>(StringComparer.Ordinal);
 		foreach (JsonProperty property in element.EnumerateObject())
 		{
 			if (property.Name.StartsWith("$", StringComparison.Ordinal))
@@ -208,9 +227,13 @@ public sealed class DataModelSchemaGenerator : IIncrementalGenerator
 			if (!names.Add(member))
 				throw Invalid($"Path sentinel name '{property.Name}' produces duplicate generated member name '{member}'.");
 			string value = String(property.Value, $"pathSentinels.{property.Name}");
+			if (!values.Add(value))
+				throw Invalid($"Path sentinel value '{value}' is duplicated.");
 			result.Add((property.Name, value));
 		}
 
+		if (result.Count == 0)
+			throw Invalid("Field 'pathSentinels' must define at least one sentinel.");
 		return result;
 	}
 
@@ -259,6 +282,8 @@ public sealed class DataModelSchemaGenerator : IIncrementalGenerator
 		string? result = value.GetString();
 		if (!allowEmpty && string.IsNullOrWhiteSpace(result))
 			throw Invalid($"Field '{path}' must be a non-empty string.");
+		if (allowEmpty && (result!.IndexOf('\r') >= 0 || result.IndexOf('\n') >= 0))
+			throw Invalid($"Field '{path}' cannot contain line breaks.");
 		Token(result!, $"Field '{path}'");
 		return result!;
 	}
