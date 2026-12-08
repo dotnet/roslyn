@@ -357,29 +357,6 @@ public sealed class ProjectDataBuildCompletionLogger : ILogger
 	}
 }
 
-public sealed class GetProjectDataCachePathTask : Microsoft.Build.Utilities.Task
-{
-	[Required]
-	public string ProjectFilePath { get; set; } = string.Empty;
-
-	[Output]
-	public string CachePath { get; set; } = string.Empty;
-
-	[Output]
-	public string UnsupportedMarkerPath { get; set; } = string.Empty;
-
-	public override bool Execute()
-		=> ProjectDataTaskExecution.Run(
-			() =>
-			{
-				this.CachePath = UserFolderCachePath.Compute(this.ProjectFilePath);
-				this.UnsupportedMarkerPath = UnsupportedProjectDataMarker.GetMarkerFilePath(this.ProjectFilePath);
-			},
-			ProjectDataEvidenceFile.IsRecoverable,
-			ex => this.Log.LogWarning("ProjectData: failed to resolve user-cache path for {0}: {1}", this.ProjectFilePath, ex.Message),
-			errorResult: true);
-}
-
 public sealed class WriteUnsupportedProjectDataMarkerTask : Microsoft.Build.Utilities.Task
 {
 	[Required]

@@ -49,6 +49,9 @@
          library directly. -->
     <Compile Include="..\Microsoft.NET.ProjectData\Donor\ProjectDataDonorIndex.cs" Link="Shared\ProjectDataDonorIndex.cs" />
     <Compile Include="..\Microsoft.NET.ProjectData\ProjectDataBuildReceipt.cs" Link="Shared\ProjectDataBuildReceipt.cs" />
+    <Compile Include="..\Microsoft.NET.ProjectData\UserFolderCachePath.cs" Link="Shared\UserFolderCachePath.cs" />
+    <Compile Include="..\Microsoft.NET.ProjectData\UnsupportedProjectDataMarker.cs" Link="Shared\UnsupportedProjectDataMarker.cs" />
+    <Compile Include="..\Microsoft.NET.ProjectData\ProjectDataBuildDiagnosticProtocol.cs" Link="Shared\ProjectDataBuildDiagnosticProtocol.cs" />
     <Compile Include="..\Microsoft.NET.ProjectData\ProjectDataBuildAttemptManifest.cs" Link="Shared\ProjectDataBuildAttemptManifest.cs" />
     <Compile Include="..\Microsoft.NET.ProjectData\FrameworkAnalyzerSelection.cs" Link="Shared\FrameworkAnalyzerSelection.cs" />
   </ItemGroup>
