@@ -42,12 +42,12 @@ namespace Microsoft.CodeAnalysis.CompilerServer
             ImmutableArray<ISourceGenerator> generators,
             ImmutableArray<AdditionalText> additionalTexts,
             ImmutableArray<AnalyzerConfig> analyzerConfigFiles,
+            AnalyzerConfigSet? analyzerConfigSet,
             CultureInfo culture,
             TextWriter consoleOutput,
             CompilationCacheTelemetry telemetry,
             CancellationToken cancellationToken,
-            out CacheState? cacheState,
-            AnalyzerConfigSet? analyzerConfigSet = null)
+            out CacheState? cacheState)
         {
             cacheState = null;
 

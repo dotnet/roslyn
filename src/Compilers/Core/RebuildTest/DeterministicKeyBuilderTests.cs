@@ -767,12 +767,12 @@ namespace Microsoft.CodeAnalysis.Rebuild.UnitTests
         }
 
         private static AnalyzerConfig ParseAnalyzerConfig(string path, string content)
-            => AnalyzerConfig.Parse(content, Path.GetFullPath(path));
+            => AnalyzerConfig.Parse(content, TestHelpers.GetRootedPath(path));
 
         [Theory, CombinatorialData]
         public void AnalyzerConfigUnusedSections(bool globalConfig, bool withGenerator)
         {
-            var directory = Path.GetFullPath("config-root");
+            var directory = TestHelpers.GetRootedPath("config-root");
             var sourcePath = Path.Combine(directory, "test.cs");
             var header = globalConfig ? Path.Combine(directory, "other.cs").Replace('\\', '/') : "*.vb";
             var configPath = Path.Combine(directory, globalConfig ? ".globalconfig" : ".editorconfig");
@@ -802,7 +802,7 @@ namespace Microsoft.CodeAnalysis.Rebuild.UnitTests
         [Theory, CombinatorialData]
         public void AnalyzerConfigSectionBindingsRespectRoot(bool root)
         {
-            var directory = Path.GetFullPath("config-root");
+            var directory = TestHelpers.GetRootedPath("config-root");
             var childDirectory = Path.Combine(directory, "child");
             var compilation = CreateCompilation([ParseSyntaxTree("", Path.Combine(childDirectory, "test.cs"), HashAlgorithm)]);
             var parent = ParseAnalyzerConfig(Path.Combine(directory, ".editorconfig"), "[*.cs]\ncache_value = parent");
@@ -844,8 +844,8 @@ namespace Microsoft.CodeAnalysis.Rebuild.UnitTests
         [Fact]
         public void AnalyzerConfigSectionBindingsPreserveApplicationOrder()
         {
-            var firstDirectory = Path.GetFullPath("config-root1") + Path.DirectorySeparatorChar;
-            var secondDirectory = Path.GetFullPath("config-root2") + Path.DirectorySeparatorChar;
+            var firstDirectory = TestHelpers.GetRootedPath("config-root1") + Path.DirectorySeparatorChar;
+            var secondDirectory = TestHelpers.GetRootedPath("config-root2") + Path.DirectorySeparatorChar;
             var firstChild = Path.Combine(firstDirectory, "child") + Path.DirectorySeparatorChar;
             var secondChild = Path.Combine(secondDirectory, "child") + Path.DirectorySeparatorChar;
             ImmutableArray<AnalyzerConfig> firstConfigs =
@@ -882,7 +882,7 @@ namespace Microsoft.CodeAnalysis.Rebuild.UnitTests
         [Fact]
         public void AnalyzerConfigGlobalSectionBindings()
         {
-            var directory = Path.GetFullPath("config-root");
+            var directory = TestHelpers.GetRootedPath("config-root");
             var sourcePath = Path.Combine(directory, "test.cs");
             var header = sourcePath.Replace('\\', '/');
             ImmutableArray<AnalyzerConfig> configs =
@@ -945,8 +945,8 @@ namespace Microsoft.CodeAnalysis.Rebuild.UnitTests
         public void AnalyzerConfigPaths(bool pathMapped, bool ignorePaths)
         {
             var compilation = CreateCompilation([]);
-            var firstDirectory = Path.GetFullPath("config-root1") + Path.DirectorySeparatorChar;
-            var secondDirectory = Path.GetFullPath("config-root2") + Path.DirectorySeparatorChar;
+            var firstDirectory = TestHelpers.GetRootedPath("config-root1") + Path.DirectorySeparatorChar;
+            var secondDirectory = TestHelpers.GetRootedPath("config-root2") + Path.DirectorySeparatorChar;
             ImmutableArray<KeyValuePair<string, string>> pathMap = pathMapped
                 ? [KeyValuePair.Create(firstDirectory, "/_/"), KeyValuePair.Create(secondDirectory, "/_/")]
                 : [];
@@ -1005,11 +1005,11 @@ namespace Microsoft.CodeAnalysis.Rebuild.UnitTests
         [Theory, CombinatorialData]
         public void AnalyzerConfigSectionBindings(bool additionalFile, bool differentOptions)
         {
-            var firstDirectory = Path.GetFullPath("config-root1") + Path.DirectorySeparatorChar;
-            var secondDirectory = Path.GetFullPath("config-root2") + Path.DirectorySeparatorChar;
+            var firstDirectory = TestHelpers.GetRootedPath("config-root1") + Path.DirectorySeparatorChar;
+            var secondDirectory = TestHelpers.GetRootedPath("config-root2") + Path.DirectorySeparatorChar;
             var firstPath = firstDirectory + "test.cs";
             var secondPath = secondDirectory + "test.cs";
-            var configPath = Path.GetFullPath(".globalconfig");
+            var configPath = TestHelpers.GetRootedPath(".globalconfig");
             var content = $"""
                 is_global = true
                 [{firstPath.Replace('\\', '/')}]
@@ -1062,8 +1062,8 @@ namespace Microsoft.CodeAnalysis.Rebuild.UnitTests
             bool pathMapped,
             bool trailingSeparator)
         {
-            var firstDirectory = Path.GetFullPath("config-root1") + Path.DirectorySeparatorChar;
-            var secondDirectory = Path.GetFullPath("config-root2") + Path.DirectorySeparatorChar;
+            var firstDirectory = TestHelpers.GetRootedPath("config-root1") + Path.DirectorySeparatorChar;
+            var secondDirectory = TestHelpers.GetRootedPath("config-root2") + Path.DirectorySeparatorChar;
             var firstValue = trailingSeparator ? firstDirectory : PathUtilities.TrimTrailingSeparators(firstDirectory);
             var secondValue = trailingSeparator ? secondDirectory : PathUtilities.TrimTrailingSeparators(secondDirectory);
             ImmutableArray<AnalyzerConfig> firstConfigs =
@@ -1098,8 +1098,8 @@ namespace Microsoft.CodeAnalysis.Rebuild.UnitTests
             bool withGenerator,
             bool additionalFile)
         {
-            var firstDirectory = Path.GetFullPath("config-root1") + Path.DirectorySeparatorChar;
-            var secondDirectory = Path.GetFullPath("config-root2") + Path.DirectorySeparatorChar;
+            var firstDirectory = TestHelpers.GetRootedPath("config-root1") + Path.DirectorySeparatorChar;
+            var secondDirectory = TestHelpers.GetRootedPath("config-root2") + Path.DirectorySeparatorChar;
             var firstPath = Path.Combine(firstDirectory, "src", "nested", "test.cs");
             var secondPath = Path.Combine(secondDirectory, "src", "nested", "test.cs");
             var firstHeader = pattern ?? firstPath.Replace('\\', '/');
@@ -1135,7 +1135,7 @@ namespace Microsoft.CodeAnalysis.Rebuild.UnitTests
         [Fact]
         public void AnalyzerConfigMappedDirectoryRoot()
         {
-            var directory = Path.GetFullPath("config-root");
+            var directory = TestHelpers.GetRootedPath("config-root");
             ImmutableArray<AnalyzerConfig> configs =
                 [ParseAnalyzerConfig(Path.Combine(directory, ".globalconfig"), $"build_property.ProjectDir = {directory}")];
             var key = CreateCompilation([]).GetDeterministicKey(
@@ -1150,8 +1150,8 @@ namespace Microsoft.CodeAnalysis.Rebuild.UnitTests
         [Theory, CombinatorialData]
         public void AnalyzerConfigGeneratedSectionMatching(bool relocateSection)
         {
-            var firstDirectory = Path.GetFullPath("config-root1") + Path.DirectorySeparatorChar;
-            var secondDirectory = Path.GetFullPath("config-root2") + Path.DirectorySeparatorChar;
+            var firstDirectory = TestHelpers.GetRootedPath("config-root1") + Path.DirectorySeparatorChar;
+            var secondDirectory = TestHelpers.GetRootedPath("config-root2") + Path.DirectorySeparatorChar;
             var firstGeneratedDirectory = Path.Combine(firstDirectory, "generated");
             var secondGeneratedDirectory = Path.Combine(secondDirectory, "generated");
             var firstPath = Path.Combine(firstGeneratedDirectory, "Generator[1].g.cs").Replace('\\', '/');
@@ -1199,7 +1199,7 @@ namespace Microsoft.CodeAnalysis.Rebuild.UnitTests
         [Theory, CombinatorialData]
         public void AnalyzerConfigGeneratedDirectoryRelationships(bool moveConfig)
         {
-            var directory = Path.GetFullPath("config-root") + Path.DirectorySeparatorChar;
+            var directory = TestHelpers.GetRootedPath("config-root") + Path.DirectorySeparatorChar;
             var firstConfigDirectory = moveConfig ? Path.Combine(directory, "config1") + Path.DirectorySeparatorChar : directory;
             var secondConfigDirectory = moveConfig ? Path.Combine(directory, "config2") + Path.DirectorySeparatorChar : directory;
             var firstGeneratedDirectory = moveConfig ? directory : Path.Combine(directory, "generated1");

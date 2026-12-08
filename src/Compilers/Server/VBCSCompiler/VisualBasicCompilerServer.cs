@@ -48,7 +48,7 @@ namespace Microsoft.CodeAnalysis.CompilerServer
             CancellationToken cancellationToken,
             out object? cacheState)
         {
-            var result = CompilationCacheUtilities.CheckCache(_cache, _logger, Arguments, compilation, analyzers, generators, additionalTexts, AnalyzerConfigFiles, Culture, consoleOutput, _cacheTelemetry, cancellationToken, out var innerCacheState, analyzerConfigSet);
+            var result = CompilationCacheUtilities.CheckCache(_cache, _logger, Arguments, compilation, analyzers, generators, additionalTexts, AnalyzerConfigFiles, analyzerConfigSet, Culture, consoleOutput, _cacheTelemetry, cancellationToken, out var innerCacheState);
             cacheState = innerCacheState;
             return result;
         }

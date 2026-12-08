@@ -52,15 +52,15 @@ public sealed class CompilationCacheBehaviorTests(ITestOutputHelper testOutputHe
         var (exitCode, output) = RunCommandLineCompiler(GetLanguage(visualBasic), arguments, workingDirectory, [new(sourceFileName, source)]);
         Assert.Equal(0, exitCode);
         Assert.Contains("warning CACHWARN001", output, StringComparison.Ordinal);
-        Assert.DoesNotContain("Compilation result restored from cache.", output, StringComparison.Ordinal);
+        Assert.DoesNotContain(TestHelpers.GetCompilationCacheHitMessage(), output, StringComparison.Ordinal);
         var originalOutput = output;
 
         File.Delete(Path.Combine(workingDirectory.Path, outputFileName));
 
         (exitCode, output) = RunCommandLineCompiler(GetLanguage(visualBasic), arguments, workingDirectory);
         Assert.Equal(0, exitCode);
-        Assert.Contains("Compilation result restored from cache.", output, StringComparison.Ordinal);
-        Assert.Equal(originalOutput + "Compilation result restored from cache." + Environment.NewLine, output);
+        Assert.Contains(TestHelpers.GetCompilationCacheHitMessage(), output, StringComparison.Ordinal);
+        Assert.Equal(originalOutput + TestHelpers.GetCompilationCacheHitMessage() + Environment.NewLine, output);
         Assert.True(File.Exists(Path.Combine(workingDirectory.Path, outputFileName)));
     }
 
@@ -112,14 +112,14 @@ public sealed class CompilationCacheBehaviorTests(ITestOutputHelper testOutputHe
         {
             Assert.Contains((warningsAsErrors ? "error " : "warning ") + warningId, output, StringComparison.Ordinal);
         }
-        Assert.DoesNotContain("Compilation result restored from cache.", output, StringComparison.Ordinal);
+        Assert.DoesNotContain(TestHelpers.GetCompilationCacheHitMessage(), output, StringComparison.Ordinal);
         var originalOutput = output;
 
         File.Delete(Path.Combine(workingDirectory.Path, "test.dll"));
 
         (exitCode, output) = RunCommandLineCompiler(GetLanguage(visualBasic), arguments, workingDirectory);
         Assert.Equal(expectedExitCode, exitCode);
-        Assert.Equal(originalOutput + (expectedExitCode == 0 ? "Compilation result restored from cache." + Environment.NewLine : ""), output);
+        Assert.Equal(originalOutput + (expectedExitCode == 0 ? TestHelpers.GetCompilationCacheHitMessage() + Environment.NewLine : ""), output);
         Assert.Equal(expectedExitCode == 0, File.Exists(Path.Combine(workingDirectory.Path, "test.dll")));
     }
 
@@ -162,11 +162,11 @@ public sealed class CompilationCacheBehaviorTests(ITestOutputHelper testOutputHe
         var (exitCode, originalOutput) = RunCommandLineCompiler(GetLanguage(visualBasic), arguments, workingDirectory, [new(sourceFileName, source)]);
         Assert.Equal(0, exitCode);
         verifyWarnings(originalOutput, suppressInitially);
-        Assert.DoesNotContain("Compilation result restored from cache.", originalOutput, StringComparison.Ordinal);
+        Assert.DoesNotContain(TestHelpers.GetCompilationCacheHitMessage(), originalOutput, StringComparison.Ordinal);
 
         (exitCode, var output) = RunCommandLineCompiler(GetLanguage(visualBasic), arguments, workingDirectory);
         Assert.Equal(0, exitCode);
-        Assert.Equal(originalOutput + "Compilation result restored from cache." + Environment.NewLine, output);
+        Assert.Equal(originalOutput + TestHelpers.GetCompilationCacheHitMessage() + Environment.NewLine, output);
 
         var originalTimestamp = File.GetLastWriteTimeUtc(configPath);
         writeConfig(!suppressInitially);
@@ -174,16 +174,16 @@ public sealed class CompilationCacheBehaviorTests(ITestOutputHelper testOutputHe
         (exitCode, var changedOutput) = RunCommandLineCompiler(GetLanguage(visualBasic), arguments, workingDirectory);
         Assert.Equal(0, exitCode);
         verifyWarnings(changedOutput, !suppressInitially);
-        Assert.DoesNotContain("Compilation result restored from cache.", changedOutput, StringComparison.Ordinal);
+        Assert.DoesNotContain(TestHelpers.GetCompilationCacheHitMessage(), changedOutput, StringComparison.Ordinal);
 
         (exitCode, output) = RunCommandLineCompiler(GetLanguage(visualBasic), arguments, workingDirectory);
         Assert.Equal(0, exitCode);
-        Assert.Equal(changedOutput + "Compilation result restored from cache." + Environment.NewLine, output);
+        Assert.Equal(changedOutput + TestHelpers.GetCompilationCacheHitMessage() + Environment.NewLine, output);
 
         writeConfig(suppressInitially);
         (exitCode, output) = RunCommandLineCompiler(GetLanguage(visualBasic), arguments, workingDirectory);
         Assert.Equal(0, exitCode);
-        Assert.Equal(originalOutput + "Compilation result restored from cache." + Environment.NewLine, output);
+        Assert.Equal(originalOutput + TestHelpers.GetCompilationCacheHitMessage() + Environment.NewLine, output);
 
         void writeConfig(bool suppress)
         {
@@ -246,13 +246,13 @@ public sealed class CompilationCacheBehaviorTests(ITestOutputHelper testOutputHe
         File.WriteAllText(configPath, "is_global = true\ncache_value = 2");
         (exitCode, output) = RunCommandLineCompiler(RequestLanguage.CSharpCompile, arguments, workingDirectory);
         Assert.Equal(0, exitCode);
-        Assert.DoesNotContain("Compilation result restored from cache.", output, StringComparison.Ordinal);
+        Assert.DoesNotContain(TestHelpers.GetCompilationCacheHitMessage(), output, StringComparison.Ordinal);
         Assert.DoesNotContain("warning ", output, StringComparison.Ordinal);
         Assert.False(originalAssembly.SequenceEqual(File.ReadAllBytes(Path.Combine(workingDirectory.Path, "test.dll"))));
 
         (exitCode, output) = RunCommandLineCompiler(RequestLanguage.CSharpCompile, arguments, workingDirectory);
         Assert.Equal(0, exitCode);
-        Assert.Contains("Compilation result restored from cache.", output, StringComparison.Ordinal);
+        Assert.Contains(TestHelpers.GetCompilationCacheHitMessage(), output, StringComparison.Ordinal);
     }
 
     [Theory, CombinatorialData]
@@ -300,15 +300,15 @@ public sealed class CompilationCacheBehaviorTests(ITestOutputHelper testOutputHe
         Assert.DoesNotContain("warning ", output, StringComparison.Ordinal);
         (exitCode, output) = RunCommandLineCompiler(GetLanguage(visualBasic), arguments, firstDirectory);
         Assert.Equal(0, exitCode);
-        Assert.Contains("Compilation result restored from cache.", output, StringComparison.Ordinal);
+        Assert.Contains(TestHelpers.GetCompilationCacheHitMessage(), output, StringComparison.Ordinal);
 
         (exitCode, output) = RunCommandLineCompiler(GetLanguage(visualBasic), arguments, secondDirectory, [new(sourceFileName, source)]);
         Assert.Equal(0, exitCode);
-        Assert.DoesNotContain("Compilation result restored from cache.", output, StringComparison.Ordinal);
+        Assert.DoesNotContain(TestHelpers.GetCompilationCacheHitMessage(), output, StringComparison.Ordinal);
         Assert.Contains("warning " + warningId, output, StringComparison.Ordinal);
         (exitCode, output) = RunCommandLineCompiler(GetLanguage(visualBasic), arguments, secondDirectory);
         Assert.Equal(0, exitCode);
-        Assert.Contains("Compilation result restored from cache.", output, StringComparison.Ordinal);
+        Assert.Contains(TestHelpers.GetCompilationCacheHitMessage(), output, StringComparison.Ordinal);
         Assert.Contains("warning " + warningId, output, StringComparison.Ordinal);
     }
 
@@ -363,12 +363,12 @@ public sealed class CompilationCacheBehaviorTests(ITestOutputHelper testOutputHe
 
         (exitCode, output) = RunCommandLineCompiler(RequestLanguage.CSharpCompile, arguments, secondDirectory, files);
         Assert.Equal(0, exitCode);
-        Assert.DoesNotContain("Compilation result restored from cache.", output, StringComparison.Ordinal);
+        Assert.DoesNotContain(TestHelpers.GetCompilationCacheHitMessage(), output, StringComparison.Ordinal);
         Assert.DoesNotContain("warning ", output, StringComparison.Ordinal);
         Assert.Equal(2, getGeneratedValue(secondDirectory));
         (exitCode, output) = RunCommandLineCompiler(RequestLanguage.CSharpCompile, arguments, secondDirectory);
         Assert.Equal(0, exitCode);
-        Assert.Contains("Compilation result restored from cache.", output, StringComparison.Ordinal);
+        Assert.Contains(TestHelpers.GetCompilationCacheHitMessage(), output, StringComparison.Ordinal);
         Assert.Equal(2, getGeneratedValue(secondDirectory));
 
         static object getGeneratedValue(TempDirectory directory)
@@ -406,7 +406,7 @@ public sealed class CompilationCacheBehaviorTests(ITestOutputHelper testOutputHe
         (exitCode, output) = RunCommandLineCompiler(
             RequestLanguage.CSharpCompile, arguments + $" /analyzerconfig:{secondConfigPath}", workingDirectory);
         Assert.Equal(0, exitCode);
-        Assert.DoesNotContain("Compilation result restored from cache.", output, StringComparison.Ordinal);
+        Assert.DoesNotContain(TestHelpers.GetCompilationCacheHitMessage(), output, StringComparison.Ordinal);
         Assert.Contains("warning InvalidSeverityInAnalyzerConfig", output, StringComparison.Ordinal);
         Assert.Contains(secondConfigPath, output, StringComparison.Ordinal);
         Assert.DoesNotContain("'" + firstConfigPath + "'", output, StringComparison.Ordinal);
@@ -475,7 +475,7 @@ public sealed class CompilationCacheBehaviorTests(ITestOutputHelper testOutputHe
             RequestLanguage.CSharpCompile,
             arguments + $" /analyzerconfig:{secondConfigPath} /generatedfilesout:{(relocateConfig ? firstDirectory : secondDirectory)}", workingDirectory);
         Assert.Equal(0, exitCode);
-        Assert.DoesNotContain("Compilation result restored from cache.", output, StringComparison.Ordinal);
+        Assert.DoesNotContain(TestHelpers.GetCompilationCacheHitMessage(), output, StringComparison.Ordinal);
         Assert.Contains("warning CACHWARN001", output, StringComparison.Ordinal);
     }
 
@@ -496,7 +496,7 @@ public sealed class CompilationCacheBehaviorTests(ITestOutputHelper testOutputHe
 
         var (exitCode, originalOutput) = RunCommandLineCompiler(RequestLanguage.CSharpCompile, firstArguments, workingDirectory, [new("test.cs", "public class C { }")]);
         Assert.Equal(0, exitCode);
-        Assert.DoesNotContain("Compilation result restored from cache.", originalOutput, StringComparison.Ordinal);
+        Assert.DoesNotContain(TestHelpers.GetCompilationCacheHitMessage(), originalOutput, StringComparison.Ordinal);
         if (hasWarnings)
         {
             Assert.Contains("warning CS1030", originalOutput, StringComparison.Ordinal);
@@ -507,19 +507,19 @@ public sealed class CompilationCacheBehaviorTests(ITestOutputHelper testOutputHe
         Assert.Equal(0, exitCode);
         if (hasWarnings)
         {
-            Assert.DoesNotContain("Compilation result restored from cache.", output, StringComparison.Ordinal);
+            Assert.DoesNotContain(TestHelpers.GetCompilationCacheHitMessage(), output, StringComparison.Ordinal);
             Assert.Contains("generated2", output, StringComparison.Ordinal);
             Assert.Contains("warning CS1030", output, StringComparison.Ordinal);
             Assert.DoesNotContain("generated1", output, StringComparison.Ordinal);
         }
         else
         {
-            Assert.Contains("Compilation result restored from cache.", output, StringComparison.Ordinal);
+            Assert.Contains(TestHelpers.GetCompilationCacheHitMessage(), output, StringComparison.Ordinal);
         }
 
         (exitCode, output) = RunCommandLineCompiler(RequestLanguage.CSharpCompile, firstArguments, workingDirectory);
         Assert.Equal(0, exitCode);
-        Assert.Equal(originalOutput + "Compilation result restored from cache." + Environment.NewLine, output);
+        Assert.Equal(originalOutput + TestHelpers.GetCompilationCacheHitMessage() + Environment.NewLine, output);
     }
 
     [Theory, CombinatorialData, WorkItem("https://github.com/dotnet/roslyn/issues/86198")]
@@ -536,9 +536,10 @@ public sealed class CompilationCacheBehaviorTests(ITestOutputHelper testOutputHe
         Assert.Contains("warning CACHWARN001", originalOutput, StringComparison.Ordinal);
 
         var differentArguments = changeCulture ? arguments : arguments + " /fullpaths /errorendlocation";
-        var (differentExitCode, differentOutput) = RunCommandLineCompiler(RequestLanguage.CSharpCompile, differentArguments, workingDirectory, preferredUiLanguage: changeCulture ? "fr" : "en");
+        var preferredUiLanguage = changeCulture ? "fr" : "en";
+        var (differentExitCode, differentOutput) = RunCommandLineCompiler(RequestLanguage.CSharpCompile, differentArguments, workingDirectory, preferredUiLanguage: preferredUiLanguage);
         Assert.Equal(0, differentExitCode);
-        Assert.DoesNotContain("Compilation result restored from cache.", differentOutput, StringComparison.Ordinal);
+        Assert.DoesNotContain(TestHelpers.GetCompilationCacheHitMessage(preferredUiLanguage), differentOutput, StringComparison.Ordinal);
         Assert.Contains("CACHWARN001", differentOutput, StringComparison.Ordinal);
         if (!changeCulture)
         {
@@ -547,7 +548,7 @@ public sealed class CompilationCacheBehaviorTests(ITestOutputHelper testOutputHe
 
         (exitCode, var output) = RunCommandLineCompiler(RequestLanguage.CSharpCompile, arguments, workingDirectory);
         Assert.Equal(0, exitCode);
-        Assert.Equal(originalOutput + "Compilation result restored from cache." + Environment.NewLine, output);
+        Assert.Equal(originalOutput + TestHelpers.GetCompilationCacheHitMessage() + Environment.NewLine, output);
     }
 
     [Theory, CombinatorialData, WorkItem("https://github.com/dotnet/roslyn/issues/86198")]
@@ -563,11 +564,11 @@ public sealed class CompilationCacheBehaviorTests(ITestOutputHelper testOutputHe
 
         var (exitCode, output) = RunCommandLineCompiler(RequestLanguage.CSharpCompile, arguments, workingDirectory, [new("test.cs", "public class C { }")]);
         Assert.Equal(0, exitCode);
-        Assert.DoesNotContain("Compilation result restored from cache.", output, StringComparison.Ordinal);
+        Assert.DoesNotContain(TestHelpers.GetCompilationCacheHitMessage(), output, StringComparison.Ordinal);
 
         (exitCode, output) = RunCommandLineCompiler(RequestLanguage.CSharpCompile, arguments, otherWorkingDirectory);
         Assert.Equal(0, exitCode);
-        Assert.Equal(!hasWarnings, output.Contains("Compilation result restored from cache.", StringComparison.Ordinal));
+        Assert.Equal(!hasWarnings, output.Contains(TestHelpers.GetCompilationCacheHitMessage(), StringComparison.Ordinal));
         if (hasWarnings)
         {
             Assert.Contains(sourcePath + "(1,1): warning CACHWARN001", output, StringComparison.Ordinal);
@@ -607,7 +608,7 @@ public sealed class CompilationCacheBehaviorTests(ITestOutputHelper testOutputHe
 
         (exitCode, output) = RunCommandLineCompiler(GetLanguage(visualBasic), arguments, workingDirectory);
         Assert.Equal(0, exitCode);
-        Assert.Contains("Compilation result restored from cache.", output, StringComparison.Ordinal);
+        Assert.Contains(TestHelpers.GetCompilationCacheHitMessage(), output, StringComparison.Ordinal);
         Assert.False(File.Exists(touchedFilesBase + ".read"));
         Assert.False(File.Exists(touchedFilesBase + ".write"));
     }
@@ -645,7 +646,7 @@ public sealed class CompilationCacheBehaviorTests(ITestOutputHelper testOutputHe
 
         (exitCode, output) = RunCommandLineCompiler(GetLanguage(visualBasic), arguments, workingDirectory);
         Assert.Equal(0, exitCode);
-        Assert.Contains("Compilation result restored from cache.", output, StringComparison.Ordinal);
+        Assert.Contains(TestHelpers.GetCompilationCacheHitMessage(), output, StringComparison.Ordinal);
         Assert.DoesNotContain("Total analyzer execution time:", output, StringComparison.Ordinal);
         Assert.DoesNotContain("Total generator execution time:", output, StringComparison.Ordinal);
         Assert.DoesNotContain("CacheWarningAnalyzer", output, StringComparison.Ordinal);
@@ -712,7 +713,7 @@ public sealed class CompilationCacheBehaviorTests(ITestOutputHelper testOutputHe
 
         (exitCode, output) = RunCommandLineCompiler(GetLanguage(visualBasic), consumerArguments, workingDirectory);
         Assert.Equal(0, exitCode);
-        Assert.Contains("Compilation result restored from cache.", output, StringComparison.Ordinal);
+        Assert.Contains(TestHelpers.GetCompilationCacheHitMessage(), output, StringComparison.Ordinal);
         Assert.DoesNotContain("Printing 'InternalsVisibleToAttribute' information", output, StringComparison.Ordinal);
     }
 
@@ -751,7 +752,7 @@ public sealed class CompilationCacheBehaviorTests(ITestOutputHelper testOutputHe
 
         (exitCode, output) = RunCommandLineCompiler(RequestLanguage.CSharpCompile, arguments, workingDirectory);
         Assert.Equal(0, exitCode);
-        Assert.Contains("Compilation result restored from cache.", output, StringComparison.Ordinal);
+        Assert.Contains(TestHelpers.GetCompilationCacheHitMessage(), output, StringComparison.Ordinal);
         Assert.False(Directory.Exists(generatedFilesDirectory));
     }
 
@@ -794,7 +795,7 @@ public sealed class CompilationCacheBehaviorTests(ITestOutputHelper testOutputHe
 
         (exitCode, output) = RunCommandLineCompiler(GetLanguage(visualBasic), arguments, workingDirectory);
         Assert.Equal(0, exitCode);
-        Assert.Contains("Compilation result restored from cache.", output, StringComparison.Ordinal);
+        Assert.Contains(TestHelpers.GetCompilationCacheHitMessage(), output, StringComparison.Ordinal);
         Assert.True(File.Exists(Path.Combine(workingDirectory.Path, outputFileName)));
         Assert.True(File.Exists(Path.Combine(workingDirectory.Path, pdbFileName)));
         Assert.False(File.Exists(Path.Combine(workingDirectory.Path, keyFileName)));
@@ -835,20 +836,20 @@ public sealed class CompilationCacheBehaviorTests(ITestOutputHelper testOutputHe
         var (exitCode, output) = RunCommandLineCompiler(GetLanguage(visualBasic), arguments, workingDirectory, [new(sourceFileName, source)]);
         Assert.Equal(0, exitCode);
         Assert.DoesNotContain("CS2015", output, StringComparison.Ordinal);
-        Assert.DoesNotContain("Compilation result restored from cache.", output, StringComparison.Ordinal);
+        Assert.DoesNotContain(TestHelpers.GetCompilationCacheHitMessage(), output, StringComparison.Ordinal);
 
         File.Delete(outputFilePath);
 
         (exitCode, output) = RunCommandLineCompiler(GetLanguage(visualBasic), arguments, workingDirectory);
         Assert.Equal(0, exitCode);
-        Assert.Contains("Compilation result restored from cache.", output, StringComparison.Ordinal);
+        Assert.Contains(TestHelpers.GetCompilationCacheHitMessage(), output, StringComparison.Ordinal);
 
         File.Delete(outputFilePath);
         File.WriteAllBytes(additionalFilePath, [0, 0, 1]);
 
         (exitCode, output) = RunCommandLineCompiler(GetLanguage(visualBasic), arguments, workingDirectory);
         Assert.Equal(0, exitCode);
-        Assert.DoesNotContain("Compilation result restored from cache.", output, StringComparison.Ordinal);
+        Assert.DoesNotContain(TestHelpers.GetCompilationCacheHitMessage(), output, StringComparison.Ordinal);
     }
 
     private static RequestLanguage GetLanguage(bool visualBasic)

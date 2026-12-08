@@ -629,10 +629,11 @@ namespace Microsoft.CodeAnalysis.CompilerServer.UnitTests
             File.WriteAllBytes(outputFiles.AssemblyPath, [1]);
             Assert.Equal(CompilationCacheStoreResult.Stored, cache.TryStoreResult("Util.dll", "hash", outputFiles, "key", "context", "old diagnostic", _logger));
             var entryDir = Path.Combine(cacheDir, "Util.dll", "hash");
-            File.WriteAllBytes(Path.Combine(entryDir, "diagnostics"), corruption switch
+            var diagnosticsPath = Path.Combine(entryDir, "diagnostics");
+            File.WriteAllBytes(diagnosticsPath, corruption switch
             {
                 "truncated" => [3],
-                "trailing" => [0, 0, 1],
+                "trailing" => [.. File.ReadAllBytes(diagnosticsPath), 1],
                 "invalid-length" => [0x80, 0x80, 0x80, 0x80, 0x80],
                 "negative-length" => [0xFF, 0xFF, 0xFF, 0xFF, 0x0F],
                 _ => throw new InvalidOperationException(),
@@ -665,6 +666,8 @@ namespace Microsoft.CodeAnalysis.CompilerServer.UnitTests
             Assert.Equal(CompilationCacheStoreResult.Stored, cache.TryStoreResult("Util.dll", "hash", outputFiles, "key", "context", "old diagnostic", _logger));
             var entryDir = Path.Combine(cacheDir, "Util.dll", "hash");
             var originalDiagnostics = File.ReadAllBytes(Path.Combine(entryDir, "diagnostics"));
+            // Make the cached entry incomplete to force a replacement attempt instead of SkippedExists.
+            // The replacement will fail below; its changed assembly bytes let us detect a partial overwrite.
             File.Delete(Path.Combine(entryDir, "pdb"));
             File.WriteAllBytes(outputFiles.AssemblyPath, [3]);
             File.Delete(missingAssembly ? outputFiles.AssemblyPath : outputFiles.PdbPath);
@@ -772,18 +775,18 @@ namespace Microsoft.CodeAnalysis.CompilerServer.UnitTests
         }
 
         [Theory]
-        [InlineData((int)CompilationCacheMissReason.None, null)]
-        [InlineData((int)CompilationCacheMissReason.NotFound, "notfound")]
-        [InlineData((int)CompilationCacheMissReason.MissingOutputs, "missingoutputs")]
-        [InlineData((int)CompilationCacheMissReason.InvalidDiagnostics, "invaliddiagnostics")]
-        [InlineData((int)CompilationCacheMissReason.DiagnosticContextMismatch, "diagnosticcontextmismatch")]
-        [InlineData((int)CompilationCacheMissReason.RestoreFailed, "restorefailed")]
-        public void CompilationCacheTelemetry_ToTelemetryEvent_MapsMissReason(int reason, string? expectedValue)
+        [InlineData(CompilationCacheMissReason.None, null)]
+        [InlineData(CompilationCacheMissReason.NotFound, "notfound")]
+        [InlineData(CompilationCacheMissReason.MissingOutputs, "missingoutputs")]
+        [InlineData(CompilationCacheMissReason.InvalidDiagnostics, "invaliddiagnostics")]
+        [InlineData(CompilationCacheMissReason.DiagnosticContextMismatch, "diagnosticcontextmismatch")]
+        [InlineData(CompilationCacheMissReason.RestoreFailed, "restorefailed")]
+        internal void CompilationCacheTelemetry_ToTelemetryEvent_MapsMissReason(CompilationCacheMissReason reason, string? expectedValue)
         {
             var telemetry = new CompilationCacheTelemetry
             {
                 Status = CompilationCacheStatus.Miss,
-                MissReason = (CompilationCacheMissReason)reason,
+                MissReason = reason,
             };
 
             var telemetryEvent = telemetry.ToTelemetryEvent(LanguageNames.CSharp);
@@ -800,18 +803,18 @@ namespace Microsoft.CodeAnalysis.CompilerServer.UnitTests
         }
 
         [Theory]
-        [InlineData((int)CompilationCacheStoreResult.None, "none")]
-        [InlineData((int)CompilationCacheStoreResult.Stored, "stored")]
-        [InlineData((int)CompilationCacheStoreResult.ReplacedEntry, "replaced")]
-        [InlineData((int)CompilationCacheStoreResult.SkippedRace, "skippedrace")]
-        [InlineData((int)CompilationCacheStoreResult.SkippedExists, "skippedexists")]
-        [InlineData((int)CompilationCacheStoreResult.Failed, "failed")]
-        public void CompilationCacheTelemetry_ToTelemetryEvent_MapsStoreResult(int result, string expectedValue)
+        [InlineData(CompilationCacheStoreResult.None, "none")]
+        [InlineData(CompilationCacheStoreResult.Stored, "stored")]
+        [InlineData(CompilationCacheStoreResult.ReplacedEntry, "replaced")]
+        [InlineData(CompilationCacheStoreResult.SkippedRace, "skippedrace")]
+        [InlineData(CompilationCacheStoreResult.SkippedExists, "skippedexists")]
+        [InlineData(CompilationCacheStoreResult.Failed, "failed")]
+        internal void CompilationCacheTelemetry_ToTelemetryEvent_MapsStoreResult(CompilationCacheStoreResult result, string expectedValue)
         {
             var telemetry = new CompilationCacheTelemetry
             {
                 Status = CompilationCacheStatus.Miss,
-                StoreResult = (CompilationCacheStoreResult)result,
+                StoreResult = result,
             };
 
             var telemetryEvent = telemetry.ToTelemetryEvent(LanguageNames.CSharp);
@@ -834,7 +837,7 @@ namespace Microsoft.CodeAnalysis.CompilerServer.UnitTests
             var telemetry = new CompilationCacheTelemetry();
 
             Assert.Null(CompilationCacheUtilities.CheckCache(
-                cache, _logger, arguments, compilation, [], [], [], [], CultureInfo.GetCultureInfo("en"), TextWriter.Null,
+                cache, _logger, arguments, compilation, [], [], [], [], null, CultureInfo.GetCultureInfo("en"), TextWriter.Null,
                 telemetry, CancellationToken.None, out var cacheState));
             Assert.Equal("notfound", telemetry.ToTelemetryEvent(LanguageNames.CSharp).Properties["missreason"]);
 
@@ -847,7 +850,7 @@ namespace Microsoft.CodeAnalysis.CompilerServer.UnitTests
             var lookupTelemetry = new CompilationCacheTelemetry();
             using var output = new StringWriter();
             var exitCode = CompilationCacheUtilities.CheckCache(
-                cache, _logger, arguments, compilation, [], [], [], [], CultureInfo.GetCultureInfo(differentContext ? "fr" : "en"), output,
+                cache, _logger, arguments, compilation, [], [], [], [], null, CultureInfo.GetCultureInfo(differentContext ? "fr" : "en"), output,
                 lookupTelemetry, CancellationToken.None, out _);
             var telemetryEvent = lookupTelemetry.ToTelemetryEvent(LanguageNames.CSharp);
 
@@ -893,8 +896,8 @@ namespace Microsoft.CodeAnalysis.CompilerServer.UnitTests
             var firstArguments = ParseArguments([$"/out:{outputFile}", "/t:library", "/deterministic", $"/pathmap:{firstConfigDirectory}=X:\\mapped", sourceFile]);
             var telemetry = new CompilationCacheTelemetry();
             Assert.Null(CompilationCacheUtilities.CheckCache(
-                cache, _logger, firstArguments, compilation, [], [], [], [firstConfig],
-                CultureInfo.GetCultureInfo("en"), TextWriter.Null, telemetry, CancellationToken.None, out var firstState, firstConfigSet));
+                cache, _logger, firstArguments, compilation, [], [], [], [firstConfig], firstConfigSet,
+                CultureInfo.GetCultureInfo("en"), TextWriter.Null, telemetry, CancellationToken.None, out var firstState));
             File.WriteAllBytes(outputFile, [1]);
             CompilationCacheUtilities.OnCompilationSucceeded(cache, _logger, firstArguments, firstState, "", telemetry);
             Assert.Equal(CompilationCacheStoreResult.Stored, telemetry.StoreResult);
@@ -902,8 +905,8 @@ namespace Microsoft.CodeAnalysis.CompilerServer.UnitTests
 
             var secondArguments = ParseArguments([$"/out:{outputFile}", "/t:library", "/deterministic", $"/pathmap:{secondConfigDirectory}=X:\\mapped", sourceFile]);
             var exitCode = CompilationCacheUtilities.CheckCache(
-                cache, _logger, secondArguments, compilation, [], [], [], [secondConfig],
-                CultureInfo.GetCultureInfo("en"), TextWriter.Null, new CompilationCacheTelemetry(), CancellationToken.None, out var secondState, secondConfigSet);
+                cache, _logger, secondArguments, compilation, [], [], [], [secondConfig], secondConfigSet,
+                CultureInfo.GetCultureInfo("en"), TextWriter.Null, new CompilationCacheTelemetry(), CancellationToken.None, out var secondState);
 
             Assert.NotNull(firstState);
             Assert.NotNull(secondState);

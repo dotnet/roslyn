@@ -231,7 +231,7 @@ public sealed class SdkIntegrationTests : IDisposable
         {
             var binlogPath = RunBuild(
                 Path.Combine(worktree, "test.csproj"),
-                additionalArguments: $"-t:Rebuild -p:SharedCompilationId={pipeName} -nodeReuse:false",
+                additionalArguments: $"-t:Rebuild -p:SharedCompilationId={pipeName} -p:PreferredUILang=en -nodeReuse:false",
                 additionalEnvironmentVars: new Dictionary<string, string>
                 {
                     ["ROSLYN_CACHE_PATH"] = cachePath,
@@ -258,7 +258,7 @@ public sealed class SdkIntegrationTests : IDisposable
                 }
             }
 
-            var cacheHit = messages.Any(message => message.Text == "Compilation result restored from cache.");
+            var cacheHit = messages.Any(message => message.Text == TestHelpers.GetCompilationCacheHitMessage());
             if (expectCacheHit)
             {
                 Assert.True(cacheHit, $"Expected a compiler cache hit in worktree '{worktree}'.");
@@ -314,11 +314,11 @@ public sealed class SdkIntegrationTests : IDisposable
         {
             for (var i = 0; i < 2; i++)
             {
-                var binlogPath = RunBuild(projectFile.Path, additionalArguments: "-t:Rebuild -warnaserror -nodeReuse:false", succeeds: false);
+                var binlogPath = RunBuild(projectFile.Path, additionalArguments: "-t:Rebuild -warnaserror -p:PreferredUILang=en -nodeReuse:false", succeeds: false);
                 var build = BinaryLog.ReadBuild(binlogPath);
                 Assert.Contains(build.FindChildrenRecursive<Error>(), error => error.Code == diagnosticId);
                 Assert.Contains(build.FindChildrenRecursive<Message>(), message => message.Text.Contains("server processed compilation", StringComparison.Ordinal));
-                Assert.Equal(i == 1, build.FindChildrenRecursive<Message>().Any(message => message.Text == "Compilation result restored from cache."));
+                Assert.Equal(i == 1, build.FindChildrenRecursive<Message>().Any(message => message.Text == TestHelpers.GetCompilationCacheHitMessage()));
             }
         }
         finally

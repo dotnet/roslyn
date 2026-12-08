@@ -968,7 +968,7 @@ namespace Microsoft.CodeAnalysis
                 var cachedExitCode = CheckCache(compilation, analyzers, generators, additionalTexts, analyzerConfigSet, consoleOutput, cancellationToken, out var cacheState);
                 if (cachedExitCode.HasValue)
                 {
-                    consoleOutput.WriteLine("Compilation result restored from cache.");
+                    consoleOutput.WriteLine(CodeAnalysisResources.CompilationCacheHitMessage);
                     return cachedExitCode.Value;
                 }
 
