@@ -1908,6 +1908,7 @@ option4 = value4
         [InlineData(@"q:\project\obj\config.globalconfig", "../file.cs", @"Q:\project\file.cs")]
         [InlineData(@"q:\project\obj\config.globalconfig", "./sub/../file.cs", @"Q:\project\obj\file.cs")]
         [InlineData(@"\\server\share\project\obj\config.globalconfig", "../file.cs", @"\\server\share\project\file.cs")]
+        [InlineData(@"\\server\share\project\obj\config.globalconfig", "../../../file.cs", @"\\server\share\file.cs")]
         public void RelativeGlobalConfigSectionsMatchWindowsPaths(string configPath, string sectionName, string sourcePath)
             => RelativeGlobalConfigSectionsMatchExactPaths(configPath, sectionName, sourcePath);
 
