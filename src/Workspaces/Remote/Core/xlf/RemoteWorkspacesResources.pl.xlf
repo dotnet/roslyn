@@ -207,11 +207,6 @@
         <target state="translated">Funkcja „{0}” jest obecnie niedostępna z powodu błędu wewnętrznego.</target>
         <note />
       </trans-unit>
-      <trans-unit id="Feature_0_is_currently_unavailable_host_shutting_down">
-        <source>Feature '{0}' is currently unavailable since {1} is shutting down.</source>
-        <target state="translated">Funkcja „{0}” jest obecnie niedostępna, ponieważ host {1} jest zamykany.</target>
-        <note />
-      </trans-unit>
     </body>
   </file>
 </xliff>

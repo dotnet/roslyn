@@ -207,11 +207,6 @@
         <target state="translated">Kvůli vnitřní chybě není funkce {0} momentálně k dispozici.</target>
         <note />
       </trans-unit>
-      <trans-unit id="Feature_0_is_currently_unavailable_host_shutting_down">
-        <source>Feature '{0}' is currently unavailable since {1} is shutting down.</source>
-        <target state="translated">Funkce {0} není momentálně k dispozici, protože {1} se vypíná.</target>
-        <note />
-      </trans-unit>
     </body>
   </file>
 </xliff>

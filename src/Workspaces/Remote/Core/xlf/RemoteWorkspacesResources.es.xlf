@@ -207,11 +207,6 @@
         <target state="translated">La característica "{0}" no está disponible debido a un error interno.</target>
         <note />
       </trans-unit>
-      <trans-unit id="Feature_0_is_currently_unavailable_host_shutting_down">
-        <source>Feature '{0}' is currently unavailable since {1} is shutting down.</source>
-        <target state="translated">La característica "{0}" no está disponible porque {1} se está apagando.</target>
-        <note />
-      </trans-unit>
     </body>
   </file>
 </xliff>

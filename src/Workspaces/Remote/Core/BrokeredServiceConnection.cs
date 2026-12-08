@@ -348,10 +348,15 @@ internal sealed class BrokeredServiceConnection<TService> : RemoteServiceConnect
         // If the cancellation token passed to the remote call is not linked with the host shutdown cancellation token,
         // various non-cancellation exceptions may occur during the remote call.
         // Throw cancellation exception if the cancellation token is signaled.
-        // If it is not then show info to the user that the service is not available dure to shutdown.
         cancellationToken.ThrowIfCancellationRequested();
 
         if (_errorReportingService == null)
+        {
+            return;
+        }
+
+        // There's no point telling the user a feature is unavailable if they're closing the host anyway.
+        if (IsHostShuttingDown)
         {
             return;
         }
@@ -360,7 +365,6 @@ internal sealed class BrokeredServiceConnection<TService> : RemoteServiceConnect
         // Based on the exception type and the state of the system we report one of the following:
         // - "Feature xyz is currently unavailable due to an intermittent error. Please try again later. Error message: '{1}'" (RemoteInvocationException: IOException)
         // - "Feature xyz is currently unavailable due to an internal error [Details]" (exception is RemoteInvocationException, MessagePackSerializationException, ConnectionLostException)
-        // - "Feature xyz is currently unavailable since Visual Studio is shutting down" (connection exceptions during shutdown cancellation when cancellationToken is not signalled)
 
         // We expect all RPC calls to complete and not drop the connection.
         // ConnectionLostException indicates a bug that is likely thrown because the remote process crashed.
@@ -374,10 +378,6 @@ internal sealed class BrokeredServiceConnection<TService> : RemoteServiceConnect
         if (IsRemoteIOException(exception))
         {
             message = string.Format(RemoteWorkspacesResources.Feature_0_is_currently_unavailable_due_to_an_intermittent_error, featureName, exception.Message);
-        }
-        else if (IsHostShuttingDown)
-        {
-            message = string.Format(RemoteWorkspacesResources.Feature_0_is_currently_unavailable_host_shutting_down, featureName, _errorReportingService.HostDisplayName);
         }
         else
         {

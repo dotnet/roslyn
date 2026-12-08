@@ -207,11 +207,6 @@
         <target state="translated">O recurso '{0}' não está disponível no momento devido a um erro interno.</target>
         <note />
       </trans-unit>
-      <trans-unit id="Feature_0_is_currently_unavailable_host_shutting_down">
-        <source>Feature '{0}' is currently unavailable since {1} is shutting down.</source>
-        <target state="translated">O recurso '{0}' não está disponível no momento porque o {1} está sendo desligado.</target>
-        <note />
-      </trans-unit>
     </body>
   </file>
 </xliff>

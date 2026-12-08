@@ -207,11 +207,6 @@
         <target state="translated">内部エラーのため、機能 '{0}' は現在使用できません。</target>
         <note />
       </trans-unit>
-      <trans-unit id="Feature_0_is_currently_unavailable_host_shutting_down">
-        <source>Feature '{0}' is currently unavailable since {1} is shutting down.</source>
-        <target state="translated">{1} がシャットダウン中のため、機能 '{0}' は現在使用できません。</target>
-        <note />
-      </trans-unit>
     </body>
   </file>
 </xliff>
