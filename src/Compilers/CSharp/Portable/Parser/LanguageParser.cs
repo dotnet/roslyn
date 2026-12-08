@@ -2534,9 +2534,8 @@ namespace Microsoft.CodeAnalysis.CSharp.Syntax.InternalSyntax
                 case SyntaxKind.RecordStructDeclaration:
                 case SyntaxKind.FieldDeclaration:
                 case SyntaxKind.MethodDeclaration:
-                    // We can reuse original nodes if they came from the global context as well.
-                    var parent = this.CurrentNode.Parent;
                     // Brace recovery can move global members into an unterminated top-level type in regular code.
+                    var parent = this.CurrentNode.Parent;
                     return isGlobal == (parent is Syntax.CompilationUnitSyntax)
                         && (IsScript || parent is not Syntax.TypeDeclarationSyntax
                         {
@@ -2544,8 +2543,6 @@ namespace Microsoft.CodeAnalysis.CSharp.Syntax.InternalSyntax
                             CloseBraceToken.IsMissing: true
                         });
                 case SyntaxKind.ConstructorDeclaration:
-                    // At the top level, a constructor's text parses as something else ('w();' is a global statement
-                    // in script code, or a method without a return type in regular code), so never reuse one there.
                     return !isGlobal;
 
                 case SyntaxKind.GlobalStatement:
