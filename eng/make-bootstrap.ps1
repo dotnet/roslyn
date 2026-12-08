@@ -48,11 +48,11 @@ try {
   }
 
   if ($toolset -ieq "Default") {
-    $projectPath = "src\NuGet\Microsoft.Net.Compilers.Toolset\AnyCpu\Microsoft.Net.Compilers.Toolset.Package.csproj"
+    $projectPath = "src\NuGet\Microsoft.Net.Compilers.Toolset\AnyCpu\Microsoft.Net.Compilers.Toolset.Package.msbuildproj"
     $packageName = "Microsoft.Net.Compilers.Toolset"
   }
   elseif ($toolset -ieq "Framework") {
-    $projectPath = "src\NuGet\Microsoft.Net.Compilers.Toolset\Framework\Microsoft.Net.Compilers.Toolset.Framework.Package.csproj"
+    $projectPath = "src\NuGet\Microsoft.Net.Compilers.Toolset\Framework\Microsoft.Net.Compilers.Toolset.Framework.Package.msbuildproj"
     $packageName = "Microsoft.Net.Compilers.Toolset.Framework"
   }
   else {
