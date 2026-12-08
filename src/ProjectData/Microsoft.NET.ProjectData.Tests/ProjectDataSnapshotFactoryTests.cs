@@ -87,6 +87,22 @@ public class ProjectDataSnapshotFactoryTests
 		Assert.False(references[2].Metadata.TryGetValue("ReferenceOutputAssembly", out _));
 	}
 
+	[Fact]
+	public void CreateSnapshot_PropertyNamesDifferingOnlyByCase_LastValueWins()
+	{
+		Dictionary<string, string> properties = new(StringComparer.Ordinal)
+		{
+			["AssemblyName"] = "First",
+			["assemblyname"] = "Second",
+		};
+		CachedSliceData slice = CreateSlice(properties: properties);
+		string expected = slice.Properties.Last(pair => StringComparers.PropertyName.Equals(pair.Key, "AssemblyName")).Value;
+
+		ProjectDataSnapshot snapshot = ProjectDataSnapshotFactory.CreateSnapshot(slice);
+
+		Assert.Equal(expected, snapshot.Properties["AssemblyName"]);
+	}
+
 	private static CachedSliceData CreateSlice(
 		Dictionary<string, string>? sliceDimensions = null,
 		Dictionary<string, string>? properties = null,

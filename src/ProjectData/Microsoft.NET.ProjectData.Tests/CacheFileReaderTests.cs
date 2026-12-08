@@ -117,6 +117,33 @@ public class CacheFileReaderTests : IDisposable
 	}
 
 	[Fact]
+	public async Task ReadProjectCacheAsync_RecoverableTopLevelFailure_LogsWarning()
+	{
+		string tempRoot = CreateTempRoot();
+		try
+		{
+			string projectFilePath = Path.Combine(tempRoot, "App.csproj");
+			WriteCache(projectFilePath + ".lscache", "App");
+			File.WriteAllText(
+				projectFilePath + ".lscache",
+				File.ReadAllText(projectFilePath + ".lscache").Replace("project=App.csproj", "project=\0"));
+
+			ImmutableArray<CachedSliceData> slices = await CacheFileReader.ReadProjectCacheAsync(
+				projectFilePath,
+				cacheInProject: true,
+				Resolver,
+				TestContext.Current.CancellationToken);
+
+			Assert.Empty(slices);
+			Assert.Contains($"[lscache] Failed to read project cache for {projectFilePath}:", this.listener.Warnings);
+		}
+		finally
+		{
+			DeleteTempRoot(tempRoot);
+		}
+	}
+
+	[Fact]
 	public async Task ReadFromAsync_CanceledDuringLineRead_ThrowsWithoutReturningPartialSlicesOrLoggingWarnings()
 	{
 		using CancellationTokenSource cancellationSource = new();
@@ -1851,6 +1878,10 @@ public class CacheFileReaderTests : IDisposable
 				  ]
 				}
 				""");
+			CapturingTraceListener donorListener = new();
+			TraceSource traceSource = new("MalformedDonorTest", SourceLevels.Warning);
+			traceSource.Listeners.Clear();
+			traceSource.Listeners.Add(donorListener);
 
 			ImmutableArray<CachedSliceData> slices = await CacheFileReader.ReadProjectCacheAsync(
 				recipientProject,
@@ -1862,9 +1893,13 @@ public class CacheFileReaderTests : IDisposable
 					IndexPath = indexPath,
 					WorkspaceRoot = recipientRoot,
 					GitDistanceTopK = 0,
+					DiagnosticTraceSource = traceSource,
 				});
 
 			Assert.Equal("GoodDonorAssembly", Assert.Single(slices).Properties["AssemblyName"]);
+			Assert.Contains(
+				$"[donor] Failed to read donor ProjectData file {badDonorCache} for recipient project {recipientProject}:",
+				donorListener.Warnings);
 		}
 		finally
 		{
@@ -3242,6 +3277,26 @@ public class CacheFileReaderTests : IDisposable
 		Assert.Empty(slices[0].AnalyzerConfigFiles);
 	}
 
+	[Fact]
+	public async Task AnalyzerReferences_NoSdkBinding_FiltersRawNetSdkPrefixBeforeExpansion()
+	{
+		string content = """
+			version=2
+
+			[project]
+			language=C#
+
+			[analyzerReferences]
+			<NETSDK>/analyzers/
+			 Analyzer.dll
+			""";
+
+		ImmutableArray<CachedSliceData> slices = await ParseWithoutSdkBinding(content);
+
+		Assert.Equal(Path.Combine(@"C:\dev\TestProject", "Analyzer.dll"), Assert.Single(slices).AnalyzerReferences.Single());
+		Assert.Equal(1, this.listener.Warnings.Split("Skipping <NETSDK>", StringSplitOptions.None).Length - 1);
+	}
+
 	private static async Task<ImmutableArray<CachedSliceData>> ParseWithDotNetRoot(string content, string dotnetRoot)
 	{
 		content = StripLeadingTabs(content);
@@ -3599,7 +3654,7 @@ public class CacheFileReaderTests : IDisposable
 			Directory.CreateDirectory(analyzerConfigDir);
 			Directory.CreateDirectory(codeStyleConfigDir);
 			File.WriteAllText(Path.Combine(targetsDir, "Microsoft.NET.Sdk.Analyzers.targets"), $"""
-				<Project>
+				<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
 				  <PropertyGroup>
 				    <_NoneAnalysisLevel>4.0</_NoneAnalysisLevel>
 				    <_LatestAnalysisLevel>{latestAnalysisLevel}</_LatestAnalysisLevel>

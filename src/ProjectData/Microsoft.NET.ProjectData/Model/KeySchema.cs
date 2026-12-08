@@ -9,20 +9,14 @@ public sealed class KeySchema
 	private readonly Dictionary<string, int> keyToIndex;
 	private readonly string[] keys;
 
-	public KeySchema(IReadOnlyList<string> keys)
-		: this(keys, StringComparers.PropertyName)
-	{
-	}
+	public KeySchema(IReadOnlyList<string> keys) : this(keys, StringComparers.PropertyName) { }
 
 	public KeySchema(IReadOnlyList<string> keys, StringComparer comparer)
 	{
-		this.keys = new string[keys.Count];
+		this.keys = [.. keys];
 		this.keyToIndex = new(keys.Count, comparer);
 		for (int i = 0; i < keys.Count; i++)
-		{
-			this.keys[i] = keys[i];
-			this.keyToIndex[keys[i]] = i;
-		}
+			this.keyToIndex[this.keys[i]] = i;
 	}
 
 	public int Count => this.keys.Length;

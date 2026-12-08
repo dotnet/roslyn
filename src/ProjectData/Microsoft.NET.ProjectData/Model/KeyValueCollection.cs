@@ -20,14 +20,9 @@ public readonly struct KeyValueCollection(
 
 	public bool TryGetValue(string key, out string? value)
 	{
-		if (schema.TryGetIndex(key, out int index) && index < values.Length && values[index] is string found)
-		{
-			value = found;
-			return true;
-		}
-
-		value = null;
-		return false;
+		int index = schema.GetIndexOrNegativeOne(key);
+		value = index >= 0 && index < values.Length ? values[index] : null;
+		return value is not null;
 	}
 
 	public string? this[string key] => this.TryGetValue(key, out string? value) ? value : null;
@@ -37,12 +32,8 @@ public readonly struct KeyValueCollection(
 	public Dictionary<string, string> ToDictionary()
 	{
 		Dictionary<string, string> result = new(StringComparers.PropertyName);
-		for (int i = 0; i < values.Length; i++)
-		{
-			if (values[i] is string value)
-				result[schema.GetKey(i)] = value;
-		}
-
+		foreach ((string key, string value) in this)
+			result[key] = value;
 		return result;
 	}
 
@@ -52,23 +43,17 @@ public readonly struct KeyValueCollection(
 		private int index;
 
 		internal Enumerator(KeyValueCollection collection)
-		{
-			this.collection = collection;
-			this.index = -1;
-		}
+			=> (this.collection, this.index) = (collection, -1);
 
-		public KeyValuePair<string, string> Current
-			=> new(this.collection.Schema.GetKey(this.index), this.collection.Values[this.index]!);
+		public KeyValuePair<string, string> Current => new(this.collection.Schema.GetKey(this.index), this.collection.Values[this.index]!);
 
 		public bool MoveNext()
 		{
-			while (++this.index < this.collection.Values.Length)
+			while (++this.index < this.collection.Values.Length && this.collection.Values[this.index] is null)
 			{
-				if (this.collection.Values[this.index] is not null)
-					return true;
 			}
 
-			return false;
+			return this.index < this.collection.Values.Length;
 		}
 	}
 }

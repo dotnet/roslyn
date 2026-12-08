@@ -96,6 +96,9 @@ public static class CacheFileReader
 			if (File.Exists(projectCache))
 				return new(await ReadCacheFileAsync(projectCache, projectFilePath, null, resolver, stringPool, cancellationToken).ConfigureAwait(false), ProjectDataCacheSource.ProjectFolder);
 			bool hasUserFolder = UserFolderCachePath.TryCompute(projectFilePath, out string userCache);
+			if (!hasUserFolder)
+				System.Diagnostics.Trace.TraceWarning($"[lscache] User-folder cache root is unavailable for project {projectFilePath}; continuing with marker and donor fallback.");
+
 			if (hasUserFolder && File.Exists(userCache))
 			{
 				return new(
@@ -122,6 +125,8 @@ public static class CacheFileReader
 
 				catch (Exception ex) when (IsRecoverableCacheReadException(ex))
 				{
+					donorOptions.TraceWarning(
+						$"[donor] Failed to read donor ProjectData file {donor.FilePath} for recipient project {projectFilePath}: {ex.Message}");
 				}
 			}
 
@@ -129,14 +134,13 @@ public static class CacheFileReader
 		}
 		catch (Exception ex) when (IsRecoverableCacheReadException(ex))
 		{
+			System.Diagnostics.Trace.TraceWarning($"[lscache] Failed to read project cache for {projectFilePath}: {ex.Message}");
 			return new([], ProjectDataCacheSource.None);
 		}
 	}
 
 	public static string GetCacheFilePathForWatching(string projectFilePath, bool cacheInProject)
-		=> File.Exists(projectFilePath + CacheFileExtension)
-			? projectFilePath + CacheFileExtension
-			: GetUserFolderCacheFilePath(projectFilePath);
+		=> File.Exists(projectFilePath + CacheFileExtension) ? projectFilePath + CacheFileExtension : GetUserFolderCacheFilePath(projectFilePath);
 
 	private static async Task<ImmutableArray<CachedSliceData>> ReadCacheFileAsync(
 		string cacheFilePath,
@@ -335,9 +339,9 @@ public static class CacheFileReader
 		foreach (string line in lines)
 		{
 			cancellationToken.ThrowIfCancellationRequested();
-			int indent = 0;
-			while (indent < line.Length && line[indent] == ' ')
-				indent++;
+			int indent = line.AsSpan().IndexOfAnyExcept(' ');
+			if (indent < 0)
+				indent = line.Length;
 			string content = line[indent..];
 			if (content.StartsWith('@'))
 			{
@@ -367,10 +371,8 @@ public static class CacheFileReader
 
 	internal static ImmutableArray<string> DeriveFolderNamesFromPortablePath(string portablePath)
 	{
-		if (portablePath.Length == 0 || portablePath[0] == '<' || portablePath.StartsWith("../", StringComparison.Ordinal))
-			return [];
 		int slash = portablePath.LastIndexOf('/');
-		return slash < 0 ? [] : [.. portablePath[..slash].Split('/')];
+		return portablePath.Length == 0 || portablePath[0] == '<' || portablePath.StartsWith("../", StringComparison.Ordinal) || slash < 0 ? [] : [.. portablePath[..slash].Split('/')];
 	}
 
 	private static async ValueTask<string?> ReadLineAsync(TextReader reader, CancellationToken cancellationToken)
@@ -481,7 +483,7 @@ public static class CacheFileReader
 				}),
 				MetadataReferences = this.BuildMetadataReferences(managed),
 				AnalyzerReferences = this.AddPackEntries(
-					this.ConvertPaths(this.GetLines(CacheFormat.Sections.AnalyzerReferences), static (path, _) => path, filterNetSdk: true),
+					this.ConvertPaths(this.GetLines(CacheFormat.Sections.AnalyzerReferences), static (path, _) => path, filterRawNetSdk: true),
 					analyzers,
 					static path => path,
 					this.Pool,
@@ -559,6 +561,9 @@ public static class CacheFileReader
 				StringComparer.Ordinal);
 			if (expected.SetEquals(this.FrameworkAnalyzerFingerprints))
 				return this.FrameworkAnalyzerReferences;
+			System.Diagnostics.Trace.TraceInformation(
+				$"[lscache] Ignoring stale [{CacheFormat.Sections.FrameworkAnalyzerReferences}]. " +
+				"Filtering framework analyzers by InterceptorsNamespaces instead.");
 			return null;
 		}
 
@@ -683,24 +688,29 @@ public static class CacheFileReader
 		private ImmutableArray<T> ConvertPaths<T>(
 			List<string> lines,
 			Func<string, Dictionary<string, string>?, T> convert,
-			bool filterNetSdk = false)
+			bool filterNetSdk = false,
+			bool filterRawNetSdk = false)
 		{
 			if (lines.Count == 0)
 				return [];
 			bool warned = false;
+			if (filterRawNetSdk && !resolver.IsNetSdkBound)
+			{
+				lines = lines.FindAll(line =>
+				{
+					bool keep = !line.TrimStart().StartsWith(PathSentinels.NetSdk, StringComparison.Ordinal);
+					if (!keep)
+						this.WarnSkippedNetSdk(ref warned);
+					return keep;
+				});
+			}
+
 			ImmutableArray<T>.Builder result = ImmutableArray.CreateBuilder<T>();
 			foreach ((string portablePath, Dictionary<string, string>? metadata) in ExpandCompressedPaths(lines, cancellationToken))
 			{
 				if (filterNetSdk && !resolver.IsNetSdkBound && portablePath.StartsWith(PathSentinels.NetSdk, StringComparison.Ordinal))
 				{
-					if (!warned)
-					{
-						System.Diagnostics.Trace.TraceWarning(
-							$"[lscache] Skipping <NETSDK> path(s) in {projectDirectory} — no SDK binding supplied. " +
-							"SDK-shipped analyzers and configs will be missing until SDK info is available.");
-						warned = true;
-					}
-
+					this.WarnSkippedNetSdk(ref warned);
 					continue;
 				}
 
@@ -709,6 +719,16 @@ public static class CacheFileReader
 			}
 
 			return result.ToImmutable();
+		}
+
+		private void WarnSkippedNetSdk(ref bool warned)
+		{
+			if (warned)
+				return;
+			System.Diagnostics.Trace.TraceWarning(
+				$"[lscache] Skipping <NETSDK> path(s) in {projectDirectory} — no SDK binding supplied. " +
+				"SDK-shipped analyzers and configs will be missing until SDK info is available.");
+			warned = true;
 		}
 
 		private string? GetTargetFramework()

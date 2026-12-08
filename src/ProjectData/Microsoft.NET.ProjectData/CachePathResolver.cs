@@ -397,7 +397,7 @@ public sealed partial class CachePathResolver
 		{
 			XDocument document = XDocument.Load(path);
 			string Value(string name, string defaultValue)
-				=> document.Descendants(name).Select(static element => element.Value).FirstOrDefault(static value => !string.IsNullOrWhiteSpace(value))
+				=> document.Descendants().FirstOrDefault(element => element.Name.LocalName == name && !string.IsNullOrWhiteSpace(element.Value))?.Value
 					?? defaultValue;
 			return new(
 				Value("_NoneAnalysisLevel", fallback.None),
