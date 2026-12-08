@@ -108,7 +108,7 @@ public class ProjectDataMergerTests
 			File.WriteAllText(staleNet9Slice, SliceNet9);
 			string outPath = Path.Combine(dir, "out.lscache");
 
-			int count = ProjectDataMerger.Merge(outPath, [net8Slice], "net8.0");
+			int count = ProjectDataMerger.Merge(outPath, [net8Slice], [], "net8.0");
 
 			Assert.Equal(1, count);
 			string content = File.ReadAllText(outPath).Replace("\r\n", "\n");
@@ -232,7 +232,7 @@ public class ProjectDataMergerTests
                  mscorlib.dll
                 """);
 
-			int count = ProjectDataMerger.Merge(outPath, [net10Slice], "net10.0", preserveExistingSlices: true);
+			int count = ProjectDataMerger.Merge(outPath, [net10Slice], [], "net10.0", preserveExistingSlices: true);
 
 			Assert.Equal(1, count);
 			string content = File.ReadAllText(outPath).Replace("\r\n", "\n");
@@ -281,7 +281,7 @@ public class ProjectDataMergerTests
                  future_major_payload.dll
                 """);
 
-			int count = ProjectDataMerger.Merge(outPath, [net10Slice], "net10.0", preserveExistingSlices: true);
+			int count = ProjectDataMerger.Merge(outPath, [net10Slice], [], "net10.0", preserveExistingSlices: true);
 
 			Assert.Equal(1, count);
 			string content = File.ReadAllText(outPath).Replace("\r\n", "\n");
@@ -551,16 +551,16 @@ public class ProjectDataMergerTests
 
 		ProjectDataMerger.SliceData data = ProjectDataMerger.ParseSlice(slice);
 
-		Assert.Contains("lastDtbSucceeded", data.ProjectLines);
-		Assert.DoesNotContain("primary", data.ProjectLines);
+		Assert.Contains("lastDtbSucceeded", data[CacheFormat.Sections.Project]);
+		Assert.DoesNotContain("primary", data[CacheFormat.Sections.Project]);
 		Assert.True(data.IsPrimary);
-		Assert.Single(data.SliceDimensions);
-		Assert.Equal("TargetFramework=net8.0", data.SliceDimensions[0]);
-		Assert.Equal(2, data.Properties.Count);
-		Assert.Equal(2, data.ListSections["commandLineArguments"].Count);
-		Assert.Single(data.ListSections["sourceFiles"]);
-		Assert.Single(data.ListSections["metadataReferences"]);
-		Assert.Single(data.ListSections["analyzerReferences"]);
+		Assert.Single(data[CacheFormat.Sections.SliceDimensions]);
+		Assert.Equal("TargetFramework=net8.0", data[CacheFormat.Sections.SliceDimensions][0]);
+		Assert.Equal(2, data[CacheFormat.Sections.Properties].Count);
+		Assert.Equal(2, data["commandLineArguments"].Count);
+		Assert.Single(data["sourceFiles"]);
+		Assert.Single(data["metadataReferences"]);
+		Assert.Single(data["analyzerReferences"]);
 	}
 
 	[Fact]

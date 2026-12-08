@@ -10,8 +10,6 @@
   <UsingTask TaskName="Microsoft.NET.ProjectData.Tasks.GetProjectDataCachePathTask" AssemblyFile="$(MSBuildThisFileDirectory)Microsoft.NET.ProjectData.Tasks.dll" />
   <PropertyGroup>
     <_ProjectDataTaskAssembly>$(MSBuildThisFileDirectory)Microsoft.NET.ProjectData.Tasks.dll</_ProjectDataTaskAssembly>
-  </PropertyGroup>
-  <PropertyGroup>
     <EnableProjectDataOnBuild Condition="'$(EnableProjectDataOnBuild)' == ''">false</EnableProjectDataOnBuild>
     <EnableProjectDataInProjectFolder Condition="'$(EnableProjectDataInProjectFolder)' == ''">false</EnableProjectDataInProjectFolder>
     <EnableProjectDataInProjectFolder Condition="Exists('$(MSBuildProjectFullPath).lscache')">true</EnableProjectDataInProjectFolder>
@@ -45,14 +43,15 @@
     <_ProjectDataMergeOutputs Condition="'$(_ProjectDataBuildForce)' == 'true'">$(_ProjectDataMergeOutputs);__NonExistentSubDir__\__NonExistentFile__</_ProjectDataMergeOutputs>
     <!-- Avoid an AfterTargets warning on evaluations without DispatchToInnerBuilds. -->
     <_ProjectDataMergeAfterTargets Condition="'$(IsCrossTargetingBuild)' == 'true'">DispatchToInnerBuilds</_ProjectDataMergeAfterTargets>
+    <_ProjectDataWriteAfterTarget Condition="'$(TargetFrameworks)' != ''">_WriteProjectDataSlice</_ProjectDataWriteAfterTarget>
+    <_ProjectDataWriteAfterTarget Condition="'$(TargetFrameworks)' == '' and '$(EnableProjectDataInProjectFolder)' == 'true'">_WriteProjectData</_ProjectDataWriteAfterTarget>
+    <_ProjectDataWriteAfterTarget Condition="'$(TargetFrameworks)' == '' and '$(EnableProjectDataInProjectFolder)' != 'true'">_WriteProjectDataUserFolder</_ProjectDataWriteAfterTarget>
     <ProvideCommandLineArgs Condition="'$(EnableProjectDataOnBuild)' == 'true' and '$(_ProjectDataCanWriteOutput)' == 'true'">true</ProvideCommandLineArgs>
   </PropertyGroup>
   <Import Project="$(CSharpDevKitAdditionalProjectDataTargets)" Condition="'$(CSharpDevKitAdditionalProjectDataTargets)' != ''" />
   <PropertyGroup>
     <_ProjectDataFallbackSliceGlob Condition="'$(CSharpDevKitAdditionalProjectDataTargets)' != '' and
                                                '$(ProjectDataBuildReceiptAttemptId)' == ''">$(BaseIntermediateOutputPath)$(Configuration)/**/$(MSBuildProjectFile).slice</_ProjectDataFallbackSliceGlob>
-  </PropertyGroup>
-  <PropertyGroup>
     <_ProjectDataBuildInnerTargets>_DeleteUnsupportedProjectData;_WriteUnsupportedProjectDataMarker;_ValidateProjectDataAssetsFile;_PrepareProjectDataProjectReferences;ResolveAssemblyReferencesDesignTime;ResolveProjectReferencesDesignTime;ResolvePackageDependenciesDesignTime;_ValidateProjectDataResolvedPackages;_PrepareProjectDataBuild;Compile;_ValidateProjectDataMetadataReferences;_ProjectDataCollectFrameworkReferences;_WriteProjectData;_WriteProjectDataUserFolder;_WriteProjectDataSlice</_ProjectDataBuildInnerTargets>
     <_ProjectDataBuildUnsupportedTargets>_DeleteUnsupportedProjectData;_WriteUnsupportedProjectDataMarker</_ProjectDataBuildUnsupportedTargets>
     <_ProjectDataBuildAssetsFile>$(MSBuildProjectExtensionsPath)project.assets.json</_ProjectDataBuildAssetsFile>
@@ -241,19 +240,12 @@
           Condition="'$(_ProjectDataCanWriteOutput)' == 'true' and ('$(_ProjectDataBuildActive)' == 'true' or '$(EnableProjectDataOnBuild)' == 'true') and
                      '$(TargetFrameworks)' == '' and
                      '$(EnableProjectDataInProjectFolder)' != 'true'" />
-  <PropertyGroup>
-    <_ProjectDataWriteAfterTarget Condition="'$(TargetFrameworks)' != ''">_WriteProjectDataSlice</_ProjectDataWriteAfterTarget>
-    <_ProjectDataWriteAfterTarget Condition="'$(TargetFrameworks)' == '' and '$(EnableProjectDataInProjectFolder)' == 'true'">_WriteProjectData</_ProjectDataWriteAfterTarget>
-    <_ProjectDataWriteAfterTarget Condition="'$(TargetFrameworks)' == '' and '$(EnableProjectDataInProjectFolder)' != 'true'">_WriteProjectDataUserFolder</_ProjectDataWriteAfterTarget>
-  </PropertyGroup>
   <Target Name="_WriteProjectDataCore" AfterTargets="$(_ProjectDataWriteAfterTarget)">
     <PropertyGroup>
       <_ProjectDataWriteOutputPath Condition="'$(TargetFrameworks)' != ''">$(_ProjectDataSlicePath)</_ProjectDataWriteOutputPath>
       <_ProjectDataWriteOutputPath Condition="'$(TargetFrameworks)' == ''">$(_ProjectDataPath)</_ProjectDataWriteOutputPath>
       <_ProjectDataWriteHeader Condition="'$(TargetFrameworks)' != ''">false</_ProjectDataWriteHeader>
       <_ProjectDataWriteHeader Condition="'$(TargetFrameworks)' == ''">true</_ProjectDataWriteHeader>
-      <_ProjectDataWritePrimary Condition="'$(TargetFrameworks)' != ''">false</_ProjectDataWritePrimary>
-      <_ProjectDataWritePrimary Condition="'$(TargetFrameworks)' == ''">true</_ProjectDataWritePrimary>
       <_ProjectDataWriteIntermediatePath Condition="'$(TargetFrameworks)' == '' and '$(EnableProjectDataInProjectFolder)' == 'true'">$(IntermediateOutputPath)</_ProjectDataWriteIntermediatePath>
     </PropertyGroup>
     <ItemGroup Condition="'$(TargetFrameworks)' != ''">
@@ -263,7 +255,7 @@
     </ItemGroup>
     <Microsoft.NET.ProjectData.Tasks.WriteProjectDataSliceTask ProjectFilePath="$(MSBuildProjectFullPath)" OutputPath="$(_ProjectDataWriteOutputPath)"
       IntermediateOutputPath="$(_ProjectDataWriteIntermediatePath)" WriteHeader="$(_ProjectDataWriteHeader)"
-      IsPrimary="$(_ProjectDataWritePrimary)" LastDtbSucceeded="true"
+      IsPrimary="$(_ProjectDataWriteHeader)" LastDtbSucceeded="true"
       CoreCompileForced="$(_ProjectDataBuildActive)" SliceDimensions="@(_ProjectDataSliceDimensions)"
       Properties="@(_ProjectDataProperties)" CommandLineArguments="@(CscCommandLineArgs)"
       SourceFiles="@(_ProjectDataSourceFiles)" MetadataReferences="@(ReferencePathWithRefAssemblies)"

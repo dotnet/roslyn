@@ -9,42 +9,25 @@ internal static class ProjectDataMerger
 	private static readonly int CurrentMajorVersion =
 		ForwardCompat.TryReadVersionHeader(CacheFormat.VersionHeader, out int major, out _) ? major : 2;
 
-	private static readonly string[] ListSectionNames =
+	private static readonly (string Name, bool Grouped)[] ListSections =
 	[
-		"commandLineArguments",
-		"sourceFiles",
-		"frameworkPacks",
-		"frameworkAnalyzerReferences",
-		"metadataReferences",
-		"sdkAnalyzerPacks",
-		"analyzerReferences",
-		"sdkAnalyzerConfigPolicy",
-		"analyzerConfigFiles",
-		"additionalFiles",
-		"embeddedResources",
-		"projectReferences",
-		"capabilities",
-	];
-
-	private static readonly HashSet<string> IndentedSections =
-	[
-		"sourceFiles",
-		"metadataReferences",
-		"analyzerReferences",
-		"analyzerConfigFiles",
-		"additionalFiles",
-		"embeddedResources",
-		"projectReferences",
+		("commandLineArguments", false),
+		("sourceFiles", true),
+		("frameworkPacks", false),
+		("frameworkAnalyzerReferences", false),
+		("metadataReferences", true),
+		("sdkAnalyzerPacks", false),
+		("analyzerReferences", true),
+		("sdkAnalyzerConfigPolicy", false),
+		("analyzerConfigFiles", true),
+		("additionalFiles", true),
+		("embeddedResources", true),
+		("projectReferences", true),
+		("capabilities", false),
 	];
 
 	public static int Merge(string outputPath, string sliceGlob, string? targetFrameworks = null)
-		=> Merge(outputPath, FindSlices(sliceGlob), targetFrameworks);
-
-	public static int Merge(string outputPath, IEnumerable<string> sliceFiles,
-		string? targetFrameworks = null,
-		bool preserveExistingSlices = false,
-		string? tempDirectory = null)
-		=> Merge(outputPath, sliceFiles, [], targetFrameworks, preserveExistingSlices, tempDirectory);
+		=> Merge(outputPath, FindSlices(sliceGlob), [], targetFrameworks);
 
 	internal static int Merge(string outputPath, IEnumerable<string> preferredSliceFiles,
 		IEnumerable<string> discoveredSliceFiles,
@@ -58,6 +41,7 @@ internal static class ProjectDataMerger
 		int currentSliceCount = slices.Count;
 		if (preserveExistingSlices)
 			AddPreservedExistingSlices(outputPath, slices);
+
 		ProjectDataWriter.AtomicWriteStreamed(outputPath, writer => WriteMergedContent(writer, slices, targetFrameworks),
 			tempDirectory);
 		return currentSliceCount;
@@ -67,7 +51,7 @@ internal static class ProjectDataMerger
 		string? targetFrameworks)
 	{
 		var seen = new HashSet<string>(StringComparers.Paths);
-		List<string> frameworks = GetTargetFrameworks(targetFrameworks);
+		List<string> frameworks = targetFrameworks?.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList() ?? [];
 		HashSet<string>? allowedFrameworks = frameworks.Count == 0
 			? null
 			: new(frameworks, StringComparer.OrdinalIgnoreCase);
@@ -86,28 +70,19 @@ internal static class ProjectDataMerger
 			.Select(static candidate => candidate.Slice)
 			.ToList();
 		IEnumerable<SliceCandidate> Read(IEnumerable<string> files, bool isPreferred)
-		{
-			foreach (string file in files.Where(static path => !string.IsNullOrWhiteSpace(path)).OrderBy(static path => path, StringComparers.Paths))
-			{
-				string path = Path.GetFullPath(file);
-				if (seen.Add(path))
-					yield return new(path, isPreferred, ParseSlice(File.ReadAllText(path)));
-			}
-		}
+			=> files.Where(static path => !string.IsNullOrWhiteSpace(path))
+				.OrderBy(static path => path, StringComparers.Paths)
+				.Select(Path.GetFullPath)
+				.Where(seen.Add)
+				.Select(path => new SliceCandidate(path, isPreferred, ParseSlice(File.ReadAllText(path))));
 
 		static SliceCandidate SelectCurrent(IGrouping<string, SliceCandidate> candidates)
 		{
-			SliceCandidate? preferred = candidates
-				.Where(static candidate => candidate.IsPreferred)
-				.OrderBy(static candidate => candidate.Path, StringComparers.Paths)
-				.FirstOrDefault();
-			if (preferred is not null)
-				return preferred;
-			SliceCandidate[] discovered = candidates.ToArray();
-			return discovered.Length == 1
-				? discovered[0]
+			SliceCandidate[] choices = candidates.ToArray();
+			return choices.FirstOrDefault(static candidate => candidate.IsPreferred)
+				?? (choices.Length == 1 ? choices[0]
 				: throw new InvalidOperationException(
-					$"Multiple fallback ProjectData slices matched '{candidates.Key}': {string.Join("; ", discovered.Select(static candidate => candidate.Path))}");
+					$"Multiple fallback ProjectData slices matched '{candidates.Key}': {string.Join("; ", choices.Select(static candidate => candidate.Path))}"));
 		}
 	}
 
@@ -118,13 +93,11 @@ internal static class ProjectDataMerger
 		string content = File.ReadAllText(outputPath);
 		if (!ForwardCompat.TryReadVersionHeader(content, out int major, out _) || major != CurrentMajorVersion)
 			return;
+
+		// A non-Windows build preserves slices it could not evaluate, but never carries them across major formats.
 		var identities = new HashSet<string>(slices.Select(GetSliceIdentity).OfType<string>(), StringComparer.OrdinalIgnoreCase);
-		foreach (SliceData slice in ParseMergedContent(content))
-		{
-			string? identity = GetSliceIdentity(slice);
-			if (identity is not null && identities.Add(identity))
-				slices.Add(slice);
-		}
+		slices.AddRange(ParseMergedContent(content).Where(slice =>
+			GetSliceIdentity(slice) is { } identity && identities.Add(identity)));
 	}
 
 	internal static List<string> FindSlices(string sliceGlob)
@@ -136,60 +109,48 @@ internal static class ProjectDataMerger
 		string pattern = recursiveMarker < 0
 			? Path.GetFileName(sliceGlob)
 			: sliceGlob[(recursiveMarker + 2)..].TrimStart(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-		if (directory.Length == 0)
-			directory = ".";
-		if (pattern.Length == 0)
-			pattern = "*";
-		if (!Directory.Exists(directory))
-			return [];
-		return Directory.EnumerateFiles(directory, pattern, SearchOption.AllDirectories)
-			.OrderBy(static path => path, StringComparer.OrdinalIgnoreCase)
-			.ToList();
+		directory = string.IsNullOrEmpty(directory) ? "." : directory;
+		pattern = string.IsNullOrEmpty(pattern) ? "*" : pattern;
+		return Directory.Exists(directory)
+			? [.. Directory.EnumerateFiles(directory, pattern, SearchOption.AllDirectories).OrderBy(static path => path, StringComparer.OrdinalIgnoreCase)]
+			: [];
 	}
 
 	internal static void WriteMergedContent(TextWriter writer, List<SliceData> slices, string? targetFrameworks = null)
 	{
 		WriteBanner(writer);
 		StampPrimarySlice(slices, targetFrameworks);
-		if (slices.Count == 1)
-		{
-			SliceData slice = slices[0];
-			writer.WriteLine();
-			WriteProjectSection(writer, slice.ProjectLines);
-			WriteSection(writer, CacheFormat.Sections.Properties, slice.Properties);
-			foreach (string section in ListSectionNames)
-				WriteSection(writer, section, slice.ListSections.GetValueOrDefault(section) ?? []);
-			return;
-		}
-
-		List<string> sharedProject = Intersect(slices.Select(static slice => slice.ProjectLines));
-		List<string> sharedProperties = Intersect(slices.Select(static slice => slice.Properties));
-		Dictionary<string, List<string>> sharedSections = ListSectionNames.ToDictionary(static section => section, section => IntersectSection(slices, section),
+		List<string> sharedProject = Intersect(slices.Select(static slice => slice[CacheFormat.Sections.Project]));
+		List<string> sharedProperties = Intersect(slices.Select(static slice => slice[CacheFormat.Sections.Properties]));
+		Dictionary<string, List<string>> sharedSections = ListSections.ToDictionary(static section => section.Name, section => IntersectSection(slices, section),
 			StringComparer.Ordinal);
 		bool hasFrameworkAnalyzerReferences = slices.Any(static slice =>
-			slice.ListSections.ContainsKey(CacheFormat.Sections.FrameworkAnalyzerReferences));
+			slice.Sections.ContainsKey(CacheFormat.Sections.FrameworkAnalyzerReferences));
 		if (hasFrameworkAnalyzerReferences)
 		{
 			bool hoistFrameworkSections =
 				AllSlicesHaveSameSection(slices, CacheFormat.Sections.FrameworkPacks)
 				&& AllSlicesHaveSameSection(slices, CacheFormat.Sections.FrameworkAnalyzerReferences);
-			foreach (string section in new[]
-			{
-				CacheFormat.Sections.FrameworkPacks,
-				CacheFormat.Sections.FrameworkAnalyzerReferences,
-			})
-			{
-				sharedSections[section] = hoistFrameworkSections
-					? slices[0].ListSections.GetValueOrDefault(section) ?? []
+
+			// The analyzer allow-list is a fingerprint of its framework packs, so hoist both or neither.
+			SetSharedFrameworkSection(CacheFormat.Sections.FrameworkPacks);
+			SetSharedFrameworkSection(CacheFormat.Sections.FrameworkAnalyzerReferences);
+
+			void SetSharedFrameworkSection(string section)
+				=> sharedSections[section] = hoistFrameworkSections
+					? slices[0][section]
 					: [];
-			}
 		}
 
 		writer.WriteLine();
 		WriteProjectSection(writer, sharedProject);
 		WriteSection(writer, CacheFormat.Sections.Properties, sharedProperties);
-		foreach (string section in ListSectionNames)
-			WriteSection(writer, section, sharedSections[section]);
+		foreach ((string Name, bool Grouped) section in ListSections)
+			WriteSection(writer, section.Name, sharedSections[section.Name]);
+		// The reader falls back to the first slice, so single-slice output does not need a primary marker.
+		if (slices.Count == 1)
+			return;
+
 		var sharedProjectSet = new HashSet<string>(sharedProject, StringComparer.Ordinal);
 		var sharedPropertySet = new HashSet<string>(sharedProperties, StringComparer.Ordinal);
 		foreach (SliceData slice in slices)
@@ -197,11 +158,11 @@ internal static class ProjectDataMerger
 			writer.WriteLine();
 			writer.WriteLine(CacheFormat.SliceSeparator);
 			writer.WriteLine();
-			WriteProjectSection(writer, slice.ProjectLines.Where(line => !sharedProjectSet.Contains(line)), slice.IsPrimary);
-			WriteSection(writer, CacheFormat.Sections.SliceDimensions, slice.SliceDimensions);
-			WriteSection(writer, CacheFormat.Sections.Properties, slice.Properties.Where(line => !sharedPropertySet.Contains(line)));
-			foreach (string section in ListSectionNames)
-				WriteSection(writer, section, ExceptShared(section, slice.ListSections.GetValueOrDefault(section) ?? [], sharedSections[section]));
+			WriteProjectSection(writer, slice[CacheFormat.Sections.Project].Where(line => !sharedProjectSet.Contains(line)), slice.IsPrimary);
+			WriteSection(writer, CacheFormat.Sections.SliceDimensions, slice[CacheFormat.Sections.SliceDimensions]);
+			WriteSection(writer, CacheFormat.Sections.Properties, slice[CacheFormat.Sections.Properties].Where(line => !sharedPropertySet.Contains(line)));
+			foreach ((string Name, bool Grouped) section in ListSections)
+				WriteSection(writer, section.Name, ExceptShared(section, slice[section.Name], sharedSections[section.Name]));
 		}
 	}
 
@@ -229,19 +190,19 @@ internal static class ProjectDataMerger
 			writer.WriteLine(line);
 	}
 
-	private static List<string> IntersectSection(List<SliceData> slices, string section)
+	private static List<string> IntersectSection(List<SliceData> slices, (string Name, bool Grouped) section)
 	{
-		IEnumerable<List<string>> lists = slices.Select(slice => slice.ListSections.GetValueOrDefault(section) ?? []);
-		if (!IndentedSections.Contains(section))
+		IEnumerable<List<string>> lists = slices.Select(slice => slice[section.Name]);
+		if (!section.Grouped)
 			return Intersect(lists);
 		return Intersect(lists.Select(GroupByIndentation), static group => string.Join("\n", group))
 			.SelectMany(static group => group)
 			.ToList();
 	}
 
-	private static IEnumerable<string> ExceptShared(string section, List<string> lines, List<string> shared)
+	private static IEnumerable<string> ExceptShared((string Name, bool Grouped) section, List<string> lines, List<string> shared)
 	{
-		if (!IndentedSections.Contains(section))
+		if (!section.Grouped)
 		{
 			var sharedLines = new HashSet<string>(shared, StringComparer.Ordinal);
 			return lines.Where(line => !sharedLines.Contains(line));
@@ -257,8 +218,6 @@ internal static class ProjectDataMerger
 	private static List<T> Intersect<T>(IEnumerable<IEnumerable<T>> sequences, Func<T, string>? getKey = null)
 	{
 		List<List<T>> lists = sequences.Select(static sequence => sequence.ToList()).ToList();
-		if (lists.Count == 0)
-			return [];
 		getKey ??= static value => (string)(object)value!;
 		List<HashSet<string>> sets = lists.Skip(1)
 			.Select(list => new HashSet<string>(list.Select(getKey), StringComparer.Ordinal))
@@ -282,39 +241,30 @@ internal static class ProjectDataMerger
 	private static bool AllSlicesHaveSameSection(List<SliceData> slices, string section)
 		=> slices.Skip(1).All(slice =>
 		{
-			List<string>? first = slices[0].ListSections.GetValueOrDefault(section);
-			List<string>? current = slice.ListSections.GetValueOrDefault(section);
+			List<string>? first = slices[0].Sections.GetValueOrDefault(section);
+			List<string>? current = slice.Sections.GetValueOrDefault(section);
 			return first is null ? current is null : current is not null && first.SequenceEqual(current);
 		});
 
 	private static void StampPrimarySlice(List<SliceData> slices, string? targetFrameworks)
 	{
-		foreach (SliceData slice in slices)
-			slice.IsPrimary = false;
-		List<string> frameworks = GetTargetFrameworks(targetFrameworks);
+		slices.ForEach(static slice => slice.IsPrimary = false);
+		List<string> frameworks = targetFrameworks?.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList() ?? [];
 		SliceData? primary = frameworks
 			.OrderBy(IsNetFrameworkTargetFramework)
-			.Select(framework => slices.FirstOrDefault(slice => string.Equals(GetValue(slice.SliceDimensions, ProjectProperties.TargetFramework),
+			.Select(framework => slices.FirstOrDefault(slice => string.Equals(GetValue(slice[CacheFormat.Sections.SliceDimensions], ProjectProperties.TargetFramework),
 				framework,
 				StringComparison.OrdinalIgnoreCase)))
 			.FirstOrDefault(static slice => slice is not null)
-			?? slices.FirstOrDefault(slice => !IsNetFrameworkTargetFramework(GetValue(slice.SliceDimensions, ProjectProperties.TargetFramework)));
+			?? slices.FirstOrDefault(slice => !IsNetFrameworkTargetFramework(GetValue(slice[CacheFormat.Sections.SliceDimensions], ProjectProperties.TargetFramework)));
 		(primary ?? slices[0]).IsPrimary = true;
 	}
 
-	private static List<string> GetTargetFrameworks(string? targetFrameworks)
-		=> targetFrameworks?.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList() ?? [];
-
 	private static bool IsNetFrameworkTargetFramework(string? targetFramework)
-	{
-		if (string.IsNullOrWhiteSpace(targetFramework))
-			return false;
-		string normalized = targetFramework.Trim();
-		return normalized.StartsWith("net", StringComparison.OrdinalIgnoreCase)
-			&& normalized.Length is 5 or 6
+		=> targetFramework?.Trim() is { Length: 5 or 6 } normalized
+			&& normalized.StartsWith("net", StringComparison.OrdinalIgnoreCase)
 			&& normalized[3] is >= '1' and <= '4'
 			&& normalized[3..].All(static character => char.IsAsciiDigit(character));
-	}
 
 	internal static SliceData ParseSlice(string content)
 	{
@@ -329,28 +279,22 @@ internal static class ProjectDataMerger
 			if (line[0] == '[' && line[^1] == ']')
 			{
 				currentSection = line[1..^1];
-				currentLines = currentSection switch
-				{
-					CacheFormat.Sections.Project => data.ProjectLines,
-					CacheFormat.Sections.SliceDimensions => data.SliceDimensions,
-					CacheFormat.Sections.Properties => data.Properties,
-					_ => data.ListSections[currentSection] = [],
-				};
+				currentLines = data.GetOrAdd(currentSection);
 				continue;
 			}
 
-			if (currentSection == CacheFormat.Sections.Project)
+			if (currentSection == CacheFormat.Sections.Project && line == CacheFormat.PrimaryMarker)
 			{
-				if (line == CacheFormat.PrimaryMarker)
-					data.IsPrimary = true;
-				else if (!line.StartsWith(CacheFormat.LanguagePrefix, StringComparison.Ordinal))
-					data.ProjectLines.Add(line);
+				data.IsPrimary = true;
+				continue;
 			}
-			else
+
+			if (currentSection != CacheFormat.Sections.Project
+				|| !line.StartsWith(CacheFormat.LanguagePrefix, StringComparison.Ordinal))
 			{
 				currentLines?.Add(currentSection == CacheFormat.Sections.SdkAnalyzerConfigPolicy
-					? ProjectDataWriter.CanonicalizeSdkAnalyzerConfigPolicyLine(line, GetValue(data.Properties, ProjectProperties.TargetFrameworkIdentifier),
-						GetValue(data.Properties, ProjectProperties.TargetFrameworkVersion))
+					? ProjectDataWriter.CanonicalizeSdkAnalyzerConfigPolicyLine(line, GetValue(data[CacheFormat.Sections.Properties], ProjectProperties.TargetFrameworkIdentifier),
+						GetValue(data[CacheFormat.Sections.Properties], ProjectProperties.TargetFrameworkVersion))
 					: line);
 			}
 		}
@@ -363,46 +307,41 @@ internal static class ProjectDataMerger
 		List<string> segments = content.ReplaceLineEndings("\n")
 			.Split($"\n{CacheFormat.SliceSeparator}\n", StringSplitOptions.None)
 			.ToList();
-		if (segments.Count == 1)
-		{
-			SliceData slice = ParseSlice(segments[0]);
-			return slice.SliceDimensions.Count == 0 ? [] : [slice];
-		}
-
 		SliceData shared = ParseSlice(segments[0]);
+		if (segments.Count == 1)
+			return shared[CacheFormat.Sections.SliceDimensions].Count == 0 ? [] : [shared];
 		return segments.Skip(1)
 			.Select(ParseSlice)
-			.Where(static slice => slice.SliceDimensions.Count > 0)
+			.Where(static slice => slice[CacheFormat.Sections.SliceDimensions].Count > 0)
 			.Select(slice => CombineSlices(shared, slice))
 			.ToList();
 	}
 
 	private static SliceData CombineSlices(SliceData shared, SliceData diff)
 	{
-		var combined = new SliceData { IsPrimary = diff.IsPrimary };
-		combined.ProjectLines.AddRange(shared.ProjectLines.Concat(diff.ProjectLines));
-		combined.SliceDimensions.AddRange(diff.SliceDimensions);
-		combined.Properties.AddRange(shared.Properties.Concat(diff.Properties));
-		foreach (string section in ListSectionNames)
+		diff.GetOrAdd(CacheFormat.Sections.Project).InsertRange(0, shared[CacheFormat.Sections.Project]);
+		diff.GetOrAdd(CacheFormat.Sections.Properties).InsertRange(0, shared[CacheFormat.Sections.Properties]);
+		foreach ((string Name, bool Grouped) section in ListSections)
 		{
-			List<string> lines = (shared.ListSections.GetValueOrDefault(section) ?? [])
-				.Concat(diff.ListSections.GetValueOrDefault(section) ?? [])
-				.ToList();
-			if (lines.Count > 0)
-				combined.ListSections[section] = lines;
+			if (shared.Sections.GetValueOrDefault(section.Name) is not { Count: > 0 } sharedLines)
+				continue;
+			if (diff.Sections.TryGetValue(section.Name, out List<string>? diffLines))
+				diffLines.InsertRange(0, sharedLines);
+			else
+				diff.Sections[section.Name] = [.. sharedLines];
 		}
 
-		return combined;
+		return diff;
 	}
 
 	private static string? GetSliceIdentity(SliceData slice)
-		=> slice.SliceDimensions.Count == 0
+		=> slice[CacheFormat.Sections.SliceDimensions].Count == 0
 			? null
-			: string.Join("\n", slice.SliceDimensions.OrderBy(static line => line, StringComparer.OrdinalIgnoreCase));
+			: string.Join("\n", slice[CacheFormat.Sections.SliceDimensions].OrderBy(static line => line, StringComparer.OrdinalIgnoreCase));
 
 	private static string? GetTargetFramework(SliceData slice)
-		=> GetValue(slice.SliceDimensions, ProjectProperties.TargetFramework)
-			?? GetValue(slice.Properties, ProjectProperties.TargetFramework);
+		=> GetValue(slice[CacheFormat.Sections.SliceDimensions], ProjectProperties.TargetFramework)
+			?? GetValue(slice[CacheFormat.Sections.Properties], ProjectProperties.TargetFramework);
 
 	private static string? GetValue(IEnumerable<string> lines, string name)
 	{
@@ -424,15 +363,19 @@ internal static class ProjectDataMerger
 
 	internal sealed class SliceData
 	{
-		public List<string> ProjectLines { get; } = [];
-
-		public List<string> SliceDimensions { get; } = [];
-
-		public List<string> Properties { get; } = [];
-
-		public Dictionary<string, List<string>> ListSections { get; } = new(StringComparer.Ordinal);
+		public Dictionary<string, List<string>> Sections { get; } = new(StringComparer.Ordinal);
 
 		public bool IsPrimary { get; set; }
+
+		public List<string> this[string section]
+			=> this.Sections.GetValueOrDefault(section) ?? [];
+
+		public List<string> GetOrAdd(string section)
+		{
+			if (!this.Sections.TryGetValue(section, out List<string>? lines))
+				this.Sections.Add(section, lines = []);
+			return lines;
+		}
 	}
 
 	private sealed record SliceCandidate(string Path, bool IsPreferred, SliceData Slice);
