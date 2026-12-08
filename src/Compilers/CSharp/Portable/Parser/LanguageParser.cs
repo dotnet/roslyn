@@ -2534,7 +2534,9 @@ namespace Microsoft.CodeAnalysis.CSharp.Syntax.InternalSyntax
                 case SyntaxKind.RecordStructDeclaration:
                 case SyntaxKind.FieldDeclaration:
                 case SyntaxKind.MethodDeclaration:
-                    // Brace recovery can move global members into an unterminated top-level type in regular code.
+                    // only reuse a member in the kind of scope (top level, or type/namespace) it was parsed in.
+                    // in regular code, error recovery can move top-level members into the preceding type.  that type
+                    // always ends up with a missing close brace, so the members of such a type are not reused.
                     var parent = this.CurrentNode.Parent;
                     return isGlobal == (parent is Syntax.CompilationUnitSyntax)
                         && (IsScript || parent is not Syntax.TypeDeclarationSyntax
@@ -2543,6 +2545,7 @@ namespace Microsoft.CodeAnalysis.CSharp.Syntax.InternalSyntax
                             CloseBraceToken.IsMissing: true
                         });
                 case SyntaxKind.ConstructorDeclaration:
+                    // the same text is never a constructor at the top level, so a constructor can't be reused there.
                     return !isGlobal;
 
                 case SyntaxKind.GlobalStatement:
