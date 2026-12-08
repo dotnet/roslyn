@@ -1905,7 +1905,23 @@ option4 = value4
         }
 
         [ConditionalFact(typeof(UnixLikeOnly))]
-        public void RelativeGlobalConfigSectionsPreserveColons()
+        public void RelativeGlobalConfigSectionsPreserveColonInConfigDirectory()
+        {
+            var config = Parse("""
+                is_global = true
+                [file.cs]
+                option1 = value1
+                """, "/project/name:/config.globalconfig");
+
+            var set = AnalyzerConfigSet.Create(ImmutableArray.Create(config), out var diagnostics);
+
+            diagnostics.Verify();
+            Assert.Equal("value1", set.GetOptionsForSourcePath("/project/name:/file.cs").AnalyzerOptions["option1"]);
+            Assert.Empty(set.GetOptionsForSourcePath("/project/name:file.cs").AnalyzerOptions);
+        }
+
+        [ConditionalFact(typeof(UnixLikeOnly))]
+        public void RelativeGlobalConfigSectionsPreserveColonInSectionName()
         {
             var config = Parse("""
                 is_global = true

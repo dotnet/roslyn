@@ -463,7 +463,7 @@ namespace Roslyn.Utilities
             RoslynDebug.Assert(!RoslynString.IsNullOrEmpty(root));
 
             char c = root[root.Length - 1];
-            if (!IsDirectorySeparator(c) && c != VolumeSeparatorChar)
+            if (!IsDirectorySeparator(c) && (IsUnixLikePlatform || c != VolumeSeparatorChar))
             {
                 return root + DirectorySeparatorStr + relativePath;
             }
