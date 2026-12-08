@@ -62446,5 +62446,212 @@ class AAttribute : Attribute
                 Assert.Same(parameterSyntax, parameter.SyntaxReference.GetSyntax());
             }
         }
+
+        [Fact]
+        public void CaseTypeAttributes_22_AnalyzerOperationActions()
+        {
+            var source = @"
+using System;
+
+union U([A(1)] int, [A(2)] string);
+
+class C
+{
+    void M([A(3)] int value) { }
+}
+
+class AAttribute : Attribute
+{
+    public AAttribute(int value) { }
+}
+";
+            var comp = CreateCompilation([source, UnionAttributeSource, IUnionSource]);
+            comp.VerifyDiagnostics();
+            comp.GetAnalyzerDiagnostics([new CaseTypeAttributeOperationAnalyzer()], null).Verify(
+                Diagnostic("CaseAttributeOperation", "A(1)").WithArguments("Attribute").WithLocation(4, 10),
+                Diagnostic("CaseAttributeOperation", "1").WithArguments("Literal").WithLocation(4, 12),
+                Diagnostic("CaseAttributeOperation", "A(2)").WithArguments("Attribute").WithLocation(4, 22),
+                Diagnostic("CaseAttributeOperation", "2").WithArguments("Literal").WithLocation(4, 24),
+                Diagnostic("CaseAttributeOperation", "A(3)").WithArguments("Attribute").WithLocation(8, 13),
+                Diagnostic("CaseAttributeOperation", "3").WithArguments("Literal").WithLocation(8, 15));
+        }
+
+        private class CaseTypeAttributeOperationAnalyzer : DiagnosticAnalyzer
+        {
+            private static readonly DiagnosticDescriptor Descriptor = new(
+                "CaseAttributeOperation", "Test", "{0}", "Test", DiagnosticSeverity.Warning, isEnabledByDefault: true);
+
+            public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => [Descriptor];
+
+            public override void Initialize(AnalysisContext context)
+            {
+                context.RegisterOperationAction(context =>
+                {
+                    if (context.Operation.Syntax.AncestorsAndSelf().OfType<AttributeSyntax>().FirstOrDefault()?.Name.ToString() == "A")
+                    {
+                        context.ReportDiagnostic(CodeAnalysis.Diagnostic.Create(Descriptor, context.Operation.Syntax.GetLocation(), context.Operation.Kind.ToString()));
+                    }
+                }, OperationKind.Attribute, OperationKind.Literal);
+            }
+        }
+
+        [Theory]
+        [InlineData("SyntaxNode")]
+        [InlineData("SymbolStartSyntaxNode")]
+        [InlineData("SymbolStartOperation")]
+        [InlineData("CodeBlock")]
+        [InlineData("CodeBlockStart")]
+        [InlineData("CodeBlockEnd")]
+        [InlineData("CodeBlockStartSyntaxNode")]
+        [InlineData("OperationBlock")]
+        [InlineData("OperationBlockStart")]
+        [InlineData("OperationBlockEnd")]
+        [InlineData("OperationBlockStartOperation")]
+        public void CaseTypeAttributes_23_AnalyzerCallbacks(string callback)
+        {
+            var source = @"
+using System;
+
+union U([A(1)] int, [A(2)] string);
+
+interface C
+{
+    void M([A(3)] int value);
+}
+
+class AAttribute : Attribute
+{
+    public AAttribute(int value) { }
+}
+";
+            var comp = CreateCompilation([source, UnionAttributeSource, IUnionSource]);
+            comp.VerifyDiagnostics();
+
+            var analyzer = new CaseTypeAttributeCallbacksAnalyzer(callback);
+            comp.GetAnalyzerDiagnostics([analyzer], null).Verify();
+            Assert.Equal(1, analyzer.OrdinaryParameterCount);
+            Assert.Equal(2, analyzer.UnionCaseCount);
+        }
+
+        private class CaseTypeAttributeCallbacksAnalyzer(string callback) : DiagnosticAnalyzer
+        {
+            public int OrdinaryParameterCount;
+            public int UnionCaseCount;
+            public string Callback = callback;
+
+            private static readonly DiagnosticDescriptor Descriptor = new(
+                "CaseAttributeCallback", "Test", "Test", "Test",
+                DiagnosticSeverity.Warning, isEnabledByDefault: true);
+
+            public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => [Descriptor];
+
+            public override void Initialize(AnalysisContext context)
+            {
+                switch (Callback)
+                {
+                    case "SyntaxNode":
+                        context.RegisterSyntaxNodeAction(c => Record(c.Node), SyntaxKind.Attribute);
+                        break;
+                    case "SymbolStartSyntaxNode":
+                        context.RegisterSymbolStartAction(c =>
+                            c.RegisterSyntaxNodeAction(c => Record(c.Node), SyntaxKind.Attribute), SymbolKind.NamedType);
+                        break;
+                    case "SymbolStartOperation":
+                        context.RegisterSymbolStartAction(c =>
+                            c.RegisterOperationAction(c => Record(c.Operation.Syntax), OperationKind.Attribute), SymbolKind.NamedType);
+                        break;
+                    case "CodeBlock":
+                        context.RegisterCodeBlockAction(c => RecordCodeBlock(c.CodeBlock));
+                        break;
+                    case "CodeBlockStart":
+                        context.RegisterCodeBlockStartAction<SyntaxKind>(c => RecordCodeBlock(c.CodeBlock));
+                        break;
+                    case "CodeBlockEnd":
+                        context.RegisterCodeBlockStartAction<SyntaxKind>(c =>
+                            c.RegisterCodeBlockEndAction(c => RecordCodeBlock(c.CodeBlock)));
+                        break;
+                    case "CodeBlockStartSyntaxNode":
+                        context.RegisterCodeBlockStartAction<SyntaxKind>(c =>
+                            c.RegisterSyntaxNodeAction(c => Record(c.Node), SyntaxKind.Attribute));
+                        break;
+                    case "OperationBlock":
+                        context.RegisterOperationBlockAction(c => RecordOperationBlocks(c.OperationBlocks));
+                        break;
+                    case "OperationBlockStart":
+                        context.RegisterOperationBlockStartAction(c => RecordOperationBlocks(c.OperationBlocks));
+                        break;
+                    case "OperationBlockEnd":
+                        context.RegisterOperationBlockStartAction(c =>
+                            c.RegisterOperationBlockEndAction(c => RecordOperationBlocks(c.OperationBlocks)));
+                        break;
+                    case "OperationBlockStartOperation":
+                        context.RegisterOperationBlockStartAction(c =>
+                            c.RegisterOperationAction(c => Record(c.Operation.Syntax), OperationKind.Attribute));
+                        break;
+                    default:
+                        throw new InvalidOperationException(Callback);
+                }
+            }
+
+            private void RecordCodeBlock(SyntaxNode node)
+            {
+                foreach (var attribute in node.DescendantNodesAndSelf().OfType<AttributeSyntax>())
+                {
+                    Record(attribute);
+                }
+            }
+
+            private void RecordOperationBlocks(ImmutableArray<IOperation> blocks)
+            {
+                foreach (var block in blocks)
+                {
+                    if (block is IAttributeOperation)
+                    {
+                        Record(block.Syntax);
+                    }
+                }
+            }
+
+            private void Record(SyntaxNode node)
+            {
+                if (node is AttributeSyntax { Name: IdentifierNameSyntax { Identifier.ValueText: "A" } } &&
+                    node.Parent?.Parent is ParameterSyntax parameter)
+                {
+                    if (parameter.Parent?.Parent is UnionDeclarationSyntax)
+                    {
+                        Interlocked.Increment(ref UnionCaseCount);
+                    }
+                    else
+                    {
+                        Interlocked.Increment(ref OrdinaryParameterCount);
+                    }
+                }
+            }
+        }
+
+        [Fact]
+        public void CaseTypeAttributes_24_AnalyzerOperationActions()
+        {
+            var source = @"
+using System;
+
+union U([A(null)] __arglist, [A(2)] string);
+
+class AAttribute : Attribute
+{
+    public AAttribute(int value) { }
+}
+";
+            var comp = CreateCompilation([source, UnionAttributeSource, IUnionSource]);
+            comp.VerifyDiagnostics(
+                // (4,19): error CS1669: __arglist is not valid in this context
+                // union U([A(null)] __arglist, [A(2)] string);
+                Diagnostic(ErrorCode.ERR_IllegalVarArgs, "__arglist").WithLocation(4, 19)
+                );
+
+            comp.GetAnalyzerDiagnostics([new CaseTypeAttributeOperationAnalyzer()], null).Verify(
+                Diagnostic("CaseAttributeOperation", "A(2)").WithArguments("Attribute").WithLocation(4, 31),
+                Diagnostic("CaseAttributeOperation", "2").WithArguments("Literal").WithLocation(4, 33));
+        }
     }
 }
