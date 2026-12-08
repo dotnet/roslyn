@@ -82,7 +82,7 @@ internal sealed class BrokeredServiceConnection<TService> : RemoteServiceConnect
 
         var proxyRental = await _serviceBrokerClient.GetProxyAsync<TService>(_serviceDescriptor, options, cancellationToken).ConfigureAwait(false);
         var service = proxyRental.Proxy;
-        Contract.ThrowIfNull(service);
+        Assumes.Present(service);
         return new Rental(proxyRental, service);
     }
 
