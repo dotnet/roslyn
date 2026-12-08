@@ -182,21 +182,30 @@ public class CachePathResolverTests
 	[Fact]
 	public void FindSharedDirPrefix_CommonDir_ReturnsWithTrailingSlash()
 	{
-		string? prefix = CachePathResolver.FindSharedDirPrefix(
+		using var writer = new StringWriter();
+		ProjectDataWriter.EmitCompressed(writer,
+		[
 			"<NUGET>/newtonsoft.json/13.0.3/lib/net8.0/Newtonsoft.Json.dll",
-			"<NUGET>/newtonsoft.json/13.0.3/lib/net8.0/Newtonsoft.Json.xml");
+			"<NUGET>/newtonsoft.json/13.0.3/lib/net8.0/Newtonsoft.Json.xml",
+		], 0);
 
-		Assert.Equal("<NUGET>/newtonsoft.json/13.0.3/lib/net8.0/", prefix);
+		Assert.StartsWith("<NUGET>/newtonsoft.json/13.0.3/lib/net8.0/" + writer.NewLine, writer.ToString());
 	}
 
 	[Fact]
 	public void FindSharedDirPrefix_NoDirInCommon_ReturnsNull()
 	{
-		string? prefix = CachePathResolver.FindSharedDirPrefix(
+		using var writer = new StringWriter();
+		ProjectDataWriter.EmitCompressed(writer,
+		[
 			"<NUGET>/foo/1.0/lib.dll",
-			"<DOTNET>/shared/app.dll");
+			"<DOTNET>/shared/app.dll",
+		], 0);
 
-		Assert.Null(prefix);
+		Assert.Equal(
+			"<DOTNET>/shared/app.dll" + writer.NewLine +
+			"<NUGET>/foo/1.0/lib.dll" + writer.NewLine,
+			writer.ToString());
 	}
 
 	[Fact]

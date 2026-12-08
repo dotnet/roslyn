@@ -87,6 +87,7 @@ public sealed class WriteProjectDataSliceTask : Microsoft.Build.Utilities.Task
 
 			if (this.CommandLineArguments is null or { Length: 0 })
 			{
+				// An incremental build can skip CoreCompile and leave the captured command line empty.
 				if (!this.CoreCompileForced)
 				{
 					this.Log.LogMessage(
@@ -129,7 +130,9 @@ public sealed class WriteProjectDataSliceTask : Microsoft.Build.Utilities.Task
 	private void HandleUnsupported(string reason)
 	{
 		if (!this.IsPrimary
-			|| !PathsEqual(this.ResolvedOutputPath, Path.GetFullPath(this.ProjectFilePath) + ".lscache"))
+			|| !Path.GetFullPath(this.ResolvedOutputPath).Equals(
+				Path.GetFullPath(this.ProjectFilePath) + ".lscache",
+				StringComparisons.Paths))
 		{
 			this.DeleteFileIfExists(this.ResolvedOutputPath);
 		}
@@ -140,15 +143,14 @@ public sealed class WriteProjectDataSliceTask : Microsoft.Build.Utilities.Task
 
 	private void RecordDonorIndexEntry()
 	{
-		ProjectDataDonorWriteOptions options = new()
-		{
-			IndexPath = NullIfEmpty(this.DonorCacheIndexPath),
-			WorkspaceRoot = NullIfEmpty(this.DonorCacheWorkspaceRoot),
-		};
 		bool recorded = ProjectDataDonorIndex.TryRecordWrite(
 			this.ProjectFilePath,
 			this.ResolvedOutputPath,
-			options,
+			new()
+			{
+				IndexPath = string.IsNullOrEmpty(this.DonorCacheIndexPath) ? null : this.DonorCacheIndexPath,
+				WorkspaceRoot = string.IsNullOrEmpty(this.DonorCacheWorkspaceRoot) ? null : this.DonorCacheWorkspaceRoot,
+			},
 			out string? message);
 		if (string.IsNullOrEmpty(message))
 			return;
@@ -168,11 +170,6 @@ public sealed class WriteProjectDataSliceTask : Microsoft.Build.Utilities.Task
 			diagnostic.ProjectFilePath,
 			diagnostic.ItemSpec,
 			this.ResolvedOutputPath);
-
-	private static string? NullIfEmpty(string value) => string.IsNullOrEmpty(value) ? null : value;
-
-	private static bool PathsEqual(string left, string right)
-		=> Path.GetFullPath(left).Equals(Path.GetFullPath(right), StringComparisons.Paths);
 
 	private void DeleteFileIfExists(string path)
 	{

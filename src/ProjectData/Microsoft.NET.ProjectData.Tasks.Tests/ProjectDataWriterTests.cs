@@ -65,11 +65,45 @@ public class ProjectDataWriterTests
 		ITaskItem[]? sdkKnownAnalyzerPacks = null,
 		ITaskItem[]? sdkAnalyzerConfigPolicy = null,
 		Action<ProjectDataDuplicateItemDiagnostic>? duplicateItemReporter = null)
-		=> ProjectDataWriter.BuildContent(
+		=> BuildContent(
 			projectPath ?? Path.Combine(Path.GetTempPath(), "projectdata-writer-tests", "App.csproj"), writeHeader, isPrimary, lastDtbSucceeded,
 			sliceDimensions, properties, commandLineArguments,
 			sourceFiles, metadataReferences, analyzerReferences,
 			analyzerConfigFiles, additionalFiles, embeddedResources, projectReferences, capabilities, sdkKnownAnalyzerPacks, sdkAnalyzerConfigPolicy, duplicateItemReporter);
+
+	private static string BuildContent(
+		string projectFilePath, bool writeHeader, bool isPrimary, bool lastDtbSucceeded,
+		ITaskItem[]? sliceDimensions, ITaskItem[]? properties, string[]? commandLineArguments,
+		ITaskItem[]? sourceFiles, ITaskItem[]? metadataReferences, ITaskItem[]? analyzerReferences,
+		string[]? analyzerConfigFiles, string[]? additionalFiles, ITaskItem[]? embeddedResources = null,
+		ITaskItem[]? projectReferences = null, string[]? capabilities = null,
+		ITaskItem[]? sdkKnownAnalyzerPacks = null, ITaskItem[]? sdkAnalyzerConfigPolicy = null,
+		Action<ProjectDataDuplicateItemDiagnostic>? duplicateItemReporter = null)
+	{
+		WriteProjectDataSliceTask task = new()
+		{
+			ProjectFilePath = projectFilePath,
+			WriteHeader = writeHeader,
+			IsPrimary = isPrimary,
+			LastDtbSucceeded = lastDtbSucceeded,
+			SliceDimensions = sliceDimensions,
+			Properties = properties,
+			CommandLineArguments = commandLineArguments,
+			SourceFiles = sourceFiles,
+			MetadataReferences = metadataReferences,
+			AnalyzerReferences = analyzerReferences,
+			AnalyzerConfigFiles = analyzerConfigFiles,
+			AdditionalFiles = additionalFiles,
+			EmbeddedResources = embeddedResources,
+			ProjectReferences = projectReferences,
+			Capabilities = capabilities,
+			SdkKnownAnalyzerPacks = sdkKnownAnalyzerPacks,
+			SdkAnalyzerConfigPolicy = sdkAnalyzerConfigPolicy,
+		};
+		using var writer = new StringWriter { NewLine = "\n" };
+		ProjectDataWriter.WriteContent(writer, task, duplicateItemReporter);
+		return writer.ToString();
+	}
 
 	private static ITaskItem MakeItem(
 		string identity,
@@ -479,9 +513,7 @@ public class ProjectDataWriterTests
 			"<NUGET>/foo/1.0/lib/net8.0/a.dll",
 			"<NUGET>/foo/1.0/lib/net8.0/b.dll",
 		};
-		var sb = new StringBuilder();
-		ProjectDataWriter.EmitCompressed(sb, paths, 0);
-		string result = sb.ToString().Replace("\r\n", "\n");
+		string result = EmitCompressed(paths);
 
 		// Single-child directory chain collapses onto one header line; the two
 		// sibling files nest under it.
@@ -496,9 +528,7 @@ public class ProjectDataWriterTests
 	public void EmitCompressed_NoSharedPrefix_EmitsFlatCollapsedSingletonsInOrder()
 	{
 		var paths = new List<string> { "<NUGET>/a.dll", "<DOTNET>/b.dll" };
-		var sb = new StringBuilder();
-		ProjectDataWriter.EmitCompressed(sb, paths, 0);
-		string result = sb.ToString().Replace("\r\n", "\n");
+		string result = EmitCompressed(paths);
 
 		// A path that is a single linear directory chain ending in one file
 		// collapses back to one file line.
@@ -519,9 +549,7 @@ public class ProjectDataWriterTests
 			"Contracts/EnvironmentMutationResult.cs",
 		};
 		paths.Sort(StringComparer.OrdinalIgnoreCase);
-		var sb = new StringBuilder();
-		ProjectDataWriter.EmitCompressed(sb, paths, 0);
-		string result = sb.ToString().Replace("\r\n", "\n");
+		string result = EmitCompressed(paths);
 
 		// Single Contracts/ block; directories first then files, with each group sorted.
 		string expected =
@@ -539,9 +567,7 @@ public class ProjectDataWriterTests
 	public void EmitCompressed_SingleFileDeepPath_CollapsesToFileLine()
 	{
 		var paths = new List<string> { "a/b/c/only.cs" };
-		var sb = new StringBuilder();
-		ProjectDataWriter.EmitCompressed(sb, paths, 0);
-		string result = sb.ToString().Replace("\r\n", "\n");
+		string result = EmitCompressed(paths);
 
 		// Single-child directory chain ending in one file collapses to one file line.
 		string expected = "a/b/c/only.cs\n";
@@ -560,9 +586,7 @@ public class ProjectDataWriterTests
 			"<NUGET>/microsoft.dotnet.cecil/0.11.5-preview.26160.112/lib/netstandard2.0/Mono.Cecil.Rocks.dll",
 		};
 		paths.Sort(StringComparer.OrdinalIgnoreCase);
-		var sb = new StringBuilder();
-		ProjectDataWriter.EmitCompressed(sb, paths, 0);
-		string result = sb.ToString().Replace("\r\n", "\n");
+		string result = EmitCompressed(paths);
 
 		string expected =
 			"<NUGET>/\n" +
@@ -593,12 +617,8 @@ public class ProjectDataWriterTests
 		withExtra.Sort(StringComparer.OrdinalIgnoreCase);
 		withoutExtra.Sort(StringComparer.OrdinalIgnoreCase);
 
-		var sb1 = new StringBuilder();
-		ProjectDataWriter.EmitCompressed(sb1, withExtra, 0);
-		var sb2 = new StringBuilder();
-		ProjectDataWriter.EmitCompressed(sb2, withoutExtra, 0);
-		string r1 = sb1.ToString().Replace("\r\n", "\n");
-		string r2 = sb2.ToString().Replace("\r\n", "\n");
+		string r1 = EmitCompressed(withExtra);
+		string r2 = EmitCompressed(withoutExtra);
 
 		// beta/ has a single file in both shapes and collapses identically.
 		Assert.Contains("beta/three.cs\n", r1);
@@ -641,9 +661,7 @@ public class ProjectDataWriterTests
 	private static void AssertRoundTrips(List<string> paths)
 	{
 		paths.Sort(StringComparer.OrdinalIgnoreCase);
-		var sb = new StringBuilder();
-		ProjectDataWriter.EmitCompressed(sb, paths, 0);
-		string emitted = sb.ToString().Replace("\r\n", "\n");
+		string emitted = EmitCompressed(paths);
 
 		// Inline expansion mirroring CacheFileReader.ExpandCompressedPaths so the
 		// writer-tests project does not need to depend on the cache-reader assembly.
@@ -663,6 +681,13 @@ public class ProjectDataWriterTests
 		}
 		rebuilt.Sort(StringComparer.OrdinalIgnoreCase);
 		Assert.Equal(paths, rebuilt);
+	}
+
+	private static string EmitCompressed(List<string> paths)
+	{
+		using var writer = new StringWriter();
+		ProjectDataWriter.EmitCompressed(writer, paths, 0);
+		return writer.ToString().Replace("\r\n", "\n");
 	}
 
 	private static int CountOccurrences(string haystack, string needle)
@@ -1406,7 +1431,8 @@ public class ProjectDataWriterTests
 			"Microsoft.NETCore.App.Ref",
 			"Microsoft.AspNetCore.App.Ref",
 		};
-		ProjectDataWriter.WriteFrameworkPacksSection(sb, packs);
+		using (var writer = new StringWriter(sb))
+			ProjectDataWriter.WriteSection(writer, CacheFormat.Sections.FrameworkPacks, packs);
 		string content = sb.ToString().Replace("\r\n", "\n");
 
 		Assert.Contains("[frameworkPacks]\n", content);
@@ -1419,7 +1445,8 @@ public class ProjectDataWriterTests
 	public void WriteFrameworkPacksSection_EmptyPacks_OmitsSection()
 	{
 		var sb = new StringBuilder();
-		ProjectDataWriter.WriteFrameworkPacksSection(sb, new SortedSet<string>());
+		using (var writer = new StringWriter(sb))
+			ProjectDataWriter.WriteSection(writer, CacheFormat.Sections.FrameworkPacks, new SortedSet<string>());
 		Assert.Equal(string.Empty, sb.ToString());
 	}
 
@@ -1719,7 +1746,7 @@ public class ProjectDataWriterTests
 			string packDll = Path.Combine(nugetRoot, "microsoft.netcore.app.ref", "8.0.26", "ref", "net8.0", "System.Runtime.dll");
 			string nugetDll = Path.Combine(nugetRoot, "foo", "1.0.0", "lib", "net8.0", "Foo.dll");
 
-			string content = ProjectDataWriter.BuildContent(
+			string content = BuildContent(
 				projectFilePath: projectFile,
 				writeHeader: true,
 				isPrimary: false,
@@ -1794,7 +1821,7 @@ public class ProjectDataWriterTests
 			string mscorlib = Path.Combine(netFxRoot, "v4.7.2", "mscorlib.dll");
 			string packageRef = Path.Combine(projectDir, "packages", "Some.Package.dll");
 
-			string content = ProjectDataWriter.BuildContent(
+			string content = BuildContent(
 				projectFilePath: projectFile,
 				writeHeader: true,
 				isPrimary: false,
@@ -1954,7 +1981,7 @@ public class ProjectDataWriterTests
 			string illinkAnalyzer = Path.Combine(nugetRoot, "microsoft.net.illink.tasks", "10.0.8", "analyzers", "dotnet", "cs", "ILLink.RoslynAnalyzer.dll");
 			string otherAnalyzer = Path.Combine(nugetRoot, "some.analyzer", "1.0.0", "analyzers", "dotnet", "cs", "Some.Analyzer.dll");
 
-			string content = ProjectDataWriter.BuildContent(
+			string content = BuildContent(
 				projectFilePath: projectFile,
 				writeHeader: true,
 				isPrimary: false,
@@ -2017,7 +2044,7 @@ public class ProjectDataWriterTests
 				"analysislevelstyle_default.globalconfig");
 			string projectConfig = Path.Combine(projectDir, "Directory.Build.globalconfig");
 
-			string content = ProjectDataWriter.BuildContent(
+			string content = BuildContent(
 				projectFilePath: projectFile,
 				writeHeader: true,
 				isPrimary: false,
@@ -2304,7 +2331,7 @@ public class ProjectDataWriterTests
 			string projectConfig = Path.Combine(projectDir, "Directory.Build.globalconfig");
 			ITaskItem policy = MakeDefaultSdkAnalyzerConfigPolicy();
 
-			string withoutCodeStyleConfig = ProjectDataWriter.BuildContent(
+			string withoutCodeStyleConfig = BuildContent(
 				projectFilePath: projectFile,
 				writeHeader: true,
 				isPrimary: false,
@@ -2320,7 +2347,7 @@ public class ProjectDataWriterTests
 				projectReferences: null,
 				sdkAnalyzerConfigPolicy: [policy]);
 
-			string withCodeStyleConfig = ProjectDataWriter.BuildContent(
+			string withCodeStyleConfig = BuildContent(
 				projectFilePath: projectFile,
 				writeHeader: true,
 				isPrimary: false,
@@ -2376,7 +2403,7 @@ public class ProjectDataWriterTests
 			string packDll = Path.Combine(fakeDotnet, "packs", "Microsoft.NETCore.App.Ref", "10.0.7", "ref", "net10.0", "System.Runtime.dll");
 			string nugetDll = @"C:\nuget\foo\1.0\lib\net10.0\Foo.dll";
 
-			string content = ProjectDataWriter.BuildContent(
+			string content = BuildContent(
 				projectFilePath: projectFile,
 				writeHeader: true,
 				isPrimary: false,
