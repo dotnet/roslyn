@@ -894,6 +894,24 @@ public sealed class TargetsFileSmokeTests : IDisposable
 		AssertNoUnsupportedMarker(projectFile);
 	}
 
+	[Fact]
+	public async Task Build_WhenProjectDataOnBuildIsDisabled_WritesNoUserFolderArtifacts()
+	{
+		string projectFile = this.WriteBuildProject(
+			"App.csproj",
+			multiTargeting: false,
+			extraProperties: "<ProvideCommandLineArgs>true</ProvideCommandLineArgs>");
+		string cachePath = GetCachePath(projectFile, unsupportedMarker: false);
+		string stampPath = Path.Combine(this.workDir, "obj", "Debug", "net11.0", "App.csproj.lscache.stamp");
+
+		ProcessResult result = await RunDotnetMsbuildAsync(projectFile, extraArgs: [], useBuildCommand: true);
+
+		Assert.True(result.ExitCode == 0, result.Output);
+		Assert.False(File.Exists(cachePath), $"Expected no cache at {cachePath}.\n{result.Output}");
+		Assert.False(File.Exists(stampPath), $"Expected no stamp at {stampPath}.\n{result.Output}");
+		AssertNoUnsupportedMarker(projectFile);
+	}
+
 	[Theory]
 	[InlineData("App.csproj")]
 	[InlineData("App.vbproj")]

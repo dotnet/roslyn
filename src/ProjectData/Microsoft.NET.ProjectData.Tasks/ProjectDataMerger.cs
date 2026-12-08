@@ -6,8 +6,7 @@ namespace Microsoft.NET.ProjectData.Tasks;
 
 internal static class ProjectDataMerger
 {
-	private static readonly int CurrentMajorVersion =
-		ForwardCompat.TryReadVersionHeader(CacheFormat.VersionHeader, out int major, out _) ? major : 2;
+	private static readonly int CurrentMajorVersion = ForwardCompat.TryReadVersionHeader(CacheFormat.VersionHeader, out int major, out _) ? major : 2;
 
 	private static readonly (string Name, bool Grouped)[] ListSections =
 	[
@@ -42,19 +41,15 @@ internal static class ProjectDataMerger
 		if (preserveExistingSlices)
 			AddPreservedExistingSlices(outputPath, slices);
 
-		ProjectDataWriter.AtomicWriteStreamed(outputPath, writer => WriteMergedContent(writer, slices, targetFrameworks),
-			tempDirectory);
+		ProjectDataWriter.AtomicWriteStreamed(outputPath, writer => WriteMergedContent(writer, slices, targetFrameworks), tempDirectory);
 		return currentSliceCount;
 	}
 
-	private static List<SliceData> LoadSlices(IEnumerable<string> preferredSliceFiles, IEnumerable<string> discoveredSliceFiles,
-		string? targetFrameworks)
+	private static List<SliceData> LoadSlices(IEnumerable<string> preferredSliceFiles, IEnumerable<string> discoveredSliceFiles, string? targetFrameworks)
 	{
 		var seen = new HashSet<string>(StringComparers.Paths);
 		List<string> frameworks = targetFrameworks?.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList() ?? [];
-		HashSet<string>? allowedFrameworks = frameworks.Count == 0
-			? null
-			: new(frameworks, StringComparer.OrdinalIgnoreCase);
+		HashSet<string>? allowedFrameworks = frameworks.Count == 0 ? null : new(frameworks, StringComparer.OrdinalIgnoreCase);
 		return Read(preferredSliceFiles, isPreferred: true)
 			.Concat(Read(discoveredSliceFiles, isPreferred: false))
 			.Where(candidate => allowedFrameworks is null || allowedFrameworks.Contains(GetTargetFramework(candidate.Slice) ?? string.Empty))
@@ -249,8 +244,7 @@ internal static class ProjectDataMerger
 	private static void StampPrimarySlice(List<SliceData> slices, string? targetFrameworks)
 	{
 		slices.ForEach(static slice => slice.IsPrimary = false);
-		List<string> frameworks = targetFrameworks?.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList() ?? [];
-		SliceData? primary = frameworks
+		SliceData? primary = (targetFrameworks?.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries) ?? [])
 			.OrderBy(IsNetFrameworkTargetFramework)
 			.Select(framework => slices.FirstOrDefault(slice => string.Equals(GetValue(slice[CacheFormat.Sections.SliceDimensions], ProjectProperties.TargetFramework),
 				framework,
@@ -304,11 +298,9 @@ internal static class ProjectDataMerger
 
 	internal static List<SliceData> ParseMergedContent(string content)
 	{
-		List<string> segments = content.ReplaceLineEndings("\n")
-			.Split($"\n{CacheFormat.SliceSeparator}\n", StringSplitOptions.None)
-			.ToList();
+		string[] segments = content.ReplaceLineEndings("\n").Split($"\n{CacheFormat.SliceSeparator}\n", StringSplitOptions.None);
 		SliceData shared = ParseSlice(segments[0]);
-		if (segments.Count == 1)
+		if (segments.Length == 1)
 			return shared[CacheFormat.Sections.SliceDimensions].Count == 0 ? [] : [shared];
 		return segments.Skip(1)
 			.Select(ParseSlice)
