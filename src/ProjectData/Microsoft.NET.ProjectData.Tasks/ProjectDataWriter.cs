@@ -29,8 +29,7 @@ internal static class ProjectDataWriter
 		"VisualStudioWellKnownOutputGroups", "WebNestingDefaults",
 	}.ToFrozenSet(StringComparer.OrdinalIgnoreCase);
 	private static readonly FrozenSet<string> RequiredProperties = ProjectProperties.Required.ToFrozenSet(StringComparer.OrdinalIgnoreCase);
-	private static readonly int CurrentMajorVersion =
-		ForwardCompat.TryParseVersion(CacheFormat.VersionHeader, out int major, out _) ? major : throw new InvalidOperationException();
+	private static readonly int CurrentMajorVersion = ForwardCompat.TryParseVersion(CacheFormat.VersionHeader, out int major, out _) ? major : throw new InvalidOperationException();
 
 	internal static void WriteContent(TextWriter writer, WriteProjectDataSliceTask task)
 		=> WriteContent(writer, task, task.ReportDuplicateItem);
@@ -550,7 +549,7 @@ internal static class ProjectDataWriter
 		StringBuilder builder = new(codeStyle ? "Microsoft.NET.Sdk/codestyle/" + language : "Microsoft.NET.Sdk/analyzers");
 		AppendPolicyValue(builder, "AnalysisLevel", canonicalLevel);
 		AppendPolicyValue(builder, "AnalysisMode", item.GetMetadata("AnalysisMode"));
-		if (!StringEquals(effectiveSuffix, canonicalSuffix))
+		if (!codeStyle && !StringEquals(effectiveSuffix, canonicalSuffix))
 			AppendPolicyValue(builder, "AnalysisLevelSuffix", effectiveSuffix);
 
 		if (codeStyle)
@@ -559,6 +558,7 @@ internal static class ProjectDataWriter
 			string styleMode = item.GetMetadata("AnalysisModeStyle");
 			if (!StringEquals(styleLevel, analysisLevel)) AppendPolicyValue(builder, "AnalysisLevelStyle", styleLevel);
 			if (!StringEquals(styleMode, item.GetMetadata("AnalysisMode"))) AppendPolicyValue(builder, "AnalysisModeStyle", styleMode);
+			if (!StringEquals(effectiveSuffix, canonicalSuffix)) AppendPolicyValue(builder, "AnalysisLevelSuffix", effectiveSuffix);
 			string parsedStyleSuffix = SplitAnalysisLevel(
 				string.IsNullOrWhiteSpace(styleLevel) ? analysisLevel : styleLevel).Suffix;
 			string styleSuffix = item.GetMetadata("AnalysisLevelSuffixStyle");

@@ -179,6 +179,16 @@ public class CachePathResolverTests
 		Assert.Contains("bin/Debug/app.dll", result);
 	}
 
+	[Theory]
+	[InlineData(@"-generated:C:\repo\proj\\gen", "-generated:<PATH>gen")]
+	[InlineData(@"-generated:C:\repo\proj\", "-generated:<PATH>.")]
+	public void MakePortable_CollapsesEmptyRelativeSegments(string value, string expected)
+	{
+		CachePathResolver resolver = Make(@"C:\repo\proj");
+
+		Assert.Equal(expected, resolver.MakePortable(value));
+	}
+
 	[Fact]
 	public void FindSharedDirPrefix_CommonDir_ReturnsWithTrailingSlash()
 	{
@@ -329,5 +339,13 @@ public class CachePathResolverTests
 	{
 		Assert.Equal("<NETSDK>/Sdks/X/Y.dll",
 			CachePathResolver.RewriteSdkPath("<DOTNET>/sdk/10.0.202/Sdks/X/Y.dll"));
+	}
+
+	[Fact]
+	public void NormalizeFolderPath_DoesNotAddASecondSeparatorToRoot()
+	{
+		string root = Path.GetPathRoot(Path.GetTempPath())!;
+
+		Assert.Equal(Path.GetFullPath(root), CachePathResolver.NormalizeFolderPath(root));
 	}
 }
