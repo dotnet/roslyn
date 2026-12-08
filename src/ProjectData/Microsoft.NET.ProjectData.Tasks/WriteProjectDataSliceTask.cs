@@ -7,63 +7,18 @@ using Microsoft.NET.ProjectData;
 
 namespace Microsoft.NET.ProjectData.Tasks;
 
-/// <summary>
-/// Thin MSBuild wrapper around <see cref="ProjectDataWriter"/>: declares the MSBuild
-/// inputs as properties, calls the writer, and swallows any exception so a writer
-/// fault never fails the build.
-/// </summary>
 public sealed class WriteProjectDataSliceTask : Microsoft.Build.Utilities.Task
 {
 	[Required]
-	public string ProjectFilePath { get; set; } = string.Empty;
-
-	/// <summary>
-	/// Absolute path of the cache file. When empty, the user-folder cache path is
-	/// computed from <see cref="ProjectFilePath"/> via <see cref="UserFolderCachePath"/>.
-	/// </summary>
-	public string OutputPath { get; set; } = string.Empty;
-
-	/// <summary>
-	/// Project intermediate output directory (<c>$(IntermediateOutputPath)</c>). Supplied only when
-	/// writing a project-folder <c>.lscache</c> file so transient <c>.tmp</c> side-files for the
-	/// atomic write are placed under <c>obj/</c> (when on the same volume) instead of next to
-	/// committed source. Omitted for <c>obj/</c> slice writes and user-folder cache writes, which
-	/// already live outside the source tree and stage <c>.tmp</c> files directly in the output
-	/// directory.
-	/// </summary>
-	public string IntermediateOutputPath { get; set; } = string.Empty;
-
-	/// <summary>
-	/// Optional override for the repo-scoped donor index path. When empty, the task resolves
-	/// <c>&lt;git-common-dir&gt;\dotnet-projectdata\lscache-donor-index.json</c> from <see cref="ProjectFilePath"/>.
-	/// </summary>
-	public string DonorCacheIndexPath { get; set; } = string.Empty;
-
-	/// <summary>
-	/// Optional override for the logical workspace root recorded in the donor index.
-	/// </summary>
-	public string DonorCacheWorkspaceRoot { get; set; } = string.Empty;
-
+	public string ProjectFilePath { get; set; } = "";
+	public string OutputPath { get; set; } = "";
+	public string IntermediateOutputPath { get; set; } = "";
+	public string DonorCacheIndexPath { get; set; } = "";
+	public string DonorCacheWorkspaceRoot { get; set; } = "";
 	public bool WriteHeader { get; set; }
 	public bool IsPrimary { get; set; }
 	public bool LastDtbSucceeded { get; set; }
-
-	/// <summary>
-	/// True when the invoking build forced <c>CoreCompile</c> to run so that the compiler command
-	/// line is always captured. The authoritative <c>ProjectDataBuild</c> graph sets
-	/// <c>NonExistentFile</c> in <c>_PrepareProjectDataBuild</c> for exactly this reason, so an
-	/// empty <see cref="CommandLineArguments"/> there genuinely means the project produces no C#
-	/// compilation and should be marked unsupported.
-	/// <para/>
-	/// When false — for example the opportunistic <c>EnableProjectDataOnBuild</c> hook running on an
-	/// ordinary incremental build — an empty <see cref="CommandLineArguments"/> instead means
-	/// <c>CoreCompile</c> was skipped as up-to-date (its <c>AfterTargets</c> hook still fires). That
-	/// is a perfectly good project, so the task must leave any existing project-data file and
-	/// unsupported marker untouched rather than poison the shared cache with a spurious
-	/// <c>CompilerCommandLineArgumentsEmpty</c> marker.
-	/// </summary>
 	public bool CoreCompileForced { get; set; }
-
 	public ITaskItem[]? SliceDimensions { get; set; }
 	public ITaskItem[]? Properties { get; set; }
 	public string[]? CommandLineArguments { get; set; }
@@ -82,199 +37,122 @@ public sealed class WriteProjectDataSliceTask : Microsoft.Build.Utilities.Task
 	public bool Succeeded { get; set; }
 
 	[Output]
-	public string ResolvedOutputPath { get; set; } = string.Empty;
-
+	public string ResolvedOutputPath { get; set; } = "";
 	public override bool Execute()
 	{
 		try
 		{
 			this.Succeeded = false;
-			this.ResolvedOutputPath = this.ResolveOutputPath();
+			this.ResolvedOutputPath = string.IsNullOrEmpty(this.OutputPath)
+				? UserFolderCachePath.Compute(this.ProjectFilePath)
+				: this.OutputPath;
 
 			if (!ProjectDataWriter.TryValidateNetFrameworkReferences(
 				this.ProjectFilePath,
 				this.SliceDimensions,
 				this.Properties,
 				this.MetadataReferences,
-				out string unsupportedReason))
+				out string reason))
 			{
-				if (this.ShouldDeleteOutputOnValidationFailure())
-				{
-					this.DeleteFileIfExists(this.ResolvedOutputPath);
-				}
-
-				if (this.IsPrimary)
-				{
-					UnsupportedProjectDataMarker.Write(this.ProjectFilePath, unsupportedReason);
-				}
-
-				this.Log.LogMessage(MessageImportance.Low,
-					"ProjectData: skipped writing project-data file for {0}: {1}.", this.ProjectFilePath, unsupportedReason);
+				this.HandleUnsupported(reason);
+				this.Log.LogMessage(
+					MessageImportance.Low,
+					"ProjectData: skipped writing project-data file for {0}: {1}.",
+					this.ProjectFilePath,
+					reason);
 				return true;
 			}
-
-			if (this.CommandLineArguments == null || this.CommandLineArguments.Length == 0)
+			if (this.CommandLineArguments is null or { Length: 0 })
 			{
-				// An empty compiler command line is only authoritative when the build forced
-				// CoreCompile to run (the ProjectDataBuild graph). On an ordinary incremental build,
-				// the EnableProjectDataOnBuild hook fires AfterTargets="CoreCompile" even when
-				// CoreCompile was skipped as up-to-date, leaving @(CscCommandLineArgs) empty for a
-				// perfectly good project. Poisoning the shared cache with an unsupported marker (or
-				// deleting the good project-data file) in that case makes projects silently vanish on
-				// the next non-forced workspace refresh. Leave existing state untouched instead.
 				if (!this.CoreCompileForced)
 				{
-					this.Log.LogMessage(MessageImportance.Low,
+					this.Log.LogMessage(
+						MessageImportance.Low,
 						"ProjectData: leaving project-data for {0} untouched; CscCommandLineArgs was empty but CoreCompile was not forced (likely skipped as up-to-date).",
 						this.ProjectFilePath);
 					return true;
 				}
-
-				if (this.ShouldDeleteOutputOnValidationFailure())
-				{
-					this.DeleteFileIfExists(this.ResolvedOutputPath);
-				}
-
-				if (this.IsPrimary)
-				{
-					UnsupportedProjectDataMarker.Write(this.ProjectFilePath, "CompilerCommandLineArgumentsEmpty");
-				}
-
-				this.Log.LogMessage(MessageImportance.Low,
+				this.HandleUnsupported("CompilerCommandLineArgumentsEmpty");
+				this.Log.LogMessage(
+					MessageImportance.Low,
 					"ProjectData: skipped writing project-data file for {0} because CscCommandLineArgs was empty.",
 					this.ProjectFilePath);
 				return true;
 			}
-
 			ProjectDataWriter.AtomicWriteStreamed(
 				this.ResolvedOutputPath,
-				writer => ProjectDataWriter.WriteContent(
-					writer,
-					this.ProjectFilePath,
-					this.WriteHeader,
-					this.IsPrimary,
-					this.LastDtbSucceeded,
-					this.SliceDimensions,
-					this.Properties,
-					this.CommandLineArguments,
-					this.SourceFiles,
-					this.MetadataReferences,
-					this.AnalyzerReferences,
-					this.AnalyzerConfigFiles,
-					this.AdditionalFiles,
-					this.EmbeddedResources,
-					this.ProjectReferences,
-					this.Capabilities,
-					this.SdkKnownAnalyzerPacks,
-					this.SdkAnalyzerConfigPolicy,
-					this.ReportDuplicateItem),
+				writer => ProjectDataWriter.WriteContent(writer, this),
 				this.IntermediateOutputPath);
 			this.Succeeded = true;
 			UnsupportedProjectDataMarker.Delete(this.ProjectFilePath);
-			this.RecordDonorIndexEntryIfFinalCache();
-
-			this.Log.LogMessage(MessageImportance.Low,
-				"ProjectData: wrote {0}.", this.ResolvedOutputPath);
+			if (this.WriteHeader && this.IsPrimary)
+				this.RecordDonorIndexEntry();
+			this.Log.LogMessage(MessageImportance.Low, "ProjectData: wrote {0}.", this.ResolvedOutputPath);
 		}
-		catch (Exception ex)
+		catch (Exception exception)
 		{
-			// Cache-write failures should not break the user's build, but they must be
-			// visible at default verbosity so the user knows the cache might be stale.
-			// ``LogMessage(Low)`` was invisible under ``-v:minimal`` (the default for
-			// ``dotnet build``) and hid real diagnostics; ``LogWarning`` matches the
-			// .NET SDK convention for non-fatal task failures. Catch all exception
-			// types — narrowing previously caused legitimate DTB scenarios (e.g. a
-			// ``KeyNotFoundException`` from a missing slice property) to fail the
-			// build instead of degrading to a stale-cache warning.
 			this.Log.LogWarning(
 				"ProjectData: failed to write project-data file '{0}' for '{1}': {2}",
 				this.ResolvedOutputPath,
 				this.ProjectFilePath,
-				ex);
+				exception);
 		}
 		return true;
 	}
-
-	private string ResolveOutputPath()
-		=> string.IsNullOrEmpty(this.OutputPath)
-			? UserFolderCachePath.Compute(this.ProjectFilePath)
-			: this.OutputPath;
-
-	private void RecordDonorIndexEntryIfFinalCache()
+	private void HandleUnsupported(string reason)
 	{
-		if (!this.WriteHeader || !this.IsPrimary)
+		if (!this.IsPrimary
+			|| !PathsEqual(this.ResolvedOutputPath, Path.GetFullPath(this.ProjectFilePath) + ".lscache"))
 		{
-			return;
+			this.DeleteFileIfExists(this.ResolvedOutputPath);
 		}
 
-		this.RecordDonorIndexEntry();
+		if (this.IsPrimary)
+			UnsupportedProjectDataMarker.Write(this.ProjectFilePath, reason);
 	}
-
 	private void RecordDonorIndexEntry()
 	{
 		ProjectDataDonorWriteOptions options = new()
 		{
-			IndexPath = string.IsNullOrEmpty(this.DonorCacheIndexPath) ? null : this.DonorCacheIndexPath,
-			WorkspaceRoot = string.IsNullOrEmpty(this.DonorCacheWorkspaceRoot) ? null : this.DonorCacheWorkspaceRoot,
+			IndexPath = NullIfEmpty(this.DonorCacheIndexPath),
+			WorkspaceRoot = NullIfEmpty(this.DonorCacheWorkspaceRoot),
 		};
-
-		bool recorded = ProjectDataDonorIndex.TryRecordWrite(this.ProjectFilePath, this.ResolvedOutputPath, options, out string? message);
-		if (recorded && !string.IsNullOrEmpty(message))
-		{
-			this.Log.LogMessage(MessageImportance.Low, "ProjectData: {0}", message);
-		}
-		else if (!recorded && !string.IsNullOrEmpty(message))
-		{
-			this.Log.LogMessage(MessageImportance.Low, "ProjectData: failed to update donor index for {0}: {1}", this.ProjectFilePath, message);
-		}
-	}
-
-	private void ReportDuplicateItem(ProjectDataDuplicateItemDiagnostic diagnostic)
-	{
-		// The writer deterministically keeps one equivalent item and still produces a valid
-		// cache. Keep the normalization in the binlog for product diagnosis, but do not emit
-		// an MSBuild warning: customers cannot act on it and retrying ProjectDataBuild cannot
-		// change the evaluated duplicate.
+		bool recorded = ProjectDataDonorIndex.TryRecordWrite(
+			this.ProjectFilePath,
+			this.ResolvedOutputPath,
+			options,
+			out string? message);
+		if (string.IsNullOrEmpty(message))
+			return;
 		this.Log.LogMessage(
+			MessageImportance.Low,
+			recorded
+				? "ProjectData: {0}"
+				: "ProjectData: failed to update donor index for {0}: {1}",
+			recorded ? [message] : [this.ProjectFilePath, message]);
+	}
+	internal void ReportDuplicateItem(ProjectDataDuplicateItemDiagnostic diagnostic)
+		=> this.Log.LogMessage(
 			MessageImportance.Low,
 			"ProjectData: duplicate {0} item in {1}: {2}. The duplicate entry was omitted from {3}.",
 			diagnostic.Section,
 			diagnostic.ProjectFilePath,
 			diagnostic.ItemSpec,
 			this.ResolvedOutputPath);
-	}
-
-	private bool ShouldDeleteOutputOnValidationFailure()
-	{
-		if (!this.IsPrimary)
-		{
-			return true;
-		}
-
-		string projectFolderOutputPath = Path.GetFullPath(this.ProjectFilePath) + ".lscache";
-		return !PathsEqual(this.ResolvedOutputPath, projectFolderOutputPath);
-	}
-
+	private static string? NullIfEmpty(string value) => string.IsNullOrEmpty(value) ? null : value;
 	private static bool PathsEqual(string left, string right)
-		=> string.Equals(
-			Path.GetFullPath(left),
-			Path.GetFullPath(right),
-			StringComparisons.Paths);
-
+		=> Path.GetFullPath(left).Equals(Path.GetFullPath(right), StringComparisons.Paths);
 	private void DeleteFileIfExists(string path)
 	{
 		if (string.IsNullOrEmpty(path))
-		{
 			return;
-		}
-
 		try
 		{
 			File.Delete(path);
 		}
-		catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
 		{
-			this.Log.LogWarning("ProjectData: failed to delete stale output {0}: {1}", path, ex.Message);
+			this.Log.LogWarning("ProjectData: failed to delete stale output {0}: {1}", path, exception.Message);
 		}
 	}
 }

@@ -679,12 +679,9 @@ public class ForwardCompatTests
 	[InlineData("garbage", "version=2", 2, false)]
 	public void ExistingHasNewerMinor_MirrorsPreservationGate(string existingVersion, string candidateVersion, int currentMajor, bool expected)
 	{
-		// The byte-level pre-check must agree with PreserveUnknownData's own version gate: it opens
-		// (returns true) for exactly — and only — the existing-newer-minor, same-major case.
-		byte[] existing = Encoding.UTF8.GetBytes(FutureCacheBuilder.SingleTarget(version: existingVersion));
-		byte[] candidate = Encoding.UTF8.GetBytes(FutureCacheBuilder.SingleTarget(version: candidateVersion));
-
-		bool gate = ForwardCompat.ExistingHasNewerMinor(existing, candidate, currentMajor);
+		string existing = FutureCacheBuilder.SingleTarget(version: existingVersion);
+		string candidate = FutureCacheBuilder.SingleTarget(version: candidateVersion);
+		bool gate = !ReferenceEquals(candidate, ForwardCompat.PreserveUnknownData(existing, candidate, currentMajor));
 
 		Assert.Equal(expected, gate);
 
@@ -692,33 +689,25 @@ public class ForwardCompatTests
 		// gate is closed, PreserveUnknownData must return the candidate unchanged (no data to carry).
 		if (!gate)
 		{
-			string existingText = Encoding.UTF8.GetString(existing);
-			string candidateText = Encoding.UTF8.GetString(candidate);
-			Assert.Same(candidateText, ForwardCompat.PreserveUnknownData(existingText, candidateText, currentMajor));
+			Assert.Same(candidate, ForwardCompat.PreserveUnknownData(existing, candidate, currentMajor));
 		}
 	}
 
 	[Fact]
 	public void ExistingHasNewerMinor_SkipsLeadingCommentLines()
 	{
-		// A leading comment line must not hide the version header from the byte probe.
-		byte[] existing = Encoding.UTF8.GetBytes("# leading comment\n" + CurrentVersion + "\n");
-		byte[] candidate = Encoding.UTF8.GetBytes(FutureCacheBuilder.SingleTarget(version: "version=2"));
-
-		Assert.True(ForwardCompat.ExistingHasNewerMinor(existing, candidate, CurrentMajor));
+		string existing = "# leading comment\n" + CurrentVersion + "\n";
+		string candidate = FutureCacheBuilder.SingleTarget(version: "version=2");
+		Assert.NotSame(candidate, ForwardCompat.PreserveUnknownData(existing, candidate, CurrentMajor));
 	}
 
 	[Fact]
 	public void ExistingHasNewerMinor_SkipsLeadingLegacyHashLine()
 	{
-		// A legacy committed cache still leads with a hash= header before version=. The byte probe
-		// must skip it (like the reader) so a newer-minor legacy file is still recognized for
-		// preservation instead of being treated as an unparseable header (which would drop data).
-		byte[] existing = Encoding.UTF8.GetBytes(
-			"hash=0000000000000000000000000000000000000000000000000000000000000000\n" + CurrentVersion + "\n");
-		byte[] candidate = Encoding.UTF8.GetBytes(FutureCacheBuilder.SingleTarget(version: "version=2"));
-
-		Assert.True(ForwardCompat.ExistingHasNewerMinor(existing, candidate, CurrentMajor));
+		string existing =
+			"hash=0000000000000000000000000000000000000000000000000000000000000000\n" + CurrentVersion + "\n";
+		string candidate = FutureCacheBuilder.SingleTarget(version: "version=2");
+		Assert.NotSame(candidate, ForwardCompat.PreserveUnknownData(existing, candidate, CurrentMajor));
 	}
 
 	[Fact]

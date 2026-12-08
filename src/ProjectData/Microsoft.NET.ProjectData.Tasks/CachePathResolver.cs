@@ -2,424 +2,271 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for more information.
 
+using System.Text;
 using Microsoft.NET.ProjectData;
 
 namespace Microsoft.NET.ProjectData.Tasks;
 
-/// <summary>
-/// Substitutes well-known absolute paths with sentinel tokens
-/// (<c>&lt;NUGET&gt;</c>, <c>&lt;DOTNET&gt;</c>, <c>&lt;NETFXREF&gt;</c>) so that
-/// emitted project data is portable across machines. Used both for full path
-/// sections (<see cref="ToPortable"/>) and for absolute paths embedded inside
-/// property values or command-line arguments (<see cref="MakePortable"/>).
-/// </summary>
 internal sealed class CachePathResolver
 {
-	private readonly string[] nugetFolders;
-	private readonly string[] dotnetRoots;
-	private readonly string? netFxRefRoot;
-	private readonly string projectDir;
-	private readonly StringComparison pathsComparison;
-
+	private readonly string[] _nugetFolders;
+	private readonly string[] _dotnetRoots;
+	private readonly string? _netFxRefRoot;
+	private readonly string _projectDir;
+	private readonly StringComparison _comparison;
 	public CachePathResolver(string projectFilePath)
+		: this(
+			Path.GetDirectoryName(projectFilePath) ?? "",
+			ResolveNuGetFolders(),
+			ResolveDotNetRoots(),
+			ResolveNetFxRefRoot())
 	{
-		this.projectDir = Path.GetDirectoryName(projectFilePath) ?? string.Empty;
-		bool caseInsensitive = Path.DirectorySeparatorChar == '\\';
-		this.pathsComparison = caseInsensitive ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
-		this.nugetFolders = ResolveNuGetFolders();
-		this.dotnetRoots = ResolveDotNetRoots();
-		this.netFxRefRoot = ResolveNetFxRefRoot();
 	}
-
-	// For testing — allows injecting roots directly.
 	internal CachePathResolver(string projectDir, string[] nugetFolders, string[] dotnetRoots, string? netFxRefRoot)
 	{
-		this.projectDir = projectDir;
-		bool caseInsensitive = Path.DirectorySeparatorChar == '\\';
-		this.pathsComparison = caseInsensitive ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
-		this.nugetFolders = nugetFolders;
-		this.dotnetRoots = dotnetRoots;
-		this.netFxRefRoot = netFxRefRoot;
+		this._projectDir = projectDir;
+		this._nugetFolders = nugetFolders;
+		this._dotnetRoots = dotnetRoots;
+		this._netFxRefRoot = netFxRefRoot;
+		this._comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
 	}
-
-	internal string ProjectDirectory => this.projectDir;
-
-	// Converts a full or project-relative file path to a portable <SENTINEL>/...
-	// form when it falls under one of the well-known roots, or to a project-relative
-	// path otherwise.
-	public string ToPortable(string inputPath)
+	internal string ProjectDirectory => this._projectDir;
+	public string ToPortable(string path)
 	{
-		if (string.IsNullOrEmpty(inputPath)) return inputPath;
-
-		string absolutePath = this.ToAbsolutePath(inputPath);
-
-		for (int i = 0; i < this.nugetFolders.Length; i++)
+		if (string.IsNullOrEmpty(path))
+			return path;
+		string absolute = this.ToAbsolutePath(path);
+		string? portable = this.ReplaceRoot(absolute, this._nugetFolders, PathSentinels.Nuget)
+			?? this.ReplaceRoot(absolute, this._dotnetRoots, PathSentinels.Dotnet);
+		if (portable is not null)
+			return RewriteSdkPath(portable);
+		if (this._netFxRefRoot is not null && absolute.StartsWith(this._netFxRefRoot, this._comparison))
+			return PathSentinels.NetFxRef + "/" + absolute[this._netFxRefRoot.Length..].Replace('\\', '/');
+		string relative = MakeRelative(this._projectDir, absolute);
+		return IsRootedPortablePath(relative) ? relative : TryRewriteAsNuGetPp(relative) ?? relative;
+	}
+	internal string ToAbsolutePath(string path)
+		=> string.IsNullOrEmpty(path) ? path : Path.GetFullPath(Path.IsPathRooted(path) ? path : Path.Combine(this._projectDir, path));
+	private string? ReplaceRoot(string path, string[] roots, string sentinel)
+	{
+		foreach (string root in roots)
 		{
-			if (absolutePath.StartsWith(this.nugetFolders[i], this.pathsComparison))
-				return PathSentinels.Nuget + "/" + absolutePath.Substring(this.nugetFolders[i].Length).Replace('\\', '/');
+			if (path.StartsWith(root, this._comparison))
+				return sentinel + "/" + path[root.Length..].Replace('\\', '/');
 		}
-		for (int i = 0; i < this.dotnetRoots.Length; i++)
-		{
-			if (absolutePath.StartsWith(this.dotnetRoots[i], this.pathsComparison))
-			{
-				string portable = PathSentinels.Dotnet + "/" + absolutePath.Substring(this.dotnetRoots[i].Length).Replace('\\', '/');
-				return RewriteSdkPath(portable);
-			}
-		}
-		if (this.netFxRefRoot != null && absolutePath.StartsWith(this.netFxRefRoot, this.pathsComparison))
-			return PathSentinels.NetFxRef + "/" + absolutePath.Substring(this.netFxRefRoot.Length).Replace('\\', '/');
-
-		string relative = MakeRelative(this.projectDir, absolutePath).Replace('\\', '/');
-
-		// A path on a different drive or UNC share comes back absolute. The NuGet
-		// preprocessor output that <NUGETPP> denotes lives under this project's obj
-		// directory, which is always on the project's root, so a matching
-		// "/NuGet/<hash>/" segment here is a coincidence and must not be rewritten.
-		if (IsRootedPortablePath(relative))
-			return relative;
-
-		return TryRewriteAsNuGetPp(relative) ?? relative;
+		return null;
 	}
-
-	internal string ToAbsolutePath(string inputPath)
+	internal static string? TryRewriteAsNuGetPp(string path)
 	{
-		if (string.IsNullOrEmpty(inputPath)) return inputPath;
-		return Path.IsPathRooted(inputPath)
-			? Path.GetFullPath(inputPath)
-			: Path.GetFullPath(Path.Combine(this.projectDir, inputPath));
-	}
-
-	/// <summary>
-	/// Detects project-relative paths produced by the SDK's NuGet content-asset preprocessor
-	/// (format: <c>obj/{Config}/{TFM}/NuGet/{XxHash3-16hex}/{PackageId}/{Version}/...</c>)
-	/// and rewrites them to the <c>&lt;NUGETPP&gt;/{PackageId}/{Version}/...</c> sentinel form.
-	/// This makes the cache fully portable: the obj-relative prefix and the environment-dependent
-	/// hash are both removed. At read time, the reader resolves <c>&lt;NUGETPP&gt;</c> by scanning
-	/// for the actual hash directory under the project's intermediate output path.
-	/// </summary>
-	internal static string? TryRewriteAsNuGetPp(string relativePath)
-	{
-		// Pattern: .../NuGet/<16-hex-chars>/<PackageId>/<Version>/...
-		// We look for "/NuGet/" followed by exactly 16 hex characters and then "/"
-		const string NuGetSegment = "/NuGet/";
-		int nugetIdx = relativePath.IndexOf(NuGetSegment, StringComparison.OrdinalIgnoreCase);
-		if (nugetIdx < 0) return null;
-
-		int hashStart = nugetIdx + NuGetSegment.Length;
-		// Must have at least 16 chars + trailing '/'
-		if (hashStart + 17 > relativePath.Length) return null;
-		if (relativePath[hashStart + 16] != '/') return null;
-
-		// Validate all 16 characters are hex digits
-		for (int i = 0; i < 16; i++)
+		const string Marker = "/NuGet/";
+		int hashStart = path.IndexOf(Marker, StringComparison.OrdinalIgnoreCase);
+		if (hashStart < 0)
+			return null;
+		hashStart += Marker.Length;
+		if (hashStart + 17 > path.Length || path[hashStart + 16] != '/')
+			return null;
+		for (int i = hashStart; i < hashStart + 16; i++)
 		{
-			char c = relativePath[hashStart + i];
-			if (!((c >= '0' && c <= '9') || (c >= 'A' && c <= 'F') || (c >= 'a' && c <= 'f')))
+			if (!char.IsAsciiHexDigit(path[i]))
 				return null;
 		}
-
-		// Everything after the hash+separator is "<PackageId>/<Version>/..."
-		string packageRelativePath = relativePath.Substring(hashStart + 17);
-		return PathSentinels.NugetPp + "/" + packageRelativePath;
+		return PathSentinels.NugetPp + "/" + path[(hashStart + 17)..];
 	}
-
-	// <DOTNET>/sdk/<version>/Sdks/Microsoft.NET.Sdk/analyzers/Foo.dll
-	//   → <NETSDK>/Sdks/Microsoft.NET.Sdk/analyzers/Foo.dll
-	//
-	// The version segment is dropped because:
-	//  - the contents of <DOTNET>/sdk/<version>/ are otherwise identical across SDK
-	//    patch releases (analyzer DLLs, global configs);
-	//  - keeping the version in the cache would invalidate every project's lscache
-	//    on every SDK patch with no behavioral benefit.
-	//
-	// The reader's CachePathResolver requires a caller-supplied SDK binding to
-	// resolve <NETSDK>; the cache file itself is intentionally environment-agnostic.
-	internal static string RewriteSdkPath(string portable)
+	internal static string RewriteSdkPath(string path)
 	{
-		const string SdkPrefix = PathSentinels.Dotnet + "/sdk/";
-		if (!portable.StartsWith(SdkPrefix, StringComparison.Ordinal)) return portable;
-
-		int versionEnd = portable.IndexOf('/', SdkPrefix.Length);
-		if (versionEnd < 0) return portable;
-
-		return PathSentinels.NetSdk + portable.Substring(versionEnd);
+		const string Prefix = PathSentinels.Dotnet + "/sdk/";
+		if (!path.StartsWith(Prefix, StringComparison.Ordinal))
+			return path;
+		int versionEnd = path.IndexOf('/', Prefix.Length);
+		return versionEnd < 0 ? path : PathSentinels.NetSdk + path[versionEnd..];
 	}
-
-	// Finds an absolute path embedded anywhere inside a property value or
-	// command-line argument and replaces the first match with its sentinel form,
-	// preserving any surrounding text.
 	public string MakePortable(string text)
 	{
-		if (string.IsNullOrEmpty(text)) return text;
-
-		for (int i = 0; i < this.nugetFolders.Length; i++)
+		if (string.IsNullOrEmpty(text))
+			return text;
+		string? result = this.ReplaceEmbeddedRoot(text, this._nugetFolders, PathSentinels.Nuget, out int sentinelStart);
+		if (result is null)
+			result = this.ReplaceEmbeddedRoot(text, this._dotnetRoots, PathSentinels.Dotnet, out sentinelStart);
+		if (result is not null)
+			return RewriteEmbeddedSdkPath(result, sentinelStart);
+		if (this._netFxRefRoot is not null)
 		{
-			int idx = text.IndexOf(this.nugetFolders[i], this.pathsComparison);
-			if (idx >= 0)
-				return FormatEmbedded(text, idx, PathSentinels.Nuget, idx + this.nugetFolders[i].Length);
+			result = this.ReplaceEmbeddedRoot(text, [this._netFxRefRoot], PathSentinels.NetFxRef, out _);
+			if (result is not null)
+				return result;
 		}
-		for (int i = 0; i < this.dotnetRoots.Length; i++)
-		{
-			int idx = text.IndexOf(this.dotnetRoots[i], this.pathsComparison);
-			if (idx >= 0)
-			{
-				string portable = FormatEmbedded(text, idx, PathSentinels.Dotnet, idx + this.dotnetRoots[i].Length);
-				return RewriteEmbeddedSdkPath(portable, idx);
-			}
-		}
-		if (this.netFxRefRoot != null)
-		{
-			int idx = text.IndexOf(this.netFxRefRoot, this.pathsComparison);
-			if (idx >= 0)
-				return FormatEmbedded(text, idx, PathSentinels.NetFxRef, idx + this.netFxRefRoot.Length);
-		}
-
 		int pathStart = FindAbsolutePathStart(text);
-		if (pathStart >= 0)
+		if (pathStart < 0)
+			return text.Replace('\\', '/');
+
+		string relative = MakeRelative(this._projectDir, text[pathStart..]);
+		return text[..pathStart] + (IsRootedPortablePath(relative) ? relative : PathSentinels.Path + relative);
+	}
+	private string? ReplaceEmbeddedRoot(string text, string[] roots, string sentinel, out int index)
+	{
+		foreach (string root in roots)
 		{
-			string prefix = text.Substring(0, pathStart);
-			string absolutePath = text.Substring(pathStart);
-			string relativePath = MakeRelative(this.projectDir, absolutePath).Replace('\\', '/');
-			// A path on a different root stays absolute without ``<PATH>``, which readers
-			// would otherwise resolve against the project directory.
-			return IsRootedPortablePath(relativePath)
-				? prefix + relativePath
-				: prefix + PathSentinels.Path + relativePath;
+			index = text.IndexOf(root, this._comparison);
+			if (index >= 0)
+				return text[..index] + sentinel + "/" + text[(index + root.Length)..].Replace('\\', '/');
 		}
-
-		return text.Replace('\\', '/');
+		index = -1;
+		return null;
 	}
-
-	private static string FormatEmbedded(string source, int prefixLength, string sentinel, int suffixStart)
+	internal static string RewriteEmbeddedSdkPath(string path, int sentinelStart)
 	{
-		string prefix = source.Substring(0, prefixLength);
-		string suffix = source.Substring(suffixStart).Replace('\\', '/');
-		return prefix + sentinel + "/" + suffix;
+		const string Segment = PathSentinels.Dotnet + "/sdk/";
+		int start = path.IndexOf(Segment, sentinelStart, StringComparison.Ordinal);
+		if (start < 0)
+			return path;
+		int versionEnd = path.IndexOf('/', start + Segment.Length);
+		return versionEnd < 0 ? path : path[..start] + PathSentinels.NetSdk + path[versionEnd..];
 	}
-
-	// Same rewrite rule as RewriteSdkPath but for embedded matches: scans the
-	// result for "<prefix><DOTNET>/sdk/<ver>/" and rewrites to "<prefix><NETSDK>/".
-	// sentinelStart marks where the original prefix ended; we look just after
-	// that for the embedded "<DOTNET>" marker so we don't accidentally rewrite
-	// unrelated text earlier in the string.
-	internal static string RewriteEmbeddedSdkPath(string portable, int sentinelStart)
-	{
-		const string SdkSegment = PathSentinels.Dotnet + "/sdk/";
-		int idx = portable.IndexOf(SdkSegment, sentinelStart, StringComparison.Ordinal);
-		if (idx < 0) return portable;
-
-		int versionEnd = portable.IndexOf('/', idx + SdkSegment.Length);
-		if (versionEnd < 0) return portable;
-
-		return portable.Substring(0, idx) + PathSentinels.NetSdk + portable.Substring(versionEnd);
-	}
-
-	// Finds the start index of an absolute path embedded in text.
-	// Windows: looks for `[A-Za-z]:\` or `[A-Za-z]:/` not preceded by a letter-or-digit.
-	// Unix: looks for `/<letter>...` at start or after `:`, `"`, or ` `.
 	internal static int FindAbsolutePathStart(string text)
 	{
 		for (int i = 0; i <= text.Length - 3; i++)
 		{
-			if (char.IsLetter(text[i]) && text[i + 1] == ':' && (text[i + 2] == '\\' || text[i + 2] == '/'))
+			if (char.IsAsciiLetter(text[i])
+				&& text[i + 1] == ':'
+				&& text[i + 2] is '\\' or '/'
+				&& (i == 0 || !char.IsLetterOrDigit(text[i - 1])))
 			{
-				if (i == 0 || !char.IsLetterOrDigit(text[i - 1]))
-					return i;
+				return i;
 			}
 		}
-
-		if (Path.DirectorySeparatorChar != '\\')
+		if (OperatingSystem.IsWindows())
+			return -1;
+		for (int i = 0; i < text.Length - 1; i++)
 		{
-			for (int i = 0; i < text.Length - 1; i++)
-			{
-				if (text[i] == '/' && char.IsLetter(text[i + 1]))
-				{
-					if (i == 0 || text[i - 1] == ':' || text[i - 1] == '"' || text[i - 1] == ' ')
-					{
-						int nextSlash = text.IndexOf('/', i + 1);
-						if (nextSlash > i + 1)
-						{
-							int colon = text.IndexOf(':', i + 1);
-							if (colon >= 0 && colon < nextSlash) continue;
-							return i;
-						}
-					}
-				}
-			}
+			if (text[i] != '/' || !char.IsLetter(text[i + 1]) || (i > 0 && text[i - 1] is not (':' or '"' or ' ')))
+				continue;
+			int slash = text.IndexOf('/', i + 1);
+			int colon = text.IndexOf(':', i + 1);
+			if (slash > i + 1 && (colon < 0 || colon > slash))
+				return i;
 		}
 		return -1;
 	}
-
-	// Returns the longest common directory prefix (ending with '/') of two forward-slash paths,
-	// or null if there is no common directory prefix.
-	internal static string? FindSharedDirPrefix(string a, string b)
+	internal static string? FindSharedDirPrefix(string left, string right)
 	{
-		int minLen = Math.Min(a.Length, b.Length);
 		int lastSlash = -1;
-		for (int i = 0; i < minLen; i++)
+		int length = Math.Min(left.Length, right.Length);
+		for (int i = 0; i < length && char.ToUpperInvariant(left[i]) == char.ToUpperInvariant(right[i]); i++)
 		{
-			if (char.ToUpperInvariant(a[i]) != char.ToUpperInvariant(b[i]))
-				break;
-			if (a[i] == '/')
+			if (left[i] == '/')
 				lastSlash = i;
 		}
-		return lastSlash < 0 ? null : a.Substring(0, lastSlash + 1);
+		return lastSlash < 0 ? null : left[..(lastSlash + 1)];
 	}
-
-	// netstandard2.0-compatible MakeRelative. Both paths must be absolute.
-	// Output is '/'-normalized by callers. When the paths have different roots
-	// (Windows drives or UNC shares), no relative path exists, so the '/'-normalized
-	// absolute path is returned instead.
 	internal static string MakeRelative(string basePath, string fullPath)
 	{
-		if (string.IsNullOrEmpty(basePath)) return fullPath;
-		string normalizedBase = StripDevicePrefix(basePath.Replace('\\', '/'));
-		if (!normalizedBase.EndsWith("/")) normalizedBase += "/";
-		string normalizedFull = StripDevicePrefix(fullPath.Replace('\\', '/'));
-
-		ReadOnlySpan<char> baseRoot = GetPortableRoot(normalizedBase);
-		ReadOnlySpan<char> fullRoot = GetPortableRoot(normalizedFull);
+		if (string.IsNullOrEmpty(basePath))
+			return fullPath;
+		string basePortable = StripDevicePrefix(basePath.Replace('\\', '/')).TrimEnd('/') + "/";
+		string fullPortable = StripDevicePrefix(fullPath.Replace('\\', '/'));
+		ReadOnlySpan<char> baseRoot = GetRoot(basePortable);
+		ReadOnlySpan<char> fullRoot = GetRoot(fullPortable);
 		if (!baseRoot.IsEmpty && !fullRoot.IsEmpty && !baseRoot.Equals(fullRoot, StringComparison.OrdinalIgnoreCase))
-			return normalizedFull;
-
-		bool ci = Path.DirectorySeparatorChar == '\\';
-		StringComparison cmp = ci ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
-
-		string[] baseSegs = normalizedBase.TrimEnd('/').Split('/');
-		string[] fullSegs = normalizedFull.Split('/');
+			return fullPortable;
+		string[] baseParts = basePortable.TrimEnd('/').Split('/');
+		string[] fullParts = fullPortable.Split('/');
+		StringComparison comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
 		int common = 0;
-		int limit = Math.Min(baseSegs.Length, fullSegs.Length);
-		while (common < limit && string.Equals(baseSegs[common], fullSegs[common], cmp))
+		while (common < Math.Min(baseParts.Length, fullParts.Length)
+			&& string.Equals(baseParts[common], fullParts[common], comparison))
+		{
 			common++;
+		}
 
-		var rel = new System.Text.StringBuilder();
-		for (int i = common; i < baseSegs.Length; i++)
-		{
-			if (rel.Length > 0) rel.Append('/');
-			rel.Append("..");
-		}
-		for (int i = common; i < fullSegs.Length; i++)
-		{
-			if (rel.Length > 0) rel.Append('/');
-			rel.Append(fullSegs[i]);
-		}
-		return rel.Length == 0 ? "." : rel.ToString();
+		List<string> parts = [];
+		parts.AddRange(Enumerable.Repeat("..", baseParts.Length - common));
+		parts.AddRange(fullParts[common..]);
+		return parts.Count == 0 ? "." : string.Join('/', parts);
 	}
-
-	// True for '/'-normalized absolute paths (``C:/...``, ``//server/share/...``, ``/...``)
-	// that MakeRelative returns when no relative path exists.
-	internal static bool IsRootedPortablePath(string path)
-		=> path.StartsWith('/') || HasDriveLetter(path);
-
-	// Returns the root of a '/'-normalized path: ``C:`` for a drive, ``//server/share``
-	// for a UNC path, ``/`` for any other rooted path, or empty for a relative path.
-	private static ReadOnlySpan<char> GetPortableRoot(ReadOnlySpan<char> path)
+	private static bool IsRootedPortablePath(string path) => path.StartsWith('/') || HasDriveLetter(path);
+	private static ReadOnlySpan<char> GetRoot(ReadOnlySpan<char> path)
 	{
 		if (HasDriveLetter(path))
 			return path[..2];
-
-		if (path.StartsWith("//"))
-		{
-			int serverEnd = path[2..].IndexOf('/');
-			if (serverEnd < 0) return path;
-			serverEnd += 2;
-			int shareEnd = path[(serverEnd + 1)..].IndexOf('/');
-			return shareEnd < 0 ? path : path[..(serverEnd + 1 + shareEnd)];
-		}
-
-		return path.StartsWith('/') ? path[..1] : [];
+		if (!path.StartsWith("//"))
+			return path.StartsWith('/') ? path[..1] : [];
+		int serverEnd = path[2..].IndexOf('/');
+		if (serverEnd < 0)
+			return path;
+		serverEnd += 2;
+		int shareEnd = path[(serverEnd + 1)..].IndexOf('/');
+		return shareEnd < 0 ? path : path[..(serverEnd + 1 + shareEnd)];
 	}
-
-	// ``//?/C:/x`` and ``//./C:/x`` -> ``C:/x``; ``//?/UNC/server/share/x`` -> ``//server/share/x``.
 	private static string StripDevicePrefix(string path)
 	{
 		if (!path.StartsWith("//?/", StringComparison.Ordinal) && !path.StartsWith("//./", StringComparison.Ordinal))
 			return path;
-
 		ReadOnlySpan<char> rest = path.AsSpan(4);
 		if (rest.StartsWith("UNC/", StringComparison.OrdinalIgnoreCase))
-			return string.Concat("//", rest[4..]);
-
-		return HasDriveLetter(rest) ? path.Substring(4) : path;
+			return "//" + rest[4..].ToString();
+		return HasDriveLetter(rest) ? path[4..] : path;
 	}
-
 	private static bool HasDriveLetter(ReadOnlySpan<char> path)
 		=> path.Length >= 2 && path[1] == ':' && char.IsAsciiLetter(path[0]);
-
 	private static string[] ResolveNuGetFolders()
 	{
-		string? envVal = Environment.GetEnvironmentVariable("NUGET_PACKAGES");
-		if (!string.IsNullOrWhiteSpace(envVal))
-			return [NormalizeFolderPath(envVal)];
-
-		string userProfile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-		if (!string.IsNullOrEmpty(userProfile))
-			return [NormalizeFolderPath(Path.Combine(userProfile, ".nuget", "packages"))];
-
-		return [];
+		string? path = Environment.GetEnvironmentVariable("NUGET_PACKAGES");
+		if (string.IsNullOrWhiteSpace(path))
+		{
+			string profile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+			path = string.IsNullOrEmpty(profile) ? null : Path.Combine(profile, ".nuget", "packages");
+		}
+		return string.IsNullOrWhiteSpace(path) ? [] : [NormalizeFolderPath(path)];
 	}
-
 	private static string[] ResolveDotNetRoots()
 	{
-		var list = new List<string>();
-		void Add(string? candidate)
-		{
-			if (string.IsNullOrEmpty(candidate) || !Directory.Exists(candidate)) return;
-			string norm = NormalizeFolderPath(candidate!);
-			foreach (var existing in list)
-				if (string.Equals(existing, norm, StringComparison.OrdinalIgnoreCase)) return;
-			list.Add(norm);
-		}
-
+		List<string> result = [];
 		Add(Environment.GetEnvironmentVariable("DOTNET_ROOT"));
 		Add(TryGetDotNetRootFromHostPath(Environment.GetEnvironmentVariable("DOTNET_HOST_PATH")));
 		Add(TryGetDotNetRootFromSdkPath(AppContext.BaseDirectory));
-		if (Path.DirectorySeparatorChar == '\\')
-		{
-			string programFiles = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
-			if (!string.IsNullOrEmpty(programFiles)) Add(Path.Combine(programFiles, "dotnet"));
-		}
-		else
-		{
-			Add("/usr/share/dotnet");
+		string programFiles = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
+		Add(OperatingSystem.IsWindows() && !string.IsNullOrEmpty(programFiles)
+			? Path.Combine(programFiles, "dotnet")
+			: OperatingSystem.IsWindows() ? null : "/usr/share/dotnet");
+		if (!OperatingSystem.IsWindows())
 			Add("/usr/local/share/dotnet");
+		string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+		if (string.IsNullOrEmpty(home))
+			home = Environment.GetEnvironmentVariable("HOME") ?? "";
+		Add(string.IsNullOrEmpty(home) ? null : Path.Combine(home, ".dotnet"));
+		return [.. result];
+
+		void Add(string? path)
+		{
+			if (string.IsNullOrEmpty(path) || !Directory.Exists(path))
+				return;
+			string normalized = NormalizeFolderPath(path);
+			if (!result.Contains(normalized, StringComparer.OrdinalIgnoreCase))
+				result.Add(normalized);
 		}
-		string userHome = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-		if (string.IsNullOrEmpty(userHome)) userHome = Environment.GetEnvironmentVariable("HOME") ?? string.Empty;
-		if (!string.IsNullOrEmpty(userHome)) Add(Path.Combine(userHome, ".dotnet"));
-		return list.ToArray();
 	}
-
-	internal static string? TryGetDotNetRootFromHostPath(string? hostPath)
+	internal static string? TryGetDotNetRootFromHostPath(string? path)
+		=> string.IsNullOrWhiteSpace(path) || !Path.IsPathRooted(path)
+			? null
+			: Path.GetDirectoryName(Path.GetFullPath(path));
+	internal static string? TryGetDotNetRootFromSdkPath(string? path)
 	{
-		if (string.IsNullOrWhiteSpace(hostPath) || !Path.IsPathRooted(hostPath)) return null;
-		return Path.GetDirectoryName(Path.GetFullPath(hostPath));
+		if (string.IsNullOrWhiteSpace(path))
+			return null;
+		DirectoryInfo? sdk = new DirectoryInfo(Path.GetFullPath(path)).Parent;
+		return sdk is not null && sdk.Name.Equals("sdk", StringComparison.OrdinalIgnoreCase)
+			? sdk.Parent?.FullName
+			: null;
 	}
-
-	internal static string? TryGetDotNetRootFromSdkPath(string? sdkPath)
-	{
-		if (string.IsNullOrWhiteSpace(sdkPath)) return null;
-
-		DirectoryInfo sdkVersionDirectory = new DirectoryInfo(Path.GetFullPath(sdkPath));
-		DirectoryInfo? sdkDirectory = sdkVersionDirectory.Parent;
-		if (sdkDirectory is null || !string.Equals(sdkDirectory.Name, "sdk", StringComparison.OrdinalIgnoreCase)) return null;
-		return sdkDirectory.Parent?.FullName;
-	}
-
 	private static string? ResolveNetFxRefRoot()
 	{
-		if (Path.DirectorySeparatorChar != '\\') return null;
-		string pfx86 = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
-		if (string.IsNullOrEmpty(pfx86)) return null;
-		string candidate = Path.Combine(pfx86, "Reference Assemblies", "Microsoft", "Framework", ".NETFramework");
-		return Directory.Exists(candidate) ? NormalizeFolderPath(candidate) : null;
+		if (!OperatingSystem.IsWindows())
+			return null;
+		string path = Path.Combine(
+			Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),
+			"Reference Assemblies", "Microsoft", "Framework", ".NETFramework");
+		return Directory.Exists(path) ? NormalizeFolderPath(path) : null;
 	}
-
 	internal static string NormalizeFolderPath(string path)
-	{
-		string full = Path.GetFullPath(path);
-		if (full.Length == 0 || full[full.Length - 1] != Path.DirectorySeparatorChar)
-			full += Path.DirectorySeparatorChar;
-		return full;
-	}
+		=> Path.TrimEndingDirectorySeparator(Path.GetFullPath(path)) + Path.DirectorySeparatorChar;
 }
