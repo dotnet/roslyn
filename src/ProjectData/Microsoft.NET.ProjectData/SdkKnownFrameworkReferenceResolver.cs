@@ -7,286 +7,107 @@ using System.Xml.Linq;
 
 namespace Microsoft.NET.ProjectData;
 
-/// <summary>
-/// Reads the selected .NET SDK's bundled-version tables so cache files can
-/// represent SDK-known NuGet packs by logical package name.
-/// </summary>
 internal static class SdkKnownPackResolver
 {
-	private static readonly ConcurrentDictionary<string, Lazy<SdkKnownPackSet>> Cache = new(StringComparers.Paths);
-	private static readonly KnownPackItemMetadata[] KnownAnalyzerPackItemMetadata =
-	[
-		new("KnownILLinkPack", "ILLinkPackVersion"),
-	];
-
+	private static readonly ConcurrentDictionary<string, KnownPacks> Cache = new(StringComparers.Paths);
 	public static bool TryGetTargetingPackVersionForSdk(
 		string? sdkPath,
 		string packName,
 		string? targetFramework,
 		out string? targetingPackVersion)
-	{
-		targetingPackVersion = null;
-		if (string.IsNullOrWhiteSpace(sdkPath) || string.IsNullOrWhiteSpace(packName) || string.IsNullOrWhiteSpace(targetFramework))
-			return false;
-
-		return GetReferenceSet(sdkPath!).TryGetTargetingPackVersion(packName, targetFramework, out targetingPackVersion);
-	}
-
+		=> TryGet(sdkPath, packName, targetFramework, analyzer: false, out targetingPackVersion);
 	public static bool TryGetSdkAnalyzerPackVersionForSdk(
 		string? sdkPath,
 		string packageId,
 		string? targetFramework,
 		out string? packageVersion)
+		=> TryGet(sdkPath, packageId, targetFramework, analyzer: true, out packageVersion);
+	private static bool TryGet(string? sdkPath, string name, string? targetFramework, bool analyzer, out string? version)
 	{
-		packageVersion = null;
-		if (string.IsNullOrWhiteSpace(sdkPath)
-			|| string.IsNullOrWhiteSpace(packageId)
-			|| string.IsNullOrWhiteSpace(targetFramework))
-		{
+		version = null;
+		if (string.IsNullOrWhiteSpace(sdkPath) || string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(targetFramework))
 			return false;
-		}
-
-		return GetReferenceSet(sdkPath!).TryGetSdkAnalyzerPackVersion(packageId, targetFramework, out packageVersion);
-	}
-
-	private static SdkKnownPackSet GetReferenceSet(string sdkPath)
-	{
-		string normalizedSdkPath = NormalizeSdkPath(sdkPath);
-		// Wrap the IO+XML parse in Lazy so racing callers can't trigger duplicate parses.
-		return Cache.GetOrAdd(
-			normalizedSdkPath,
-			static path => new Lazy<SdkKnownPackSet>(() => ParseReferences(path), LazyThreadSafetyMode.ExecutionAndPublication)).Value;
-	}
-
-	private static SdkKnownPackSet ParseReferences(string sdkPath)
-	{
-		string propsPath = Path.Combine(sdkPath, "Microsoft.NETCoreSdk.BundledVersions.props");
-		if (!File.Exists(propsPath))
+		KnownPack[] packs = analyzer
+			? GetPacks(sdkPath).Analyzers
+			: GetPacks(sdkPath).Frameworks;
+		foreach (KnownPack pack in packs)
 		{
-			return SdkKnownPackSet.Empty;
+			if (string.Equals(pack.Name, name, StringComparison.OrdinalIgnoreCase)
+				&& TargetFrameworkMatches(pack.TargetFramework, targetFramework))
+			{
+				version = pack.Version;
+				return true;
+			}
 		}
-
-		XDocument doc;
+		return false;
+	}
+	private static KnownPacks GetPacks(string sdkPath)
+	{
+		string fullPath = Path.GetFullPath(sdkPath).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+		if (string.Equals(Path.GetFileName(fullPath), "Sdks", StringComparison.OrdinalIgnoreCase))
+			fullPath = Path.GetDirectoryName(fullPath) ?? fullPath;
+		return Cache.GetOrAdd(fullPath, Parse);
+	}
+	private static KnownPacks Parse(string sdkPath)
+	{
+		string path = Path.Join(sdkPath, "Microsoft.NETCoreSdk.BundledVersions.props");
+		if (!File.Exists(path))
+			return KnownPacks.Empty;
 		try
 		{
-			doc = XDocument.Load(propsPath, LoadOptions.None);
+			List<KnownPack> frameworks = [];
+			List<KnownPack> analyzers = [];
+			foreach (XElement element in XDocument.Load(path).Descendants())
+			{
+				string itemType = element.Name.LocalName;
+				bool isFramework = itemType == "KnownFrameworkReference";
+				bool isAnalyzer = string.Equals(itemType, "KnownILLinkPack", StringComparison.OrdinalIgnoreCase);
+				if (!isFramework && !isAnalyzer)
+					continue;
+				string? targetFramework = (string?)element.Attribute("TargetFramework");
+				string? name = (string?)element.Attribute(isFramework ? "TargetingPackName" : "Include");
+				string? version = (string?)element.Attribute(isFramework ? "TargetingPackVersion" : "ILLinkPackVersion");
+				if (string.IsNullOrWhiteSpace(targetFramework) || string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(version))
+					continue;
+				(isFramework ? frameworks : analyzers).Add(new(targetFramework, name, version));
+			}
+			return new([.. frameworks], [.. analyzers]);
 		}
 		catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Xml.XmlException)
 		{
 			System.Diagnostics.Trace.TraceWarning(
-				"[lscache] Failed to parse known-pack metadata from {0}: {1}",
-				propsPath,
-				ex.Message);
-			return SdkKnownPackSet.Empty;
+				$"[lscache] Failed to parse known-pack metadata from {path}: {ex.Message}");
+			return KnownPacks.Empty;
 		}
-
-		List<KnownFrameworkReference> references = [];
-		List<KnownSdkAnalyzerPack> analyzerPacks = [];
-		foreach (XElement element in doc.Descendants())
-		{
-			if (element.Name.LocalName == "KnownFrameworkReference")
-			{
-				string? targetFramework = (string?)element.Attribute("TargetFramework");
-				string? targetingPackName = (string?)element.Attribute("TargetingPackName");
-				string? targetingPackVersion = (string?)element.Attribute("TargetingPackVersion");
-				if (string.IsNullOrWhiteSpace(targetFramework)
-					|| string.IsNullOrWhiteSpace(targetingPackName)
-					|| string.IsNullOrWhiteSpace(targetingPackVersion))
-				{
-					continue;
-				}
-
-				references.Add(new KnownFrameworkReference(targetFramework!, targetingPackName!, targetingPackVersion!));
-				continue;
-			}
-
-			if (TryGetKnownAnalyzerPackVersionMetadata(element.Name.LocalName, out string? versionMetadataName))
-			{
-				string? targetFramework = (string?)element.Attribute("TargetFramework");
-				string? packageId = (string?)element.Attribute("Include");
-				string? packageVersion = (string?)element.Attribute(versionMetadataName);
-				if (string.IsNullOrWhiteSpace(targetFramework)
-					|| string.IsNullOrWhiteSpace(packageId)
-					|| string.IsNullOrWhiteSpace(packageVersion))
-				{
-					continue;
-				}
-
-				analyzerPacks.Add(new KnownSdkAnalyzerPack(targetFramework!, packageId!, packageVersion!));
-			}
-		}
-
-		return new SdkKnownPackSet(references.ToArray(), analyzerPacks.ToArray());
 	}
-
-	private static string NormalizeSdkPath(string sdkPath)
+	private static bool TargetFrameworkMatches(string known, string requested)
 	{
-		string full = Path.GetFullPath(sdkPath);
-		if (string.Equals(Path.GetFileName(full.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)), "Sdks", StringComparison.OrdinalIgnoreCase))
-		{
-			full = Path.GetDirectoryName(full.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)) ?? full;
-		}
-
-		return full;
+		if (string.Equals(known, requested, StringComparison.OrdinalIgnoreCase))
+			return true;
+		return TryParseTfm(known, out string knownId, out Version knownVersion)
+			&& TryParseTfm(requested, out string requestedId, out Version requestedVersion)
+			&& string.Equals(knownId, requestedId, StringComparison.OrdinalIgnoreCase)
+			&& knownVersion.Major == requestedVersion.Major
+			&& knownVersion.Minor == requestedVersion.Minor;
 	}
-
-	private static bool TryGetKnownAnalyzerPackVersionMetadata(string itemType, out string versionMetadataName)
+	internal static bool TryParseTfm(string? tfm, out string identifier, out Version version)
 	{
-		foreach (KnownPackItemMetadata metadata in KnownAnalyzerPackItemMetadata)
-		{
-			if (string.Equals(metadata.ItemType, itemType, StringComparison.OrdinalIgnoreCase))
-			{
-				versionMetadataName = metadata.VersionMetadataName;
-				return true;
-			}
-		}
-
-		versionMetadataName = string.Empty;
-		return false;
-	}
-
-	private sealed class SdkKnownPackSet
-	{
-		public static readonly SdkKnownPackSet Empty = new([], []);
-
-		private readonly KnownFrameworkReference[] references;
-		private readonly KnownSdkAnalyzerPack[] analyzerPacks;
-
-		public SdkKnownPackSet(KnownFrameworkReference[] references, KnownSdkAnalyzerPack[] analyzerPacks)
-		{
-			this.references = references;
-			this.analyzerPacks = analyzerPacks;
-		}
-
-		public bool TryGetTargetingPackVersion(string packName, string targetFramework, out string? targetingPackVersion)
-		{
-			foreach (KnownFrameworkReference reference in this.references)
-			{
-				if (TargetFrameworkMatches(reference.TargetFramework, targetFramework)
-					&& string.Equals(reference.TargetingPackName, packName, StringComparison.OrdinalIgnoreCase))
-				{
-					targetingPackVersion = reference.TargetingPackVersion;
-					return true;
-				}
-			}
-
-			targetingPackVersion = null;
+		identifier = "";
+		version = new(0, 0);
+		if (string.IsNullOrEmpty(tfm))
 			return false;
-		}
-
-		public bool TryGetSdkAnalyzerPackVersion(string packageId, string targetFramework, out string? packageVersion)
-		{
-			foreach (KnownSdkAnalyzerPack pack in this.analyzerPacks)
-			{
-				if (TargetFrameworkMatches(pack.TargetFramework, targetFramework)
-					&& string.Equals(pack.PackageId, packageId, StringComparison.OrdinalIgnoreCase))
-				{
-					packageVersion = pack.PackageVersion;
-					return true;
-				}
-			}
-
-			packageVersion = null;
+		int start = 0;
+		while (start < tfm.Length && !char.IsDigit(tfm[start]))
+			start++;
+		if (start <= 0)
 			return false;
-		}
-
-		private static bool TargetFrameworkMatches(string knownTargetFramework, string requestedTargetFramework)
-		{
-			if (string.Equals(knownTargetFramework, requestedTargetFramework, StringComparison.OrdinalIgnoreCase))
-			{
-				return true;
-			}
-
-			// Match on identifier + (major, minor) rather than identifier + major alone.
-			// Earlier the fallback compared only the first digit run, so ``net4.8`` matched
-			// ``net4.0`` and a request for ``net8.1`` could resolve against ``net8.0`` data.
-			if (!TryParseTfm(knownTargetFramework, out string knownId, out Version knownVersion)
-				|| !TryParseTfm(requestedTargetFramework, out string requestedId, out Version requestedVersion))
-			{
-				return false;
-			}
-
-			return string.Equals(knownId, requestedId, StringComparison.OrdinalIgnoreCase)
-				&& knownVersion.Major == requestedVersion.Major
-				&& knownVersion.Minor == requestedVersion.Minor;
-		}
-
-		private static bool TryParseTfm(string? tfm, out string identifier, out Version version)
-		{
-			identifier = string.Empty;
-			version = new Version(0, 0);
-			if (string.IsNullOrEmpty(tfm))
-			{
-				return false;
-			}
-
-			int versionStart = -1;
-			for (int i = 0; i < tfm.Length; i++)
-			{
-				if (char.IsDigit(tfm[i]))
-				{
-					versionStart = i;
-					break;
-				}
-			}
-			if (versionStart <= 0)
-			{
-				return false;
-			}
-
-			identifier = tfm[..versionStart];
-			string versionPart = tfm[versionStart..];
-			// ``Version.TryParse`` requires at least ``major.minor``; pad bare ``net8`` → ``8.0``.
-			if (!versionPart.Contains('.'))
-			{
-				versionPart += ".0";
-			}
-			if (Version.TryParse(versionPart, out Version? parsed))
-			{
-				version = parsed;
-				return true;
-			}
-			return false;
-		}
+		identifier = tfm[..start];
+		string value = tfm[start..];
+		return Version.TryParse(value.Contains('.') ? value : value + ".0", out version!);
 	}
-
-	private readonly struct KnownFrameworkReference
+	private sealed record KnownPacks(KnownPack[] Frameworks, KnownPack[] Analyzers)
 	{
-		public KnownFrameworkReference(string targetFramework, string targetingPackName, string targetingPackVersion)
-		{
-			this.TargetFramework = targetFramework;
-			this.TargetingPackName = targetingPackName;
-			this.TargetingPackVersion = targetingPackVersion;
-		}
-
-		public string TargetFramework { get; }
-		public string TargetingPackName { get; }
-		public string TargetingPackVersion { get; }
+		public static readonly KnownPacks Empty = new([], []);
 	}
-
-	private readonly struct KnownSdkAnalyzerPack
-	{
-		public KnownSdkAnalyzerPack(string targetFramework, string packageId, string packageVersion)
-		{
-			this.TargetFramework = targetFramework;
-			this.PackageId = packageId;
-			this.PackageVersion = packageVersion;
-		}
-
-		public string TargetFramework { get; }
-		public string PackageId { get; }
-		public string PackageVersion { get; }
-	}
-
-	private readonly struct KnownPackItemMetadata
-	{
-		public KnownPackItemMetadata(string itemType, string versionMetadataName)
-		{
-			this.ItemType = itemType;
-			this.VersionMetadataName = versionMetadataName;
-		}
-
-		public string ItemType { get; }
-		public string VersionMetadataName { get; }
-	}
+	private readonly record struct KnownPack(string TargetFramework, string Name, string Version);
 }
