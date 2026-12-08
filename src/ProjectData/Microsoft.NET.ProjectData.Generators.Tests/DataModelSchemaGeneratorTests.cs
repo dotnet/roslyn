@@ -134,6 +134,101 @@ public sealed class DataModelSchemaGeneratorTests
 	}
 
 	[Theory]
+	[InlineData("properties", "Field 'properties' must define at least one property.")]
+	[InlineData("items", "Field 'items' must define at least one item.")]
+	[InlineData("sections", "Field 'cacheFormat.sections' must define at least one section.")]
+	[InlineData("pathSentinels", "Field 'pathSentinels' must define at least one sentinel.")]
+	public void DataModelSchemaGenerator_EmptyCollection_ReportsDiagnostic(string collection, string expectedDetail)
+	{
+		JsonObject schema = ParseValidSchema();
+		switch (collection)
+		{
+			case "properties":
+				schema["properties"]!["required"]!.AsArray().Clear();
+				schema["properties"]!["optional"]!.AsArray().Clear();
+				break;
+			case "items":
+				schema["items"]!.AsObject().Clear();
+				break;
+			case "sections":
+				schema["cacheFormat"]!["sections"]!.AsArray().Clear();
+				break;
+			case "pathSentinels":
+				schema["pathSentinels"]!.AsObject().Clear();
+				break;
+			default:
+				throw new InvalidOperationException($"Unknown collection '{collection}'.");
+		}
+
+		AssertInvalid(schema.ToJsonString(), expectedDetail);
+	}
+
+	[Theory]
+	[InlineData("sectionOpen", "sectionClose")]
+	[InlineData("projectHeaderPrefix", "languagePrefix")]
+	[InlineData("primaryMarker", "lastDtbSucceededMarker")]
+	public void DataModelSchemaGenerator_EqualWireTokens_ReportDiagnostic(string first, string second)
+	{
+		JsonObject schema = ParseValidSchema();
+		schema["cacheFormat"]![second] = schema["cacheFormat"]![first]!.GetValue<string>();
+
+		AssertInvalid(
+			schema.ToJsonString(),
+			$"Fields 'cacheFormat.{first}' and 'cacheFormat.{second}' must be different.");
+	}
+
+	[Fact]
+	public void DataModelSchemaGenerator_DuplicatePathSentinelValue_ReportsDiagnostic()
+	{
+		JsonObject schema = ParseValidSchema();
+		schema["pathSentinels"]!["otherPath"] = "<PATH>";
+
+		AssertInvalid(schema.ToJsonString(), "Path sentinel value '<PATH>' is duplicated.");
+	}
+
+	[Fact]
+	public void DataModelSchemaGenerator_CaseInsensitiveDuplicateMetadataName_ReportsDiagnostic()
+	{
+		JsonObject schema = ParseValidSchema();
+		schema["items"]!["Compile"]!["metadata"] = new JsonArray("fullPath", "FULLPATH");
+
+		AssertInvalid(
+			schema.ToJsonString(),
+			"Metadata name 'FULLPATH' is duplicated in field 'items.Compile.metadata'.");
+	}
+
+	[Fact]
+	public void DataModelSchemaGenerator_CaseInsensitiveDuplicateItemName_ReportsDiagnostic()
+	{
+		JsonObject schema = ParseValidSchema();
+		schema["items"]!["compile"] = schema["items"]!["Compile"]!.DeepClone();
+
+		AssertInvalid(schema.ToJsonString(), "Item name 'compile' is duplicated.");
+	}
+
+	[Fact]
+	public void DataModelSchemaGenerator_DuplicateSectionName_ReportsDiagnostic()
+	{
+		JsonObject schema = ParseValidSchema();
+		schema["cacheFormat"]!["sections"]!.AsArray().Add(schema["cacheFormat"]!["sections"]![0]!.DeepClone());
+
+		AssertInvalid(
+			schema.ToJsonString(),
+			"Section name 'project' is duplicated in field 'cacheFormat.sections'.");
+	}
+
+	[Fact]
+	public void DataModelSchemaGenerator_LineBreakInDescription_ReportsDiagnostic()
+	{
+		JsonObject schema = ParseValidSchema();
+		schema["properties"]!["required"]![0]!["description"] = "Project\r\npath.";
+
+		AssertInvalid(
+			schema.ToJsonString(),
+			"Field 'properties.required[0].description' cannot contain line breaks.");
+	}
+
+	[Theory]
 	[InlineData("properties", "Field 'properties' must be a JSON object, but found array.")]
 	[InlineData("propertyList", "Field 'properties.required' must be a JSON array, but found object.")]
 	[InlineData("itemRequired", "Field 'items.Compile.required' must be a JSON boolean, but found string.")]

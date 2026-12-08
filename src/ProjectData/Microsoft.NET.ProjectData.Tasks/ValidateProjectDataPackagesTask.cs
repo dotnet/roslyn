@@ -182,7 +182,8 @@ public sealed class ValidateProjectDataPackagesTask : Microsoft.Build.Utilities.
 			return null;
 		try
 		{
-			using JsonDocument document = JsonDocument.Parse(File.OpenRead(this.AssetsFile));
+			using FileStream stream = File.OpenRead(this.AssetsFile);
+			using JsonDocument document = JsonDocument.Parse(stream);
 			if (!Property(document.RootElement, "project", out JsonElement project) ||
 				!Property(project, "frameworks", out JsonElement frameworks) ||
 				!Property(frameworks, this.TargetFramework, out JsonElement framework))
