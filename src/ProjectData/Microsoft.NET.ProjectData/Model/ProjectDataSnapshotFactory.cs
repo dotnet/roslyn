@@ -84,16 +84,16 @@ public static class ProjectDataSnapshotFactory
 
 	private static KeyValueCollection BuildProperties(ImmutableDictionary<string, string> source, string? solutionPath)
 	{
-		Dictionary<string, string> values = new(source, StringComparers.PropertyName);
-		values.Remove(ProjectProperties.SolutionPath);
+		IEnumerable<KeyValuePair<string, string>> values = source.Where(
+			static pair => !StringComparers.PropertyName.Equals(pair.Key, ProjectProperties.SolutionPath));
 		if (!string.IsNullOrEmpty(solutionPath))
-			values[ProjectProperties.SolutionPath] = solutionPath;
+			values = values.Append(new(ProjectProperties.SolutionPath, solutionPath));
 		return BuildCollection(PropertySchema, values);
 	}
 
-	private static KeyValueCollection BuildCollection(KeySchema baseSchema, IReadOnlyDictionary<string, string> values)
+	private static KeyValueCollection BuildCollection(KeySchema baseSchema, IEnumerable<KeyValuePair<string, string>> values)
 	{
-		string[] extras = [.. values.Keys.Where(key => !baseSchema.TryGetIndex(key, out _))];
+		string[] extras = [.. values.Select(static pair => pair.Key).Where(key => !baseSchema.TryGetIndex(key, out _))];
 		KeySchema schema = extras.Length == 0
 			? baseSchema
 			: new([.. Enumerable.Range(0, baseSchema.Count).Select(baseSchema.GetKey), .. extras]);
@@ -140,6 +140,5 @@ public static class ProjectDataSnapshotFactory
 	private static ImmutableArray<ProjectDataItem> Simple(ImmutableArray<string> paths)
 		=> paths.IsDefaultOrEmpty ? [] : [.. paths.Select(static path => new ProjectDataItem(path, KeyValueCollection.Empty))];
 
-	private static ProjectDataItem Item(string path, KeySchema schema, params string?[] values)
-		=> new(path, new(schema, ImmutableArray.Create(values)));
+	private static ProjectDataItem Item(string path, KeySchema schema, params string?[] values) => new(path, new(schema, ImmutableArray.Create(values)));
 }

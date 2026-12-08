@@ -4,9 +4,7 @@
 
 namespace Microsoft.NET.ProjectData;
 
-public readonly struct ProjectDataItem(
-		string itemSpec,
-		KeyValueCollection metadata)
+public readonly struct ProjectDataItem(string itemSpec, KeyValueCollection metadata)
 {
 	public string ItemSpec { get; } = itemSpec;
 

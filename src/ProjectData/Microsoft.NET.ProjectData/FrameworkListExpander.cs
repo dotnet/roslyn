@@ -14,9 +14,7 @@ internal static class FrameworkListExpander
 	private static readonly ConcurrentDictionary<string, (ExpansionResult Result, string? Warning)> Cache = new(StringComparers.Paths);
 	private static readonly ConcurrentDictionary<string, byte> ReportedWarnings = new(StringComparers.Paths);
 
-	internal sealed record ExpansionResult(
-		ImmutableArray<string> ManagedAssemblyPaths,
-		ImmutableArray<string> AnalyzerCsPaths)
+	internal sealed record ExpansionResult(ImmutableArray<string> ManagedAssemblyPaths, ImmutableArray<string> AnalyzerCsPaths)
 	{
 		public static readonly ExpansionResult Empty = new([], []);
 	}
@@ -27,10 +25,7 @@ internal static class FrameworkListExpander
 		(ExpansionResult result, string? warning) = Cache.GetOrAdd(packDir, Parse);
 		cancellationToken.ThrowIfCancellationRequested();
 		if (warning is not null && ReportedWarnings.TryAdd(packDir, 0))
-			System.Diagnostics.Trace.TraceWarning(
-				"[lscache] Failed to parse framework-list manifest at {0}: {1}",
-				Path.Join(packDir, "data", "FrameworkList.xml"),
-				warning);
+			System.Diagnostics.Trace.TraceWarning($"[lscache] Failed to parse framework-list manifest at {Path.Join(packDir, "data", "FrameworkList.xml")}: {warning}");
 		return result;
 	}
 
