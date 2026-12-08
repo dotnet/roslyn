@@ -1,4 +1,4 @@
-// Licensed to the .NET Foundation under one or more agreements.
+﻿// Licensed to the .NET Foundation under one or more agreements.
 // The .NET Foundation licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for more information.
 
@@ -30,6 +30,39 @@ public class LsCacheRoundTripEquivalenceTests
 {
 	private const string RequestDelegateGenerator = "Microsoft.AspNetCore.Http.RequestDelegateGenerator.dll";
 	private const string ConfigurationBindingGenerator = "Microsoft.Extensions.Configuration.Binder.SourceGeneration.dll";
+
+	private static string BuildContent(
+		string projectFilePath, bool writeHeader, bool isPrimary, bool lastDtbSucceeded,
+		ITaskItem[]? sliceDimensions, ITaskItem[]? properties, string[]? commandLineArguments,
+		ITaskItem[]? sourceFiles, ITaskItem[]? metadataReferences, ITaskItem[]? analyzerReferences,
+		string[]? analyzerConfigFiles, string[]? additionalFiles, ITaskItem[]? embeddedResources = null,
+		ITaskItem[]? projectReferences = null, string[]? capabilities = null,
+		ITaskItem[]? sdkKnownAnalyzerPacks = null, ITaskItem[]? sdkAnalyzerConfigPolicy = null)
+	{
+		WriteProjectDataSliceTask task = new()
+		{
+			ProjectFilePath = projectFilePath,
+			WriteHeader = writeHeader,
+			IsPrimary = isPrimary,
+			LastDtbSucceeded = lastDtbSucceeded,
+			SliceDimensions = sliceDimensions,
+			Properties = properties,
+			CommandLineArguments = commandLineArguments,
+			SourceFiles = sourceFiles,
+			MetadataReferences = metadataReferences,
+			AnalyzerReferences = analyzerReferences,
+			AnalyzerConfigFiles = analyzerConfigFiles,
+			AdditionalFiles = additionalFiles,
+			EmbeddedResources = embeddedResources,
+			ProjectReferences = projectReferences,
+			Capabilities = capabilities,
+			SdkKnownAnalyzerPacks = sdkKnownAnalyzerPacks,
+			SdkAnalyzerConfigPolicy = sdkAnalyzerConfigPolicy,
+		};
+		using var writer = new StringWriter { NewLine = "\n" };
+		ProjectDataWriter.WriteContent(writer, task, duplicateItemReporter: null);
+		return writer.ToString();
+	}
 
 	[Theory]
 	// Absent namespace: excluded, both for a legacy cache and for a stale allow-list.
@@ -246,7 +279,7 @@ public class LsCacheRoundTripEquivalenceTests
 		try
 		{
 			Environment.SetEnvironmentVariable("DOTNET_ROOT", pack.DotNetRoot);
-			string content = ProjectDataWriter.BuildContent(
+			string content = BuildContent(
 				projectFile, writeHeader: true, isPrimary: true, lastDtbSucceeded: true,
 				sliceDimensions: [MakeKvp("TargetFramework", "net10.0")],
 				properties: null, commandLineArguments: null, sourceFiles: null,
@@ -286,7 +319,7 @@ public class LsCacheRoundTripEquivalenceTests
 	{
 		Assert.Contains(name, ProjectProperties.All);
 		string projectFile = Path.GetFullPath("App.csproj");
-		string content = ProjectDataWriter.BuildContent(
+		string content = BuildContent(
 			projectFile, writeHeader: true, isPrimary: true, lastDtbSucceeded: true,
 			sliceDimensions: null, properties: [MakeKvp(name, value)],
 			commandLineArguments: null, sourceFiles: null, metadataReferences: null,
@@ -334,7 +367,7 @@ public class LsCacheRoundTripEquivalenceTests
 			// developer machine with a real install doesn't poison the synthetic pack lookup.
 			Environment.SetEnvironmentVariable("DOTNET_ROOT", pack.DotNetRoot);
 
-			string content = ProjectDataWriter.BuildContent(
+			string content = BuildContent(
 				projectFile, writeHeader: true, isPrimary: true, lastDtbSucceeded: true,
 				sliceDimensions: sliceDimensions,
 				properties: null, commandLineArguments: null,
@@ -410,7 +443,7 @@ public class LsCacheRoundTripEquivalenceTests
 		{
 			Environment.SetEnvironmentVariable("DOTNET_ROOT", dotnetRoot);
 
-			string content = ProjectDataWriter.BuildContent(
+			string content = BuildContent(
 				projectFile, writeHeader: true, isPrimary: true, lastDtbSucceeded: true,
 				sliceDimensions: sliceDimensions,
 				properties: null, commandLineArguments: null,
@@ -472,7 +505,7 @@ public class LsCacheRoundTripEquivalenceTests
 		{
 			Environment.SetEnvironmentVariable("DOTNET_ROOT", dotnetRoot);
 
-			string content = ProjectDataWriter.BuildContent(
+			string content = BuildContent(
 				projectFile, writeHeader: true, isPrimary: true, lastDtbSucceeded: true,
 				sliceDimensions: [MakeKvp("TargetFramework", "net10.0")],
 				properties: null, commandLineArguments: null,
@@ -525,7 +558,7 @@ public class LsCacheRoundTripEquivalenceTests
 			// classification of our synthetic pack paths.
 			Environment.SetEnvironmentVariable("NUGET_PACKAGES", pack.NuGetRoot);
 
-			string content = ProjectDataWriter.BuildContent(
+			string content = BuildContent(
 				projectFile, writeHeader: true, isPrimary: true, lastDtbSucceeded: true,
 				sliceDimensions: sliceDimensions,
 				properties: null, commandLineArguments: null,

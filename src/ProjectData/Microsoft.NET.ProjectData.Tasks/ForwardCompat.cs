@@ -2,25 +2,17 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for more information.
 
-using System.Text;
 using Microsoft.NET.ProjectData;
 
 namespace Microsoft.NET.ProjectData.Tasks;
 
 internal static class ForwardCompat
 {
+	// Older writers preserve unknown data from a newer same-major cache so mixed-version teams do not churn files.
 	private const string VersionPrefix = "version=";
-	private const string SharedSegment = "\0shared";
-	private static readonly HashSet<string> KnownSections = new(CacheFormat.Sections.All, StringComparer.Ordinal);
-	internal static readonly Dictionary<string, HashSet<string>> KnownMetadataBySection =
-		CacheFormat.Sections.MetadataBySection.ToDictionary(
-			static pair => pair.Key,
-			static pair => new HashSet<string>(pair.Value, StringComparer.OrdinalIgnoreCase),
-			StringComparer.Ordinal);
-	internal static readonly HashSet<string> KnownPropertyKeys =
-		new(ProjectProperties.All, StringComparer.OrdinalIgnoreCase);
+	internal static readonly HashSet<string> KnownPropertyKeys = new(ProjectProperties.All, StringComparer.OrdinalIgnoreCase);
 
-	internal static string PreserveUnknownData(string existingText, string candidateText, int currentMajor)
+	internal static string PreserveUnknownData(string existingText, string candidateText, int currentMajor, bool retainOlderVersion = false)
 	{
 		if (!TryReadVersionHeader(existingText, out int existingMajor, out int existingMinor)
 			|| existingMajor != currentMajor)
@@ -31,8 +23,10 @@ internal static class ForwardCompat
 		int candidateMinor = TryReadVersionHeader(candidateText, out int candidateMajor, out int parsedMinor)
 			&& candidateMajor == currentMajor ? parsedMinor : 0;
 		if (existingMinor <= candidateMinor)
-			return candidateText;
-		List<Segment> existingSegments = ParseSegments(existingText);
+			return retainOlderVersion && existingMinor < candidateMinor && MatchesExceptVersion(existingText, candidateText)
+				? existingText
+				: candidateText;
+		List<Segment> existingSegments = ParseSegments(existingText.Split('\n'));
 		List<string> candidateLines = [.. candidateText.Split('\n')];
 		List<Segment> candidateSegments = ParseSegments([.. candidateLines]);
 		if (existingSegments.Count == 0 || candidateSegments.Count == 0)
@@ -47,7 +41,7 @@ internal static class ForwardCompat
 			if (existingByIdentity.TryGetValue(candidate.Identity, out Segment? existing))
 			{
 				changed |= PreserveUnknownSections(existing, candidate, appends);
-				changed |= PreserveUnknownProperties(existing, candidate, candidateLines, insertions);
+				changed |= PreserveUnknownProperties(existing, candidate, insertions);
 				changed |= PreserveUnknownMetadata(existing, candidate, insertions);
 			}
 		}
@@ -61,7 +55,10 @@ internal static class ForwardCompat
 			changed = true;
 		}
 
-		return changed ? Reassemble(candidateLines, insertions, appends) : candidateText;
+		foreach (var append in appends)
+			AddInsertion(insertions, append.Key, append.Value);
+
+		return changed ? Reassemble(candidateLines, insertions) : candidateText;
 	}
 
 	internal static bool TryReadVersionHeader(string text, out int major, out int minor)
@@ -82,17 +79,8 @@ internal static class ForwardCompat
 		return false;
 	}
 
-	internal static bool MatchesExceptForOlderMinorVersion(string existing, string candidate, int currentMajor)
+	private static bool MatchesExceptVersion(string existing, string candidate)
 	{
-		if (!TryReadVersionHeader(existing, out int existingMajor, out int existingMinor)
-			|| !TryReadVersionHeader(candidate, out int candidateMajor, out int candidateMinor)
-			|| existingMajor != currentMajor
-			|| candidateMajor != currentMajor
-			|| existingMinor >= candidateMinor)
-		{
-			return false;
-		}
-
 		int existingStart = existing.IndexOf(VersionPrefix, StringComparison.Ordinal);
 		int candidateStart = candidate.IndexOf(VersionPrefix, StringComparison.Ordinal);
 		int existingEnd = existing.IndexOf('\n', existingStart);
@@ -134,7 +122,6 @@ internal static class ForwardCompat
 		Dictionary<int, List<string>> appends)
 	{
 		Dictionary<string, Section> candidateSections = candidate.Sections
-			.Where(static section => section.Name is not null)
 			.GroupBy(static section => section.Name!, StringComparer.Ordinal)
 			.ToDictionary(static group => group.Key, static group => group.First(), StringComparer.Ordinal);
 		List<string>? pending = null;
@@ -143,7 +130,7 @@ internal static class ForwardCompat
 		{
 			if (section.Name is null)
 				continue;
-			if (!KnownSections.Contains(section.Name))
+			if (!CacheFormat.Sections.All.Contains(section.Name, StringComparer.Ordinal))
 			{
 				if (!candidateSections.ContainsKey(section.Name))
 				{
@@ -168,30 +155,26 @@ internal static class ForwardCompat
 
 	private static int LineBeforeSection(Segment segment, Section section)
 	{
-		int anchor = section.HeaderLineIndex == segment.Start && segment.Start > 0
-			? segment.Start - 1
-			: segment.Start;
-		if (segment.VersionLineIndex >= segment.Start && segment.VersionLineIndex < section.HeaderLineIndex)
-			anchor = segment.VersionLineIndex;
-		foreach (Section previous in segment.Sections)
+		int sectionIndex = segment.Sections.IndexOf(section);
+		if (sectionIndex > 0)
 		{
-			if (previous.HeaderLineIndex >= section.HeaderLineIndex)
-				break;
-			anchor = Math.Max(anchor, previous.HeaderLineIndex);
-			if (previous.LastLineIndex < section.HeaderLineIndex)
-				anchor = Math.Max(anchor, previous.LastLineIndex);
+			Section previous = segment.Sections[sectionIndex - 1];
+			return Math.Max(previous.HeaderLineIndex, previous.LastLineIndex);
 		}
 
-		return anchor;
+		if (segment.VersionLineIndex >= segment.Start && segment.VersionLineIndex < section.HeaderLineIndex)
+			return segment.VersionLineIndex;
+		return section.HeaderLineIndex == segment.Start && segment.Start > 0
+			? segment.Start - 1
+			: segment.Start;
 	}
 
 	private static bool PreserveUnknownProperties(
 		Segment existing,
 		Segment candidate,
-		List<string> candidateLines,
 		Dictionary<int, List<string>> insertions)
 	{
-		Section? existingProperties = existing.FindSection(CacheFormat.Sections.Properties);
+		Section? existingProperties = existing.Sections.FirstOrDefault(section => section.Name == CacheFormat.Sections.Properties);
 		if (existingProperties is null)
 			return false;
 		List<string> unknown = existingProperties.Lines
@@ -199,11 +182,11 @@ internal static class ForwardCompat
 			.ToList();
 		if (unknown.Count == 0)
 			return false;
-		Section? candidateProperties = candidate.FindSection(CacheFormat.Sections.Properties);
+		Section? candidateProperties = candidate.Sections.FirstOrDefault(section => section.Name == CacheFormat.Sections.Properties);
 		if (candidateProperties is null)
 		{
-			Section? anchor = candidate.FindSection(CacheFormat.Sections.SliceDimensions)
-				?? candidate.FindSection(CacheFormat.Sections.Project)
+			Section? anchor = candidate.Sections.FirstOrDefault(section => section.Name == CacheFormat.Sections.SliceDimensions)
+				?? candidate.Sections.FirstOrDefault(section => section.Name == CacheFormat.Sections.Project)
 				?? candidate.Sections.LastOrDefault();
 			int anchorIndex = anchor is null
 				? candidate.LastContentLineIndex
@@ -246,7 +229,7 @@ internal static class ForwardCompat
 		foreach (Section existingSection in existing.Sections)
 		{
 			if (existingSection.Name is null
-				|| !KnownSections.Contains(existingSection.Name)
+				|| !CacheFormat.Sections.All.Contains(existingSection.Name, StringComparer.Ordinal)
 				|| existingSection.Name is CacheFormat.Sections.Project
 					or CacheFormat.Sections.SliceDimensions
 					or CacheFormat.Sections.Properties)
@@ -254,8 +237,8 @@ internal static class ForwardCompat
 				continue;
 			}
 
-			KnownMetadataBySection.TryGetValue(existingSection.Name, out HashSet<string>? known);
-			Section? candidateSection = candidate.FindSection(existingSection.Name);
+			CacheFormat.Sections.MetadataBySection.TryGetValue(existingSection.Name, out string[]? known);
+			Section? candidateSection = candidate.Sections.FirstOrDefault(section => section.Name == existingSection.Name);
 			if (candidateSection is null)
 				continue;
 			Dictionary<string, Leaf> candidateLeaves = ExpandLeaves(candidateSection)
@@ -269,10 +252,10 @@ internal static class ForwardCompat
 					StringComparer.OrdinalIgnoreCase);
 				List<string> lines = [];
 				string indent = new(' ', candidateLeaf.Indent + 1);
-				foreach (MetaLine metadata in existingLeaf.Metadata)
+				foreach (var metadata in existingLeaf.Metadata)
 				{
 					string key = Key(metadata.Content);
-					if ((known is null || !known.Contains(key)) && present.Add(key))
+					if ((known is null || !known.Contains(key, StringComparer.OrdinalIgnoreCase)) && present.Add(key))
 						lines.Add(indent + metadata.Content);
 				}
 
@@ -289,15 +272,13 @@ internal static class ForwardCompat
 		return changed;
 	}
 
-	private static List<Segment> ParseSegments(string text) => ParseSegments(text.Split('\n'));
-
 	private static List<Segment> ParseSegments(string[] lines)
 	{
 		List<Segment> result = [];
 		int start = 0;
 		for (int i = 0; i <= lines.Length; i++)
 		{
-			if (i < lines.Length && TrimCr(lines[i]) != CacheFormat.SliceSeparator)
+			if (i < lines.Length && lines[i].TrimEnd('\r') != CacheFormat.SliceSeparator)
 				continue;
 			result.Add(ParseSegment(lines, start, i));
 			start = i + 1;
@@ -313,7 +294,7 @@ internal static class ForwardCompat
 		List<string> dimensions = [];
 		for (int i = start; i < end; i++)
 		{
-			string line = TrimCr(lines[i]);
+			string line = lines[i].TrimEnd('\r');
 			if (line.Length == 0)
 				continue;
 			if (line.StartsWith(VersionPrefix, StringComparison.Ordinal))
@@ -343,7 +324,7 @@ internal static class ForwardCompat
 		}
 
 		segment.Identity = dimensions.Count == 0
-			? SharedSegment
+			? "\0shared"
 			: string.Join('\n', dimensions.Order(StringComparer.OrdinalIgnoreCase));
 		if (segment.LastContentLineIndex < start)
 			segment.LastContentLineIndex = Math.Max(start, end - 1);
@@ -388,27 +369,17 @@ internal static class ForwardCompat
 
 	private static string Reassemble(
 		List<string> lines,
-		Dictionary<int, List<string>> insertions,
-		Dictionary<int, List<string>> appends)
+		Dictionary<int, List<string>> insertions)
 	{
-		StringBuilder result = new();
+		List<string> result = new(lines.Count + insertions.Sum(static pair => pair.Value.Count));
 		for (int i = 0; i < lines.Count; i++)
 		{
-			result.Append(lines[i]);
-			Append(insertions, i);
-			Append(appends, i);
-			if (i < lines.Count - 1)
-				result.Append('\n');
+			result.Add(lines[i]);
+			if (insertions.TryGetValue(i, out List<string>? extra))
+				result.AddRange(extra);
 		}
 
-		return result.ToString();
-		void Append(Dictionary<int, List<string>> additions, int index)
-		{
-			if (!additions.TryGetValue(index, out List<string>? extra))
-				return;
-			foreach (string line in extra)
-				result.Append('\n').Append(line);
-		}
+		return string.Join('\n', result);
 	}
 
 	private static void AddInsertion(Dictionary<int, List<string>> insertions, int index, List<string> lines)
@@ -417,8 +388,6 @@ internal static class ForwardCompat
 			insertions[index] = existing = [];
 		existing.AddRange(lines);
 	}
-
-	private static string TrimCr(string line) => line.TrimEnd('\r');
 
 	private static string Key(string line)
 	{
@@ -431,44 +400,29 @@ internal static class ForwardCompat
 
 	private sealed class Segment(int start)
 	{
-		public int Start { get; } = start;
+		public readonly int Start = start;
+		public readonly List<Section> Sections = [];
+		public string Identity = "\0shared";
+		public string? VersionLine;
+		public int VersionLineIndex = -1;
+		public int LastContentLineIndex = -1;
 
-		public string Identity { get; set; } = SharedSegment;
-
-		public string? VersionLine { get; set; }
-
-		public int VersionLineIndex { get; set; } = -1;
-
-		public int LastContentLineIndex { get; set; } = -1;
-
-		public List<Section> Sections { get; } = [];
-
-		public Section? FindSection(string name) => this.Sections.FirstOrDefault(section => section.Name == name);
 	}
 
 	private sealed class Section(string name, int headerLineIndex)
 	{
-		public string Name { get; } = name;
-
-		public int HeaderLineIndex { get; } = headerLineIndex;
-
-		public int LastLineIndex { get; set; } = -1;
-
-		public List<string> Lines { get; } = [];
-
-		public List<int> ContentLineIndices { get; } = [];
+		public readonly string Name = name;
+		public readonly int HeaderLineIndex = headerLineIndex;
+		public readonly List<string> Lines = [];
+		public readonly List<int> ContentLineIndices = [];
+		public int LastLineIndex = -1;
 	}
 
 	private sealed class Leaf(string path, int lineIndex, int indent)
 	{
-		public string Path { get; } = path;
-
-		public int LineIndex { get; } = lineIndex;
-
-		public int Indent { get; } = indent;
-
-		public List<MetaLine> Metadata { get; } = [];
+		public readonly string Path = path;
+		public readonly int LineIndex = lineIndex;
+		public readonly int Indent = indent;
+		public readonly List<(string Content, int LineIndex)> Metadata = [];
 	}
-
-	private readonly record struct MetaLine(string Content, int LineIndex);
 }

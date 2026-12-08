@@ -17,20 +17,21 @@ internal static class AnalyzerConfigFileFilter
 	{
 		if (items is null or { Length: 0 })
 			return [];
-		List<ConfigPath> configs = items
+		var configs = items
 			.Where(static path => !string.IsNullOrEmpty(path))
-			.Select(path => new ConfigPath(resolver.ToAbsolutePath(path), resolver.ToPortable(path)))
+			.Select(path => (Absolute: resolver.ToAbsolutePath(path), Portable: resolver.ToPortable(path)))
 			.Where(path => !filterSdkAnalyzerConfigFiles || !IsSdkAnalyzerConfigFilePath(path.Portable))
 			.ToList();
 		List<string> sources = GetSourceDirectories(sourceFiles, resolver);
 		List<string> roots = configs
-			.Where(static path => IsEditorConfig(path.Absolute))
+			.Where(static path => Path.GetFileName(path.Absolute).Equals(".editorconfig", StringComparison.OrdinalIgnoreCase))
 			.Where(path => sources.Any(source => IsAncestorOrSame(Path.GetDirectoryName(path.Absolute) ?? "", source)))
 			.Where(path => HasRootTrue(path.Absolute))
 			.Select(static path => Normalize(path.Absolute))
 			.ToList();
 		return configs
-			.Where(path => !IsEditorConfig(path.Absolute) || Applies(path.Absolute, sources, roots))
+			.Where(path => !Path.GetFileName(path.Absolute).Equals(".editorconfig", StringComparison.OrdinalIgnoreCase)
+				|| Applies(path.Absolute, sources, roots))
 			.Select(static path => path.Portable)
 			.Order(StringComparer.OrdinalIgnoreCase)
 			.ToList();
@@ -51,8 +52,12 @@ internal static class AnalyzerConfigFileFilter
 		string rest = relative[CodeStylePrefix.Length..];
 		const string Marker = "/build/config/";
 		int marker = rest.IndexOf(Marker, StringComparison.OrdinalIgnoreCase);
-		return marker > 0
-			&& IsSafeSegment(rest[..marker])
+		if (marker <= 0)
+			return false;
+		ReadOnlySpan<char> language = rest.AsSpan(0, marker);
+		return !language.Trim().IsEmpty
+			&& !language.Contains("..", StringComparison.Ordinal)
+			&& language.IndexOfAny('/', '\\') < 0
 			&& IsConfigFile(rest[(marker + Marker.Length)..], "analysislevelstyle_");
 	}
 
@@ -82,9 +87,9 @@ internal static class AnalyzerConfigFileFilter
 	{
 		string directory = Path.GetDirectoryName(config) ?? "";
 		return sources.Any(source => IsAncestorOrSame(directory, source)
-			&& !roots.Any(root => !PathsEqual(config, root)
+			&& !roots.Any(root => !Normalize(config).Equals(root, StringComparisons.Paths)
 				&& IsAncestorOrSame(Path.GetDirectoryName(root) ?? "", source)
-				&& IsAncestor(directory, Path.GetDirectoryName(root) ?? "")));
+				&& IsAncestorOrSame(directory, Path.GetDirectoryName(root) ?? "")));
 	}
 
 	private static bool HasRootTrue(string path)
@@ -108,30 +113,17 @@ internal static class AnalyzerConfigFileFilter
 		return false;
 	}
 
-	private static bool IsEditorConfig(string path)
-		=> Path.GetFileName(path).Equals(".editorconfig", StringComparison.OrdinalIgnoreCase);
-
 	private static bool IsAncestorOrSame(string parent, string child)
-		=> PathsEqual(parent, child) || IsAncestor(parent, child);
-
-	private static bool IsAncestor(string parent, string child)
 	{
 		if (string.IsNullOrEmpty(parent) || string.IsNullOrEmpty(child))
 			return false;
 		string prefix = Normalize(parent) + Path.DirectorySeparatorChar;
-		return Normalize(child).StartsWith(prefix, StringComparisons.Paths);
+		string normalizedChild = Normalize(child);
+		return normalizedChild.AsSpan().Equals(prefix.AsSpan(0, prefix.Length - 1), StringComparisons.Paths)
+			|| normalizedChild.StartsWith(prefix, StringComparisons.Paths);
 	}
-
-	private static bool PathsEqual(string left, string right)
-		=> Normalize(left).Equals(Normalize(right), StringComparisons.Paths);
 
 	private static string Normalize(string path)
 		=> Path.GetFullPath(path).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
 
-	private static bool IsSafeSegment(string value)
-		=> !string.IsNullOrWhiteSpace(value)
-			&& !value.Contains("..", StringComparison.Ordinal)
-			&& value.IndexOfAny('/', '\\') < 0;
-
-	private readonly record struct ConfigPath(string Absolute, string Portable);
 }

@@ -2,7 +2,6 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for more information.
 
-using System.Text;
 using Microsoft.NET.ProjectData;
 
 namespace Microsoft.NET.ProjectData.Tasks;
@@ -13,7 +12,7 @@ internal sealed class CachePathResolver
 	private readonly string[] _dotnetRoots;
 	private readonly string? _netFxRefRoot;
 	private readonly string _projectDir;
-	private readonly StringComparison _comparison;
+	private static readonly StringComparison PathComparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
 
 	public CachePathResolver(string projectFilePath)
 		: this(
@@ -30,7 +29,6 @@ internal sealed class CachePathResolver
 		this._nugetFolders = nugetFolders;
 		this._dotnetRoots = dotnetRoots;
 		this._netFxRefRoot = netFxRefRoot;
-		this._comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
 	}
 
 	internal string ProjectDirectory => this._projectDir;
@@ -40,29 +38,18 @@ internal sealed class CachePathResolver
 		if (string.IsNullOrEmpty(path))
 			return path;
 		string absolute = this.ToAbsolutePath(path);
-		string? portable = this.ReplaceRoot(absolute, this._nugetFolders, PathSentinels.Nuget)
-			?? this.ReplaceRoot(absolute, this._dotnetRoots, PathSentinels.Dotnet);
+		string? portable = this.ReplaceRoot(absolute, this._nugetFolders, PathSentinels.Nuget, embedded: false, out _)
+			?? this.ReplaceRoot(absolute, this._dotnetRoots, PathSentinels.Dotnet, embedded: false, out _);
 		if (portable is not null)
 			return RewriteSdkPath(portable);
-		if (this._netFxRefRoot is not null && absolute.StartsWith(this._netFxRefRoot, this._comparison))
+		if (this._netFxRefRoot is not null && absolute.StartsWith(this._netFxRefRoot, PathComparison))
 			return PathSentinels.NetFxRef + "/" + absolute[this._netFxRefRoot.Length..].Replace('\\', '/');
 		string relative = MakeRelative(this._projectDir, absolute);
-		return IsRootedPortablePath(relative) ? relative : TryRewriteAsNuGetPp(relative) ?? relative;
+		return relative.StartsWith('/') || HasDriveLetter(relative) ? relative : TryRewriteAsNuGetPp(relative) ?? relative;
 	}
 
 	internal string ToAbsolutePath(string path)
 		=> string.IsNullOrEmpty(path) ? path : Path.GetFullPath(Path.IsPathRooted(path) ? path : Path.Combine(this._projectDir, path));
-
-	private string? ReplaceRoot(string path, string[] roots, string sentinel)
-	{
-		foreach (string root in roots)
-		{
-			if (path.StartsWith(root, this._comparison))
-				return sentinel + "/" + path[root.Length..].Replace('\\', '/');
-		}
-
-		return null;
-	}
 
 	internal static string? TryRewriteAsNuGetPp(string path)
 	{
@@ -83,26 +70,29 @@ internal sealed class CachePathResolver
 	}
 
 	internal static string RewriteSdkPath(string path)
+		=> RewriteSdkPath(path, 0);
+
+	private static string RewriteSdkPath(string path, int start)
 	{
 		const string Prefix = PathSentinels.Dotnet + "/sdk/";
-		if (!path.StartsWith(Prefix, StringComparison.Ordinal))
+		if (!path.AsSpan(start).StartsWith(Prefix, StringComparison.Ordinal))
 			return path;
-		int versionEnd = path.IndexOf('/', Prefix.Length);
-		return versionEnd < 0 ? path : PathSentinels.NetSdk + path[versionEnd..];
+		int versionEnd = path.IndexOf('/', start + Prefix.Length);
+		return versionEnd < 0 ? path : path[..start] + PathSentinels.NetSdk + path[versionEnd..];
 	}
 
 	public string MakePortable(string text)
 	{
 		if (string.IsNullOrEmpty(text))
 			return text;
-		string? result = this.ReplaceEmbeddedRoot(text, this._nugetFolders, PathSentinels.Nuget, out int sentinelStart);
+		string? result = this.ReplaceRoot(text, this._nugetFolders, PathSentinels.Nuget, embedded: true, out int sentinelStart);
 		if (result is null)
-			result = this.ReplaceEmbeddedRoot(text, this._dotnetRoots, PathSentinels.Dotnet, out sentinelStart);
+			result = this.ReplaceRoot(text, this._dotnetRoots, PathSentinels.Dotnet, embedded: true, out sentinelStart);
 		if (result is not null)
-			return RewriteEmbeddedSdkPath(result, sentinelStart);
+			return RewriteSdkPath(result, sentinelStart);
 		if (this._netFxRefRoot is not null)
 		{
-			result = this.ReplaceEmbeddedRoot(text, [this._netFxRefRoot], PathSentinels.NetFxRef, out _);
+			result = this.ReplaceRoot(text, [this._netFxRefRoot], PathSentinels.NetFxRef, embedded: true, out _);
 			if (result is not null)
 				return result;
 		}
@@ -112,30 +102,27 @@ internal sealed class CachePathResolver
 			return text.Replace('\\', '/');
 
 		string relative = MakeRelative(this._projectDir, text[pathStart..]);
-		return text[..pathStart] + (IsRootedPortablePath(relative) ? relative : PathSentinels.Path + relative);
+		return text[..pathStart] + (relative.StartsWith('/') || HasDriveLetter(relative) ? relative : PathSentinels.Path + relative);
 	}
 
-	private string? ReplaceEmbeddedRoot(string text, string[] roots, string sentinel, out int index)
+	private string? ReplaceRoot(
+		string text,
+		string[] roots,
+		string sentinel,
+		bool embedded,
+		out int index)
 	{
 		foreach (string root in roots)
 		{
-			index = text.IndexOf(root, this._comparison);
+			index = embedded
+				? text.IndexOf(root, PathComparison)
+				: text.StartsWith(root, PathComparison) ? 0 : -1;
 			if (index >= 0)
 				return text[..index] + sentinel + "/" + text[(index + root.Length)..].Replace('\\', '/');
 		}
 
 		index = -1;
 		return null;
-	}
-
-	internal static string RewriteEmbeddedSdkPath(string path, int sentinelStart)
-	{
-		const string Segment = PathSentinels.Dotnet + "/sdk/";
-		int start = path.IndexOf(Segment, sentinelStart, StringComparison.Ordinal);
-		if (start < 0)
-			return path;
-		int versionEnd = path.IndexOf('/', start + Segment.Length);
-		return versionEnd < 0 ? path : path[..start] + PathSentinels.NetSdk + path[versionEnd..];
 	}
 
 	internal static int FindAbsolutePathStart(string text)
@@ -166,19 +153,6 @@ internal sealed class CachePathResolver
 		return -1;
 	}
 
-	internal static string? FindSharedDirPrefix(string left, string right)
-	{
-		int lastSlash = -1;
-		int length = Math.Min(left.Length, right.Length);
-		for (int i = 0; i < length && char.ToUpperInvariant(left[i]) == char.ToUpperInvariant(right[i]); i++)
-		{
-			if (left[i] == '/')
-				lastSlash = i;
-		}
-
-		return lastSlash < 0 ? null : left[..(lastSlash + 1)];
-	}
-
 	internal static string MakeRelative(string basePath, string fullPath)
 	{
 		if (string.IsNullOrEmpty(basePath))
@@ -204,8 +178,6 @@ internal sealed class CachePathResolver
 		parts.AddRange(fullParts[common..]);
 		return parts.Count == 0 ? "." : string.Join('/', parts);
 	}
-
-	private static bool IsRootedPortablePath(string path) => path.StartsWith('/') || HasDriveLetter(path);
 
 	private static ReadOnlySpan<char> GetRoot(ReadOnlySpan<char> path)
 	{
@@ -248,29 +220,29 @@ internal sealed class CachePathResolver
 
 	private static string[] ResolveDotNetRoots()
 	{
-		List<string> result = [];
-		Add(Environment.GetEnvironmentVariable("DOTNET_ROOT"));
-		Add(TryGetDotNetRootFromHostPath(Environment.GetEnvironmentVariable("DOTNET_HOST_PATH")));
-		Add(TryGetDotNetRootFromSdkPath(AppContext.BaseDirectory));
-		string programFiles = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
-		Add(OperatingSystem.IsWindows() && !string.IsNullOrEmpty(programFiles)
-			? Path.Combine(programFiles, "dotnet")
-			: OperatingSystem.IsWindows() ? null : "/usr/share/dotnet");
-		if (!OperatingSystem.IsWindows())
-			Add("/usr/local/share/dotnet");
-		string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-		if (string.IsNullOrEmpty(home))
-			home = Environment.GetEnvironmentVariable("HOME") ?? "";
-		Add(string.IsNullOrEmpty(home) ? null : Path.Combine(home, ".dotnet"));
-		return [.. result];
+		return
+		[
+			.. Candidates()
+			.Where(static path => !string.IsNullOrEmpty(path) && Directory.Exists(path))
+			.Select(static path => NormalizeFolderPath(path!))
+			.Distinct(StringComparer.OrdinalIgnoreCase),
+		];
 
-		void Add(string? path)
+		static IEnumerable<string?> Candidates()
 		{
-			if (string.IsNullOrEmpty(path) || !Directory.Exists(path))
-				return;
-			string normalized = NormalizeFolderPath(path);
-			if (!result.Contains(normalized, StringComparer.OrdinalIgnoreCase))
-				result.Add(normalized);
+			yield return Environment.GetEnvironmentVariable("DOTNET_ROOT");
+			yield return TryGetDotNetRootFromHostPath(Environment.GetEnvironmentVariable("DOTNET_HOST_PATH"));
+			yield return TryGetDotNetRootFromSdkPath(AppContext.BaseDirectory);
+			string programFiles = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
+			yield return OperatingSystem.IsWindows()
+				? string.IsNullOrEmpty(programFiles) ? null : Path.Combine(programFiles, "dotnet")
+				: "/usr/share/dotnet";
+			if (!OperatingSystem.IsWindows())
+				yield return "/usr/local/share/dotnet";
+			string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+			if (string.IsNullOrEmpty(home))
+				home = Environment.GetEnvironmentVariable("HOME") ?? "";
+			yield return string.IsNullOrEmpty(home) ? null : Path.Combine(home, ".dotnet");
 		}
 	}
 

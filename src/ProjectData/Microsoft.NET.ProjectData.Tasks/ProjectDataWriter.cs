@@ -11,7 +11,6 @@ namespace Microsoft.NET.ProjectData.Tasks;
 
 internal static class ProjectDataWriter
 {
-	private const string NewLine = "\n";
 	internal const string DotNetPacksPrefix = PathSentinels.Dotnet + "/packs/";
 	internal const string NetFxRefPrefix = PathSentinels.NetFxRef + "/";
 	internal const string NuGetPrefix = PathSentinels.Nuget + "/";
@@ -29,42 +28,20 @@ internal static class ProjectDataWriter
 		"SupportsComputeRunCommand", "SupportsTypeScriptNuGet", "UserSourceItems",
 		"VisualStudioWellKnownOutputGroups", "WebNestingDefaults",
 	}.ToFrozenSet(StringComparer.OrdinalIgnoreCase);
-	private static readonly FrozenSet<string> RequiredProperties =
-		ProjectProperties.Required.ToFrozenSet(StringComparer.OrdinalIgnoreCase);
+	private static readonly FrozenSet<string> RequiredProperties = ProjectProperties.Required.ToFrozenSet(StringComparer.OrdinalIgnoreCase);
 	private static readonly int CurrentMajorVersion =
 		ForwardCompat.TryParseVersion(CacheFormat.VersionHeader, out int major, out _) ? major : throw new InvalidOperationException();
-	internal static readonly UTF8Encoding Utf8NoBom = new(false);
-
-	public static string BuildContent(
-		string projectFilePath, bool writeHeader, bool isPrimary, bool lastDtbSucceeded,
-		ITaskItem[]? sliceDimensions, ITaskItem[]? properties, string[]? commandLineArguments,
-		ITaskItem[]? sourceFiles, ITaskItem[]? metadataReferences, ITaskItem[]? analyzerReferences,
-		string[]? analyzerConfigFiles, string[]? additionalFiles, ITaskItem[]? embeddedResources = null,
-		ITaskItem[]? projectReferences = null, string[]? capabilities = null,
-		ITaskItem[]? sdkKnownAnalyzerPacks = null, ITaskItem[]? sdkAnalyzerConfigPolicy = null,
-		Action<ProjectDataDuplicateItemDiagnostic>? duplicateItemReporter = null)
-	{
-		using var writer = new StringWriter { NewLine = NewLine };
-		WriteContent(writer, new Inputs(
-			projectFilePath, writeHeader, isPrimary, lastDtbSucceeded, sliceDimensions, properties,
-			commandLineArguments, sourceFiles, metadataReferences, analyzerReferences, analyzerConfigFiles,
-			additionalFiles, embeddedResources, projectReferences, capabilities, sdkKnownAnalyzerPacks,
-			sdkAnalyzerConfigPolicy, duplicateItemReporter));
-		return writer.ToString();
-	}
 
 	internal static void WriteContent(TextWriter writer, WriteProjectDataSliceTask task)
-		=> WriteContent(writer, new Inputs(
-			task.ProjectFilePath, task.WriteHeader, task.IsPrimary, task.LastDtbSucceeded,
-			task.SliceDimensions, task.Properties, task.CommandLineArguments, task.SourceFiles,
-			task.MetadataReferences, task.AnalyzerReferences, task.AnalyzerConfigFiles,
-			task.AdditionalFiles, task.EmbeddedResources, task.ProjectReferences, task.Capabilities,
-			task.SdkKnownAnalyzerPacks, task.SdkAnalyzerConfigPolicy, task.ReportDuplicateItem));
+		=> WriteContent(writer, task, task.ReportDuplicateItem);
 
-	private static void WriteContent(TextWriter writer, Inputs input)
+	internal static void WriteContent(
+		TextWriter writer,
+		WriteProjectDataSliceTask task,
+		Action<ProjectDataDuplicateItemDiagnostic>? duplicateItemReporter)
 	{
-		CachePathResolver resolver = new(input.ProjectFilePath);
-		if (input.WriteHeader)
+		CachePathResolver resolver = new(task.ProjectFilePath);
+		if (task.WriteHeader)
 		{
 			writer.WriteLine(CacheFormat.VersionHeader);
 			writer.WriteLine();
@@ -78,112 +55,104 @@ internal static class ProjectDataWriter
 		}
 
 		writer.WriteLine(CacheFormat.SectionHeader(CacheFormat.Sections.Project));
-		writer.WriteLine(CacheFormat.ProjectHeaderPrefix + resolver.ToPortable(input.ProjectFilePath));
+		writer.WriteLine(CacheFormat.ProjectHeaderPrefix + resolver.ToPortable(task.ProjectFilePath));
 		writer.WriteLine(CacheFormat.LanguagePrefix + "C#");
-		if (input.IsPrimary) writer.WriteLine(CacheFormat.PrimaryMarker);
-		if (input.LastDtbSucceeded) writer.WriteLine(CacheFormat.LastDtbSucceededMarker);
-		List<KeyValuePair<string, string>> dimensions = ToSortedKvps(input.SliceDimensions);
-		WriteValues(writer, CacheFormat.Sections.SliceDimensions, dimensions.Select(static pair => pair.Key + "=" + pair.Value));
-		List<string> properties = [];
-		foreach (var pair in ToSortedKvps(input.Properties))
-		{
-			string value = pair.Value ?? "";
-			if (value != "*Undefined*"
+		if (task.IsPrimary) writer.WriteLine(CacheFormat.PrimaryMarker);
+		if (task.LastDtbSucceeded) writer.WriteLine(CacheFormat.LastDtbSucceededMarker);
+		WriteSection(writer, CacheFormat.Sections.SliceDimensions,
+			ToSortedKvps(task.SliceDimensions).Select(static pair => pair.Key + "=" + pair.Value));
+		WriteSection(writer, CacheFormat.Sections.Properties,
+			ToSortedKvps(task.Properties)
+			.Where(pair => pair.Value != "*Undefined*"
 				&& !pair.Key.Equals(ProjectProperties.SolutionPath, StringComparison.OrdinalIgnoreCase)
-				&& (!string.IsNullOrWhiteSpace(value) || RequiredProperties.Contains(pair.Key)))
-			{
-				properties.Add(pair.Key + "=" + resolver.MakePortable(value));
-			}
-		}
-
-		WriteValues(writer, CacheFormat.Sections.Properties, properties);
+				&& (!string.IsNullOrWhiteSpace(pair.Value) || RequiredProperties.Contains(pair.Key)))
+			.Select(pair => pair.Key + "=" + resolver.MakePortable(pair.Value)));
 		TargetFramework target = new(
-			GetItemValue(input.SliceDimensions, ProjectProperties.TargetFramework)
-				?? GetItemValue(input.Properties, ProjectProperties.TargetFramework),
-			GetItemValue(input.Properties, ProjectProperties.TargetFrameworkIdentifier),
-			GetItemValue(input.Properties, ProjectProperties.TargetFrameworkVersion));
-		List<string> arguments = [];
-		foreach (string? argument in input.CommandLineArguments ?? [])
-		{
-			if (argument is null
-				|| IsFileArgument(argument)
-				|| IsMachineSpecificArgument(argument)
-				|| IsPlatformArgument(argument)
-				|| ShouldSkipCommandLineArgument(argument, target.Identifier))
-			{
-				continue;
-			}
-
-			string normalized = NormalizeCommandLineArgument(argument, target.Identifier);
-			if (!string.IsNullOrEmpty(normalized))
-				arguments.Add(resolver.MakePortable(normalized));
-		}
-
-		WriteValues(writer, CacheFormat.Sections.CommandLineArguments, arguments, required: true);
+			GetItemValue(task.SliceDimensions, ProjectProperties.TargetFramework)
+				?? GetItemValue(task.Properties, ProjectProperties.TargetFramework),
+			GetItemValue(task.Properties, ProjectProperties.TargetFrameworkIdentifier),
+			GetItemValue(task.Properties, ProjectProperties.TargetFrameworkVersion));
+		List<string> arguments =
+		[
+			.. (task.CommandLineArguments ?? [])
+				.Where(argument => argument is not null
+					&& !IsFileArgument(argument)
+					&& !argument.StartsWith("/preferreduilang:", StringComparison.OrdinalIgnoreCase)
+					&& !argument.StartsWith("-preferreduilang:", StringComparison.OrdinalIgnoreCase)
+					&& !argument.StartsWith("/platform:", StringComparison.OrdinalIgnoreCase)
+					&& !argument.StartsWith("-platform:", StringComparison.OrdinalIgnoreCase))
+				.Select(argument => NormalizeCommandLineArgument(argument, target.Identifier))
+				.Where(static argument => !string.IsNullOrEmpty(argument))
+				.Select(resolver.MakePortable),
+		];
+		WriteSection(writer, CacheFormat.Sections.CommandLineArguments, arguments, required: true);
 		SortedSet<string> frameworkPacks = new(StringComparer.OrdinalIgnoreCase);
 		SortedSet<string> frameworkAnalyzers = new(StringComparer.OrdinalIgnoreCase);
 		SortedSet<string> sdkAnalyzerPacks = new(StringComparer.OrdinalIgnoreCase);
-		SortedSet<string> policies = BuildSdkAnalyzerConfigPolicy(input.SdkAnalyzerConfigPolicy, target);
+		SortedSet<string> policies = BuildSdkAnalyzerConfigPolicy(task.SdkAnalyzerConfigPolicy, target);
 		List<KeyValuePair<string, ITaskItem>> metadata = PrepareMetadataRefs(
-			input.MetadataReferences, resolver, frameworkPacks, target);
+			task.MetadataReferences, resolver, frameworkPacks, target);
 		List<string> analyzers = PrepareAnalyzerRefs(
-			input.AnalyzerReferences, resolver, frameworkPacks, sdkAnalyzerPacks,
-			input.SdkKnownAnalyzerPacks, target, input.ProjectFilePath,
-			input.DuplicateItemReporter, frameworkAnalyzers);
-		List<string> analyzerConfigs = DistinctPaths(
+			task.AnalyzerReferences, resolver, frameworkPacks, sdkAnalyzerPacks,
+			task.SdkKnownAnalyzerPacks, target, task.ProjectFilePath,
+			duplicateItemReporter, frameworkAnalyzers);
+		List<string> analyzerConfigs = PreparePaths(
 			AnalyzerConfigFileFilter.Prepare(
-				input.AnalyzerConfigFiles, resolver, input.SourceFiles, policies.Count > 0),
-			CacheFormat.Sections.AnalyzerConfigFiles, input.ProjectFilePath, input.DuplicateItemReporter);
+				task.AnalyzerConfigFiles, resolver, task.SourceFiles, policies.Count > 0),
+			CacheFormat.Sections.AnalyzerConfigFiles, task.ProjectFilePath, duplicateItemReporter);
 
-		WriteItemSection(writer, CacheFormat.Sections.SourceFiles, input.SourceFiles, resolver,
-			input.ProjectFilePath, input.DuplicateItemReporter, required: true, EmitSourceMetadata,
+		WriteItemSection(writer, CacheFormat.Sections.SourceFiles, task.SourceFiles, resolver,
+			task.ProjectFilePath, duplicateItemReporter, required: true, EmitSourceMetadata,
 			skipIfAllItemsInvalid: true);
-		WriteValues(writer, CacheFormat.Sections.FrameworkPacks, frameworkPacks);
+		WriteSection(writer, CacheFormat.Sections.FrameworkPacks, frameworkPacks);
 		if (frameworkPacks.Count > 0)
 		{
-			IEnumerable<string> fingerprints = FrameworkAnalyzerSelection.GetFingerprintLines(
-				FrameworkAnalyzerSelection.GetInterceptorsNamespaces(arguments), frameworkPacks);
-			WriteValues(writer, CacheFormat.Sections.FrameworkAnalyzerReferences, fingerprints.Concat(frameworkAnalyzers), required: true);
+			// The fingerprint lets readers reject an allow-list carried forward after its inputs changed.
+			WriteSection(writer, CacheFormat.Sections.FrameworkAnalyzerReferences,
+				FrameworkAnalyzerSelection.GetFingerprintLines(
+					FrameworkAnalyzerSelection.GetInterceptorsNamespaces(arguments), frameworkPacks)
+				.Concat(frameworkAnalyzers), required: true);
 		}
 
 		WriteMetadataSection(writer, metadata);
-		WriteValues(writer, CacheFormat.Sections.SdkAnalyzerPacks, sdkAnalyzerPacks);
-		WritePaths(writer, CacheFormat.Sections.AnalyzerReferences, analyzers, required: true);
-		WriteValues(writer, CacheFormat.Sections.SdkAnalyzerConfigPolicy, policies);
-		WritePaths(writer, CacheFormat.Sections.AnalyzerConfigFiles, analyzerConfigs);
-		WritePaths(writer, CacheFormat.Sections.AdditionalFiles, PreparePaths(
-			input.AdditionalFiles, resolver, CacheFormat.Sections.AdditionalFiles,
-			input.ProjectFilePath, input.DuplicateItemReporter));
-		WriteItemSection(writer, CacheFormat.Sections.EmbeddedResources, input.EmbeddedResources, resolver,
-			input.ProjectFilePath, duplicateItemReporter: null, required: false, EmitEmbeddedMetadata);
-		WriteItemSection(writer, CacheFormat.Sections.ProjectReferences, input.ProjectReferences, resolver,
-			input.ProjectFilePath, input.DuplicateItemReporter, required: true, EmitProjectReferenceMetadata);
+		WriteSection(writer, CacheFormat.Sections.SdkAnalyzerPacks, sdkAnalyzerPacks);
+		WriteSection(writer, CacheFormat.Sections.AnalyzerReferences, analyzers, required: true, compress: true);
+		WriteSection(writer, CacheFormat.Sections.SdkAnalyzerConfigPolicy, policies);
+		WriteSection(writer, CacheFormat.Sections.AnalyzerConfigFiles, analyzerConfigs, compress: true);
+		WriteSection(writer, CacheFormat.Sections.AdditionalFiles, PreparePaths(
+			task.AdditionalFiles ?? [], CacheFormat.Sections.AdditionalFiles,
+			task.ProjectFilePath, duplicateItemReporter, resolver.ToPortable), compress: true);
+		WriteItemSection(writer, CacheFormat.Sections.EmbeddedResources, task.EmbeddedResources, resolver,
+			task.ProjectFilePath, duplicateItemReporter: null, required: false, EmitEmbeddedMetadata);
+		WriteItemSection(writer, CacheFormat.Sections.ProjectReferences, task.ProjectReferences, resolver,
+			task.ProjectFilePath, duplicateItemReporter, required: true, EmitProjectReferenceMetadata);
 
-		if (input.Capabilities is not null)
-		{
-			WriteValues(writer, CacheFormat.Sections.Capabilities,
-				input.Capabilities.Where(capability => !ExcludedCapabilities.Contains(capability))
-					.Distinct(StringComparer.OrdinalIgnoreCase)
-					.Order(StringComparer.OrdinalIgnoreCase));
-		}
+		WriteSection(writer, CacheFormat.Sections.Capabilities,
+			(task.Capabilities ?? []).Where(capability => !ExcludedCapabilities.Contains(capability))
+				.Distinct(StringComparer.OrdinalIgnoreCase)
+				.Order(StringComparer.OrdinalIgnoreCase));
 	}
 
 	public static void AtomicWrite(string outputPath, string content, string? tempDirectory = null)
-		=> WriteAtomically(outputPath, NormalizeLineEndings(content), false, tempDirectory);
+		=> WriteAtomically(outputPath, content, false, tempDirectory);
 
 	public static void AtomicWriteStreamed(string outputPath, Action<TextWriter> writeContent, string? tempDirectory = null)
 	{
-		using var writer = new StringWriter { NewLine = NewLine };
+		using var writer = new StringWriter { NewLine = "\n" };
 		writeContent(writer);
-		WriteAtomically(outputPath, NormalizeLineEndings(writer.ToString()), true, tempDirectory);
+		WriteAtomically(outputPath, writer.ToString(), true, tempDirectory);
 	}
 
 	private static void WriteAtomically(string path, string candidate, bool preserveUnknownData, string? tempDirectory)
 	{
+		if (candidate.Contains('\r'))
+			candidate = candidate.Replace("\r\n", "\n").Replace('\r', '\n');
+		string generated = candidate;
 		string? existing = null;
-		try { existing = Utf8NoBom.GetString(File.ReadAllBytes(path)); }
+		try { existing = new UTF8Encoding(false).GetString(File.ReadAllBytes(path)); }
 		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) { }
 
+		// Remove at cache format 3.0; see src/ProjectData/cache-format.md.
 		bool hadHash = existing?.StartsWith("hash=", StringComparison.Ordinal) == true;
 		if (hadHash)
 		{
@@ -194,9 +163,10 @@ internal static class ProjectDataWriter
 		if (existing is not null)
 		{
 			if (preserveUnknownData)
-				candidate = ForwardCompat.PreserveUnknownData(existing, candidate, CurrentMajorVersion);
-			if (!hadHash && (existing == candidate
-				|| (preserveUnknownData && ForwardCompat.MatchesExceptForOlderMinorVersion(existing, candidate, CurrentMajorVersion))))
+				candidate = ForwardCompat.PreserveUnknownData(existing, candidate, CurrentMajorVersion, retainOlderVersion: true);
+			if (hadHash && ReferenceEquals(candidate, existing))
+				candidate = generated;
+			if (!hadHash && existing == candidate)
 			{
 				return;
 			}
@@ -208,7 +178,7 @@ internal static class ProjectDataWriter
 		string tempPath = Path.Combine(tempDirectoryPath, Path.GetFileName(path) + "." + Guid.NewGuid().ToString("N") + ".tmp");
 		try
 		{
-			File.WriteAllText(tempPath, candidate, Utf8NoBom);
+			File.WriteAllText(tempPath, candidate, new UTF8Encoding(false));
 			File.Move(tempPath, path, overwrite: true);
 		}
 		finally
@@ -239,28 +209,27 @@ internal static class ProjectDataWriter
 		}
 	}
 
-	private static string NormalizeLineEndings(string text)
-		=> text.Contains('\r') ? text.Replace("\r\n", "\n").Replace('\r', '\n') : text;
-
 	internal static bool IsFileArgument(string argument)
-		=> argument.StartsWith("/reference:", StringComparison.OrdinalIgnoreCase)
+	{
+		bool sourceFile = argument.TrimEnd().EndsWith(".cs", StringComparison.OrdinalIgnoreCase)
+			&& argument.IndexOfAny(Path.GetInvalidPathChars()) < 0
+			&& Path.IsPathRooted(argument);
+		bool portableSource = Path.GetExtension(argument).Equals(".cs", StringComparison.OrdinalIgnoreCase)
+			&& (argument.StartsWith(PathSentinels.Path, StringComparison.OrdinalIgnoreCase)
+				|| argument.StartsWith(PathSentinels.Nuget, StringComparison.OrdinalIgnoreCase)
+				|| argument.StartsWith(PathSentinels.Dotnet, StringComparison.OrdinalIgnoreCase)
+				|| argument.StartsWith(PathSentinels.NetSdk, StringComparison.OrdinalIgnoreCase));
+		return argument.StartsWith("/reference:", StringComparison.OrdinalIgnoreCase)
 			|| argument.StartsWith("/analyzer:", StringComparison.OrdinalIgnoreCase)
 			|| argument.StartsWith("/analyzerconfig:", StringComparison.OrdinalIgnoreCase)
 			|| argument.StartsWith("/additionalfile:", StringComparison.OrdinalIgnoreCase)
 			|| argument.StartsWith("/sourcelink:", StringComparison.OrdinalIgnoreCase)
 			|| argument.StartsWith("/embed:", StringComparison.OrdinalIgnoreCase)
 			|| argument.StartsWith("/resource:", StringComparison.OrdinalIgnoreCase)
-			|| IsRootedSourceFileArgument(argument)
-			|| IsPortableSourceFileArgument(argument)
+			|| sourceFile
+			|| portableSource
 			|| (argument.Length > 0 && argument[0] is not ('/' or '-'));
-
-	internal static bool IsMachineSpecificArgument(string argument)
-		=> argument.StartsWith("/preferreduilang:", StringComparison.OrdinalIgnoreCase)
-			|| argument.StartsWith("-preferreduilang:", StringComparison.OrdinalIgnoreCase);
-
-	internal static bool IsPlatformArgument(string argument)
-		=> argument.StartsWith("/platform:", StringComparison.OrdinalIgnoreCase)
-			|| argument.StartsWith("-platform:", StringComparison.OrdinalIgnoreCase);
+	}
 
 	internal static string NormalizeCommandLineArgument(string argument, string? targetFrameworkIdentifier)
 	{
@@ -277,10 +246,6 @@ internal static class ProjectDataWriter
 		return warnings.Length == 0 ? prefix + NetCoreAppIgnoredStrongNameWarning : argument + "," + NetCoreAppIgnoredStrongNameWarning;
 	}
 
-	internal static bool ShouldSkipCommandLineArgument(string argument, string? targetFrameworkIdentifier)
-		=> string.Equals(targetFrameworkIdentifier, ".NETFramework", StringComparison.OrdinalIgnoreCase)
-			&& IsPlatformArgument(argument);
-
 	internal static bool TryValidateNetFrameworkReferences(
 		string projectFilePath,
 		ITaskItem[]? sliceDimensions,
@@ -288,19 +253,20 @@ internal static class ProjectDataWriter
 		ITaskItem[]? metadataReferences,
 		out string unsupportedReason)
 	{
-		unsupportedReason = "";
+		unsupportedReason = MissingNetFrameworkReferenceAssembliesReason;
 		TargetFramework target = new(
 			GetItemValue(sliceDimensions, ProjectProperties.TargetFramework)
 				?? GetItemValue(properties, ProjectProperties.TargetFramework),
 			GetItemValue(properties, ProjectProperties.TargetFrameworkIdentifier),
 			GetItemValue(properties, ProjectProperties.TargetFrameworkVersion));
 		if (!target.IsNetFramework)
-			return true;
-		if (metadataReferences is null or { Length: 0 })
 		{
-			unsupportedReason = MissingNetFrameworkReferenceAssembliesReason;
-			return false;
+			unsupportedReason = "";
+			return true;
 		}
+
+		if (metadataReferences is null or { Length: 0 })
+			return false;
 
 		CachePathResolver resolver = new(projectFilePath);
 		bool found = false;
@@ -313,44 +279,25 @@ internal static class ProjectDataWriter
 			{
 				found = true;
 				if (!File.Exists(absolute))
-				{
-					unsupportedReason = MissingNetFrameworkReferenceAssembliesReason;
 					return false;
-				}
 			}
-			else if (IsNetFrameworkCoreAssemblyName(Path.GetFileName(item.ItemSpec)) && !File.Exists(absolute))
-			{
-				unsupportedReason = MissingNetFrameworkReferenceAssembliesReason;
+			else if ((Path.GetFileName(item.ItemSpec).Equals("mscorlib.dll", StringComparison.OrdinalIgnoreCase)
+				|| Path.GetFileName(item.ItemSpec).Equals("System.dll", StringComparison.OrdinalIgnoreCase)
+				|| Path.GetFileName(item.ItemSpec).Equals("System.Core.dll", StringComparison.OrdinalIgnoreCase))
+				&& !File.Exists(absolute))
 				return false;
-			}
 		}
 
-		if (!found)
-			unsupportedReason = MissingNetFrameworkReferenceAssembliesReason;
+		if (found)
+			unsupportedReason = "";
 		return found;
 	}
-
-	private static bool IsRootedSourceFileArgument(string argument)
-		=> argument.TrimEnd().EndsWith(".cs", StringComparison.OrdinalIgnoreCase)
-			&& argument.IndexOfAny(Path.GetInvalidPathChars()) < 0
-			&& Path.IsPathRooted(argument);
-
-	private static bool IsPortableSourceFileArgument(string argument)
-		=> (argument.StartsWith(PathSentinels.Path, StringComparison.OrdinalIgnoreCase)
-			|| argument.StartsWith(PathSentinels.Nuget, StringComparison.OrdinalIgnoreCase)
-			|| argument.StartsWith(PathSentinels.Dotnet, StringComparison.OrdinalIgnoreCase)
-			|| argument.StartsWith(PathSentinels.NetSdk, StringComparison.OrdinalIgnoreCase))
-			&& Path.GetExtension(argument).Equals(".cs", StringComparison.OrdinalIgnoreCase);
-
-	internal static List<KeyValuePair<string, ITaskItem>> PrepareMetadataRefs(
-		ITaskItem[]? items, CachePathResolver resolver, SortedSet<string> frameworkPacks)
-		=> PrepareMetadataRefs(items, resolver, frameworkPacks, default);
 
 	internal static List<KeyValuePair<string, ITaskItem>> PrepareMetadataRefs(
 		ITaskItem[]? items,
 		CachePathResolver resolver,
 		SortedSet<string> frameworkPacks,
-		TargetFramework targetFramework)
+		TargetFramework targetFramework = default)
 	{
 		List<KeyValuePair<string, ITaskItem>> result = [];
 		foreach (ITaskItem? item in items ?? [])
@@ -373,27 +320,17 @@ internal static class ProjectDataWriter
 	}
 
 	internal static List<string> PrepareAnalyzerRefs(
-		ITaskItem[]? items, CachePathResolver resolver, SortedSet<string> frameworkPacks)
-		=> PrepareAnalyzerRefs(items, resolver, frameworkPacks, default);
-
-	internal static List<string> PrepareAnalyzerRefs(
 		ITaskItem[]? items,
 		CachePathResolver resolver,
 		SortedSet<string> frameworkPacks,
-		TargetFramework targetFramework)
-		=> PrepareAnalyzerRefs(items, resolver, frameworkPacks, new(StringComparer.OrdinalIgnoreCase), null, targetFramework);
-
-	internal static List<string> PrepareAnalyzerRefs(
-		ITaskItem[]? items,
-		CachePathResolver resolver,
-		SortedSet<string> frameworkPacks,
-		SortedSet<string> sdkAnalyzerPacks,
-		ITaskItem[]? sdkKnownAnalyzerPacks,
-		TargetFramework targetFramework,
+		SortedSet<string>? sdkAnalyzerPacks = null,
+		ITaskItem[]? sdkKnownAnalyzerPacks = null,
+		TargetFramework targetFramework = default,
 		string projectFilePath = "",
 		Action<ProjectDataDuplicateItemDiagnostic>? duplicateItemReporter = null,
 		SortedSet<string>? frameworkAnalyzerReferences = null)
 	{
+		sdkAnalyzerPacks ??= new(StringComparer.OrdinalIgnoreCase);
 		List<string> result = [];
 		HashSet<string> seen = new(PathComparer);
 		foreach (ITaskItem? item in items ?? [])
@@ -416,7 +353,10 @@ internal static class ProjectDataWriter
 				continue;
 			}
 
-			AddDistinctPath(result, seen, path, CacheFormat.Sections.AnalyzerReferences, projectFilePath, duplicateItemReporter);
+			if (seen.Add(path))
+				result.Add(path);
+			else
+				duplicateItemReporter?.Invoke(new(projectFilePath, CacheFormat.Sections.AnalyzerReferences, path));
 		}
 
 		result.Sort(ComparePaths);
@@ -429,27 +369,24 @@ internal static class ProjectDataWriter
 		foreach (ITaskItem? item in items ?? [])
 		{
 			if (item?.ItemSpec.Equals("Microsoft.NET.Sdk", StringComparison.OrdinalIgnoreCase) != true
-				|| IsTrue(item.GetMetadata("SkipGlobalAnalyzerConfigForPackage")))
+				|| item.GetMetadata("SkipGlobalAnalyzerConfigForPackage").Equals("true", StringComparison.OrdinalIgnoreCase))
 			{
 				continue;
 			}
 
-			if (IsTrue(item.GetMetadata("EnableNETAnalyzers")))
+			if (item.GetMetadata("EnableNETAnalyzers").Equals("true", StringComparison.OrdinalIgnoreCase))
 				result.Add(BuildPolicy(item, target, codeStyle: false));
-			if (IsTrue(item.GetMetadata("EnforceCodeStyleInBuild"))
-				&& TryGetSdkCodeStyleLanguageSegment(item.GetMetadata("Language")) is string language)
+			string language = item.GetMetadata("Language");
+			if (item.GetMetadata("EnforceCodeStyleInBuild").Equals("true", StringComparison.OrdinalIgnoreCase)
+				&& (language.Equals("C#", StringComparison.OrdinalIgnoreCase)
+					|| language.Equals("CSharp", StringComparison.OrdinalIgnoreCase)
+					|| language.Equals("cs", StringComparison.OrdinalIgnoreCase)))
 			{
-				result.Add(BuildPolicy(item, target, codeStyle: true, language));
+				result.Add(BuildPolicy(item, target, codeStyle: true, "cs"));
 			}
 		}
 
 		return result;
-	}
-
-	internal static void WriteFrameworkPacksSection(StringBuilder builder, SortedSet<string> packs)
-	{
-		using var writer = new StringWriter(builder);
-		WriteValues(writer, CacheFormat.Sections.FrameworkPacks, packs);
 	}
 
 	internal static string? TryExtractRefPackName(string? path)
@@ -464,9 +401,21 @@ internal static class ProjectDataWriter
 
 	internal static string? TryExtractNuGetRefPackName(ITaskItem item, string? path, TargetFramework target)
 	{
-		if (!TrySplitNuGetPath(path, out string packageId, out string packageVersion, out string relative)
-			|| !IsNuGetRefPackAssetPath(relative, target)
-			|| TryGetKnownNuGetFrameworkPackPackageId(packageId) is not string canonical)
+		if (!TrySplitNuGetPath(path, out string packageId, out string packageVersion, out string relative))
+			return null;
+		bool isPackAsset = relative.StartsWith("analyzers/", StringComparison.OrdinalIgnoreCase)
+			|| (!string.IsNullOrWhiteSpace(target.Alias)
+				&& relative.StartsWith("ref/" + target.Alias + "/", StringComparison.OrdinalIgnoreCase))
+			|| (!string.IsNullOrWhiteSpace(target.VersionString)
+				&& relative.StartsWith("ref/net" + target.VersionString + "/", StringComparison.OrdinalIgnoreCase));
+		string? canonical = packageId.ToLowerInvariant() switch
+		{
+			"microsoft.netcore.app.ref" => "Microsoft.NETCore.App.Ref",
+			"microsoft.aspnetcore.app.ref" => "Microsoft.AspNetCore.App.Ref",
+			"microsoft.windowsdesktop.app.ref" => "Microsoft.WindowsDesktop.App.Ref",
+			_ => null,
+		};
+		if (!isPackAsset || canonical is null)
 		{
 			return null;
 		}
@@ -507,8 +456,14 @@ internal static class ProjectDataWriter
 		if (path.StartsWith(NetFxRefPrefix, StringComparison.OrdinalIgnoreCase))
 			return CanonicalNetFxPath(path[NetFxRefPrefix.Length..], target.VersionString);
 		if (!TrySplitNuGetPath(path, out string packageId, out _, out string relative))
-			return TryExtractNetFrameworkReferenceAssemblyFromFrameworkRootPath(path, target.VersionString);
-		if (!IsNetFrameworkReferenceAssembliesPackage(packageId)
+		{
+			const string Marker = ".NETFramework/";
+			int marker = path.IndexOf(Marker, StringComparison.OrdinalIgnoreCase);
+			return marker < 0 ? null : CanonicalNetFxPath(path[(marker + Marker.Length)..], target.VersionString);
+		}
+
+		if (!(packageId.Equals("microsoft.netframework.referenceassemblies", StringComparison.OrdinalIgnoreCase)
+				|| packageId.StartsWith("microsoft.netframework.referenceassemblies.net", StringComparison.OrdinalIgnoreCase))
 			|| !relative.StartsWith("build/.NETFramework/", StringComparison.OrdinalIgnoreCase))
 		{
 			return null;
@@ -520,9 +475,16 @@ internal static class ProjectDataWriter
 	private static string? CanonicalNetFxPath(string relative, string targetVersion)
 	{
 		int slash = relative.IndexOf('/');
+		bool sameVersion = Version.TryParse(relative[..Math.Max(0, slash)].TrimStart('v', 'V'), out Version? pathVersion)
+			&& Version.TryParse(targetVersion.TrimStart('v', 'V'), out Version? target)
+			&& (pathVersion.Major, Math.Max(0, pathVersion.Minor), Math.Max(0, pathVersion.Build))
+				== (target.Major, Math.Max(0, target.Minor), Math.Max(0, target.Build));
 		if (slash <= 0
-			|| !IsSameNetFrameworkVersion(relative[..slash], targetVersion)
-			|| !IsNetFrameworkReferenceAssemblyPath(relative))
+			|| !sameVersion
+			|| !relative.EndsWith(".dll", StringComparison.OrdinalIgnoreCase)
+			|| relative.Contains('\\')
+			|| relative.Contains("../", StringComparison.Ordinal)
+			|| Path.GetFileName(relative).Contains("..", StringComparison.Ordinal))
 		{
 			return null;
 		}
@@ -546,13 +508,6 @@ internal static class ProjectDataWriter
 		return true;
 	}
 
-	private static bool IsNuGetRefPackAssetPath(string path, TargetFramework target)
-		=> (!string.IsNullOrWhiteSpace(target.Alias)
-				&& path.StartsWith("ref/" + target.Alias + "/", StringComparison.OrdinalIgnoreCase))
-			|| (!string.IsNullOrWhiteSpace(target.VersionString)
-				&& path.StartsWith("ref/net" + target.VersionString + "/", StringComparison.OrdinalIgnoreCase))
-			|| path.StartsWith("analyzers/", StringComparison.OrdinalIgnoreCase);
-
 	private static bool IsSdkKnownAnalyzerPack(ITaskItem[]? items, string packageId, TargetFramework target)
 	{
 		foreach (ITaskItem? item in items ?? [])
@@ -563,10 +518,19 @@ internal static class ProjectDataWriter
 			if (!id.Equals(packageId, StringComparison.OrdinalIgnoreCase))
 				continue;
 			string framework = item!.GetMetadata(ProjectProperties.TargetFramework);
+			ReadOnlySpan<char> frameworkVersion = framework.AsSpan();
+			frameworkVersion = frameworkVersion.StartsWith("netcoreapp", StringComparison.OrdinalIgnoreCase)
+				? frameworkVersion["netcoreapp".Length..]
+				: frameworkVersion.StartsWith("net", StringComparison.OrdinalIgnoreCase) ? frameworkVersion["net".Length..] : [];
+			int versionEnd = frameworkVersion.IndexOfAnyExceptInRange('0', '9');
+			if (versionEnd < 0) versionEnd = frameworkVersion.Length;
+			bool sameMajor = target.Version is not null
+				&& int.TryParse(frameworkVersion[..versionEnd], out int major)
+				&& major == target.Version.Major;
 			if (string.IsNullOrWhiteSpace(framework)
 				|| string.IsNullOrWhiteSpace(target.Alias)
 				|| framework.Equals(target.Alias, StringComparison.OrdinalIgnoreCase)
-				|| IsSameMajorVersion(framework, target.Version))
+				|| sameMajor)
 			{
 				return true;
 			}
@@ -575,60 +539,13 @@ internal static class ProjectDataWriter
 		return false;
 	}
 
-	private static bool IsSameMajorVersion(string framework, Version? version)
-	{
-		if (version is null)
-			return false;
-		ReadOnlySpan<char> value = framework.AsSpan();
-		value = value.StartsWith("netcoreapp", StringComparison.OrdinalIgnoreCase) ? value["netcoreapp".Length..]
-			: value.StartsWith("net", StringComparison.OrdinalIgnoreCase) ? value["net".Length..]
-			: [];
-		int end = value.IndexOfAnyExceptInRange('0', '9');
-		if (end < 0) end = value.Length;
-		return int.TryParse(value[..end], out int major) && major == version.Major;
-	}
-
-	private static bool IsNetFrameworkCoreAssemblyName(string? name)
-		=> string.Equals(name, "mscorlib.dll", StringComparison.OrdinalIgnoreCase)
-			|| string.Equals(name, "System.dll", StringComparison.OrdinalIgnoreCase)
-			|| string.Equals(name, "System.Core.dll", StringComparison.OrdinalIgnoreCase);
-
-	private static bool IsNetFrameworkReferenceAssembliesPackage(string packageId)
-		=> packageId.Equals("microsoft.netframework.referenceassemblies", StringComparison.OrdinalIgnoreCase)
-			|| packageId.StartsWith("microsoft.netframework.referenceassemblies.net", StringComparison.OrdinalIgnoreCase);
-
-	private static bool IsNetFrameworkReferenceAssemblyPath(string path)
-		=> path.EndsWith(".dll", StringComparison.OrdinalIgnoreCase)
-			&& !path.Contains('\\')
-			&& !path.Contains("../", StringComparison.Ordinal)
-			&& !Path.GetFileName(path).Contains("..", StringComparison.Ordinal);
-
-	private static string? TryExtractNetFrameworkReferenceAssemblyFromFrameworkRootPath(string path, string version)
-	{
-		const string Marker = ".NETFramework/";
-		int marker = path.IndexOf(Marker, StringComparison.OrdinalIgnoreCase);
-		return marker < 0 ? null : CanonicalNetFxPath(path[(marker + Marker.Length)..], version);
-	}
-
-	private static bool IsSameNetFrameworkVersion(string left, string right)
-	{
-		if (!Version.TryParse(left.TrimStart('v', 'V'), out Version? leftVersion)
-			|| !Version.TryParse(right.TrimStart('v', 'V'), out Version? rightVersion))
-		{
-			return false;
-		}
-
-		return (leftVersion.Major, Math.Max(0, leftVersion.Minor), Math.Max(0, leftVersion.Build))
-			== (rightVersion.Major, Math.Max(0, rightVersion.Minor), Math.Max(0, rightVersion.Build));
-	}
-
 	private static string BuildPolicy(ITaskItem item, TargetFramework target, bool codeStyle, string? language = null)
 	{
 		string analysisLevel = item.GetMetadata("AnalysisLevel");
 		string effectiveLevel = item.GetMetadata("EffectiveAnalysisLevel");
 		string canonicalLevel = CanonicalizeAnalysisLevel(analysisLevel, effectiveLevel, target, out string parsedSuffix);
 		string suffix = item.GetMetadata("AnalysisLevelSuffix");
-		SplitAnalysisLevel(canonicalLevel, out _, out string canonicalSuffix);
+		string canonicalSuffix = SplitAnalysisLevel(canonicalLevel).Suffix;
 		string effectiveSuffix = string.IsNullOrWhiteSpace(suffix) ? parsedSuffix : suffix;
 		StringBuilder builder = new(codeStyle ? "Microsoft.NET.Sdk/codestyle/" + language : "Microsoft.NET.Sdk/analyzers");
 		AppendPolicyValue(builder, "AnalysisLevel", canonicalLevel);
@@ -642,7 +559,8 @@ internal static class ProjectDataWriter
 			string styleMode = item.GetMetadata("AnalysisModeStyle");
 			if (!StringEquals(styleLevel, analysisLevel)) AppendPolicyValue(builder, "AnalysisLevelStyle", styleLevel);
 			if (!StringEquals(styleMode, item.GetMetadata("AnalysisMode"))) AppendPolicyValue(builder, "AnalysisModeStyle", styleMode);
-			SplitAnalysisLevel(string.IsNullOrWhiteSpace(styleLevel) ? analysisLevel : styleLevel, out _, out string parsedStyleSuffix);
+			string parsedStyleSuffix = SplitAnalysisLevel(
+				string.IsNullOrWhiteSpace(styleLevel) ? analysisLevel : styleLevel).Suffix;
 			string styleSuffix = item.GetMetadata("AnalysisLevelSuffixStyle");
 			string fallback = string.IsNullOrWhiteSpace(styleLevel) ? effectiveSuffix : parsedSuffix;
 			if (!StringEquals(styleSuffix, parsedStyleSuffix) && !StringEquals(styleSuffix, fallback))
@@ -651,7 +569,9 @@ internal static class ProjectDataWriter
 		else
 		{
 			string rulesVersion = item.GetMetadata("MicrosoftCodeAnalysisNetAnalyzersRulesVersion");
-			if (!StringEquals(rulesVersion, TrimTrailingDotZero(effectiveLevel)))
+			while (effectiveLevel.EndsWith(".0", StringComparison.Ordinal))
+				effectiveLevel = effectiveLevel[..^2];
+			if (!StringEquals(rulesVersion, effectiveLevel))
 				AppendPolicyValue(builder, "MicrosoftCodeAnalysisNetAnalyzersRulesVersion", rulesVersion);
 			string warningsAsErrors = item.GetMetadata("CodeAnalysisTreatWarningsAsErrors");
 			AppendPolicyValue(builder, "CodeAnalysisTreatWarningsAsErrors", warningsAsErrors);
@@ -669,7 +589,8 @@ internal static class ProjectDataWriter
 		TargetFramework target,
 		out string suffix)
 	{
-		SplitAnalysisLevel(analysisLevel, out string prefix, out suffix);
+		(string prefix, string parsedSuffix) = SplitAnalysisLevel(analysisLevel);
+		suffix = parsedSuffix;
 		string core = string.IsNullOrWhiteSpace(prefix) ? analysisLevel : prefix;
 		if (string.IsNullOrWhiteSpace(core))
 			return "";
@@ -685,15 +606,6 @@ internal static class ProjectDataWriter
 				|| VersionGreaterThanOrEquals(effectiveAnalysisLevel, target.Version) ? "" : analysisLevel;
 		return VersionEquals(core, target.Version) ? "" : analysisLevel;
 	}
-
-	private static string? TryGetKnownNuGetFrameworkPackPackageId(string packageId)
-		=> packageId.ToLowerInvariant() switch
-		{
-			"microsoft.netcore.app.ref" => "Microsoft.NETCore.App.Ref",
-			"microsoft.aspnetcore.app.ref" => "Microsoft.AspNetCore.App.Ref",
-			"microsoft.windowsdesktop.app.ref" => "Microsoft.WindowsDesktop.App.Ref",
-			_ => null,
-		};
 
 	internal static string CanonicalizeSdkAnalyzerConfigPolicyLine(
 		string line,
@@ -738,26 +650,13 @@ internal static class ProjectDataWriter
 	private static string EscapePolicyValue(string value)
 		=> value.Replace("%", "%25").Replace("|", "%7C").Replace("=", "%3D").Replace("\r", "").Replace("\n", "");
 
-	private static void SplitAnalysisLevel(string value, out string prefix, out string suffix)
+	private static (string Prefix, string Suffix) SplitAnalysisLevel(string value)
 	{
 		int separator = value.IndexOf('-');
-		if (separator <= 0 || separator == value.Length - 1)
-			(prefix, suffix) = ("", "");
-		else
-			(prefix, suffix) = (value[..separator], value[(separator + 1)..]);
+		return separator <= 0 || separator == value.Length - 1
+			? ("", "")
+			: (value[..separator], value[(separator + 1)..]);
 	}
-
-	private static string TrimTrailingDotZero(string value)
-	{
-		while (value.EndsWith(".0", StringComparison.Ordinal))
-			value = value[..^2];
-		return value;
-	}
-
-	private static string? TryGetSdkCodeStyleLanguageSegment(string language)
-		=> language.Equals("C#", StringComparison.OrdinalIgnoreCase)
-			|| language.Equals("CSharp", StringComparison.OrdinalIgnoreCase)
-			|| language.Equals("cs", StringComparison.OrdinalIgnoreCase) ? "cs" : null;
 
 	private static bool VersionEquals(string value, Version version)
 		=> Version.TryParse(value, out Version? parsed)
@@ -769,20 +668,15 @@ internal static class ProjectDataWriter
 			? parsed.Major > version.Major || (parsed.Major == version.Major && Math.Max(0, parsed.Minor) >= version.Minor)
 			: int.TryParse(value, out int major) && major >= version.Major && version.Minor == 0;
 
-	private static bool IsTrue(string value) => value.Equals("true", StringComparison.OrdinalIgnoreCase);
-
 	private static bool StringEquals(string? left, string? right)
 		=> (left ?? "").Equals(right ?? "", StringComparison.OrdinalIgnoreCase);
 
 	internal readonly struct TargetFramework
 	{
-		public string? Alias { get; }
-
-		public string? Identifier { get; }
-
-		public string? VersionString { get; }
-
-		public Version? Version { get; }
+		public readonly string? Alias;
+		public readonly string? Identifier;
+		public readonly string? VersionString;
+		public readonly Version? Version;
 
 		public bool IsNetFramework => string.Equals(this.Identifier, ".NETFramework", StringComparison.OrdinalIgnoreCase);
 
@@ -809,62 +703,47 @@ internal static class ProjectDataWriter
 		return null;
 	}
 
-	private static void WriteValues(TextWriter writer, string section, IEnumerable<string> values, bool required = false)
+	internal static void WriteSection(
+		TextWriter writer,
+		string section,
+		IEnumerable<string> values,
+		bool required = false,
+		bool compress = false)
 	{
 		List<string> list = values.ToList();
 		if (!required && list.Count == 0)
 			return;
 		writer.WriteLine();
 		writer.WriteLine(CacheFormat.SectionHeader(section));
-		foreach (string value in list)
-			writer.WriteLine(value);
-	}
-
-	private static void WritePaths(TextWriter writer, string section, List<string> paths, bool required = false)
-	{
-		if (!required && paths.Count == 0)
-			return;
-		writer.WriteLine();
-		writer.WriteLine(CacheFormat.SectionHeader(section));
-		EmitCompressed(writer, paths, 0);
+		if (compress)
+			EmitCompressed(writer, list, 0);
+		else
+			foreach (string value in list)
+				writer.WriteLine(value);
 	}
 
 	private static List<string> PreparePaths(
-		string[]? items,
-		CachePathResolver resolver,
+		IEnumerable<string?> paths,
 		string section,
 		string projectFilePath,
-		Action<ProjectDataDuplicateItemDiagnostic>? reporter)
-		=> DistinctPaths(
-			(items ?? []).Where(static item => !string.IsNullOrEmpty(item)).Select(resolver.ToPortable),
-			section, projectFilePath, reporter);
-
-	private static List<string> DistinctPaths(
-		IEnumerable<string> paths,
-		string section,
-		string projectFilePath,
-		Action<ProjectDataDuplicateItemDiagnostic>? reporter)
+		Action<ProjectDataDuplicateItemDiagnostic>? reporter,
+		Func<string, string>? convert = null)
 	{
 		List<string> result = [];
 		HashSet<string> seen = new(PathComparer);
-		foreach (string path in paths)
-			AddDistinctPath(result, seen, path, section, projectFilePath, reporter);
+		foreach (string? item in paths)
+		{
+			if (string.IsNullOrEmpty(item))
+				continue;
+			string path = convert?.Invoke(item) ?? item;
+			if (seen.Add(path))
+				result.Add(path);
+			else
+				reporter?.Invoke(new(projectFilePath, section, path));
+		}
+
 		result.Sort(ComparePaths);
 		return result;
-	}
-
-	private static void AddDistinctPath(
-		List<string> result,
-		HashSet<string> seen,
-		string path,
-		string section,
-		string projectFilePath,
-		Action<ProjectDataDuplicateItemDiagnostic>? reporter)
-	{
-		if (seen.Add(path))
-			result.Add(path);
-		else
-			reporter?.Invoke(new(projectFilePath, section, path));
 	}
 
 	private static void WriteItemSection(
@@ -878,19 +757,17 @@ internal static class ProjectDataWriter
 		Action<TextWriter, int, ITaskItem> emitMetadata,
 		bool skipIfAllItemsInvalid = false)
 	{
-		List<string> paths = [];
 		Dictionary<string, ITaskItem> lookup = new(PathComparer);
 		foreach (ITaskItem? item in items ?? [])
 		{
 			if (string.IsNullOrEmpty(item?.ItemSpec))
 				continue;
 			string path = resolver.ToPortable(item.ItemSpec);
-			if (lookup.TryAdd(path, item))
-				paths.Add(path);
-			else
+			if (!lookup.TryAdd(path, item))
 				duplicateItemReporter?.Invoke(new(projectFilePath, section, path));
 		}
 
+		List<string> paths = [.. lookup.Keys];
 		paths.Sort(ComparePaths);
 		if ((!required || skipIfAllItemsInvalid && items is { Length: > 0 }) && paths.Count == 0)
 			return;
@@ -902,25 +779,15 @@ internal static class ProjectDataWriter
 	private static void WriteMetadataSection(TextWriter writer, List<KeyValuePair<string, ITaskItem>> items)
 	{
 		Dictionary<string, ITaskItem> lookup = new(PathComparer);
-		List<string> paths = [];
 		foreach (var item in items)
-		{
-			if (lookup.TryAdd(item.Key, item.Value))
-				paths.Add(item.Key);
-		}
+			lookup.TryAdd(item.Key, item.Value);
 
 		writer.WriteLine();
 		writer.WriteLine(CacheFormat.SectionHeader(CacheFormat.Sections.MetadataReferences));
-		EmitCompressed(writer, paths, 0, lookup, EmitMetadataReferenceMetadata);
+		EmitCompressed(writer, lookup.Keys, 0, lookup, EmitMetadataReferenceMetadata);
 	}
 
-	internal static void EmitCompressed(StringBuilder builder, List<string> paths, int indent)
-	{
-		using var writer = new StringWriter(builder);
-		EmitCompressed(writer, paths, indent);
-	}
-
-	private static void EmitCompressed(
+	internal static void EmitCompressed(
 		TextWriter writer,
 		IEnumerable<string> paths,
 		int indent,
@@ -955,7 +822,7 @@ internal static class ProjectDataWriter
 		EmitTrie(root, indent);
 		void EmitTrie(Trie node, int depth)
 		{
-			List<Entry> directories = [];
+			List<(string Name, Trie? Directory, (string Name, string Path)? File)> directories = [];
 			foreach (var pair in node.Directories)
 			{
 				string name = pair.Key;
@@ -976,9 +843,9 @@ internal static class ProjectDataWriter
 			directories.Sort(static (left, right) => ComparePaths(left.Name, right.Name));
 			node.Files.Sort(static (left, right) => ComparePaths(left.Name, right.Name));
 
-			foreach (Entry entry in directories)
+			foreach (var entry in directories)
 			{
-				WriteIndent(writer, depth);
+				writer.Write(new string(' ', depth));
 				if (entry.Directory is not null)
 				{
 					writer.WriteLine(entry.Name + "/");
@@ -991,15 +858,15 @@ internal static class ProjectDataWriter
 				}
 			}
 
-			foreach (Leaf file in node.Files)
+			foreach (var file in node.Files)
 			{
-				WriteIndent(writer, depth);
+				writer.Write(new string(' ', depth));
 				writer.WriteLine(file.Name);
 				EmitMetadata(file, depth + 1);
 			}
 		}
 
-		void EmitMetadata(Leaf leaf, int depth)
+		void EmitMetadata((string Name, string Path) leaf, int depth)
 		{
 			if (lookup?.TryGetValue(leaf.Path, out ITaskItem? item) == true)
 				emitMetadata!(writer, depth, item);
@@ -1010,17 +877,17 @@ internal static class ProjectDataWriter
 		=> WriteMetadata(writer, indent, "@link=", item.GetMetadata(ProjectItems.Compile.Link).Replace('\\', '/'));
 
 	private static void EmitProjectReferenceMetadata(TextWriter writer, int indent, ITaskItem item)
-	{
-		if (item.GetMetadata(ProjectItems.ProjectReference.ReferenceOutputAssembly).Equals("false", StringComparison.OrdinalIgnoreCase))
-			WriteMetadata(writer, indent, "@ReferenceOutputAssembly=", "false");
-	}
+		=> WriteMetadata(
+			writer,
+			indent,
+			"@ReferenceOutputAssembly=",
+			item.GetMetadata(ProjectItems.ProjectReference.ReferenceOutputAssembly)
+				.Equals("false", StringComparison.OrdinalIgnoreCase) ? "false" : "");
 
 	private static void EmitEmbeddedMetadata(TextWriter writer, int indent, ITaskItem item)
 	{
-		WriteMetadata(writer, indent, "@Generator=", item.GetMetadata(ProjectItems.EmbeddedResource.Generator));
-		WriteMetadata(writer, indent, "@LastGenOutput=", item.GetMetadata(ProjectItems.EmbeddedResource.LastGenOutput));
-		WriteMetadata(writer, indent, "@CustomToolNamespace=", item.GetMetadata(ProjectItems.EmbeddedResource.CustomToolNamespace));
-		WriteMetadata(writer, indent, "@StronglyTypedLanguage=", item.GetMetadata(ProjectItems.EmbeddedResource.StronglyTypedLanguage));
+		foreach (string name in ProjectItems.MetadataByItemType[ProjectItems.EmbeddedResource.ItemType])
+			WriteMetadata(writer, indent, "@" + name + "=", item.GetMetadata(name));
 	}
 
 	private static void EmitMetadataReferenceMetadata(TextWriter writer, int indent, ITaskItem item)
@@ -1036,14 +903,8 @@ internal static class ProjectDataWriter
 	{
 		if (string.IsNullOrEmpty(value) && name.EndsWith('='))
 			return;
-		WriteIndent(writer, indent);
+		writer.Write(new string(' ', indent));
 		writer.WriteLine(name + value);
-	}
-
-	private static void WriteIndent(TextWriter writer, int count)
-	{
-		for (int i = 0; i < count; i++)
-			writer.Write(' ');
 	}
 
 	private static int ComparePaths(string? left, string? right)
@@ -1059,39 +920,11 @@ internal static class ProjectDataWriter
 			.OrderBy(static pair => pair.Key, StringComparer.OrdinalIgnoreCase)
 			.ToList();
 
-	private sealed record Inputs(
-		string ProjectFilePath,
-		bool WriteHeader,
-		bool IsPrimary,
-		bool LastDtbSucceeded,
-		ITaskItem[]? SliceDimensions,
-		ITaskItem[]? Properties,
-		string[]? CommandLineArguments,
-		ITaskItem[]? SourceFiles,
-		ITaskItem[]? MetadataReferences,
-		ITaskItem[]? AnalyzerReferences,
-		string[]? AnalyzerConfigFiles,
-		string[]? AdditionalFiles,
-		ITaskItem[]? EmbeddedResources,
-		ITaskItem[]? ProjectReferences,
-		string[]? Capabilities,
-		ITaskItem[]? SdkKnownAnalyzerPacks,
-		ITaskItem[]? SdkAnalyzerConfigPolicy,
-		Action<ProjectDataDuplicateItemDiagnostic>? DuplicateItemReporter);
-
 	private sealed class Trie
 	{
-		public SortedDictionary<string, Trie> Directories { get; } = new(PathComparer);
-
-		public List<Leaf> Files { get; } = [];
+		public readonly SortedDictionary<string, Trie> Directories = new(PathComparer);
+		public readonly List<(string Name, string Path)> Files = [];
 	}
-
-	private readonly record struct Leaf(string Name, string Path);
-
-	private readonly record struct Entry(string Name, Trie? Directory, Leaf? File);
 }
 
-internal readonly record struct ProjectDataDuplicateItemDiagnostic(
-	string ProjectFilePath,
-	string Section,
-	string ItemSpec);
+internal readonly record struct ProjectDataDuplicateItemDiagnostic(string ProjectFilePath, string Section, string ItemSpec);
