@@ -81,7 +81,7 @@ internal sealed class CSharpForEachLoopSnippetProvider() : AbstractForEachLoopSn
             ISymbol? enumerationSymbol = null;
             foreach (var symbol in semanticModel.LookupSymbols(position))
             {
-                if (symbol.GetSymbolType() is not { Kind: SymbolKind.Local or SymbolKind.Field or SymbolKind.Parameter or SymbolKind.Property })
+                if (symbol.GetSymbolType() is not { Kind: SymbolKind.Local or SymbolKind.Field or SymbolKind.Parameter or SymbolKind.Property } symbolType)
                 {
                     continue;
                 }
