@@ -12,6 +12,9 @@ internal static class FrameworkAnalyzerSelection
 	public const string InterceptorsNamespacesKey = "interceptorsNamespaces=";
 	public const string FrameworkPacksKey = "frameworkPacks=";
 	private const string InterceptorsNamespacesFeature = "InterceptorsNamespaces";
+
+	// Remove at cache format 3.0; see src/ProjectData/cache-format.md.
+	// These generators run only when the compiler permits their interceptor namespace.
 	private static readonly Dictionary<string, string> InterceptorGenerators = new(StringComparer.OrdinalIgnoreCase)
 	{
 		["Microsoft.AspNetCore.Http.RequestDelegateGenerator.dll"] = "Microsoft.AspNetCore.Http.Generated",
@@ -22,6 +25,8 @@ internal static class FrameworkAnalyzerSelection
 		=> line.StartsWith(InterceptorsNamespacesKey, StringComparison.Ordinal)
 			|| line.StartsWith(FrameworkPacksKey, StringComparison.Ordinal);
 
+	// Remove at cache format 3.0; see src/ProjectData/cache-format.md.
+	// The fingerprint prevents an older writer's preserved allow-list from becoming authoritative.
 	public static IEnumerable<string> GetFingerprintLines(string? interceptorsNamespaces, IEnumerable<string> frameworkPacks)
 	{
 		yield return InterceptorsNamespacesKey + NormalizeInterceptorsNamespaces(interceptorsNamespaces);
@@ -63,21 +68,18 @@ internal static class FrameworkAnalyzerSelection
 			? ""
 			: string.Join(";", new SortedSet<string>(value.Split(';', StringSplitOptions.RemoveEmptyEntries), StringComparer.Ordinal));
 
+	// Remove at cache format 3.0; see src/ProjectData/cache-format.md.
 	public static bool IsPermittedByInterceptorsNamespaces(string analyzerFileName, string? interceptorsNamespaces)
 	{
 		if (!InterceptorGenerators.TryGetValue(analyzerFileName, out string? generatorNamespace))
 			return true;
-		foreach (string value in (interceptorsNamespaces ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries))
-		{
-			if (value == "global"
+		return Array.Exists(
+			(interceptorsNamespaces ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries),
+			value => value == "global"
 				|| generatorNamespace == value
 				|| (generatorNamespace.StartsWith(value, StringComparison.Ordinal)
 					&& generatorNamespace.Length > value.Length
-					&& generatorNamespace[value.Length] == '.'))
-				return true;
-		}
-
-		return false;
+					&& generatorNamespace[value.Length] == '.'));
 	}
 
 	private static string Unquote(string value)
