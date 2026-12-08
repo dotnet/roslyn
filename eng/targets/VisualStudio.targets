@@ -29,10 +29,6 @@
     <AvailableItemName Include="VSCTCompile" />
   </ItemGroup>
 
-  <ItemGroup Condition="'$(IsVsixProject)' == 'true' and '$(CreateVsixContainer)' != 'false'">
-    <ProjectCapability Include="CreateVsixContainer" />
-  </ItemGroup>
-
   <Target Name="_IncludeVsixLocalOnlyItems">
     <!-- This is shamelessly ripped from Microsoft.VsSDK.targets -->
     <ItemGroup>
@@ -171,6 +167,54 @@
           Condition="'$(_SupportsAdditionalPkgDefFiles)' == 'true' and '$(DesignTimeBuild)' != 'true'">
     <ItemGroup Condition="'$(IncludePkgdefInVSIXContainer)' == 'true'">
       <VSIXSourceItem Include="@(_GeneratedRegistrationFile)" VSIXSubPath="$(PkgdefVSIXSubPath)" />
+    </ItemGroup>
+  </Target>
+
+  <!--
+    Builds Willow packages from SwrFile items using swc.exe from the MicroBuild setup tooling.
+    Replaces Arcade's SwixBuild target, which uses a SwixBuild plugin that doesn't support .NET Core MSBuild.
+  -->
+  <ItemGroup Condition="'$(IsSwixProject)' == 'true'">
+    <PackageReference Remove="Microsoft.VisualStudioEng.MicroBuild.Plugins.SwixBuild" />
+    <PackageDownload Include="Microsoft.VisualStudio.Internal.MicroBuild.SetupTooling" Version="[$(MicrosoftVisualStudioInternalMicroBuildSetupToolingVersion)]" />
+    <PackageDownload Include="Microsoft.DevDiv.Tasks2" Version="[$(MicrosoftDevDivTasks2Version)]" />
+  </ItemGroup>
+
+  <PropertyGroup Condition="'$(IsSwixProject)' == 'true'">
+    <_SwixSetupToolingDir>$(NuGetPackageRoot)microsoft.visualstudio.internal.microbuild.setuptooling\$(MicrosoftVisualStudioInternalMicroBuildSetupToolingVersion)\</_SwixSetupToolingDir>
+    <_SwixTasksAssembly>$(NuGetPackageRoot)microsoft.devdiv.tasks2\$(MicrosoftDevDivTasks2Version)\build\Microsoft.DevDiv.Tasks2.dll</_SwixTasksAssembly>
+  </PropertyGroup>
+
+  <UsingTask TaskName="SimplifiedWixCompilerToolTask"
+             AssemblyFile="$(_SwixTasksAssembly)"
+             Condition="'$(IsSwixProject)' == 'true'" />
+
+  <Target Name="SwixBuild"
+          DependsOnTargets="_CalculateSwixBuildOutputs;_WriteComponentStubFile"
+          AfterTargets="Build"
+          Condition="'$(IsSwixProject)' == 'true'">
+
+    <Error Text="Visual Studio insertion component must either have extension.vsixmanifest or specify SwrFile items"
+           Condition="'@(SwrFile)' == ''" />
+
+    <ItemGroup>
+      <_SwixSourceFile Include="@(SwrFile->'%(FullPath)')" />
+      <_SwixSourceFile Include="$(_SwixSetupToolingDir)tools\VsixExternalFolders.swr" />
+      <_SwixIntermediateOutput Include="$(IntermediateOutputPath)$(TargetVsixContainerName);$(IntermediateOutputPath)$(_JsonFileName)" />
+    </ItemGroup>
+
+    <SimplifiedWixCompilerToolTask Architecture="neutral"
+                                   Extensions="$(_SwixSetupToolingDir)tools\VsixSwixExtension.dll"
+                                   OutputPath="$(IntermediateOutputPath)$(TargetVsixContainerName)"
+                                   PreprocessorDefines="@(SwrProperty)"
+                                   SourcePaths="@(_SwixSourceFile)"
+                                   Type="vsix"
+                                   ToolPath="$(_SwixSetupToolingDir)tools\bin" />
+
+    <Copy SourceFiles="@(_SwixIntermediateOutput)" DestinationFolder="$(VisualStudioSetupInsertionPath)" />
+
+    <ItemGroup>
+      <FileWrites Include="@(_SwixIntermediateOutput);@(_SwixBuildOutputs)" />
     </ItemGroup>
   </Target>
 
