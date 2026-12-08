@@ -136,15 +136,17 @@ namespace Microsoft.CodeAnalysis.CSharp
                         AddTypeParameterListAttributes(t.TypeParameterList, attributes);
 
                         if (associatedSymbol is INamedTypeSymbol { IsUnion: true } unionSymbol && node is UnionDeclarationSyntax { ParameterList.Parameters: var parameters } unionDeclaration &&
-                            parameters.Where(static p => !p.IsArgList).FirstOrDefault() is { } firstParameter &&
-                            unionSymbol.GetMembers(WellKnownMemberNames.InstanceConstructorName).
-                                Any(static (member, typeLocation) =>
-                                        member is IMethodSymbol { IsImplicitlyDeclared: true, MethodKind: MethodKind.Constructor, Parameters.Length: 1, Locations: [var location] } && location == typeLocation,
-                                    firstParameter.Type.GetLocation()))
+                            unionSymbol.GetMembers(WellKnownMemberNames.InstanceConstructorName) is var members &&
+                            parameters.Any(static (p, members) =>
+                                               p.Type != null &&
+                                               members.Any(static (member, typeLocation) =>
+                                                             member is IMethodSymbol { IsImplicitlyDeclared: true, MethodKind: MethodKind.Constructor, Parameters.Length: 1, Locations: [var location] } && location == typeLocation,
+                                               p.Type.GetLocation()),
+                                           members))
                         {
                             foreach (var parameter in unionDeclaration.ParameterList.Parameters)
                             {
-                                if (parameter.IsArgList)
+                                if (parameter.Type == null)
                                 {
                                     continue;
                                 }
