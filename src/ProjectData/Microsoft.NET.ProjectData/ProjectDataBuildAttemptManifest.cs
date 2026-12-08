@@ -41,14 +41,14 @@ public sealed class ProjectDataBuildAttemptManifest
 	public ProjectDataBuildDiagnosticRecord[] Diagnostics { get; set; } = [];
 
 	public static string GetManifestFilePath(string receiptDirectory)
-		=> Path.Combine(Require(receiptDirectory, nameof(receiptDirectory)), FileName);
+		=> Path.Combine(ProjectDataEvidenceFile.Require(receiptDirectory, nameof(receiptDirectory)), FileName);
 
 	public static bool TryRead(string receiptDirectory, string attemptId, out ProjectDataBuildAttemptManifest manifest)
 	{
 		manifest = new();
 		try
 		{
-			Require(attemptId, nameof(attemptId));
+			ProjectDataEvidenceFile.Require(attemptId, nameof(attemptId));
 			string path = GetManifestFilePath(receiptDirectory);
 			if (!File.Exists(path))
 				return false;
@@ -59,9 +59,7 @@ public sealed class ProjectDataBuildAttemptManifest
 			if (read is null ||
 				read.Version != SchemaVersion ||
 				!string.Equals(read.AttemptId, attemptId, StringComparison.Ordinal))
-			{
 				return false;
-			}
 
 			read.Submissions ??= [];
 			read.Contexts ??= [];
@@ -79,10 +77,6 @@ public sealed class ProjectDataBuildAttemptManifest
 		}
 	}
 
-	private static string Require(string value, string parameterName)
-		=> !string.IsNullOrWhiteSpace(value)
-			? value
-			: throw new ArgumentException("Value cannot be null or whitespace.", parameterName);
 }
 
 public sealed class ProjectDataBuildSubmissionRecord
@@ -192,9 +186,7 @@ public static class ProjectDataBuildDiagnosticProtocol
 		if (string.IsNullOrEmpty(line) ||
 			string.IsNullOrEmpty(expectedAttemptId) ||
 			!line.StartsWith(Prefix, StringComparison.Ordinal))
-		{
 			return false;
-		}
 
 		try
 		{
@@ -204,9 +196,7 @@ public static class ProjectDataBuildDiagnosticProtocol
 				DecodeField(fields[1]) != expectedAttemptId ||
 				!int.TryParse(fields[7], NumberStyles.Integer, CultureInfo.InvariantCulture, out int lineNumber) ||
 				!int.TryParse(fields[8], NumberStyles.Integer, CultureInfo.InvariantCulture, out int columnNumber))
-			{
 				return false;
-			}
 
 			diagnostic = new()
 			{

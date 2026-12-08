@@ -15,16 +15,11 @@ public static partial class ProjectDataDonorIndex
 	internal static StringComparer PathComparer { get; } =
 		OperatingSystem.IsLinux() ? StringComparer.Ordinal : StringComparer.OrdinalIgnoreCase;
 
-	private static StringComparison PathComparison { get; } =
-		OperatingSystem.IsLinux() ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
-
 	public static bool TryRecordWrite(string projectFilePath, string cacheFilePath, ProjectDataDonorWriteOptions? options, out string? message)
 	{
 		message = null;
-		if (string.IsNullOrEmpty(projectFilePath) || string.IsNullOrEmpty(cacheFilePath) || !File.Exists(cacheFilePath))
-			return false;
 		options ??= new();
-		if (!options.Enabled)
+		if (!options.Enabled || string.IsNullOrEmpty(projectFilePath) || string.IsNullOrEmpty(cacheFilePath) || !File.Exists(cacheFilePath))
 			return false;
 		try
 		{
@@ -34,18 +29,21 @@ public static partial class ProjectDataDonorIndex
 				options.IndexPath,
 				out string workspaceRoot,
 				out string indexPath))
-			{
 				return false;
-			}
 
 			using FileStream indexLock = AcquireIndexLock(indexPath);
 			ProjectDataDonorIndexFile index = ReadIndexForWrite(indexPath, out message);
-			index.Upsert(new()
+			ProjectDataDonorIndexEntry entry = new()
 			{
 				Path = workspaceRoot,
 				NewestMtimeMs = new DateTimeOffset(File.GetLastWriteTimeUtc(cacheFilePath)).ToUnixTimeMilliseconds(),
 				UpdatedUtc = DateTimeOffset.UtcNow,
-			});
+			};
+			ProjectDataDonorIndexEntry? existing = index.Entries.FirstOrDefault(item => PathsEqual(item.Path, workspaceRoot));
+			if (existing?.NewestMtimeMs > entry.NewestMtimeMs)
+				entry.NewestMtimeMs = existing.NewestMtimeMs;
+			index.Entries.RemoveAll(item => PathsEqual(item.Path, workspaceRoot));
+			index.Entries.Insert(0, entry);
 			string json = JsonSerializer.Serialize(index, ProjectDataDonorJsonSerializerContext.Default.ProjectDataDonorIndexFile);
 			ProjectDataEvidenceFile.WriteText(indexPath, json, compareExisting: false);
 			OnIndexUpdated();
@@ -112,9 +110,7 @@ public static partial class ProjectDataDonorIndex
 		int version = 0;
 		if (root.TryGetProperty("version", out JsonElement property) &&
 			(property.ValueKind != JsonValueKind.Number || !property.TryGetInt32(out version)))
-		{
 			throw new JsonException("Donor index property 'version' must be a 32-bit integer.");
-		}
 
 		if (version != CurrentVersion)
 			return new() { Version = version };
@@ -156,24 +152,33 @@ public static partial class ProjectDataDonorIndex
 			directory is not null;
 			directory = Directory.GetParent(directory)?.FullName)
 		{
-			string gitPath = Path.Combine(directory, ".git");
-			if (Directory.Exists(gitPath))
+			if (TryGetGitDirectories(directory, out _, out commonDirectory))
 			{
 				workspaceRoot = directory;
-				commonDirectory = gitPath;
-				return true;
-			}
-
-			if (File.Exists(gitPath) && TryReadPathFile(gitPath, "gitdir:", out string gitDirectory))
-			{
-				workspaceRoot = directory;
-				commonDirectory = ResolveCommonGitDirectory(gitDirectory);
 				return true;
 			}
 		}
 
 		workspaceRoot = commonDirectory = string.Empty;
 		return false;
+	}
+
+	private static bool TryGetGitDirectories(string workspaceRoot, out string gitDirectory, out string commonDirectory)
+	{
+		string gitPath = Path.Combine(workspaceRoot, ".git");
+		gitDirectory = string.Empty;
+		if (Directory.Exists(gitPath))
+			gitDirectory = gitPath;
+		else if (!File.Exists(gitPath) || !TryReadPathFile(gitPath, "gitdir:", out gitDirectory))
+		{
+			commonDirectory = string.Empty;
+			return false;
+		}
+
+		commonDirectory = TryReadPathFile(Path.Combine(gitDirectory, "commondir"), prefix: null, out string value)
+			? value
+			: gitDirectory;
+		return true;
 	}
 
 	private static bool TryReadPathFile(string path, string? prefix, out string value)
@@ -198,19 +203,12 @@ public static partial class ProjectDataDonorIndex
 		}
 	}
 
-	private static bool TryReadGitFile(string path, out string gitDirectory)
-		=> TryReadPathFile(path, "gitdir:", out gitDirectory);
-
-	private static string ResolveCommonGitDirectory(string gitDirectory)
-		=> TryReadPathFile(Path.Combine(gitDirectory, "commondir"), prefix: null, out string commonDirectory)
-			? commonDirectory
-			: gitDirectory;
-
 	private static bool TryGetRelativePath(string root, string path, out string relativePath)
 	{
 		string prefix = Path.EndsInDirectorySeparator(root) ? Path.GetFullPath(root) : Path.GetFullPath(root) + Path.DirectorySeparatorChar;
 		string fullPath = Path.GetFullPath(path);
-		relativePath = fullPath.StartsWith(prefix, PathComparison) ? fullPath[prefix.Length..] : string.Empty;
+		StringComparison comparison = OperatingSystem.IsLinux() ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
+		relativePath = fullPath.StartsWith(prefix, comparison) ? fullPath[prefix.Length..] : string.Empty;
 		return relativePath.Length > 0;
 	}
 
@@ -221,7 +219,10 @@ public static partial class ProjectDataDonorIndex
 	}
 
 	internal static bool PathsEqual(string left, string right)
-		=> string.Equals(NormalizePath(left), NormalizePath(right), PathComparison);
+		=> PathComparer.Equals(NormalizePath(left), NormalizePath(right));
+
+	internal static bool IsEnabledByEnvironmentValue(string? value)
+		=> value != "0" && !string.Equals(value, "false", StringComparison.OrdinalIgnoreCase);
 
 	static partial void OnIndexUpdated();
 }
@@ -231,15 +232,6 @@ internal sealed class ProjectDataDonorIndexFile
 	public int Version { get; set; }
 
 	public List<ProjectDataDonorIndexEntry> Entries { get; set; } = [];
-
-	internal void Upsert(ProjectDataDonorIndexEntry entry)
-	{
-		ProjectDataDonorIndexEntry? existing = this.Entries.FirstOrDefault(item => ProjectDataDonorIndex.PathsEqual(item.Path, entry.Path));
-		if (existing?.NewestMtimeMs > entry.NewestMtimeMs)
-			entry.NewestMtimeMs = existing.NewestMtimeMs;
-		this.Entries.RemoveAll(item => ProjectDataDonorIndex.PathsEqual(item.Path, entry.Path));
-		this.Entries.Insert(0, entry);
-	}
 }
 
 internal sealed record class ProjectDataDonorIndexEntry
@@ -256,14 +248,12 @@ internal sealed record class ProjectDataDonorIndexEntry
 
 public sealed class ProjectDataDonorWriteOptions
 {
-	public bool Enabled { get; set; } = IsEnabled(Environment.GetEnvironmentVariable("DOTNET_PROJECTDATA_DONOR_ENABLED"));
+	public bool Enabled { get; set; } = ProjectDataDonorIndex.IsEnabledByEnvironmentValue(
+		Environment.GetEnvironmentVariable("DOTNET_PROJECTDATA_DONOR_ENABLED"));
 
 	public string? IndexPath { get; set; }
 
 	public string? WorkspaceRoot { get; set; }
-
-	private static bool IsEnabled(string? value)
-		=> value != "0" && !string.Equals(value, "false", StringComparison.OrdinalIgnoreCase);
 }
 
 [JsonSourceGenerationOptions(

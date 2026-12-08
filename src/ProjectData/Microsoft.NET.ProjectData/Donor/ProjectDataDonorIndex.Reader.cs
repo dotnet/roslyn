@@ -2,7 +2,9 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for more information.
 
+using System.Collections.Concurrent;
 using System.Diagnostics;
+using System.Text.Json;
 
 namespace Microsoft.NET.ProjectData;
 
@@ -36,12 +38,10 @@ public static partial class ProjectDataDonorIndex
 				out string workspaceRoot,
 				out string indexPath) ||
 			!TryGetRelativePath(workspaceRoot, recipientProjectFilePath, out string relativeProjectPath))
-		{
 			yield break;
-		}
 
 		bool probeUserCache = true;
-		foreach (ProjectDataDonorIndexEntry entry in GetSelection(indexPath, workspaceRoot, options, context).RankedEntries)
+		foreach (ProjectDataDonorIndexEntry entry in GetSelection(indexPath, workspaceRoot, options, context))
 		{
 			if (PathsEqual(entry.Path, workspaceRoot))
 				continue;
@@ -84,7 +84,7 @@ public readonly struct ProjectDataDonorCandidate
 
 public sealed class ProjectDataDonorOptions
 {
-	private readonly HashSet<string> reportedDonorRoots = new(ProjectDataDonorIndex.PathComparer);
+	private readonly ConcurrentDictionary<string, byte> reportedDonorRoots = new(ProjectDataDonorIndex.PathComparer);
 
 	public static ProjectDataDonorOptions Default { get; } = new();
 
@@ -99,17 +99,12 @@ public sealed class ProjectDataDonorOptions
 
 	public TraceSource? DiagnosticTraceSource { get; set; }
 
-	internal static bool IsEnabledByEnvironmentValue(string? value)
-		=> value != "0" && !string.Equals(value, "false", StringComparison.OrdinalIgnoreCase);
+	internal static bool IsEnabledByEnvironmentValue(string? value) => ProjectDataDonorIndex.IsEnabledByEnvironmentValue(value);
 
 	internal void TraceDonorUsed(string workspaceRoot)
 	{
-		lock (this.reportedDonorRoots)
-		{
-			if (!this.reportedDonorRoots.Add(workspaceRoot))
-				return;
-		}
-
+		if (!this.reportedDonorRoots.TryAdd(workspaceRoot, 0))
+			return;
 		this.Trace(TraceEventType.Information, "[donor] Using ProjectData from {0}", workspaceRoot);
 	}
 
@@ -125,4 +120,235 @@ public sealed class ProjectDataDonorOptions
 		else
 			System.Diagnostics.Trace.TraceInformation(format, args);
 	}
+}
+
+public static partial class ProjectDataDonorIndex
+{
+	private const int GitQueryTimeoutMilliseconds = 2000;
+
+	private static int GitDistance(string workspaceRoot, string? leftHead, string? rightHead, GitQueryContext context)
+	{
+		if (string.IsNullOrEmpty(leftHead) || string.IsNullOrEmpty(rightHead))
+			return int.MaxValue;
+		if (leftHead == rightHead)
+			return 0;
+		return int.TryParse(RunGit(context, workspaceRoot, "rev-list", "--count", $"{leftHead}...{rightHead}"), out int distance)
+			? distance
+			: int.MaxValue;
+	}
+
+	internal static string GetRecipientMetadataFingerprint(string workspaceRoot, GitQueryContext context)
+	{
+		if (context.IsCancellationRequested)
+			return "git-interrupted";
+		try
+		{
+			if (!TryGetGitDirectories(workspaceRoot, out string gitDirectory, out string commonDirectory))
+				return "nogit";
+
+			string headPath = Path.Combine(gitDirectory, "HEAD");
+			string head = File.Exists(headPath) ? File.ReadAllText(headPath).Trim() : string.Empty;
+			string relativeRef = head.StartsWith("ref:", StringComparison.Ordinal)
+				? head[4..].Trim().Replace('/', Path.DirectorySeparatorChar)
+				: string.Empty;
+			string worktreeRef = Path.Combine(gitDirectory, relativeRef);
+			string refPath = File.Exists(worktreeRef) ? worktreeRef : Path.Combine(commonDirectory, relativeRef);
+			string fingerprint =
+				$"{FileFingerprint(headPath)}|{head}|{FileFingerprint(refPath)}|" +
+				$"{FileFingerprint(Path.Combine(commonDirectory, "packed-refs"))}|" +
+				$"{FileFingerprint(Path.Combine(commonDirectory, "reftable", "tables.list"))}|" +
+				FileFingerprint(Path.Combine(gitDirectory, "reftable", "tables.list"));
+			return context.IsCancellationRequested ? "git-interrupted" : fingerprint;
+		}
+		catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+		{
+			return context.IsCancellationRequested
+				? "git-interrupted"
+				: "git-unavailable|" + File.GetLastWriteTimeUtc(Path.Combine(workspaceRoot, ".git")).Ticks;
+		}
+	}
+
+	private static string FileFingerprint(string path)
+	{
+		FileInfo file = new(path);
+		return file.Exists ? $"{path}:{file.LastWriteTimeUtc.Ticks}:{file.Length}" : path + ":missing";
+	}
+
+	private static string? RunGit(GitQueryContext context, string workingDirectory, params string[] arguments)
+	{
+		if (!Directory.Exists(workingDirectory) || context.GetRemainingMilliseconds() == 0)
+			return null;
+		try
+		{
+			ProcessStartInfo startInfo = new("git")
+			{
+				WorkingDirectory = workingDirectory,
+				UseShellExecute = false,
+				RedirectStandardOutput = true,
+				RedirectStandardError = true,
+				CreateNoWindow = true,
+			};
+			foreach (string argument in arguments)
+				startInfo.ArgumentList.Add(argument);
+			using Process? process = Process.Start(startInfo);
+			if (process is null)
+				return null;
+			if (!process.WaitForExit(context.GetRemainingMilliseconds()))
+			{
+				_ = context.GetRemainingMilliseconds();
+				try
+				{
+					process.Kill();
+				}
+				catch (InvalidOperationException)
+				{
+				}
+
+				return null;
+			}
+
+			string output = process.StandardOutput.ReadToEnd();
+			_ = process.StandardError.ReadToEnd();
+			return process.ExitCode == 0 ? output.Trim() : null;
+		}
+		catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or System.ComponentModel.Win32Exception)
+		{
+			return null;
+		}
+	}
+
+	internal sealed class GitQueryContext(
+		CancellationToken cancellationToken,
+		int timeoutMilliseconds = GitQueryTimeoutMilliseconds)
+	{
+		private readonly long started = Environment.TickCount64;
+		private readonly int timeout = timeoutMilliseconds >= 0
+			? timeoutMilliseconds
+			: throw new ArgumentOutOfRangeException(nameof(timeoutMilliseconds));
+
+		public bool WasCancelled => cancellationToken.IsCancellationRequested;
+
+		public bool TimedOut
+			=> !this.WasCancelled && Environment.TickCount64 - this.started >= this.timeout;
+
+		public int TimeoutMilliseconds => this.timeout;
+
+		public bool IsCancellationRequested
+			=> this.WasCancelled;
+
+		public int GetRemainingMilliseconds()
+		{
+			if (this.IsCancellationRequested)
+				return 0;
+			return (int)Math.Max(0, this.timeout - (Environment.TickCount64 - this.started));
+		}
+	}
+}
+
+public static partial class ProjectDataDonorIndex
+{
+	// Limit Git enrichment; remaining candidates retain freshness order.
+	private const int GitMetadataCandidateLimit = 5;
+	private static readonly ConcurrentDictionary<string, (string Fingerprint, IReadOnlyList<ProjectDataDonorIndexEntry> Selection)> SelectionCache = new(PathComparer);
+
+	internal static int SelectionCacheCount => SelectionCache.Count;
+
+	private static IReadOnlyList<ProjectDataDonorIndexEntry> GetSelection(
+		string indexPath, string workspaceRoot, ProjectDataDonorOptions options, GitQueryContext context)
+	{
+		FileInfo indexFile = new(indexPath);
+		if (!indexFile.Exists)
+			return [];
+		string key = $"{Path.GetFullPath(indexPath)}|{Path.GetFullPath(workspaceRoot)}|{options.GitDistanceTopK}";
+		string fingerprint = $"{indexFile.LastWriteTimeUtc.Ticks}|{indexFile.Length}|{GetRecipientMetadataFingerprint(workspaceRoot, context)}";
+		if (SelectionCache.TryGetValue(key, out var cached) && cached.Fingerprint == fingerprint)
+			return cached.Selection;
+		ProjectDataDonorIndexFile index;
+		try
+		{
+			index = ReadIndex(indexPath);
+		}
+		catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or ArgumentException or NotSupportedException)
+		{
+			if (context.WasCancelled)
+				return [];
+			options.TraceWarning("[donor] Failed to read donor index {0}: {1}", indexPath, ex.Message);
+			return [];
+		}
+
+		if (index.Version != CurrentVersion)
+			return [];
+		List<ProjectDataDonorIndexEntry> candidates = index.Entries
+			.Where(entry => Directory.Exists(entry.Path) && !PathsEqual(entry.Path, workspaceRoot))
+			.DistinctBy(entry => NormalizePath(entry.Path), PathComparer)
+			.OrderByDescending(TimestampScore)
+			.ToList();
+		if (candidates.Count == 0)
+			return [];
+		IReadOnlyList<ProjectDataDonorIndexEntry> selection = CreateSelection(candidates, workspaceRoot, options, context);
+		if (!context.WasCancelled)
+			SelectionCache[key] = (fingerprint, selection);
+		return selection;
+	}
+
+	private static ProjectDataDonorIndexEntry GetWorkspaceMetadata(string workspaceRoot, GitQueryContext context)
+		=> new()
+		{
+			Path = Path.GetFullPath(workspaceRoot),
+			Head = RunGit(context, workspaceRoot, "rev-parse", "HEAD"),
+		};
+
+	private static IReadOnlyList<ProjectDataDonorIndexEntry> CreateSelection(
+		List<ProjectDataDonorIndexEntry> candidates, string workspaceRoot,
+		ProjectDataDonorOptions options, GitQueryContext context)
+	{
+		ProjectDataDonorIndexEntry recipient = GetWorkspaceMetadata(workspaceRoot, context);
+		List<ProjectDataDonorIndexEntry> ranked = candidates
+			.Take(GitMetadataCandidateLimit)
+			.Select(entry => entry with { Head = GetWorkspaceMetadata(entry.Path, context).Head })
+			.ToList();
+		ranked.Sort((left, right) => Compare(left, right, recipient));
+		if (ranked.Count > 0 && options.GitDistanceTopK > 0 && !IsExactHead(ranked[0], recipient))
+			ranked = RefineWithGitDistance(ranked, recipient, workspaceRoot, options.GitDistanceTopK, context);
+		if (context.TimedOut)
+		{
+			options.TraceWarning(
+				"[donor] Git ranking exceeded its {0} ms budget for recipient workspace {1}; caching freshness ordering for {2} candidate worktrees until the recipient HEAD or donor index changes.",
+				context.TimeoutMilliseconds,
+				workspaceRoot,
+				candidates.Count);
+			return candidates;
+		}
+
+		ranked.AddRange(candidates.Skip(GitMetadataCandidateLimit).Select(entry => entry with { Head = null }));
+		return ranked;
+	}
+
+	private static List<ProjectDataDonorIndexEntry> RefineWithGitDistance(
+		List<ProjectDataDonorIndexEntry> entries, ProjectDataDonorIndexEntry recipient,
+		string workspaceRoot, int topK, GitQueryContext context)
+	{
+		List<ProjectDataDonorIndexEntry> result = entries
+			.Take(topK)
+			.Select(entry => (Entry: entry, Distance: GitDistance(workspaceRoot, recipient.Head, entry.Head, context)))
+			.OrderBy(item => item.Distance)
+			.ThenBy(item => item.Entry, Comparer<ProjectDataDonorIndexEntry>.Create((left, right) => Compare(left, right, recipient)))
+			.Select(item => item.Entry)
+			.ToList();
+		result.AddRange(entries.Skip(Math.Min(topK, entries.Count)));
+		return result;
+	}
+
+	private static int Compare(
+		ProjectDataDonorIndexEntry left, ProjectDataDonorIndexEntry right, ProjectDataDonorIndexEntry recipient)
+	{
+		int exactHead = IsExactHead(right, recipient).CompareTo(IsExactHead(left, recipient));
+		return exactHead != 0 ? exactHead : TimestampScore(right).CompareTo(TimestampScore(left));
+	}
+
+	private static bool IsExactHead(ProjectDataDonorIndexEntry entry, ProjectDataDonorIndexEntry recipient)
+		=> !string.IsNullOrEmpty(entry.Head) && entry.Head == recipient.Head;
+
+	private static long TimestampScore(ProjectDataDonorIndexEntry entry)
+		=> entry.NewestMtimeMs ?? entry.UpdatedUtc?.ToUnixTimeMilliseconds() ?? 0;
 }
