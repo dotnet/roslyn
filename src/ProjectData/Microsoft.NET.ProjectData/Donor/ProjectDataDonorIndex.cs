@@ -33,17 +33,17 @@ public static partial class ProjectDataDonorIndex
 
 			using FileStream indexLock = AcquireIndexLock(indexPath);
 			ProjectDataDonorIndexFile index = ReadIndexForWrite(indexPath, out message);
-			ProjectDataDonorIndexEntry entry = new()
-			{
-				Path = workspaceRoot,
-				NewestMtimeMs = new DateTimeOffset(File.GetLastWriteTimeUtc(cacheFilePath)).ToUnixTimeMilliseconds(),
-				UpdatedUtc = DateTimeOffset.UtcNow,
-			};
+			ProjectDataDonorIndexEntry entry = new(
+				workspaceRoot,
+				new DateTimeOffset(File.GetLastWriteTimeUtc(cacheFilePath)).ToUnixTimeMilliseconds(),
+				DateTime.UtcNow);
 			ProjectDataDonorIndexEntry? existing = index.Entries.FirstOrDefault(item => PathsEqual(item.Path, workspaceRoot));
 			if (existing?.NewestMtimeMs > entry.NewestMtimeMs)
-				entry.NewestMtimeMs = existing.NewestMtimeMs;
+				entry = entry with { NewestMtimeMs = existing.NewestMtimeMs };
 			index.Entries.RemoveAll(item => PathsEqual(item.Path, workspaceRoot));
 			index.Entries.Insert(0, entry);
+			for (int i = 0; i < index.Entries.Count; i++)
+				index.Entries[i] = index.Entries[i] with { UpdatedUtc = (index.Entries[i].UpdatedUtc ?? DateTime.UtcNow).ToUniversalTime() };
 			string json = JsonSerializer.Serialize(index, ProjectDataDonorJsonSerializerContext.Default.ProjectDataDonorIndexFile);
 			ProjectDataEvidenceFile.WriteText(indexPath, json, compareExisting: false);
 			OnIndexUpdated();
@@ -118,10 +118,25 @@ public static partial class ProjectDataDonorIndex
 			?? throw new JsonException($"Donor index '{indexPath}' must contain a JSON object.");
 		if (index.Entries is null)
 			throw new JsonException("Donor index property 'entries' must be an array.");
-		if (index.Entries.Any(entry => string.IsNullOrEmpty(entry.Path)))
-			throw new JsonException("Donor index entries must contain a non-empty path.");
-		foreach (ProjectDataDonorIndexEntry entry in index.Entries)
-			entry.Path = Path.GetFullPath(entry.Path);
+		if (root.TryGetProperty("entries", out JsonElement entries))
+		{
+			int indexPosition = 0;
+			foreach (JsonElement element in entries.EnumerateArray())
+			{
+				if (element.ValueKind != JsonValueKind.Object ||
+					index.Entries[indexPosition] is not { Path.Length: > 0 } entry ||
+					element.TryGetProperty("newestMtimeMs", out JsonElement newestMtimeMs) &&
+					newestMtimeMs.ValueKind == JsonValueKind.Null ||
+					element.TryGetProperty("updatedUtc", out JsonElement updatedUtc) &&
+					updatedUtc.ValueKind == JsonValueKind.Null)
+				{
+					throw new JsonException("Donor index entries contain invalid values.");
+				}
+
+				index.Entries[indexPosition++] = entry with { Path = Path.GetFullPath(entry.Path) };
+			}
+		}
+
 		return index;
 	}
 
@@ -234,16 +249,13 @@ internal sealed class ProjectDataDonorIndexFile
 	public List<ProjectDataDonorIndexEntry> Entries { get; set; } = [];
 }
 
-internal sealed record class ProjectDataDonorIndexEntry
+internal sealed record class ProjectDataDonorIndexEntry(
+	string Path = "",
+	long? NewestMtimeMs = null,
+	DateTime? UpdatedUtc = null)
 {
-	public string Path { get; set; } = string.Empty;
-
 	[JsonIgnore]
-	public string? Head { get; set; }
-
-	public long? NewestMtimeMs { get; set; }
-
-	public DateTimeOffset? UpdatedUtc { get; set; }
+	public string? Head { get; init; }
 }
 
 public sealed class ProjectDataDonorWriteOptions

@@ -334,16 +334,11 @@ public sealed class ProjectDataBuildCompletionLogger : ILogger
 		=> ProjectExtensions.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase);
 
 	private static void RunSafely(Action action, string errorMessage)
-	{
-		try
-		{
-			action();
-		}
-		catch (Exception ex)
-		{
-			TryWriteLoggerError($"{errorMessage}: {ex.Message}");
-		}
-	}
+		=> _ = ProjectDataTaskExecution.Run(
+			action,
+			static _ => true,
+			ex => TryWriteLoggerError($"{errorMessage}: {ex.Message}"),
+			errorResult: true);
 
 	private static void TryWriteLoggerError(string message)
 	{
@@ -413,8 +408,7 @@ public sealed class WriteProjectDataBuildReceiptTask : Microsoft.Build.Utilities
 				"ProjectData: failed to write completed receipt for {0} in attempt {1}: {2}",
 				this.ProjectFilePath,
 				this.AttemptId,
-				ex.Message),
-			errorResult: false);
+				ex.Message));
 
 	private static bool IsNonFatal(Exception ex)
 		=> ex is not OutOfMemoryException and not StackOverflowException;
@@ -436,13 +430,12 @@ public sealed class GetProjectDataBuildProjectIdTask : Microsoft.Build.Utilities
 				this.ProjectId = Path.GetFileNameWithoutExtension(path);
 			},
 			ex => ex is not OutOfMemoryException and not StackOverflowException,
-			ex => this.Log.LogError("ProjectData: failed to compute the build-attempt project identity for {0}: {1}", this.ProjectFilePath, ex.Message),
-			errorResult: false);
+			ex => this.Log.LogError("ProjectData: failed to compute the build-attempt project identity for {0}: {1}", this.ProjectFilePath, ex.Message));
 }
 
 internal static class ProjectDataTaskExecution
 {
-	internal static bool Run(Action action, Func<Exception, bool> filter, Action<Exception> onError, bool errorResult)
+	internal static bool Run(Action action, Func<Exception, bool> filter, Action<Exception> onError, bool errorResult = false)
 	{
 		try
 		{

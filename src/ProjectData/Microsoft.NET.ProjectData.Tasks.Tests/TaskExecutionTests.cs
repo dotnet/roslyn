@@ -282,6 +282,66 @@ public class TaskExecutionTests
 	}
 
 	[Fact]
+	public void ProjectDataBuildReceipt_WrapsFailureAfterConcurrentWriteRetries()
+	{
+		string tempRoot = CreateTempRoot();
+		try
+		{
+			string path = Path.Combine(tempRoot, "receipt.completed");
+			Directory.CreateDirectory(path);
+
+			Exception exception = Assert.IsType<IOException>(Record.Exception(
+				() => ProjectDataEvidenceFile.WriteText(path, "content", retryReceipt: true)));
+
+			Assert.Equal(
+				$"Failed to atomically write ProjectData build receipt '{path}' after concurrent write retries.",
+				exception.Message);
+			Assert.NotNull(exception.InnerException);
+		}
+		finally
+		{
+			DeleteTempRoot(tempRoot);
+		}
+	}
+
+	[Fact]
+	public void ProjectDataBuildAttemptManifest_ToleratesMalformedOptionalFields()
+	{
+		string tempRoot = CreateTempRoot();
+		try
+		{
+			Directory.CreateDirectory(tempRoot);
+			File.WriteAllText(
+				ProjectDataBuildAttemptManifest.GetManifestFilePath(tempRoot),
+				"""
+				{
+				  "version": 1,
+				  "attemptId": "attempt-1",
+				  "buildFinished": "invalid",
+				  "completedUtc": 42,
+				  "submissions": {},
+				  "contexts": null,
+				  "diagnostics": false
+				}
+				""");
+
+			Assert.True(ProjectDataBuildAttemptManifest.TryRead(
+				tempRoot,
+				"attempt-1",
+				out ProjectDataBuildAttemptManifest manifest));
+			Assert.False(manifest.BuildFinished);
+			Assert.Empty(manifest.CompletedUtc);
+			Assert.Empty(manifest.Submissions);
+			Assert.Empty(manifest.Contexts);
+			Assert.Empty(manifest.Diagnostics);
+		}
+		finally
+		{
+			DeleteTempRoot(tempRoot);
+		}
+	}
+
+	[Fact]
 	public void ProjectDataBuildCompletionLogger_CapsPerProjectAndGlobalDiagnostics()
 	{
 		string tempRoot = CreateTempRoot();
@@ -1055,6 +1115,9 @@ public class TaskExecutionTests
 	[Theory]
 	[InlineData("""{"version":2,"entries":{"futureData":"preserve"}}""")]
 	[InlineData("""{"version":2,"entries":[{"path":"\u0000"}]}""")]
+	[InlineData("""{"version":2,"entries":[null]}""")]
+	[InlineData("""{"version":2,"entries":[{"path":"worktree","newestMtimeMs":null}]}""")]
+	[InlineData("""{"version":2,"entries":[{"path":"worktree","updatedUtc":null}]}""")]
 	[InlineData("""{"entries":[]}""")]
 	[InlineData("[]")]
 	public void DonorIndex_QuarantinesAndRecreates_CorruptIndex(string corruptIndex)
@@ -1082,6 +1145,41 @@ public class TaskExecutionTests
 			Assert.Contains("\"version\": 2", File.ReadAllText(indexPath));
 			string quarantinePath = Assert.Single(Directory.EnumerateFiles(Path.GetDirectoryName(indexPath)!, "lscache-donor-index.json.corrupt-*"));
 			Assert.Equal(corruptIndex, File.ReadAllText(quarantinePath));
+		}
+		finally
+		{
+			DeleteTempRoot(tempRoot);
+		}
+	}
+
+	[Fact]
+	public void DonorIndex_WritesUtcTimestampsAndBackfillsMissingTimestamp()
+	{
+		string tempRoot = CreateTempRoot();
+		try
+		{
+			string workspaceRoot = Path.Combine(tempRoot, "worktree");
+			string oldWorkspaceRoot = Path.Combine(tempRoot, "old-worktree");
+			string projectFile = Path.Combine(workspaceRoot, "src", "App", "App.csproj");
+			string cacheFile = projectFile + ".lscache";
+			string indexPath = Path.Combine(tempRoot, "index", "lscache-donor-index.json");
+			Directory.CreateDirectory(Path.GetDirectoryName(cacheFile)!);
+			Directory.CreateDirectory(oldWorkspaceRoot);
+			Directory.CreateDirectory(Path.GetDirectoryName(indexPath)!);
+			File.WriteAllText(cacheFile, "version=2\n");
+			File.WriteAllText(
+				indexPath,
+				$$"""{"version":2,"entries":[{"path":{{JsonString(oldWorkspaceRoot)}}}]}""");
+
+			Assert.True(ProjectDataDonorIndex.TryRecordWrite(
+				projectFile,
+				cacheFile,
+				new ProjectDataDonorWriteOptions { IndexPath = indexPath, WorkspaceRoot = workspaceRoot },
+				out _));
+
+			using JsonDocument index = JsonDocument.Parse(File.ReadAllText(indexPath));
+			JsonElement[] entries = [.. index.RootElement.GetProperty("entries").EnumerateArray()];
+			Assert.All(entries, entry => Assert.EndsWith("Z", entry.GetProperty("updatedUtc").GetString()));
 		}
 		finally
 		{

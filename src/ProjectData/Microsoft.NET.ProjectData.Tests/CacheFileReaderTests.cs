@@ -1702,6 +1702,7 @@ public class CacheFileReaderTests : IDisposable
 	[Theory]
 	[InlineData("[]")]
 	[InlineData("""{"version":2,"entries":{}}""")]
+	[InlineData("""{"version":2,"entries":[null]}""")]
 	[InlineData("""{"version":2,"entries":[{"path":"donor","newestMtimeMs":"invalid"}]}""")]
 	public async Task ReadProjectCacheAsync_MalformedDonorIndex_Falls_Back_To_Empty(string indexContent)
 	{
@@ -1714,6 +1715,45 @@ public class CacheFileReaderTests : IDisposable
 			WriteProjectFile(recipientProject);
 			Directory.CreateDirectory(Path.GetDirectoryName(indexPath)!);
 			File.WriteAllText(indexPath, indexContent);
+
+			ImmutableArray<CachedSliceData> slices = await CacheFileReader.ReadProjectCacheAsync(
+				recipientProject,
+				cacheInProject: true,
+				Resolver,
+				cancellationToken: TestContext.Current.CancellationToken,
+				donorOptions: new ProjectDataDonorOptions
+				{
+					IndexPath = indexPath,
+					WorkspaceRoot = recipientRoot,
+					GitDistanceTopK = 0,
+				});
+
+			Assert.Empty(slices);
+		}
+		finally
+		{
+			DeleteTempRoot(tempRoot);
+		}
+	}
+
+	[Theory]
+	[InlineData("newestMtimeMs")]
+	[InlineData("updatedUtc")]
+	public async Task ReadProjectCacheAsync_NullDonorTimestamp_FallsBackToEmpty(string propertyName)
+	{
+		string tempRoot = CreateTempRoot();
+		try
+		{
+			string recipientRoot = Path.Combine(tempRoot, "recipient");
+			string donorRoot = Path.Combine(tempRoot, "donor");
+			string recipientProject = Path.Combine(recipientRoot, "src", "App", "App.csproj");
+			string donorCache = Path.Combine(donorRoot, "src", "App", "App.csproj.lscache");
+			string indexPath = Path.Combine(tempRoot, "index", "lscache-donor-index.json");
+			WriteCache(donorCache, "DonorAssembly");
+			Directory.CreateDirectory(Path.GetDirectoryName(indexPath)!);
+			File.WriteAllText(
+				indexPath,
+				$$"""{"version":2,"entries":[{"path":{{JsonString(donorRoot)}},"{{propertyName}}":null}]}""");
 
 			ImmutableArray<CachedSliceData> slices = await CacheFileReader.ReadProjectCacheAsync(
 				recipientProject,
