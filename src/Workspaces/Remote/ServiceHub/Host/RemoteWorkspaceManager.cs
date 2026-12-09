@@ -3,9 +3,13 @@
 // See the LICENSE file in the project root for more information.
 
 using System;
+using System.Diagnostics;
 using System.Threading;
 using System.Threading.Tasks;
+using Microsoft.CodeAnalysis.Host;
 using Microsoft.CodeAnalysis.Host.Mef;
+using Microsoft.CodeAnalysis.Remote.Host;
+using Microsoft.CodeAnalysis.Shared.TestHooks;
 using Microsoft.ServiceHub.Framework;
 using Roslyn.Utilities;
 
@@ -17,9 +21,80 @@ namespace Microsoft.CodeAnalysis.Remote;
 /// </summary>
 internal class RemoteWorkspaceManager
 {
+    [Obsolete($"Use {nameof(GetDefaultAsync)} overloads that take a {nameof(TraceSource)} instead.")]
+    internal static readonly TraceSource NoOpTraceLogger = new(nameof(NoOpTraceLogger), SourceLevels.Off);
+
     /// <summary>
     /// Default workspace manager used by the product. Tests may specify a custom <see
     /// cref="RemoteWorkspaceManager"/> in order to override workspace services.
+    /// </summary>
+    private static RemoteWorkspaceManager? s_default;
+    private static readonly SemaphoreSlim s_defaultGate = new(initialCount: 1);
+
+    /// <summary>
+    /// Gets the default workspace manager for callers that aren't given a service broker, using the one registered by
+    /// the first service created in this process.
+    /// </summary>
+    internal static ValueTask<RemoteWorkspaceManager> GetDefaultAsync(CancellationToken cancellationToken)
+    {
+        if (s_default is { } manager)
+            return new(manager);
+
+#pragma warning disable CS0618 // Type or member is obsolete: this is the path it exists for.
+        return GetDefaultAsync(RemoteServiceBrokerProvider.ServiceBroker, NoOpTraceLogger, cancellationToken);
+#pragma warning restore CS0618
+    }
+
+    /// <summary>
+    /// Gets the default workspace manager, initializing the remote host the first time it is needed with settings
+    /// requested from the client through <paramref name="serviceBroker"/>. If initialization fails, the next call
+    /// tries again.
+    /// </summary>
+    internal static ValueTask<RemoteWorkspaceManager> GetDefaultAsync(IServiceBroker serviceBroker, TraceSource traceLogger, CancellationToken cancellationToken)
+        => GetDefaultAsync(cancellationToken => GetRemoteHostSettingsAsync(serviceBroker, cancellationToken), traceLogger, cancellationToken);
+
+    /// <inheritdoc cref="GetDefaultAsync(IServiceBroker, TraceSource, CancellationToken)"/>
+    internal static ValueTask<RemoteWorkspaceManager> GetDefaultAsync(ServiceBrokerClient serviceBrokerClient, TraceSource traceLogger, CancellationToken cancellationToken)
+        => GetDefaultAsync(cancellationToken => GetRemoteHostSettingsAsync(serviceBrokerClient, cancellationToken), traceLogger, cancellationToken);
+
+    internal static async ValueTask<RemoteWorkspaceManager> GetDefaultAsync(
+        Func<CancellationToken, ValueTask<RemoteHostSettings>> getSettingsAsync,
+        TraceSource traceLogger,
+        CancellationToken cancellationToken)
+    {
+        if (s_default is { } existingManager)
+            return existingManager;
+
+        using (await s_defaultGate.DisposableWaitAsync(cancellationToken).ConfigureAwait(false))
+        {
+            if (s_default is { } manager)
+                return manager;
+
+            var settings = await getSettingsAsync(cancellationToken).ConfigureAwait(false);
+            s_default = await CreateAsync(settings, traceLogger).ConfigureAwait(false);
+            return s_default;
+        }
+    }
+
+    private static async Task<RemoteWorkspaceManager> CreateAsync(
+        RemoteHostSettings settings,
+        TraceSource traceLogger)
+    {
+        // Don't pass cancellation to the MEF creation -- at this point there's no reason in cancelling since the next request will
+        // just start all over again
+        var (exportProvider, mefCompositionErrors) = await RemoteExportProviderBuilder.CreateAsync(settings.MefCacheDirectory, traceLogger, CancellationToken.None).ConfigureAwait(false);
+        var workspace = new RemoteWorkspace(VisualStudioMefHostServices.Create(exportProvider));
+        var workspaceManager = new RemoteWorkspaceManager(CreateAssetCache, workspace, mefCompositionErrors);
+
+        var configurationService = (RemoteWorkspaceConfigurationService)workspace.Services.GetRequiredService<IWorkspaceConfigurationService>();
+        configurationService.InitializeOptions(settings.WorkspaceConfigurationOptions);
+        AsynchronousOperationListenerProvider.Enable(settings.AsynchronousOperationListenerEnabled, settings.AsynchronousOperationListenerDiagnosticsEnabled);
+
+        return workspaceManager;
+    }
+
+    /// <summary>
+    /// Creates the solution asset cache used by the remote workspace.
     /// </summary>
     /// <remarks>
     /// The general thinking behind these timings is that we don't want to be too aggressive constantly waking up
@@ -45,37 +120,44 @@ internal class RemoteWorkspaceManager
     /// </item>
     /// </list>
     /// </remarks>
-    private static readonly Lazy<RemoteWorkspaceManager> s_default = new(static () =>
+    private static SolutionAssetCache CreateAssetCache(RemoteWorkspace workspace)
+        => new(workspace, cleanupInterval: TimeSpan.FromSeconds(30), purgeAfter: TimeSpan.FromMinutes(1));
+
+    private static async ValueTask<RemoteHostSettings> GetRemoteHostSettingsAsync(IServiceBroker serviceBroker, CancellationToken cancellationToken)
     {
-        return new RemoteWorkspaceManager(CreateAssetCache);
+#pragma warning disable ISB001 // Dispose of proxies - disposed below
+        var provider = await serviceBroker.GetProxyAsync<IRemoteHostSettingsProvider>(RemoteHostSettingsProvider.ServiceDescriptor, cancellationToken).ConfigureAwait(false);
+#pragma warning restore ISB001
 
-        static SolutionAssetCache CreateAssetCache(RemoteWorkspace workspace)
-            => new(workspace, cleanupInterval: TimeSpan.FromSeconds(30), purgeAfter: TimeSpan.FromMinutes(1));
-    });
+        using ((IDisposable?)provider)
+        {
+            Contract.ThrowIfNull(provider, $"Unable to get {RemoteHostSettingsProvider.ServiceDescriptor.Moniker} from the client.");
+            return await provider.GetSettingsAsync(cancellationToken).ConfigureAwait(false);
+        }
+    }
 
-    internal static RemoteWorkspaceManager Default => s_default.Value;
+    private static async ValueTask<RemoteHostSettings> GetRemoteHostSettingsAsync(ServiceBrokerClient serviceBrokerClient, CancellationToken cancellationToken)
+    {
+        using var rental = await serviceBrokerClient.GetProxyAsync<IRemoteHostSettingsProvider>(RemoteHostSettingsProvider.ServiceDescriptor, cancellationToken).ConfigureAwait(false);
+        Contract.ThrowIfNull(rental.Proxy, $"Unable to get {RemoteHostSettingsProvider.ServiceDescriptor.Moniker} from the client.");
+        return await rental.Proxy.GetSettingsAsync(cancellationToken).ConfigureAwait(false);
+    }
 
     private readonly RemoteWorkspace _workspace;
     internal readonly SolutionAssetCache SolutionAssetCache;
 
-    public RemoteWorkspaceManager(Func<RemoteWorkspace, SolutionAssetCache> createAssetCache)
-        : this(createAssetCache, CreatePrimaryWorkspace())
-    {
-    }
-
     public RemoteWorkspaceManager(
         Func<RemoteWorkspace, SolutionAssetCache> createAssetCache,
-        RemoteWorkspace workspace)
+        RemoteWorkspace workspace,
+        string? mefCompositionErrors)
     {
         _workspace = workspace;
         SolutionAssetCache = createAssetCache(workspace);
+        MefCompositionErrors = mefCompositionErrors;
     }
 
-    private static RemoteWorkspace CreatePrimaryWorkspace()
-    {
-        var exportProvider = RemoteExportProviderBuilder.ExportProvider;
-        return new RemoteWorkspace(VisualStudioMefHostServices.Create(exportProvider));
-    }
+    // Retain these errors on the workspace manager for memory-dump analysis.
+    internal string? MefCompositionErrors { get; }
 
     public RemoteWorkspace GetWorkspace() => _workspace;
 
