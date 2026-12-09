@@ -8,6 +8,7 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Text;
 using Roslyn.Test.Utilities;
 using Xunit;
@@ -126,6 +127,54 @@ public sealed class RazorSourceGeneratorComponentTests : RazorSourceGeneratorTes
         Assert.True(source.LastIndexOf(".HasDelegate)", metadataCallIndex, StringComparison.Ordinal) >= 0);
     }
 
+    [Theory, WorkItem("https://github.com/dotnet/roslyn/pull/86730")]
+    [InlineData(null)]
+    [InlineData("false")]
+    [InlineData("true")]
+    public async Task ManualInputBinding_DynamicBindEventPreservesAttributeName(string? option)
+    {
+        var project = CreateTestProject(new()
+        {
+            ["Component.razor"] = """
+                @using Microsoft.AspNetCore.Components.Web
+
+                <input @bind="Value" @bind:event="@EventName" />
+
+                @code {
+                    private string Value { get; set; } = string.Empty;
+                    private string EventName => "oninput";
+                }
+                """,
+        });
+
+        var compilation = await project.GetCompilationAsync();
+        var driver = await GetDriverAsync(project, options =>
+        {
+            if (option is not null)
+            {
+                options.TestGlobalOptions["build_property.RazorEnableManualInputBinding"] = option;
+            }
+        });
+
+        var result = RunGenerator(compilation!, ref driver);
+
+        Assert.Empty(result.Diagnostics);
+
+        var generatedSource = result.ImplGeneratedSources().Single();
+        var invocations = generatedSource.SyntaxTree.GetRoot()
+            .DescendantNodes()
+            .OfType<InvocationExpressionSyntax>();
+
+        Assert.Contains(invocations, invocation =>
+            invocation.Expression.ToString() == "__builder.AddAttribute" &&
+            invocation.ArgumentList.Arguments.Count == 3 &&
+            invocation.ArgumentList.Arguments[1].Expression is IdentifierNameSyntax name &&
+            name.Identifier.ValueText == "EventName");
+
+        var source = generatedSource.SourceText.ToString();
+        Assert.Contains("""SetUpdatesAttributeName("value");""", source);
+        Assert.DoesNotContain("__eventCallback_", source);
+}
     [Fact, WorkItem("https://github.com/dotnet/razor/issues/10991")]
     public async Task ImportsRazor()
     {
@@ -155,7 +204,7 @@ public sealed class RazorSourceGeneratorComponentTests : RazorSourceGeneratorTes
         // Act
         var result = RunGenerator(compilation!, ref driver,
             // Folder2/Component2.razor(1,16): error CS0246: The type or namespace name 'Class1' could not be found (are you missing a using directive or an assembly reference?)
-            //  var c = new Class1(); 
+            //  var c = new Class1();
             Diagnostic(ErrorCode.ERR_SingleTypeNameNotFound, "Class1").WithArguments("Class1").WithLocation(1, 16));
 
         // Assert

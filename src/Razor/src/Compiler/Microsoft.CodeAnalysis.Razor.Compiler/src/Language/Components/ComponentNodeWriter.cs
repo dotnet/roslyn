@@ -920,7 +920,7 @@ internal sealed class ComponentNodeWriter : IntermediateNodeWriter, ITemplateTar
         context.RenderChildren(node);
 
         var attributeValues = _currentAttributeValues.ToImmutableAndClear();
-        if (!string.IsNullOrEmpty(node.EventUpdatesAttributeName))
+        if (node.OriginalAttributeName == "@oninput" && !string.IsNullOrEmpty(node.EventUpdatesAttributeName))
         {
             var eventCallbackVariableName = $"__eventCallback_{_sourceSequence}";
             context.CodeWriter
@@ -956,6 +956,14 @@ internal sealed class ComponentNodeWriter : IntermediateNodeWriter, ITemplateTar
         else
         {
             WriteAttribute(context, node.AttributeNameExpression, attributeValues);
+        }
+
+        if (!string.IsNullOrEmpty(node.EventUpdatesAttributeName))
+        {
+            context.CodeWriter
+                .WriteStartMethodInvocation($"{BuilderVariableName}.{ComponentsApi.RenderTreeBuilder.SetUpdatesAttributeName}")
+                .WriteStringLiteral(node.EventUpdatesAttributeName)
+                .WriteEndMethodInvocation();
         }
     }
 
