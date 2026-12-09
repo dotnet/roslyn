@@ -59,7 +59,7 @@ namespace Microsoft.CodeAnalysis.CSharp
 
             ReportDiagnosticsIfUnsafeMemberAccess(diagnostics, symbol, requiresUnsafeMode, arg, location, isInUnsafeRegion);
 
-            if (useUpdatedMemorySafetyRules)
+            if (useUpdatedMemorySafetyRules && !isInUnsafeRegion)
             {
                 switch (symbol)
                 {
@@ -74,7 +74,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                                     : methodSymbol.TypeArgumentsWithAnnotations;
                                 for (int i = 0; i < arity; i++)
                                 {
-                                    checkTypeArgumentWithConstructorConstraint(this, typeParameters[i], typeArguments[i], symbol, arg, location, diagnostics, isInUnsafeRegion);
+                                    checkTypeArgumentWithConstructorConstraint(this, typeParameters[i], typeArguments[i], symbol, arg, location, diagnostics);
                                 }
                             }
                         }
@@ -85,21 +85,21 @@ namespace Microsoft.CodeAnalysis.CSharp
                             var arity = typeSymbol.TypeParameters.Length;
                             for (int i = 0; i < arity; i++)
                             {
-                                checkTypeArgumentWithConstructorConstraint(this, typeSymbol.TypeParameters[i], typeSymbol.TypeArgumentsWithAnnotationsNoUseSiteDiagnostics[i], symbol, arg, location, diagnostics, isInUnsafeRegion);
+                                checkTypeArgumentWithConstructorConstraint(this, typeSymbol.TypeParameters[i], typeSymbol.TypeArgumentsWithAnnotationsNoUseSiteDiagnostics[i], symbol, arg, location, diagnostics);
                             }
                         }
                         break;
                 }
             }
 
-            static void checkTypeArgumentWithConstructorConstraint(Binder @this, TypeParameterSymbol typeParameter, TypeWithAnnotations typeArgument, Symbol targetSymbol, T arg, Func<T, Location?> location, DiagnosticBag diagnostics, bool isInUnsafeRegion)
+            static void checkTypeArgumentWithConstructorConstraint(Binder @this, TypeParameterSymbol typeParameter, TypeWithAnnotations typeArgument, Symbol targetSymbol, T arg, Func<T, Location?> location, DiagnosticBag diagnostics)
             {
                 if (!typeArgument.IsResolved || typeArgument.Type is NamedTypeSymbol)
                 {
                     // Resolving nullable type arguments, constraints, or constructors while binding declarations can reenter binding or member synthesis.
                     DiagnosticInfo? diagnosticInfo = @this.ShouldCheckConstraints
-                        ? @this.GetUnsafeConstructorConstraintDiagnosticInfo(typeParameter, typeArgument, targetSymbol, isInUnsafeRegion)
-                        : new LazyUnsafeConstructorConstraintDiagnosticInfo(@this, typeParameter, typeArgument, targetSymbol, isInUnsafeRegion);
+                        ? @this.GetUnsafeConstructorConstraintDiagnosticInfo(typeParameter, typeArgument, targetSymbol)
+                        : new LazyUnsafeConstructorConstraintDiagnosticInfo(@this, typeParameter, typeArgument, targetSymbol);
 
                     if (diagnosticInfo is not null)
                     {
@@ -109,7 +109,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             }
         }
 
-        internal CSDiagnosticInfo? GetUnsafeConstructorConstraintDiagnosticInfo(TypeParameterSymbol typeParameter, TypeWithAnnotations typeArgument, Symbol targetSymbol, bool isInUnsafeRegion)
+        internal CSDiagnosticInfo? GetUnsafeConstructorConstraintDiagnosticInfo(TypeParameterSymbol typeParameter, TypeWithAnnotations typeArgument, Symbol targetSymbol)
         {
             Debug.Assert(typeArgument.IsResolved);
 
@@ -125,7 +125,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                 {
                     return constructor.GetRequiresUnsafeMode(ConsList<FieldSymbol>.Empty) == RequiresUnsafeMode.Explicit
                         ? GetUnsafeDiagnosticInfo(
-                            isInUnsafeRegion,
+                            isInUnsafeRegion: false,
                             disallowedUnder: MemorySafetyRulesVersion.Version2,
                             ignoreUnsafeDiagnosticsSuppression: true,
                             sizeOfTypeOpt: null,
