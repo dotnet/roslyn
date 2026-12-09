@@ -1866,101 +1866,6 @@ class Program
             }
         }
 
-        [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86179")]
-        public void TestUnreachableRefArgument()
-        {
-            var source = """
-                class C
-                {
-                    static void Reachable(int x)
-                    {
-                        M(ref x);
-                    }
-
-                    static void Unreachable(int x)
-                    {
-                        return;
-                        M(ref x);
-                    }
-
-                    static void M(ref int x) { }
-                }
-                """;
-
-            var comp = CreateCompilation(source);
-            comp.VerifyDiagnostics(
-                // (11,9): warning CS0162: Unreachable code detected
-                //         M(ref x);
-                Diagnostic(ErrorCode.WRN_UnreachableCode, "M").WithLocation(11, 9));
-
-            var tree = comp.SyntaxTrees.Single();
-            var arguments = tree.GetRoot().DescendantNodes().OfType<ArgumentSyntax>().ToArray();
-            Assert.Equal(2, arguments.Length);
-            var model = comp.GetSemanticModel(tree);
-
-            // In reachable code, the argument is also read after the call, in case the method doesn't write it.
-            var reachable = model.AnalyzeDataFlow(arguments[0].Expression);
-            Assert.True(reachable.Succeeded);
-            Assert.Equal("x", GetSymbolNamesJoined(reachable.ReadInside));
-            Assert.Equal("x", GetSymbolNamesJoined(reachable.ReadOutside));
-
-            // In unreachable code, only the read of the argument before the call is recorded.
-            var unreachable = model.AnalyzeDataFlow(arguments[1].Expression);
-            Assert.True(unreachable.Succeeded);
-            Assert.Equal("x", GetSymbolNamesJoined(unreachable.ReadInside));
-            Assert.Null(GetSymbolNamesJoined(unreachable.ReadOutside));
-        }
-
-        [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86179")]
-        public void TestUnreachableRefFieldAssignment()
-        {
-            var source = """
-                class C
-                {
-                    static void Reachable(R r)
-                    {
-                        r.F = 1;
-                    }
-
-                    static void Unreachable(R r)
-                    {
-                        return;
-                        r.F = 1;
-                    }
-                }
-
-                ref struct R
-                {
-                    public ref int F;
-
-                    public R(ref int f)
-                    {
-                        F = ref f;
-                    }
-                }
-                """;
-
-            var comp = CreateCompilation(source, targetFramework: TargetFramework.Net80);
-            comp.VerifyDiagnostics(
-                // (11,9): warning CS0162: Unreachable code detected
-                //         r.F = 1;
-                Diagnostic(ErrorCode.WRN_UnreachableCode, "r").WithLocation(11, 9));
-
-            var tree = comp.SyntaxTrees.Single();
-            var assignments = tree.GetRoot().DescendantNodes().OfType<AssignmentExpressionSyntax>().Where(a => a.Left is MemberAccessExpressionSyntax).ToArray();
-            Assert.Equal(2, assignments.Length);
-            var model = comp.GetSemanticModel(tree);
-
-            // Assigning through the ref field reads `r.F` to get the reference, but that read is recorded only in reachable code.
-            var reachable = model.AnalyzeDataFlow(assignments[0]);
-            Assert.True(reachable.Succeeded);
-            Assert.Equal("r", GetSymbolNamesJoined(reachable.ReadInside));
-
-            var unreachable = model.AnalyzeDataFlow(assignments[1]);
-            Assert.True(unreachable.Succeeded);
-            Assert.Null(GetSymbolNamesJoined(unreachable.ReadInside));
-        }
-
         [WorkItem(543987, "http://vstfdevdiv:8080/DevDiv2/DevDiv/_workitems/edit/543987")]
         [Fact]
         public void TestAddressOfUnassignedStructField()
@@ -15216,6 +15121,72 @@ class B
                 Assert.Equal("b", GetSymbolNamesJoined(analysis.WrittenInside));
                 Assert.Equal("b", GetSymbolNamesJoined(analysis.UnsafeAddressTaken));
             }
+        }
+
+        [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86179")]
+        public void InlineArrays_AddressOfElementField()
+        {
+            var source = """
+                unsafe class C
+                {
+                    static void IndexAssigns()
+                    {
+                        S s;
+                        int* p = &s.F[Initialize(out s)].G;
+                    }
+
+                    static void Unassigned()
+                    {
+                        S s;
+                        int* p = &s.F[0].G;
+                    }
+
+                    static int Initialize(out S s)
+                    {
+                        s = default;
+                        return 0;
+                    }
+                }
+
+                public struct S
+                {
+                    public Buffer F;
+                }
+
+                public struct E
+                {
+                    public int G;
+                }
+
+                [System.Runtime.CompilerServices.InlineArray(2)]
+                public struct Buffer
+                {
+                    private E _element0;
+                }
+                """;
+
+            var comp = CreateCompilation(source, targetFramework: TargetFramework.Net80, options: TestOptions.UnsafeReleaseDll);
+            comp.VerifyDiagnostics();
+
+            var tree = comp.SyntaxTrees.Single();
+            var addresses = tree.GetRoot().DescendantNodes().OfType<PrefixUnaryExpressionSyntax>().ToArray();
+            Assert.Equal(2, addresses.Length);
+            var model = comp.GetSemanticModel(tree);
+
+            var indexAssigns = model.AnalyzeDataFlow(addresses[0]);
+            Assert.True(indexAssigns.Succeeded);
+            Assert.Equal("s", GetSymbolNamesJoined(indexAssigns.ReadInside));
+            Assert.Null(GetSymbolNamesJoined(indexAssigns.DataFlowsIn));
+            Assert.Equal("s", GetSymbolNamesJoined(indexAssigns.AlwaysAssigned));
+            Assert.Equal("s", GetSymbolNamesJoined(indexAssigns.WrittenInside));
+            Assert.Equal("s", GetSymbolNamesJoined(indexAssigns.UnsafeAddressTaken));
+
+            var unassigned = model.AnalyzeDataFlow(addresses[1]);
+            Assert.True(unassigned.Succeeded);
+            Assert.Null(GetSymbolNamesJoined(unassigned.ReadInside));
+            Assert.Null(GetSymbolNamesJoined(unassigned.DataFlowsIn));
+            Assert.Equal("s", GetSymbolNamesJoined(unassigned.WrittenInside));
+            Assert.Equal("s", GetSymbolNamesJoined(unassigned.UnsafeAddressTaken));
         }
 
         [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86179")]

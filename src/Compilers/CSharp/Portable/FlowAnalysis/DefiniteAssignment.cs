@@ -1488,7 +1488,7 @@ namespace Microsoft.CodeAnalysis.CSharp
 
         protected void Assign(BoundNode node, BoundExpression value, bool isRef = false, bool read = true)
         {
-            if (!isRef && node is BoundFieldAccess { FieldSymbol.RefKind: not RefKind.None } fieldAccess && this.State.Reachable)
+            if (!isRef && node is BoundFieldAccess { FieldSymbol.RefKind: not RefKind.None } fieldAccess)
             {
                 CheckAssigned(fieldAccess, node.Syntax);
             }
@@ -2577,27 +2577,46 @@ namespace Microsoft.CodeAnalysis.CSharp
 
         private void VisitAddressOfOperandAndReportSafetyDiagnostics(BoundExpression operand, bool shouldReadOperand, BoundAddressOfOperator addressOfOpt)
         {
-            VisitLvalue(operand);
             if (shouldReadOperand)
             {
-                // As in an ordinary read of `b[i]`, check the inline array `b` with its own syntax rather than that of `b[i]`;
-                // region analysis uses the syntax of a read to determine whether the read is inside the region.
-                BoundExpression readExpression = operand;
-                while (readExpression is BoundInlineArrayAccess elementAccess)
+                if (operand is BoundInlineArrayAccess)
                 {
-                    readExpression = elementAccess.Expression;
-                }
+                    // Check the inline array after visiting the index, which can assign it (e.g., `&b[Initialize(out b)]`).
+                    VisitLvalue(operand);
 
-                // The read happens after the whole operand is visited (e.g., an index can assign the variable),
-                // so the traversal might have already left a region containing the read expression (e.g., `b` in `&b[i]`).
-                var savedRegionPlace = this.regionPlace;
-                if (RegionContains(readExpression.Syntax.Span))
+                    // As in an ordinary read of `b[i]`, check the inline array `b` with its own syntax rather than that of `b[i]`;
+                    // region analysis uses the syntax of a read to determine whether the read is inside the region.
+                    BoundExpression readExpression = operand;
+                    while (readExpression is BoundInlineArrayAccess elementAccess)
+                    {
+                        // `UseNonFieldSymbolUnsafely` doesn't look through slices, so `shouldReadOperand` is false for them.
+                        Debug.Assert(elementAccess.GetItemOrSliceHelper is WellKnownMember.System_Span_T__get_Item or WellKnownMember.System_ReadOnlySpan_T__get_Item);
+                        readExpression = elementAccess.Expression;
+                    }
+
+                    // The traversal might have already left a region containing the read expression (e.g., `b` in `&b[i]`).
+                    var savedRegionPlace = this.regionPlace;
+                    if (RegionContains(readExpression.Syntax.Span))
+                    {
+                        this.regionPlace = RegionPlace.Inside;
+                    }
+                    else
+                    {
+                        // The traversal can be inside the region here only if the region contains the whole operand, including the read expression.
+                        Debug.Assert(this.regionPlace != RegionPlace.Inside);
+                    }
+
+                    CheckAssigned(readExpression, readExpression.Syntax);
+                    this.regionPlace = savedRegionPlace;
+                }
+                else
                 {
-                    this.regionPlace = RegionPlace.Inside;
+                    VisitRvalue(operand);
                 }
-
-                CheckAssigned(readExpression, readExpression.Syntax);
-                this.regionPlace = savedRegionPlace;
+            }
+            else
+            {
+                VisitLvalue(operand);
             }
 
             // Operand evaluation can assign the variable, for example in an inline array index.
@@ -2621,7 +2640,7 @@ namespace Microsoft.CodeAnalysis.CSharp
 #nullable enable
         protected override void WriteArgument(BoundExpression arg, RefKind refKind, MethodSymbol method)
         {
-            if (refKind == RefKind.Ref && this.State.Reachable)
+            if (refKind == RefKind.Ref)
             {
                 // Though the method might write the argument, in the case of ref arguments it might not,
                 // thus leaving the old value in the variable.  We model this as a read of the argument
@@ -2644,6 +2663,7 @@ namespace Microsoft.CodeAnalysis.CSharp
 
         protected void CheckAssigned(BoundExpression expr, SyntaxNode node)
         {
+            if (!this.State.Reachable) return;
             int slot = MakeSlot(expr);
             switch (expr.Kind)
             {
