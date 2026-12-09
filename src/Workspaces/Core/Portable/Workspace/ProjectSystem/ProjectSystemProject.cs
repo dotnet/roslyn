@@ -371,7 +371,7 @@ internal sealed partial class ProjectSystemProject
     internal string? GeneratedFilesOutputDirectory
     {
         get;
-        set => ChangeProjectOutputPath(
+        set => ChangeProjectProperty(
             ref field,
             value,
             s => s.WithProjectCompilationOutputInfo(Id, s.GetRequiredProject(Id).CompilationOutputInfo.WithGeneratedFilesOutputDirectory(value)));
