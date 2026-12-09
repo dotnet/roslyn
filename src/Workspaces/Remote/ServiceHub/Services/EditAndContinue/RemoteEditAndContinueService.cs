@@ -71,8 +71,11 @@ internal sealed class RemoteEditAndContinueService : BrokeredServiceBase, IRemot
         _callback = callback;
     }
 
-    private IEditAndContinueService GetService()
-        => GetWorkspace().Services.GetRequiredService<IEditAndContinueWorkspaceService>().Service;
+    private async ValueTask<IEditAndContinueService> GetServiceAsync(CancellationToken cancellationToken)
+    {
+        var workspace = await GetWorkspaceAsync(cancellationToken).ConfigureAwait(false);
+        return workspace.Services.GetRequiredService<IEditAndContinueWorkspaceService>().Service;
+    }
 
     private ActiveStatementSpanProvider CreateActiveStatementSpanProvider(RemoteServiceCallbackId callbackId)
         => new((documentId, filePath, cancellationToken) => _callback.InvokeAsync((callback, cancellationToken) => callback.GetSpansAsync(callbackId, documentId, filePath, cancellationToken), cancellationToken));
@@ -87,7 +90,8 @@ internal sealed class RemoteEditAndContinueService : BrokeredServiceBase, IRemot
             var debuggerService = new ManagedEditAndContinueDebuggerService(_callback, callbackId);
             var sourceTextProvider = new SourceTextProvider(_callback, callbackId);
 
-            var sessionId = GetService().StartDebuggingSession(solution, debuggerService, sourceTextProvider, reportDiagnostics);
+            var service = await GetServiceAsync(cancellationToken).ConfigureAwait(false);
+            var sessionId = service.StartDebuggingSession(solution, debuggerService, sourceTextProvider, reportDiagnostics);
             return sessionId;
         }, cancellationToken);
     }
@@ -99,7 +103,8 @@ internal sealed class RemoteEditAndContinueService : BrokeredServiceBase, IRemot
     {
         return RunServiceAsync(async cancellationToken =>
         {
-            GetService().BreakStateOrCapabilitiesChanged(sessionId, inBreakState);
+            var service = await GetServiceAsync(cancellationToken).ConfigureAwait(false);
+            service.BreakStateOrCapabilitiesChanged(sessionId, inBreakState);
         }, cancellationToken);
     }
 
@@ -110,7 +115,8 @@ internal sealed class RemoteEditAndContinueService : BrokeredServiceBase, IRemot
     {
         return RunServiceAsync(async cancellationToken =>
         {
-            GetService().EndDebuggingSession(sessionId);
+            var service = await GetServiceAsync(cancellationToken).ConfigureAwait(false);
+            service.EndDebuggingSession(sessionId);
         }, cancellationToken);
     }
 
@@ -125,7 +131,8 @@ internal sealed class RemoteEditAndContinueService : BrokeredServiceBase, IRemot
             {
                 var document = await solution.GetRequiredDocumentAsync(documentId, includeSourceGenerated: true, cancellationToken).ConfigureAwait(false);
 
-                var diagnostics = await GetService().GetDocumentDiagnosticsAsync(document, CreateActiveStatementSpanProvider(callbackId), cancellationToken).ConfigureAwait(false);
+                var service = await GetServiceAsync(cancellationToken).ConfigureAwait(false);
+                var diagnostics = await service.GetDocumentDiagnosticsAsync(document, CreateActiveStatementSpanProvider(callbackId), cancellationToken).ConfigureAwait(false);
                 return diagnostics.SelectAsArray(diagnostic => DiagnosticData.Create(diagnostic, document));
             }
             catch (Exception ex) when (FatalError.ReportAndPropagateUnlessCanceled(ex, cancellationToken))
@@ -143,7 +150,7 @@ internal sealed class RemoteEditAndContinueService : BrokeredServiceBase, IRemot
     {
         return RunServiceAsync(solutionChecksum, async solution =>
         {
-            var service = GetService();
+            var service = await GetServiceAsync(cancellationToken).ConfigureAwait(false);
 
             try
             {
@@ -163,7 +170,8 @@ internal sealed class RemoteEditAndContinueService : BrokeredServiceBase, IRemot
     {
         return RunServiceAsync(async cancellationToken =>
         {
-            GetService().CommitSolutionUpdate(sessionId);
+            var service = await GetServiceAsync(cancellationToken).ConfigureAwait(false);
+            service.CommitSolutionUpdate(sessionId);
         }, cancellationToken);
     }
 
@@ -174,7 +182,8 @@ internal sealed class RemoteEditAndContinueService : BrokeredServiceBase, IRemot
     {
         return RunServiceAsync(async cancellationToken =>
         {
-            GetService().DiscardSolutionUpdate(sessionId);
+            var service = await GetServiceAsync(cancellationToken).ConfigureAwait(false);
+            service.DiscardSolutionUpdate(sessionId);
         }, cancellationToken);
     }
 
@@ -185,7 +194,8 @@ internal sealed class RemoteEditAndContinueService : BrokeredServiceBase, IRemot
     {
         return RunServiceAsync(solutionChecksum, async solution =>
         {
-            return await GetService().GetBaseActiveStatementSpansAsync(sessionId, solution, documentIds, cancellationToken).ConfigureAwait(false);
+            var service = await GetServiceAsync(cancellationToken).ConfigureAwait(false);
+            return await service.GetBaseActiveStatementSpansAsync(sessionId, solution, documentIds, cancellationToken).ConfigureAwait(false);
         }, cancellationToken);
     }
 
@@ -197,7 +207,8 @@ internal sealed class RemoteEditAndContinueService : BrokeredServiceBase, IRemot
         return RunServiceAsync(solutionChecksum, async solution =>
         {
             var document = await solution.GetRequiredTextDocumentAsync(documentId, cancellationToken).ConfigureAwait(false);
-            return await GetService().GetAdjustedActiveStatementSpansAsync(sessionId, document, CreateActiveStatementSpanProvider(callbackId), cancellationToken).ConfigureAwait(false);
+            var service = await GetServiceAsync(cancellationToken).ConfigureAwait(false);
+            return await service.GetAdjustedActiveStatementSpansAsync(sessionId, document, CreateActiveStatementSpanProvider(callbackId), cancellationToken).ConfigureAwait(false);
         }, cancellationToken);
     }
 
@@ -208,7 +219,8 @@ internal sealed class RemoteEditAndContinueService : BrokeredServiceBase, IRemot
     {
         return RunServiceAsync(async cancellationToken =>
         {
-            GetService().SetFileLoggingDirectory(logDirectory);
+            var service = await GetServiceAsync(cancellationToken).ConfigureAwait(false);
+            service.SetFileLoggingDirectory(logDirectory);
         }, cancellationToken);
     }
 }

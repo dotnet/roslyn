@@ -116,7 +116,8 @@ internal sealed class RemoteNavigateToSearchService(
             // synchronizing the solution over to the remote side.  Instead, we just directly
             // check whatever cached data we have from the previous vs session.
             var (onItemsFound, onProjectCompleted) = GetCallbacks(callbackId, cancellationToken);
-            var storageService = GetWorkspaceServices().GetPersistentStorageService();
+            var services = await GetWorkspaceServicesAsync(cancellationToken).ConfigureAwait(false);
+            var storageService = services.GetPersistentStorageService();
             await AbstractNavigateToSearchService.SearchCachedDocumentsInCurrentProcessAsync(
                 storageService, documentKeys, priorityDocumentKeys, searchPattern, kinds.ToImmutableHashSet(), onItemsFound, onProjectCompleted, cancellationToken).ConfigureAwait(false);
         }, cancellationToken);
