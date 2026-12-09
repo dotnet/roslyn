@@ -6715,6 +6715,9 @@ To remove the warning, you can use /reference instead (set the Embed Interop Typ
   <data name="ERR_AbstractBaseRecordImplementation" xml:space="preserve">
     <value>Record member '{0}' must be declared explicitly because '{1}' is abstract.</value>
   </data>
+  <data name="ERR_RecordPrintMembersRefStructProperty" xml:space="preserve">
+    <value>Record member '{0}' must be declared explicitly because property '{1}' has type '{2}', which is a ref struct or a type parameter allowing ref structs that cannot be printed automatically.</value>
+  </data>
   <data name="WRN_PrecedenceInversion" xml:space="preserve">
     <value>Operator '{0}' cannot be used here due to precedence. Use parentheses to disambiguate.</value>
   </data>
