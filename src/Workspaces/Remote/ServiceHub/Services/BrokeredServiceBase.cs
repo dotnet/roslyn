@@ -186,7 +186,7 @@ internal abstract partial class BrokeredServiceBase : IDisposable
 
     private static void SetNativeDllSearchDirectories()
     {
-        if (PlatformInformation.IsWindows)
+        if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
         {
             // Set LoadLibrary search directory to %VSINSTALLDIR%\Common7\IDE so that the compiler
             // can P/Invoke to Microsoft.DiaSymReader.Native when emitting Windows PDBs.

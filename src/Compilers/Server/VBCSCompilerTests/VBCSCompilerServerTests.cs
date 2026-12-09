@@ -15,6 +15,7 @@ using System.Diagnostics;
 using System.IO;
 using System.IO.Pipes;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Threading;
 using System.Threading.Tasks;
@@ -98,7 +99,7 @@ namespace Microsoft.CodeAnalysis.CompilerServer.UnitTests
             public async Task ShadowCopyAnalyzerAssemblyLoaderMissingDirectory()
             {
                 var baseDirectory = Path.Combine(Path.GetTempPath(), TestBase.GetUniqueName());
-                Debug.Assert(PlatformInformation.IsWindows);
+                Debug.Assert(RuntimeInformation.IsOSPlatform(OSPlatform.Windows));
                 var shadowResolver = new ShadowCopyAnalyzerPathResolver(baseDirectory);
                 var task = shadowResolver.DeleteLeftoverDirectoriesTask;
                 await task;

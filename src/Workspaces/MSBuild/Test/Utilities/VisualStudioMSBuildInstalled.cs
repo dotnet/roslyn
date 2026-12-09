@@ -2,6 +2,7 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for more information.
 
+using System.Runtime.InteropServices;
 using System.Threading;
 using Roslyn.Test.Utilities;
 using Roslyn.Utilities;
@@ -14,7 +15,7 @@ internal sealed class VisualStudioMSBuildInstalled : ExecutionCondition
 
     static VisualStudioMSBuildInstalled()
     {
-        if (!PlatformInformation.IsWindows)
+        if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
         {
             s_skipReason = "Test is only supported on Windows since it looks for a Visual Studio install.";
         }

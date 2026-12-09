@@ -55,7 +55,7 @@ namespace Microsoft.CodeAnalysis.UnitTests
                     assemblyResolvers = [.. assemblyResolvers, AnalyzerAssemblyLoader.StreamAnalyzerAssemblyResolver];
                     break;
                 case AnalyzerTestKind.ShadowLoad:
-                    Debug.Assert(PlatformInformation.IsWindows);
+                    Debug.Assert(RuntimeInformation.IsOSPlatform(OSPlatform.Windows));
                     pathResolvers = [.. pathResolvers, new ShadowCopyAnalyzerPathResolver(tempRoot.CreateDirectory().Path)];
                     assemblyResolvers = [.. assemblyResolvers, AnalyzerAssemblyLoader.DiskAnalyzerAssemblyResolver];
                     break;
@@ -233,7 +233,7 @@ namespace Microsoft.CodeAnalysis.UnitTests
 
             IAnalyzerPathResolver[] addShadowCopyResolver()
             {
-                Debug.Assert(PlatformInformation.IsWindows);
+                Debug.Assert(RuntimeInformation.IsOSPlatform(OSPlatform.Windows));
                 return [.. pathResolvers, new ShadowCopyAnalyzerPathResolver(tempRoot.CreateDirectory().Path)];
             }
 

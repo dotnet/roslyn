@@ -9,6 +9,7 @@ using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
 using System.Reflection.Metadata;
+using System.Runtime.InteropServices;
 using Microsoft.CodeAnalysis.CSharp.Symbols;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.CSharp.Test.Utilities;
@@ -3073,7 +3074,7 @@ public class InterceptorsTests : CSharpTestBase
                 public static I1 Interceptor1(this I1 i1, string param) { Console.Write("interceptor " + param); return i1; }
             }
             """;
-        var comp = CreateCompilation(new[] { (source, PlatformInformation.IsWindows ? @"C:\Users\me\projects\Program.cs" : "/Users/me/projects/Program.cs"), s_attributesSource }, parseOptions: RegularWithInterceptors);
+        var comp = CreateCompilation(new[] { (source, RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? @"C:\Users\me\projects\Program.cs" : "/Users/me/projects/Program.cs"), s_attributesSource }, parseOptions: RegularWithInterceptors);
         comp.VerifyEmitDiagnostics(
             // C:\Users\me\projects\Program.cs(21,6): warning CS9270: 'InterceptsLocationAttribute(string, int, int)' is not supported. Move to 'InterceptableLocation'-based generation of these attributes instead. (https://github.com/dotnet/roslyn/issues/72133)
             //     [InterceptsLocation("projects/Program.cs", 15, 11)]
@@ -5248,7 +5249,7 @@ public static class S1Ext
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/76126")]
     public void DisplayPathMapping_01()
     {
-        var pathPrefix = PlatformInformation.IsWindows ? """C:\My\Machine\Specific\Path\""" : "/My/Machine/Specific/Path/";
+        var pathPrefix = RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? """C:\My\Machine\Specific\Path\""" : "/My/Machine/Specific/Path/";
         var path = pathPrefix + "Program.cs";
         var resolver = new SourceFileResolver([], null, [new KeyValuePair<string, string>(pathPrefix, "/_/")]);
         var options = TestOptions.DebugExe.WithSourceReferenceResolver(resolver);
@@ -5303,7 +5304,7 @@ public static class S1Ext
                 public void Interceptor() => Console.Write(1);
             }
             """;
-        var pathPrefix = PlatformInformation.IsWindows ? """C:\My\Machine\Specific\Path\""" : "/My/Machine/Specific/Path/";
+        var pathPrefix = RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? """C:\My\Machine\Specific\Path\""" : "/My/Machine/Specific/Path/";
         var path = pathPrefix + "Program.cs";
         var pathMap = ImmutableArray.Create(new KeyValuePair<string, string>(pathPrefix, "/_/"));
 
@@ -5324,7 +5325,7 @@ public static class S1Ext
     {
         // Attribute contains an unmapped path even though compilation uses a pathmap.
         // Because normalizing to the path of the containing file also effectively applies the pathmap, we accept the given path
-        var pathPrefix = PlatformInformation.IsWindows ? @"C:\My\Machine\Specific\Path\" : "/My/Machine/Specific/Path/";
+        var pathPrefix = RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? @"C:\My\Machine\Specific\Path\" : "/My/Machine/Specific/Path/";
         var path = pathPrefix + "Program.cs";
         var source = $$"""
             using System.Runtime.CompilerServices;
@@ -5373,7 +5374,7 @@ public static class S1Ext
                 public void Interceptor() => Console.Write(1);
             }
             """;
-        var pathPrefix = PlatformInformation.IsWindows ? """C:\My\Machine\Specific\Path\""" : "/My/Machine/Specific/Path/";
+        var pathPrefix = RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? """C:\My\Machine\Specific\Path\""" : "/My/Machine/Specific/Path/";
         var path = pathPrefix + "Program.cs";
         var pathMap = ImmutableArray.Create(new KeyValuePair<string, string>(pathPrefix, "/_/"));
 
@@ -5386,7 +5387,7 @@ public static class S1Ext
             // C:\My\Machine\Specific\Path\Program.cs(11,6): warning CS9270: 'InterceptsLocationAttribute(string, int, int)' is not supported. Move to 'InterceptableLocation'-based generation of these attributes instead. (https://github.com/dotnet/roslyn/issues/72133)
             //     [InterceptsLocation(@"\_\Program.cs", 5, 3)]
             Diagnostic(ErrorCode.WRN_InterceptsLocationAttributeUnsupportedSignature, @"InterceptsLocation(@""\_\Program.cs"", 5, 3)").WithLocation(11, 6),
-            ..(ReadOnlySpan<DiagnosticDescription>)[PlatformInformation.IsWindows
+            ..(ReadOnlySpan<DiagnosticDescription>)[RuntimeInformation.IsOSPlatform(OSPlatform.Windows)
                 // C:\My\Machine\Specific\Path\Program.cs(11,25): error CS9139: Cannot intercept: compilation does not contain a file with path 'C:\_\Program.cs'.
                 //     [InterceptsLocation(@"\_\Program.cs", 5, 3)]
                 ? Diagnostic(ErrorCode.ERR_InterceptorPathNotInCompilation, @"@""\_\Program.cs""").WithArguments(@"C:\_\Program.cs").WithLocation(11, 25)
@@ -5440,8 +5441,8 @@ public static class S1Ext
             }
             """;
 
-        var pathPrefix1 = PlatformInformation.IsWindows ? """C:\My\Machine\Specific\Path1\""" : "/My/Machine/Specific/Path1/";
-        var pathPrefix2 = PlatformInformation.IsWindows ? """C:\My\Machine\Specific\Path2\""" : "/My/Machine/Specific/Path2/";
+        var pathPrefix1 = RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? """C:\My\Machine\Specific\Path1\""" : "/My/Machine/Specific/Path1/";
+        var pathPrefix2 = RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? """C:\My\Machine\Specific\Path2\""" : "/My/Machine/Specific/Path2/";
         var path1 = pathPrefix1 + "Program.cs";
         var path2 = pathPrefix2 + "Program.cs";
         var pathMap = ImmutableArray.Create(
@@ -5482,7 +5483,7 @@ public static class S1Ext
                 public void Interceptor() => Console.Write(1);
             }
             """;
-        var pathPrefix = PlatformInformation.IsWindows ? """C:\My\Machine\Specific\Path\""" : "/My/Machine/Specific/Path/";
+        var pathPrefix = RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? """C:\My\Machine\Specific\Path\""" : "/My/Machine/Specific/Path/";
         var path = pathPrefix + "Program.cs";
         var pathMap = ImmutableArray.Create(new KeyValuePair<string, string>(pathPrefix, @"\_\"));
 
@@ -5517,7 +5518,7 @@ public static class S1Ext
                 public void Interceptor() => Console.Write(1);
             }
             """;
-        var pathPrefix = PlatformInformation.IsWindows ? """C:\My\Machine\Specific\Path\""" : "/My/Machine/Specific/Path/";
+        var pathPrefix = RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? """C:\My\Machine\Specific\Path\""" : "/My/Machine/Specific/Path/";
         var path = pathPrefix + "Program.cs";
         var pathMap = ImmutableArray.Create(new KeyValuePair<string, string>(pathPrefix, @"\_/"));
 
@@ -5530,10 +5531,10 @@ public static class S1Ext
             // C:\My\Machine\Specific\Path\Program.cs(11,6): warning CS9270: 'InterceptsLocationAttribute(string, int, int)' is not supported. Move to 'InterceptableLocation'-based generation of these attributes instead. (https://github.com/dotnet/roslyn/issues/72133)
             //     [InterceptsLocation(@"/_/Program.cs", 5, 3)]
             Diagnostic(ErrorCode.WRN_InterceptsLocationAttributeUnsupportedSignature, @"InterceptsLocation(@""/_/Program.cs"", 5, 3)").WithLocation(11, 6),
-            ..(ReadOnlySpan<DiagnosticDescription>)[PlatformInformation.IsWindows
+            ..(ReadOnlySpan<DiagnosticDescription>)[RuntimeInformation.IsOSPlatform(OSPlatform.Windows)
                 // C:\My\Machine\Specific\Path\Program.cs(11,25): error CS9139: Cannot intercept: compilation does not contain a file with path 'C:\_\Program.cs'.
                 //     [InterceptsLocation(@"/_/Program.cs", 5, 3)]
-                ? Diagnostic(ErrorCode.ERR_InterceptorPathNotInCompilation, @"@""/_/Program.cs""").WithArguments(PlatformInformation.IsWindows ? @"C:\_\Program.cs" : "/_/Program.cs").WithLocation(11, 25)
+                ? Diagnostic(ErrorCode.ERR_InterceptorPathNotInCompilation, @"@""/_/Program.cs""").WithArguments(RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? @"C:\_\Program.cs" : "/_/Program.cs").WithLocation(11, 25)
 
                 // /My/Machine/Specific/Path/Program.cs(11,25): error CS9139: Cannot intercept: compilation does not contain a file with path '/_/Program.cs'.
                 //     [InterceptsLocation(@"/_/Program.cs", 5, 3)]
@@ -5559,7 +5560,7 @@ public static class S1Ext
                 public void Interceptor() => Console.Write(1);
             }
             """;
-        var pathPrefix = PlatformInformation.IsWindows ? """C:\My\Machine\Specific\Path\""" : "/My/Machine/Specific/Path/";
+        var pathPrefix = RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? """C:\My\Machine\Specific\Path\""" : "/My/Machine/Specific/Path/";
         var path = pathPrefix + "Program.cs";
         var pathMap = ImmutableArray.Create(new KeyValuePair<string, string>(pathPrefix, @"\_/"));
 
@@ -5696,7 +5697,7 @@ public static class S1Ext
             }
             """;
 
-        if (PlatformInformation.IsWindows)
+        if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
         {
             var verifier = CompileAndVerify(new[] { (source, @"C:\src\Program.cs"), s_attributesSource }, parseOptions: RegularWithInterceptors, expectedOutput: "1");
             verifier.VerifyDiagnostics(
@@ -5740,7 +5741,7 @@ public static class S1Ext
             }
             """;
 
-        if (PlatformInformation.IsWindows)
+        if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
         {
             var verifier = CompileAndVerify(new[] { (source, @"C:/src\Program.cs"), s_attributesSource }, parseOptions: RegularWithInterceptors, expectedOutput: "1");
             verifier.VerifyDiagnostics(
@@ -5788,7 +5789,7 @@ public static class S1Ext
             }
             """;
 
-        var verifier = CompileAndVerify(new[] { (source, PlatformInformation.IsWindows ? @"C:\src\Program.cs" : "/src/Program.cs"), (source2, PlatformInformation.IsWindows ? @"C:\obj\Generated.cs" : "/obj/Generated.cs"), s_attributesSource }, parseOptions: RegularWithInterceptors, expectedOutput: "1");
+        var verifier = CompileAndVerify(new[] { (source, RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? @"C:\src\Program.cs" : "/src/Program.cs"), (source2, RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? @"C:\obj\Generated.cs" : "/obj/Generated.cs"), s_attributesSource }, parseOptions: RegularWithInterceptors, expectedOutput: "1");
         verifier.VerifyDiagnostics(
             // C:\obj\Generated.cs(6,6): warning CS9270: 'InterceptsLocationAttribute(string, int, int)' is not supported. Move to 'InterceptableLocation'-based generation of these attributes instead. (https://github.com/dotnet/roslyn/issues/72133)
             //     [InterceptsLocation("../src/Program.cs", 6, 11)]
@@ -5824,7 +5825,7 @@ public static class S1Ext
             }
             """;
 
-        var comp = CreateCompilation(new[] { (source, PlatformInformation.IsWindows ? @"C:\src\Program.cs" : "/src/Program.cs"), (source2, PlatformInformation.IsWindows ? @"Generator\Generated.cs" : "Generator/Generated.cs"), s_attributesSource }, parseOptions: RegularWithInterceptors);
+        var comp = CreateCompilation(new[] { (source, RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? @"C:\src\Program.cs" : "/src/Program.cs"), (source2, RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? @"Generator\Generated.cs" : "Generator/Generated.cs"), s_attributesSource }, parseOptions: RegularWithInterceptors);
         comp.VerifyEmitDiagnostics(
             // Generator\Generated.cs(6,6): warning CS9270: 'InterceptsLocationAttribute(string, int, int)' is not supported. Move to 'InterceptableLocation'-based generation of these attributes instead. (https://github.com/dotnet/roslyn/issues/72133)
             //     [InterceptsLocation("../src/Program.cs", 6, 11)]
@@ -5862,14 +5863,14 @@ public static class S1Ext
             }
             """;
 
-        var comp = CreateCompilation(new[] { (source, PlatformInformation.IsWindows ? @"src\Program.cs" : "src/Program.cs"), (source2, PlatformInformation.IsWindows ? @"C:\obj\Generated.cs" : "/obj/Generated.cs"), s_attributesSource }, parseOptions: RegularWithInterceptors);
+        var comp = CreateCompilation(new[] { (source, RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? @"src\Program.cs" : "src/Program.cs"), (source2, RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? @"C:\obj\Generated.cs" : "/obj/Generated.cs"), s_attributesSource }, parseOptions: RegularWithInterceptors);
         comp.VerifyEmitDiagnostics(
             // C:\obj\Generated.cs(6,6): warning CS9270: 'InterceptsLocationAttribute(string, int, int)' is not supported. Move to 'InterceptableLocation'-based generation of these attributes instead. (https://github.com/dotnet/roslyn/issues/72133)
             //     [InterceptsLocation("../src/Program.cs", 6, 11)]
             Diagnostic(ErrorCode.WRN_InterceptsLocationAttributeUnsupportedSignature, @"InterceptsLocation(""../src/Program.cs"", 6, 11)").WithLocation(6, 6),
             // C:\obj\Generated.cs(6,25): error CS9139: Cannot intercept: compilation does not contain a file with path 'C:\src\Program.cs'.
             //     [InterceptsLocation("../src/Program.cs", 6, 11)]
-            Diagnostic(ErrorCode.ERR_InterceptorPathNotInCompilation, @"""../src/Program.cs""").WithArguments(PlatformInformation.IsWindows ? @"C:\src\Program.cs" : "/src/Program.cs").WithLocation(6, 25)
+            Diagnostic(ErrorCode.ERR_InterceptorPathNotInCompilation, @"""../src/Program.cs""").WithArguments(RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? @"C:\src\Program.cs" : "/src/Program.cs").WithLocation(6, 25)
             );
     }
 
@@ -5901,7 +5902,7 @@ public static class S1Ext
             }
             """;
 
-        var comp = CreateCompilation(new[] { (source, PlatformInformation.IsWindows ? @"C:\src\Program.cs" : "/src/Program.cs"), (source2, PlatformInformation.IsWindows ? @"C:\obj\Generated.cs" : "/obj/Generated.cs"), s_attributesSource }, parseOptions: RegularWithInterceptors);
+        var comp = CreateCompilation(new[] { (source, RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? @"C:\src\Program.cs" : "/src/Program.cs"), (source2, RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? @"C:\obj\Generated.cs" : "/obj/Generated.cs"), s_attributesSource }, parseOptions: RegularWithInterceptors);
         comp.VerifyEmitDiagnostics(
             // C:\obj\Generated.cs(6,6): warning CS9270: 'InterceptsLocationAttribute(string, int, int)' is not supported. Move to 'InterceptableLocation'-based generation of these attributes instead. (https://github.com/dotnet/roslyn/issues/72133)
             //     [InterceptsLocation("../../src/Program.cs", 6, 11)]
@@ -5935,7 +5936,7 @@ public static class S1Ext
             }
             """;
 
-        var comp = CreateCompilation(new[] { (source, PlatformInformation.IsWindows ? @"C:\src\Program.cs" : "/src/Program.cs"), (source2, PlatformInformation.IsWindows ? @"C:\obj\Generated.cs" : "/obj/Generated.cs"), s_attributesSource }, parseOptions: RegularWithInterceptors);
+        var comp = CreateCompilation(new[] { (source, RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? @"C:\src\Program.cs" : "/src/Program.cs"), (source2, RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? @"C:\obj\Generated.cs" : "/obj/Generated.cs"), s_attributesSource }, parseOptions: RegularWithInterceptors);
         comp.VerifyEmitDiagnostics(
             // C:\obj\Generated.cs(6,6): warning CS9270: 'InterceptsLocationAttribute(string, int, int)' is not supported. Move to 'InterceptableLocation'-based generation of these attributes instead. (https://github.com/dotnet/roslyn/issues/72133)
             //     [InterceptsLocation("../src/./Program.cs", 6, 11)]
@@ -5969,7 +5970,7 @@ public static class S1Ext
             }
             """;
 
-        var comp = CreateCompilation(new[] { (source, PlatformInformation.IsWindows ? @"C:\src\Program.cs" : "/src/Program.cs"), (source2, PlatformInformation.IsWindows ? @"C:\obj\Generated.cs" : "/obj/Generated.cs"), s_attributesSource }, parseOptions: RegularWithInterceptors);
+        var comp = CreateCompilation(new[] { (source, RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? @"C:\src\Program.cs" : "/src/Program.cs"), (source2, RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? @"C:\obj\Generated.cs" : "/obj/Generated.cs"), s_attributesSource }, parseOptions: RegularWithInterceptors);
         comp.VerifyEmitDiagnostics(
             // C:\obj\Generated.cs(6,6): warning CS9270: 'InterceptsLocationAttribute(string, int, int)' is not supported. Move to 'InterceptableLocation'-based generation of these attributes instead. (https://github.com/dotnet/roslyn/issues/72133)
             //     [InterceptsLocation("../src/Program.cs/.", 6, 11)]
@@ -5999,7 +6000,7 @@ public static class S1Ext
                 public static void Interceptor(this C c) => Console.Write(1);
             }
             """;
-        var pathPrefix = PlatformInformation.IsWindows ? """C:\My\Machine\Specific\Path\""" : "/My/Machine/Specific/Path/";
+        var pathPrefix = RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? """C:\My\Machine\Specific\Path\""" : "/My/Machine/Specific/Path/";
         var path = pathPrefix + "src/Program.cs";
         var path2 = pathPrefix + "obj/Generated.cs";
         var pathMap = ImmutableArray.Create(new KeyValuePair<string, string>(pathPrefix, "/_/"));
@@ -6040,7 +6041,7 @@ public static class S1Ext
                 public static void Interceptor(this C c) => Console.Write(1);
             }
             """;
-        var pathPrefix = PlatformInformation.IsWindows ? """My\Machine\Specific\Path\""" : "My/Machine/Specific/Path/";
+        var pathPrefix = RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? """My\Machine\Specific\Path\""" : "My/Machine/Specific/Path/";
         var path = pathPrefix + "src/Program.cs";
         var path2 = pathPrefix + "obj/Generated.cs";
         var pathMap = ImmutableArray.Create(new KeyValuePair<string, string>(pathPrefix, "/_/"));
@@ -6073,10 +6074,10 @@ public static class S1Ext
                         C.Interceptable;
                 }
             }
-            """, PlatformInformation.IsWindows ? @"C:\src1\file1.cs" : "/src1/file1.cs");
+            """, RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? @"C:\src1\file1.cs" : "/src1/file1.cs");
 
-        var directory2 = PlatformInformation.IsWindows ? @"C:\src2\" : "/src2/";
-        var path2 = PlatformInformation.IsWindows ? @"C:\src2\file1.cs" : "/src2/file1.cs";
+        var directory2 = RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? @"C:\src2\" : "/src2/";
+        var path2 = RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? @"C:\src2\file1.cs" : "/src2/file1.cs";
         var source2 = ("""
             class C2
             {
@@ -6102,7 +6103,7 @@ public static class S1Ext
                 [InterceptsLocation("./file1.cs", 6, 15)] // 1
                 public static void Interceptor() => Console.Write(1);
             }
-            """, PlatformInformation.IsWindows ? @"C:\src1\interceptors.cs" : "/src1/interceptors.cs");
+            """, RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? @"C:\src1\interceptors.cs" : "/src1/interceptors.cs");
 
         // Demonstrate that "relative path" resolution happens first by triggering the not interceptable error.
         var pathMap = ImmutableArray.Create(new KeyValuePair<string, string>(directory2, "./"));
