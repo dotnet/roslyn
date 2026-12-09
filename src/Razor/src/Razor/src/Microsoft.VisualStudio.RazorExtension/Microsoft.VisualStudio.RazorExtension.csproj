@@ -81,7 +81,6 @@
     <AdditionalFiles Include="PublicAPI\PublicAPI.Unshipped.txt" />
     <AdditionalFiles Include="$(RepoRoot)src\Razor\src\Razor\vs-threading.MainThreadAssertingMethods.txt" Link="AnalyzerConfig\vs-threading.MainThreadAssertingMethods.txt" />
 
-    <Resource Include="SyntaxTree.bmp" />
     <Resource Include="Resources\angular16.png" />
 
     <!-- Embedded grammars -->
