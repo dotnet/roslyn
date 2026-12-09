@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Dependencies>
-  <Source Uri="https://github.com/dotnet/dotnet" Mapping="roslyn" Sha="2ab1305eb0ddc0ef3b6605adb21c09659afa073d" BarId="342091" />
+  <Source Uri="https://github.com/dotnet/dotnet" Mapping="roslyn" Sha="6c7ca64ad5dadacdb6f67f899f44685f566665e2" BarId="344153" />
   <ProductDependencies>
     <!-- RoslynAnalyzers reference older builds of Roslyn and this is necessary for SourceBuild. -->
     <Dependency Name="Microsoft.CodeAnalysis" Version="5.14.0-1.26565.1">
@@ -121,9 +121,9 @@
       <Uri>https://github.com/dotnet/dotnet</Uri>
       <Sha>fad253f51b461736dfd3cd9c15977bb7493becef</Sha>
     </Dependency>
-    <Dependency Name="NuGet.Versioning" Version="8.2.0-rc.6817">
+    <Dependency Name="NuGet.Versioning" Version="8.3.0-rc.10413">
       <Uri>https://github.com/dotnet/dotnet</Uri>
-      <Sha>2ab1305eb0ddc0ef3b6605adb21c09659afa073d</Sha>
+      <Sha>6c7ca64ad5dadacdb6f67f899f44685f566665e2</Sha>
     </Dependency>
     <Dependency Name="System.Security.Cryptography.Pkcs" Version="10.0.10">
       <Uri>https://github.com/dotnet/dotnet</Uri>
@@ -135,13 +135,13 @@
     </Dependency>
   </ProductDependencies>
   <ToolsetDependencies>
-    <Dependency Name="Microsoft.DotNet.Arcade.Sdk" Version="11.0.0-beta.26577.4">
+    <Dependency Name="Microsoft.DotNet.Arcade.Sdk" Version="11.0.0-beta.26607.5">
       <Uri>https://github.com/dotnet/arcade</Uri>
-      <Sha>cbe6b2dfc62f4b98b04a87c4ec59ea823b7ca258</Sha>
+      <Sha>7946ca21ea5d4c40977e6decdd8fdeb09c135963</Sha>
     </Dependency>
-    <Dependency Name="Microsoft.DotNet.XliffTasks" Version="11.0.0-beta.26577.4">
+    <Dependency Name="Microsoft.DotNet.XliffTasks" Version="11.0.0-beta.26607.5">
       <Uri>https://github.com/dotnet/arcade</Uri>
-      <Sha>cbe6b2dfc62f4b98b04a87c4ec59ea823b7ca258</Sha>
+      <Sha>7946ca21ea5d4c40977e6decdd8fdeb09c135963</Sha>
     </Dependency>
     <Dependency Name="Microsoft.DiaSymReader" Version="12.0.0-alpha.1.26564.104">
       <Uri>https://github.com/dotnet/dotnet</Uri>
@@ -151,9 +151,9 @@
       <Uri>https://github.com/dotnet/roslyn</Uri>
       <Sha>13e3b232c98a7c550ff391eed999ddf9df66df16</Sha>
     </Dependency>
-    <Dependency Name="Microsoft.DotNet.Helix.Sdk" Version="11.0.0-beta.26577.4">
+    <Dependency Name="Microsoft.DotNet.Helix.Sdk" Version="11.0.0-beta.26607.5">
       <Uri>https://github.com/dotnet/arcade</Uri>
-      <Sha>cbe6b2dfc62f4b98b04a87c4ec59ea823b7ca258</Sha>
+      <Sha>7946ca21ea5d4c40977e6decdd8fdeb09c135963</Sha>
     </Dependency>
     <!-- Entries below are necessary for source-build. This allows the packages to be retrieved from previously-source-built
          artifacts and flow in as dependencies of the packages produced by roslyn. -->
@@ -173,9 +173,9 @@
       <Uri>https://github.com/dotnet/roslyn</Uri>
       <Sha>13e3b232c98a7c550ff391eed999ddf9df66df16</Sha>
     </Dependency>
-    <Dependency Name="Microsoft.DotNet.Helix.JobMonitor" Version="11.0.0-beta.26577.4">
+    <Dependency Name="Microsoft.DotNet.Helix.JobMonitor" Version="11.0.0-beta.26607.5">
       <Uri>https://github.com/dotnet/arcade</Uri>
-      <Sha>cbe6b2dfc62f4b98b04a87c4ec59ea823b7ca258</Sha>
+      <Sha>7946ca21ea5d4c40977e6decdd8fdeb09c135963</Sha>
     </Dependency>
   </ToolsetDependencies>
 </Dependencies>
