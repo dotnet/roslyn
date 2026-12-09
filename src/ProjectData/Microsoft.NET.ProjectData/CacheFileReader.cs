@@ -1383,6 +1383,7 @@ public static class CacheFileReader
 					Generator = metadata is not null && metadata.TryGetValue(ProjectItems.EmbeddedResource.Generator, out string? gen) ? gen : null,
 					LastGenOutput = metadata is not null && metadata.TryGetValue(ProjectItems.EmbeddedResource.LastGenOutput, out string? lgo) ? lgo : null,
 					CustomToolNamespace = metadata is not null && metadata.TryGetValue(ProjectItems.EmbeddedResource.CustomToolNamespace, out string? ctn) ? ctn : null,
+					StronglyTypedLanguage = metadata is not null && metadata.TryGetValue(ProjectItems.EmbeddedResource.StronglyTypedLanguage, out string? language) ? language : null,
 				});
 			}
 

@@ -35,6 +35,11 @@ internal sealed class CSharpSimplifyInterpolationCodeFixProvider() : AbstractSim
 
     protected override string Escape(InterpolatedStringExpressionSyntax interpolatedString, string formatString)
     {
+        // Raw strings have no escape sequences, so the format string is written as-is.  The analyzer has already
+        // ensured it doesn't contain characters that can't appear there.
+        if (CSharpSimplifyInterpolationHelpers.IsRawInterpolatedString(interpolatedString))
+            return formatString;
+
         var result = new StringBuilder();
         if (interpolatedString.StringStartToken.Kind() == SyntaxKind.InterpolatedVerbatimStringStartToken)
         {

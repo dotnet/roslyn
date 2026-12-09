@@ -178,6 +178,106 @@ public sealed class SimplifyInterpolationTests(ITestOutputHelper logger)
             }
             """);
 
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86737")]
+    public Task ToStringWithEscapeSequencesInsideRawInterpolatedString()
+        => TestInRegularAndScriptAsync(
+            """"
+            class C
+            {
+                void M(System.TimeSpan someValue)
+                {
+                    _ = $"""prefix {someValue{|Unnecessary:[||].ToString("|}hh\\:mm{|Unnecessary:")|}} suffix""";
+                }
+            }
+            """",
+            """"
+            class C
+            {
+                void M(System.TimeSpan someValue)
+                {
+                    _ = $"""prefix {someValue:hh\:mm} suffix""";
+                }
+            }
+            """");
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86737")]
+    public Task ToStringWithEscapeSequencesInsideMultiLineRawInterpolatedString()
+        => TestInRegularAndScriptAsync(
+            """"
+            class C
+            {
+                void M(System.TimeSpan someValue)
+                {
+                    _ = $"""
+                        prefix {someValue{|Unnecessary:[||].ToString(@"|}hh\:mm{|Unnecessary:")|}} suffix
+                        """;
+                }
+            }
+            """",
+            """"
+            class C
+            {
+                void M(System.TimeSpan someValue)
+                {
+                    _ = $"""
+                        prefix {someValue:hh\:mm} suffix
+                        """;
+                }
+            }
+            """");
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86737")]
+    public Task ToStringWithQuoteInsideRawInterpolatedString()
+        => TestMissingInRegularAndScriptAsync(
+            """"
+            class C
+            {
+                void M(double someValue)
+                {
+                    _ = $"""prefix {someValue[||].ToString("0.0 \"EUR\"")} suffix""";
+                }
+            }
+            """");
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86737")]
+    public Task ToStringWithOpenBraceInFormatString()
+        => TestMissingInRegularAndScriptAsync(
+            """
+            class C
+            {
+                void M(double someValue)
+                {
+                    _ = $"prefix {someValue[||].ToString("{0}")} suffix";
+                }
+            }
+            """);
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86737")]
+    public Task ToStringWithCloseBraceInFormatString()
+        => TestMissingInRegularAndScriptAsync(
+            """
+            class C
+            {
+                void M(double someValue)
+                {
+                    _ = $"prefix {someValue[||].ToString("N2}")} suffix";
+                }
+            }
+            """);
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86737")]
+    public Task ToStringWithBraceInFormatStringInsideRawInterpolatedString()
+        => TestMissingInRegularAndScriptAsync(
+            """"
+            class C
+            {
+                void M(double someValue)
+                {
+                    _ = $"""prefix {someValue[||].ToString("{0}")} suffix""";
+                }
+            }
+            """");
+
     [Fact]
     public Task ToStringWithStringConstantParameter()
         => TestMissingInRegularAndScriptAsync(

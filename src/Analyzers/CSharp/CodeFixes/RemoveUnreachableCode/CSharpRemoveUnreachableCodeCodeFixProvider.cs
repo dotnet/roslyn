@@ -5,6 +5,7 @@
 using System;
 using System.Collections.Immutable;
 using System.Composition;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.CodeAnalysis.CodeActions;
@@ -12,6 +13,7 @@ using Microsoft.CodeAnalysis.CodeFixes;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Editing;
 using Microsoft.CodeAnalysis.Host.Mef;
+using Microsoft.CodeAnalysis.PooledObjects;
 using Microsoft.CodeAnalysis.Shared.Extensions;
 
 namespace Microsoft.CodeAnalysis.CSharp.RemoveUnreachableCode;
@@ -51,7 +53,11 @@ internal sealed class CSharpRemoveUnreachableCodeCodeFixProvider() : SyntaxEdito
         SyntaxEditor editor,
         CancellationToken cancellationToken)
     {
-        foreach (var diagnostic in diagnostics)
+        using var _ = PooledHashSet<SyntaxNode>.GetInstance(out var removedStatements);
+
+        // Process diagnostics from the outside in so we can skip nested statements once their
+        // enclosing statement has been marked for removal.
+        foreach (var diagnostic in diagnostics.OrderBy(static d => d.Location.SourceSpan.Start))
         {
             var firstUnreachableStatementLocation = diagnostic.AdditionalLocations[0];
             var firstUnreachableStatement = CSharpRemoveUnreachableCodeDiagnosticAnalyzer.TryGetContainingStatement(
@@ -60,23 +66,29 @@ internal sealed class CSharpRemoveUnreachableCodeCodeFixProvider() : SyntaxEdito
             if (firstUnreachableStatement is null)
                 continue;
 
-            RemoveStatement(editor, firstUnreachableStatement);
+            RemoveStatement(firstUnreachableStatement);
 
             var sections = RemoveUnreachableCodeHelpers.GetSubsequentUnreachableSections(firstUnreachableStatement);
             foreach (var section in sections)
             {
                 foreach (var statement in section)
                 {
-                    RemoveStatement(editor, statement);
+                    RemoveStatement(statement);
                 }
             }
         }
 
         return;
 
-        // Local function
-        static void RemoveStatement(SyntaxEditor editor, SyntaxNode statement)
+        void RemoveStatement(SyntaxNode statement)
         {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            if (statement.AncestorsAndSelf().Any(removedStatements.Contains))
+                return;
+
+            removedStatements.Add(statement);
+
             if (statement.Parent?.Kind()
                     is not SyntaxKind.Block
                     and not SyntaxKind.SwitchSection

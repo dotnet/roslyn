@@ -8,6 +8,8 @@ namespace Microsoft.NET.ProjectData.Tasks.Tests;
 
 public class ProjectDataMergerTests
 {
+	private const string CurrentVersion = "version=2.5";
+
 	private const string SliceNet8 = "[project]\nlanguage=C#\n[sliceDimensions]\nTargetFramework=net8.0\n";
 	private const string SliceNet9 = "[project]\nlanguage=C#\n[sliceDimensions]\nTargetFramework=net9.0\n";
 	private const string SliceNet472 = "[project]\nlanguage=C#\n[sliceDimensions]\nTargetFramework=net472\n";
@@ -66,7 +68,7 @@ public class ProjectDataMergerTests
 			Assert.True(File.Exists(outPath));
 			string content = File.ReadAllText(outPath).Replace("\r\n", "\n");
 			string[] lines = content.Split('\n');
-			Assert.Equal("version=2.4", lines[0]);
+			Assert.Equal(CurrentVersion, lines[0]);
 			Assert.DoesNotContain("hash=", content);
 			Assert.Contains("# This file caches", content);
 			Assert.DoesNotContain("TargetFramework=net8.0", content);
