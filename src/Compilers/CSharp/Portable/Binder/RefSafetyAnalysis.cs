@@ -331,6 +331,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             return base.Visit(node);
 
             // isolated in a function to avoid stack frame size increase on the common path
+            [MethodImpl(MethodImplOptions.NoInlining)]
             BoundNode? visitWithUnsafeRegion(BoundExpression expression)
             {
                 using var _ = new UnsafeRegion(this, expression.IsInUnsafeRegion);
