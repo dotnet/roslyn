@@ -8,6 +8,7 @@ using Microsoft.CodeAnalysis.Razor.CodeActions.Models;
 using Microsoft.CodeAnalysis.Razor.Protocol;
 using Xunit;
 using Xunit.Abstractions;
+using SR = Microsoft.CodeAnalysis.Remote.Razor.Resources.SR;
 using WorkItemAttribute = Roslyn.Test.Utilities.WorkItemAttribute;
 
 namespace Microsoft.VisualStudio.Razor.LanguageClient.Cohost.CodeActions;
@@ -45,7 +46,7 @@ public class WrapDocumentationInSummaryTests(ITestOutputHelper testOutputHelper)
             Name: LanguageServerConstants.CodeActions.WrapDocumentationInSummary
         });
         var codeAction = Assert.IsType<RazorVSInternalCodeAction>(action.Value);
-        Assert.Equal("Wrap in <summary>", codeAction.Title);
+        Assert.Equal(SR.Wrap_in_summary, codeAction.Title);
         Assert.Equal(CodeActionKind.QuickFix, codeAction.Kind);
         Assert.NotNull(codeAction.Edit);
     }
