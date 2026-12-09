@@ -4,6 +4,7 @@
 
 using System.Text;
 using System.Text.RegularExpressions;
+using Roslyn.Utilities;
 using Xunit;
 
 namespace Microsoft.NET.ProjectData.Tasks.Tests;
@@ -798,7 +799,7 @@ public class ForwardCompatTests
 	[Fact]
 	public void AtomicWriteStreamed_PreservesUnknownData_AndStripsLegacyHash()
 	{
-		string dir = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
+		string dir = Path.Combine(TempPathUtilities.GetTempPath(), Guid.NewGuid().ToString());
 		string outputPath = Path.Combine(dir, "test.lscache");
 		try
 		{
@@ -830,7 +831,7 @@ public class ForwardCompatTests
 	[Fact]
 	public void AtomicWriteStreamed_IsNoOp_OnRepeatedWrite_WithPreservedData()
 	{
-		string dir = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
+		string dir = Path.Combine(TempPathUtilities.GetTempPath(), Guid.NewGuid().ToString());
 		string outputPath = Path.Combine(dir, "test.lscache");
 		try
 		{
@@ -856,7 +857,7 @@ public class ForwardCompatTests
 	[Fact]
 	public void AtomicWriteStreamed_OverwritesIncompatibleMajor()
 	{
-		string dir = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
+		string dir = Path.Combine(TempPathUtilities.GetTempPath(), Guid.NewGuid().ToString());
 		string outputPath = Path.Combine(dir, "test.lscache");
 		try
 		{
@@ -882,7 +883,7 @@ public class ForwardCompatTests
 	[Fact]
 	public void Merge_PreservesUnknownData_FromExistingMergedFile()
 	{
-		string dir = Path.Combine(Path.GetTempPath(), "lscache-fc-" + Guid.NewGuid().ToString("N"));
+		string dir = Path.Combine(TempPathUtilities.GetTempPath(), "lscache-fc-" + Guid.NewGuid().ToString("N"));
 		try
 		{
 			Directory.CreateDirectory(dir);
@@ -937,7 +938,7 @@ public class ForwardCompatTests
 	[Fact]
 	public void Merge_PreservesUnknownSection_InPerTargetSlice()
 	{
-		string dir = Path.Combine(Path.GetTempPath(), "lscache-fc-" + Guid.NewGuid().ToString("N"));
+		string dir = Path.Combine(TempPathUtilities.GetTempPath(), "lscache-fc-" + Guid.NewGuid().ToString("N"));
 		try
 		{
 			Directory.CreateDirectory(dir);
