@@ -323,8 +323,19 @@ namespace Microsoft.CodeAnalysis.CSharp
 #if DEBUG
             TrackVisit(node);
 #endif
-            using var _ = new UnsafeRegion(this, node is BoundExpression expression ? expression.IsInUnsafeRegion : _inUnsafeRegion);
+            if (node is BoundExpression expression && expression.IsInUnsafeRegion != _inUnsafeRegion)
+            {
+                return visitWithUnsafeRegion(expression);
+            }
+
             return base.Visit(node);
+
+            // isolated in a function to avoid stack frame size increase on the common path
+            BoundNode? visitWithUnsafeRegion(BoundExpression expression)
+            {
+                using var _ = new UnsafeRegion(this, expression.IsInUnsafeRegion);
+                return base.Visit(expression);
+            }
         }
 
 #if DEBUG
