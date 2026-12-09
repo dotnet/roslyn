@@ -10,8 +10,12 @@ namespace Microsoft.NET.ProjectData.Tasks;
 /// <summary>
 /// Writes a completion receipt after the outer project-level ProjectDataBuild target completes.
 /// </summary>
-public sealed class WriteProjectDataBuildReceiptTask : Microsoft.Build.Utilities.Task
+[MSBuildMultiThreadableTask]
+public sealed class WriteProjectDataBuildReceiptTask : Microsoft.Build.Utilities.Task, IMultiThreadableTask
 {
+	/// <inheritdoc/>
+	public TaskEnvironment TaskEnvironment { get; set; } = TaskEnvironment.Fallback;
+
 	[Required]
 	public string ReceiptDirectory { get; set; } = string.Empty;
 
@@ -25,7 +29,10 @@ public sealed class WriteProjectDataBuildReceiptTask : Microsoft.Build.Utilities
 	{
 		try
 		{
-			string receiptPath = ProjectDataBuildReceipt.Write(this.ReceiptDirectory, this.AttemptId, this.ProjectFilePath);
+			string receiptPath = ProjectDataBuildReceipt.Write(
+				this.TaskEnvironment.GetFullPath(this.ReceiptDirectory),
+				this.AttemptId,
+				this.TaskEnvironment.GetFullPath(this.ProjectFilePath));
 			this.Log.LogMessage(MessageImportance.Low, "ProjectData: wrote completed receipt for {0}: {1}", this.ProjectFilePath, receiptPath);
 			return true;
 		}
@@ -44,8 +51,12 @@ public sealed class WriteProjectDataBuildReceiptTask : Microsoft.Build.Utilities
 /// <summary>
 /// Computes the path-safe stable project identity used to isolate one project's staged slices.
 /// </summary>
-public sealed class GetProjectDataBuildProjectIdTask : Microsoft.Build.Utilities.Task
+[MSBuildMultiThreadableTask]
+public sealed class GetProjectDataBuildProjectIdTask : Microsoft.Build.Utilities.Task, IMultiThreadableTask
 {
+	/// <inheritdoc/>
+	public TaskEnvironment TaskEnvironment { get; set; } = TaskEnvironment.Fallback;
+
 	[Required]
 	public string ProjectFilePath { get; set; } = string.Empty;
 
@@ -56,7 +67,8 @@ public sealed class GetProjectDataBuildProjectIdTask : Microsoft.Build.Utilities
 	{
 		try
 		{
-			string receiptPath = ProjectDataBuildReceipt.GetReceiptFilePath(Path.GetTempPath(), this.ProjectFilePath);
+			// The receipt directory only contributes to the path we discard; the identity is the file name.
+			string receiptPath = ProjectDataBuildReceipt.GetReceiptFilePath(this.TaskEnvironment.ProjectDirectory, this.TaskEnvironment.GetFullPath(this.ProjectFilePath));
 			this.ProjectId = Path.GetFileNameWithoutExtension(receiptPath);
 			return true;
 		}

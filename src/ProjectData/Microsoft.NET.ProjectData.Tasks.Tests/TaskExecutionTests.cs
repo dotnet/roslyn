@@ -198,6 +198,152 @@ public class TaskExecutionTests
 	}
 
 	[Fact]
+	public void AllTasksAreMarkedAsMultiThreadable()
+	{
+		Type[] taskTypes =
+		[
+			typeof(WriteProjectDataSliceTask),
+			typeof(MergeProjectDataSlicesTask),
+			typeof(WriteUnsupportedProjectDataMarkerTask),
+			typeof(ValidateProjectDataPackagesTask),
+			typeof(WriteProjectDataBuildReceiptTask),
+			typeof(GetProjectDataBuildProjectIdTask),
+			typeof(GetProjectDataCachePathTask),
+		];
+
+		foreach (Type taskType in taskTypes)
+		{
+			Assert.True(typeof(IMultiThreadableTask).IsAssignableFrom(taskType), taskType.FullName);
+			Assert.NotNull(taskType.GetCustomAttribute<MSBuildMultiThreadableTaskAttribute>());
+		}
+	}
+
+	[Fact]
+	public void WriteTask_ResolvesRelativeIntermediateOutputPathAgainstTaskProjectDirectory()
+	{
+		string root = CreateTempRoot();
+		try
+		{
+			string projectDirectory = Path.Combine(root, "project");
+			Directory.CreateDirectory(projectDirectory);
+			string outputPath = Path.Combine("obj", "Debug", "App.csproj.slice");
+			string intermediateOutputPath = Path.Combine("obj", "Debug", "net10.0");
+			TaskEnvironment taskEnvironment = TaskEnvironment.CreateWithProjectDirectoryAndEnvironment(
+				projectDirectory,
+				new Dictionary<string, string>());
+			var task = new WriteProjectDataSliceTask
+			{
+				BuildEngine = new BuildEngineStub(),
+				TaskEnvironment = taskEnvironment,
+				ProjectFilePath = "App.csproj",
+				OutputPath = Path.Combine(projectDirectory, "out", "App.csproj.slice"),
+				IntermediateOutputPath = intermediateOutputPath,
+				CommandLineArguments = ["/noconfig"],
+			};
+
+			Assert.True(task.Execute());
+			Assert.True(task.Succeeded);
+			Assert.Equal(Path.GetFullPath(task.OutputPath), task.ResolvedOutputPath);
+			Assert.True(File.Exists(task.ResolvedOutputPath));
+			Assert.True(Directory.Exists(Path.Combine(projectDirectory, intermediateOutputPath)));
+		}
+		finally
+		{
+			DeleteTempRoot(root);
+		}
+	}
+
+	[Fact]
+	public void MergeTask_ResolvesRelativeSliceInputsAgainstTaskProjectDirectory()
+	{
+		string root = CreateTempRoot();
+		try
+		{
+			string projectDirectory = Path.Combine(root, "project");
+			Directory.CreateDirectory(projectDirectory);
+			string relativeSlicePath = Path.Combine("obj", "Debug", "App.csproj.slice");
+			WriteSlice(Path.Combine(projectDirectory, relativeSlicePath), "MergedAssembly", "net10.0");
+			TaskEnvironment taskEnvironment = TaskEnvironment.CreateWithProjectDirectoryAndEnvironment(
+				projectDirectory,
+				new Dictionary<string, string>());
+			var task = new MergeProjectDataSlicesTask
+			{
+				BuildEngine = new BuildEngineStub(),
+				TaskEnvironment = taskEnvironment,
+				ProjectFilePath = "App.csproj",
+				OutputPath = Path.Combine("obj", "App.csproj.lscache"),
+				SliceFiles = [new Microsoft.Build.Utilities.TaskItem(relativeSlicePath)],
+				SliceGlob = Path.Combine("obj", "**", "*.slice"),
+				TargetFrameworks = "net10.0",
+			};
+
+			Assert.True(task.Execute());
+			Assert.True(task.Succeeded);
+			Assert.True(task.FoundSlices);
+			Assert.True(File.Exists(Path.Combine(projectDirectory, "obj", "App.csproj.lscache")));
+		}
+		finally
+		{
+			DeleteTempRoot(root);
+		}
+	}
+
+	[Fact]
+	public void CachePathTask_UsesTaskEnvironmentVariables()
+	{
+		string root = CreateTempRoot();
+		try
+		{
+			string projectDirectory = Path.Combine(root, "project");
+			string cacheDirectory = "project-cache";
+			Directory.CreateDirectory(projectDirectory);
+			TaskEnvironment taskEnvironment = TaskEnvironment.CreateWithProjectDirectoryAndEnvironment(
+				projectDirectory,
+				new Dictionary<string, string>
+				{
+					["DOTNET_PROJECTDATA_CACHE_DIR"] = cacheDirectory,
+				});
+			var task = new GetProjectDataCachePathTask
+			{
+				BuildEngine = new BuildEngineStub(),
+				TaskEnvironment = taskEnvironment,
+				ProjectFilePath = "App.csproj",
+			};
+
+			Assert.True(task.Execute());
+			string expectedCacheDirectory = Path.Combine(projectDirectory, cacheDirectory);
+			Assert.StartsWith(expectedCacheDirectory + Path.DirectorySeparatorChar, task.CachePath, StringComparison.OrdinalIgnoreCase);
+			Assert.StartsWith(expectedCacheDirectory + Path.DirectorySeparatorChar, task.UnsupportedMarkerPath, StringComparison.OrdinalIgnoreCase);
+		}
+		finally
+		{
+			DeleteTempRoot(root);
+		}
+	}
+
+	[Fact]
+	public void ProjectDataEnvironment_DoesNotUseProcessHomeWhenTaskHomeIsMissing()
+	{
+		if (!OperatingSystem.IsWindows())
+		{
+			ProjectDataEnvironment environment = new(_ => null);
+
+			Assert.Empty(environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
+		}
+	}
+
+	[Fact]
+	public void ProjectDataDonorWriteOptions_UsesInjectedEnvironment()
+	{
+		ProjectDataEnvironment environment = new(
+			name => name == ProjectDataDonorConfiguration.EnabledEnvironmentVariableName ? "false" : null);
+
+		ProjectDataDonorWriteOptions options = new(environment);
+
+		Assert.False(options.Enabled);
+	}
+
+	[Fact]
 	public void UnsupportedMarkerTask_TreatsCacheRootResolutionFailureAsRecoverable()
 	{
 		MethodInfo? method = typeof(WriteUnsupportedProjectDataMarkerTask).GetMethod(
@@ -1254,6 +1400,45 @@ public class TaskExecutionTests
 		finally
 		{
 			DeleteTempRoot(tempRoot);
+		}
+	}
+
+	[Fact]
+	public void WriteTask_UsesTaskEnvironmentToDisableDonorIndex()
+	{
+		string root = CreateTempRoot();
+		try
+		{
+			string workspaceRoot = Path.Combine(root, "worktree");
+			string projectFile = Path.Combine(workspaceRoot, "src", "App", "App.csproj");
+			string indexPath = Path.Combine(root, "index", "lscache-donor-index.json");
+			TaskEnvironment taskEnvironment = TaskEnvironment.CreateWithProjectDirectoryAndEnvironment(
+				workspaceRoot,
+				new Dictionary<string, string>
+				{
+					[ProjectDataDonorConfiguration.EnabledEnvironmentVariableName] = "false",
+				});
+			var task = new WriteProjectDataSliceTask
+			{
+				BuildEngine = new BuildEngineStub(),
+				TaskEnvironment = taskEnvironment,
+				ProjectFilePath = projectFile,
+				OutputPath = projectFile + ".lscache",
+				DonorCacheIndexPath = indexPath,
+				DonorCacheWorkspaceRoot = workspaceRoot,
+				WriteHeader = true,
+				IsPrimary = true,
+				LastDtbSucceeded = true,
+				CommandLineArguments = ["/noconfig"],
+			};
+
+			Assert.True(task.Execute());
+			Assert.True(task.Succeeded);
+			Assert.False(File.Exists(indexPath));
+		}
+		finally
+		{
+			DeleteTempRoot(root);
 		}
 	}
 

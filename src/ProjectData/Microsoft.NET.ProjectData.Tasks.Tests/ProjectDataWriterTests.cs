@@ -934,7 +934,13 @@ public class ProjectDataWriterTests
 		try
 		{
 			using (File.Open(outputPath, FileMode.Open, FileAccess.Read, FileShare.None))
-				Assert.Throws<IOException>(() => ProjectDataWriter.AtomicWrite(outputPath, "new", tempDir));
+			{
+				Exception exception = Assert.IsAssignableFrom<Exception>(
+					Record.Exception(() => ProjectDataWriter.AtomicWrite(outputPath, "new", tempDir)));
+				Assert.True(
+					exception is IOException or UnauthorizedAccessException,
+					$"Expected an I/O failure when replacing the locked file, got {exception.GetType().Name}.");
+			}
 
 			Assert.Equal("old", File.ReadAllText(outputPath));
 			Assert.Empty(Directory.GetFiles(outputDir, "*.tmp"));

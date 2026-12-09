@@ -2,6 +2,7 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for more information.
 
+using System.Diagnostics.CodeAnalysis;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
@@ -11,6 +12,7 @@ namespace Microsoft.NET.ProjectData;
 /// <summary>
 /// Reads and writes completion-only evidence for one ProjectDataBuild attempt.
 /// </summary>
+[SuppressMessage("MSBuild.TaskAuthoring", "MSBuildTask0005", Justification = "Callers resolve every path against TaskEnvironment before calling into this type, so its file-system APIs only see absolute paths.")]
 public static class ProjectDataBuildReceipt
 {
 	public const int SchemaVersion = 2;
