@@ -7,18 +7,6 @@ parameters:
   default: 'Debug'
 
 steps:
-  - task: PowerShell@2
-    displayName: Generate Complog on Build Failure
-    inputs:
-      targetType: 'inline'
-      script: |
-        Set-Location -Path "$(Build.SourcesDirectory)\artifacts\log\${{ parameters.configuration }}\"
-        Get-ChildItem -Filter "*.binlog" | ForEach-Object {
-          dnx --yes complog create $_.FullName
-        }
-    continueOnError: true
-    condition: failed()
-
   - task: CopyFiles@2
     displayName: Copy Test Artifacts to Logs
     inputs:
@@ -34,6 +22,22 @@ steps:
       targetFolder: '$(Build.SourcesDirectory)/artifacts/log/${{ parameters.configuration }}'
     continueOnError: true
     condition: always()
+
+  - template: /eng/common/core-templates/steps/redact-logs.yml@self
+    parameters:
+      logsPath: '$(Build.SourcesDirectory)/artifacts/log/${{ parameters.configuration }}'
+
+  - task: PowerShell@2
+    displayName: Generate Complog on Build Failure
+    inputs:
+      targetType: 'inline'
+      script: |
+        Set-Location -Path "$(Build.SourcesDirectory)\artifacts\log\${{ parameters.configuration }}\"
+        Get-ChildItem -Filter "*.binlog" | ForEach-Object {
+          dnx --yes complog create $_.FullName
+        }
+    continueOnError: true
+    condition: failed()
 
   - task: PublishPipelineArtifact@1
     displayName: Publish Logs
