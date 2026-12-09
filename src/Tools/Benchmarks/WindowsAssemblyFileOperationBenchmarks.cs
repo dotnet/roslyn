@@ -13,6 +13,7 @@ using BenchmarkDotNet.Attributes;
 using BenchmarkDotNet.Configs;
 using BenchmarkDotNet.Filters;
 using Microsoft.CodeAnalysis.CSharp;
+using Roslyn.Utilities;
 
 namespace Benchmarks;
 
@@ -43,7 +44,7 @@ public class WindowsAssemblyFileOperationBenchmarks
         }
 
         _sourcePath = typeof(CSharpCompilation).Assembly.Location;
-        var temporaryPath = Path.GetTempPath();
+        var temporaryPath = TempPathUtilities.GetTempPath();
         if (!string.Equals(Path.GetPathRoot(_sourcePath), Path.GetPathRoot(temporaryPath), StringComparison.OrdinalIgnoreCase))
         {
             throw new InvalidOperationException("The assembly and temporary directory must be on the same volume.");

@@ -734,7 +734,7 @@ internal sealed partial class SolutionExplorerInProcess
 
     private static string CreateTemporaryPath()
     {
-        return Path.Combine(Path.GetTempPath(), "roslyn-test", Path.GetRandomFileName());
+        return Path.Combine(TempPathUtilities.GetTempPath(), "roslyn-test", Path.GetRandomFileName());
     }
 
     private async Task<EnvDTE.Project> GetProjectAsync(string nameOrFileName, CancellationToken cancellationToken)

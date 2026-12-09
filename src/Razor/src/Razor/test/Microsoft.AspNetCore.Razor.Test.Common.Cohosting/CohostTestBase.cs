@@ -26,6 +26,7 @@ using Microsoft.CodeAnalysis.Text;
 using Microsoft.VisualStudio.Composition;
 using Roslyn.LanguageServer.Protocol;
 using Roslyn.Test.Utilities;
+using Roslyn.Utilities;
 using Xunit;
 using Xunit.Abstractions;
 
@@ -95,7 +96,7 @@ public abstract class CohostTestBase(ITestOutputHelper testOutputHelper) : Tooli
         // Force initialization and creation of the remote workspace. It will be filled in later.
         var traceSource = new TraceSource("Cohost test remote initialization");
         traceSource.Listeners.Add(new XunitTraceListener(TestOutputHelper));
-        await RemoteWorkspaceProvider.TestAccessor.InitializeRemoteExportProviderBuilderAsync(Path.GetTempPath(), traceSource, DisposalToken);
+        await RemoteWorkspaceProvider.TestAccessor.InitializeRemoteExportProviderBuilderAsync(TempPathUtilities.GetTempPath(), traceSource, DisposalToken);
         _ = RemoteWorkspaceProvider.Instance.GetWorkspace();
 
         _localWorkspace = CreateLocalWorkspace();
