@@ -135,7 +135,7 @@
     <PackageVersion Include="Microsoft.VisualStudio.OLE.Interop" Version="18.12.772" />
     <PackageVersion Include="Microsoft.VisualStudio.RemoteControl" Version="16.3.52" />
     <PackageVersion Include="Microsoft.VisualStudio.RpcContracts" Version="18.12.772" />
-    <PackageVersion Include="Microsoft.VisualStudio.SDK.Analyzers" Version="17.7.175" />
+    <PackageVersion Include="Microsoft.VisualStudio.SDK.Analyzers" Version="17.7.197" />
     <PackageVersion Include="Microsoft.VisualStudio.Shell.15.0" Version="18.12.772" />
     <PackageVersion Include="Microsoft.VisualStudio.Shell.Framework" Version="18.12.772" />
     <PackageVersion Include="Microsoft.VisualStudio.Shell.Interop" Version="18.12.772" />

@@ -27,10 +27,8 @@
 
     <!-- for the syntax visualizer -->
     <UseWPF>true</UseWPF>
-    <!-- Cause the vsix to get deployed to the RootSuffix.
-         Without this the Razor Extension won't be deployed for IntegrationTests
-         to use in the "build.cmd" scenario -->
-    <DeployExtension>true</DeployExtension>
+    <!-- Deploy the VSIX to the RootSuffix during debugging and Build.cmd -deployExtensions. -->
+    <VsixDeployOnDebug>true</VsixDeployOnDebug>
 
     <GeneratePkgDefFile>true</GeneratePkgDefFile>
     <GeneratePkgDefProductVersion>true</GeneratePkgDefProductVersion>
@@ -83,7 +81,6 @@
     <AdditionalFiles Include="PublicAPI\PublicAPI.Unshipped.txt" />
     <AdditionalFiles Include="$(RepoRoot)src\Razor\src\Razor\vs-threading.MainThreadAssertingMethods.txt" Link="AnalyzerConfig\vs-threading.MainThreadAssertingMethods.txt" />
 
-    <Resource Include="SyntaxTree.bmp" />
     <Resource Include="Resources\angular16.png" />
 
     <!-- Embedded grammars -->

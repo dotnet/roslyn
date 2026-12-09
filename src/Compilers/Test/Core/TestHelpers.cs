@@ -25,6 +25,13 @@ namespace Roslyn.Test.Utilities
     public static class TestHelpers
     {
         /// <summary>
+        /// Gets the cache-hit message in the UI language selected for the compiler invocation.
+        /// </summary>
+        public static string GetCompilationCacheHitMessage(string preferredUiLanguage = "en")
+            => CodeAnalysisResources.ResourceManager.GetString(
+                nameof(CodeAnalysisResources.CompilationCacheHitMessage), CultureInfo.GetCultureInfo(preferredUiLanguage));
+
+        /// <summary>
         /// Ensures that the assembly containing <paramref name="typeHandle"/> is loaded into
         /// the current process via <see cref="RuntimeHelpers.RunClassConstructor"/>. The
         /// <paramref name="assemblyName"/> is validated against the actual assembly name so
