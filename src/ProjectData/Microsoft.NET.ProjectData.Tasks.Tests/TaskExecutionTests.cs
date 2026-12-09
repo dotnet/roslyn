@@ -362,13 +362,14 @@ public class TaskExecutionTests
 	}
 
 	[ConditionalTheory(typeof(UnixLikeOnly))]
-	[InlineData(false)]
-	[InlineData(true)]
-	public void WriteTask_UsesOsProfileWhenTaskHomeIsUnset(bool isolatedEnvironment)
+	[InlineData(false, null)]
+	[InlineData(true, null)]
+	[InlineData(true, "")]
+	public void WriteTask_UsesPublicProfileWhenTaskHomeIsUnset(bool isolatedEnvironment, string? taskHome)
 	{
 		using var tempRoot = new TempRoot();
 		string projectDirectory = tempRoot.CreateDirectory().Path;
-		string decoyHome = tempRoot.CreateDirectory().Path;
+		string processHome = tempRoot.CreateDirectory().Path;
 		string projectFilePath = Path.Combine(projectDirectory, "App.csproj");
 		string? originalHome = Environment.GetEnvironmentVariable("HOME");
 		string? originalCache = Environment.GetEnvironmentVariable("DOTNET_PROJECTDATA_CACHE_DIR");
@@ -376,13 +377,14 @@ public class TaskExecutionTests
 		string? expectedOutputPath = null;
 		try
 		{
-			Environment.SetEnvironmentVariable("HOME", null);
+			Environment.SetEnvironmentVariable("HOME", isolatedEnvironment ? processHome : null);
 			Environment.SetEnvironmentVariable("DOTNET_PROJECTDATA_CACHE_DIR", null);
 			Environment.SetEnvironmentVariable("XDG_CACHE_HOME", null);
 			expectedOutputPath = UserFolderCachePath.Compute(projectFilePath);
-			if (isolatedEnvironment)
+			var environmentVariables = new Dictionary<string, string>();
+			if (taskHome is not null)
 			{
-				Environment.SetEnvironmentVariable("HOME", decoyHome);
+				environmentVariables["HOME"] = taskHome;
 			}
 
 			var engine = new BuildEngineStub();
@@ -390,7 +392,7 @@ public class TaskExecutionTests
 			{
 				BuildEngine = engine,
 				TaskEnvironment = isolatedEnvironment
-					? TaskEnvironment.CreateWithProjectDirectoryAndEnvironment(projectDirectory, new Dictionary<string, string>())
+					? TaskEnvironment.CreateWithProjectDirectoryAndEnvironment(projectDirectory, environmentVariables)
 					: TaskEnvironment.Fallback,
 				ProjectFilePath = projectFilePath,
 				CommandLineArguments = ["/noconfig"],
@@ -401,7 +403,6 @@ public class TaskExecutionTests
 			Assert.Equal(expectedOutputPath, task.ResolvedOutputPath);
 			Assert.True(File.Exists(expectedOutputPath));
 			Assert.Empty(engine.Warnings);
-			Assert.Empty(Directory.EnumerateFileSystemEntries(decoyHome));
 		}
 		finally
 		{

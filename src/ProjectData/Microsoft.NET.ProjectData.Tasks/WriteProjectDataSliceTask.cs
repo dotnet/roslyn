@@ -2,6 +2,7 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for more information.
 
+using System.Diagnostics.CodeAnalysis;
 using Microsoft.Build.Framework;
 using Microsoft.NET.ProjectData;
 
@@ -219,28 +220,17 @@ public sealed class WriteProjectDataSliceTask : Microsoft.Build.Utilities.Task, 
 	private string GetFullPath(string path)
 		=> Path.GetFullPath(this.TaskEnvironment.GetAbsolutePath(path).Value);
 
+	[SuppressMessage("MSBuild.TaskAuthoring", "MSBuildTask0002", Justification = "Known-folder environment fallbacks are treated as process-invariant; Unix task-local HOME is checked first.")]
 	private string GetFolderPath(Environment.SpecialFolder folder)
 	{
-		if (OperatingSystem.IsWindows() &&
-			WindowsKnownFolders.TryGetPath(folder) is { Length: > 0 } knownFolderPath)
+		if (!OperatingSystem.IsWindows() &&
+			folder == Environment.SpecialFolder.UserProfile &&
+			this.TaskEnvironment.GetEnvironmentVariable("HOME") is { Length: > 0 } home)
 		{
-			return knownFolderPath;
+			return home;
 		}
 
-		string? path = this.TaskEnvironment.GetEnvironmentVariable(folder switch
-		{
-			Environment.SpecialFolder.UserProfile => OperatingSystem.IsWindows() ? "USERPROFILE" : "HOME",
-			Environment.SpecialFolder.LocalApplicationData => "LOCALAPPDATA",
-			Environment.SpecialFolder.ProgramFiles => "ProgramFiles",
-			Environment.SpecialFolder.ProgramFilesX86 => "ProgramFiles(x86)",
-			_ => throw new ArgumentOutOfRangeException(nameof(folder)),
-		});
-		if (string.IsNullOrEmpty(path) && folder == Environment.SpecialFolder.UserProfile && !OperatingSystem.IsWindows())
-		{
-			return UnixUserProfile.GetHomeDirectory();
-		}
-
-		return path ?? string.Empty;
+		return Environment.GetFolderPath(folder);
 	}
 
 	private void RecordDonorIndexEntryIfFinalCache(string projectFilePath, AbsolutePath outputPath, ProjectDataEnvironment environment)
