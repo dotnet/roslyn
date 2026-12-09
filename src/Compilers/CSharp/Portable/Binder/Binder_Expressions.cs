@@ -1609,7 +1609,11 @@ namespace Microsoft.CodeAnalysis.CSharp
                         return true;
                     }
 
-                    diagnostics.Add(ErrorCode.WRN_ManagedAddr, location, type);
+                    if (!compilation.IsFeatureEnabled(MessageID.IDS_FeatureUnsafeEvolution))
+                    {
+                        diagnostics.Add(ErrorCode.WRN_ManagedAddr, location, type);
+                    }
+
                     return false;
                 case ManagedKind.UnmanagedWithGenerics when MessageID.IDS_FeatureUnmanagedConstructedTypes.GetFeatureAvailabilityDiagnosticInfo(compilation) is CSDiagnosticInfo diagnosticInfo:
                     diagnostics.Add(diagnosticInfo, location);

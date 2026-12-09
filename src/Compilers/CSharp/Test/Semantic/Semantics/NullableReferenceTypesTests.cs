@@ -2796,21 +2796,9 @@ unsafe class C<T>
 }";
             var comp = CreateCompilation(source, options: WithNullable(TestOptions.UnsafeReleaseDll, NullableContextOptions.Enable));
             comp.VerifyDiagnostics(
-                // (6,9): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('C<string?>')
-                //         C<string?>* y1 = &x;
-                Diagnostic(ErrorCode.WRN_ManagedAddr, "C<string?>*").WithArguments("C<string?>").WithLocation(6, 9),
-                // (6,26): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('C<string>')
-                //         C<string?>* y1 = &x;
-                Diagnostic(ErrorCode.WRN_ManagedAddr, "&x").WithArguments("C<string>").WithLocation(6, 26),
                 // (6,26): warning CS8619: Nullability of reference types in value of type 'C<string>*' doesn't match target type 'C<string?>*'.
                 //         C<string?>* y1 = &x;
                 Diagnostic(ErrorCode.WRN_NullabilityMismatchInAssignment, "&x").WithArguments("C<string>*", "C<string?>*").WithLocation(6, 26),
-                // (7,9): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('C<string?>')
-                //         C<string?>* y2 = &x!;
-                Diagnostic(ErrorCode.WRN_ManagedAddr, "C<string?>*").WithArguments("C<string?>").WithLocation(7, 9),
-                // (7,26): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('C<string>')
-                //         C<string?>* y2 = &x!;
-                Diagnostic(ErrorCode.WRN_ManagedAddr, "&x!").WithArguments("C<string>").WithLocation(7, 26),
                 // (7,26): warning CS8619: Nullability of reference types in value of type 'C<string>*' doesn't match target type 'C<string?>*'.
                 //         C<string?>* y2 = &x!;
                 Diagnostic(ErrorCode.WRN_NullabilityMismatchInAssignment, "&x!").WithArguments("C<string>*", "C<string?>*").WithLocation(7, 26),
@@ -94044,12 +94032,6 @@ class C
             var comp = CreateCompilation(new[] { source }, options: WithNullableEnable(TestOptions.UnsafeDebugDll));
             comp.VerifyTypes();
             comp.VerifyDiagnostics(
-                // (4,28): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('object')
-                //     static void G(object?* x, object* y) // 1
-                Diagnostic(ErrorCode.WRN_ManagedAddr, "x").WithArguments("object").WithLocation(4, 28),
-                // (4,39): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('object')
-                //     static void G(object?* x, object* y) // 1
-                Diagnostic(ErrorCode.WRN_ManagedAddr, "y").WithArguments("object").WithLocation(4, 39),
                 // (7,9): error CS0306: The type 'object*' may not be used as a type argument
                 //         F(x, x)/*T:object?**/; // 2
                 Diagnostic(ErrorCode.ERR_BadTypeArgument, "F").WithArguments("object*").WithLocation(7, 9),
@@ -94076,10 +94058,7 @@ class C
                 Diagnostic(ErrorCode.ERR_BadTypeArgument, "F").WithArguments("object*").WithLocation(14, 9),
                 // (15,9): error CS0306: The type 'object*' may not be used as a type argument
                 //         F(z, z)/*T:object**/;  // 10
-                Diagnostic(ErrorCode.ERR_BadTypeArgument, "F").WithArguments("object*").WithLocation(15, 9),
-                // (20,27): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('object')
-                //     public static object* z = null; // 11
-                Diagnostic(ErrorCode.WRN_ManagedAddr, "z").WithArguments("object").WithLocation(20, 27)
+                Diagnostic(ErrorCode.ERR_BadTypeArgument, "F").WithArguments("object*").WithLocation(15, 9)
                 );
         }
 
