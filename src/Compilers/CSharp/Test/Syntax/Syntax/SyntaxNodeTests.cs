@@ -1490,15 +1490,12 @@ using goo.bar;
                 .Single(t => t.IsKind(SyntaxKind.ShebangDirectiveTrivia))
                 .GetStructure();
 
-            // ShebangDirectiveTriviaSyntax.Content creates a token with the Parent and Index of EndOfDirectiveToken,
-            // which is not among the directive's children (https://github.com/dotnet/roslyn/issues/86561). Until that
-            // is fixed, GetNextToken and GetPreviousToken return default for it.
             SyntaxToken content = shebang.Content;
             Assert.Same(shebang, content.Parent);
-            Assert.DoesNotContain((SyntaxNodeOrToken)content, shebang.ChildNodesAndTokens());
+            Assert.Contains((SyntaxNodeOrToken)content, shebang.ChildNodesAndTokens());
 
-            Assert.Equal(default, content.GetPreviousToken(includeZeroWidth: true, includeDirectives: true));
-            Assert.Equal(default, content.GetNextToken(includeZeroWidth: true, includeDirectives: true));
+            Assert.Equal(shebang.ExclamationToken, content.GetPreviousToken(includeZeroWidth: true, includeDirectives: true));
+            Assert.Equal(shebang.EndOfDirectiveToken, content.GetNextToken(includeZeroWidth: true, includeDirectives: true));
 
             SyntaxTree disabledTree = SyntaxFactory.ParseSyntaxTree("""
                 #if false
@@ -1511,8 +1508,8 @@ using goo.bar;
                 .GetStructure();
             SyntaxToken disabledContent = disabledShebang.Content;
 
-            Assert.Equal(default, disabledContent.GetPreviousToken(includeDirectives: true));
-            Assert.Equal(default, disabledContent.GetNextToken(includeDirectives: true));
+            Assert.Equal(disabledShebang.ExclamationToken, disabledContent.GetPreviousToken(includeZeroWidth: true, includeDirectives: true));
+            Assert.Equal(disabledShebang.EndOfDirectiveToken, disabledContent.GetNextToken(includeZeroWidth: true, includeDirectives: true));
         }
 
         [Fact]
