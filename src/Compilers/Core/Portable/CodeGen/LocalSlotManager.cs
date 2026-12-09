@@ -274,15 +274,16 @@ namespace Microsoft.CodeAnalysis.CodeGen
         }
 
         /// <summary>
-        /// Starts a protected region of a try statement with exception filters.
-        /// Slots freed until the matching <see cref="StopDeferringFreeSlots"/> are not made available for reuse
-        /// until <see cref="ReleaseDeferredFreeSlots(int)"/> is called after the handlers are emitted.
+        /// Starts deferring reuse of local slots freed while emitting a try block with exception filters.
+        /// Call <see cref="StopDeferringFreeSlots"/> after emitting the try block,
+        /// then call <see cref="ReleaseDeferredFreeSlots"/> after emitting all its catch clauses, including filters.
+        /// The slots can then be reused unless an enclosing filtered try is still deferring them.
         /// </summary>
         /// <remarks>
         /// Filters run during the first pass of exception handling, before nested finally/fault handlers of the protected region,
         /// so slots used by those handlers must not be reused by the filters.
         /// </remarks>
-        /// <returns>A value to be passed to <see cref="ReleaseDeferredFreeSlots(int)"/>.</returns>
+        /// <returns>A value to be passed to <see cref="ReleaseDeferredFreeSlots"/>.</returns>
         internal int StartDeferringFreeSlots()
         {
             _deferredFreeSlots ??= ArrayBuilder<LocalDefinition>.GetInstance();
