@@ -123,8 +123,7 @@ Namespace Microsoft.CodeAnalysis.VisualBasic.CodeGen
             ' blocks so if the source contained both a catch and
             ' a finally, nested scopes are emitted.
             Dim emitNestedScopes As Boolean = (Not emitCatchesOnly AndAlso (statement.CatchBlocks.Length > 0) AndAlso (statement.FinallyBlockOpt IsNot Nothing))
-            ' VB does not free block locals, so their slots do not need to be deferred across filters.
-            _builder.OpenLocalScope(ScopeType.TryCatchFinally, deferTryBlockFreeSlots:=False)
+            _builder.OpenLocalScope(ScopeType.TryCatchFinally)
             _builder.OpenLocalScope(ScopeType.Try)
 
             Me._tryNestingLevel += 1

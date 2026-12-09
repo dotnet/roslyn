@@ -1113,16 +1113,8 @@ tryAgain:
             return _emitState.InstructionsEmitted == _instructionCountAtLastLabel;
         }
 
-        /// <param name="deferTryBlockFreeSlots">
-        /// Whether slots freed in the try block should be deferred until its handlers are emitted.
-        /// Must be specified for a <see cref="ScopeType.TryCatchFinally"/> scope and omitted for other scope types.
-        /// Filters run before nested finally/fault handlers of the try block,
-        /// so slots freed in the try block are not reused until the handlers are emitted.
-        /// </param>
-        internal void OpenLocalScope(ScopeType scopeType = ScopeType.Variable, Cci.ITypeReference? exceptionType = null, bool? deferTryBlockFreeSlots = null)
+        internal void OpenLocalScope(ScopeType scopeType = ScopeType.Variable, Cci.ITypeReference? exceptionType = null)
         {
-            Debug.Assert(deferTryBlockFreeSlots.HasValue == (scopeType == ScopeType.TryCatchFinally));
-
             if (scopeType == ScopeType.TryCatchFinally && IsJustPastLabel())
             {
                 DefineHiddenSequencePoint();
@@ -1140,12 +1132,6 @@ tryAgain:
 
             EndBlock();  //blocks should not cross scope boundaries.
             var scope = _scopeManager.OpenScope(scopeType, exceptionType);
-
-            if (deferTryBlockFreeSlots == true)
-            {
-                Debug.Assert(LocalSlotManager != null);
-                ((ExceptionHandlerContainerScope)scope).StartDeferringFreeSlots(LocalSlotManager);
-            }
 
             // Exception handler scopes must have a leader block, even
             // if the exception handler is empty, and created before any
