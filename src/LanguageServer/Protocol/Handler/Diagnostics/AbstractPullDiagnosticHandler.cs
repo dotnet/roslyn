@@ -9,6 +9,7 @@ using System.Collections.Immutable;
 using System.Diagnostics.CodeAnalysis;
 using System.Threading;
 using System.Threading.Tasks;
+using Microsoft.CommonLanguageServerProtocol.Framework;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Options;
 using Microsoft.CodeAnalysis.PooledObjects;
@@ -176,7 +177,7 @@ internal abstract partial class AbstractPullDiagnosticHandler<TDiagnosticsParams
             if (newResult != null)
             {
                 ReportCurrentDiagnostics(
-                    diagnosticSource, newResult.Value.Data, progress, newResult.Value.ResultId, clientCapabilities);
+                    diagnosticSource, newResult.Value.Data, progress, newResult.Value.ResultId, clientCapabilities, context.Logger);
             }
             else
             {
@@ -269,7 +270,8 @@ internal abstract partial class AbstractPullDiagnosticHandler<TDiagnosticsParams
         ImmutableArray<DiagnosticData> diagnostics,
         BufferedProgress<TReport> progress,
         string newResultId,
-        ClientCapabilities clientCapabilities)
+        ClientCapabilities clientCapabilities,
+        ILspLogger logger)
     {
         using var _ = ArrayBuilder<LSP.Diagnostic>.GetInstance(out var result);
 
@@ -284,7 +286,7 @@ internal abstract partial class AbstractPullDiagnosticHandler<TDiagnosticsParams
         }
 
         foreach (var diagnostic in diagnostics)
-            result.AddRange(ConvertDiagnostic(diagnosticSource, diagnostic, clientCapabilities));
+            result.AddRange(ConvertDiagnostic(diagnosticSource, diagnostic, clientCapabilities, logger));
 
         var report = CreateReport(documentIdentifier, result.ToArray(), newResultId, clientCapabilities);
         progress.Report(report);
@@ -304,12 +306,17 @@ internal abstract partial class AbstractPullDiagnosticHandler<TDiagnosticsParams
         }
     }
 
-    private ImmutableArray<LSP.Diagnostic> ConvertDiagnostic(IDiagnosticSource diagnosticSource, DiagnosticData diagnosticData, ClientCapabilities capabilities)
+    private ImmutableArray<LSP.Diagnostic> ConvertDiagnostic(
+        IDiagnosticSource diagnosticSource,
+        DiagnosticData diagnosticData,
+        ClientCapabilities capabilities,
+        ILspLogger logger)
     {
         return ProtocolConversions.ConvertDiagnostic(
             diagnosticData,
             capabilities.HasVisualStudioLspCapability(),
             diagnosticSource.GetProject(),
-            GlobalOptions);
+            GlobalOptions,
+            logger);
     }
 }
