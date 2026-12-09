@@ -94,7 +94,7 @@ public sealed class LanguageServerDaemonTests(ITestOutputHelper testOutputHelper
         });
         using var daemonEventRegistration = daemon.DaemonTelemetry.AddEventSink(daemonEvents);
 
-        var first = await daemon.CreateClientAsync(clientInfo: new ClientInfo { Name = "GitHub Copilot CLI" });
+        var first = await daemon.CreateClientAsync(clientInfo: new ClientInfo { Name = "GitHub Copilot CLI", Version = "1.2.3" });
         await using var second = await daemon.CreateClientAsync(clientInfo: new ClientInfo { Name = "Visual Studio Code" });
 
         var firstTelemetry = first.GetRequiredLspService<RoslynTelemetry>();
@@ -107,8 +107,11 @@ public sealed class LanguageServerDaemonTests(ITestOutputHelper testOutputHelper
         Assert.NotNull(daemon.DaemonSessionId);
         Assert.NotEqual(firstSession.SessionId, secondSession.SessionId);
         Assert.False(rootSession.TryGetCommonPropertyValue(LanguageServerTelemetry.ClientNamePropertyName, out _));
+        Assert.False(rootSession.TryGetCommonPropertyValue(LanguageServerTelemetry.ClientVersionPropertyName, out _));
         Assert.Equal("GitHub Copilot CLI", GetClientName(firstSession));
         Assert.Equal("Visual Studio Code", GetClientName(secondSession));
+        Assert.Equal("1.2.3", GetClientVersion(firstSession));
+        Assert.False(secondSession.TryGetCommonPropertyValue(LanguageServerTelemetry.ClientVersionPropertyName, out _));
         Assert.Equal(
             daemon.DaemonSessionId,
             GetDaemonSessionId(firstSession));
@@ -187,6 +190,12 @@ public sealed class LanguageServerDaemonTests(ITestOutputHelper testOutputHelper
         {
             Assert.True(telemetrySession.TryGetCommonPropertyValue(LanguageServerTelemetry.ClientNamePropertyName, out var clientName));
             return Assert.IsType<string>(clientName);
+        }
+
+        static string GetClientVersion(TelemetrySession telemetrySession)
+        {
+            Assert.True(telemetrySession.TryGetCommonPropertyValue(LanguageServerTelemetry.ClientVersionPropertyName, out var clientVersion));
+            return Assert.IsType<string>(clientVersion);
         }
     }
 
