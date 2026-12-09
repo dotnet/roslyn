@@ -11,6 +11,7 @@ using System.Linq;
 using System.Reflection.Metadata;
 using System.Runtime.InteropServices;
 using Roslyn.Test.Utilities;
+using Xunit;
 using ILAssembler = Microsoft.DotNet.ILAssembler;
 
 namespace Microsoft.CodeAnalysis.Test.Utilities
@@ -31,10 +32,10 @@ namespace Microsoft.CodeAnalysis.Test.Utilities
         private static string GetAssemblyPath()
             => Path.Combine(TempRoot.Root, $"_{Guid.NewGuid()}.dll");
 
-        internal static ImmutableArray<byte> AssembleImage(string declarations, bool appendDefaultHeader = true)
-            => Assemble(declarations, appendDefaultHeader, includePdb: false, autoInherit: true).Assembly;
+        internal static ImmutableArray<byte> AssembleImage(string declarations, bool appendDefaultHeader = true, string expectedErrors = "")
+            => Assemble(declarations, appendDefaultHeader, includePdb: false, autoInherit: true, expectedErrors).Assembly;
 
-        internal static (ImmutableArray<byte> Assembly, ImmutableArray<byte> Pdb) Assemble(string declarations, bool appendDefaultHeader, bool includePdb, bool autoInherit)
+        internal static (ImmutableArray<byte> Assembly, ImmutableArray<byte> Pdb) Assemble(string declarations, bool appendDefaultHeader, bool includePdb, bool autoInherit, string expectedErrors = "")
         {
             if (declarations == null)
                 throw new ArgumentNullException(nameof(declarations));
@@ -90,6 +91,11 @@ $@".assembly '{sourceFileName}' {{}}
                     (diagnosticText.Length > 0 ? diagnosticText : "No compilation result was produced."),
                     nameof(declarations));
             }
+
+            var actualErrors = string.Join("\n", diagnostics
+                .Where(diagnostic => diagnostic.Severity == ILAssembler.DiagnosticSeverity.Error)
+                .Select(diagnostic => $"{diagnostic.Id}: {diagnostic.Message}"));
+            Assert.Equal(expectedErrors.Replace("\r\n", "\n"), actualErrors);
 
             var imageBuilder = new BlobBuilder();
             result.Serialize(imageBuilder);

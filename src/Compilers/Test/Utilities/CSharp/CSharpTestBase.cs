@@ -1709,7 +1709,8 @@ class ExpressionPrinter : System.Linq.Expressions.ExpressionVisitor
             IEnumerable<MetadataReference>? references = null,
             CSharpCompilationOptions? options = null,
             CSharpParseOptions? parseOptions = null,
-            bool appendDefaultHeader = true) => CreateCompilationWithILAndMscorlib40(source, ilSource, targetFramework, references, options, parseOptions, appendDefaultHeader);
+            bool appendDefaultHeader = true,
+            string expectedErrors = "") => CreateCompilationWithILAndMscorlib40(source, ilSource, targetFramework, references, options, parseOptions, appendDefaultHeader, expectedErrors);
 
         public static CSharpCompilation CreateCompilationWithILAndMscorlib40(
             CSharpTestSource source,
@@ -1718,9 +1719,10 @@ class ExpressionPrinter : System.Linq.Expressions.ExpressionVisitor
             IEnumerable<MetadataReference>? references = null,
             CSharpCompilationOptions? options = null,
             CSharpParseOptions? parseOptions = null,
-            bool appendDefaultHeader = true)
+            bool appendDefaultHeader = true,
+            string expectedErrors = "")
         {
-            MetadataReference ilReference = CompileIL(ilSource, appendDefaultHeader);
+            MetadataReference ilReference = CompileIL(ilSource, appendDefaultHeader, expectedErrors: expectedErrors);
             var allReferences = TargetFrameworkUtil.GetReferences(targetFramework, references).Add(ilReference);
             return CreateEmptyCompilation(source, allReferences, options, parseOptions);
         }
