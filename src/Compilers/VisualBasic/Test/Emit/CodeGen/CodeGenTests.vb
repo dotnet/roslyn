@@ -9848,7 +9848,7 @@ End Class
     </file>
 </compilation>
 
-            CompileWithCustomILSource(vbSource, ilSource.Value, TestOptions.ReleaseDll, expectedErrors:="ILA0029: Parameter index 2 is out of range").
+            CompileWithCustomILSource(vbSource, ilSource.Value, TestOptions.ReleaseDll, expectedErrors:="(19,5): ILA0029: Parameter index 2 is out of range").
                 VerifyIL("C.Main",
             <![CDATA[
 {

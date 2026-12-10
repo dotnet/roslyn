@@ -10,8 +10,8 @@ using System.IO;
 using System.Linq;
 using System.Reflection.Metadata;
 using System.Runtime.InteropServices;
+using Microsoft.CodeAnalysis.Text;
 using Roslyn.Test.Utilities;
-using Xunit;
 using ILAssembler = Microsoft.DotNet.ILAssembler;
 
 namespace Microsoft.CodeAnalysis.Test.Utilities
@@ -94,7 +94,12 @@ $@".assembly '{sourceFileName}' {{}}
 
             var actualErrors = string.Join("\n", diagnostics
                 .Where(diagnostic => diagnostic.Severity == ILAssembler.DiagnosticSeverity.Error)
-                .Select(diagnostic => $"{diagnostic.Id}: {diagnostic.Message}"));
+                .Select(diagnostic =>
+                {
+                    var source = SourceText.From(diagnostic.Location.Source.Text);
+                    var position = source.Lines.GetLinePosition(Math.Min(diagnostic.Location.Span.Start, source.Length));
+                    return $"({position.Line + 1},{position.Character + 1}): {diagnostic.Id}: {diagnostic.Message}";
+                }));
             AssertEx.AssertEqualToleratingWhitespaceDifferences(expectedErrors, actualErrors);
 
             var imageBuilder = new BlobBuilder();
