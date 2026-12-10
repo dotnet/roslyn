@@ -15190,6 +15190,75 @@ class B
         }
 
         [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86179")]
+        public void InlineArrays_AddressOfFieldElementRegions()
+        {
+            var source = """
+                unsafe class C
+                {
+                    static void AddressOf()
+                    {
+                        S a = default;
+                        int i = 0;
+                        System.Action f = () =>
+                        {
+                            int* p = &a.b[i];
+                        };
+                    }
+
+                    static void Read()
+                    {
+                        S a = default;
+                        int i = 0;
+                        System.Action f = () =>
+                        {
+                            int v = a.b[i];
+                        };
+                    }
+                }
+
+                public struct S
+                {
+                    public Buffer2 b;
+                }
+                """ + InlineArray2Definition;
+
+            var comp = CreateCompilation(source, targetFramework: TargetFramework.Net80, options: TestOptions.UnsafeReleaseDll);
+            comp.VerifyDiagnostics(
+                // (9,22): error CS1686: Local 'a' or its members cannot have their address taken and be used inside an anonymous method or lambda expression
+                //             int* p = &a.b[i];
+                Diagnostic(ErrorCode.ERR_LocalCantBeFixedAndHoisted, "&a.b[i]").WithArguments("a").WithLocation(9, 22));
+
+            var tree = comp.SyntaxTrees.Single();
+            var elementAccesses = tree.GetRoot().DescendantNodes().OfType<ElementAccessExpressionSyntax>().ToArray();
+            Assert.Equal(2, elementAccesses.Length);
+            var model = comp.GetSemanticModel(tree);
+
+            // Each region within `&a.b[i]` (in AddressOf) gives the same results as the same region within the ordinary read `a.b[i]` (in Read).
+            foreach (var elementAccess in elementAccesses)
+            {
+                var fieldAccess = (MemberAccessExpressionSyntax)elementAccess.Expression;
+                verify(fieldAccess.Expression, readInside: "a", readOutside: "a, i", dataFlowsIn: null, capturedInside: null);
+
+                // A region of just the field name is analyzed as the whole field access `a.b`.
+                verify(fieldAccess.Name, readInside: "a", readOutside: "i", dataFlowsIn: "a", capturedInside: "a");
+                verify(fieldAccess, readInside: "a", readOutside: "i", dataFlowsIn: "a", capturedInside: "a");
+
+                verify(elementAccess.ArgumentList.Arguments.Single().Expression, readInside: "i", readOutside: "a", dataFlowsIn: "i", capturedInside: "i");
+                verify(elementAccess, readInside: "a, i", readOutside: null, dataFlowsIn: "a, i", capturedInside: "a, i");
+            }
+
+            void verify(ExpressionSyntax region, string readInside, string readOutside, string dataFlowsIn, string capturedInside)
+            {
+                var analysis = model.AnalyzeDataFlow(region);
+                Assert.True(analysis.Succeeded);
+                Assert.Equal(readInside, GetSymbolNamesJoined(analysis.ReadInside));
+                Assert.Equal(readOutside, GetSymbolNamesJoined(analysis.ReadOutside));
+                Assert.Equal(dataFlowsIn, GetSymbolNamesJoined(analysis.DataFlowsIn));
+                Assert.Equal(capturedInside, GetSymbolNamesJoined(analysis.CapturedInside));
+            }
+        }
+
+        [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86179")]
         public void InlineArrays_AddressOfUnassignedReceiverAndIndex()
         {
             var source = """
