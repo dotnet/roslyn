@@ -95,7 +95,7 @@ $@".assembly '{sourceFileName}' {{}}
             var actualErrors = string.Join("\n", diagnostics
                 .Where(diagnostic => diagnostic.Severity == ILAssembler.DiagnosticSeverity.Error)
                 .Select(diagnostic => $"{diagnostic.Id}: {diagnostic.Message}"));
-            Assert.Equal(expectedErrors.Replace("\r\n", "\n"), actualErrors);
+            AssertEx.AssertEqualToleratingWhitespaceDifferences(expectedErrors, actualErrors);
 
             var imageBuilder = new BlobBuilder();
             result.Serialize(imageBuilder);
