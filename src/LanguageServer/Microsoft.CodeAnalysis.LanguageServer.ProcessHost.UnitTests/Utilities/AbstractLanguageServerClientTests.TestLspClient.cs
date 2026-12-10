@@ -155,7 +155,7 @@ public partial class AbstractLanguageServerClientTests
                 // On Windows this is \\.\pipe\<name>, on Unix it's a socket path.
                 return RuntimeInformation.IsOSPlatform(OSPlatform.Windows)
                     ? @"\\.\pipe\" + pipeName
-                    : Path.Combine(Path.GetTempPath(), pipeName + ".sock");
+                    : Path.Combine(TempPathUtilities.GetTempPath(), pipeName + ".sock");
             }
         }
 

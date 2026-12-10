@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for more information.
 
 using System.Runtime.InteropServices;
+using Roslyn.Utilities;
 
 namespace Microsoft.NET.ProjectData.Tests;
 
@@ -34,7 +35,7 @@ public sealed class UserFolderCachePathTests
 	{
 		// override base to a known temp root so the layout shape can be asserted
 		// without depending on the user's dotnet home.
-		string root = Path.Combine(Path.GetTempPath(), "userfolder-cache-test-" + Guid.NewGuid().ToString("N"));
+		string root = Path.Combine(TempPathUtilities.GetTempPath(), "userfolder-cache-test-" + Guid.NewGuid().ToString("N"));
 		string? previous = Environment.GetEnvironmentVariable("DOTNET_PROJECTDATA_CACHE_DIR");
 		Environment.SetEnvironmentVariable("DOTNET_PROJECTDATA_CACHE_DIR", root);
 		try
@@ -56,8 +57,8 @@ public sealed class UserFolderCachePathTests
 	[Fact]
 	public void GetCacheBaseDirectory_UsesProjectDataOverride()
 	{
-		string root = Path.Combine(Path.GetTempPath(), "projectdata-cache-override-" + Guid.NewGuid().ToString("N"));
-		string xdgCacheHome = Path.Combine(Path.GetTempPath(), "projectdata-xdg-cache-" + Guid.NewGuid().ToString("N"));
+		string root = Path.Combine(TempPathUtilities.GetTempPath(), "projectdata-cache-override-" + Guid.NewGuid().ToString("N"));
+		string xdgCacheHome = Path.Combine(TempPathUtilities.GetTempPath(), "projectdata-xdg-cache-" + Guid.NewGuid().ToString("N"));
 		string? previousCacheRoot = Environment.GetEnvironmentVariable("DOTNET_PROJECTDATA_CACHE_DIR");
 		string? previousXdgCacheHome = Environment.GetEnvironmentVariable("XDG_CACHE_HOME");
 		Environment.SetEnvironmentVariable("DOTNET_PROJECTDATA_CACHE_DIR", root);
@@ -102,7 +103,7 @@ public sealed class UserFolderCachePathTests
 			return;
 		}
 
-		string xdgCacheHome = Path.Combine(Path.GetTempPath(), "projectdata-xdg-cache-" + Guid.NewGuid().ToString("N"));
+		string xdgCacheHome = Path.Combine(TempPathUtilities.GetTempPath(), "projectdata-xdg-cache-" + Guid.NewGuid().ToString("N"));
 		string? previousCacheRoot = Environment.GetEnvironmentVariable("DOTNET_PROJECTDATA_CACHE_DIR");
 		string? previousXdgCacheHome = Environment.GetEnvironmentVariable("XDG_CACHE_HOME");
 		Environment.SetEnvironmentVariable("DOTNET_PROJECTDATA_CACHE_DIR", null);

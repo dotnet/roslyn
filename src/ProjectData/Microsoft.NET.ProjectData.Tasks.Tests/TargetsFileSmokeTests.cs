@@ -5,6 +5,7 @@
 using System.Diagnostics;
 using System.Text;
 using Microsoft.NET.ProjectData;
+using Roslyn.Utilities;
 using Xunit;
 
 namespace Microsoft.NET.ProjectData.Tasks.Tests;
@@ -40,7 +41,7 @@ public sealed class TargetsFileSmokeTests : IDisposable
 
 	public TargetsFileSmokeTests()
 	{
-		this.workDir = Path.Combine(Path.GetTempPath(), "projectdata-targets-smoke-" + Guid.NewGuid().ToString("N"));
+		this.workDir = Path.Combine(TempPathUtilities.GetTempPath(), "projectdata-targets-smoke-" + Guid.NewGuid().ToString("N"));
 		Directory.CreateDirectory(this.workDir);
 	}
 

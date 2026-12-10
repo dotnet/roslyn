@@ -75,7 +75,6 @@ internal sealed class ServiceDescriptors
         (typeof(IRemoteNavigateToSearchService), typeof(IRemoteNavigateToSearchService.ICallback)),
         (typeof(IRemoteNavigationBarItemService), null),
         (typeof(IRemoteProcessTelemetryService), null),
-        (typeof(IRemoteInitializationService), null),
         (typeof(IRemoteRenamerService), null),
         (typeof(IRemoteSemanticClassificationService), null),
         (typeof(IRemoteSemanticSearchService), typeof(IRemoteSemanticSearchService.ICallback)),

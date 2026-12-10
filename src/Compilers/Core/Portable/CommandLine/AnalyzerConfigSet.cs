@@ -168,20 +168,34 @@ namespace Microsoft.CodeAnalysis
         public AnalyzerConfigOptionsResult GlobalConfigOptions
             => _lazyConfigOptions.Initialize(static @this => @this.ParseGlobalConfigOptions(), this);
 
-        /// <summary>
-        /// Returns a <see cref="AnalyzerConfigOptionsResult"/> for a source file. This computes which <see cref="AnalyzerConfig"/> rules applies to this file, and correctly applies
-        /// precedence rules if there are multiple rules for the same file.
-        /// </summary>
-        /// <param name="sourcePath">The path to a file such as a source file or additional file. Must be non-null.</param>
-        /// <remarks>This method is safe to call from multiple threads.</remarks>
-        public AnalyzerConfigOptionsResult GetOptionsForSourcePath(string sourcePath)
+        internal bool HasNamedSections
         {
-            if (sourcePath == null)
+            get
             {
-                throw new ArgumentNullException(nameof(sourcePath));
-            }
+                if (!_globalConfig.NamedSections.IsEmpty)
+                {
+                    return true;
+                }
 
-            var sectionKey = _sectionKeyPool.Allocate();
+                foreach (var config in _analyzerConfigs)
+                {
+                    if (!config.NamedSections.IsEmpty)
+                    {
+                        return true;
+                    }
+                }
+
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// Appends the applicable named sections in application order, after root resets.
+        /// Returns the matched merged global section, if any.
+        /// </summary>
+        internal Section? GetMatchingSections(string sourcePath, List<Section> sectionKey)
+        {
+            Debug.Assert(sectionKey.Count == 0);
 
             var normalizedPath = PathUtilities.CollapseWithForwardSlash(sourcePath.AsSpan());
             normalizedPath = PathUtilities.ExpandAbsolutePathWithRelativeParts(normalizedPath);
@@ -198,6 +212,7 @@ namespace Microsoft.CodeAnalysis
                 }
             }
             int globalConfigOptionsCount = sectionKey.Count;
+            var globalSection = globalConfigOptionsCount == 0 ? null : sectionKey[0];
 
             // The editorconfig paths are sorted from shortest to longest, so matches
             // are resolved from most nested to least nested, where last setting wins
@@ -235,6 +250,25 @@ namespace Microsoft.CodeAnalysis
                     }
                 }
             }
+
+            return globalSection;
+        }
+
+        /// <summary>
+        /// Returns a <see cref="AnalyzerConfigOptionsResult"/> for a source file. This computes which <see cref="AnalyzerConfig"/> rules applies to this file, and correctly applies
+        /// precedence rules if there are multiple rules for the same file.
+        /// </summary>
+        /// <param name="sourcePath">The path to a file such as a source file or additional file. Must be non-null.</param>
+        /// <remarks>This method is safe to call from multiple threads.</remarks>
+        public AnalyzerConfigOptionsResult GetOptionsForSourcePath(string sourcePath)
+        {
+            if (sourcePath == null)
+            {
+                throw new ArgumentNullException(nameof(sourcePath));
+            }
+
+            var sectionKey = _sectionKeyPool.Allocate();
+            GetMatchingSections(sourcePath, sectionKey);
 
             // Try to avoid creating extra dictionaries if we've already seen an options result with the
             // exact same options
@@ -488,13 +522,17 @@ namespace Microsoft.CodeAnalysis
                     _duplicates = ImmutableDictionary.CreateBuilder<string, ImmutableDictionary<string, (int, ArrayBuilder<string>)>.Builder>(Section.NameEqualityComparer);
                 }
 
-                MergeSection(config.PathToFile, config.GlobalSection, config.GlobalLevel, isGlobalSection: true);
+                // Resolve relative properties before merging, while the original config directory is available.
+                var globalSection = ResolveConfigRelativePaths(config.GlobalSection, config.NormalizedDirectory);
+
+                MergeSection(config.PathToFile, globalSection, config.GlobalLevel, isGlobalSection: true);
                 foreach (var section in config.NamedSections)
                 {
                     if (IsAbsoluteEditorConfigPath(section.Name))
                     {
                         // Let's recreate the section with the name unescaped, since we can then properly merge and match it later
-                        var unescapedSection = new Section(UnescapeSectionName(section.Name), section.Properties);
+                        var resolvedSection = ResolveConfigRelativePaths(section, config.NormalizedDirectory);
+                        var unescapedSection = new Section(UnescapeSectionName(resolvedSection.Name), resolvedSection.Properties);
 
                         MergeSection(config.PathToFile, unescapedSection, config.GlobalLevel, isGlobalSection: false);
                     }
@@ -549,6 +587,72 @@ namespace Microsoft.CodeAnalysis
                 GlobalAnalyzerConfig globalConfig = new GlobalAnalyzerConfig(globalSection, namedSectionBuilder.ToImmutableAndFree());
                 _values = null;
                 return globalConfig;
+            }
+
+            private static Section ResolveConfigRelativePaths(Section section, string configDirectory)
+            {
+                var properties = section.Properties;
+                ImmutableDictionary<string, string>.Builder? resolvedProperties = null;
+
+                foreach (var (key, relativePath) in properties)
+                {
+                    if (!key.StartsWith(ConfigRelativePathKeyPrefix, StringComparison.Ordinal))
+                    {
+                        continue;
+                    }
+
+                    resolvedProperties ??= properties.ToBuilder();
+                    resolvedProperties.Remove(key);
+
+                    var optionKey = key.AsSpan(ConfigRelativePathKeyPrefix.Length).Trim();
+                    if (optionKey.Length == 0)
+                    {
+                        continue;
+                    }
+
+                    var targetKey = optionKey.ToString();
+                    if (resolvedProperties.ContainsKey(targetKey))
+                    {
+                        continue;
+                    }
+
+                    var resolvedPath = ResolveConfigRelativePath(relativePath, configDirectory);
+                    if (resolvedPath is not null)
+                    {
+                        resolvedProperties.Add(targetKey, resolvedPath);
+                    }
+                }
+
+                return resolvedProperties is null
+                    ? section
+                    : new Section(section.Name, resolvedProperties.ToImmutable());
+            }
+
+            private static string? ResolveConfigRelativePath(string relativePath, string configDirectory)
+            {
+                if (relativePath.Length == 0)
+                {
+                    return string.Empty;
+                }
+
+                var hasTrailingSeparator = PathUtilities.IsAnyDirectorySeparator(relativePath[^1]);
+                var resolvedPath = FileUtilities.ResolveRelativePath(relativePath, baseDirectory: configDirectory);
+                var normalizedPath = resolvedPath is not null ? FileUtilities.TryNormalizeAbsolutePath(resolvedPath) : null;
+                if (normalizedPath is null)
+                {
+                    return null;
+                }
+
+                if (hasTrailingSeparator)
+                {
+                    return PathUtilities.EnsureTrailingSeparator(normalizedPath);
+                }
+
+                // Preserve the separator on a filesystem root so "C:\" does not become the drive-relative "C:".
+                var pathRoot = PathUtilities.GetPathRoot(normalizedPath);
+                return normalizedPath.Length > pathRoot.Length
+                    ? PathUtilities.TrimTrailingSeparators(normalizedPath)
+                    : normalizedPath;
             }
 
             private Section GetSection(string sectionName)

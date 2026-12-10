@@ -267,8 +267,10 @@ namespace Microsoft.CodeAnalysis.BuildTasks
 #if NET
             return Path.Combine(buildTaskDirectory, "bincore");
 #else
+            // Avoid a '..' segment: the compiler server pipe name is a hash of this directory, so it must match
+            // the directory used by the .NET Core build task for both to share one compiler server.
             return IsSdkFrameworkToCoreBridgeTask
-                ? Path.Combine(buildTaskDirectory, "..", "bincore")
+                ? Path.Combine(Path.GetDirectoryName(buildTaskDirectory)!, "bincore")
                 : buildTaskDirectory;
 #endif
         }
