@@ -1451,12 +1451,6 @@ public sealed class SolutionWithSourceGeneratorTests : TestBase
 
         using var client = await InProcRemoteHostClient.GetTestClientAsync(workspace).ConfigureAwait(false);
 
-        var workspaceConfigurationService = workspace.Services.GetRequiredService<IWorkspaceConfigurationService>();
-
-        _ = await client.TryInvokeAsync<IRemoteInitializationService, (int, string?)>(
-            (service, cancellationToken) => service.InitializeAsync(workspaceConfigurationService.Options with { SourceGeneratorExecution = executionPreference }, TempRoot.Root, cancellationToken),
-            CancellationToken.None).ConfigureAwait(false);
-
         var solution = workspace.CurrentSolution;
 
         var project1 = solution.AddProject("P1", "P1", LanguageNames.CSharp);

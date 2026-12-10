@@ -42,7 +42,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             private ArrayBuilder<BoundStatement> _statements;
 
             public BoundSpillSequenceBuilder(SyntaxNode syntax, BoundExpression value = null)
-                : base(SpillSequenceBuilderKind, syntax, value?.Type)
+                : base(SpillSequenceBuilderKind, syntax, isInUnsafeRegion: false, value?.Type)
             {
                 Debug.Assert(value?.Kind != SpillSequenceBuilderKind);
                 this.Value = value;

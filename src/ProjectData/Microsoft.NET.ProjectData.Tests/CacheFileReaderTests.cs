@@ -30,6 +30,38 @@ public class CacheFileReaderTests : IDisposable
 
 	#region Header and Structure
 
+	[Theory]
+	[InlineData("2.3", null)]
+	[InlineData("2.3", "")]
+	[InlineData("2.3", "CSharp")]
+	[InlineData("2.5", null)]
+	[InlineData("2.5", "")]
+	[InlineData("2.5", "CSharp")]
+	public async Task EmbeddedResource_PreservesGenerationOwnershipInSnapshots(string version, string? language)
+	{
+		string content = $"""
+			version={version}
+
+			[project]
+			language=C#
+
+			[embeddedResources]
+			Assets/Resources.resx
+			  @Generator=ResXFileCodeGenerator
+			  @LastGenOutput=Assets/Resources.Designer.cs
+			""";
+		if (language is not null)
+			content += "\n  @StronglyTypedLanguage=" + language;
+
+		ImmutableArray<CachedSliceData> slices = await ParseAsync(content);
+		ProjectDataSnapshot snapshot = Assert.Single(ProjectDataSnapshotFactory.CreateSnapshots(slices));
+		ProjectDataItem resource = Assert.Single(snapshot.ItemsByType["EmbeddedResource"]);
+
+		Assert.Equal(language is not null, resource.Metadata.TryGetValue("StronglyTypedLanguage", out string? actualLanguage));
+		Assert.Equal(language, actualLanguage);
+		Assert.Equal("Assets/Resources.Designer.cs", resource.Metadata["LastGenOutput"]);
+	}
+
 	[Fact]
 	public async Task Empty_File_Returns_Empty()
 	{

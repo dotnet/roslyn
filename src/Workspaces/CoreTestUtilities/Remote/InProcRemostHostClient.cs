@@ -12,6 +12,8 @@ using System.Threading.Tasks;
 using Microsoft.CodeAnalysis.EditAndContinue;
 using Microsoft.CodeAnalysis.ErrorReporting;
 using Microsoft.CodeAnalysis.Host;
+using Microsoft.CodeAnalysis.Shared.TestHooks;
+using Microsoft.CodeAnalysis.Test.Utilities;
 using Microsoft.ServiceHub.Framework;
 using Nerdbank.Streams;
 using Roslyn.Utilities;
@@ -67,8 +69,7 @@ internal sealed partial class InProcRemoteHostClient : RemoteHostClient
             _inprocServices.ServiceBrokerClient,
             _workspaceServices.GetRequiredService<ISolutionAssetStorageProvider>().AssetStorage,
             _workspaceServices.GetRequiredService<IErrorReportingService>(),
-            shutdownCancellationService: null,
-            remoteProcess: null);
+            shutdownCancellationService: null);
     }
 
     public override void Dispose()
@@ -178,6 +179,10 @@ internal sealed partial class InProcRemoteHostClient : RemoteHostClient
 #pragma warning restore
 
             RegisterInProcBrokeredService(SolutionAssetProvider.ServiceDescriptor, () => new SolutionAssetProvider(workspaceServices));
+            RegisterInProcBrokeredService(RemoteHostSettingsProvider.ServiceDescriptor, () => new RemoteHostSettingsProvider(
+                workspaceServices,
+                mefCacheDirectory: Path.Combine(TempRoot.Root, "RemoteHostMefCache"),
+                workspaceServices.ExportProvider.GetExportedValue<AsynchronousOperationListenerProvider>()));
             RegisterRemoteBrokeredService(new RemoteAssetSynchronizationService.Factory());
             RegisterRemoteBrokeredService(new RemoteAsynchronousOperationListenerService.Factory());
             RegisterRemoteBrokeredService(new RemoteCodeLensReferencesService.Factory());
@@ -194,7 +199,6 @@ internal sealed partial class InProcRemoteHostClient : RemoteHostClient
             RegisterRemoteBrokeredService(new RemoteFindUsagesService.Factory());
             RegisterRemoteBrokeredService(new RemoteFullyQualifyService.Factory());
             RegisterRemoteBrokeredService(new RemoteInheritanceMarginService.Factory());
-            RegisterRemoteBrokeredService(new RemoteInitializationService.Factory());
             RegisterRemoteBrokeredService(new RemoteKeepAliveService.Factory());
             RegisterRemoteBrokeredService(new RemoteLegacySolutionEventsAggregationService.Factory());
             RegisterRemoteBrokeredService(new RemoteMissingImportDiscoveryService.Factory());

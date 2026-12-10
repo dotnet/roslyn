@@ -9,6 +9,7 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Razor;
 using Microsoft.CodeAnalysis.Razor.Logging;
 using Microsoft.CodeAnalysis.Razor.Remote;
+using Microsoft.CodeAnalysis.Remote.Host;
 using Microsoft.CodeAnalysis.Remote.Razor.Logging;
 using Microsoft.ServiceHub.Framework;
 using Microsoft.ServiceHub.Framework.Services;
@@ -86,6 +87,13 @@ internal abstract partial class RazorBrokeredServiceBase
 
             var workspaceProvider = brokeredServiceData?.WorkspaceProvider ?? RemoteWorkspaceProvider.Instance;
 
+            // RemoteWorkspaceProvider initializes the remote workspace through the first service broker registered in
+            // this process, which may be ours if a Razor service is the first one created.
+            if (serviceBroker is not null)
+            {
+                RemoteServiceBrokerProvider.RegisterServiceBroker(serviceBroker);
+            }
+
             // Update the MEF composition's IHostServicesAccessor to the target workspace
             var hostServicesProvider = exportProvider.GetExportedValue<RemoteHostServicesProvider>();
             hostServicesProvider.SetWorkspaceProvider(workspaceProvider);
@@ -96,10 +104,15 @@ internal abstract partial class RazorBrokeredServiceBase
             var remoteLoggerFactory = exportProvider.GetExportedValue<RemoteLoggerFactory>();
             var didSetLoggerFactory = remoteLoggerFactory.SetTargetLoggerFactory(targetLoggerFactory);
 
+            // In-proc hosts (such as VS Code) provide their ILoggerFactory through RazorBrokeredServiceData, not a TraceSource.
+#pragma warning disable CS0618
+            var traceLogger = traceSource ?? RemoteWorkspaceManager.NoOpTraceLogger;
+#pragma warning restore CS0618
+
             // In proc services don't use any service hub infra
             if (stream is null)
             {
-                var inProcArgs = new ServiceArgs(ServiceBroker: null, exportProvider, targetLoggerFactory, workspaceProvider, ServerConnection: null, brokeredServiceData.AssumeNotNull().Interceptor);
+                var inProcArgs = new ServiceArgs(ServiceBroker: null, exportProvider, targetLoggerFactory, workspaceProvider, traceLogger, ServerConnection: null, brokeredServiceData.AssumeNotNull().Interceptor);
                 return CreateService(in inProcArgs);
             }
 
@@ -112,7 +125,7 @@ internal abstract partial class RazorBrokeredServiceBase
 
             var serverConnection = CreateServerConnection(stream, traceSource);
 
-            var args = new ServiceArgs(serviceBroker.AssumeNotNull(), exportProvider, targetLoggerFactory, workspaceProvider, serverConnection, brokeredServiceData?.Interceptor);
+            var args = new ServiceArgs(serviceBroker.AssumeNotNull(), exportProvider, targetLoggerFactory, workspaceProvider, traceLogger, serverConnection, brokeredServiceData?.Interceptor);
             var service = CreateService(in args);
 
             ConnectService(serverConnection, service);

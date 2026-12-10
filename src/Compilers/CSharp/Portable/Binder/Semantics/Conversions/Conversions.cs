@@ -239,7 +239,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                 return Conversion.NoConversion;
             }
             return ClassifyImplicitConversionFromExpression(
-                new BoundValuePlaceholder(element.Syntax, enumeratorInfo.ElementType),
+                new BoundValuePlaceholder(element.Syntax, isInUnsafeRegion: false, enumeratorInfo.ElementType),
                 targetType,
                 ref useSiteInfo);
         }
@@ -451,7 +451,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                                                    isParamsArray: parameter.IsParamsArray, isParamsCollection: parameter.IsParamsCollection, parameter.RefKind);
                 }
 
-                analyzedArguments.Arguments.Add(new BoundParameter(syntax, parameter) { WasCompilerGenerated = true });
+                analyzedArguments.Arguments.Add(new BoundParameter(syntax, isInUnsafeRegion: false, parameter) { WasCompilerGenerated = true });
                 analyzedArguments.RefKinds.Add(parameter.RefKind);
             }
         }

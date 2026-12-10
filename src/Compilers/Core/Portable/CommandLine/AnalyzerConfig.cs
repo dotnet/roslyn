@@ -54,6 +54,11 @@ namespace Microsoft.CodeAnalysis
         internal const string GlobalLevelKey = "global_level";
 
         /// <summary>
+        /// Key prefix that provides analyzer config options relative to the analyzer config file.
+        /// </summary>
+        internal const string ConfigRelativePathKeyPrefix = "config_relative_path.";
+
+        /// <summary>
         /// Filename that indicates this file is a user provided global config
         /// </summary>
         internal const string UserGlobalConfigName = ".globalconfig";
