@@ -4488,20 +4488,7 @@ outerDefault:
             return default(ImmutableArray<TypeWithAnnotations>);
         }
 
-        private MemberAnalysisResult IsApplicable(
-            Symbol candidate, // method or property
-            EffectiveParameters parameters,
-            TypeWithAnnotations definitionParamsElementTypeOpt,
-            bool isExpanded,
-            AnalyzedArguments arguments,
-            ImmutableArray<int> argsToParameters,
-            bool isVararg,
-            bool hasAnyRefOmittedArgument,
-            bool ignoreOpenTypes,
-            bool completeResults,
-            bool dynamicConvertsToAnything,
-            bool isMethodGroupConversion,
-            ref CompoundUseSiteInfo<AssemblySymbol> useSiteInfo)
+        private static TypeWithAnnotations TryGetParamsElementType(EffectiveParameters parameters, bool isExpanded)
         {
             TypeWithAnnotations paramsElementTypeOpt;
 
@@ -4521,6 +4508,22 @@ outerDefault:
                 paramsElementTypeOpt = default;
             }
 
+            return paramsElementTypeOpt;
+        }
+
+        private void CheckApplicability(
+            Symbol candidate, // method or property
+            EffectiveParameters parameters,
+            AnalyzedArguments arguments,
+            bool isVararg,
+            bool ignoreOpenTypes,
+            bool completeResults,
+            bool dynamicConvertsToAnything,
+            bool isMethodGroupConversion,
+            ref CompoundUseSiteInfo<AssemblySymbol> useSiteInfo,
+            out ArrayBuilder<Conversion> conversions,
+            out BitVector badArguments)
+        {
             // The effective parameters are in the right order with respect to the arguments.
             //
             // The difference between "parameters" and "original parameters" is as follows. Suppose
@@ -4546,8 +4549,8 @@ outerDefault:
             //   argument to the type of the corresponding parameter, or
             // * for a ref or out parameter, the type of the argument is identical to the type of the corresponding 
             //   parameter. After all, a ref or out parameter is an alias for the argument passed.
-            ArrayBuilder<Conversion> conversions = null;
-            BitVector badArguments = default;
+            conversions = null;
+            badArguments = default;
             for (int argumentPosition = 0; argumentPosition < paramCount; argumentPosition++)
             {
                 BoundExpression argument = arguments.Argument(argumentPosition);
@@ -4638,8 +4641,11 @@ outerDefault:
                         // of overloads for the semantic model.
                         Debug.Assert(badArguments.IsNull);
                         Debug.Assert(conversions == null);
-                        return MemberAnalysisResult.BadArgumentConversions(argsToParameters, MemberAnalysisResult.CreateBadArgumentsWithPosition(argumentPosition), ImmutableArray.Create(conversion),
-                                                                           definitionParamsElementTypeOpt: definitionParamsElementTypeOpt, paramsElementTypeOpt: paramsElementTypeOpt);
+                        badArguments = MemberAnalysisResult.CreateBadArgumentsWithPosition(argumentPosition);
+                        conversions = ArrayBuilder<Conversion>.GetInstance(1);
+                        conversions.Add(conversion);
+
+                        break;
                     }
 
                     if (!conversion.Exists)
@@ -4669,17 +4675,54 @@ outerDefault:
                     break;
                 }
             }
+        }
+
+        private MemberAnalysisResult IsApplicable(
+            Symbol candidate, // method or property
+            EffectiveParameters parameters,
+            TypeWithAnnotations definitionParamsElementTypeOpt,
+            bool isExpanded,
+            AnalyzedArguments arguments,
+            ImmutableArray<int> argsToParameters,
+            bool isVararg,
+            bool hasAnyRefOmittedArgument,
+            bool ignoreOpenTypes,
+            bool completeResults,
+            bool dynamicConvertsToAnything,
+            bool isMethodGroupConversion,
+            ref CompoundUseSiteInfo<AssemblySymbol> useSiteInfo)
+        {
+            ArrayBuilder<Conversion> conversions;
+            BitVector badArguments;
+
+            CheckApplicability(
+                candidate,
+                parameters,
+                arguments,
+                isVararg,
+                ignoreOpenTypes,
+                completeResults,
+                dynamicConvertsToAnything,
+                isMethodGroupConversion,
+                ref useSiteInfo,
+                out conversions,
+                out badArguments);
 
             MemberAnalysisResult result;
             var conversionsArray = conversions != null ? conversions.ToImmutableAndFree() : default(ImmutableArray<Conversion>);
             if (!badArguments.IsNull)
             {
-                result = MemberAnalysisResult.BadArgumentConversions(argsToParameters, badArguments, conversionsArray,
-                                                                     definitionParamsElementTypeOpt: definitionParamsElementTypeOpt,
-                                                                     paramsElementTypeOpt: paramsElementTypeOpt);
+                return MakeBadArgumentConversionsResult(
+                    parameters,
+                    definitionParamsElementTypeOpt,
+                    isExpanded,
+                    argsToParameters,
+                    conversionsArray,
+                    badArguments);
             }
             else if (isExpanded)
             {
+                TypeWithAnnotations paramsElementTypeOpt = TryGetParamsElementType(parameters, isExpanded);
                 Debug.Assert(paramsElementTypeOpt.HasType);
                 result = MemberAnalysisResult.ExpandedForm(argsToParameters, conversionsArray, hasAnyRefOmittedArgument,
                                                            definitionParamsElementType: definitionParamsElementTypeOpt,
@@ -4691,6 +4734,20 @@ outerDefault:
             }
 
             return result;
+        }
+
+        private static MemberAnalysisResult MakeBadArgumentConversionsResult(
+            EffectiveParameters parameters,
+            TypeWithAnnotations definitionParamsElementTypeOpt,
+            bool isExpanded,
+            ImmutableArray<int> argsToParameters,
+            ImmutableArray<Conversion> conversionsArray,
+            BitVector badArguments)
+        {
+            Debug.Assert(!badArguments.IsNull);
+            return MemberAnalysisResult.BadArgumentConversions(argsToParameters, badArguments, conversionsArray,
+                                                               definitionParamsElementTypeOpt: definitionParamsElementTypeOpt,
+                                                               paramsElementTypeOpt: TryGetParamsElementType(parameters, isExpanded));
         }
 
         private Conversion CheckArgumentForApplicability(
