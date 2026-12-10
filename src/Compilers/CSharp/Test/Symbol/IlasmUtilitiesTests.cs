@@ -17,7 +17,7 @@ public class IlasmUtilitiesTests
             .assembly extern D {}
             .class extern forwarder C { .assembly extern D }
             .class extern forwarder C { .assembly extern D }
-            """, appendDefaultHeader: false);
+            """, appendDefaultHeader: false, expectedILErrors: "(4,1): ILA0065: Duplicate exported type 'C'");
 
         Assert.False(image.IsDefaultOrEmpty);
     }
