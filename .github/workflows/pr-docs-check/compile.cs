@@ -18,15 +18,49 @@ public static class DocsWorkflowCompiler
 {
     private static readonly Dictionary<string, Dictionary<string, string>> s_permissions = new()
     {
-        ["activation"] = new() { ["actions"] = "read", ["contents"] = "read", ["id-token"] = "write" },
-        ["agent"] = new() { ["contents"] = "read", ["issues"] = "read", ["pull-requests"] = "read" },
-        ["conclusion"] = new() { ["actions"] = "read", ["checks"] = "read", ["id-token"] = "write" },
-        ["detection"] = new() { ["contents"] = "read" },
-        ["notify_source_pr"] = new() { ["contents"] = "read", ["issues"] = "write", ["pull-requests"] = "read" },
-        ["pre_activation"] = [],
-        ["prepare"] = new() { ["contents"] = "read", ["pull-requests"] = "read" },
-        ["safe_outputs"] = new() { ["contents"] = "read", ["pull-requests"] = "read" },
-        ["validate-outcome"] = new() { ["contents"] = "read" },
+        ["activation"] = new()
+        {
+            ["actions"] = "read",
+            ["contents"] = "read",
+            ["id-token"] = "write"
+        },
+        ["agent"] = new()
+        {
+            ["contents"] = "read",
+            ["issues"] = "read",
+            ["pull-requests"] = "read"
+        },
+        ["conclusion"] = new()
+        {
+            ["actions"] = "read",
+            ["checks"] = "read",
+            ["id-token"] = "write"
+        },
+        ["detection"] = new()
+        {
+            ["contents"] = "read"
+        },
+        ["notify_source_pr"] = new()
+        {
+            ["contents"] = "read",
+            ["issues"] = "write",
+            ["pull-requests"] = "read"
+        },
+        ["pre_activation"] = new() { },
+        ["prepare"] = new()
+        {
+            ["contents"] = "read",
+            ["pull-requests"] = "read"
+        },
+        ["safe_outputs"] = new()
+        {
+            ["contents"] = "read",
+            ["pull-requests"] = "read"
+        },
+        ["validate-outcome"] = new()
+        {
+            ["contents"] = "read"
+        },
     };
 
     public static async Task<int> RunAsync(string[] args)
