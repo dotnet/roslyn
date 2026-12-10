@@ -64,7 +64,7 @@ public sealed class TargetsFileSmokeTests : IDisposable
 	[Fact]
 	public async Task MultiThreadedBuild_WritesEachProjectFromItsOwnDirectory()
 	{
-		string taskAssembly = System.Security.SecurityElement.Escape(typeof(WriteProjectDataSliceTask).Assembly.Location)!;
+		string targetsFile = System.Security.SecurityElement.Escape(TargetsFile)!;
 		foreach (string name in new[] { "First", "Second" })
 		{
 			string directory = Path.Combine(this.workDir, name);
@@ -73,7 +73,7 @@ public sealed class TargetsFileSmokeTests : IDisposable
 				Path.Combine(directory, name + ".proj"),
 				$$"""
 				<Project>
-				  <UsingTask TaskName="Microsoft.NET.ProjectData.Tasks.WriteProjectDataSliceTask" AssemblyFile="{{taskAssembly}}" />
+				  <Import Project="{{targetsFile}}" />
 				  <ItemGroup>
 				    <Source Include="Program.cs" />
 				  </ItemGroup>

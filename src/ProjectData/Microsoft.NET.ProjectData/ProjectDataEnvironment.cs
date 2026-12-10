@@ -31,14 +31,15 @@ internal sealed class ProjectDataEnvironment
 	public string GetFullPath(string path) => this.getFullPath(path);
 
 	/// <summary>
-	/// Returns the path of <paramref name="folder"/>. On Unix the runtime derives the user profile
-	/// from <c>HOME</c>, so use this environment's value directly. On Windows, special folders
-	/// come from the shell's known-folder store, which does not depend on environment variables.
+	/// Returns the path of <paramref name="folder"/>. Only task callers on Unix resolve the user
+	/// profile directly from task <c>HOME</c>; process callers retain the runtime's folder lookup.
 	/// </summary>
-	[System.Diagnostics.CodeAnalysis.SuppressMessage("MSBuild.TaskAuthoring", "MSBuildTask0005", Justification = "Only reached for folders that do not depend on environment variables.")]
+	[System.Diagnostics.CodeAnalysis.SuppressMessage("MSBuild.TaskAuthoring", "MSBuildTask0005", Justification = "Task callers only use runtime lookup for folders that do not depend on environment variables.")]
 	public string GetFolderPath(Environment.SpecialFolder folder)
 	{
-		if (folder == Environment.SpecialFolder.UserProfile && !RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
+		if (!ReferenceEquals(this, Process) &&
+			folder == Environment.SpecialFolder.UserProfile &&
+			!RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
 		{
 			return this.GetEnvironmentVariable("HOME") ?? string.Empty;
 		}
