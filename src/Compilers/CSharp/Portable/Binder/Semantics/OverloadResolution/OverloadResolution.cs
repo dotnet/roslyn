@@ -4270,6 +4270,10 @@ outerDefault:
             bool ignoreOpenTypes;
             EffectiveParameters constructedEffectiveParameters;
             bool hasTypeArgumentsInferredFromFunctionType = false;
+            BitVector checkedArguments = default;
+            BitVector badArguments = default;
+            ArrayBuilder<Conversion> conversions = null;
+
             if ((options & Options.InferringUniqueMethodGroupSignature) == 0 &&
                 member.GetMemberArityIncludingExtension() > 0)
             {
@@ -4292,6 +4296,8 @@ outerDefault:
                 }
                 else
                 {
+                    ignoreOpenTypes = false;
+
                     if (typeArgumentsBuilder.Count > 0)
                     {
                         // generic type arguments explicitly specified at call-site:
@@ -4303,6 +4309,41 @@ outerDefault:
                         MemberAnalysisResult inferenceError;
                         ImmutableArray<TypeParameterSymbol> typeParameters = leastOverriddenMember.GetTypeParametersIncludingExtension();
 
+                        var notInferredTypeParameters = PooledHashSet<TypeParameterSymbol>.GetInstance();
+                        notInferredTypeParameters.AddRange(typeParameters);
+
+                        CheckApplicability(
+                            member,
+                            constructedFromEffectiveParameters,
+                            arguments,
+                            isVararg: member.GetIsVararg(),
+                            ignoreOpenTypes: ignoreOpenTypes,
+                            completeResults: completeResults,
+                            dynamicConvertsToAnything: dynamicConvertsToAnything,
+                            isMethodGroupConversion: isMethodGroupConversion,
+                            useSiteInfo: ref useSiteInfo,
+                            skipParametersReferringToTypeParametersOpt: notInferredTypeParameters,
+                            checkedArguments: ref checkedArguments,
+                            badArguments: ref badArguments,
+                            ref conversions);
+
+                        notInferredTypeParameters.Free();
+
+                        if (!badArguments.IsNull && !completeResults)
+                        {
+                            return new MemberResolutionResult<TMember>(
+                                member,
+                                leastOverriddenMember,
+                                MakeBadArgumentConversionsResult(
+                                    constructedFromEffectiveParameters,
+                                    definitionParamsElementTypeOpt,
+                                    isExpanded,
+                                    argsToParamsMap,
+                                    conversions != null ? conversions.ToImmutableAndFree() : default(ImmutableArray<Conversion>),
+                                    badArguments),
+                                hasTypeArgumentInferredFromFunctionType: false);
+                        }
+
                         typeArguments = InferMethodTypeArguments(member,
                                             typeParameters,
                                             arguments,
@@ -4312,6 +4353,22 @@ outerDefault:
                                             ref useSiteInfo);
                         if (typeArguments.IsDefault)
                         {
+                            if (!badArguments.IsNull)
+                            {
+                                return new MemberResolutionResult<TMember>(
+                                    member,
+                                    leastOverriddenMember,
+                                    MakeBadArgumentConversionsResult(
+                                        constructedFromEffectiveParameters,
+                                        definitionParamsElementTypeOpt,
+                                        isExpanded,
+                                        argsToParamsMap,
+                                        conversions != null ? conversions.ToImmutableAndFree() : default(ImmutableArray<Conversion>),
+                                        badArguments),
+                                    hasTypeArgumentInferredFromFunctionType: false);
+                            }
+
+                            conversions?.Free();
                             return new MemberResolutionResult<TMember>(member, leastOverriddenMember, inferenceError, hasTypeArgumentInferredFromFunctionType: false);
                         }
                     }
@@ -4351,15 +4408,17 @@ outerDefault:
                         ? GetParameterTypesIncludingReceiver(leastOverriddenMember)
                         : leastOverriddenMember.GetParameterTypes();
 
-                    for (int i = 0; i < parameterTypes.Length; i++)
+                    if (badArguments.IsNull)
                     {
-                        if (!parameterTypes[i].Type.CheckAllConstraints(Compilation, Conversions))
+                        for (int i = 0; i < parameterTypes.Length; i++)
                         {
-                            return new MemberResolutionResult<TMember>(member, leastOverriddenMember, MemberAnalysisResult.ConstructedParameterFailedConstraintsCheck(i), hasTypeArgumentsInferredFromFunctionType);
+                            if (!parameterTypes[i].Type.CheckAllConstraints(Compilation, Conversions))
+                            {
+                                conversions?.Free();
+                                return new MemberResolutionResult<TMember>(member, leastOverriddenMember, MemberAnalysisResult.ConstructedParameterFailedConstraintsCheck(i), hasTypeArgumentsInferredFromFunctionType);
+                            }
                         }
                     }
-
-                    ignoreOpenTypes = false;
                 }
 
                 var methodForTypeParameters = isExtensionBlockMember ? leastOverriddenMember.OriginalDefinition : leastOverriddenMember;
@@ -4376,6 +4435,8 @@ outerDefault:
                 ignoreOpenTypes = false;
             }
 
+            Debug.Assert(badArguments.IsNull || completeResults);
+
             var applicableResult = IsApplicable(
                 member,
                 constructedEffectiveParameters,
@@ -4389,7 +4450,11 @@ outerDefault:
                 completeResults: completeResults,
                 dynamicConvertsToAnything: dynamicConvertsToAnything,
                 isMethodGroupConversion: isMethodGroupConversion,
-                useSiteInfo: ref useSiteInfo);
+                useSiteInfo: ref useSiteInfo,
+                checkedArguments: checkedArguments,
+                badArguments: badArguments,
+                conversions);
+
             return new MemberResolutionResult<TMember>(member, leastOverriddenMember, applicableResult, hasTypeArgumentsInferredFromFunctionType);
 
             static ImmutableArray<TypeWithAnnotations> getAllTypeArguments(TMember member, bool isExtensionBlockMember)
@@ -4521,8 +4586,10 @@ outerDefault:
             bool dynamicConvertsToAnything,
             bool isMethodGroupConversion,
             ref CompoundUseSiteInfo<AssemblySymbol> useSiteInfo,
-            out ArrayBuilder<Conversion> conversions,
-            out BitVector badArguments)
+            HashSet<TypeParameterSymbol> skipParametersReferringToTypeParametersOpt,
+            ref BitVector checkedArguments,
+            ref BitVector badArguments,
+            ref ArrayBuilder<Conversion> conversions)
         {
             // The effective parameters are in the right order with respect to the arguments.
             //
@@ -4534,6 +4601,15 @@ outerDefault:
             //
             // We add a "virtual parameter" for the __arglist.
             int paramCount = parameters.ParameterTypes.Length + (isVararg ? 1 : 0);
+
+#if DEBUG
+            Debug.Assert(badArguments.IsNull || completeResults);
+            Debug.Assert((checkedArguments.IsNull && conversions is null && badArguments.IsNull) || skipParametersReferringToTypeParametersOpt is null);
+            if (skipParametersReferringToTypeParametersOpt is null)
+            {
+                assertConversionsAndMaps2(paramCount, arguments, ref checkedArguments, ref badArguments, conversions);
+            }
+#endif
 
             if (arguments.Arguments.Count < paramCount)
             {
@@ -4549,125 +4625,198 @@ outerDefault:
             //   argument to the type of the corresponding parameter, or
             // * for a ref or out parameter, the type of the argument is identical to the type of the corresponding 
             //   parameter. After all, a ref or out parameter is an alias for the argument passed.
-            conversions = null;
-            badArguments = default;
+
             for (int argumentPosition = 0; argumentPosition < paramCount; argumentPosition++)
             {
-                BoundExpression argument = arguments.Argument(argumentPosition);
-                Conversion conversion;
-
-                if (isVararg && argumentPosition == paramCount - 1)
+                if (skipParametersReferringToTypeParametersOpt is null &&
+                    !checkedArguments.IsNull &&
+                    checkedArguments[argumentPosition])
                 {
-                    // Only an __arglist() expression is convertible.
-                    if (argument.Kind == BoundKind.ArgListOperator)
+                    if (conversions is not null)
                     {
-                        conversion = Conversion.Identity;
-                    }
-                    else
-                    {
-                        if (badArguments.IsNull)
+                        if (conversions.Count == argumentPosition)
                         {
-                            badArguments = BitVector.Create(argumentPosition + 1);
+                            conversions.Add(Conversion.Identity);
                         }
+                        else
+                        {
+                            Debug.Assert(conversions.Count > argumentPosition);
 
-                        badArguments[argumentPosition] = true;
-                        conversion = Conversion.NoConversion;
+                            if (!badArguments.IsNull && badArguments[argumentPosition] && arguments.IsExtensionMethodReceiverArgument(argumentPosition))
+                            {
+                                var conversion = conversions[argumentPosition];
+                                if (!conversion.IsDynamic && !Conversions.IsValidExtensionMethodThisArgConversion(conversion))
+                                {
+                                    break;
+                                }
+                            }
+                        }
                     }
                 }
                 else
                 {
-                    RefKind argumentRefKind = arguments.RefKind(argumentPosition);
-                    RefKind parameterRefKind = parameters.ParameterRefKinds.IsDefault ? RefKind.None : parameters.ParameterRefKinds[argumentPosition];
-                    bool forExtensionMethodThisArg = arguments.IsExtensionMethodReceiverArgument(argumentPosition);
+                    BoundExpression argument = arguments.Argument(argumentPosition);
+                    Conversion conversion;
 
-                    if (forExtensionMethodThisArg)
+                    if (isVararg && argumentPosition == paramCount - 1)
                     {
-                        if (argumentRefKind == RefKind.None)
+                        // Only an __arglist() expression is convertible.
+                        if (argument.Kind == BoundKind.ArgListOperator)
                         {
-                            if (parameterRefKind == RefKind.Ref)
-                            {
-                                // For ref extension methods, we omit the "ref" modifier on the receiver arguments
-                                // Passing the parameter RefKind for finding the correct conversion.
-                                // For ref-readonly extension methods, argumentRefKind is always None.
-                                argumentRefKind = parameterRefKind;
-                            }
+                            conversion = Conversion.Identity;
                         }
                         else
                         {
-                            Debug.Assert(candidate is MethodSymbol { MethodKind: MethodKind.UserDefinedOperator });
+                            if (badArguments.IsNull)
+                            {
+                                badArguments = BitVector.Create(argumentPosition + 1);
+                            }
+
+                            badArguments[argumentPosition] = true;
+                            conversion = Conversion.NoConversion;
                         }
-                    }
 
-                    bool hasInterpolatedStringRefMismatch = false;
-                    // We don't consider when we're in default parameter values or attribute arguments to avoid cycles. This is an error scenario,
-                    // so we don't care if we accidentally miss a parameter being applicable.
-                    if (!_binder.InParameterDefaultValue && !_binder.InAttributeArgument
-                        && argument is BoundUnconvertedInterpolatedString or BoundBinaryOperator { IsUnconvertedInterpolatedStringAddition: true }
-                        && parameterRefKind == RefKind.Ref
-                        && parameters.ParameterTypes[argumentPosition].Type is NamedTypeSymbol { IsInterpolatedStringHandlerType: true, IsValueType: true })
-                    {
-                        // For interpolated strings handlers, we allow an interpolated string expression to be passed as if `ref` was specified
-                        // in the source when the handler type is a value type.
-                        // https://github.com/dotnet/roslyn/issues/54584 allow binary additions of interpolated strings to match as well.
-                        hasInterpolatedStringRefMismatch = true;
-                        argumentRefKind = parameterRefKind;
-                    }
-
-                    conversion = CheckArgumentForApplicability(
-                        candidate,
-                        argument,
-                        argumentRefKind,
-                        parameters.ParameterTypes[argumentPosition].Type,
-                        parameterRefKind,
-                        ignoreOpenTypes,
-                        ref useSiteInfo,
-                        forExtensionMethodThisArg,
-                        hasInterpolatedStringRefMismatch,
-                        dynamicConvertsToAnything,
-                        isMethodGroupConversion: isMethodGroupConversion);
-
-                    Debug.Assert(
-                        !forExtensionMethodThisArg ||
-                        (!conversion.IsDynamic ||
-                            (ignoreOpenTypes && TypeContainsTypeParameterFromContainer(candidate, parameters.ParameterTypes[argumentPosition].Type))));
-
-                    if (forExtensionMethodThisArg && !conversion.IsDynamic && !Conversions.IsValidExtensionMethodThisArgConversion(conversion))
-                    {
-                        // Return early, without checking conversions of subsequent arguments,
-                        // if the instance argument is not convertible to the 'this' parameter,
-                        // even when 'completeResults' is requested. This avoids unnecessary
-                        // lambda binding in particular, for instance, with LINQ expressions.
-                        // Note that BuildArgumentsForErrorRecovery will still bind some number
-                        // of overloads for the semantic model.
-                        Debug.Assert(badArguments.IsNull);
-                        Debug.Assert(conversions == null);
-                        badArguments = MemberAnalysisResult.CreateBadArgumentsWithPosition(argumentPosition);
-                        conversions = ArrayBuilder<Conversion>.GetInstance(1);
-                        conversions.Add(conversion);
-
-                        break;
-                    }
-
-                    if (!conversion.Exists)
-                    {
-                        if (badArguments.IsNull)
+                        if (skipParametersReferringToTypeParametersOpt is not null)
                         {
-                            badArguments = BitVector.Create(argumentPosition + 1);
+                            markArgumentAsChecked(ref checkedArguments, argumentPosition);
+                        }
+                    }
+                    else if (skipParametersReferringToTypeParametersOpt is not null &&
+                        (parameters.ParameterTypes[argumentPosition].Type.ContainsTypeParameters(skipParametersReferringToTypeParametersOpt) ||
+                         isArgumentTooComplexForEarlyApplicabilityCheck(argument)))
+                    {
+                        // skip this argument
+                        continue;
+                    }
+                    else
+                    {
+                        if (skipParametersReferringToTypeParametersOpt is not null)
+                        {
+                            markArgumentAsChecked(ref checkedArguments, argumentPosition);
                         }
 
-                        badArguments[argumentPosition] = true;
-                    }
-                }
+                        RefKind argumentRefKind = arguments.RefKind(argumentPosition);
+                        RefKind parameterRefKind = parameters.ParameterRefKinds.IsDefault ? RefKind.None : parameters.ParameterRefKinds[argumentPosition];
+                        bool forExtensionMethodThisArg = arguments.IsExtensionMethodReceiverArgument(argumentPosition);
 
-                if (conversions != null)
-                {
-                    conversions.Add(conversion);
-                }
-                else if (!conversion.IsIdentity)
-                {
-                    conversions = ArrayBuilder<Conversion>.GetInstance(paramCount);
-                    conversions.AddMany(Conversion.Identity, argumentPosition);
-                    conversions.Add(conversion);
+                        if (forExtensionMethodThisArg)
+                        {
+                            if (argumentRefKind == RefKind.None)
+                            {
+                                if (parameterRefKind == RefKind.Ref)
+                                {
+                                    // For ref extension methods, we omit the "ref" modifier on the receiver arguments
+                                    // Passing the parameter RefKind for finding the correct conversion.
+                                    // For ref-readonly extension methods, argumentRefKind is always None.
+                                    argumentRefKind = parameterRefKind;
+                                }
+                            }
+                            else
+                            {
+                                Debug.Assert(candidate is MethodSymbol { MethodKind: MethodKind.UserDefinedOperator });
+                            }
+                        }
+
+                        bool hasInterpolatedStringRefMismatch = false;
+                        // We don't consider when we're in default parameter values or attribute arguments to avoid cycles. This is an error scenario,
+                        // so we don't care if we accidentally miss a parameter being applicable.
+                        if (!_binder.InParameterDefaultValue && !_binder.InAttributeArgument
+                            && argument is BoundUnconvertedInterpolatedString or BoundBinaryOperator { IsUnconvertedInterpolatedStringAddition: true }
+                            && parameterRefKind == RefKind.Ref
+                            && parameters.ParameterTypes[argumentPosition].Type is NamedTypeSymbol { IsInterpolatedStringHandlerType: true, IsValueType: true })
+                        {
+                            // For interpolated strings handlers, we allow an interpolated string expression to be passed as if `ref` was specified
+                            // in the source when the handler type is a value type.
+                            // https://github.com/dotnet/roslyn/issues/54584 allow binary additions of interpolated strings to match as well.
+                            hasInterpolatedStringRefMismatch = true;
+                            argumentRefKind = parameterRefKind;
+                        }
+
+                        conversion = CheckArgumentForApplicability(
+                            candidate,
+                            argument,
+                            argumentRefKind,
+                            parameters.ParameterTypes[argumentPosition].Type,
+                            parameterRefKind,
+                            ignoreOpenTypes,
+                            ref useSiteInfo,
+                            forExtensionMethodThisArg,
+                            hasInterpolatedStringRefMismatch,
+                            dynamicConvertsToAnything,
+                            isMethodGroupConversion: isMethodGroupConversion);
+
+                        Debug.Assert(
+                            !forExtensionMethodThisArg ||
+                            (!conversion.IsDynamic ||
+                                (ignoreOpenTypes && TypeContainsTypeParameterFromContainer(candidate, parameters.ParameterTypes[argumentPosition].Type))));
+
+                        if (forExtensionMethodThisArg && !conversion.IsDynamic && !Conversions.IsValidExtensionMethodThisArgConversion(conversion))
+                        {
+                            // Return early, without checking conversions of subsequent arguments,
+                            // if the instance argument is not convertible to the 'this' parameter,
+                            // even when 'completeResults' is requested. This avoids unnecessary
+                            // lambda binding in particular, for instance, with LINQ expressions.
+                            // Note that BuildArgumentsForErrorRecovery will still bind some number
+                            // of overloads for the semantic model.
+
+                            badArguments = MemberAnalysisResult.CreateBadArgumentsWithPosition(argumentPosition);
+                            if (conversions is null)
+                            {
+                                conversions = ArrayBuilder<Conversion>.GetInstance(1);
+                            }
+                            else
+                            {
+                                conversions.Clear();
+                            }
+
+                            conversions.Add(conversion);
+
+                            break;
+                        }
+
+                        if (!conversion.Exists)
+                        {
+                            if (badArguments.IsNull)
+                            {
+                                badArguments = BitVector.Create(argumentPosition + 1);
+                            }
+
+                            badArguments[argumentPosition] = true;
+                        }
+                    }
+
+                    if (conversions != null)
+                    {
+                        int gap = argumentPosition - conversions.Count;
+
+                        if (gap < 0)
+                        {
+                            Debug.Assert(skipParametersReferringToTypeParametersOpt is null);
+                            Debug.Assert(!checkedArguments.IsNull);
+                            Debug.Assert(!checkedArguments[argumentPosition]);
+                            Debug.Assert(conversions[argumentPosition].IsIdentity);
+                            conversions[argumentPosition] = conversion;
+                        }
+                        else
+                        {
+                            if (gap != 0)
+                            {
+                                Debug.Assert(skipParametersReferringToTypeParametersOpt is not null);
+                                Debug.Assert(!checkedArguments.IsNull);
+                                Debug.Assert(checkedArguments[argumentPosition]);
+                                Debug.Assert(!checkedArguments.TrueBits().Any(static (b, arg) => b >= arg.Count && b != arg.argumentPosition, (conversions.Count, argumentPosition)));
+                                conversions.AddMany(Conversion.Identity, gap);
+                            }
+
+                            conversions.Add(conversion);
+                        }
+                    }
+                    else if (!conversion.IsIdentity)
+                    {
+                        conversions = ArrayBuilder<Conversion>.GetInstance(paramCount);
+                        conversions.AddMany(Conversion.Identity, argumentPosition);
+                        conversions.Add(conversion);
+                    }
                 }
 
                 if (!badArguments.IsNull && !completeResults)
@@ -4675,6 +4824,186 @@ outerDefault:
                     break;
                 }
             }
+
+#if DEBUG
+            if (skipParametersReferringToTypeParametersOpt is null)
+            {
+                assertConversionsAndMaps1(paramCount, arguments, completeResults, ref badArguments, conversions);
+            }
+            else
+            {
+                assertConversionsAndMaps2(paramCount, arguments, ref checkedArguments, ref badArguments, conversions);
+            }
+#endif
+
+            return;
+
+            static void markArgumentAsChecked(ref BitVector checkedArguments, int argumentPosition)
+            {
+                if (checkedArguments.IsNull)
+                {
+                    checkedArguments = BitVector.Create(argumentPosition + 1);
+                }
+
+                checkedArguments[argumentPosition] = true;
+            }
+
+            static bool isArgumentTooComplexForEarlyApplicabilityCheck(BoundExpression argument)
+            {
+                switch (argument)
+                {
+                    case UnboundLambda:
+                        return true;
+                    case BoundTupleLiteral tuple:
+                        foreach (var element in tuple.Arguments)
+                        {
+                            if (isArgumentTooComplexForEarlyApplicabilityCheck(element))
+                            {
+                                return true;
+                            }
+                        }
+                        break;
+
+                    case BoundUnconvertedConditionalOperator conditional:
+                        return isArgumentTooComplexForEarlyApplicabilityCheck(conditional.Consequence) ||
+                               isArgumentTooComplexForEarlyApplicabilityCheck(conditional.Alternative);
+                    case BoundUnconvertedSwitchExpression switchExpr:
+                        foreach (var arm in switchExpr.SwitchArms)
+                        {
+                            if (isArgumentTooComplexForEarlyApplicabilityCheck(arm.Value))
+                            {
+                                return true;
+                            }
+                        }
+                        break;
+
+                    case BoundUnconvertedCollectionExpression collection:
+                        if (collection.WithElement is { } with)
+                        {
+                            foreach (var arg in with.Arguments)
+                            {
+                                if (isArgumentTooComplexForEarlyApplicabilityCheck(arg))
+                                {
+                                    return true;
+                                }
+                            }
+                        }
+
+                        foreach (var element in collection.Elements)
+                        {
+                            if (element is BoundCollectionExpressionSpreadElement spread)
+                            {
+                                if (isArgumentTooComplexForEarlyApplicabilityCheck(spread.Expression))
+                                {
+                                    return true;
+                                }
+                            }
+                            else if (isArgumentTooComplexForEarlyApplicabilityCheck((BoundExpression)element))
+                            {
+                                return true;
+                            }
+                        }
+                        break;
+                }
+
+                return false;
+            }
+
+#if DEBUG
+            static void assertConversionsAndMaps1(int paramCount, AnalyzedArguments arguments, bool completeResults, ref readonly BitVector badArguments, ArrayBuilder<Conversion> conversions)
+            {
+                if (!badArguments.IsNull)
+                {
+                    Debug.Assert(badArguments.TrueBits().Any());
+                    Debug.Assert(badArguments.TrueBits().Last() < paramCount);
+                    Debug.Assert(conversions is not null);
+                }
+
+                if (conversions is not null)
+                {
+                    Debug.Assert(conversions.Count <= paramCount);
+                    Debug.Assert(conversions.Any(static (c) => !c.IsIdentity));
+
+                    if (conversions.Count < paramCount)
+                    {
+                        Debug.Assert(!badArguments.IsNull);
+                    }
+
+                    if (arguments.IsExtensionMethodReceiverArgument(0) &&
+                        !conversions[0].IsDynamic &&
+                        !Conversions.IsValidExtensionMethodThisArgConversion(conversions[0]))
+                    {
+                        Debug.Assert(conversions.Count == 1);
+                        Debug.Assert(!badArguments.IsNull && badArguments[0]);
+                    }
+
+                    if (!badArguments.IsNull)
+                    {
+                        Debug.Assert(badArguments.TrueBits().Last() < conversions.Count);
+                    }
+                }
+            }
+
+            static void assertConversionsAndMaps2(int paramCount, AnalyzedArguments arguments, ref readonly BitVector checkedArguments, ref readonly BitVector badArguments, ArrayBuilder<Conversion> conversions)
+            {
+                if (checkedArguments.IsNull)
+                {
+                    Debug.Assert(badArguments.IsNull);
+                    Debug.Assert(conversions is null);
+                }
+                else
+                {
+                    int lastTrueBit = -1;
+                    foreach (int i in checkedArguments.TrueBits())
+                    {
+                        if (conversions is not null)
+                        {
+                            for (int j = lastTrueBit + 1; j < i; j++)
+                            {
+                                Debug.Assert(conversions[j].IsIdentity);
+                            }
+                        }
+
+                        if (!badArguments.IsNull)
+                        {
+                            for (int j = lastTrueBit + 1; j < i; j++)
+                            {
+                                Debug.Assert(!badArguments[j]);
+                            }
+                        }
+
+                        lastTrueBit = i;
+                    }
+
+                    Debug.Assert(lastTrueBit >= 0);
+                    Debug.Assert(lastTrueBit < paramCount);
+
+                    if (conversions is not null)
+                    {
+                        Debug.Assert(conversions.Any(static (c) => !c.IsIdentity));
+                        Debug.Assert(conversions.Count == lastTrueBit + 1);
+
+                        if (arguments.IsExtensionMethodReceiverArgument(0) &&
+                            !conversions[0].IsDynamic &&
+                            !Conversions.IsValidExtensionMethodThisArgConversion(conversions[0]))
+                        {
+                            Debug.Assert(conversions.Count == 1);
+                            Debug.Assert(!badArguments.IsNull && badArguments[0]);
+                            Debug.Assert(checkedArguments.TrueBits().Single() == 0);
+                        }
+                    }
+
+                    if (!badArguments.IsNull)
+                    {
+                        Debug.Assert(badArguments.TrueBits().Any());
+                        for (int j = lastTrueBit + 1; j < badArguments.Capacity; j++)
+                        {
+                            Debug.Assert(!badArguments[j]);
+                        }
+                    }
+                }
+            }
+#endif
         }
 
         private MemberAnalysisResult IsApplicable(
@@ -4690,11 +5019,11 @@ outerDefault:
             bool completeResults,
             bool dynamicConvertsToAnything,
             bool isMethodGroupConversion,
-            ref CompoundUseSiteInfo<AssemblySymbol> useSiteInfo)
+            ref CompoundUseSiteInfo<AssemblySymbol> useSiteInfo,
+            BitVector checkedArguments = default,
+            BitVector badArguments = default,
+            ArrayBuilder<Conversion> conversions = null)
         {
-            ArrayBuilder<Conversion> conversions;
-            BitVector badArguments;
-
             CheckApplicability(
                 candidate,
                 parameters,
@@ -4705,8 +5034,10 @@ outerDefault:
                 dynamicConvertsToAnything,
                 isMethodGroupConversion,
                 ref useSiteInfo,
-                out conversions,
-                out badArguments);
+                skipParametersReferringToTypeParametersOpt: null,
+                checkedArguments: ref checkedArguments,
+                badArguments: ref badArguments,
+                ref conversions);
 
             MemberAnalysisResult result;
             var conversionsArray = conversions != null ? conversions.ToImmutableAndFree() : default(ImmutableArray<Conversion>);

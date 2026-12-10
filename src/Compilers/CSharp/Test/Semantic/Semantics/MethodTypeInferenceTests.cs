@@ -1558,15 +1558,15 @@ interface I1<T> where T : struct;
                 // (5,12): error CS0453: The type 'string' must be a non-nullable value type in order to use it as parameter 'T' in the generic type or method 'I1<T>'
                 //         I1<string> x = null;
                 Diagnostic(ErrorCode.ERR_ValConstraintNotSatisfied, "string").WithArguments("I1<T>", "T", "string").WithLocation(5, 12),
-                // (7,9): error CS0453: The type 'string' must be a non-nullable value type in order to use it as parameter 'T' in the generic type or method 'Program.Test1<T>(I1<T>, int)'
+                // (7,18): error CS1503: Argument 2: cannot convert from 'string' to 'int'
                 //         Test1(x, y);
-                Diagnostic(ErrorCode.ERR_ValConstraintNotSatisfied, "Test1").WithArguments("Program.Test1<T>(I1<T>, int)", "T", "string").WithLocation(7, 9),
+                Diagnostic(ErrorCode.ERR_BadArgType, "y").WithArguments("2", "string", "int").WithLocation(7, 18),
                 // (8,9): error CS0453: The type 'string' must be a non-nullable value type in order to use it as parameter 'T' in the generic type or method 'Program.Test1<T>(I1<T>, int)'
                 //         Test1<string>(x, y);
                 Diagnostic(ErrorCode.ERR_ValConstraintNotSatisfied, "Test1<string>").WithArguments("Program.Test1<T>(I1<T>, int)", "T", "string").WithLocation(8, 9),
-                // (9,9): error CS0453: The type 'string' must be a non-nullable value type in order to use it as parameter 'T' in the generic type or method 'Program.Test2<T>(int, I1<T>)'
+                // (9,15): error CS1503: Argument 1: cannot convert from 'string' to 'int'
                 //         Test2(y, x);
-                Diagnostic(ErrorCode.ERR_ValConstraintNotSatisfied, "Test2").WithArguments("Program.Test2<T>(int, I1<T>)", "T", "string").WithLocation(9, 9),
+                Diagnostic(ErrorCode.ERR_BadArgType, "y").WithArguments("1", "string", "int").WithLocation(9, 15),
                 // (10,9): error CS0453: The type 'string' must be a non-nullable value type in order to use it as parameter 'T' in the generic type or method 'Program.Test2<T>(int, I1<T>)'
                 //         Test2<string>(y, x);
                 Diagnostic(ErrorCode.ERR_ValConstraintNotSatisfied, "Test2<string>").WithArguments("Program.Test2<T>(int, I1<T>)", "T", "string").WithLocation(10, 9)
@@ -1602,12 +1602,12 @@ interface I2<T>;
 """;
 
             CreateCompilation(source).VerifyDiagnostics(
-                // (8,9): error CS0411: The type arguments for method 'Program.Test1<T>(I1<T>, int)' cannot be inferred from the usage. Try specifying the type arguments explicitly.
+                // (8,18): error CS1503: Argument 2: cannot convert from 'long' to 'int'
                 //         Test1(x, y);
-                Diagnostic(ErrorCode.ERR_CantInferMethTypeArgs, "Test1").WithArguments("Program.Test1<T>(I1<T>, int)").WithLocation(8, 9),
-                // (9,9): error CS0411: The type arguments for method 'Program.Test2<T>(int, I1<T>)' cannot be inferred from the usage. Try specifying the type arguments explicitly.
+                Diagnostic(ErrorCode.ERR_BadArgType, "y").WithArguments("2", "long", "int").WithLocation(8, 18),
+                // (9,15): error CS1503: Argument 1: cannot convert from 'long' to 'int'
                 //         Test2(y, x);
-                Diagnostic(ErrorCode.ERR_CantInferMethTypeArgs, "Test2").WithArguments("Program.Test2<T>(int, I1<T>)").WithLocation(9, 9)
+                Diagnostic(ErrorCode.ERR_BadArgType, "y").WithArguments("1", "long", "int").WithLocation(9, 15)
                 );
         }
 
