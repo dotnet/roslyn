@@ -92,11 +92,6 @@
         <target state="translated">继承边距</target>
         <note />
       </trans-unit>
-      <trans-unit id="FeatureName_Initialization">
-        <source>Initialization</source>
-        <target state="translated">初始化</target>
-        <note />
-      </trans-unit>
       <trans-unit id="FeatureName_KeepAlive">
         <source>Keep alive service</source>
         <target state="translated">保持活动状态的服务</target>
@@ -135,6 +130,11 @@
       <trans-unit id="FeatureName_RelatedDocuments">
         <source>Related documents</source>
         <target state="translated">相关文档</target>
+        <note />
+      </trans-unit>
+      <trans-unit id="FeatureName_RemoteHostSettingsProvider">
+        <source>Remote host settings provider</source>
+        <target state="new">Remote host settings provider</target>
         <note />
       </trans-unit>
       <trans-unit id="FeatureName_Renamer">
@@ -205,11 +205,6 @@
       <trans-unit id="Feature_0_is_currently_unavailable_due_to_an_internal_error">
         <source>Feature '{0}' is currently unavailable due to an internal error.</source>
         <target state="translated">由于内部错误，功能“{0}”当前不可用。</target>
-        <note />
-      </trans-unit>
-      <trans-unit id="Feature_0_is_currently_unavailable_host_shutting_down">
-        <source>Feature '{0}' is currently unavailable since {1} is shutting down.</source>
-        <target state="translated">功能“{0}”当前不可用，因为 {1} 正在关闭。</target>
         <note />
       </trans-unit>
     </body>

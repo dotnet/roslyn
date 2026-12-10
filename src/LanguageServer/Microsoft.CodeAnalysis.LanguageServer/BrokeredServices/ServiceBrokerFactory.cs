@@ -9,6 +9,7 @@ using Microsoft.CodeAnalysis.BrokeredServices;
 using Microsoft.CodeAnalysis.Host.Mef;
 using Microsoft.CodeAnalysis.LanguageServer.BrokeredServices.Services.BrokeredServiceBridgeManifest;
 using Microsoft.CodeAnalysis.LanguageServer.Handler;
+using Microsoft.CodeAnalysis.LanguageServer.Logging;
 using Microsoft.Extensions.Logging;
 using Microsoft.ServiceHub.Framework;
 using Microsoft.VisualStudio.Shell.ServiceBroker;
@@ -20,7 +21,8 @@ namespace Microsoft.CodeAnalysis.LanguageServer.BrokeredServices;
 internal sealed class ServiceBrokerFactory(
     IEnumerable<IServiceBrokerInitializer> initializers,
     ExportProvider exportProvider,
-    ILoggerFactory loggerFactory) : ILspService
+    ILoggerFactory loggerFactory,
+    LspLoggerFactory lspLoggerFactory) : ILspService
 {
     [ExportCSharpVisualBasicLspServiceFactory(typeof(ServiceBrokerFactory)), Shared]
     [method: ImportingConstructor]
@@ -28,14 +30,16 @@ internal sealed class ServiceBrokerFactory(
     private sealed class ServiceBrokerFactoryFactory(ExportProvider exportProvider) : ILspServiceFactory
     {
         public ILspService CreateILspService(LspServices lspServices, WellKnownLspServerKinds serverKind)
-            => new ServiceBrokerFactory(lspServices.GetRequiredServices<IServiceBrokerInitializer>(), exportProvider, lspServices.GetRequiredService<ILoggerFactory>());
+            => new ServiceBrokerFactory(lspServices.GetRequiredServices<IServiceBrokerInitializer>(), exportProvider, lspServices.GetRequiredService<ILoggerFactory>(), lspServices.GetRequiredService<LspLoggerFactory>());
     }
 
     private Task _bridgeCompletionTask = Task.CompletedTask;
     private readonly CancellationTokenSource _cancellationTokenSource = new();
     private readonly ImmutableArray<IServiceBrokerInitializer> _initializers = [.. initializers];
     private readonly ILogger _logger = loggerFactory.CreateLogger<ServiceBrokerFactory>();
-    private readonly TraceSource _traceSource = BrokeredServiceTraceListener.CreateTraceSource(loggerFactory);
+    private readonly TraceSource _traceSource = BrokeredServiceTraceListener.CreateTraceSource(lspLoggerFactory, lspLoggerFactory.LogConfiguration);
+
+    internal TraceSource TraceSource => _traceSource;
 
     /// <summary>
     /// Creates a service broker instance without connecting via a pipe to another process.

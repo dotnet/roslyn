@@ -26,7 +26,7 @@ internal sealed class RemoteLegacySolutionEventsAggregationService : BrokeredSer
         return RunServiceImplAsync(
             async cancellationToken =>
             {
-                var services = this.GetWorkspaceServices();
+                var services = await GetWorkspaceServicesAsync(cancellationToken).ConfigureAwait(false);
                 var aggregationService = services.GetRequiredService<ILegacySolutionEventsAggregationService>();
                 return aggregationService.ShouldReportChanges(services);
             },

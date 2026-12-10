@@ -399,6 +399,15 @@ namespace Microsoft.CodeAnalysis.CSharp
                 InternalSpecialType.System_Threading_Tasks_ValueTask_T);
         }
 
+        internal bool IsFeatureTypeParameterInferenceFromConstraintsEnabled
+        {
+            get
+            {
+                return this.IsFeatureEnabled(MessageID.IDS_FeatureTypeParameterInferenceFromConstraints) &&
+                       Feature(CodeAnalysis.Feature.TypeParameterInferenceFromConstraints) is not null;
+            }
+        }
+
         /// <summary>
         /// The language version that was used to parse the syntax trees of this compilation.
         /// </summary>
@@ -2289,7 +2298,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             }
 
             var syntax = method.ExtractReturnTypeSyntax();
-            var dumbInstance = new BoundLiteral(syntax, ConstantValue.Null, namedType);
+            var dumbInstance = new BoundLiteral(syntax, isInUnsafeRegion: false, ConstantValue.Null, namedType);
             var binder = GetBinder(syntax);
             var success = binder.GetAwaitableExpressionInfo(dumbInstance, out BoundExpression? result, out BoundCall? runtimeAwaitCall, syntax, diagnostics);
 
