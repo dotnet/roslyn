@@ -8,11 +8,13 @@
 #:property Nullable=enable
 #:property TreatWarningsAsErrors=true
 #:ref check.cs
+#:ref compile.cs
 
 using System.Net;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 
 var source = new SourceContext("example/roslyn", 42, "https://github.com/example/roslyn/pull/42",
     "abc", "A feature", null, "example/docs", "automation/docs", "docs/roslyn-pr-42", null, []);
@@ -132,38 +134,31 @@ var tests = new (string Name, Func<Task> Run)[]
         using var forkApi = Api(_ => fork);
         await ThrowsAsync(() => DocsCheck.VerifyCreatedPrAsync(forkApi, source, createdUrl, default));
     }),
-    ("Ownership excludes bots and superseded approvals", () =>
+    ("Assignment excludes bots and duplicate humans", () =>
     {
         var pr = JsonNode.Parse("""
             { "user": {"login":"coding-bot","type":"Bot"},
               "assignees":[{"login":"owner","type":"User"},{"login":"owner","type":"User"}] }
             """)!;
-        var reviews = JsonNode.Parse("""
-            [
-              {"user":{"login":"first","type":"User"},"state":"APPROVED","submitted_at":"2026-01-01"},
-              {"user":{"login":"first","type":"User"},"state":"CHANGES_REQUESTED","submitted_at":"2026-01-02"},
-              {"user":{"login":"second","type":"User"},"state":"APPROVED","submitted_at":"2026-01-03"},
-              {"user":{"login":"review-bot","type":"Bot"},"state":"APPROVED","submitted_at":"2026-01-04"}
-            ]
-            """)!.AsArray();
-        var people = DocsCheck.PeopleFor(pr, reviews);
-        Equal("owner", string.Join(",", people.Assignees));
-        Equal("second", people.Reviewer);
+        Equal("owner", string.Join(",", DocsCheck.AssigneesFor(pr)));
         return Task.CompletedTask;
     }),
-    ("Preparation records existing proposals and rejects truncated input and unrelated forks", async () =>
+    ("Preparation requires a distinct fork and rejects truncated input and unrelated forks", async () =>
     {
         var files = JsonNode.Parse("""[{"filename":"src/Features/Core/PublicAPI.Unshipped.txt","patch":"+API"}]""")!.AsArray();
         var unrelated = false;
+        var isFork = true;
         using var api = Api(request =>
         {
             var url = request.RequestUri!.PathAndQuery;
             if (url.StartsWith("/repos/example/roslyn/pulls/42/files?", StringComparison.Ordinal)) return files;
             if (url == "/repos/example/roslyn/pulls/42") return sourcePr;
             if (url == "/repos/example/docs") return JsonNode.Parse("""{"full_name":"example/docs","private":false}""")!;
-            if (url == "/repos/automation/docs") return JsonNode.Parse(unrelated
-                ? """{"full_name":"automation/docs","private":false}"""
-                : """{"full_name":"automation/docs","source":{"full_name":"example/docs"},"private":false}""")!;
+            if (url == "/repos/automation/docs") return new JsonObject
+            {
+                ["full_name"] = "automation/docs", ["private"] = false, ["fork"] = isFork,
+                ["source"] = new JsonObject { ["full_name"] = unrelated ? "other/docs" : "example/docs" },
+            };
             if (url == "/repos/example/docs/branches/main") return new JsonObject();
             if (url.StartsWith("/repos/example/docs/pulls?", StringComparison.Ordinal)) return new JsonArray(docsPr.DeepClone());
             throw new InvalidOperationException($"Unexpected request: {url}");
@@ -171,6 +166,11 @@ var tests = new (string Name, Func<Task> Run)[]
         var prepared = await DocsCheck.PrepareAsync(api, source.SourceRepo, "42", source.DocsRepo, source.HeadRepo, default);
         Equal(createdUrl, prepared.Context.ExistingDocsPrUrl);
         Equal(true, prepared.Context.Signals.ContainsKey("public_api"));
+        await ThrowsAsync(() => DocsCheck.PrepareAsync(api, source.SourceRepo, "42", source.DocsRepo, source.DocsRepo, default), "distinct fork");
+        await ThrowsAsync(() => DocsCheck.PrepareAsync(api, source.SourceRepo, "42", source.DocsRepo, "EXAMPLE/DOCS", default), "distinct fork");
+        isFork = false;
+        await ThrowsAsync(() => DocsCheck.PrepareAsync(api, source.SourceRepo, "42", source.DocsRepo, source.HeadRepo, default), "fork network");
+        isFork = true;
         await ThrowsAsync(() => DocsCheck.PrepareAsync(api, source.SourceRepo, "42; exit 0", source.DocsRepo, source.HeadRepo, default), "positive integer");
         files.Clear();
         await ThrowsAsync(() => DocsCheck.PrepareAsync(api, source.SourceRepo, "42", source.DocsRepo, source.HeadRepo, default), "Incomplete");
@@ -196,7 +196,7 @@ var tests = new (string Name, Func<Task> Run)[]
         Equal(source.SourcePrNumber, roundTrip.SourcePrNumber);
         Equal(source.WorkBranch, roundTrip.WorkBranch);
     }),
-    ("Successful publication links the real PR and isolates ineligible metadata", async () =>
+    ("Publication assigns humans without requesting automated reviews or merges", async () =>
     {
         var operations = new List<string>();
         var warnings = new List<string>();
@@ -206,8 +206,6 @@ var tests = new (string Name, Func<Task> Run)[]
             var url = request.RequestUri!.AbsolutePath;
             if (url == "/repos/example/roslyn/pulls/42")
                 return sourcePr;
-            if (url.EndsWith("/reviews", StringComparison.Ordinal))
-                return JsonNode.Parse("""[{"user":{"login":"expert","type":"User"},"state":"APPROVED"}]""")!;
             if (request.Method == HttpMethod.Get)
                 return new JsonArray();
             operations.Add("notification");
@@ -220,6 +218,7 @@ var tests = new (string Name, Func<Task> Run)[]
         {
             if (request.Method == HttpMethod.Get)
                 return docsPr;
+            Equal("/repos/example/docs/issues/7/assignees", request.RequestUri!.AbsolutePath);
             operations.Add(request.Content!.ReadAsStringAsync().GetAwaiter().GetResult());
             return new JsonObject();
         }, request => request.Method == HttpMethod.Get ? HttpStatusCode.OK :
@@ -230,8 +229,8 @@ var tests = new (string Name, Func<Task> Run)[]
             "docs-bot[bot]", "https://github.com/example/roslyn/actions/runs/123", warnings.Add, default);
         Equal("notification", operations[0]);
         Equal(1, warnings.Count);
-        Equal(true, operations.Any(operation => operation.Contains("expert", StringComparison.Ordinal)));
-        Equal(true, operations.Any(operation => operation.Contains("copilot-pull-request-reviewer[bot]", StringComparison.Ordinal)));
+        Equal(2, operations.Count);
+        Equal("""{"assignees":["author"]}""", operations[1]);
         forbidden = true;
         try
         {
@@ -271,6 +270,67 @@ var tests = new (string Name, Func<Task> Run)[]
             "docs-bot[bot]", "https://github.com/example/roslyn/actions/runs/123", _ => { }, default);
         Equal(true, bodies[1].Contains("No new documentation PR", StringComparison.Ordinal));
     }),
+    ("Compilation narrows native publishing grants and removes shared token overrides", () =>
+    {
+        var narrowed = DocsWorkflowCompiler.ApplyPolicy(CompiledWorkflow());
+        Equal(true, narrowed.Contains("""
+              safe_outputs:
+                permissions:
+                  contents: read
+                  pull-requests: read
+            """.Replace("\r\n", "\n"), StringComparison.Ordinal));
+        Equal(true, narrowed.Contains("""
+              conclusion:
+                permissions:
+                  actions: read
+                  checks: read
+                  id-token: write
+            """.Replace("\r\n", "\n"), StringComparison.Ordinal));
+        Equal(true, narrowed.Contains("github-token: ${{ github.token }}", StringComparison.Ordinal));
+        Equal(false, narrowed.Contains("secrets.GH_AW_GITHUB_TOKEN", StringComparison.Ordinal));
+        Equal(true, narrowed.Contains("permission-contents: write", StringComparison.Ordinal));
+        Equal(true, narrowed.Contains("issues: write", StringComparison.Ordinal));
+        Equal(narrowed, DocsWorkflowCompiler.ApplyPolicy(narrowed));
+        return Task.CompletedTask;
+    }),
+    ("Compilation rejects unexpected jobs, grants, duplicate scopes, and changed YAML layout", () =>
+    {
+        var compiled = CompiledWorkflow();
+        foreach (var changed in new[]
+        {
+            compiled.Replace("permissions: {}", "permissions: write-all", StringComparison.Ordinal),
+            compiled.Replace("jobs:", "jobs: {}", StringComparison.Ordinal),
+            compiled.Replace("  agent:", "  unrecognized:", StringComparison.Ordinal),
+            compiled.Replace("      contents: read", "      contents: write", StringComparison.Ordinal),
+            compiled.Replace("      contents: read", "      deployments: read", StringComparison.Ordinal),
+            compiled.Replace("      contents: read", "      contents: read\n      contents: read", StringComparison.Ordinal),
+            compiled.Replace("    permissions:\n      contents: write", "    permissions: write-all", StringComparison.Ordinal),
+            compiled.Replace("  safe_outputs:", "  conclusion:", StringComparison.Ordinal),
+            compiled.Replace("secrets.GH_AW_GITHUB_TOKEN || secrets.GITHUB_TOKEN", "secrets.GH_AW_GITHUB_TOKEN || secrets.OTHER", StringComparison.Ordinal),
+            compiled[..compiled.IndexOf("  conclusion:", StringComparison.Ordinal)],
+        })
+            Throws(() => DocsWorkflowCompiler.ApplyPolicy(changed));
+        return Task.CompletedTask;
+    }),
+    ("Checked-in workflow restricts content writes to the fork App token", async () =>
+    {
+        var yaml = await File.ReadAllTextAsync(Path.Combine("..", "pr-docs-check.lock.yml"));
+        Equal(true, yaml.Replace("\r\n", "\n").Equals(DocsWorkflowCompiler.ApplyPolicy(yaml), StringComparison.Ordinal));
+        var tokens = Regex.Matches(yaml, @"(?ms)^      - name: Mint (?<purpose>[^\n]+)\n(?<body>.*?)(?=^      - |\z)");
+        Equal(3, tokens.Count);
+        foreach (Match mint in tokens)
+        {
+            var body = mint.Groups["body"].Value;
+            var fork = mint.Groups["purpose"].Value == "fork content token";
+            var publication = mint.Groups["purpose"].Value == "documentation PR token";
+            var grants = Regex.Matches(body, @"(?m)^          permission-([a-z-]+): ([a-z]+)$");
+            Equal(publication ? 2 : 1, grants.Count);
+            Equal(fork ? "contents:write" : publication ? "contents:read,pull-requests:write" : "pull-requests:write",
+                string.Join(",", grants.Select(grant => $"{grant.Groups[1].Value}:{grant.Groups[2].Value}")));
+            Equal(true, body.Contains(fork ? "secrets.PR_DOCS_FORK_APP_PRIVATE_KEY" : "secrets.PR_DOCS_APP_PRIVATE_KEY", StringComparison.Ordinal));
+            Equal(true, body.Contains(fork ? "vars.PR_DOCS_HEAD_NAME" : "vars.PR_DOCS_TARGET_NAME", StringComparison.Ordinal));
+        }
+    }),
 };
 
 foreach (var (name, run) in tests)
@@ -301,6 +361,42 @@ JsonNode Output(string result)
         });
     return new JsonObject { ["items"] = items };
 }
+
+static string CompiledWorkflow() => """
+    permissions: {}
+    jobs:
+      agent:
+        permissions:
+          contents: read
+        steps:
+          - uses: actions/github-script@pinned
+            with:
+              github-token: ${{ secrets.GH_AW_GITHUB_TOKEN || secrets.GITHUB_TOKEN }}
+      notify_source_pr:
+        permissions:
+          contents: read
+          issues: write
+          pull-requests: read
+      safe_outputs:
+        permissions:
+          contents: write # Inferred by gh-aw
+          issues: write
+          pull-requests: write
+        steps:
+          - uses: actions/create-github-app-token@pinned
+            with:
+              permission-contents: write
+      conclusion:
+        permissions:
+          actions: read
+          checks: read
+          contents: write
+          id-token: write
+          issues: read
+          pull-requests: write
+        steps: []
+
+    """.Replace("\r\n", "\n");
 
 static GitHubApi Api(Func<HttpRequestMessage, JsonNode> response, Func<HttpRequestMessage, HttpStatusCode>? status = null)
     => new(new HttpClient(new FakeGitHub(response, status)));

@@ -53,6 +53,7 @@ checkout:
 
 tools:
   github:
+    github-token: ${{ secrets.GITHUB_TOKEN }}
     toolsets: [repos, issues, pull_requests]
     min-integrity: none
     allowed-repos: "${{ github.repository }}"
@@ -68,17 +69,14 @@ steps:
 
 safe-outputs:
   needs: [prepare]
+  github-token: ${{ secrets.GITHUB_TOKEN }}
   mentions: false
+  report-issues: false
   report-failure-as-issue: false
   threat-detection:
     continue-on-error: false
   noop:
     report-as-issue: false
-  github-app:
-    client-id: ${{ secrets.PR_DOCS_APP_ID }}
-    private-key: ${{ secrets.PR_DOCS_APP_PRIVATE_KEY }}
-    owner: ${{ vars.PR_DOCS_TARGET_OWNER }}
-    repositories: ["${{ vars.PR_DOCS_TARGET_NAME }}"]
   steps:
     - name: Set up .NET 11
       uses: actions/setup-dotnet@v6
@@ -104,15 +102,12 @@ safe-outputs:
         SOURCE_CONTEXT: /tmp/pr-docs-verified/context.json
       run: dotnet run --file check.cs -- validate-intent
   create-pull-request:
+    github-token: ${{ steps.docs-token.outputs.token }}
     target-repo: ${{ format('{0}/{1}', vars.PR_DOCS_TARGET_OWNER, vars.PR_DOCS_TARGET_NAME) }}
     head-repo: ${{ format('{0}/{1}', vars.PR_DOCS_HEAD_OWNER, vars.PR_DOCS_HEAD_NAME) }}
     allowed-repos:
       - "${{ format('{0}/{1}', vars.PR_DOCS_HEAD_OWNER, vars.PR_DOCS_HEAD_NAME) }}"
-    head-github-app:
-      client-id: ${{ secrets.PR_DOCS_APP_ID }}
-      private-key: ${{ secrets.PR_DOCS_APP_PRIVATE_KEY }}
-      owner: ${{ vars.PR_DOCS_HEAD_OWNER }}
-      repositories: ["${{ vars.PR_DOCS_HEAD_NAME }}"]
+    head-github-token: ${{ steps.fork-token.outputs.token }}
     title-prefix: "[docs] "
     base-branch: main
     allowed-base-branches: [main]
@@ -138,6 +133,8 @@ safe-outputs:
         needs.detection.outputs.detection_success == 'true'
       permissions:
         contents: read
+        issues: write
+        pull-requests: read
       inputs:
         source_pr_number:
           description: "The verified source PR number."
@@ -167,16 +164,6 @@ safe-outputs:
           with:
             name: pr-docs-context
             path: /tmp/pr-docs-check
-        - name: Mint source notification token
-          id: source-token
-          uses: actions/create-github-app-token@v3.4.0
-          with:
-            client-id: ${{ secrets.PR_DOCS_APP_ID }}
-            private-key: ${{ secrets.PR_DOCS_APP_PRIVATE_KEY }}
-            owner: ${{ github.repository_owner }}
-            repositories: ${{ github.event.repository.name }}
-            permission-issues: write
-            permission-pull-requests: read
         - name: Mint documentation metadata token
           id: docs-token
           uses: actions/create-github-app-token@v3.4.0
@@ -185,19 +172,42 @@ safe-outputs:
             private-key: ${{ secrets.PR_DOCS_APP_PRIVATE_KEY }}
             owner: ${{ vars.PR_DOCS_TARGET_OWNER }}
             repositories: ${{ vars.PR_DOCS_TARGET_NAME }}
-            permission-issues: write
             permission-pull-requests: write
         - name: Verify and publish the outcome
           working-directory: .github/workflows/pr-docs-check
           env:
-            GH_TOKEN: ${{ steps.source-token.outputs.token }}
+            GH_TOKEN: ${{ github.token }}
             SOURCE_CONTEXT: /tmp/pr-docs-check/context.json
             CREATED_PR_URL: ${{ needs.safe_outputs.outputs.created_pr_url }}
             DOCS_TOKEN: ${{ steps.docs-token.outputs.token }}
-            PUBLISHER_LOGIN: ${{ steps.source-token.outputs.app-slug }}[bot]
+            PUBLISHER_LOGIN: github-actions[bot]
           run: dotnet run --file check.cs -- publish
 
 jobs:
+  safe_outputs:
+    permissions:
+      contents: read
+      pull-requests: read
+    pre-steps:
+      - name: Mint documentation PR token
+        id: docs-token
+        uses: actions/create-github-app-token@v3.4.0
+        with:
+          client-id: ${{ secrets.PR_DOCS_APP_ID }}
+          private-key: ${{ secrets.PR_DOCS_APP_PRIVATE_KEY }}
+          owner: ${{ vars.PR_DOCS_TARGET_OWNER }}
+          repositories: ${{ vars.PR_DOCS_TARGET_NAME }}
+          permission-contents: read
+          permission-pull-requests: write
+      - name: Mint fork content token
+        id: fork-token
+        uses: actions/create-github-app-token@v3.4.0
+        with:
+          client-id: ${{ secrets.PR_DOCS_FORK_APP_ID }}
+          private-key: ${{ secrets.PR_DOCS_FORK_APP_PRIVATE_KEY }}
+          owner: ${{ vars.PR_DOCS_HEAD_OWNER }}
+          repositories: ${{ vars.PR_DOCS_HEAD_NAME }}
+          permission-contents: write
   prepare:
     runs-on: ubuntu-latest
     if: >-
@@ -349,4 +359,5 @@ exactly once as the final action. Set `branch` to `work_branch` and `base` to
 `main`. Include the source PR URL, the user-facing change, the docs gap, changed
 pages, supporting evidence for each signal, and any unresolved review questions.
 Do not supply assignees, reviewers, or mentions: trusted post-processing handles
-ownership. Stop after PR creation whether it succeeds or fails; do not retry.
+assignment. Reviews and merges are performed by humans, never by this workflow.
+Stop after PR creation whether it succeeds or fails; do not retry.
