@@ -218,15 +218,16 @@ public class TaskExecutionTests
 		}
 	}
 
-	[Fact]
-	public void WriteTask_ResolvesRelativeIntermediateOutputPathAgainstTaskProjectDirectory()
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	public void WriteTask_UsesProjectRelativeStagingOrFallsBackWhenMalformed(bool malformed)
 	{
 		string root = CreateTempRoot();
 		try
 		{
 			string projectDirectory = Path.Combine(root, "project");
 			Directory.CreateDirectory(projectDirectory);
-			string outputPath = Path.Combine("obj", "Debug", "App.csproj.slice");
 			string intermediateOutputPath = Path.Combine("obj", "Debug", "net10.0");
 			TaskEnvironment taskEnvironment = TaskEnvironment.CreateWithProjectDirectoryAndEnvironment(
 				projectDirectory,
@@ -237,7 +238,7 @@ public class TaskExecutionTests
 				TaskEnvironment = taskEnvironment,
 				ProjectFilePath = "App.csproj",
 				OutputPath = Path.Combine(projectDirectory, "out", "App.csproj.slice"),
-				IntermediateOutputPath = intermediateOutputPath,
+				IntermediateOutputPath = malformed ? "bad\0dir" : intermediateOutputPath,
 				CommandLineArguments = ["/noconfig"],
 			};
 
@@ -245,7 +246,7 @@ public class TaskExecutionTests
 			Assert.True(task.Succeeded);
 			Assert.Equal(Path.GetFullPath(task.OutputPath), task.ResolvedOutputPath);
 			Assert.True(File.Exists(task.ResolvedOutputPath));
-			Assert.True(Directory.Exists(Path.Combine(projectDirectory, intermediateOutputPath)));
+			Assert.Equal(!malformed, Directory.Exists(Path.Combine(projectDirectory, intermediateOutputPath)));
 		}
 		finally
 		{
@@ -253,8 +254,10 @@ public class TaskExecutionTests
 		}
 	}
 
-	[Fact]
-	public void MergeTask_ResolvesRelativeSliceInputsAgainstTaskProjectDirectory()
+	[Theory]
+	[InlineData("")]
+	[InlineData("bad\0dir")]
+	public void MergeTask_ResolvesRelativeSliceInputsEvenWithMalformedStaging(string intermediateOutputPath)
 	{
 		string root = CreateTempRoot();
 		try
@@ -272,6 +275,7 @@ public class TaskExecutionTests
 				TaskEnvironment = taskEnvironment,
 				ProjectFilePath = "App.csproj",
 				OutputPath = Path.Combine("obj", "App.csproj.lscache"),
+				IntermediateOutputPath = intermediateOutputPath,
 				SliceFiles = [new Microsoft.Build.Utilities.TaskItem(relativeSlicePath)],
 				SliceGlob = Path.Combine("obj", "**", "*.slice"),
 				TargetFrameworks = "net10.0",

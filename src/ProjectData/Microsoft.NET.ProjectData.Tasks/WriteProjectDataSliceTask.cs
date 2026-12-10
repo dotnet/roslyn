@@ -180,7 +180,7 @@ public sealed class WriteProjectDataSliceTask : Microsoft.Build.Utilities.Task, 
 					this.SdkAnalyzerConfigPolicy,
 					this.ReportDuplicateItem,
 					this.environment),
-				this.TaskEnvironment.GetFullPath(this.IntermediateOutputPath));
+				this.TaskEnvironment.TryGetFullPath(this.IntermediateOutputPath));
 			this.Succeeded = true;
 			UnsupportedProjectDataMarker.Delete(this.projectFilePath, this.environment);
 			this.RecordDonorIndexEntryIfFinalCache();
