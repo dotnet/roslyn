@@ -26,6 +26,7 @@ using Microsoft.CodeAnalysis.Remote.Razor.Formatting;
 using Microsoft.CodeAnalysis.Remote.Razor.ProjectSystem;
 using Microsoft.CodeAnalysis.Text;
 using Microsoft.NET.Sdk.Razor.SourceGenerators;
+using Roslyn.Utilities;
 using AspNet80 = Basic.Reference.Assemblies.AspNet80;
 
 namespace Microsoft.AspNetCore.Razor.Microbenchmarks.Formatting;
@@ -37,7 +38,7 @@ public class DocumentFormattingBenchmark
     private const string DocumentRelativePath = "DocumentFormattingBenchmark.cshtml";
     private const string RootNamespace = "Benchmark";
 
-    private static readonly string s_benchmarkRootPath = Path.Combine(Path.GetTempPath(), "RazorBenchmark");
+    private static readonly string s_benchmarkRootPath = Path.Combine(TempPathUtilities.GetTempPath(), "RazorBenchmark");
     private static readonly string s_projectFilePath = Path.Combine(s_benchmarkRootPath, "FormattingBenchmark.csproj");
     private static readonly string s_globalConfigFilePath = Path.Combine(s_benchmarkRootPath, ".globalconfig");
     private static readonly string s_generatedAssemblyPath = Path.Combine(s_benchmarkRootPath, "obj", "DocumentFormattingBenchmark.dll");

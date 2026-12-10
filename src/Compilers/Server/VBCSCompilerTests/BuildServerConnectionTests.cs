@@ -363,7 +363,7 @@ namespace Microsoft.CodeAnalysis.CompilerServer.UnitTests
                 testEnvironment[testEnvVar] = "test_value";
             }
 
-            var buildEnvironment = new TestableBuildEnvironment(Path.GetTempPath(), testEnvironment);
+            var buildEnvironment = new TestableBuildEnvironment(TestHelpers.Root, testEnvironment);
             var envVars = BuildServerConnection.GetServerEnvironmentVariables(buildEnvironment);
 
             if (BuildServerConnection.IsBuiltinToolRunningOnCoreClr && RuntimeHostInfo.GetToolDotNetRoot(buildEnvironment, Logger.Log) != null)

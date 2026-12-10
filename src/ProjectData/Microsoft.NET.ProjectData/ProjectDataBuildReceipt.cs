@@ -21,12 +21,16 @@ public static class ProjectDataBuildReceipt
 	public static string GetReceiptFilePath(string receiptDirectory, string projectFilePath)
 	{
 		ThrowIfNullOrWhiteSpace(receiptDirectory, nameof(receiptDirectory));
+		return Path.Combine(receiptDirectory, GetReceiptFileName(projectFilePath));
+	}
+
+	internal static string GetReceiptFileName(string projectFilePath)
+	{
 		ThrowIfNullOrWhiteSpace(projectFilePath, nameof(projectFilePath));
 
 		string normalizedProjectPath = NormalizeProjectPath(projectFilePath);
 		using SHA256 sha256 = SHA256.Create();
-		string fileName = HexEncoder.ToLowerHex(sha256.ComputeHash(Utf8NoBom.GetBytes(normalizedProjectPath))) + ".completed";
-		return Path.Combine(receiptDirectory, fileName);
+		return HexEncoder.ToLowerHex(sha256.ComputeHash(Utf8NoBom.GetBytes(normalizedProjectPath))) + ".completed";
 	}
 
 	public static string GetAggregateCompletionFilePath(string receiptDirectory)

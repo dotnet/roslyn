@@ -295,7 +295,7 @@ namespace Microsoft.CodeAnalysis.UnitTests
         {
             Run(kind, static (AnalyzerAssemblyLoader loader, AssemblyLoadTestFixture testFixture) =>
             {
-                var path = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName() + ".dll");
+                var path = Path.Combine(TempPathUtilities.GetTempPath(), Path.GetRandomFileName() + ".dll");
                 Assert.ThrowsAny<Exception>(() => loader.LoadFromPath(path));
             });
         }
