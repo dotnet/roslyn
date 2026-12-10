@@ -24027,7 +24027,7 @@ Friend MustOverride ReadOnly Property P
             IL_0007:  ret
         }
 }"
-            Dim ilReference = CompileIL(forwardingIL, prependDefaultHeader:=False, expectedErrors:="(25,1): ILA0065: Duplicate exported type 'Destination.TestClass'")
+            Dim ilReference = CompileIL(forwardingIL, prependDefaultHeader:=False, expectedILErrors:="(25,1): ILA0065: Duplicate exported type 'Destination.TestClass'")
 
             Dim code =
     <compilation>
@@ -24087,7 +24087,7 @@ End Namespace
 {
 	.assembly extern Destination2
 }"
-            Dim compilation = CreateCompilationWithCustomILSource(userCode, forwardingIL, appendDefaultHeader:=False, expectedErrors:="(19,1): ILA0065: Duplicate exported type 'Destination.TestClass'")
+            Dim compilation = CreateCompilationWithCustomILSource(userCode, forwardingIL, appendDefaultHeader:=False, expectedILErrors:="(19,1): ILA0065: Duplicate exported type 'Destination.TestClass'")
 
             CompilationUtils.AssertTheseDiagnostics(compilation, <errors><![CDATA[
 BC30002: Type 'Destination.TestClass' is not defined.
@@ -24156,7 +24156,7 @@ End Namespace
 }"
 
             Dim compilation = CreateCompilationWithCustomILSource(userCode, forwardingIL, appendDefaultHeader:=False,
-                expectedErrors:=<![CDATA[
+                expectedILErrors:=<![CDATA[
 (15,1): ILA0065: Duplicate exported type 'Destination.TestClass'
 (19,1): ILA0065: Duplicate exported type 'Destination.TestClass'
 (23,1): ILA0065: Duplicate exported type 'Destination.TestClass'
@@ -24245,7 +24245,7 @@ End Namespace"
 	.assembly extern D2
 }"
 
-            Dim referenceC2 = CompileIL(codeC2, prependDefaultHeader:=False, expectedErrors:="(10,1): ILA0065: Duplicate exported type 'C.ClassC'")
+            Dim referenceC2 = CompileIL(codeC2, prependDefaultHeader:=False, expectedILErrors:="(10,1): ILA0065: Duplicate exported type 'C.ClassC'")
 
             compilation = CreateCompilationWithMscorlib40(
                 source:=codeA,
@@ -24329,7 +24329,7 @@ End Namespace
 	.assembly extern D
 }"
 
-            Dim referenceC2 = CompileIL(codeC2, prependDefaultHeader:=False, expectedErrors:="(12,1): ILA0065: Duplicate exported type 'C.ClassC'")
+            Dim referenceC2 = CompileIL(codeC2, prependDefaultHeader:=False, expectedILErrors:="(12,1): ILA0065: Duplicate exported type 'C.ClassC'")
 
             Dim compilation = CreateCompilationWithMscorlib40(codeA, references:={referenceB, referenceC2})
 
@@ -24384,7 +24384,7 @@ End Namespace"
 	.assembly extern D2
 }"
 
-            Dim ilModule = GetILModuleReference(ilSource, prependDefaultHeader:=False, expectedErrors:="(9,1): ILA0065: Duplicate exported type 'Testspace.TestType'")
+            Dim ilModule = GetILModuleReference(ilSource, prependDefaultHeader:=False, expectedILErrors:="(9,1): ILA0065: Duplicate exported type 'Testspace.TestType'")
             Dim compilation = CreateCompilationWithMscorlib40(
                 source:=String.Empty,
                 references:={ilModule},
@@ -24410,7 +24410,7 @@ BC37208: Module 'ForwarderModule.dll' in assembly 'Forwarder, Version=0.0.0.0, C
 	.assembly extern D
 }"
 
-            Dim ilModule = GetILModuleReference(ilSource, prependDefaultHeader:=False, expectedErrors:="(7,1): ILA0065: Duplicate exported type 'Testspace.TestType'")
+            Dim ilModule = GetILModuleReference(ilSource, prependDefaultHeader:=False, expectedILErrors:="(7,1): ILA0065: Duplicate exported type 'Testspace.TestType'")
             Dim compilation = CreateCompilationWithMscorlib40(String.Empty, references:={ilModule}, options:=New VisualBasicCompilationOptions(OutputKind.DynamicallyLinkedLibrary))
 
             CompilationUtils.AssertTheseDiagnostics(compilation, <errors><![CDATA[
@@ -24452,7 +24452,7 @@ End Namespace"
 	.assembly extern D2
 }"
 
-            Dim ilModuleReference = GetILModuleReference(ilSource, prependDefaultHeader:=False, expectedErrors:="(9,1): ILA0065: Duplicate exported type 'Testspace.TestType'")
+            Dim ilModuleReference = GetILModuleReference(ilSource, prependDefaultHeader:=False, expectedILErrors:="(9,1): ILA0065: Duplicate exported type 'Testspace.TestType'")
             Dim forwarderCompilation = CreateEmptyCompilation(
                 source:=String.Empty,
                 references:={ilModuleReference},
@@ -24499,7 +24499,7 @@ BC37208: Module 'ForwarderModule.dll' in assembly 'Forwarder, Version=0.0.0.0, C
 	.assembly extern D2
 }"
 
-            Dim module1Reference = GetILModuleReference(module1IL, prependDefaultHeader:=False, expectedErrors:="(9,1): ILA0065: Duplicate exported type 'Testspace.TestType'")
+            Dim module1Reference = GetILModuleReference(module1IL, prependDefaultHeader:=False, expectedILErrors:="(9,1): ILA0065: Duplicate exported type 'Testspace.TestType'")
 
             Dim module2IL = "
 .module module12L.dll
@@ -24514,7 +24514,7 @@ BC37208: Module 'ForwarderModule.dll' in assembly 'Forwarder, Version=0.0.0.0, C
 	.assembly extern D4
 }"
 
-            Dim module2Reference = GetILModuleReference(module2IL, prependDefaultHeader:=False, expectedErrors:="(9,1): ILA0065: Duplicate exported type 'Testspace.TestType'")
+            Dim module2Reference = GetILModuleReference(module2IL, prependDefaultHeader:=False, expectedILErrors:="(9,1): ILA0065: Duplicate exported type 'Testspace.TestType'")
 
             Dim forwarderCompilation = CreateEmptyCompilation(
                 source:=String.Empty,
@@ -24593,7 +24593,7 @@ End Namespace"
 	.assembly extern E
 }"
 
-            Dim referenceC2 = CompileIL(codeC2, prependDefaultHeader:=False, expectedErrors:="(10,1): ILA0065: Duplicate exported type 'C.ClassC'")
+            Dim referenceC2 = CompileIL(codeC2, prependDefaultHeader:=False, expectedILErrors:="(10,1): ILA0065: Duplicate exported type 'C.ClassC'")
 
             Dim codeD = "
 .assembly D { }

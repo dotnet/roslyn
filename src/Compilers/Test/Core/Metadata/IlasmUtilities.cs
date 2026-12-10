@@ -32,10 +32,10 @@ namespace Microsoft.CodeAnalysis.Test.Utilities
         private static string GetAssemblyPath()
             => Path.Combine(TempRoot.Root, $"_{Guid.NewGuid()}.dll");
 
-        internal static ImmutableArray<byte> AssembleImage(string declarations, bool appendDefaultHeader = true, string expectedErrors = "")
-            => Assemble(declarations, appendDefaultHeader, includePdb: false, autoInherit: true, expectedErrors).Assembly;
+        internal static ImmutableArray<byte> AssembleImage(string declarations, bool appendDefaultHeader = true, string expectedILErrors = "")
+            => Assemble(declarations, appendDefaultHeader, includePdb: false, autoInherit: true, expectedILErrors).Assembly;
 
-        internal static (ImmutableArray<byte> Assembly, ImmutableArray<byte> Pdb) Assemble(string declarations, bool appendDefaultHeader, bool includePdb, bool autoInherit, string expectedErrors = "")
+        internal static (ImmutableArray<byte> Assembly, ImmutableArray<byte> Pdb) Assemble(string declarations, bool appendDefaultHeader, bool includePdb, bool autoInherit, string expectedILErrors = "")
         {
             if (declarations == null)
                 throw new ArgumentNullException(nameof(declarations));
@@ -100,7 +100,7 @@ $@".assembly '{sourceFileName}' {{}}
                     var position = source.Lines.GetLinePosition(Math.Min(diagnostic.Location.Span.Start, source.Length));
                     return $"({position.Line + 1},{position.Character + 1}): {diagnostic.Id}: {diagnostic.Message}";
                 }));
-            AssertEx.AssertEqualToleratingWhitespaceDifferences(expectedErrors, actualErrors);
+            AssertEx.AssertEqualToleratingWhitespaceDifferences(expectedILErrors ?? "", actualErrors);
 
             var imageBuilder = new BlobBuilder();
             result.Serialize(imageBuilder);

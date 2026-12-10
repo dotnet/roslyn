@@ -216,21 +216,21 @@ namespace Microsoft.CodeAnalysis.Test.Utilities
             out ImmutableArray<byte> assemblyBytes,
             out ImmutableArray<byte> pdbBytes,
             bool autoInherit = true,
-            string expectedErrors = "")
+            string expectedILErrors = "")
         {
-            (assemblyBytes, pdbBytes) = IlasmUtilities.Assemble(ilSource, appendDefaultHeader, includePdb, autoInherit, expectedErrors);
+            (assemblyBytes, pdbBytes) = IlasmUtilities.Assemble(ilSource, appendDefaultHeader, includePdb, autoInherit, expectedILErrors);
             Assert.Equal(includePdb, !pdbBytes.IsDefault);
         }
 
-        internal static MetadataReference CompileIL(string ilSource, bool prependDefaultHeader = true, bool embedInteropTypes = false, bool autoInherit = true, string expectedErrors = "")
+        internal static MetadataReference CompileIL(string ilSource, bool prependDefaultHeader = true, bool embedInteropTypes = false, bool autoInherit = true, string expectedILErrors = "")
         {
-            EmitILToArray(ilSource, prependDefaultHeader, includePdb: false, assemblyBytes: out var assemblyBytes, pdbBytes: out var pdbBytes, autoInherit: autoInherit, expectedErrors: expectedErrors);
+            EmitILToArray(ilSource, prependDefaultHeader, includePdb: false, assemblyBytes: out var assemblyBytes, pdbBytes: out var pdbBytes, autoInherit: autoInherit, expectedILErrors: expectedILErrors);
             return AssemblyMetadata.CreateFromImage(assemblyBytes).GetReference(embedInteropTypes: embedInteropTypes);
         }
 
-        internal static MetadataReference GetILModuleReference(string ilSource, bool prependDefaultHeader = true, string expectedErrors = "")
+        internal static MetadataReference GetILModuleReference(string ilSource, bool prependDefaultHeader = true, string expectedILErrors = "")
         {
-            EmitILToArray(ilSource, prependDefaultHeader, includePdb: false, assemblyBytes: out var assemblyBytes, pdbBytes: out var pdbBytes, expectedErrors: expectedErrors);
+            EmitILToArray(ilSource, prependDefaultHeader, includePdb: false, assemblyBytes: out var assemblyBytes, pdbBytes: out var pdbBytes, expectedILErrors: expectedILErrors);
             return ModuleMetadata.CreateFromImage(assemblyBytes).GetReference();
         }
 

@@ -379,7 +379,7 @@ End Namespace
                                               Optional options As VisualBasicCompilationOptions = Nothing,
                                               Optional compilationVerifier As Action(Of VisualBasicCompilation) = Nothing,
                                               Optional expectedOutput As String = Nothing,
-                                              Optional expectedErrors As String = "") As CompilationVerifier
+                                              Optional expectedILErrors As String = "") As CompilationVerifier
         If expectedOutput IsNot Nothing Then
             options = options.WithOutputKind(OutputKind.ConsoleApplication)
         End If
@@ -388,7 +388,7 @@ End Namespace
             Return CompileAndVerify(source)
         End If
 
-        Dim reference = CompilationUtils.CreateReferenceFromIlCode(ilSource, expectedErrors:=expectedErrors)
+        Dim reference = CompilationUtils.CreateReferenceFromIlCode(ilSource, expectedILErrors:=expectedILErrors)
 
         Dim compilation = CreateEmptyCompilationWithReferences(source, {MscorlibRef, MsvbRef, reference}, options)
 
