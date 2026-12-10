@@ -57,6 +57,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Validates MSBuild task authoring rules, including multithreaded (-mt) task requirements. -->
+    <PackageVersion Include="Microsoft.Build.TaskAuthoring.Analyzer" Version="18.15.0-1.26609.1" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!--
       Roslyn Tools
     -->

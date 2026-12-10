@@ -11,8 +11,12 @@ namespace Microsoft.NET.ProjectData.Tasks;
 /// <summary>
 /// Resolves the shared user-cache path for MSBuild targets without creating the cache.
 /// </summary>
-public sealed class GetProjectDataCachePathTask : Microsoft.Build.Utilities.Task
+[MSBuildMultiThreadableTask]
+public sealed class GetProjectDataCachePathTask : Microsoft.Build.Utilities.Task, IMultiThreadableTask
 {
+	/// <inheritdoc/>
+	public TaskEnvironment TaskEnvironment { get; set; } = TaskEnvironment.Fallback;
+
 	[Required]
 	public string ProjectFilePath { get; set; } = string.Empty;
 
@@ -26,8 +30,10 @@ public sealed class GetProjectDataCachePathTask : Microsoft.Build.Utilities.Task
 	{
 		try
 		{
-			this.CachePath = UserFolderCachePath.Compute(this.ProjectFilePath);
-			this.UnsupportedMarkerPath = UnsupportedProjectDataMarker.GetMarkerFilePath(this.ProjectFilePath);
+			string projectFilePath = this.TaskEnvironment.GetFullPath(this.ProjectFilePath);
+			ProjectDataEnvironment environment = this.TaskEnvironment.ToProjectDataEnvironment();
+			this.CachePath = UserFolderCachePath.Compute(projectFilePath, environment);
+			this.UnsupportedMarkerPath = UnsupportedProjectDataMarker.GetMarkerFilePath(projectFilePath, environment);
 		}
 		catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or InvalidOperationException or CryptographicException)
 		{

@@ -10,31 +10,37 @@
 -->
 <Project>
 
+  <PropertyGroup>
+    <!-- Core MSBuild can run these tasks in-process. Desktop MSBuild needs a .NET TaskHost. -->
+    <_ProjectDataTaskRuntime Condition="'$(MSBuildRuntimeType)' != 'Core'">NET</_ProjectDataTaskRuntime>
+  </PropertyGroup>
+
   <UsingTask TaskName="Microsoft.NET.ProjectData.Tasks.WriteProjectDataSliceTask"
-             Runtime="NET"
+             Runtime="$(_ProjectDataTaskRuntime)"
              AssemblyFile="$(MSBuildThisFileDirectory)Microsoft.NET.ProjectData.Tasks.dll" />
 
   <UsingTask TaskName="Microsoft.NET.ProjectData.Tasks.MergeProjectDataSlicesTask"
-             Runtime="NET"
+             Runtime="$(_ProjectDataTaskRuntime)"
              AssemblyFile="$(MSBuildThisFileDirectory)Microsoft.NET.ProjectData.Tasks.dll" />
 
   <UsingTask TaskName="Microsoft.NET.ProjectData.Tasks.WriteUnsupportedProjectDataMarkerTask"
-             Runtime="NET"
+             Runtime="$(_ProjectDataTaskRuntime)"
              AssemblyFile="$(MSBuildThisFileDirectory)Microsoft.NET.ProjectData.Tasks.dll" />
 
   <UsingTask TaskName="Microsoft.NET.ProjectData.Tasks.ValidateProjectDataPackagesTask"
-             Runtime="NET"
+             Runtime="$(_ProjectDataTaskRuntime)"
              AssemblyFile="$(MSBuildThisFileDirectory)Microsoft.NET.ProjectData.Tasks.dll" />
 
   <UsingTask TaskName="Microsoft.NET.ProjectData.Tasks.WriteProjectDataBuildReceiptTask"
-             Runtime="NET"
+             Runtime="$(_ProjectDataTaskRuntime)"
              AssemblyFile="$(MSBuildThisFileDirectory)Microsoft.NET.ProjectData.Tasks.dll" />
 
   <UsingTask TaskName="Microsoft.NET.ProjectData.Tasks.GetProjectDataBuildProjectIdTask"
-             Runtime="NET"
+             Runtime="$(_ProjectDataTaskRuntime)"
              AssemblyFile="$(MSBuildThisFileDirectory)Microsoft.NET.ProjectData.Tasks.dll" />
 
   <UsingTask TaskName="Microsoft.NET.ProjectData.Tasks.GetProjectDataCachePathTask"
+             Runtime="$(_ProjectDataTaskRuntime)"
              AssemblyFile="$(MSBuildThisFileDirectory)Microsoft.NET.ProjectData.Tasks.dll" />
 
   <!-- Track the task DLL as a property so it can be included in Inputs for incremental build. -->

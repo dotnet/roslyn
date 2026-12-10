@@ -43,6 +43,19 @@ public class CachePathResolverTests
 	}
 
 	[Fact]
+	public void ToPortable_ResolvesRelativeNuGetPackagesFromTaskEnvironment()
+	{
+		string projectDirectory = TempPath("project-data-task-environment", Guid.NewGuid().ToString("N"));
+		ProjectDataEnvironment environment = new(
+			name => name == "NUGET_PACKAGES" ? "packages" : null,
+			path => Path.GetFullPath(Path.IsPathRooted(path) ? path : Path.Combine(projectDirectory, path)));
+		CachePathResolver resolver = new(Path.Combine(projectDirectory, "App.csproj"), environment);
+		string packagePath = Path.Combine(projectDirectory, "packages", "Example", "1.0.0", "lib", "Example.dll");
+
+		Assert.Equal("<NUGET>/Example/1.0.0/lib/Example.dll", resolver.ToPortable(packagePath));
+	}
+
+	[Fact]
 	public void ToPortable_DotNetRootPath_Substitutes()
 	{
 		string dotnet = CachePathResolver.NormalizeFolderPath(TempPath("dotnet"));

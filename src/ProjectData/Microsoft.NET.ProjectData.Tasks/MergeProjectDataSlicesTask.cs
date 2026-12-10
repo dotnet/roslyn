@@ -14,8 +14,12 @@ namespace Microsoft.NET.ProjectData.Tasks;
 /// with structural deduplication, and swallows any exception so a merge fault
 /// never fails the build.
 /// </summary>
-public sealed class MergeProjectDataSlicesTask : Microsoft.Build.Utilities.Task
+[MSBuildMultiThreadableTask]
+public sealed class MergeProjectDataSlicesTask : Microsoft.Build.Utilities.Task, IMultiThreadableTask
 {
+	/// <inheritdoc/>
+	public TaskEnvironment TaskEnvironment { get; set; } = TaskEnvironment.Fallback;
+
 	/// <summary>
 	/// Absolute path of the merged cache file. When empty, the user-folder cache
 	/// path is computed from <see cref="ProjectFilePath"/> via
@@ -70,6 +74,10 @@ public sealed class MergeProjectDataSlicesTask : Microsoft.Build.Utilities.Task
 	[Output]
 	public string ResolvedOutputPath { get; set; } = string.Empty;
 
+	// Absolute forms of the path inputs and the project's environment, resolved once in Execute.
+	private string projectFilePath = string.Empty;
+	private ProjectDataEnvironment environment = ProjectDataEnvironment.Process;
+
 	public override bool Execute()
 	{
 		bool candidateSlicesFound = false;
@@ -87,7 +95,10 @@ public sealed class MergeProjectDataSlicesTask : Microsoft.Build.Utilities.Task
 		{
 			this.Succeeded = false;
 			this.FoundSlices = false;
+			this.projectFilePath = this.TaskEnvironment.GetFullPath(this.ProjectFilePath);
+			this.environment = this.TaskEnvironment.ToProjectDataEnvironment();
 			this.ResolvedOutputPath = this.ResolveOutputPath();
+			string? intermediateOutputPath = this.TaskEnvironment.TryGetFullPath(this.IntermediateOutputPath);
 
 			int count;
 			if (this.SliceFiles is { Length: > 0 })
@@ -95,12 +106,13 @@ public sealed class MergeProjectDataSlicesTask : Microsoft.Build.Utilities.Task
 				string[] sliceFiles = this.SliceFiles
 					.Select(item => item.ItemSpec)
 					.Where(path => !string.IsNullOrWhiteSpace(path))
+					.Select(path => this.TaskEnvironment.GetFullPath(path))
 					.ToArray();
 				string[] existing = sliceFiles.Where(File.Exists).ToArray();
 				string[] missing = sliceFiles.Except(existing, StringComparers.Paths).ToArray();
 				string[] discovered = string.IsNullOrWhiteSpace(this.SliceGlob)
 					? []
-					: ProjectDataMerger.FindSlices(this.SliceGlob)
+					: this.FindSlices()
 						.Except(existing, StringComparers.Paths)
 						.ToArray();
 				if (missing.Length > 0)
@@ -140,11 +152,11 @@ public sealed class MergeProjectDataSlicesTask : Microsoft.Build.Utilities.Task
 					discoveredSliceFiles: discovered,
 					this.TargetFrameworks,
 					this.PreserveExistingSlices,
-					this.IntermediateOutputPath);
+					intermediateOutputPath);
 			}
 			else
 			{
-				string[] sliceFiles = ProjectDataMerger.FindSlices(this.SliceGlob).ToArray();
+				string[] sliceFiles = this.FindSlices().ToArray();
 				if (sliceFiles.Length == 0)
 				{
 					this.FoundSlices = false;
@@ -153,7 +165,7 @@ public sealed class MergeProjectDataSlicesTask : Microsoft.Build.Utilities.Task
 				else
 				{
 					candidateSlicesFound = true;
-					count = ProjectDataMerger.Merge(this.ResolvedOutputPath, sliceFiles, this.TargetFrameworks, this.PreserveExistingSlices, this.IntermediateOutputPath);
+					count = ProjectDataMerger.Merge(this.ResolvedOutputPath, sliceFiles, this.TargetFrameworks, this.PreserveExistingSlices, intermediateOutputPath);
 				}
 			}
 
@@ -170,7 +182,7 @@ public sealed class MergeProjectDataSlicesTask : Microsoft.Build.Utilities.Task
 			else
 			{
 				this.Succeeded = true;
-				UnsupportedProjectDataMarker.Delete(this.ProjectFilePath);
+				UnsupportedProjectDataMarker.Delete(this.projectFilePath, this.environment);
 				this.RecordDonorIndexEntry();
 				this.Log.LogMessage(MessageImportance.Low, "ProjectData: merged {0} slices into {1}.", count, this.ResolvedOutputPath);
 			}
@@ -199,25 +211,40 @@ public sealed class MergeProjectDataSlicesTask : Microsoft.Build.Utilities.Task
 	{
 		if (!string.IsNullOrEmpty(this.OutputPath))
 		{
-			return this.OutputPath;
+			return this.TaskEnvironment.GetFullPath(this.OutputPath);
 		}
 		if (string.IsNullOrEmpty(this.ProjectFilePath))
 		{
 			throw new InvalidOperationException(
 				"MergeProjectDataSlicesTask: either OutputPath or ProjectFilePath must be supplied.");
 		}
-		return UserFolderCachePath.Compute(this.ProjectFilePath);
+		return UserFolderCachePath.Compute(this.projectFilePath, this.environment);
+	}
+
+	/// <summary>
+	/// Finds slices matching <see cref="SliceGlob"/>, which may be relative to the project directory.
+	/// Results are canonicalized so they compare equal to the resolved <see cref="SliceFiles"/>.
+	/// </summary>
+	private IEnumerable<string> FindSlices()
+	{
+		if (string.IsNullOrWhiteSpace(this.SliceGlob))
+		{
+			return [];
+		}
+
+		string sliceGlob = this.TaskEnvironment.GetAbsolutePath(this.SliceGlob);
+		return ProjectDataMerger.FindSlices(sliceGlob).Select(path => this.TaskEnvironment.GetFullPath(path));
 	}
 
 	private void RecordDonorIndexEntry()
 	{
-		ProjectDataDonorWriteOptions options = new()
+		ProjectDataDonorWriteOptions options = new(this.environment)
 		{
-			IndexPath = string.IsNullOrEmpty(this.DonorCacheIndexPath) ? null : this.DonorCacheIndexPath,
-			WorkspaceRoot = string.IsNullOrEmpty(this.DonorCacheWorkspaceRoot) ? null : this.DonorCacheWorkspaceRoot,
+			IndexPath = this.TaskEnvironment.TryGetFullPath(this.DonorCacheIndexPath),
+			WorkspaceRoot = this.TaskEnvironment.TryGetFullPath(this.DonorCacheWorkspaceRoot),
 		};
 
-		bool recorded = ProjectDataDonorIndex.TryRecordWrite(this.ProjectFilePath, this.ResolvedOutputPath, options, out string? message);
+		bool recorded = ProjectDataDonorIndex.TryRecordWrite(this.projectFilePath, this.ResolvedOutputPath, options, out string? message);
 		if (recorded && !string.IsNullOrEmpty(message))
 		{
 			this.Log.LogMessage(MessageImportance.Low, "ProjectData: {0}", message);
@@ -231,14 +258,14 @@ public sealed class MergeProjectDataSlicesTask : Microsoft.Build.Utilities.Task
 	private void DeleteOutputPathIfNotProjectFolder()
 	{
 		if (string.IsNullOrEmpty(this.ResolvedOutputPath) ||
-			PathsEqual(this.ResolvedOutputPath, Path.GetFullPath(this.ProjectFilePath) + ".lscache"))
+			string.Equals(this.ResolvedOutputPath, this.projectFilePath + ".lscache", StringComparisons.Paths))
 		{
 			return;
 		}
 
 		try
 		{
-			File.Delete(this.ResolvedOutputPath);
+			File.Delete(this.TaskEnvironment.GetAbsolutePath(this.ResolvedOutputPath));
 		}
 		catch (DirectoryNotFoundException)
 		{
@@ -249,10 +276,4 @@ public sealed class MergeProjectDataSlicesTask : Microsoft.Build.Utilities.Task
 			this.Log.LogWarning("ProjectData: failed to delete stale output {0}: {1}", this.ResolvedOutputPath, ex.Message);
 		}
 	}
-
-	private static bool PathsEqual(string left, string right)
-		=> string.Equals(
-			Path.GetFullPath(left),
-			Path.GetFullPath(right),
-			StringComparisons.Paths);
 }

@@ -4,6 +4,7 @@
 
 using System.Buffers;
 using System.Collections.Frozen;
+using System.Diagnostics.CodeAnalysis;
 using System.Runtime.InteropServices;
 using System.Text;
 using Microsoft.Build.Framework;
@@ -17,6 +18,7 @@ namespace Microsoft.NET.ProjectData.Tasks;
 /// without mocking MSBuild infrastructure; <see cref="AtomicWrite"/> is the only
 /// member that does file I/O.
 /// </summary>
+[SuppressMessage("MSBuild.TaskAuthoring", "MSBuildTask0005", Justification = "Callers resolve every path against TaskEnvironment before calling into this type, so its file-system APIs only see absolute paths.")]
 internal static class ProjectDataWriter
 {
 	private const string NewLine = "\n";
@@ -160,9 +162,10 @@ internal static class ProjectDataWriter
 		string[]? capabilities = null,
 		ITaskItem[]? sdkKnownAnalyzerPacks = null,
 		ITaskItem[]? sdkAnalyzerConfigPolicy = null,
-		Action<ProjectDataDuplicateItemDiagnostic>? duplicateItemReporter = null)
+		Action<ProjectDataDuplicateItemDiagnostic>? duplicateItemReporter = null,
+		ProjectDataEnvironment? environment = null)
 	{
-		CachePathResolver resolver = new CachePathResolver(projectFilePath);
+		CachePathResolver resolver = new CachePathResolver(projectFilePath, environment ?? ProjectDataEnvironment.Process);
 
 		if (writeHeader)
 		{
@@ -570,13 +573,16 @@ internal static class ProjectDataWriter
 	/// Chooses the directory for the atomic-write temp side-file. Prefers <paramref name="tempDirectory"/>
 	/// (the project's intermediate output directory) so transient <c>.tmp</c> files never appear next
 	/// to committed source. Falls back to the output directory when no temp directory is requested,
-	/// when it is on a different volume (so <see cref="File.Move(string, string, bool)"/> performs an
+	/// when it is relative, when it is on a different volume (so <see cref="File.Move(string, string, bool)"/> performs an
 	/// atomic same-volume rename rather than a cross-volume copy), or when it cannot be created.
 	/// </summary>
 	private static string ResolveTempDirectory(string? tempDirectory, string? outputDir)
 	{
 		string fallback = string.IsNullOrEmpty(outputDir) ? "." : outputDir!;
-		if (string.IsNullOrEmpty(tempDirectory))
+
+		// A relative temp directory would resolve against the process working directory, which is shared
+		// between projects when MSBuild runs tasks in multithreaded mode. Callers pass an absolute path.
+		if (string.IsNullOrEmpty(tempDirectory) || !Path.IsPathRooted(tempDirectory))
 			return fallback;
 
 		try
@@ -685,7 +691,8 @@ internal static class ProjectDataWriter
 		ITaskItem[]? sliceDimensions,
 		ITaskItem[]? properties,
 		ITaskItem[]? metadataReferences,
-		out string unsupportedReason)
+		out string unsupportedReason,
+		ProjectDataEnvironment? environment = null)
 	{
 		unsupportedReason = string.Empty;
 		var targetFramework = new TargetFramework(
@@ -704,7 +711,7 @@ internal static class ProjectDataWriter
 		}
 
 		string projectDirectory = Path.GetDirectoryName(projectFilePath) ?? string.Empty;
-		CachePathResolver resolver = new CachePathResolver(projectFilePath);
+		CachePathResolver resolver = new CachePathResolver(projectFilePath, environment ?? ProjectDataEnvironment.Process);
 		bool foundCanonicalReferenceAssembly = false;
 
 		foreach (ITaskItem item in metadataReferences)

@@ -154,6 +154,27 @@ public sealed class UserFolderCachePathTests
 	}
 
 	[Fact]
+	public void ProcessUserProfile_UsesRuntimeLookupWhenHomeIsUnset()
+	{
+		if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
+		{
+			return;
+		}
+
+		string? previousHome = Environment.GetEnvironmentVariable("HOME");
+		Environment.SetEnvironmentVariable("HOME", null);
+		try
+		{
+			Assert.Equal(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+				ProjectDataEnvironment.Process.GetFolderPath(Environment.SpecialFolder.UserProfile));
+		}
+		finally
+		{
+			Environment.SetEnvironmentVariable("HOME", previousHome);
+		}
+	}
+
+	[Fact]
 	public void Compute_CaseSensitivityMatchesPlatform()
 	{
 		string lower = UserFolderCachePath.Compute("/repo/src/sample/sample.csproj");
