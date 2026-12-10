@@ -37,6 +37,50 @@ var docsPr = JsonNode.Parse("""
 var count = 0;
 var tests = new (string Name, Func<Task> Run)[]
 {
+    ("CLI help describes every command without requiring credentials", async () =>
+    {
+        var commands = new[] { "prepare", "validate-intent", "validate-outcome", "publish" };
+        var help = await InvokeCommandAsync(["--help"]);
+        Equal(0, help.ExitCode);
+        Equal("", help.Error);
+        foreach (var command in commands)
+        {
+            Equal(true, help.Output.Contains(command, StringComparison.Ordinal));
+            Equal(0, (await InvokeCommandAsync([command, "--help"])).ExitCode);
+        }
+    }),
+    ("CLI rejects missing, unknown, and extra arguments", async () =>
+    {
+        foreach (var arguments in new string[][] { [], ["unknown"], ["Prepare"], ["prepare", "extra"], ["publish", "--unknown"] })
+        {
+            var result = await InvokeCommandAsync(arguments);
+            Equal(true, result.ExitCode != 0);
+            Equal(true, !string.IsNullOrWhiteSpace(result.Error));
+        }
+    }),
+    ("CLI preserves required environment inputs and staged publication", async () =>
+    {
+        var previousToken = Environment.GetEnvironmentVariable("GH_TOKEN");
+        var previousStaged = Environment.GetEnvironmentVariable("GH_AW_SAFE_OUTPUTS_STAGED");
+        try
+        {
+            Environment.SetEnvironmentVariable("GH_TOKEN", null);
+            Environment.SetEnvironmentVariable("GH_AW_SAFE_OUTPUTS_STAGED", null);
+            foreach (var command in new[] { "prepare", "validate-intent", "validate-outcome", "publish" })
+                await ThrowsAsync(() => DocsCheck.RunAsync([command]), "Missing GH_TOKEN.");
+
+            Environment.SetEnvironmentVariable("GH_AW_SAFE_OUTPUTS_STAGED", "true");
+            var result = await InvokeCommandAsync(["publish"]);
+            Equal(0, result.ExitCode);
+            Equal("Staged run: no notifications or metadata changes will be published.", result.Output.Trim());
+            Equal("", result.Error);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("GH_TOKEN", previousToken);
+            Environment.SetEnvironmentVariable("GH_AW_SAFE_OUTPUTS_STAGED", previousStaged);
+        }
+    }),
     ("Only the exact merged PR on main is accepted", () =>
     {
         DocsCheck.ValidateSource(sourcePr, source.SourceRepo, 42);
@@ -400,6 +444,25 @@ static string CompiledWorkflow() => """
 
 static GitHubApi Api(Func<HttpRequestMessage, JsonNode> response, Func<HttpRequestMessage, HttpStatusCode>? status = null)
     => new(new HttpClient(new FakeGitHub(response, status)));
+static async Task<(int ExitCode, string Output, string Error)> InvokeCommandAsync(string[] arguments)
+{
+    var previousOutput = Console.Out;
+    var previousError = Console.Error;
+    using var output = new StringWriter();
+    using var error = new StringWriter();
+    try
+    {
+        Console.SetOut(output);
+        Console.SetError(error);
+        var exitCode = await DocsCheck.RunAsync(arguments);
+        return (exitCode, output.ToString(), error.ToString());
+    }
+    finally
+    {
+        Console.SetOut(previousOutput);
+        Console.SetError(previousError);
+    }
+}
 static void Equal<T>(T expected, T actual)
 {
     if (!EqualityComparer<T>.Default.Equals(expected, actual))

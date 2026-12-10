@@ -101,8 +101,10 @@ the policy. Reassess the policy when upgrading gh-aw.
 The implementation and focused tests are .NET 11 C# file-based apps. Run them
 from their directory so its `global.json` selects .NET 11 rather than Roslyn's
 product SDK. The local `Directory.Build.props` isolates these apps from Roslyn's
-Arcade build imports. Each helper job installs .NET 11 explicitly. They use only
-the BCL, with no external package dependencies.
+Arcade build imports. Each helper job installs .NET 11 explicitly. `check.cs`
+uses the pinned `System.CommandLine` package for its four subcommands; run
+`dotnet run --file check.cs -- --help` for usage. Workflow inputs remain
+environment variables, so credentials do not become command-line arguments.
 
 Commit the generated lock alongside its source. No remote workflow dispatch,
 App installation, or repository-variable changes are part of local validation.

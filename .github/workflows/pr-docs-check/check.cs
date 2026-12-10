@@ -7,7 +7,9 @@
 #:property PublishAot=false
 #:property Nullable=enable
 #:property TreatWarningsAsErrors=true
+#:package System.CommandLine@3.0.1
 
+using System.CommandLine;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
@@ -25,65 +27,84 @@ public static class DocsCheck
         WriteIndented = true,
     };
 
-    public static async Task<int> RunAsync(string[] args)
+    public static Task<int> RunAsync(string[] args)
     {
-        if (args is not [var command])
-            throw new ArgumentException("Expected prepare, validate-intent, validate-outcome, or publish.");
+        var root = new RootCommand("Prepare and publish documentation proposals for merged Roslyn PRs.")
+        {
+            CreateCommand("prepare", "Validate the source PR and prepare documentation signals.", PrepareCommandAsync),
+            CreateCommand("validate-intent", "Validate the proposed outcome before publication.",
+                token => ValidateCommandAsync(pending: true, token)),
+            CreateCommand("validate-outcome", "Require a conclusive outcome and verify any created PR.",
+                token => ValidateCommandAsync(pending: false, token)),
+            CreateCommand("publish", "Publish the source notification and assign the documentation PR.", PublishCommandAsync),
+        };
+        return root.Parse(args).InvokeAsync(new InvocationConfiguration { EnableDefaultExceptionHandler = false });
+    }
 
-        if (command == "publish" && Environment.GetEnvironmentVariable("GH_AW_SAFE_OUTPUTS_STAGED") == "true")
+    private static Command CreateCommand(string name, string description, Func<CancellationToken, Task> action)
+    {
+        var command = new Command(name, description);
+        command.SetAction(async (_, cancellationToken) =>
+        {
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            timeout.CancelAfter(TimeSpan.FromMinutes(5));
+            await action(timeout.Token);
+        });
+        return command;
+    }
+
+    private static async Task PrepareCommandAsync(CancellationToken token)
+    {
+        using var github = new GitHubApi(RequiredEnvironment("GH_TOKEN"));
+        var source = await PrepareAsync(github, RequiredEnvironment("GITHUB_REPOSITORY"),
+            RequiredEnvironment("PR_NUMBER"), RequiredEnvironment("DOCS_REPO"),
+            RequiredEnvironment("HEAD_REPO"), token);
+        var directory = RequiredEnvironment("CONTEXT_DIRECTORY");
+        Directory.CreateDirectory(directory);
+        await File.WriteAllTextAsync(Path.Combine(directory, "context.json"),
+            JsonSerializer.Serialize(source.Context, JsonOptions), token);
+        await File.WriteAllTextAsync(Path.Combine(directory, "files.json"), source.Files.ToJsonString(), token);
+    }
+
+    private static async Task ValidateCommandAsync(bool pending, CancellationToken token)
+    {
+        using var github = new GitHubApi(RequiredEnvironment("GH_TOKEN"));
+        var (context, outcome, createdUrl) = await ReadOutcomeAsync("AGENT_OUTPUT", pending, token);
+        if (pending)
+            return;
+        if (outcome.Result == "draft_failed")
+            throw new InvalidOperationException(outcome.Summary);
+        if (outcome.Result == "drafted")
+            await VerifyCreatedPrAsync(github, context, createdUrl, token);
+    }
+
+    private static async Task PublishCommandAsync(CancellationToken token)
+    {
+        if (Environment.GetEnvironmentVariable("GH_AW_SAFE_OUTPUTS_STAGED") == "true")
         {
             Console.WriteLine("Staged run: no notifications or metadata changes will be published.");
-            return 0;
+            return;
         }
 
-        using var cancellation = new CancellationTokenSource(TimeSpan.FromMinutes(5));
-        var token = cancellation.Token;
         using var github = new GitHubApi(RequiredEnvironment("GH_TOKEN"));
-        if (command == "prepare")
-        {
-            var source = await PrepareAsync(github, RequiredEnvironment("GITHUB_REPOSITORY"),
-                RequiredEnvironment("PR_NUMBER"), RequiredEnvironment("DOCS_REPO"),
-                RequiredEnvironment("HEAD_REPO"), token);
-            var directory = RequiredEnvironment("CONTEXT_DIRECTORY");
-            Directory.CreateDirectory(directory);
-            await File.WriteAllTextAsync(Path.Combine(directory, "context.json"),
-                JsonSerializer.Serialize(source.Context, JsonOptions), token);
-            await File.WriteAllTextAsync(Path.Combine(directory, "files.json"), source.Files.ToJsonString(), token);
-            return 0;
-        }
+        var (context, outcome, createdUrl) = await ReadOutcomeAsync("GH_AW_AGENT_OUTPUT", pending: false, token);
+        using var docs = new GitHubApi(RequiredEnvironment("DOCS_TOKEN"));
+        await PublishAsync(github, docs, context, outcome, createdUrl,
+            RequiredEnvironment("PUBLISHER_LOGIN"),
+            $"{RequiredEnvironment("GITHUB_SERVER_URL")}/{context.SourceRepo}/actions/runs/{RequiredEnvironment("GITHUB_RUN_ID")}",
+            message => Console.WriteLine($"::warning::{EscapeAnnotation(message)}"), token);
+    }
 
+    private static async Task<(SourceContext Context, Outcome Outcome, string CreatedUrl)> ReadOutcomeAsync(
+        string outputVariable, bool pending, CancellationToken token)
+    {
         var context = JsonSerializer.Deserialize<SourceContext>(
             await File.ReadAllTextAsync(RequiredEnvironment("SOURCE_CONTEXT"), token), JsonOptions)
             ?? throw new InvalidOperationException("Missing verified source context.");
-        var outputVariable = command == "publish" ? "GH_AW_AGENT_OUTPUT" : "AGENT_OUTPUT";
         var output = JsonNode.Parse(await File.ReadAllTextAsync(RequiredEnvironment(outputVariable), token))
             ?? throw new InvalidOperationException("Missing canonical agent output.");
         var createdUrl = Environment.GetEnvironmentVariable("CREATED_PR_URL") ?? "";
-        var outcome = ValidateOutcome(output, context, createdUrl, pending: command == "validate-intent");
-        switch (command)
-        {
-            case "validate-intent":
-                break;
-            case "validate-outcome":
-                if (outcome.Result == "draft_failed")
-                    throw new InvalidOperationException(outcome.Summary);
-                if (outcome.Result == "drafted")
-                    await VerifyCreatedPrAsync(github, context, createdUrl, token);
-                break;
-            case "publish":
-                using (var docs = new GitHubApi(RequiredEnvironment("DOCS_TOKEN")))
-                {
-                    await PublishAsync(github, docs, context, outcome, createdUrl,
-                        RequiredEnvironment("PUBLISHER_LOGIN"),
-                        $"{RequiredEnvironment("GITHUB_SERVER_URL")}/{context.SourceRepo}/actions/runs/{RequiredEnvironment("GITHUB_RUN_ID")}",
-                        message => Console.WriteLine($"::warning::{EscapeAnnotation(message)}"), token);
-                }
-                break;
-            default:
-                throw new ArgumentException($"Unknown command: {command}");
-        }
-
-        return 0;
+        return (context, ValidateOutcome(output, context, createdUrl, pending), createdUrl);
     }
 
     private static string RequiredEnvironment(string name)
