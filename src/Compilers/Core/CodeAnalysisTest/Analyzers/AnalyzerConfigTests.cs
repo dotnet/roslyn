@@ -2648,6 +2648,28 @@ is_global = true
         }
 
         [Fact]
+        public void ConfigRelativePaths_InRelativeNamedSection()
+        {
+            using var temp = new TempRoot();
+            var configDirectory = temp.CreateDirectory().Path;
+            var config = Parse("""
+                is_global = true
+
+                [dir/source.cs]
+                config_relative_path.build_property.ProjectDir = obj/
+                """, Path.Combine(configDirectory, ".globalconfig"));
+            var sourcePath = Path.Combine(configDirectory, "dir", "source.cs");
+
+            var options = AnalyzerConfigSet.Create(
+                ImmutableArray.Create(config)).GetOptionsForSourcePath(sourcePath).AnalyzerOptions;
+
+            Assert.DoesNotContain(options.Keys, key => key.StartsWith(ConfigRelativePathKeyPrefix, StringComparison.Ordinal));
+            Assert.Equal(
+                PathUtilities.EnsureTrailingSeparator(Path.Combine(configDirectory, "obj")),
+                options["build_property.ProjectDir"]);
+        }
+
+        [Fact]
         public void ConfigRelativePaths_InNamedSection_ExplicitOptionOverrides()
         {
             using var temp = new TempRoot();
