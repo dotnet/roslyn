@@ -18691,6 +18691,47 @@ class C
                 .Verify();
         }
 
+        /// <summary>
+        /// Deletes two methods that each contain a lambda in a single generation.
+        /// </summary>
+        [Fact(Skip = "https://github.com/dotnet/roslyn/issues/77224")]
+        [WorkItem("https://github.com/dotnet/roslyn/issues/77224")]
+        public void Method_Delete_MultipleWithLambdas()
+        {
+            using var _ = new EditAndContinueTest()
+                .AddBaseline(
+                    source: """
+                        using System;
+
+                        class C
+                        {
+                            public string Describe() => $"{B()} {D()}";
+                            private static int Call(Func<int> f) => f();
+                            private int B() => Call(() => 2);
+                            private int D() => Call(() => 3);
+                        }
+                        """)
+                .AddGeneration(
+                    // 1
+                    source: """
+                        using System;
+
+                        class C
+                        {
+                            public string Describe() => "none";
+                            private static int Call(Func<int> f) => f();
+                        }
+                        """,
+                    edits:
+                    [
+                        Edit(SemanticEditKind.Update, c => c.GetMember("C.Describe")),
+                        Edit(SemanticEditKind.Delete, symbolProvider: c => c.GetMember("C.B"), newSymbolProvider: c => c.GetMember("C")),
+                        Edit(SemanticEditKind.Delete, symbolProvider: c => c.GetMember("C.D"), newSymbolProvider: c => c.GetMember("C")),
+                    ],
+                    validator: static _ => { })
+                .Verify();
+        }
+
         [ConditionalFact(typeof(IsEnglishLocal))]
         public void Method_Delete_WithLambda()
         {
