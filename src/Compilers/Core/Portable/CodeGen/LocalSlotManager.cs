@@ -299,6 +299,8 @@ namespace Microsoft.CodeAnalysis.CodeGen
 
         internal void ReleaseDeferredFreeSlots(int countBefore)
         {
+            Debug.Assert(_deferredFreeSlots != null || countBefore == 0);
+
             if (
                 // If we are still within an enclosing protected region, keep the slots deferred for its filters.
                 _deferFreeSlotsDepth > 0 ||

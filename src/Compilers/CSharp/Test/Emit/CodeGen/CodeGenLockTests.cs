@@ -2415,5 +2415,35 @@ class C1
                 """;
             CompileAndVerify(source, options: TestOptions.ReleaseExe, expectedOutput: "False").VerifyDiagnostics();
         }
+
+        [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86658")]
+        public void LockTakenNotReusedInExceptionFilter_NestedInHandlerAfterDeferredSlots()
+        {
+            // The inner filtered try starts after the outer try body deferred its slots
+            // but before the outer catch clauses are done, so it releases a non-empty deferred list.
+            var source = """
+                using System;
+
+                class C
+                {
+                    static void M(object gate)
+                    {
+                        try
+                        {
+                            lock (gate) { throw new Exception(); }
+                        }
+                        catch (Exception e) when (e != null)
+                        {
+                            try
+                            {
+                                lock (gate) { }
+                            }
+                            catch (Exception e2) when (e2 != null) { }
+                        }
+                    }
+                }
+                """;
+            CompileAndVerify(source, options: TestOptions.ReleaseDll).VerifyDiagnostics();
+        }
     }
 }
