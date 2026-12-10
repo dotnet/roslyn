@@ -3352,6 +3352,11 @@
         <target state="translated">aiguille</target>
         <note />
       </trans-unit>
+      <trans-unit id="IDS_XMLNOMATCHINGELEMENTS">
+        <source>No matching XML elements were found.</source>
+        <target state="new">No matching XML elements were found.</target>
+        <note />
+      </trans-unit>
       <trans-unit id="INF_TooManyBoundLambdas">
         <source>Compiling requires binding the lambda expression at least {0} times. Consider declaring the lambda expression with explicit parameter types, or if the containing method call is generic, consider using explicit type arguments.</source>
         <target state="translated">La compilation nécessite la liaison de l’expression lambda au moins {0} fois. Envisagez de déclarer l’expression lambda avec des types de paramètre explicites ou, si l’appel de méthode conteneur est générique, utilisez des arguments de type explicite.</target>
