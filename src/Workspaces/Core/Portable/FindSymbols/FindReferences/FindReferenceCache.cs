@@ -203,9 +203,7 @@ internal sealed class FindReferenceCache
             if (span.Start == index && span.Length == text.Length && isMatch(text, token, args))
                 result.Add(token);
 
-            var nextIndex = index + text.Length;
-            nextIndex = Math.Max(nextIndex, token.SpanStart);
-            index = nextIndex;
+            index += text.Length;
         }
 
         return result.ToImmutableAndClear();

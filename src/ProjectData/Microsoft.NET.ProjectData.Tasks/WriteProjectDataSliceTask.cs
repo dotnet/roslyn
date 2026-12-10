@@ -272,6 +272,10 @@ public sealed class WriteProjectDataSliceTask : Microsoft.Build.Utilities.Task
 		{
 			File.Delete(path);
 		}
+		catch (DirectoryNotFoundException)
+		{
+			this.Log.LogMessage(MessageImportance.Low, "ProjectData: no stale output to delete at {0}; its directory does not exist.", path);
+		}
 		catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
 		{
 			this.Log.LogWarning("ProjectData: failed to delete stale output {0}: {1}", path, ex.Message);

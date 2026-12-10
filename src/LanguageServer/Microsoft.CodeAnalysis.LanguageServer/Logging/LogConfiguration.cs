@@ -1,4 +1,4 @@
-// Licensed to the .NET Foundation under one or more agreements.
+﻿// Licensed to the .NET Foundation under one or more agreements.
 // The .NET Foundation licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for more information.
 
@@ -16,6 +16,11 @@ internal sealed class LogConfiguration
 
     public LogLevel LogLevel => _currentLogLevel;
 
+    /// <summary>
+    /// Raised after <see cref="LogLevel"/> changes.
+    /// </summary>
+    public event Action? LogLevelChanged;
+
     public LogConfiguration(LogLevel initialLogLevel)
     {
         _currentLogLevel = initialLogLevel;
@@ -24,5 +29,6 @@ internal sealed class LogConfiguration
     public void UpdateLogLevel(LogLevel level)
     {
         _currentLogLevel = level;
+        LogLevelChanged?.Invoke();
     }
 }
