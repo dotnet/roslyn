@@ -533,6 +533,8 @@ namespace Microsoft.CodeAnalysis
                     if (sectionPath is not null)
                     {
                         var resolvedSection = ResolveConfigRelativePaths(section, config.NormalizedDirectory);
+
+                        // Recreate the section with the resolved, unescaped path so it can be merged and matched.
                         var unescapedSection = new Section(sectionPath, resolvedSection.Properties);
 
                         MergeSection(config.PathToFile, unescapedSection, config.GlobalLevel, isGlobalSection: false);
