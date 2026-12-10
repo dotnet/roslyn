@@ -170,6 +170,8 @@ public static class DocsCheck
         Repository(sourceRepo);
         Repository(docsRepo);
         Repository(headRepo);
+        if (docsRepo.Equals(headRepo, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("The head repository must be a distinct fork of the documentation repository.");
         if (!Regex.IsMatch(prNumber, @"\A[1-9][0-9]*\z") || !int.TryParse(prNumber, out var number))
             throw new InvalidOperationException("PR number must be a positive integer.");
 
@@ -184,7 +186,8 @@ public static class DocsCheck
         if (docs["private"]?.GetValue<bool>() != false || fork["private"]?.GetValue<bool>() != false)
             throw new InvalidOperationException("Only public documentation repositories are supported.");
         static string Root(JsonNode repo) => repo["source"] is { } source ? Text(source, "full_name") : Text(repo, "full_name");
-        if (!Root(docs).Equals(Root(fork), StringComparison.OrdinalIgnoreCase))
+        if (fork["fork"]?.GetValue<bool>() != true ||
+            !Root(docs).Equals(Root(fork), StringComparison.OrdinalIgnoreCase))
             throw new InvalidOperationException("The head repository must be in the documentation fork network.");
         await github.GetAsync($"repos/{docsRepo}/branches/main", token);
 
@@ -252,25 +255,12 @@ public static class DocsCheck
         return pr;
     }
 
-    public static (string[] Assignees, string? Reviewer) PeopleFor(JsonNode pr, JsonArray reviews)
+    public static string[] AssigneesFor(JsonNode pr)
     {
         var author = pr["user"] ?? throw new InvalidOperationException("Missing PR author.");
         var humans = new[] { author }.Concat(pr["assignees"]?.AsArray().OfType<JsonNode>() ?? [])
             .Where(user => Text(user, "type") == "User");
-        var assignees = humans.Select(user => Text(user, "login")).Distinct().Take(10).ToArray();
-        var latest = new Dictionary<string, JsonNode>();
-        foreach (var review in reviews.OfType<JsonObject>())
-        {
-            var user = review["user"];
-            if (user is not null && Text(user, "type") == "User" &&
-                Text(user, "login") != Text(author, "login") && Text(review, "state") != "PENDING")
-                latest[Text(user, "login")] = review;
-        }
-
-        var candidates = latest.Values.OrderByDescending(review => review["submitted_at"]?.GetValue<string>(), StringComparer.Ordinal).ToArray();
-        var sme = candidates.FirstOrDefault(review => Text(review, "state") == "APPROVED") ??
-            candidates.FirstOrDefault(review => !string.IsNullOrWhiteSpace(review["body"]?.GetValue<string>()));
-        return (assignees, sme is null ? null : Text(sme, "user", "login"));
+        return humans.Select(user => Text(user, "login")).Distinct().Take(10).ToArray();
     }
 
     public static async Task PublishAsync(GitHubApi github, GitHubApi docs, SourceContext source, Outcome outcome,
@@ -314,8 +304,6 @@ public static class DocsCheck
         if (docsPr is null)
             return;
 
-        var reviews = await github.ListAsync($"repos/{source.SourceRepo}/pulls/{source.SourcePrNumber}/reviews", token);
-        var people = PeopleFor(pr, reviews);
         async Task MetadataAsync(string operation, string endpoint, object payload)
         {
             try
@@ -328,10 +316,8 @@ public static class DocsCheck
             }
         }
 
-        foreach (var assignee in people.Assignees)
+        foreach (var assignee in AssigneesFor(pr))
             await MetadataAsync("Source PR assignee", $"repos/{source.DocsRepo}/issues/{docsPr["number"]}/assignees", new { assignees = new[] { assignee } });
-        foreach (var reviewer in new[] { people.Reviewer, "copilot-pull-request-reviewer[bot]" }.OfType<string>().Distinct())
-            await MetadataAsync("Documentation reviewer", $"repos/{source.DocsRepo}/pulls/{docsPr["number"]}/requested_reviewers", new { reviewers = new[] { reviewer } });
     }
 }
 

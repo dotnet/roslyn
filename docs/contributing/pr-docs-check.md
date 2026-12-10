@@ -7,11 +7,12 @@ PRs. The agent has read-only GitHub access; publication runs in separate,
 permission-controlled jobs.
 
 The workflow is disabled until configured. Repository administrators must decide
-the documentation destination, branch-hosting fork, and publishing GitHub App
+the documentation destination, branch-hosting fork, and publishing GitHub Apps
 before enabling it. For Microsoft Learn documentation, the usual destination
 is `dotnet/docs`; use a maintained fork of that repository for branch hosting.
-Both repositories must be public, in the same fork network, and the destination
-must have a `main` branch. For direct branches, use the same owner/name for both.
+Both repositories must be public, distinct, and in the same fork network. The
+head repository must be a fork, and the destination must have a `main` branch.
+Direct-branch publication is not supported.
 The content policy allows changes only under `docs/` and `includes/`.
 
 ## Configuration
@@ -27,20 +28,31 @@ Set these Actions repository variables:
 | `PR_DOCS_HEAD_NAME` | Name of that fork. |
 | `PR_DOCS_ENABLED` | `true` after the remaining setup is complete. |
 
-Set `PR_DOCS_APP_ID` and `PR_DOCS_APP_PRIVATE_KEY` as Actions secrets for the
-publishing GitHub App. Install the same App on the source, destination, and fork,
-including separate installations when owners differ. Grant:
+Use two separate GitHub Apps, installed only on their respective repositories.
+App permissions are shared across an App's installations: do not install the
+fork's content-writing App on the documentation destination. Set these Actions
+secrets:
 
-| Repository | App repository permissions |
+| Secrets | App installation and repository permissions |
 |---|---|
-| Source Roslyn repository | Contents: read; Pull requests: read; Issues: write (source-PR comments). |
-| Documentation destination | Contents: write; Pull requests: write; Issues: write (PR assignment). |
-| Documentation fork | Contents: write; Pull requests: write (requested by the fork publication handler). |
+| `PR_DOCS_APP_ID`, `PR_DOCS_APP_PRIVATE_KEY` | Documentation destination only; Contents: read for the native publisher's Git fetches; Pull requests: write for PR creation and human assignment. |
+| `PR_DOCS_FORK_APP_ID`, `PR_DOCS_FORK_APP_PRIVATE_KEY` | Documentation fork only; Contents: write, for commits and branches. |
+
+Neither App needs an installation on Roslyn. The destination token used for
+metadata requests has only Pull requests: write. Assignment on a PR accepts
+that permission; destination Issues: write is not required.
+
+The source notification job alone receives Issues: write on Roslyn's built-in
+`GITHUB_TOKEN`, plus Contents: read for helper checkout and Pull requests: read
+for source verification. It comments as `github-actions[bot]`. Other jobs'
+built-in tokens cannot write repository data. The framework's activation and conclusion jobs
+retain OIDC (`id-token: write`) for its telemetry and credit-accounting services;
+that permission does not permit repository edits.
 
 Also configure `COPILOT_GITHUB_TOKEN` for inference using the repository's existing
 agentic-workflow authentication conventions. The agent never receives the
-publishing App credentials. The bot's displayed identity is determined by the
-configured App, not a hard-coded login.
+publishing App credentials. The docs PR author's displayed identity is determined
+by the destination App.
 
 ## Operation and recovery
 
@@ -61,19 +73,30 @@ agent analysis.
 Docs PRs use `docs/roslyn-pr-<number>` in the configured fork. Existing proposals,
 including closed ones, are not recreated automatically. Review those proposals
 before deciding whether to reopen or replace them. The workflow assigns the
-source author and assignees when they are human accounts and requests an
-approving (or substantive) source reviewer and Copilot. Ineligible assignees or
-reviewers generate warnings; they do not suppress the source notification.
+source author and assignees when they are human accounts. Ineligible assignees
+generate warnings; they do not suppress the source notification. Humans select
+reviewers, perform reviews, and merge; the workflow neither requests Copilot
+reviews nor enables automatic merging.
 
-To change the automation, use gh-aw v1.4.5 or later, edit the Markdown and helpers,
-then run:
+To change the automation, use gh-aw v1.4.8, edit the Markdown and helpers, then run:
 
 ```powershell
 Push-Location .github\workflows\pr-docs-check
+dotnet run --file compile.cs
 dotnet run --file tests.cs
 Pop-Location
-gh aw compile pr-docs-check
 ```
+
+`compile.cs` wraps `gh aw compile pr-docs-check` and then enforces the workflow's
+permission policy. An optional executable path selects a standalone gh-aw binary:
+`dotnet run --file compile.cs -- C:\tools\gh-aw.exe`. Do not regenerate this
+workflow with bare `gh aw compile`: v1.4.8 still infers source content/PR write
+grants for native publication even when publishing uses separate App tokens.
+The wrapper removes those grants from `safe_outputs` and `conclusion`, disables
+optional shared-token/CI-trigger credential fallbacks, and rejects unexpected
+jobs or permission grants. It restores the previous lock if compilation or
+policy enforcement fails. The tests also reject a checked-in lock that bypasses
+the policy. Reassess the policy when upgrading gh-aw.
 
 The implementation and focused tests are .NET 11 C# file-based apps. Run them
 from their directory so its `global.json` selects .NET 11 rather than Roslyn's
