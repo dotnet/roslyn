@@ -31457,10 +31457,7 @@ unsafe static class E
 }
 """;
         var comp = CreateCompilation(src, options: TestOptions.UnsafeDebugDll);
-        comp.VerifyEmitDiagnostics(
-            // (5,15): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('object')
-            //     extension(object?*[])
-            Diagnostic(ErrorCode.WRN_ManagedAddr, "object?*[]").WithArguments("object").WithLocation(5, 15));
+        comp.VerifyEmitDiagnostics();
 
         var extension = (SourceNamedTypeSymbol)comp.GetMember<NamedTypeSymbol>("E").GetTypeMembers().Single();
         AssertEx.Equal("extension(System.Object*[])", extension.ComputeExtensionGroupingRawName());
