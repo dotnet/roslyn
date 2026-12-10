@@ -18694,7 +18694,7 @@ class C
         /// <summary>
         /// Deletes two methods that each contain a lambda in a single generation.
         /// </summary>
-        [Fact]
+        [ConditionalFact(typeof(IsEnglishLocal))]
         [WorkItem("https://github.com/dotnet/roslyn/issues/77224")]
         public void Method_Delete_MultipleWithLambdas()
         {
