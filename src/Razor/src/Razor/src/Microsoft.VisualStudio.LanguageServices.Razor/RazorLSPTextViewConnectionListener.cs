@@ -278,8 +278,23 @@ internal sealed partial class RazorLSPTextViewConnectionListener(
         optionsTracker.BufferOptions.SetOptionValue(DefaultOptions.ConvertTabsToSpacesOptionId, insertSpaces);
         optionsTracker.BufferOptions.SetOptionValue(DefaultOptions.TabSizeOptionId, tabSize);
 
+        // The editor doesn't seem to pick up the Razor indenting style when the view is created, so the TextMate
+        // onEnter rules from language-configuration.json don't indent until the user changes a Tabs option. Setting
+        // it ourselves, alongside the other Tabs options, keeps smart indent working from the start.
+        var indentStyle = ToIndentingStyle(langPrefs3[0].IndentStyle);
+        optionsTracker.ViewOptions.SetOptionValue(DefaultOptions.IndentStyleId, indentStyle);
+        optionsTracker.BufferOptions.SetOptionValue(DefaultOptions.IndentStyleId, indentStyle);
+
         return (new ClientSpaceSettings(IndentWithTabs: !insertSpaces, tabSize), new ClientCompletionSettings(autoShowCompletion, autoListParams));
     }
+
+    private static IndentingStyle ToIndentingStyle(vsIndentStyle indentStyle)
+        => indentStyle switch
+        {
+            vsIndentStyle.vsIndentStyleSmart => IndentingStyle.Smart,
+            vsIndentStyle.vsIndentStyleDefault => IndentingStyle.Block,
+            _ => IndentingStyle.None,
+        };
 
     private record RazorEditorOptionsTracker(ITextView TrackedView, IEditorOptions ViewOptions, IEditorOptions BufferOptions);
 }

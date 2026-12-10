@@ -39,6 +39,10 @@ public class MyTests
   test source code.
 - Keep tests focused — avoid unnecessary intermediary assertions; use `.Single()`
   rather than asserting a count then indexing.
+- Keep theories scenario-specific. Put equivalent input variations in one
+  theory, but split distinct positive/negative behaviors, providers, or
+  behavioral branches into separately named tests. See the repository-wide
+  theory guidance in `../TESTING_STRATEGY.md`.
 - When a test needs a feature waiter, retrieve the concrete
   `AsynchronousOperationListenerProvider` from the export provider and call
   `GetWaiter`; do not retrieve the interface and cast the listener.

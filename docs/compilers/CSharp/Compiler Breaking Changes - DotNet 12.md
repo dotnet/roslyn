@@ -166,3 +166,30 @@ To preserve the previous behavior, specify the type arguments explicitly:
 ```cs
 M<int, B>(t: 0, u: new B(), f: x => x, g: x => (I<A>)null, h: y => y);
 ```
+
+## Uninitialized non-nullable events now report CS9404 instead of CS8618
+
+***Introduced in Visual Studio 2026 version 18.15***
+
+The compiler now reports CS9404 for an uninitialized non-nullable event instead of
+CS8618.
+
+This change can cause a warning to appear in existing code that suppresses CS8618,
+for example:
+
+```cs
+#nullable enable
+
+class C
+{
+#pragma warning disable CS8618
+    public event System.Action E; // warning CS9404
+#pragma warning restore CS8618
+}
+```
+
+If the event is intentionally left uninitialized, update the suppression to include
+CS9404. Otherwise, make the event nullable or initialize it as appropriate for the
+application.
+
+See also https://github.com/dotnet/roslyn/issues/81679.

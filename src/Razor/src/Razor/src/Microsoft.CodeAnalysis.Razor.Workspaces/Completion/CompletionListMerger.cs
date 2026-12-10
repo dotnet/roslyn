@@ -46,10 +46,8 @@ internal static class CompletionListMerger
 
         var mergedItemDefaultsData = MergeData(razorCompletionList.ItemDefaults?.Data, delegatedCompletionList.ItemDefaults?.Data);
 
-        // After EnsureMergeableEditRange, one of three states holds:
-        // 1. At most one list had an EditRange (no conflict, pick the non-null one).
-        // 2. Both share the same range (safe to pick either).
-        // 3. Ranges differed and both were dematerialized to null.
+        // After EnsureMergeableEditRange, any remaining list-level range is safe: both lists shared it, or items from
+        // the other list have explicit edits (with resolve-on-commit items left for their resolver).
         var mergedEditRange = razorCompletionList.ItemDefaults?.EditRange ?? delegatedCompletionList.ItemDefaults?.EditRange;
 
         var mergedCompletionList = new RazorVSInternalCompletionList()
@@ -181,10 +179,9 @@ internal static class CompletionListMerger
         var editRangeA = completionListA.ItemDefaults?.EditRange?.Value;
         var editRangeB = completionListB.ItemDefaults?.EditRange?.Value;
 
-        if (editRangeA is null || editRangeB is null)
+        if (editRangeA is null && editRangeB is null)
         {
-            // At most one list uses EditRange — no conflict. The merged list can
-            // just take whichever is non-null (handled by the merged ItemDefaults).
+            // Neither list uses EditRange, so there's nothing to merge.
             return;
         }
 
@@ -197,10 +194,49 @@ internal static class CompletionListMerger
             return;
         }
 
-        // Ranges differ — dematerialize both to per-item TextEdits so the post-merge
-        // optimizer can evaluate the full combined list correctly.
+        // Keep the range as a list default for its own items, but prevent it from changing how items from the other
+        // list are inserted after the lists are merged.
+        if (editRangeA is LspRange onlyRangeA && editRangeB is null)
+        {
+            ApplyEditRangeToItemsWithoutDefault(completionListB, onlyRangeA);
+            return;
+        }
+
+        if (editRangeB is LspRange onlyRangeB && editRangeA is null)
+        {
+            ApplyEditRangeToItemsWithoutDefault(completionListA, onlyRangeB);
+            return;
+        }
+
+        // When both lists have different ranges, dematerialize both to per-item TextEdits, and let the post-merge
+        // optimizer evaluate the full combined list.
         DematerializeEditRange(completionListA);
         DematerializeEditRange(completionListB);
+
+        static void ApplyEditRangeToItemsWithoutDefault(RazorVSInternalCompletionList completionList, LspRange range)
+        {
+            foreach (var item in completionList.Items)
+            {
+                if (item.TextEdit is not null ||
+                    item.VsResolveTextEditOnCommit)
+                {
+                    continue;
+                }
+
+                var insertText = item.InsertText ?? item.Label;
+                if (insertText == (item.TextEditText ?? item.Label))
+                {
+                    continue;
+                }
+
+                // Preserve insertion text that differs from the label so the other list's default range can't make the
+                // client insert the label instead. Keep resolve-on-commit items deferred; their resolver computes the
+                // actual edit, and setting one here makes Roslyn reject the resolve request.
+                item.TextEdit = new TextEdit { Range = range, NewText = insertText };
+                item.InsertText = null;
+                item.TextEditText = null;
+            }
+        }
 
         static void DematerializeEditRange(RazorVSInternalCompletionList completionList)
         {
@@ -217,7 +253,7 @@ internal static class CompletionListMerger
 
             foreach (var item in completionList.Items)
             {
-                if (item.TextEdit is null)
+                if (item.TextEdit is null && !item.VsResolveTextEditOnCommit)
                 {
                     // Reconstruct TextEdit from EditRange + TextEditText (or Label as fallback).
                     var newText = item.TextEditText ?? item.Label;
