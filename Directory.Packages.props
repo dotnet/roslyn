@@ -118,10 +118,10 @@
     -->
     <PackageVersion Include="envdte" Version="18.12.772" />
     <PackageVersion Include="envdte80" Version="18.12.772" />
-    <PackageVersion Include="MessagePack" Version="2.5.303" />
-    <PackageVersion Include="Microsoft.ServiceHub.Framework" Version="4.11.156" />
-    <PackageVersion Include="Microsoft.VisualStudio.Composition" Version="18.9.89" />
-    <PackageVersion Include="Microsoft.VisualStudio.Composition.Analyzers" Version="18.9.89" />
+    <PackageVersion Include="MessagePack" Version="2.5.307" />
+    <PackageVersion Include="Microsoft.ServiceHub.Framework" Version="4.11.240" />
+    <PackageVersion Include="Microsoft.VisualStudio.Composition" Version="18.9.108" />
+    <PackageVersion Include="Microsoft.VisualStudio.Composition.Analyzers" Version="18.9.108" />
     <PackageVersion Include="Microsoft.VisualStudio.CoreUtility" Version="$(VisualStudioEditorPackagesVersion)" />
     <PackageVersion Include="Microsoft.VisualStudio.Editor" Version="$(VisualStudioEditorPackagesVersion)" />
     <PackageVersion Include="Microsoft.VisualStudio.Language" Version="$(VisualStudioEditorPackagesVersion)" />
@@ -150,15 +150,15 @@
     <PackageVersion Include="Microsoft.VisualStudio.Text.UI.Wpf" Version="$(VisualStudioEditorPackagesVersion)" />
     <PackageVersion Include="Microsoft.VisualStudio.TextManager.Interop" Version="18.12.772" />
     <PackageVersion Include="Microsoft.VisualStudio.TextManager.Interop.8.0" Version="18.12.772" />
-    <PackageVersion Include="Microsoft.VisualStudio.Threading" Version="18.7.131" />
-    <PackageVersion Include="Microsoft.VisualStudio.Threading.Analyzers" Version="18.7.131" />
+    <PackageVersion Include="Microsoft.VisualStudio.Threading" Version="18.13.4" />
+    <PackageVersion Include="Microsoft.VisualStudio.Threading.Analyzers" Version="18.13.4" />
     <PackageVersion Include="Microsoft.VisualStudio.Utilities" Version="18.12.772" />
     <PackageVersion Include="Microsoft.VisualStudio.Utilities.Internal" Version="16.3.170" />
     <PackageVersion Include="Microsoft.VisualStudio.Validation" Version="18.7.19" />
     <PackageVersion Include="Nerdbank.Streams" Version="2.13.16" />
-    <PackageVersion Include="Nerdbank.MessagePack" Version="1.2.34" />
+    <PackageVersion Include="Nerdbank.MessagePack" Version="1.4.95" />
     <PackageVersion Include="Newtonsoft.Json" Version="13.0.4" />
-    <PackageVersion Include="StreamJsonRpc" Version="2.26.114" />
+    <PackageVersion Include="StreamJsonRpc" Version="2.26.164" />
     <PackageVersion Include="VSLangProj" Version="18.12.772" />
 
     <!--
