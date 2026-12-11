@@ -15598,15 +15598,6 @@ public class DocumentFormattingTest(ITestOutputHelper testOutput) : DocumentForm
                     </button>
                 </div>
                 """,
-            dotNetFormatExpected: """
-                <div>
-                    <button @onclick="() =>
-                                      {
-                                          Show(1);
-                                      }"
-                            class="x">y</button>
-                </div>
-                """,
             expected: """
                 <div>
                     <button @onclick="() =>
@@ -15669,15 +15660,6 @@ public class DocumentFormattingTest(ITestOutputHelper testOutput) : DocumentForm
                     </button>
                 </div>
                 """,
-            dotNetFormatExpected: """
-                <div>
-                    <button @onclick="() =>
-                                      {
-                                          Show(1);
-                                      }"
-                        class="x">y</button>
-                </div>
-                """,
             expected: """
                 <div>
                     <button @onclick="() =>
@@ -15718,15 +15700,6 @@ public class DocumentFormattingTest(ITestOutputHelper testOutput) : DocumentForm
                     </button>
                 </div>
                 """,
-            dotNetFormatExpected: """
-                <div>
-                    <button @onclick="() =>
-                                      {
-                                          Show(1);
-                                      }"
-                            class="x">y</button>
-                </div>
-                """,
             expected: """
                 <div>
                     <button @onclick="() =>
@@ -15765,15 +15738,6 @@ public class DocumentFormattingTest(ITestOutputHelper testOutput) : DocumentForm
                 			class="x">
                 		y
                 	</button>
-                </div>
-                """,
-            dotNetFormatExpected: """
-                <div>
-                	<button @onclick="() =>
-                					  {
-                						  Show(1);
-                					  }"
-                			class="x">y</button>
                 </div>
                 """,
             expected: """
