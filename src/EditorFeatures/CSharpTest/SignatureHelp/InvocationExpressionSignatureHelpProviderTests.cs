@@ -2140,7 +2140,7 @@ public sealed class InvocationExpressionSignatureHelpProviderTests : AbstractCSh
             """, []);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/79733")]
-    public Task NoSignatureHelpInsideLambdaExpressionBody()
+    public Task TestInvocationInsideLambdaBlock()
         => TestAsync("""
             using System;
 
@@ -2149,10 +2149,29 @@ public sealed class InvocationExpressionSignatureHelpProviderTests : AbstractCSh
                 void M1(Action a) { }
                 void M2()
                 {
-                    M1(() => ($$);
+                    M1(() =>
+                    {
+                        [|M3($$|]);
+                    });
+                }
+                void M3(int x) { }
+            }
+            """, [new SignatureHelpTestItem("void C.M3(int x)", currentParameterIndex: 0)]);
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/79733")]
+    public Task TestInvocationAfterLambdaBlock()
+        => TestAsync("""
+            using System;
+
+            class C
+            {
+                void M1(Action a, int b) { }
+                void M2()
+                {
+                    [|M1(() => { }, $$|]);
                 }
             }
-            """, []);
+            """, [new SignatureHelpTestItem("void C.M1(Action a, int b)", currentParameterIndex: 1)]);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/699")]
     [WorkItem("http://vstfdevdiv:8080/DevDiv2/DevDiv/_workitems/edit/1068424")]

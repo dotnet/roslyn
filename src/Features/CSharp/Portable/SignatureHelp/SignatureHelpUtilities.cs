@@ -6,7 +6,6 @@ using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
-using System.Runtime.InteropServices.ComTypes;
 using Microsoft.CodeAnalysis.CSharp.Extensions;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Shared.Extensions;
@@ -48,17 +47,17 @@ internal static class SignatureHelpUtilities
 
     public static SignatureHelpState? GetSignatureHelpState(BaseArgumentListSyntax argumentList, int position)
     {
-        if (IsPositionInAnonymousFunctionExpression(argumentList, position))
-        {
-            return null;
-        }
-
-        return CommonSignatureHelpUtilities.GetSignatureHelpState(
+        var state = CommonSignatureHelpUtilities.GetSignatureHelpState(
             argumentList, position,
             s_getBaseArgumentListOpenToken,
             s_getBaseArgumentListCloseToken,
             s_getBaseArgumentListArgumentsWithSeparators,
             s_getBaseArgumentListNames);
+
+        if (state is null || IsPositionInAnonymousFunctionBlock(argumentList, position))
+            return null;
+
+        return state;
     }
 
     internal static SignatureHelpState? GetSignatureHelpState(TypeArgumentListSyntax argumentList, int position)
@@ -146,13 +145,22 @@ internal static class SignatureHelpUtilities
             token.Parent.Parent is TSyntaxNode;
     }
 
-    private static bool IsPositionInAnonymousFunctionExpression(SyntaxNode root, int position)
+    private static bool IsPositionInAnonymousFunctionBlock(BaseArgumentListSyntax argumentList, int position)
     {
-        var token = root.FindToken(position);
-        var anonymous = token.Parent?.AncestorsAndSelf()?.OfType<AnonymousFunctionExpressionSyntax>().FirstOrDefault();
-        if (anonymous?.Body.Span is TextSpan span)
+        if (!argumentList.FullSpan.Contains(position))
+            return false;
+
+        // Only look at anonymous functions inside this argument list.  An invocation that is itself inside a lambda
+        // body must still get signature help.
+        var token = argumentList.FindToken(position);
+        for (var node = token.Parent; node != null && node != argumentList; node = node.Parent)
         {
-            return span.Contains(position);
+            if (node is AnonymousFunctionExpressionSyntax { Block: { } block } &&
+                position >= block.OpenBraceToken.Span.End &&
+                (block.CloseBraceToken.IsMissing || position <= block.CloseBraceToken.SpanStart))
+            {
+                return true;
+            }
         }
 
         return false;
