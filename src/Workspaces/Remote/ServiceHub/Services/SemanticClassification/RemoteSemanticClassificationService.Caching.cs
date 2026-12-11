@@ -285,7 +285,8 @@ internal sealed partial class RemoteSemanticClassificationService : BrokeredServ
         Checksum checksum,
         CancellationToken cancellationToken)
     {
-        var persistenceService = GetWorkspaceServices().GetPersistentStorageService();
+        var services = await GetWorkspaceServicesAsync(cancellationToken).ConfigureAwait(false);
+        var persistenceService = services.GetPersistentStorageService();
         var storage = await persistenceService.GetStorageAsync(documentKey.Project.Solution, cancellationToken).ConfigureAwait(false);
         if (storage == null)
             return default;

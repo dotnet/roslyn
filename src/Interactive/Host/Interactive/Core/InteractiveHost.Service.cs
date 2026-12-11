@@ -164,7 +164,7 @@ namespace Microsoft.CodeAnalysis.Interactive
             {
                 // TODO (tomat): we should share the copied files with the host
                 var metadataFileProvider = new MetadataShadowCopyProvider(
-                    Path.Combine(Path.GetTempPath(), "InteractiveHostShadow"),
+                    Path.Combine(TempPathUtilities.GetTempPath(), "InteractiveHostShadow"),
                     noShadowCopyDirectories: s_systemNoShadowCopyDirectories,
                     documentationCommentsCulture: CultureInfo.CurrentUICulture);
 

@@ -610,9 +610,9 @@ public class C
             VerifyAcrossCompilations(
                 source,
                 new[] { 
-                    // (8,20): warning CS8618: Non-nullable event 'D1' is uninitialized. Consider declaring the event as nullable.
+                    // (8,20): warning CS9404: Non-nullable event 'D1' must contain a non-null value when exiting constructor. Consider declaring the event as nullable.
                     //     public event D D1;
-                    Diagnostic(ErrorCode.WRN_UninitializedNonNullableField, "D1").WithArguments("event", "D1").WithLocation(8, 20),
+                    Diagnostic(ErrorCode.WRN_UninitializedNonNullableEvent, "D1").WithArguments("event", "D1").WithLocation(8, 20),
                     // (13,19): warning CS8632: The annotation for nullable reference types should only be used in code within a '#nullable' annotations context.
                     //     public event D? D4;
                     Diagnostic(ErrorCode.WRN_MissingNonNullTypesContextForAnnotation, "?").WithLocation(13, 19)
@@ -1295,7 +1295,7 @@ class C : System.IDisposable
         using (var /*T:C?*/ y6 = x2) { }
         
         ref var/*T:C?*/ y7 = ref x;
-        ref var/*T:C?*/ y8 = ref x2;
+        ref var/*T:C!*/ y8 = ref x2;
         
         if (x == null) 
             return;
@@ -1311,7 +1311,7 @@ class C : System.IDisposable
         x2 = null; // 1
         var /*T:C?*/ y15 = x2;
         using var /*T:C?*/ y16 = x2;
-        ref var /*T:C?*/ y17 = ref x2;
+        ref var /*T:C!*/ y17 = ref x2;
     }
     
     void M2(List<C?> l1, List<C> l2)

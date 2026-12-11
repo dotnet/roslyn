@@ -19,11 +19,19 @@ using System.Xml.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Test.Utilities;
 using Microsoft.CodeAnalysis.Text;
+using Roslyn.Utilities;
 
 namespace Roslyn.Test.Utilities
 {
     public static class TestHelpers
     {
+        /// <summary>
+        /// Gets the cache-hit message in the UI language selected for the compiler invocation.
+        /// </summary>
+        public static string GetCompilationCacheHitMessage(string preferredUiLanguage = "en")
+            => CodeAnalysisResources.ResourceManager.GetString(
+                nameof(CodeAnalysisResources.CompilationCacheHitMessage), CultureInfo.GetCultureInfo(preferredUiLanguage));
+
         /// <summary>
         /// Ensures that the assembly containing <paramref name="typeHandle"/> is loaded into
         /// the current process via <see cref="RuntimeHelpers.RunClassConstructor"/>. The
@@ -197,7 +205,7 @@ namespace Roslyn.Test.Utilities
         /// NOTE: the path is not appropriate for actually writing files during tests, use TempRoot instead for that.
         /// </summary>
         public static string CreateAbsolutePath(string suffix)
-            => Path.Combine(Path.GetTempPath(), suffix);
+            => Path.Combine(TempPathUtilities.GetTempPath(), suffix);
 
         public const string WindowsRoot = @"Q:\";
         public const string UnixRoot = @"/q/";

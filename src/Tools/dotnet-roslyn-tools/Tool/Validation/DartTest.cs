@@ -8,6 +8,7 @@ using Microsoft.Azure.Pipelines.WebApi;
 using Microsoft.Extensions.Logging;
 using Microsoft.RoslynTools.Products;
 using Microsoft.RoslynTools.Utilities;
+using Roslyn.Utilities;
 
 namespace Microsoft.RoslynTools.Validation;
 
@@ -149,11 +150,11 @@ internal static class DartTest
 
     private static string CreateDirectory(int prNumber)
     {
-        var targetDirectory = Path.Combine(Path.GetTempPath(), $"pr-{prNumber}");
+        var targetDirectory = Path.Combine(TempPathUtilities.GetTempPath(), $"pr-{prNumber}");
         var counter = 1;
         while (Directory.Exists(targetDirectory))
         {
-            targetDirectory = Path.Combine(Path.GetTempPath(), $"pr-{prNumber}-{counter}");
+            targetDirectory = Path.Combine(TempPathUtilities.GetTempPath(), $"pr-{prNumber}-{counter}");
             counter++;
         }
 

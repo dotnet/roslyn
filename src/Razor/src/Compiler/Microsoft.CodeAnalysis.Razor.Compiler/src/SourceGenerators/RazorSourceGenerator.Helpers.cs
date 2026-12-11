@@ -2,21 +2,228 @@
 // Licensed under the Apache License, Version 2.0. See License.txt in the project root for license information.
 
 using System;
-using System.Collections.Generic;
 using System.Collections.Immutable;
+using System.Linq;
 using System.Text;
 using System.Threading;
 using Microsoft.AspNetCore.Mvc.Razor.Extensions;
 using Microsoft.AspNetCore.Razor.Language;
 using Microsoft.AspNetCore.Razor.PooledObjects;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Razor;
-using Microsoft.CodeAnalysis.Razor.Compiler.CSharp;
+using Microsoft.CodeAnalysis.Text;
+using CSharpSyntaxKind = Microsoft.CodeAnalysis.CSharp.SyntaxKind;
 
 namespace Microsoft.NET.Sdk.Razor.SourceGenerators
 {
     public partial class RazorSourceGenerator
     {
+        private const int MaxSyntaxTreeDepthForTagHelperDiscovery = 256;
+
+        private static bool AreCompilationsEquivalentForTagHelperDiscovery(
+            Compilation oldCompilation,
+            Compilation newCompilation,
+            ImmutableArray<SyntaxTree> oldSyntaxTrees,
+            ImmutableArray<SyntaxTree> newSyntaxTrees)
+        {
+            if (ReferenceEquals(oldCompilation, newCompilation))
+            {
+                return true;
+            }
+
+            // A body-only edit is safe to skip only if the rest of the compilation still binds the same way.
+            if (oldCompilation.ScriptCompilationInfo is not null || newCompilation.ScriptCompilationInfo is not null ||
+                oldCompilation.AssemblyName != newCompilation.AssemblyName ||
+                !oldCompilation.Options.Equals(newCompilation.Options) ||
+                !AreMetadataReferencesEquivalentForTagHelperDiscovery(oldCompilation, newCompilation))
+            {
+                return false;
+            }
+
+            // The tree stage keeps the previous instance when an edit doesn't affect discovery.
+            return oldSyntaxTrees.SequenceEqual(newSyntaxTrees);
+        }
+
+        private static bool AreSyntaxTreesEquivalentForTagHelperDiscovery(SyntaxTree? oldTree, SyntaxTree? newTree)
+        {
+            if (ReferenceEquals(oldTree, newTree))
+            {
+                return true;
+            }
+
+            if (oldTree is null || newTree is null ||
+                oldTree.FilePath != newTree.FilePath ||
+                !oldTree.Options.Equals(newTree.Options))
+            {
+                return false;
+            }
+
+            return AreNodesEquivalentForTagHelperDiscovery(oldTree.GetRoot(), newTree.GetRoot(), oldTree.GetText(), newTree.GetText(), depth: 0);
+        }
+
+        private static bool AreNodesEquivalentForTagHelperDiscovery(
+            SyntaxNode oldNode,
+            SyntaxNode newNode,
+            SourceText oldText,
+            SourceText newText,
+            int depth)
+        {
+            // Treat unusually deep syntax as a cache miss instead of risking a stack overflow.
+            if (depth >= MaxSyntaxTreeDepthForTagHelperDiscovery)
+            {
+                return false;
+            }
+
+            if (oldNode.RawKind != newNode.RawKind)
+            {
+                return false;
+            }
+
+            // Method bodies are the one place edits are allowed, since discovery never looks inside them.
+            // Directives are the exception because things like #nullable leak out past the end of the body,
+            // and errors are too because a broken body could be swallowing things that come after it.
+            if (IsMethodBody(oldNode))
+            {
+                if (oldNode.ContainsDirectives || newNode.ContainsDirectives)
+                {
+                    return oldText.GetSubText(oldNode.FullSpan).ContentEquals(newText.GetSubText(newNode.FullSpan));
+                }
+
+                return !oldNode.ContainsDiagnostics && !newNode.ContainsDiagnostics;
+            }
+
+            // Everywhere else has to match exactly, so walk the children in lock step.
+            var oldChildren = oldNode.ChildNodesAndTokens();
+            var newChildren = newNode.ChildNodesAndTokens();
+            if (oldChildren.Count != newChildren.Count)
+            {
+                return false;
+            }
+
+            for (var i = 0; i < oldChildren.Count; i++)
+            {
+                var oldChild = oldChildren[i];
+                var newChild = newChildren[i];
+
+                if (oldChild.AsNode() is { } oldChildNode && newChild.AsNode() is { } newChildNode)
+                {
+                    if (!AreNodesEquivalentForTagHelperDiscovery(oldChildNode, newChildNode, oldText, newText, depth + 1))
+                    {
+                        return false;
+                    }
+                }
+                else if (oldChild.IsToken && newChild.IsToken)
+                {
+                    if (!AreTokensEquivalentForTagHelperDiscovery(oldChild.AsToken(), newChild.AsToken(), oldText, newText))
+                    {
+                        return false;
+                    }
+                }
+                else
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        private static bool IsMethodBody(SyntaxNode node)
+            => node.Parent switch
+            {
+                BaseMethodDeclarationSyntax method => node == method.Body || node == method.ExpressionBody,
+                AccessorDeclarationSyntax accessor => node == accessor.Body || node == accessor.ExpressionBody,
+                LocalFunctionStatementSyntax localFunction => node == localFunction.Body || node == localFunction.ExpressionBody,
+                PropertyDeclarationSyntax property => node == property.ExpressionBody,
+                IndexerDeclarationSyntax indexer => node == indexer.ExpressionBody,
+                _ => false,
+            };
+
+        private static bool AreTokensEquivalentForTagHelperDiscovery(SyntaxToken oldToken, SyntaxToken newToken, SourceText oldText, SourceText newText)
+            => oldToken.RawKind == newToken.RawKind &&
+                oldToken.Text == newToken.Text &&
+                AreTriviaListsEquivalentForTagHelperDiscovery(oldToken.LeadingTrivia, newToken.LeadingTrivia, oldText, newText) &&
+                AreTriviaListsEquivalentForTagHelperDiscovery(oldToken.TrailingTrivia, newToken.TrailingTrivia, oldText, newText);
+
+        private static bool AreTriviaListsEquivalentForTagHelperDiscovery(SyntaxTriviaList oldTrivia, SyntaxTriviaList newTrivia, SourceText oldText, SourceText newText)
+        {
+            // Trivia matters because doc comments and directives like #nullable change what discovery sees.
+            // The generated #line directives don't though, and they shift around whenever a line is added
+            // or removed anywhere in the Razor file, so we skip over them on both sides.
+            var oldIndex = 0;
+            var newIndex = 0;
+            while (true)
+            {
+                while (oldIndex < oldTrivia.Count && IsLineMappingTrivia(oldTrivia[oldIndex]))
+                {
+                    oldIndex++;
+                }
+
+                while (newIndex < newTrivia.Count && IsLineMappingTrivia(newTrivia[newIndex]))
+                {
+                    newIndex++;
+                }
+
+                if (oldIndex == oldTrivia.Count || newIndex == newTrivia.Count)
+                {
+                    return oldIndex == oldTrivia.Count && newIndex == newTrivia.Count;
+                }
+
+                var oldItem = oldTrivia[oldIndex];
+                var newItem = newTrivia[newIndex];
+                if (oldItem.RawKind != newItem.RawKind ||
+                    !oldText.GetSubText(oldItem.FullSpan).ContentEquals(newText.GetSubText(newItem.FullSpan)))
+                {
+                    return false;
+                }
+
+                oldIndex++;
+                newIndex++;
+            }
+        }
+
+        private static bool AreMetadataReferencesEquivalentForTagHelperDiscovery(Compilation oldCompilation, Compilation newCompilation)
+            => oldCompilation.References.SequenceEqual(
+                newCompilation.References,
+                new LambdaComparer<MetadataReference>((oldReference, newReference) =>
+                    AreMetadataReferencesEquivalentForTagHelperDiscovery(oldCompilation, oldReference, newCompilation, newReference)));
+
+        private static bool AreMetadataReferencesEquivalentForTagHelperDiscovery(
+            Compilation oldCompilation,
+            MetadataReference? oldReference,
+            Compilation newCompilation,
+            MetadataReference? newReference)
+        {
+            if (ReferenceEquals(oldReference, newReference))
+            {
+                return true;
+            }
+
+            if (oldReference is null || newReference is null ||
+                !oldReference.Properties.Equals(newReference.Properties))
+            {
+                return false;
+            }
+
+            var oldSymbol = oldCompilation.GetAssemblyOrModuleSymbol(oldReference);
+            var newSymbol = newCompilation.GetAssemblyOrModuleSymbol(newReference);
+            if (oldSymbol is null || newSymbol is null)
+            {
+                // References skipped by the reference manager don't contribute symbols to discovery.
+                return oldSymbol is null && newSymbol is null;
+            }
+
+            // Discovery reads XML docs too, so matching PE identity alone isn't enough.
+            return SymbolEqualityComparer.Default.Equals(oldSymbol, newSymbol);
+        }
+
+        private static bool IsLineMappingTrivia(SyntaxTrivia trivia)
+            => trivia.IsKind(CSharpSyntaxKind.LineDirectiveTrivia) ||
+                trivia.IsKind(CSharpSyntaxKind.LineSpanDirectiveTrivia) ||
+                trivia.IsKind(CSharpSyntaxKind.PragmaChecksumDirectiveTrivia);
+
         internal static string GetIdentifierFromPath(ReadOnlySpan<char> filePath)
         {
             using var _ = StringBuilderPool.GetPooledObject(out var builder);
@@ -26,39 +233,6 @@ namespace Microsoft.NET.Sdk.Razor.SourceGenerators
             builder.Append(".g.cs");
 
             return builder.ToString();
-        }
-
-        /// <summary>
-        /// A tag helper descriptor's <see cref="TagHelperDescriptor.TypeName"/> with any generic type
-        /// arguments removed -- e.g. <c>MyApp.Counter&lt;T&gt;</c> becomes <c>MyApp.Counter</c> -- so it
-        /// can be matched against the fallback components' type names, which carry no arity.
-        /// </summary>
-        internal static string StripGenericArity(string typeName)
-        {
-            var baseName = TypeNameHelper.GetNonGenericTypeName(typeName, out _);
-            return baseName.Length == typeName.Length ? typeName : baseName.ToString();
-        }
-
-        /// <summary>
-        /// Returns the name of the component type a descriptor belongs to. A component descriptor's owning
-        /// type is itself, but descriptors derived from a component -- child content and bind, for example --
-        /// carry the owning component's namespace and identifier while their own <see cref="TagHelperDescriptor.TypeName"/>
-        /// is suffixed (e.g. <c>Ns.Card.Header</c> for the <c>Header</c> child content of <c>Ns.Card</c>).
-        /// Reconstructing the owning name from the namespace and identifier lets ownership filtering keep or
-        /// exclude a fallback component and all its derived descriptors together, rather than only the
-        /// component descriptor whose <see cref="TagHelperDescriptor.TypeName"/> matches exactly.
-        /// </summary>
-        internal static string GetOwningTypeName(TagHelperDescriptor descriptor)
-        {
-            var identifier = descriptor.TypeNameIdentifier;
-            if (identifier is null)
-            {
-                return descriptor.TypeName;
-            }
-
-            return descriptor.TypeNamespace is { Length: > 0 } typeNamespace
-                ? typeNamespace + "." + identifier
-                : identifier;
         }
 
         /// <summary>
@@ -188,44 +362,6 @@ namespace Microsoft.NET.Sdk.Razor.SourceGenerators
             });
 
             return tagHelperFeature;
-        }
-
-        /// <summary>
-        ///  Resolves the fallback component type symbols so the slow discovery path can target just those
-        ///  types instead of walking the whole augmented assembly. Uses the compilation's declaration table
-        ///  (no semantic models): a fallback type name is namespace-qualified, so the fast predicate keys off
-        ///  its final segment and over-selects; the caller's descriptor-name filter trims any collisions.
-        /// </summary>
-        private static ImmutableArray<INamedTypeSymbol> ResolveFallbackTypes(
-            Compilation compilation,
-            ImmutableHashSet<string> fallbackTypeNames,
-            CancellationToken cancellationToken)
-        {
-            if (fallbackTypeNames.IsEmpty)
-            {
-                return [];
-            }
-
-            var shortNames = new HashSet<string>(StringComparer.Ordinal);
-            foreach (var name in fallbackTypeNames)
-            {
-                var lastDot = name.LastIndexOf('.');
-                shortNames.Add(lastDot >= 0 ? name.Substring(lastDot + 1) : name);
-            }
-
-            using var builder = new PooledArrayBuilder<INamedTypeSymbol>();
-
-            foreach (var symbol in compilation.GetSymbolsWithName(shortNames.Contains, SymbolFilter.Type, cancellationToken))
-            {
-                cancellationToken.ThrowIfCancellationRequested();
-
-                if (symbol is INamedTypeSymbol typeSymbol)
-                {
-                    builder.Add(typeSymbol);
-                }
-            }
-
-            return builder.ToImmutable();
         }
 
         private static SourceGeneratorProjectEngine GetGenerationProjectEngine(

@@ -57,6 +57,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="..\..\..\..\Compilers\Core\Portable\FileSystem\TempPathUtilities.cs" Link="Utilities\TempPathUtilities.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <None Include="xlf\*" />
     <Resource Include="SyntaxTree.bmp" />
     <Resource Include="SyntaxTree.ico" />

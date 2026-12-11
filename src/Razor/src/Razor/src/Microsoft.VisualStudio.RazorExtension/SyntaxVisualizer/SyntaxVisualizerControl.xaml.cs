@@ -20,12 +20,13 @@ using Microsoft.VisualStudio.Text;
 using Microsoft.VisualStudio.Text.Editor;
 using Microsoft.VisualStudio.TextManager.Interop;
 using Microsoft.VisualStudio.Threading;
+using Roslyn.Utilities;
 
 namespace Microsoft.VisualStudio.RazorExtension.SyntaxVisualizer;
 
 internal partial class SyntaxVisualizerControl : UserControl, IVsRunningDocTableEvents, IDisposable
 {
-    private static readonly string s_baseTempPath = Path.Combine(Path.GetTempPath(), "RazorDevTools");
+    private static readonly string s_baseTempPath = Path.Combine(TempPathUtilities.GetTempPath(), "RazorDevTools");
 
     private JoinableTaskFactory? _joinableTaskFactory;
     private LSPDocumentManager? _documentManager;

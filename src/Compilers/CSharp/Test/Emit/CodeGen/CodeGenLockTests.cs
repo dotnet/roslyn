@@ -2052,5 +2052,492 @@ class C1
         }").WithArguments("System.Threading.Monitor", "Enter").WithLocation(6, 9)
                 );
         }
+
+        [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86658")]
+        public void LockTakenNotReusedInExceptionFilter_SwitchExpression()
+        {
+            var source = """
+                using System;
+                using System.Threading;
+
+                var gate = new object();
+                try { Check(gate); } catch (FormatException) { }
+                Console.Write(Monitor.IsEntered(gate));
+
+                static void Check(object gate)
+                {
+                    try
+                    {
+                        lock (gate) { throw new FormatException(); }
+                    }
+                    catch (Exception e) when (e switch { ArgumentException => true, InvalidOperationException => true, _ => false }) { }
+                }
+                """;
+            var verifier = CompileAndVerify(source, options: TestOptions.ReleaseExe, expectedOutput: "False").VerifyDiagnostics();
+            verifier.VerifyIL("Program.<<Main>$>g__Check|0_0(object)", @"
+{
+  // Code size       79 (0x4f)
+  .maxstack  2
+  .locals init (object V_0,
+                bool V_1,
+                System.Exception V_2, //e
+                bool V_3)
+  .try
+  {
+    IL_0000:  ldarg.0
+    IL_0001:  stloc.0
+    IL_0002:  ldc.i4.0
+    IL_0003:  stloc.1
+    .try
+    {
+      IL_0004:  ldloc.0
+      IL_0005:  ldloca.s   V_1
+      IL_0007:  call       ""void System.Threading.Monitor.Enter(object, ref bool)""
+      IL_000c:  newobj     ""System.FormatException..ctor()""
+      IL_0011:  throw
+    }
+    finally
+    {
+      IL_0012:  ldloc.1
+      IL_0013:  brfalse.s  IL_001b
+      IL_0015:  ldloc.0
+      IL_0016:  call       ""void System.Threading.Monitor.Exit(object)""
+      IL_001b:  endfinally
+    }
+  }
+  filter
+  {
+    IL_001c:  isinst     ""System.Exception""
+    IL_0021:  dup
+    IL_0022:  brtrue.s   IL_0028
+    IL_0024:  pop
+    IL_0025:  ldc.i4.0
+    IL_0026:  br.s       IL_0049
+    IL_0028:  stloc.2
+    IL_0029:  ldloc.2
+    IL_002a:  isinst     ""System.ArgumentException""
+    IL_002f:  brtrue.s   IL_003b
+    IL_0031:  ldloc.2
+    IL_0032:  isinst     ""System.InvalidOperationException""
+    IL_0037:  brtrue.s   IL_003f
+    IL_0039:  br.s       IL_0043
+    IL_003b:  ldc.i4.1
+    IL_003c:  stloc.3
+    IL_003d:  br.s       IL_0045
+    IL_003f:  ldc.i4.1
+    IL_0040:  stloc.3
+    IL_0041:  br.s       IL_0045
+    IL_0043:  ldc.i4.0
+    IL_0044:  stloc.3
+    IL_0045:  ldloc.3
+    IL_0046:  ldc.i4.0
+    IL_0047:  cgt.un
+    IL_0049:  endfilter
+  }  // end filter
+  {  // handler
+    IL_004b:  pop
+    IL_004c:  leave.s    IL_004e
+  }
+  IL_004e:  ret
+}
+");
+        }
+
+        [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86658")]
+        public void LockTakenNotReusedInExceptionFilter_OrPattern()
+        {
+            var source = """
+                using System;
+                using System.Threading;
+
+                var gate = new object();
+                try { Check(gate); } catch (FormatException) { }
+                Console.Write(Monitor.IsEntered(gate));
+
+                static void Check(object gate)
+                {
+                    try
+                    {
+                        try
+                        {
+                            lock (gate) { throw new FormatException(); }
+                        }
+                        finally
+                        {
+                            Console.Write("finally ");
+                        }
+                    }
+                    catch (Exception e) when (e is ArgumentException { Message.Length: > 1 } or InvalidOperationException { Message.Length: > 1 }) { }
+                }
+                """;
+            var verifier = CompileAndVerify(source, options: TestOptions.ReleaseExe, expectedOutput: "finally False").VerifyDiagnostics();
+            verifier.VerifyIL("Program.<<Main>$>g__Check|0_0(object)", @"
+{
+  // Code size      135 (0x87)
+  .maxstack  2
+  .locals init (object V_0,
+                bool V_1,
+                System.Exception V_2, //e
+                System.ArgumentException V_3,
+                string V_4,
+                string V_5,
+                bool V_6)
+  .try
+  {
+    .try
+    {
+      IL_0000:  ldarg.0
+      IL_0001:  stloc.0
+      IL_0002:  ldc.i4.0
+      IL_0003:  stloc.1
+      .try
+      {
+        IL_0004:  ldloc.0
+        IL_0005:  ldloca.s   V_1
+        IL_0007:  call       ""void System.Threading.Monitor.Enter(object, ref bool)""
+        IL_000c:  newobj     ""System.FormatException..ctor()""
+        IL_0011:  throw
+      }
+      finally
+      {
+        IL_0012:  ldloc.1
+        IL_0013:  brfalse.s  IL_001b
+        IL_0015:  ldloc.0
+        IL_0016:  call       ""void System.Threading.Monitor.Exit(object)""
+        IL_001b:  endfinally
+      }
+    }
+    finally
+    {
+      IL_001c:  ldstr      ""finally ""
+      IL_0021:  call       ""void System.Console.Write(string)""
+      IL_0026:  endfinally
+    }
+  }
+  filter
+  {
+    IL_0027:  isinst     ""System.Exception""
+    IL_002c:  dup
+    IL_002d:  brtrue.s   IL_0033
+    IL_002f:  pop
+    IL_0030:  ldc.i4.0
+    IL_0031:  br.s       IL_0081
+    IL_0033:  stloc.2
+    IL_0034:  ldloc.2
+    IL_0035:  isinst     ""System.ArgumentException""
+    IL_003a:  stloc.3
+    IL_003b:  ldloc.3
+    IL_003c:  brfalse.s  IL_0056
+    IL_003e:  ldloc.3
+    IL_003f:  callvirt   ""string System.Exception.Message.get""
+    IL_0044:  stloc.s    V_4
+    IL_0046:  ldloc.s    V_4
+    IL_0048:  brfalse.s  IL_0079
+    IL_004a:  ldloc.s    V_4
+    IL_004c:  callvirt   ""int string.Length.get""
+    IL_0051:  ldc.i4.1
+    IL_0052:  bgt.s      IL_0074
+    IL_0054:  br.s       IL_0079
+    IL_0056:  ldloc.2
+    IL_0057:  isinst     ""System.InvalidOperationException""
+    IL_005c:  brfalse.s  IL_0079
+    IL_005e:  ldloc.2
+    IL_005f:  callvirt   ""string System.Exception.Message.get""
+    IL_0064:  stloc.s    V_5
+    IL_0066:  ldloc.s    V_5
+    IL_0068:  brfalse.s  IL_0079
+    IL_006a:  ldloc.s    V_5
+    IL_006c:  callvirt   ""int string.Length.get""
+    IL_0071:  ldc.i4.1
+    IL_0072:  ble.s      IL_0079
+    IL_0074:  ldc.i4.1
+    IL_0075:  stloc.s    V_6
+    IL_0077:  br.s       IL_007c
+    IL_0079:  ldc.i4.0
+    IL_007a:  stloc.s    V_6
+    IL_007c:  ldloc.s    V_6
+    IL_007e:  ldc.i4.0
+    IL_007f:  cgt.un
+    IL_0081:  endfilter
+  }  // end filter
+  {  // handler
+    IL_0083:  pop
+    IL_0084:  leave.s    IL_0086
+  }
+  IL_0086:  ret
+}
+");
+        }
+
+        [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86658")]
+        public void LockTakenNotReusedInExceptionFilter_Nested()
+        {
+            var source = """
+                using System;
+                using System.Threading;
+
+                var gate = new object();
+                try { Check(gate); } catch (FormatException) { }
+                Console.Write(Monitor.IsEntered(gate));
+
+                static void Check(object gate)
+                {
+                    try
+                    {
+                        try
+                        {
+                            lock (gate) { throw new FormatException(); }
+                        }
+                        catch (Exception e) when (e is ArgumentException) { }
+                    }
+                    catch (Exception e) when (e switch { ArgumentException => true, InvalidOperationException => true, _ => false }) { }
+                }
+                """;
+            var verifier = CompileAndVerify(source, options: TestOptions.ReleaseExe, expectedOutput: "False").VerifyDiagnostics();
+            verifier.VerifyIL("Program.<<Main>$>g__Check|0_0(object)", @"
+{
+  // Code size      109 (0x6d)
+  .maxstack  2
+  .locals init (object V_0,
+                bool V_1,
+                System.Exception V_2, //e
+                bool V_3)
+  .try
+  {
+    .try
+    {
+      IL_0000:  ldarg.0
+      IL_0001:  stloc.0
+      IL_0002:  ldc.i4.0
+      IL_0003:  stloc.1
+      .try
+      {
+        IL_0004:  ldloc.0
+        IL_0005:  ldloca.s   V_1
+        IL_0007:  call       ""void System.Threading.Monitor.Enter(object, ref bool)""
+        IL_000c:  newobj     ""System.FormatException..ctor()""
+        IL_0011:  throw
+      }
+      finally
+      {
+        IL_0012:  ldloc.1
+        IL_0013:  brfalse.s  IL_001b
+        IL_0015:  ldloc.0
+        IL_0016:  call       ""void System.Threading.Monitor.Exit(object)""
+        IL_001b:  endfinally
+      }
+    }
+    filter
+    {
+      IL_001c:  isinst     ""System.Exception""
+      IL_0021:  dup
+      IL_0022:  brtrue.s   IL_0028
+      IL_0024:  pop
+      IL_0025:  ldc.i4.0
+      IL_0026:  br.s       IL_0033
+      IL_0028:  isinst     ""System.ArgumentException""
+      IL_002d:  ldnull
+      IL_002e:  cgt.un
+      IL_0030:  ldc.i4.0
+      IL_0031:  cgt.un
+      IL_0033:  endfilter
+    }  // end filter
+    {  // handler
+      IL_0035:  pop
+      IL_0036:  leave.s    IL_0038
+    }
+    IL_0038:  leave.s    IL_006c
+  }
+  filter
+  {
+    IL_003a:  isinst     ""System.Exception""
+    IL_003f:  dup
+    IL_0040:  brtrue.s   IL_0046
+    IL_0042:  pop
+    IL_0043:  ldc.i4.0
+    IL_0044:  br.s       IL_0067
+    IL_0046:  stloc.2
+    IL_0047:  ldloc.2
+    IL_0048:  isinst     ""System.ArgumentException""
+    IL_004d:  brtrue.s   IL_0059
+    IL_004f:  ldloc.2
+    IL_0050:  isinst     ""System.InvalidOperationException""
+    IL_0055:  brtrue.s   IL_005d
+    IL_0057:  br.s       IL_0061
+    IL_0059:  ldc.i4.1
+    IL_005a:  stloc.3
+    IL_005b:  br.s       IL_0063
+    IL_005d:  ldc.i4.1
+    IL_005e:  stloc.3
+    IL_005f:  br.s       IL_0063
+    IL_0061:  ldc.i4.0
+    IL_0062:  stloc.3
+    IL_0063:  ldloc.3
+    IL_0064:  ldc.i4.0
+    IL_0065:  cgt.un
+    IL_0067:  endfilter
+  }  // end filter
+  {  // handler
+    IL_0069:  pop
+    IL_006a:  leave.s    IL_006c
+  }
+  IL_006c:  ret
+}
+");
+        }
+
+        [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86658")]
+        public void LockTakenNotReusedInExceptionFilter_NestedInHandler()
+        {
+            var source = """
+                using System;
+                using System.Threading;
+
+                var gate = new object();
+                try { Check(gate); } catch (FormatException) { }
+                Console.Write(Monitor.IsEntered(gate));
+
+                static void Check(object gate)
+                {
+                    try
+                    {
+                        throw new ArgumentException();
+                    }
+                    catch (Exception e) when (e is ArgumentException)
+                    {
+                        try
+                        {
+                            lock (gate) { throw new FormatException(); }
+                        }
+                        catch (Exception e2) when (e2 switch { ArgumentException => true, _ => false }) { }
+                    }
+                }
+                """;
+            CompileAndVerify(source, options: TestOptions.ReleaseExe, expectedOutput: "False").VerifyDiagnostics();
+        }
+
+        [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86658")]
+        public void LockTakenNotReusedInExceptionFilter_NestedInHandlerAfterDeferredSlots()
+        {
+            // The inner filtered try is emitted in the outer catch clause,
+            // while slots freed in the outer try block are still deferred.
+            var source = """
+                using System;
+
+                class C
+                {
+                    static void M(object gate)
+                    {
+                        try
+                        {
+                            lock (gate) { throw new Exception(); }
+                        }
+                        catch (Exception e) when (e != null)
+                        {
+                            try
+                            {
+                                lock (gate) { }
+                            }
+                            catch (Exception e2) when (e2 != null) { }
+                        }
+                    }
+                }
+                """;
+            CompileAndVerify(source, options: TestOptions.ReleaseDll)
+                .VerifyDiagnostics()
+                .VerifyIL("C.M(object)", @"
+{
+  // Code size      101 (0x65)
+  .maxstack  2
+  .locals init (object V_0,
+                bool V_1,
+                object V_2,
+                bool V_3)
+  .try
+  {
+    IL_0000:  ldarg.0
+    IL_0001:  stloc.0
+    IL_0002:  ldc.i4.0
+    IL_0003:  stloc.1
+    .try
+    {
+      IL_0004:  ldloc.0
+      IL_0005:  ldloca.s   V_1
+      IL_0007:  call       ""void System.Threading.Monitor.Enter(object, ref bool)""
+      IL_000c:  newobj     ""System.Exception..ctor()""
+      IL_0011:  throw
+    }
+    finally
+    {
+      IL_0012:  ldloc.1
+      IL_0013:  brfalse.s  IL_001b
+      IL_0015:  ldloc.0
+      IL_0016:  call       ""void System.Threading.Monitor.Exit(object)""
+      IL_001b:  endfinally
+    }
+  }
+  filter
+  {
+    IL_001c:  isinst     ""System.Exception""
+    IL_0021:  dup
+    IL_0022:  brtrue.s   IL_0028
+    IL_0024:  pop
+    IL_0025:  ldc.i4.0
+    IL_0026:  br.s       IL_002e
+    IL_0028:  ldnull
+    IL_0029:  cgt.un
+    IL_002b:  ldc.i4.0
+    IL_002c:  cgt.un
+    IL_002e:  endfilter
+  }  // end filter
+  {  // handler
+    IL_0030:  pop
+    .try
+    {
+      IL_0031:  ldarg.0
+      IL_0032:  stloc.2
+      IL_0033:  ldc.i4.0
+      IL_0034:  stloc.3
+      .try
+      {
+        IL_0035:  ldloc.2
+        IL_0036:  ldloca.s   V_3
+        IL_0038:  call       ""void System.Threading.Monitor.Enter(object, ref bool)""
+        IL_003d:  leave.s    IL_0049
+      }
+      finally
+      {
+        IL_003f:  ldloc.3
+        IL_0040:  brfalse.s  IL_0048
+        IL_0042:  ldloc.2
+        IL_0043:  call       ""void System.Threading.Monitor.Exit(object)""
+        IL_0048:  endfinally
+      }
+      IL_0049:  leave.s    IL_0062
+    }
+    filter
+    {
+      IL_004b:  isinst     ""System.Exception""
+      IL_0050:  dup
+      IL_0051:  brtrue.s   IL_0057
+      IL_0053:  pop
+      IL_0054:  ldc.i4.0
+      IL_0055:  br.s       IL_005d
+      IL_0057:  ldnull
+      IL_0058:  cgt.un
+      IL_005a:  ldc.i4.0
+      IL_005b:  cgt.un
+      IL_005d:  endfilter
+    }  // end filter
+    {  // handler
+      IL_005f:  pop
+      IL_0060:  leave.s    IL_0062
+    }
+    IL_0062:  leave.s    IL_0064
+  }
+  IL_0064:  ret
+}
+");
+        }
     }
 }
