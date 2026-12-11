@@ -20276,6 +20276,28 @@ public class DocumentFormattingTest(ITestOutputHelper testOutput) : DocumentForm
             ignoreIndentationInScriptOrStyleBlocksWithComplexRazor: false);
     }
 
+    [Theory]
+    [CombinatorialData]
+    [WorkItem("https://github.com/dotnet/roslyn/issues/86441")]
+    public Task ExplicitCSharpBlockAtColumnZeroInScriptOrStyleKeepsIndentationWhenOptionDisabled(bool style)
+    {
+        var tag = style ? "style" : "script";
+        var code = $$"""
+            <{{tag}}>
+            @{
+                var x = 1;
+                var y = 2;
+            }
+            </{{tag}}>
+            """;
+        return RunFormattingTestAsync(
+            input: code,
+            htmlFormatted: code,
+            expected: code,
+            ignoreIndentationInScriptOrStyleBlocksWithComplexRazor: false,
+            validateHtmlFormattedMatchesWebTools: false);
+    }
+
     [Fact]
     public Task PreservesMultilineRawStringLiteralContents()
         => RunFormattingTestAsync(

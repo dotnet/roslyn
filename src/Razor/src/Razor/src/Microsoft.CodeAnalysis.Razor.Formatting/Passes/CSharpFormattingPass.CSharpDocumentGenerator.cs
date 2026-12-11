@@ -1625,7 +1625,12 @@ internal partial class CSharpFormattingPass
                 // already has the block's level in its indentation, and the generated document has a brace for the block too.
                 // Honouring the line's own indentation would count the block twice, and add another level on every run, so use
                 // the indentation of the line that starts the outermost block instead, and let the braces indent the rest.
+                //
+                // An explicit block, `@{ ... }`, holds its statements in an inner block of their own, one that starts on the line of
+                // the first statement. That is not where the block starts, so when the statements are found the outermost
+                // block around them is used instead.
                 CSharpCodeBlockSyntax? outermostBlock = null;
+                var containsStatements = false;
                 for (var node = _currentToken.Parent; node is not null; node = node.Parent)
                 {
                     if (node is BaseMarkupElementSyntax element && RazorSyntaxFacts.IsScriptOrStyleBlock(element))
@@ -1633,14 +1638,14 @@ internal partial class CSharpFormattingPass
                         break;
                     }
 
-                    if (node is CSharpCodeBlockSyntax block &&
-                        block.ChildNodes().Any(static child => child is CSharpStatementLiteralSyntax))
+                    if (node is CSharpCodeBlockSyntax block)
                     {
                         outermostBlock = block;
+                        containsStatements |= block.ChildNodes().Any(static child => child is CSharpStatementLiteralSyntax);
                     }
                 }
 
-                if (outermostBlock is null)
+                if (outermostBlock is null || !containsStatements)
                 {
                     return;
                 }
