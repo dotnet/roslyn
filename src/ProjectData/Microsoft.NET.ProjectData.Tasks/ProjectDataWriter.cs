@@ -1785,9 +1785,10 @@ internal static class ProjectDataWriter
 
 	private static string EncodeRunArguments(string arguments, ITaskItem[]? properties, CachePathResolver resolver)
 	{
-		// Only rebase the entry assembly in the SDK's no-apphost command. Leave other
-		// arguments unchanged, including path-shaped substrings, backslashes, or newlines.
-		if (GetItemValue(properties, ProjectProperties.RunCommand) == "dotnet" &&
+		// Only rebase the entry assembly in the SDK's no-apphost command, whose host may be
+		// bare or fully qualified. Leave other arguments unchanged, including path-shaped
+		// substrings, backslashes, or newlines.
+		if (IsDotNetHost(GetItemValue(properties, ProjectProperties.RunCommand)) &&
 			GetItemValue(properties, ProjectProperties.TargetPath) is string targetPath &&
 			Path.IsPathFullyQualified(targetPath))
 		{
@@ -1800,6 +1801,19 @@ internal static class ProjectDataWriter
 		}
 
 		return Uri.EscapeDataString(arguments);
+	}
+
+	private static bool IsDotNetHost(string? command)
+	{
+		if (command == "dotnet")
+			return true;
+
+		if (command is null || !Path.IsPathFullyQualified(command))
+			return false;
+
+		string fileName = Path.GetFileName(command);
+		return string.Equals(fileName, "dotnet", StringComparison.OrdinalIgnoreCase)
+			|| string.Equals(fileName, "dotnet.exe", StringComparison.OrdinalIgnoreCase);
 	}
 
 	private static string? GetItemValue(ITaskItem[]? items, string itemSpec)

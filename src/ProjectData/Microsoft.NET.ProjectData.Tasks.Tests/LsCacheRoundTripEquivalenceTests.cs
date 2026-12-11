@@ -303,11 +303,15 @@ public class LsCacheRoundTripEquivalenceTests
 		Assert.Equal(value, Assert.Single(slices).Properties[name]);
 	}
 
-	[Fact, WorkItem("https://github.com/microsoft/vscode-dotnettools/issues/3979")]
-	public async Task FullRoundTrip_RelocatesDotNetExecEntryAssembly()
+	[Theory, WorkItem("https://github.com/microsoft/vscode-dotnettools/issues/3979")]
+	[InlineData(null)]
+	[InlineData("dotnet")]
+	[InlineData("dotnet.exe")]
+	public async Task FullRoundTrip_RelocatesDotNetExecEntryAssembly(string? absoluteHostFileName)
 	{
 		string writtenDirectory = Path.GetFullPath("original-project");
 		string relocatedDirectory = Path.GetFullPath("relocated-project");
+		string command = absoluteHostFileName is null ? "dotnet" : Path.Combine(Path.GetFullPath("dotnet-host"), absoluteHostFileName);
 		string outputPath = Path.Combine("bin", "app output", "App.dll");
 		string workingDirectory = "run directory";
 		string targetPath = Path.Combine(writtenDirectory, outputPath);
@@ -319,7 +323,7 @@ public class LsCacheRoundTripEquivalenceTests
 			properties:
 			[
 				MakeKvp("TargetPath", targetPath),
-				MakeKvp("RunCommand", "dotnet"),
+				MakeKvp("RunCommand", command),
 				MakeKvp("RunArguments", $"exec \"{targetPath}\"{suffix}"),
 				MakeKvp("RunWorkingDirectory", Path.Combine(writtenDirectory, workingDirectory)),
 			],
@@ -329,9 +333,33 @@ public class LsCacheRoundTripEquivalenceTests
 		Assert.StartsWith("version=2.6\n", content);
 		Assert.DoesNotContain("original-project", content);
 		var properties = await ReadPropertiesAsync(content, relocatedDirectory);
-		Assert.Equal("dotnet", properties["RunCommand"]);
+		Assert.Equal(command, properties["RunCommand"]);
 		Assert.Equal($"exec \"{Path.Combine(relocatedDirectory, outputPath)}\"{suffix}", properties["RunArguments"]);
 		Assert.Equal(Path.Combine(relocatedDirectory, workingDirectory), properties["RunWorkingDirectory"]);
+	}
+
+	[Fact, WorkItem("https://github.com/microsoft/vscode-dotnettools/issues/3979")]
+	public async Task FullRoundTrip_DoesNotRebaseExecArgumentsForCustomLauncher()
+	{
+		string writtenDirectory = Path.GetFullPath("original-project");
+		string command = Path.Combine(Path.GetFullPath("tools"), "launcher");
+		string targetPath = Path.Combine(writtenDirectory, "bin", "App.dll");
+		string arguments = $"exec \"{targetPath}\"";
+
+		string content = ProjectDataWriter.BuildContent(
+			Path.Combine(writtenDirectory, "App.csproj"), writeHeader: true, isPrimary: true, lastDtbSucceeded: true,
+			sliceDimensions: null,
+			properties:
+			[
+				MakeKvp("TargetPath", targetPath),
+				MakeKvp("RunCommand", command),
+				MakeKvp("RunArguments", arguments),
+			],
+			commandLineArguments: null, sourceFiles: null, metadataReferences: null,
+			analyzerReferences: null, analyzerConfigFiles: null, additionalFiles: null, projectReferences: null);
+
+		var properties = await ReadPropertiesAsync(content, Path.GetFullPath("relocated-project"));
+		Assert.Equal(arguments, properties["RunArguments"]);
 	}
 
 	[Theory, WorkItem("https://github.com/microsoft/vscode-dotnettools/issues/3979")]
