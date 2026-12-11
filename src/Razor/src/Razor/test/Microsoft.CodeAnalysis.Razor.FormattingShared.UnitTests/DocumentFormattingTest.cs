@@ -15478,16 +15478,6 @@ public class DocumentFormattingTest(ITestOutputHelper testOutput) : DocumentForm
                 @code {
                     int x;
                 }
-                """,
-            dotNetFormatExpected: """
-                <div>
-                    <div title="Show(@x,
-                             2)"
-                         class="x">y</div>
-                </div>
-                @code {
-                    int x;
-                }
                 """);
     }
 
