@@ -867,8 +867,33 @@ public static class CacheFileReader
 			int eq = line.IndexOf('=');
 			if (eq > 0)
 			{
-				this.Properties[this.Pool(line[..eq])] = this.Pool(this.resolver.MakeAbsolute(line[(eq + 1)..], this.projectDirectory));
+				string name = this.Pool(line[..eq]);
+				string value = line[(eq + 1)..];
+				this.Properties[name] = this.Pool(name switch
+				{
+					ProjectProperties.RunCommand or ProjectProperties.RunWorkingDirectory => value.StartsWith("path:", StringComparison.Ordinal)
+						? this.resolver.ToAbsolute(Uri.UnescapeDataString(value["path:".Length..]), this.projectDirectory)
+						: Uri.UnescapeDataString(value),
+					ProjectProperties.RunArguments => this.DecodeRunArguments(value),
+					_ => this.resolver.MakeAbsolute(value, this.projectDirectory),
+				});
 			}
+		}
+
+		private string DecodeRunArguments(string value)
+		{
+			const string ExecPrefix = "exec \"";
+			if (value.StartsWith(ExecPrefix, StringComparison.Ordinal))
+			{
+				int end = value.IndexOf('"', ExecPrefix.Length);
+				if (end >= 0)
+				{
+					string path = this.resolver.ToAbsolute(Uri.UnescapeDataString(value[ExecPrefix.Length..end]), this.projectDirectory);
+					return $"exec \"{path}\"{Uri.UnescapeDataString(value[(end + 1)..])}";
+				}
+			}
+
+			return Uri.UnescapeDataString(value);
 		}
 
 		public void AddCommandLineArgument(string value) => this.CommandLineArguments.Add(this.Pool(value));

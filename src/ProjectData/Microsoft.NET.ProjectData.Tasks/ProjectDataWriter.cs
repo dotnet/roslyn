@@ -198,7 +198,7 @@ internal static class ProjectDataWriter
 			}
 		}
 
-		// [properties] — sorted OrdinalIgnoreCase; values MakePortable'd.
+		// [properties] — sorted OrdinalIgnoreCase; the launch properties have their own encoding.
 		// Empty / unset values are skipped for optional properties, but required
 		// properties (from project-data-schema.json) are always written — even when
 		// empty — so the reader can distinguish "not set" from "set to empty".
@@ -221,7 +221,14 @@ internal static class ProjectDataWriter
 				}
 				writer.Write(kvp.Key);
 				writer.Write('=');
-				writer.WriteLine(resolver.MakePortable(value));
+				writer.WriteLine(kvp.Key switch
+				{
+					ProjectProperties.RunCommand or ProjectProperties.RunWorkingDirectory => Path.IsPathFullyQualified(value)
+						? "path:" + Uri.EscapeDataString(resolver.ToPortable(value))
+						: Uri.EscapeDataString(value),
+					ProjectProperties.RunArguments => EncodeRunArguments(value, properties, resolver),
+					_ => resolver.MakePortable(value),
+				});
 			}
 		}
 
@@ -1774,6 +1781,25 @@ internal static class ProjectDataWriter
 				this.Version = Version.TryParse(this.VersionString, out Version? v) ? v : null;
 			}
 		}
+	}
+
+	private static string EncodeRunArguments(string arguments, ITaskItem[]? properties, CachePathResolver resolver)
+	{
+		// Only rebase the entry assembly in the SDK's no-apphost command. Other arguments
+		// are opaque, including any path-shaped substrings, backslashes, or newlines.
+		if (GetItemValue(properties, ProjectProperties.RunCommand) == "dotnet" &&
+			GetItemValue(properties, ProjectProperties.TargetPath) is string targetPath &&
+			Path.IsPathFullyQualified(targetPath))
+		{
+			string prefix = $"exec \"{targetPath}\"";
+			if (arguments.StartsWith(prefix, StringComparison.Ordinal) &&
+				(arguments.Length == prefix.Length || char.IsWhiteSpace(arguments[prefix.Length])))
+			{
+				return $"exec \"{Uri.EscapeDataString(resolver.ToPortable(targetPath))}\"{Uri.EscapeDataString(arguments.AsSpan(prefix.Length))}";
+			}
+		}
+
+		return Uri.EscapeDataString(arguments);
 	}
 
 	private static string? GetItemValue(ITaskItem[]? items, string itemSpec)

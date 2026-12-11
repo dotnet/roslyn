@@ -5,6 +5,7 @@
 using System.Collections.Immutable;
 using System.Diagnostics;
 using System.Text;
+using Roslyn.Test.Utilities;
 using Roslyn.Utilities;
 
 namespace Microsoft.NET.ProjectData.Tests;
@@ -30,6 +31,28 @@ public class CacheFileReaderTests : IDisposable
 		=> Trace.Listeners.Remove(this.listener);
 
 	#region Header and Structure
+
+	[Fact, WorkItem("https://github.com/microsoft/vscode-dotnettools/issues/3979")]
+	public async Task LegacyCache_WithoutLaunchProperties_StillProvidesTargetPath()
+	{
+		string content = """
+			version=2.5
+
+			[project]
+			language=C#
+
+			[properties]
+			TargetPath=<PATH>bin/App.dll
+			""";
+
+		ImmutableArray<CachedSliceData> slices = await ParseAsync(content);
+		var properties = Assert.Single(ProjectDataSnapshotFactory.CreateSnapshots(slices)).Typed();
+
+		Assert.Equal(Path.Combine(TestProjectDirectory, "bin", "App.dll"), properties.TargetPath);
+		Assert.Null(properties.RunCommand);
+		Assert.Null(properties.RunArguments);
+		Assert.Null(properties.RunWorkingDirectory);
+	}
 
 	[Theory]
 	[InlineData("2.3", null)]
