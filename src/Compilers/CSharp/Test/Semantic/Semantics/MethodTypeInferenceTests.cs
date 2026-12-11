@@ -1687,10 +1687,10 @@ class C
 }
 """;
 
-            CreateCompilation(source).VerifyDiagnostics(
-                // (7,17): error CS1929: 'IEnumerable<object>' does not contain a definition for 'Cast' and the best extension method overload 'Queryable.Cast<TResult>(IQueryable)' requires a receiver of type 'System.Linq.IQueryable'
+            CreateCompilation(source, targetFramework: TargetFramework.Net50).VerifyDiagnostics(
+                // (7,17): error CS1929: 'IEnumerable<object>' does not contain a definition for 'Cast' and the best extension method overload 'ParallelEnumerable.Cast<TResult>(ParallelQuery)' requires a receiver of type 'System.Linq.ParallelQuery'
                 //         var y = objs.Where(a => a is int).Cast();
-                Diagnostic(ErrorCode.ERR_BadInstanceArgType, "objs.Where(a => a is int)").WithArguments("System.Collections.Generic.IEnumerable<object>", "Cast", "System.Linq.Queryable.Cast<TResult>(System.Linq.IQueryable)", "System.Linq.IQueryable").WithLocation(7, 17)
+                Diagnostic(ErrorCode.ERR_BadInstanceArgType, "objs.Where(a => a is int)").WithArguments("System.Collections.Generic.IEnumerable<object>", "Cast", "System.Linq.ParallelEnumerable.Cast<TResult>(System.Linq.ParallelQuery)", "System.Linq.ParallelQuery").WithLocation(7, 17)
                 );
         }
     }
