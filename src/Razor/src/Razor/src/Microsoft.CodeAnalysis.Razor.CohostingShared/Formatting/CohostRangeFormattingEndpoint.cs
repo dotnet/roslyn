@@ -7,9 +7,8 @@ using System.Composition;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.ExternalAccess.Razor;
-using Microsoft.CodeAnalysis.ExternalAccess.Razor.Cohost;
-using Microsoft.CodeAnalysis.ExternalAccess.Razor.Features;
+using Microsoft.CodeAnalysis.Razor.CohostingShared;
+using Microsoft.CodeAnalysis.LanguageServer.Handler;
 using Microsoft.CodeAnalysis.Razor.Cohost;
 using Microsoft.CodeAnalysis.Razor.Formatting;
 using Microsoft.CodeAnalysis.Razor.Logging;
@@ -43,9 +42,9 @@ internal sealed class CohostRangeFormattingEndpoint(
 
     protected override bool RequiresLSPSolution => true;
 
-    public ImmutableArray<Registration> GetRegistrations(VSInternalClientCapabilities clientCapabilities, RazorCohostRequestContext requestContext)
+    public ImmutableArray<Registration> GetRegistrations(VSInternalClientCapabilities clientCapabilities, RequestContext requestContext)
     {
-        if (clientCapabilities.TextDocument?.Formatting?.DynamicRegistration is true)
+        if (clientCapabilities.TextDocument?.RangeFormatting?.DynamicRegistration is true)
         {
             return [new Registration()
             {
@@ -57,8 +56,8 @@ internal sealed class CohostRangeFormattingEndpoint(
         return [];
     }
 
-    protected override RazorTextDocumentIdentifier? GetRazorTextDocumentIdentifier(DocumentRangeFormattingParams request)
-        => request.TextDocument.ToRazorTextDocumentIdentifier();
+    protected override TextDocumentIdentifier? GetRazorTextDocumentIdentifier(DocumentRangeFormattingParams request)
+        => request.TextDocument;
 
     protected override async Task<TextEdit[]?> HandleRequestAsync(DocumentRangeFormattingParams request, TextDocument razorDocument, CancellationToken cancellationToken)
     {
@@ -71,8 +70,14 @@ internal sealed class CohostRangeFormattingEndpoint(
             }
         }
 
+        var clientSettings = _clientSettingsManager.GetClientSettings();
+        var options = razorDocument.GetRazorFormattingOptions(clientSettings, request.Options, cancellationToken) with
+        {
+            FromPaste = fromPaste,
+        };
+
         _logger.LogDebug($"Getting Html formatting changes for {razorDocument.FilePath}");
-        var htmlResult = await TryGetHtmlFormattingEditsAsync(request, razorDocument, cancellationToken).ConfigureAwait(false);
+        var htmlResult = await TryGetHtmlFormattingEditsAsync(request, options, razorDocument, cancellationToken).ConfigureAwait(false);
 
         if (htmlResult is not { } htmlEdits)
         {
@@ -83,14 +88,6 @@ internal sealed class CohostRangeFormattingEndpoint(
 
         var sourceText = await razorDocument.GetTextAsync(cancellationToken).ConfigureAwait(false);
         var htmlChanges = htmlEdits.SelectAsArray(sourceText.GetTextChange);
-
-        var csharpSyntaxFormattingOptions = RazorCSharpFormattingInteractionService.GetRazorCSharpSyntaxFormattingOptions(razorDocument.Project.Solution.Services);
-        var options = RazorFormattingOptions.From(
-            request.Options,
-            _clientSettingsManager.GetClientSettings().AdvancedSettings.CodeBlockBraceOnNextLine,
-            _clientSettingsManager.GetClientSettings().AdvancedSettings.AttributeIndentStyle,
-            csharpSyntaxFormattingOptions,
-            fromPaste);
 
         _logger.LogDebug($"Calling OOP with the {htmlChanges.Length} html edits, so it can fill in the rest");
         var remoteResult = await _remoteServiceInvoker.TryInvokeAsync<IRemoteFormattingService, ImmutableArray<TextChange>>(
@@ -108,7 +105,7 @@ internal sealed class CohostRangeFormattingEndpoint(
         return remoteResult.SelectAsPlainArray(sourceText.GetTextEdit);
     }
 
-    private async Task<TextEdit[]?> TryGetHtmlFormattingEditsAsync(DocumentRangeFormattingParams request, TextDocument razorDocument, CancellationToken cancellationToken)
+    private async Task<TextEdit[]?> TryGetHtmlFormattingEditsAsync(DocumentRangeFormattingParams request, RazorFormattingOptions options, TextDocument razorDocument, CancellationToken cancellationToken)
     {
         // We don't actually request range formatting results from Html, because our formatting engine can't deal with
         // relative formatting results. Instead we request full document formatting, and filter the edits inside the
@@ -116,7 +113,9 @@ internal sealed class CohostRangeFormattingEndpoint(
         var formattingRequest = new DocumentFormattingParams
         {
             TextDocument = request.TextDocument,
-            Options = request.Options
+            Options = options.IndentSize == request.Options.TabSize
+                ? request.Options
+                : options.GetHtmlFormattingOptions(request.Options)
         };
 
         var result = await _requestInvoker.MakeHtmlLspRequestAsync<DocumentFormattingParams, TextEdit[]>(

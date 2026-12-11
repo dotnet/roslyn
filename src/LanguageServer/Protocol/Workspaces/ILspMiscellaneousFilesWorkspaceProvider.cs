@@ -2,11 +2,7 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for more information.
 
-using System.Collections.Immutable;
-using System.Threading;
 using System.Threading.Tasks;
-using Microsoft.CodeAnalysis.Text;
-using Microsoft.CommonLanguageServerProtocol.Framework;
 using Roslyn.LanguageServer.Protocol;
 
 namespace Microsoft.CodeAnalysis.LanguageServer;
@@ -21,11 +17,13 @@ namespace Microsoft.CodeAnalysis.LanguageServer;
 internal interface ILspMiscellaneousFilesWorkspaceProvider : ILspService
 {
     /// <summary>
-    /// Adds the document to an appropriate workspace. May initiate work to load a project for the document.
+    /// Gets a miscellaneous document for the given URI. If <paramref name="trackedDocumentInfo"/> is provided,
+    /// adds the document to an appropriate workspace and may initiate work to load a project for it. Otherwise,
+    /// the provider may return a transient document without updating a workspace.
     /// Note that the implementation of this method should not depend on anything expensive such as RPC calls.
     /// async is used here to allow taking locks asynchronously and "relatively fast" stuff like that.
     /// </summary>
-    ValueTask<TextDocument?> AddDocumentAsync(DocumentUri documentUri, TrackedDocumentInfo trackedDocumentInfo);
+    ValueTask<TextDocument?> AddDocumentAsync(DocumentUri documentUri, TrackedDocumentInfo? trackedDocumentInfo);
 
     /// <summary>
     /// Removes the document with the given <paramref name="uri"/> from the miscellaneous files workspace.

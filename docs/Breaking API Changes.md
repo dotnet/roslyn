@@ -118,3 +118,34 @@ A new required parameter `Compilation` has been added. Existing overloads withou
 ### Changes in `Microsoft.CodeAnalysis.Emit.SemanticEdit` constructors
 
 The value of `preserveLocalVariables` passed to the constructors is no longer used.
+
+# Version 5.11.0
+
+### Changed the `default` value of `Microsoft.CodeAnalysis.CSharp.Conversion`
+
+The `default` value of `Microsoft.CodeAnalysis.CSharp.Conversion` struct now returns `false` for all boolean properties. Previously the `Exists` and `IsExplicit` properties returned `true`:
+```cs
+using System;
+using Microsoft.CodeAnalysis.CSharp;
+
+var conv = default(Conversion);
+Console.WriteLine(conv.Exists); // Previously was 'True', now 'False'
+Console.WriteLine(conv.IsExplicit); // Previously was 'True', now 'False'
+```
+
+PR: https://github.com/dotnet/roslyn/pull/84628
+
+# Version 5.15.0
+
+### Shebang directive content is now a structural token
+
+`ShebangDirectiveTriviaSyntax.Content` is now a structural child between `ExclamationToken` and `EndOfDirectiveToken`.
+The token is therefore returned by `ChildNodesAndTokens()` and `DescendantTokens()`.
+`GetPreviousToken` and `GetNextToken` navigate between the adjacent tokens in the shebang directive.
+
+For parsed syntax trees, the content is no longer stored as `PreprocessingMessageTrivia` in the leading trivia of `EndOfDirectiveToken`.
+Consumers should use `ShebangDirectiveTriviaSyntax.Content` to access the shebang content.
+
+The existing `SyntaxFactory.ShebangDirectiveTrivia` and `ShebangDirectiveTriviaSyntax.Update` overloads remain available, but are obsolete and produce a warning.
+The legacy overloads interpret leading trivia on `EndOfDirectiveToken` as the old encoded content and translate it to the structural representation.
+The new overloads that accept `Content` separately preserve leading trivia on `EndOfDirectiveToken`.

@@ -76,9 +76,17 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
             return new OneOrMany<SyntaxList<AttributeListSyntax>>(((SourceNamedTypeSymbol)ContainingType).GetAttributeDeclarations());
         }
 
-        protected override ParameterListSyntax GetParameterList()
+        protected override SeparatedSyntaxList<ParameterSyntax> GetParameterList()
         {
-            return GetSyntax().ParameterList!;
+            return GetSyntax().ParameterList!.Parameters;
+        }
+
+        protected override Binder GetParameterListBinder()
+        {
+            TypeDeclarationSyntax syntax = GetSyntax();
+            var binderFactory = this.DeclaringCompilation.GetBinderFactory(syntax.SyntaxTree);
+
+            return binderFactory.GetBinder(syntax.ParameterList, syntax, this).WithContainingMemberOrLambda(this);
         }
 
         protected override CSharpSyntaxNode? GetInitializer()
@@ -95,8 +103,9 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
             return ContainingType.IsNullableEnabledForConstructorsAndInitializers(IsStatic);
         }
 
-        internal sealed override bool IsUnsafe => (DeclarationModifiers & DeclarationModifiers.Unsafe) != 0;
-        internal sealed override bool CanBeCallerUnsafe => false;
+        internal sealed override bool HasUnsafeModifier => (DeclarationModifiers & DeclarationModifiers.Unsafe) != 0;
+        internal sealed override bool HasSafeModifier => (DeclarationModifiers & DeclarationModifiers.Safe) != 0;
+        internal sealed override bool CanRequireUnsafe => false;
 
         protected override bool IsWithinExpressionOrBlockBody(int position, out int offset)
         {

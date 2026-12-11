@@ -6,7 +6,7 @@ using System.Composition;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
-using Microsoft.CodeAnalysis.ExternalAccess.Razor.Cohost;
+using Microsoft.CodeAnalysis.LanguageServer.Handler;
 using Microsoft.CodeAnalysis.Razor.Logging;
 using Microsoft.CodeAnalysis.Razor.Remote;
 using Microsoft.CodeAnalysis.Razor.SemanticTokens;
@@ -22,13 +22,11 @@ namespace Microsoft.VisualStudioCode.RazorExtension.Services;
 [Export(typeof(IRazorCohostStartupService))]
 [method: ImportingConstructor]
 internal sealed class VSCodeRemoteServicesInitializer(
-    LanguageServerFeatureOptions featureOptions,
     ISemanticTokensLegendService semanticTokensLegendService,
     IWorkspaceProvider workspaceProvider,
     IClientSettingsManager clientSettingsManager,
     ILoggerFactory loggerFactory) : IRazorCohostStartupService, IDisposable
 {
-    private readonly LanguageServerFeatureOptions _featureOptions = featureOptions;
     private readonly ISemanticTokensLegendService _semanticTokensLegendService = semanticTokensLegendService;
     private readonly IWorkspaceProvider _workspaceProvider = workspaceProvider;
     private readonly IClientSettingsManager _clientSettingsManager = clientSettingsManager;
@@ -38,7 +36,7 @@ internal sealed class VSCodeRemoteServicesInitializer(
 
     public int Order => WellKnownStartupOrder.RemoteServices;
 
-    public async Task StartupAsync(VSInternalClientCapabilities clientCapabilities, RazorCohostRequestContext requestContext, CancellationToken cancellationToken)
+    public async Task StartupAsync(VSInternalClientCapabilities clientCapabilities, RequestContext requestContext, CancellationToken cancellationToken)
     {
         // Normal remote service invoker logic requires a solution, but we don't have one here. Fortunately we don't need one, and since
         // we know this is VS Code specific, its all just smoke and mirrors anyway. We can avoid the smoke :)
@@ -51,13 +49,6 @@ internal sealed class VSCodeRemoteServicesInitializer(
         logger.LogDebug("Initializing remote services.");
         var service = await InProcServiceFactory.CreateServiceAsync<IRemoteClientInitializationService>(serviceInterceptor, _workspaceProvider, _loggerFactory).ConfigureAwait(false);
         logger.LogDebug("Initialized remote services.");
-
-        await service.InitializeAsync(new RemoteClientInitializationOptions
-        {
-            ReturnCodeActionAndRenamePathsWithPrefixedSlash = _featureOptions.ReturnCodeActionAndRenamePathsWithPrefixedSlash,
-            SupportsFileManipulation = _featureOptions.SupportsFileManipulation,
-            ShowAllCSharpCodeActions = _featureOptions.ShowAllCSharpCodeActions,
-        }, cancellationToken).ConfigureAwait(false);
 
         await service.InitializeLspAsync(new RemoteClientLSPInitializationOptions
         {

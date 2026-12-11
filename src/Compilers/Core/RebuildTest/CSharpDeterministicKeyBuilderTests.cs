@@ -10,6 +10,7 @@ using Microsoft.CodeAnalysis.CSharp.Test.Utilities;
 using Roslyn.Test.Utilities;
 using Xunit;
 using Newtonsoft.Json.Linq;
+using System.IO;
 using System.Linq;
 using Newtonsoft.Json;
 using Microsoft.CodeAnalysis.Text;
@@ -74,7 +75,7 @@ namespace Microsoft.CodeAnalysis.Rebuild.UnitTests
         public void Simple()
         {
             var compilation = CSharpTestBase.CreateCompilation(
-                CSharpTestSource.Parse(@"System.Console.WriteLine(""Hello World"");", checksumAlgorithm: SourceHashAlgorithm.Sha1),
+                CSharpTestSource.Parse(@"System.Console.WriteLine(""Hello World"");", checksumAlgorithm: SourceHashAlgorithm.Sha1, options: TestOptions.RegularPreview.WithFeatures(null)),
                 targetFramework: TargetFramework.NetCoreApp,
                 options: Options);
 
@@ -90,6 +91,7 @@ namespace Microsoft.CodeAnalysis.Rebuild.UnitTests
       ""scriptClassName"": ""Script"",
       ""mainTypeName"": null,
       ""cryptoPublicKey"": """",
+      ""cryptoKeyContainer"": null,
       ""cryptoKeyFile"": null,
       ""delaySign"": null,
       ""publicSign"": false,
@@ -106,7 +108,7 @@ namespace Microsoft.CodeAnalysis.Rebuild.UnitTests
       ""specificDiagnosticOptions"": [],
       ""localtime"": null,
       ""unsafe"": false,
-      ""memorySafetyRules"": 0,
+      ""memorySafetyRulesVersion"": 1,
       ""topLevelBinderFlags"": ""None"",
       ""usings"": []
     },
@@ -135,6 +137,7 @@ namespace Microsoft.CodeAnalysis.Rebuild.UnitTests
     ]
   },
   ""additionalTexts"": [],
+  ""analyzerConfigs"": [],
   ""analyzers"": [],
   ""generators"": [],
   ""emitOptions"": null,
@@ -237,6 +240,7 @@ namespace Microsoft.CodeAnalysis.Rebuild.UnitTests
       ""scriptClassName"": ""Script"",
       ""mainTypeName"": null,
       ""cryptoPublicKey"": """",
+      ""cryptoKeyContainer"": null,
       ""cryptoKeyFile"": null,
       ""delaySign"": null,
       ""publicSign"": false,
@@ -253,12 +257,13 @@ namespace Microsoft.CodeAnalysis.Rebuild.UnitTests
       ""specificDiagnosticOptions"": [],
       ""localtime"": null,
       ""unsafe"": false,
-      ""memorySafetyRules"": 0,
+      ""memorySafetyRulesVersion"": 1,
       ""topLevelBinderFlags"": ""None"",
       ""usings"": []
     }}
   }},
   ""additionalTexts"": [],
+  ""analyzerConfigs"": [],
   ""analyzers"": [],
   ""generators"": [],
   ""emitOptions"": null,
@@ -271,20 +276,20 @@ namespace Microsoft.CodeAnalysis.Rebuild.UnitTests
         [CombinatorialData]
         public void CSharpCompilationOptionsCombination(
             bool @unsafe,
-            [CombinatorialValues(0, 2)] int memorySafetyRules,
+            MemorySafetyRulesVersion memorySafetyRulesVersion,
             NullableContextOptions nullableContextOptions)
         {
             foreach (BinderFlags binderFlags in Enum.GetValues(typeof(BinderFlags)))
             {
                 var options = Options
                     .WithAllowUnsafe(@unsafe)
-                    .WithMemorySafetyRules(memorySafetyRules)
+                    .WithMemorySafetyRulesVersion(memorySafetyRulesVersion)
                     .WithTopLevelBinderFlags(binderFlags)
                     .WithNullableContextOptions(nullableContextOptions);
 
                 var value = GetCompilationOptionsValue(options);
                 Assert.Equal(@unsafe, value.Value<bool>("unsafe"));
-                Assert.Equal(memorySafetyRules, value.Value<int>("memorySafetyRules"));
+                Assert.Equal((int)memorySafetyRulesVersion, value.Value<int>("memorySafetyRulesVersion"));
                 Assert.Equal(binderFlags.ToString(), value.Value<string>("topLevelBinderFlags"));
                 Assert.Equal(nullableContextOptions.ToString(), value.Value<string>("nullableContextOptions"));
             }
@@ -411,6 +416,31 @@ namespace Microsoft.CodeAnalysis.Rebuild.UnitTests
             var compilation = CreateCompilation(new SyntaxTree[] { }, options: options);
             var obj = GetCompilationValue(compilation);
             Assert.Equal(publicKeyStr, obj.Value<string>("publicKey"));
+            var optionsObj = (JObject)obj["options"]!;
+            Assert.Equal("key.snk", optionsObj.Value<string>("cryptoKeyFile"));
+        }
+
+        [Fact]
+        public void CSharpCryptoKeyOptions()
+        {
+            var options = new CSharpCompilationOptions(OutputKind.ConsoleApplication, deterministic: true)
+                .WithCryptoKeyContainer("MyContainer")
+                .WithCryptoKeyFile(Path.Combine("path", "to", "MyKeyFile.snk"));
+            var obj = GetCompilationOptionsValue(options);
+            Assert.Equal("MyContainer", obj.Value<string>("cryptoKeyContainer"));
+            Assert.Equal("MyKeyFile.snk", obj.Value<string>("cryptoKeyFile"));
+        }
+
+        [Fact]
+        public void CSharpNetModuleCryptoKeyOptions()
+        {
+            var keyFile = Path.Combine("path", "to", "MyKeyFile.snk");
+            var options = new CSharpCompilationOptions(OutputKind.NetModule, deterministic: true)
+                .WithCryptoKeyContainer("MyContainer")
+                .WithCryptoKeyFile(keyFile);
+            var obj = GetCompilationOptionsValue(options);
+            Assert.Equal("MyContainer", obj.Value<string>("cryptoKeyContainer"));
+            Assert.Equal(keyFile, obj.Value<string>("cryptoKeyFile"));
         }
 
         [Fact]
@@ -435,6 +465,7 @@ namespace Microsoft.CodeAnalysis.Rebuild.UnitTests
       ""scriptClassName"": ""Script"",
       ""mainTypeName"": null,
       ""cryptoPublicKey"": """",
+      ""cryptoKeyContainer"": null,
       ""cryptoKeyFile"": null,
       ""delaySign"": null,
       ""publicSign"": false,
@@ -451,7 +482,7 @@ namespace Microsoft.CodeAnalysis.Rebuild.UnitTests
       ""specificDiagnosticOptions"": [],
       ""localtime"": null,
       ""unsafe"": false,
-      ""memorySafetyRules"": 0,
+      ""memorySafetyRulesVersion"": 1,
       ""topLevelBinderFlags"": ""None"",
       ""usings"": []
     },
@@ -489,8 +520,9 @@ namespace Microsoft.CodeAnalysis.Rebuild.UnitTests
         public void FeatureFlag()
         {
             Assert.Equal("debug-determinism", CodeAnalysis.Feature.DebugDeterminism);
-            var compiler = TestableCompiler.CreateCSharpNetCoreApp("test.cs", @"-t:library", "-nologo", "-features:debug-determinism", "-deterministic", "-debug:portable", "-checksumalgorithm:sha256");
+            var compiler = TestableCompiler.CreateCSharpNetCoreApp("test.cs", @"-t:library", "-nologo", "-features:debug-determinism", "-deterministic", "-debug:portable", "-checksumalgorithm:sha256", "-analyzerconfig:.globalconfig");
             var sourceFile = compiler.AddSourceFile("test.cs", @"// this is a test file");
+            var analyzerConfigFile = compiler.AddSourceFile(".globalconfig", "is_global = true");
             compiler.AddOutputFile("test.dll");
             var pdbFile = compiler.AddOutputFile("test.pdb");
             var keyFile = compiler.AddOutputFile("test.dll.key");
@@ -510,6 +542,7 @@ namespace Microsoft.CodeAnalysis.Rebuild.UnitTests
       "scriptClassName": "Script",
       "mainTypeName": null,
       "cryptoPublicKey": "",
+      "cryptoKeyContainer": null,
       "cryptoKeyFile": null,
       "delaySign": null,
       "publicSign": false,
@@ -526,7 +559,7 @@ namespace Microsoft.CodeAnalysis.Rebuild.UnitTests
       "specificDiagnosticOptions": [],
       "localtime": null,
       "unsafe": false,
-      "memorySafetyRules": 0,
+      "memorySafetyRulesVersion": 1,
       "topLevelBinderFlags": "None",
       "usings": []
     },
@@ -557,6 +590,18 @@ namespace Microsoft.CodeAnalysis.Rebuild.UnitTests
     ]
   },
   "additionalTexts": [],
+  "analyzerConfigs": [
+    {
+      "fileName": "{{Roslyn.Utilities.JsonWriter.EscapeString(Roslyn.Utilities.PathUtilities.NormalizeDriveLetter(analyzerConfigFile.FilePath))}}",
+      "isGlobal": true,
+      "globalLevel": 100,
+      "properties": {
+        "is_global": "true"
+      },
+      "sections": [],
+      "generatedSourceDirectory": null
+    }
+  ],
   "analyzers": [],
   "generators": [],
   "emitOptions": {

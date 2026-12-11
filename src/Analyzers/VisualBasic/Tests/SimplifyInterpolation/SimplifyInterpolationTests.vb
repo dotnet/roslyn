@@ -83,6 +83,26 @@ Class C
 End Class")
         End Function
 
+        <Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86737")>
+        Public Async Function ToStringWithOpenBraceInFormatString() As Task
+            Await TestMissingInRegularAndScriptAsync("
+Class C
+    Sub M(someValue As Double)
+        Dim v = $""prefix {someValue[||].ToString(""{0}"")} suffix""
+    End Sub
+End Class")
+        End Function
+
+        <Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86737")>
+        Public Async Function ToStringWithCloseBraceInFormatString() As Task
+            Await TestMissingInRegularAndScriptAsync("
+Class C
+    Sub M(someValue As Double)
+        Dim v = $""prefix {someValue[||].ToString(""N2}"")} suffix""
+    End Sub
+End Class")
+        End Function
+
         <Fact>
         Public Async Function ToStringWithStringConstantParameter() As Task
             Await TestMissingInRegularAndScriptAsync("

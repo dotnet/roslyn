@@ -2,12 +2,12 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 
 using System;
+using System.Diagnostics;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Razor;
-using Microsoft.CodeAnalysis.ExternalAccess.Razor;
-using Microsoft.CodeAnalysis.ExternalAccess.Razor.Api;
 using Microsoft.CodeAnalysis.Razor.Logging;
+using Microsoft.CodeAnalysis.Razor.Remote;
 using Microsoft.CodeAnalysis.Remote.Razor.ProjectSystem;
 using Microsoft.ServiceHub.Framework;
 
@@ -18,6 +18,7 @@ internal abstract partial class RazorBrokeredServiceBase : IDisposable
     private readonly ServiceBrokerClient? _serviceBrokerClient;
     private readonly ServiceRpcDescriptor.RpcConnection? _serverConnection;
     private readonly IRazorBrokeredServiceInterceptor? _interceptor;
+    private readonly TraceSource _traceLogger;
 
     protected readonly RemoteSnapshotManager SnapshotManager;
     protected readonly ILogger Logger;
@@ -31,6 +32,7 @@ internal abstract partial class RazorBrokeredServiceBase : IDisposable
 
         _serverConnection = args.ServerConnection;
         _interceptor = args.Interceptor;
+        _traceLogger = args.TraceSource;
         SnapshotManager = args.ExportProvider.GetExportedValue<RemoteSnapshotManager>();
 
         Logger = args.ServiceLoggerFactory.GetOrCreateLogger(GetType());
@@ -43,17 +45,19 @@ internal abstract partial class RazorBrokeredServiceBase : IDisposable
 
     private static ValueTask RunBrokeredServiceAsync(Func<CancellationToken, ValueTask> implementation, CancellationToken cancellationToken)
     {
-        return RazorBrokeredServiceImplementation.RunServiceAsync(implementation, cancellationToken);
+        return BrokeredServiceBase.RunServiceImplAsync(implementation, cancellationToken);
     }
 
-    protected ValueTask<T> RunServiceAsync<T>(RazorPinnedSolutionInfoWrapper solutionInfo, Func<Solution, ValueTask<T>> implementation, CancellationToken cancellationToken)
+    protected ValueTask<T> RunServiceAsync<T>(RazorSolutionWrapper solutionInfo, Func<Solution, ValueTask<T>> implementation, CancellationToken cancellationToken)
         => _interceptor is not null
             ? _interceptor.RunServiceAsync(solutionInfo, implementation, cancellationToken)
             : RunBrokeredServiceAsync(solutionInfo, implementation, cancellationToken);
 
-    private ValueTask<T> RunBrokeredServiceAsync<T>(RazorPinnedSolutionInfoWrapper solutionInfo, Func<Solution, ValueTask<T>> implementation, CancellationToken cancellationToken)
+    private async ValueTask<T> RunBrokeredServiceAsync<T>(RazorSolutionWrapper solutionInfo, Func<Solution, ValueTask<T>> implementation, CancellationToken cancellationToken)
     {
-        return RazorBrokeredServiceImplementation.RunServiceAsync(solutionInfo, _serviceBrokerClient.AssumeNotNull(), implementation, cancellationToken);
+        var serviceBrokerClient = _serviceBrokerClient.AssumeNotNull();
+        var workspaceManager = await RemoteWorkspaceManager.GetDefaultAsync(serviceBrokerClient, _traceLogger, cancellationToken).ConfigureAwait(false);
+        return await workspaceManager.RunServiceAsync(serviceBrokerClient, solutionInfo.Checksum, implementation, cancellationToken).ConfigureAwait(false);
     }
 
     public void Dispose()

@@ -2,11 +2,14 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 
 using System;
+#if !VSCODE
+using System.Linq;
+#endif
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Razor.Language;
 using Microsoft.AspNetCore.Razor.Test.Common;
 using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.ExternalAccess.Razor;
+using Microsoft.CodeAnalysis.LanguageServer;
 using Microsoft.CodeAnalysis.Text;
 using Roslyn.Test.Utilities;
 using Xunit;
@@ -146,7 +149,7 @@ public class CohostHoverEndpointTest(ITestOutputHelper testOutputHelper) : Cohos
     }
 
     [ConditionalFact(typeof(IsEnglishLocal))]
-    public async Task CSharp()
+    public async Task CSharp_Impl()
     {
         TestCode code = """
             <PageTitle></PageTitle>
@@ -160,6 +163,80 @@ public class CohostHoverEndpointTest(ITestOutputHelper testOutputHelper) : Cohos
             """;
 
         await VerifyHoverAsync(code, async (hover, document) =>
+        {
+            await VerifyRangeAsync(hover, code.Span, document);
+
+            hover.VerifyContents(
+                Container(
+                    Container(
+                        Image,
+                        ClassifiedText( // (local variable) string myVariable
+                            Punctuation("("),
+                            Text("local variable"),
+                            Punctuation(")"),
+                            WhiteSpace(" "),
+                            Keyword("string"),
+                            WhiteSpace(" "),
+                            LocalName("myVariable")))));
+        });
+    }
+
+    [ConditionalFact(typeof(IsEnglishLocal))]
+    public async Task CSharp_Decl()
+    {
+        TestCode code = """
+            <PageTitle></PageTitle>
+            <div></div>
+
+            @code
+            {
+                public void M()
+                {
+                    var $$[|myVariable|] = "Hello";
+    
+                    var length = myVariable.Length;
+                }
+            }
+            """;
+
+        await VerifyHoverAsync(code, async (hover, document) =>
+        {
+            await VerifyRangeAsync(hover, code.Span, document);
+
+            hover.VerifyContents(
+                Container(
+                    Container(
+                        Image,
+                        ClassifiedText( // (local variable) string myVariable
+                            Punctuation("("),
+                            Text("local variable"),
+                            Punctuation(")"),
+                            WhiteSpace(" "),
+                            Keyword("string"),
+                            WhiteSpace(" "),
+                            LocalName("myVariable")))));
+        });
+    }
+
+    [ConditionalFact(typeof(IsEnglishLocal))]
+    public async Task CSharp_Legacy()
+    {
+        TestCode code = """
+            <PageTitle></PageTitle>
+            <div></div>
+
+            @functions
+            {
+                public void M()
+                {
+                    var $$[|myVariable|] = "Hello";
+    
+                    var length = myVariable.Length;
+                }
+            }
+            """;
+
+        await VerifyHoverAsync(code, fileKind: RazorFileKind.Legacy, htmlResponse: null, async (hover, document) =>
         {
             await VerifyRangeAsync(hover, code.Span, document);
 
@@ -362,6 +439,108 @@ public class CohostHoverEndpointTest(ITestOutputHelper testOutputHelper) : Cohos
         });
     }
 
+    [Fact]
+    public async Task BindFallbackDocumentation()
+    {
+        TestCode code = """
+            <my-element [|@bind-fo$$o|]="value" @bind-foo:event="onchange"/>
+
+            @code {
+                private string value = "initial";
+            }
+            """;
+
+        await VerifyHoverAsync(code, async (hover, document) =>
+        {
+            await VerifyRangeAsync(hover, code.Span, document);
+
+#if VSCODE
+            hover.VerifyContents(
+                """
+                object Bind.Bind
+
+                Binds the provided expression to an attribute and a change event, based on the naming of the bind attribute. For example:
+
+                @bind-value="..."
+
+                and
+
+                @bind-value:event="onchange"
+
+                will assign the current value of the expression to the 'value' attribute, and assign a delegate that attempts to set the value to the 'onchange' attribute.
+                """);
+#else
+            hover.VerifyContents(
+                Container(
+                    Container(
+                        Image,
+                        ClassifiedText(
+                            Keyword("object"),
+                            WhiteSpace(" "),
+                            Text("Microsoft"),
+                            Punctuation("."),
+                            Text("AspNetCore"),
+                            Punctuation("."),
+                            Text("Components"),
+                            Punctuation("."),
+                            Type("Bind"),
+                            Punctuation("."),
+                            Run("Bind", Microsoft.CodeAnalysis.Classification.ClassificationTypeNames.Identifier))),
+                    Container(o =>
+                    {
+                        var classifiedText = Assert.IsType<Roslyn.Text.Adornments.ClassifiedTextElement>(o);
+                        var summaryText = string.Concat(classifiedText.Runs.Select(static run => run.Text));
+
+                        Assert.Contains("For example:", summaryText);
+                        Assert.Contains("@bind-value=\"...\"", summaryText);
+                        Assert.Contains("@bind-value:event=\"onchange\"", summaryText);
+                        Assert.Contains("will assign the current value of the expression", summaryText);
+                        Assert.Contains(classifiedText.Runs, static run =>
+                            run.Text == "@bind-value=\"...\"" &&
+                            run.Style.HasFlag(Roslyn.Text.Adornments.ClassifiedTextRunStyle.UseClassificationFont));
+                        Assert.Contains(classifiedText.Runs, static run =>
+                            run.Text == "@bind-value:event=\"onchange\"" &&
+                            run.Style.HasFlag(Roslyn.Text.Adornments.ClassifiedTextRunStyle.UseClassificationFont));
+                    })));
+#endif
+        });
+    }
+
+#if VSCODE
+    [Fact]
+    public async Task BindFallbackDocumentation_Markdown()
+    {
+        UpdateClientLSPInitializationOptions(options =>
+        {
+            options.ClientCapabilities.TextDocument!.Hover = new HoverSetting
+            {
+                ContentFormat = [MarkupKind.Markdown],
+            };
+            return options;
+        });
+
+        TestCode code = """
+            <my-element [|@bind-fo$$o|]="value" @bind-foo:event="onchange"/>
+
+            @code {
+                private string value = "initial";
+            }
+            """;
+
+        await VerifyHoverAsync(code, async (hover, document) =>
+        {
+            await VerifyRangeAsync(hover, code.Span, document);
+
+            var markup = hover.Contents.Fourth;
+            Assert.Equal(MarkupKind.Markdown, markup.Kind);
+            Assert.Contains("**object** Bind.**Bind**", markup.Value);
+            Assert.Contains("Binds the provided expression to an attribute", markup.Value);
+            Assert.Contains($"```text{Environment.NewLine}@bind-value=\"...\"{Environment.NewLine}```", markup.Value);
+            Assert.Contains($"```text{Environment.NewLine}@bind-value:event=\"onchange\"{Environment.NewLine}```", markup.Value);
+        });
+    }
+#endif
+
     private Task VerifyHoverAsync(TestCode input, Func<Hover, TextDocument, Task> verifyHover)
         => VerifyHoverAsync(input, fileKind: null, htmlResponse: null, verifyHover);
 
@@ -394,7 +573,7 @@ public class CohostHoverEndpointTest(ITestOutputHelper testOutputHelper) : Cohos
         var textDocumentPositionParams = new TextDocumentPositionParams
         {
             Position = LspFactory.CreatePosition(linePosition),
-            TextDocument = new TextDocumentIdentifier { DocumentUri = document.CreateDocumentUri() },
+            TextDocument = new TextDocumentIdentifier { DocumentUri = document.GetURI() },
         };
 
         return await endpoint.GetTestAccessor().HandleRequestAsync(textDocumentPositionParams, document, DisposalToken);

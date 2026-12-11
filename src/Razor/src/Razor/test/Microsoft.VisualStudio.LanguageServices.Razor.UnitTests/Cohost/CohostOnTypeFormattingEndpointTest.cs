@@ -4,9 +4,11 @@
 using System;
 using System.Linq;
 using System.Threading.Tasks;
+using Microsoft.AspNetCore.Razor.Language;
 using Microsoft.AspNetCore.Razor.Test.Common;
 using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.ExternalAccess.Razor;
+using Microsoft.CodeAnalysis.Razor;
+using Microsoft.CodeAnalysis.LanguageServer;
 using Microsoft.CodeAnalysis.Razor.Cohost;
 using Microsoft.CodeAnalysis.Razor.Formatting;
 using Microsoft.CodeAnalysis.Razor.Protocol;
@@ -14,6 +16,7 @@ using Microsoft.CodeAnalysis.Razor.Remote;
 using Roslyn.Test.Utilities;
 using Xunit;
 using Xunit.Abstractions;
+using WorkItemAttribute = Microsoft.AspNetCore.Razor.Test.Common.WorkItemAttribute;
 
 namespace Microsoft.VisualStudio.Razor.LanguageClient.Cohost;
 
@@ -21,6 +24,29 @@ namespace Microsoft.VisualStudio.Razor.LanguageClient.Cohost;
 public class CohostOnTypeFormattingEndpointTest(HtmlFormattingFixture htmlFormattingFixture, ITestOutputHelper testOutputHelper)
     : CohostEndpointTestBase(testOutputHelper)
 {
+    [Fact]
+    [WorkItem("https://github.com/dotnet/roslyn/issues/85414")]
+    public async Task DocumentationDirectiveDoesNotFormatXmlAsCode()
+    {
+        await VerifyOnTypeFormattingAsync(
+            input: """
+                    @documentation {
+                        <example><code>
+                    if(true){}$$
+                        </code></example>
+                    }
+                    """,
+            expected: """
+                    @documentation {
+                        <example><code>
+                    if(true){}
+                        </code></example>
+                    }
+                    """,
+            triggerCharacter: '}',
+            fileKind: RazorFileKind.Component);
+    }
+
     [Fact]
     public async Task InvalidTrigger()
     {
@@ -73,6 +99,62 @@ public class CohostOnTypeFormattingEndpointTest(HtmlFormattingFixture htmlFormat
     }
 
     [Fact]
+    [WorkItem("https://github.com/dotnet/razor/issues/5607")]
+    public async Task CSharp_UsesEditorConfig_Razor()
+    {
+        await VerifyOnTypeFormattingAsync(
+            input: """
+                    @{
+                     if(true){}$$
+                    }
+                    """,
+            expected: """
+                    @{
+                        if(true) { }
+                    }
+                    """,
+            triggerCharacter: '}',
+            fileKind: RazorFileKind.Component,
+            additionalFiles:
+            [
+                (".editorconfig", """
+                    root = true
+
+                    [*.razor]
+                    csharp_space_after_keywords_in_control_flow_statements = false
+                    """)
+            ]);
+    }
+
+    [Fact]
+    [WorkItem("https://github.com/dotnet/razor/issues/5607")]
+    public async Task CSharp_UsesEditorConfig_Cshtml()
+    {
+        await VerifyOnTypeFormattingAsync(
+            input: """
+                    @{
+                     if(true){}$$
+                    }
+                    """,
+            expected: """
+                    @{
+                        if(true) { }
+                    }
+                    """,
+            triggerCharacter: '}',
+            fileKind: RazorFileKind.Legacy,
+            additionalFiles:
+            [
+                (".editorconfig", """
+                    root = true
+
+                    [*.cshtml]
+                    csharp_space_after_keywords_in_control_flow_statements = false
+                    """)
+            ]);
+    }
+
+    [Fact]
     public async Task FormatsSimpleHtmlTag_OnType()
     {
         await VerifyOnTypeFormattingAsync(
@@ -119,9 +201,15 @@ public class CohostOnTypeFormattingEndpointTest(HtmlFormattingFixture htmlFormat
             triggerCharacter: '}');
     }
 
-    private async Task VerifyOnTypeFormattingAsync(TestCode input, string expected, char triggerCharacter, bool html = false)
+    private async Task VerifyOnTypeFormattingAsync(
+        TestCode input,
+        string expected,
+        char triggerCharacter,
+        bool html = false,
+        RazorFileKind? fileKind = null,
+        (string fileName, string contents)[]? additionalFiles = null)
     {
-        var document = CreateProjectAndRazorDocument(input.Text);
+        var document = CreateProjectAndRazorDocument(input.Text, fileKind, additionalFiles: additionalFiles);
         var inputText = await document.GetTextAsync(DisposalToken);
         var position = inputText.GetPosition(input.Position);
 
@@ -133,7 +221,7 @@ public class CohostOnTypeFormattingEndpointTest(HtmlFormattingFixture htmlFormat
                 DisposalToken).ConfigureAwait(false);
             Assert.NotNull(generatedHtml);
 
-            var uri = new Uri(document.CreateUri(), $"{document.FilePath}{LanguageServerConstants.HtmlVirtualDocumentSuffix}");
+            var uri = new Uri(document.CreateSystemUri(), $"{document.FilePath}{LanguageServerConstants.HtmlVirtualDocumentSuffix}");
             var htmlEdits = await htmlFormattingFixture.Service.GetOnTypeFormattingEditsAsync(LoggerFactory, uri, generatedHtml, position, insertSpaces: true, tabSize: 4);
 
             requestInvoker = new TestHtmlRequestInvoker([(Methods.TextDocumentOnTypeFormattingName, htmlEdits)]);
@@ -148,7 +236,7 @@ public class CohostOnTypeFormattingEndpointTest(HtmlFormattingFixture htmlFormat
 
         var request = new DocumentOnTypeFormattingParams()
         {
-            TextDocument = new TextDocumentIdentifier() { DocumentUri = document.CreateDocumentUri() },
+            TextDocument = new TextDocumentIdentifier() { DocumentUri = document.GetURI() },
             Options = new FormattingOptions()
             {
                 TabSize = 4,

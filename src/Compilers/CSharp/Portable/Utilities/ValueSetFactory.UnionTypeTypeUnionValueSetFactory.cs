@@ -4,8 +4,8 @@
 
 using System.Collections.Immutable;
 using System.Diagnostics;
-using System.Linq;
 using Microsoft.CodeAnalysis.CSharp.Symbols;
+using Microsoft.CodeAnalysis.PooledObjects;
 
 namespace Microsoft.CodeAnalysis.CSharp
 {
@@ -21,10 +21,9 @@ namespace Microsoft.CodeAnalysis.CSharp
                 _unionType = unionType;
             }
 
-            private ImmutableArray<TypeSymbol> AdjustedTypesInUnion()
+            private ImmutableArray<TypeUnionValueSet.CaseInfo> AdjustedTypesInUnion()
             {
-                Debug.Assert(!_unionType.UnionCaseTypes.Any(t => t.IsNullableType()));
-                return _unionType.UnionCaseTypes;
+                return _unionType.UnionTypeUnionValueSetCases();
             }
 
             public TypeUnionValueSet AllValues(ConversionsBase conversions)

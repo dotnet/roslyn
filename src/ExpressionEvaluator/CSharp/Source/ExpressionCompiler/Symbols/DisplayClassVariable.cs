@@ -68,7 +68,7 @@ namespace Microsoft.CodeAnalysis.CSharp.ExpressionEvaluator
             fields.ReverseContents();
             foreach (var field in fields)
             {
-                expr = new BoundFieldAccess(syntax, expr, field, constantValueOpt: null) { WasCompilerGenerated = true };
+                expr = new BoundFieldAccess(syntax, isInUnsafeRegion: false, expr, field, constantValueOpt: null) { WasCompilerGenerated = true };
             }
             fields.Free();
             return expr;
@@ -219,6 +219,8 @@ namespace Microsoft.CodeAnalysis.CSharp.ExpressionEvaluator
             public override RefKind RefKind => RefKind.None;
 
             public override ImmutableArray<CustomModifier> RefCustomModifiers => ImmutableArray<CustomModifier>.Empty;
+
+            internal override RequiresUnsafeMode GetRequiresUnsafeMode(ConsList<FieldSymbol> fieldsBeingBound) => RequiresUnsafeMode.None;
         }
     }
 }

@@ -54,12 +54,12 @@ public sealed class AdditionalFileDiagnosticsTests : AbstractPullDiagnosticTests
         var additionalDocument = testLspServer.GetCurrentSolution().Projects.Single().AdditionalDocuments.Single();
         await testLspServer.OpenDocumentAsync(additionalDocument.GetURI());
 
-        var results = await RunGetDocumentPullDiagnosticsAsync(testLspServer, additionalDocument.GetURI(), useVSDiagnostics, category: TestAdditionalFileDocumentSourceProvider.DiagnosticSourceProviderName);
+        var results = await RunGetDocumentPullDiagnosticsAsync(testLspServer, additionalDocument.GetURI(), category: TestAdditionalFileDocumentSourceProvider.DiagnosticSourceProviderName);
         Assert.NotEmpty(results);
         AssertEx.Equal(
         [
-            @$"{xamlFilePath}: [{MockAdditionalFileDiagnosticAnalyzer.Id}]",
-        ], results.Select(r => $"{r.Uri.GetRequiredParsedUri().LocalPath}: [{string.Join(", ", r.Diagnostics!.Select(d => d.Code?.Value?.ToString()))}]"));
+            @$"{ProtocolConversions.CreateAbsoluteDocumentUri(xamlFilePath)}: [{MockAdditionalFileDiagnosticAnalyzer.Id}]",
+        ], results.Select(r => $"{r.Uri}: [{string.Join(", ", r.Diagnostics!.Select(d => d.Code?.Value?.ToString()))}]"));
     }
 
     [Theory, CombinatorialData]
@@ -82,16 +82,16 @@ public sealed class AdditionalFileDiagnosticsTests : AbstractPullDiagnosticTests
 
         await using var testLspServer = await CreateTestWorkspaceFromXmlAsync(workspaceXml, mutatingLspWorkspace, BackgroundAnalysisScope.FullSolution, useVSDiagnostics);
 
-        var results = await RunGetWorkspacePullDiagnosticsAsync(testLspServer, useVSDiagnostics);
+        var results = await RunGetWorkspacePullDiagnosticsAsync(testLspServer);
         AssertEx.Equal(
         [
-            @$"{csFilePath}: []",
-            @$"{txtFilePath}: [{MockAdditionalFileDiagnosticAnalyzer.Id}]",
-            @$"{projFilePath}: []"
-        ], results.Select(r => $"{r.Uri.GetRequiredParsedUri().LocalPath}: [{string.Join(", ", r.Diagnostics!.Select(d => d.Code?.Value?.ToString()))}]"));
+            @$"{ProtocolConversions.CreateAbsoluteDocumentUri(csFilePath)}: []",
+            @$"{ProtocolConversions.CreateAbsoluteDocumentUri(txtFilePath)}: [{MockAdditionalFileDiagnosticAnalyzer.Id}]",
+            @$"{ProtocolConversions.CreateAbsoluteDocumentUri(projFilePath)}: []"
+        ], results.Select(r => $"{r.Uri}: [{string.Join(", ", r.Diagnostics!.Select(d => d.Code?.Value?.ToString()))}]"));
 
         // Asking again should give us back an unchanged diagnostic.
-        var results2 = await RunGetWorkspacePullDiagnosticsAsync(testLspServer, useVSDiagnostics, previousResults: CreateDiagnosticParamsFromPreviousReports(results));
+        var results2 = await RunGetWorkspacePullDiagnosticsAsync(testLspServer, previousResults: CreateDiagnosticParamsFromPreviousReports(results));
         Assert.Empty(results2);
     }
 
@@ -115,23 +115,23 @@ public sealed class AdditionalFileDiagnosticsTests : AbstractPullDiagnosticTests
 
         await using var testLspServer = await CreateTestWorkspaceFromXmlAsync(workspaceXml, mutatingLspWorkspace, BackgroundAnalysisScope.FullSolution, useVSDiagnostics);
 
-        var results = await RunGetWorkspacePullDiagnosticsAsync(testLspServer, useVSDiagnostics);
+        var results = await RunGetWorkspacePullDiagnosticsAsync(testLspServer);
         Assert.Equal(3, results.Length);
 
         AssertEx.Empty(results[0].Diagnostics);
         Assert.Equal(MockAdditionalFileDiagnosticAnalyzer.Id, results[1].Diagnostics!.Single().Code);
-        Assert.Equal(txtFilePath, results[1].Uri.GetRequiredParsedUri().LocalPath);
+        Assert.Equal(ProtocolConversions.CreateAbsoluteDocumentUri(txtFilePath), results[1].Uri);
         AssertEx.Empty(results[2].Diagnostics);
 
         var initialSolution = testLspServer.GetCurrentSolution();
         var newSolution = initialSolution.RemoveAdditionalDocument(initialSolution.Projects.Single().AdditionalDocumentIds.Single());
         await testLspServer.TestWorkspace.ChangeSolutionAsync(newSolution);
 
-        var results2 = await RunGetWorkspacePullDiagnosticsAsync(testLspServer, useVSDiagnostics, previousResults: CreateDiagnosticParamsFromPreviousReports(results));
+        var results2 = await RunGetWorkspacePullDiagnosticsAsync(testLspServer, previousResults: CreateDiagnosticParamsFromPreviousReports(results));
 
         // We should get a single report for the removed additional file, the rest are unchanged and do not report.
         Assert.Equal(1, results2.Length);
-        Assert.Equal(useVSDiagnostics ? null : [], results2[0].Diagnostics);
+        Assert.Empty(results2[0].Diagnostics!);
         Assert.Null(results2[0].ResultId);
     }
 
@@ -160,18 +160,18 @@ public sealed class AdditionalFileDiagnosticsTests : AbstractPullDiagnosticTests
 
         await using var testLspServer = await CreateTestWorkspaceFromXmlAsync(workspaceXml, mutatingLspWorkspace, BackgroundAnalysisScope.FullSolution, useVSDiagnostics: true);
 
-        var results = await RunGetWorkspacePullDiagnosticsAsync(testLspServer, useVSDiagnostics: true);
+        var results = await RunGetWorkspacePullDiagnosticsAsync(testLspServer);
         Assert.Equal(6, results.Length);
 
         Assert.Equal(MockAdditionalFileDiagnosticAnalyzer.Id, results[1].Diagnostics!.Single().Code);
-        Assert.Equal(txtFilePath, results[1].Uri.GetRequiredParsedUri().LocalPath);
+        Assert.Equal(ProtocolConversions.CreateAbsoluteDocumentUri(txtFilePath), results[1].Uri);
         Assert.Equal("CSProj1", ((LSP.VSDiagnostic)results[1].Diagnostics!.Single()).Projects!.First().ProjectName);
         Assert.Equal(MockAdditionalFileDiagnosticAnalyzer.Id, results[4].Diagnostics!.Single().Code);
-        Assert.Equal(txtFilePath, results[4].Uri.GetRequiredParsedUri().LocalPath);
+        Assert.Equal(ProtocolConversions.CreateAbsoluteDocumentUri(txtFilePath), results[4].Uri);
         Assert.Equal("CSProj2", ((LSP.VSDiagnostic)results[4].Diagnostics!.Single()).Projects!.First().ProjectName);
 
         // Asking again should give us back an unchanged diagnostic.
-        var results2 = await RunGetWorkspacePullDiagnosticsAsync(testLspServer, useVSDiagnostics: true, previousResults: CreateDiagnosticParamsFromPreviousReports(results));
+        var results2 = await RunGetWorkspacePullDiagnosticsAsync(testLspServer, previousResults: CreateDiagnosticParamsFromPreviousReports(results));
         AssertEx.Empty(results2);
     }
 
@@ -206,13 +206,13 @@ public sealed class AdditionalFileDiagnosticsTests : AbstractPullDiagnosticTests
             new TestGeneratorReference(generator));
         await testLspServer.WaitForSourceGeneratorsAsync();
 
-        var results = await RunGetWorkspacePullDiagnosticsAsync(testLspServer, useVSDiagnostics);
+        var results = await RunGetWorkspacePullDiagnosticsAsync(testLspServer);
         AssertEx.Equal(
         [
-            @$"{csFilePath}: []",
-            @$"{additionaFilePath}: [{DiagnosticProducingGenerator.Descriptor.Id}, {MockAdditionalFileDiagnosticAnalyzer.Id}]",
-            @$"{projFilePath}: []"
-        ], results.Select(r => $"{r.Uri.GetRequiredParsedUri().LocalPath}: [{string.Join(", ", r.Diagnostics!.Select(d => d.Code?.Value?.ToString()))}]"));
+            @$"{ProtocolConversions.CreateAbsoluteDocumentUri(csFilePath)}: []",
+            @$"{ProtocolConversions.CreateAbsoluteDocumentUri(additionaFilePath)}: [{DiagnosticProducingGenerator.Descriptor.Id}, {MockAdditionalFileDiagnosticAnalyzer.Id}]",
+            @$"{ProtocolConversions.CreateAbsoluteDocumentUri(projFilePath)}: []"
+        ], results.Select(r => $"{r.Uri}: [{string.Join(", ", r.Diagnostics!.Select(d => d.Code?.Value?.ToString()))}]"));
     }
 
     protected override TestComposition Composition => base.Composition.AddParts(typeof(MockAdditionalFileDiagnosticAnalyzer), typeof(TestAdditionalFileDocumentSourceProvider));
@@ -251,13 +251,16 @@ public sealed class AdditionalFileDiagnosticsTests : AbstractPullDiagnosticTests
 
         string IDiagnosticSourceProvider.Name => DiagnosticSourceProviderName;
 
+        bool IDiagnosticSourceProvider.HasInterFileDependencies => true;
+
         bool IDiagnosticSourceProvider.IsEnabled(LSP.ClientCapabilities clientCapabilities) => true;
 
         async ValueTask<ImmutableArray<IDiagnosticSource>> IDiagnosticSourceProvider.CreateDiagnosticSourcesAsync(RequestContext context, CancellationToken cancellationToken)
         {
-            if (context.TextDocument is not null and not Document)
+            var textDocument = await context.GetTextDocumentAsync(cancellationToken).ConfigureAwait(false);
+            if (textDocument is not null and not Document)
             {
-                return [new TestAdditionalFileDocumentSource(context.TextDocument)];
+                return [new TestAdditionalFileDocumentSource(textDocument)];
             }
 
             return [];
@@ -267,9 +270,10 @@ public sealed class AdditionalFileDiagnosticsTests : AbstractPullDiagnosticTests
         {
             public async Task<ImmutableArray<DiagnosticData>> GetDiagnosticsAsync(RequestContext context, CancellationToken cancellationToken)
             {
+                var textDocument = await context.GetRequiredTextDocumentAsync(cancellationToken).ConfigureAwait(false);
                 var diagnostic = Diagnostic.Create(MockAdditionalFileDiagnosticAnalyzer.Descriptor,
-                    location: Location.Create(context.TextDocument!.FilePath!, Text.TextSpan.FromBounds(0, 0), new Text.LinePositionSpan(new Text.LinePosition(0, 0), new Text.LinePosition(0, 0))), "args");
-                return [DiagnosticData.Create(diagnostic, context.TextDocument.Project)];
+                    location: Location.Create(textDocument.FilePath!, Text.TextSpan.FromBounds(0, 0), new Text.LinePositionSpan(new Text.LinePosition(0, 0), new Text.LinePosition(0, 0))), "args");
+                return [DiagnosticData.Create(diagnostic, textDocument.Project)];
             }
 
             public LSP.TextDocumentIdentifier? GetDocumentIdentifier() => new()

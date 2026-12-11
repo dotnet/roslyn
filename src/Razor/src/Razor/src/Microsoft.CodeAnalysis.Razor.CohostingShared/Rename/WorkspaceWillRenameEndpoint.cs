@@ -4,9 +4,8 @@
 using System.Composition;
 using System.Threading;
 using System.Threading.Tasks;
-using Microsoft.AspNetCore.Razor.Threading;
 using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.ExternalAccess.Razor.Cohost;
+using Microsoft.CodeAnalysis.LanguageServer.Handler;
 using Microsoft.CodeAnalysis.Razor.Logging;
 using Microsoft.CodeAnalysis.Razor.Remote;
 
@@ -14,26 +13,20 @@ namespace Microsoft.VisualStudio.Razor.LanguageClient.Cohost;
 
 #pragma warning disable RS0030 // Do not use banned APIs
 [Shared]
-[ExportRazorWillRenameListener("**/*.razor")]
+[ExportLspWillRenameListener("**/*.razor")]
 [method: ImportingConstructor]
 #pragma warning restore RS0030 // Do not use banned APIs
 internal sealed class WorkspaceWillRenameEndpoint(
     IRemoteServiceInvoker remoteServiceInvoker,
-    ILoggerFactory loggerFactory) : AbstractRazorWillRenameListener
+    ILoggerFactory loggerFactory) : ILspWillRenameListener
 {
     private readonly IRemoteServiceInvoker _remoteServiceInvoker = remoteServiceInvoker;
     private readonly ILogger _logger = loggerFactory.GetOrCreateLogger<WorkspaceWillRenameEndpoint>();
 
-    protected override Task<WorkspaceEdit?> HandleRequestAsync(RenameFilesParams request, RazorCohostRequestContext context, CancellationToken cancellationToken)
+    public async Task<WorkspaceEdit?> HandleWillRenameAsync(RenameFilesParams request, RequestContext context, CancellationToken cancellationToken)
     {
-        var solution = context.Solution;
-        if (solution is null)
-        {
-            _logger.LogWarning($"Got a didRenameFiles notification but didn't get a solution to work with.");
-            return SpecializedTasks.Null<WorkspaceEdit>();
-        }
-
-        return HandleRequestAsync(request, solution, cancellationToken);
+        var solution = await context.GetRequiredSolutionAsync(cancellationToken).ConfigureAwait(false);
+        return await HandleRequestAsync(request, solution, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<WorkspaceEdit?> HandleRequestAsync(RenameFilesParams request, Solution solution, CancellationToken cancellationToken)

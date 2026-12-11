@@ -29,7 +29,6 @@ using Microsoft.CodeAnalysis.Test.Utilities;
 using Microsoft.CodeAnalysis.Text;
 using Microsoft.Metadata.Tools;
 using Roslyn.Test.Utilities;
-using Roslyn.Utilities;
 using Xunit;
 
 namespace Microsoft.CodeAnalysis.CSharp.Test.Utilities
@@ -41,6 +40,7 @@ namespace Microsoft.CodeAnalysis.CSharp.Test.Utilities
         protected static readonly string IUnionSource = @"
 namespace System.Runtime.CompilerServices
 {
+#line 99900
     public interface IUnion
     {
 #nullable enable
@@ -247,6 +247,17 @@ namespace System.Diagnostics.CodeAnalysis
                     }
 
                     public string ParameterName { get; }
+                }
+            }
+            """;
+
+        protected static readonly string IsClosedTypeAttributeDefinition = """
+            namespace System.Runtime.CompilerServices
+            {
+                [AttributeUsage(AttributeTargets.Class, AllowMultiple = false, Inherited = false)]
+                public sealed class IsClosedTypeAttribute : Attribute
+                {
+                    public Type[] DerivedTypes { get; set; }
                 }
             }
             """;
@@ -715,7 +726,7 @@ namespace System.Runtime.CompilerServices
         protected static readonly string RequiresUnsafeAttributeDefinition = """
             namespace System.Diagnostics.CodeAnalysis
             {
-                [AttributeUsage(AttributeTargets.Constructor | AttributeTargets.Event | AttributeTargets.Method | AttributeTargets.Property, Inherited = false, AllowMultiple = false)]
+                [AttributeUsage(AttributeTargets.Constructor | AttributeTargets.Event | AttributeTargets.Field | AttributeTargets.Method | AttributeTargets.Property, Inherited = false, AllowMultiple = false)]
                 public sealed class RequiresUnsafeAttribute : Attribute { }
             }
             """;
@@ -1698,7 +1709,8 @@ class ExpressionPrinter : System.Linq.Expressions.ExpressionVisitor
             IEnumerable<MetadataReference>? references = null,
             CSharpCompilationOptions? options = null,
             CSharpParseOptions? parseOptions = null,
-            bool appendDefaultHeader = true) => CreateCompilationWithILAndMscorlib40(source, ilSource, targetFramework, references, options, parseOptions, appendDefaultHeader);
+            bool appendDefaultHeader = true,
+            string expectedILErrors = "") => CreateCompilationWithILAndMscorlib40(source, ilSource, targetFramework, references, options, parseOptions, appendDefaultHeader, expectedILErrors);
 
         public static CSharpCompilation CreateCompilationWithILAndMscorlib40(
             CSharpTestSource source,
@@ -1707,9 +1719,10 @@ class ExpressionPrinter : System.Linq.Expressions.ExpressionVisitor
             IEnumerable<MetadataReference>? references = null,
             CSharpCompilationOptions? options = null,
             CSharpParseOptions? parseOptions = null,
-            bool appendDefaultHeader = true)
+            bool appendDefaultHeader = true,
+            string expectedILErrors = "")
         {
-            MetadataReference ilReference = CompileIL(ilSource, appendDefaultHeader);
+            MetadataReference ilReference = CompileIL(ilSource, appendDefaultHeader, expectedILErrors: expectedILErrors);
             var allReferences = TargetFrameworkUtil.GetReferences(targetFramework, references).Add(ilReference);
             return CreateEmptyCompilation(source, allReferences, options, parseOptions);
         }
@@ -2096,10 +2109,8 @@ class ExpressionPrinter : System.Linq.Expressions.ExpressionVisitor
 
         public static MetadataReference CreateMetadataReferenceFromIlSource(string ilSource, bool prependDefaultHeader = true)
         {
-            using (var tempAssembly = IlasmUtilities.CreateTempAssembly(ilSource, prependDefaultHeader))
-            {
-                return MetadataReference.CreateFromImage(ReadFromFile(tempAssembly.Path));
-            }
+            EmitILToArray(ilSource, prependDefaultHeader, includePdb: false, out var assemblyBytes, out _);
+            return MetadataReference.CreateFromImage(assemblyBytes);
         }
 
         /// <summary>
@@ -3267,6 +3278,44 @@ namespace System.Runtime.CompilerServices
             return CreateCompilation(source, options: options, parseOptions: parseOptions, targetFramework: TargetFramework.Net100);
         }
 
+        /// <summary>
+        /// Dumps all the cref xml doc nodes with their associated symbols in a format convenient for testing.
+        /// </summary>
+        internal static IEnumerable<string> PrintXmlCrefSymbols(SyntaxTree tree, SemanticModel model)
+        {
+            var docComments = tree.GetCompilationUnitRoot().DescendantTrivia().Select(trivia => trivia.GetStructure()).OfType<DocumentationCommentTriviaSyntax>();
+            var crefs = docComments.SelectMany(doc => doc.DescendantNodes().OfType<XmlCrefAttributeSyntax>());
+            var result = crefs.Select(name => print(name));
+            return result;
+
+            string print(XmlCrefAttributeSyntax cref)
+            {
+                CrefSyntax crefSyntax = cref.Cref;
+                var symbol = model.GetSymbolInfo(crefSyntax).Symbol;
+                var symbolDisplay = symbol is null ? "null" : symbol.ToTestDisplayString();
+                return (crefSyntax, symbolDisplay).ToString();
+            }
+        }
+
+        /// <summary>
+        /// Dumps all the name xml doc attributes with their associated symbols in a format convenient for testing.
+        /// </summary>
+        internal static IEnumerable<string> PrintXmlNameSymbols(SyntaxTree tree, SemanticModel model)
+        {
+            var docComments = tree.GetCompilationUnitRoot().DescendantTrivia().Select(trivia => trivia.GetStructure()).OfType<DocumentationCommentTriviaSyntax>();
+            var xmlNames = docComments.SelectMany(doc => doc.DescendantNodes().OfType<XmlNameAttributeSyntax>());
+            var result = xmlNames.Select(name => print(name));
+            return result;
+
+            string print(XmlNameAttributeSyntax name)
+            {
+                IdentifierNameSyntax identifier = name.Identifier;
+                var symbol = model.GetSymbolInfo(identifier).Symbol;
+                var symbolDisplay = symbol is null ? "null" : symbol.ToTestDisplayString();
+                return (identifier, symbolDisplay).ToString();
+            }
+        }
+
         #endregion
 
         protected static readonly string s_IAsyncEnumerable = @"
@@ -3307,7 +3356,7 @@ namespace System
                 case SwitchStatementSyntax n:
                     {
                         var b = (BoundSwitchStatement)binder.BindStatement(n, BindingDiagnosticBag.Discarded);
-                        decisionDag = forLowering ? b.GetDecisionDagForLowering((CSharpCompilation)comp) : b.ReachabilityDecisionDag;
+                        decisionDag = forLowering ? b.GetDecisionDagForLowering((CSharpCompilation)comp, out _) : b.ReachabilityDecisionDag;
                     }
                     break;
 
@@ -3318,9 +3367,10 @@ namespace System
                     }
                     break;
 
-                case IsPatternExpressionSyntax n:
+                case IsPatternExpressionSyntax:
+                case BinaryExpressionSyntax n when n.Kind() == SyntaxKind.IsExpression:
                     {
-                        var b = (BoundIsPatternExpression)binder.BindExpression(n, BindingDiagnosticBag.Discarded);
+                        var b = (BoundIsPatternExpression)binder.BindExpression((ExpressionSyntax)(object)node, BindingDiagnosticBag.Discarded);
                         decisionDag = forLowering ? b.GetDecisionDagForLowering((CSharpCompilation)comp) : b.ReachabilityDecisionDag;
                     }
                     break;

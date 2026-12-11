@@ -2414,7 +2414,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                     return binder.BindStatement(statement, diagnostics);
                 case GlobalStatementSyntax globalStatement:
                     BoundStatement bound = binder.BindStatement(globalStatement.Statement, diagnostics);
-                    return new BoundGlobalStatementInitializer(node, bound);
+                    return new BoundGlobalStatementInitializer(node, isInUnsafeRegion: binder.InUnsafeRegion, bound);
             }
 
             return null;
@@ -3545,14 +3545,9 @@ namespace Microsoft.CodeAnalysis.CSharp
                             symbols = OneOrMany.Create<Symbol>(ReducedExtensionMethodSymbol.Create(symbol));
                             resultKind = conversion.ResultKind;
                         }
-                        else if (conversion.ConversionKind.IsUserDefinedConversion())
+                        else if (conversion.ConversionKind.IsUserDefinedConversion() || conversion.ConversionKind.IsUnionConversion())
                         {
-                            GetSymbolsAndResultKind(conversion, conversion.SymbolOpt, conversion.Conversion.OriginalUserDefinedConversions, out symbols, out resultKind);
-                        }
-                        else if (conversion.ConversionKind.IsUnionConversion())
-                        {
-                            Debug.Assert(conversion.SymbolOpt is { });
-                            GetSymbolsAndResultKind(conversion, conversion.SymbolOpt, originalCandidates: [], out symbols, out resultKind);
+                            GetSymbolsAndResultKind(conversion, conversion.SymbolOpt, conversion.Conversion.OriginalUserDefinedOrUnionConversions, out symbols, out resultKind);
                         }
                         else
                         {
@@ -3560,8 +3555,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                                 conversion.Operand is BoundConversion { Conversion.IsUnion: true } unionConversion &&
                                 unionConversion.ConversionGroupOpt == conversion.ConversionGroupOpt)
                             {
-                                Debug.Assert(unionConversion.SymbolOpt is { });
-                                GetSymbolsAndResultKind(unionConversion, unionConversion.SymbolOpt, originalCandidates: [], out symbols, out resultKind);
+                                GetSymbolsAndResultKind(unionConversion, unionConversion.SymbolOpt, unionConversion.Conversion.OriginalUserDefinedOrUnionConversions, out symbols, out resultKind);
                             }
 
                             goto default;
@@ -5492,6 +5486,36 @@ namespace Microsoft.CodeAnalysis.CSharp
 
             return builder.ToImmutableAndFree();
         }
+
+#nullable enable
+        private protected sealed override ITypeSymbol? GetIterationTypeCore(int position, ITypeSymbol type, CancellationToken cancellationToken)
+            => GetIterationType(position, type, isAsync: false);
+
+#pragma warning disable IDE0060 // Remove unused parameter
+        public ITypeSymbol? GetAsyncIterationType(int position, ITypeSymbol type, CancellationToken cancellationToken = default)
+#pragma warning restore IDE0060 // Remove unused parameter
+            => GetIterationType(position, type, isAsync: true);
+
+        private ITypeSymbol? GetIterationType(int position, ITypeSymbol type, bool isAsync)
+        {
+            position = CheckAndAdjustPosition(position);
+
+            if (type is null)
+            {
+                throw new ArgumentNullException(nameof(type));
+            }
+
+            var binder = GetEnclosingBinder(position);
+            if (binder is null)
+            {
+                return null;
+            }
+
+            return binder.TryGetForEachIterationType(Root, type.EnsureCSharpSymbolOrNull(nameof(type)), isAsync, out var iterationType)
+                ? iterationType.GetPublicSymbol()
+                : null;
+        }
+#nullable disable
 
         protected sealed override bool IsAccessibleCore(int position, ISymbol symbol)
         {

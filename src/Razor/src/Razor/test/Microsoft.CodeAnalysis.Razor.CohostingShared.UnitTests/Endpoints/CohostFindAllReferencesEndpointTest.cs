@@ -4,9 +4,10 @@
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Razor;
+using Microsoft.AspNetCore.Razor.Language;
 using Microsoft.AspNetCore.Razor.Test.Common;
 using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.ExternalAccess.Razor;
+using Microsoft.CodeAnalysis.LanguageServer;
 using Microsoft.CodeAnalysis.Razor;
 using Microsoft.CodeAnalysis.Razor.Utilities;
 using Microsoft.CodeAnalysis.Text;
@@ -35,6 +36,61 @@ public class CohostFindAllReferencesEndpointTest(ITestOutputHelper testOutputHel
             }
             """);
 
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/84352")]
+    public Task FindCSharpMember_AtDirective_NoLeadingWhitespace()
+        => VerifyFindAllReferencesAsync("""
+            @if ([|MyName|] == "test")
+            {
+                <p>yes</p>
+            }
+
+            @code {
+                private const string [|$$MyName|] = "David";
+            }
+            """);
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/84352")]
+    public Task FindCSharpMember_AtDirective_WithLeadingWhitespace()
+        => VerifyFindAllReferencesAsync("""
+                @if ([|MyName|] == "test")
+                {
+                    <p>yes</p>
+                }
+
+            @code {
+                private const string [|$$MyName|] = "David";
+            }
+            """);
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/84352")]
+    public Task FindCSharpMember_ExplicitStatementBlock_WholeCSharpLine()
+        => VerifyFindAllReferencesAsync("""
+            @{
+                var x = [|MyName|];
+            }
+
+            @code {
+                private const string [|$$MyName|] = "David";
+            }
+            """);
+
+    [Fact]
+    public Task FindCSharpMember_Legacy()
+        => VerifyFindAllReferencesAsync("""
+            @{
+                string M()
+                {
+                    return [|MyName|];
+                }
+            }
+
+            <p>@[|MyName|]</p>
+
+            @functions {
+                private const string [|$$MyName|] = "David";
+            }
+            """, RazorFileKind.Legacy);
+
     [Fact]
     public async Task ComponentAttribute()
     {
@@ -56,6 +112,31 @@ public class CohostFindAllReferencesEndpointTest(ITestOutputHelper testOutputHel
 
         await VerifyFindAllReferencesAsync(input,
             (FilePath("SurveyPrompt.razor"), surveyPrompt));
+    }
+
+    [Fact]
+    public async Task GenericComponentTypeArgument()
+    {
+        // Each component parameter generates another C# reference to the same type argument.
+        TestCode input = """
+            @typeparam [|TItem|]
+
+            <GenericComponent TItem="[|$$TItem|]" Value="default" Title="First" />
+            <GenericComponent TItem="[|TItem|]" Value="default" Title="Second" />
+            """;
+
+        TestCode component = """
+            @typeparam TItem
+
+            @code
+            {
+                [Parameter] public TItem Value { get; set; }
+                [Parameter] public string Title { get; set; }
+            }
+            """;
+
+        await VerifyFindAllReferencesAsync(input,
+            (FilePath("GenericComponent.razor"), component));
     }
 
     [Fact]
@@ -84,6 +165,37 @@ public class CohostFindAllReferencesEndpointTest(ITestOutputHelper testOutputHel
             """;
 
         await VerifyFindAllReferencesAsync(input,
+            (FilePath("OtherClass.cs"), otherClass));
+    }
+
+    [Fact]
+    public async Task OtherCSharpFile_Legacy()
+    {
+        TestCode input = """
+            @using SomeProject
+
+            @functions
+            {
+                public void M()
+                {
+                    var x = new OtherClass();
+                    x.[|D$$ate|].ToString();
+                }
+            }
+            """;
+
+        TestCode otherClass = """
+            using System;
+
+            namespace SomeProject;
+
+            public class OtherClass
+            {
+                public DateTime [|Date|] => DateTime.Now;
+            }
+            """;
+
+        await VerifyFindAllReferencesAsync(input, RazorFileKind.Legacy,
             (FilePath("OtherClass.cs"), otherClass));
     }
 
@@ -233,7 +345,7 @@ public class CohostFindAllReferencesEndpointTest(ITestOutputHelper testOutputHel
             t =>
             {
                 var location = GetLocation(t);
-                Assert.Equal(surveyPromptDocument.CreateUri(), location.DocumentUri.GetRequiredParsedUri());
+                Assert.Equal(surveyPromptDocument.GetURI(), location.DocumentUri);
                 var text = SourceText.From(surveyPrompt.Text);
                 var range = text.GetRange(surveyPrompt.Spans[0]);
                 Assert.Equal(range, location.Range);
@@ -241,7 +353,7 @@ public class CohostFindAllReferencesEndpointTest(ITestOutputHelper testOutputHel
             t =>
             {
                 var location = GetLocation(t);
-                Assert.Equal(componentDocument.CreateUri(), location.DocumentUri.GetRequiredParsedUri());
+                Assert.Equal(componentDocument.GetURI(), location.DocumentUri);
                 var text = SourceText.From(component.Text);
                 var range = text.GetRange(component.Spans[0]);
                 Assert.Equal(range, location.Range);
@@ -249,8 +361,11 @@ public class CohostFindAllReferencesEndpointTest(ITestOutputHelper testOutputHel
     }
 
     private async Task VerifyFindAllReferencesAsync(TestCode input, params (string fileName, TestCode testCode)[] additionalFiles)
+        => await VerifyFindAllReferencesAsync(input, fileKind: null, additionalFiles);
+
+    private async Task VerifyFindAllReferencesAsync(TestCode input, RazorFileKind? fileKind, params (string fileName, TestCode testCode)[] additionalFiles)
     {
-        var document = CreateProjectAndRazorDocument(input.Text, additionalFiles: [.. additionalFiles.Select(f => (f.fileName, f.testCode.Text))]);
+        var document = CreateProjectAndRazorDocument(input.Text, fileKind, additionalFiles: [.. additionalFiles.Select(f => (f.fileName, f.testCode.Text))]);
         var inputText = await document.GetTextAsync(DisposalToken);
         var position = inputText.GetPosition(input.Position);
         var results = await GetFindAllReferencesResultsAsync(document, position);
@@ -258,7 +373,7 @@ public class CohostFindAllReferencesEndpointTest(ITestOutputHelper testOutputHel
         var totalSpans = input.Spans.Length + additionalFiles.Sum(f => f.testCode.TryGetNamedSpans("", out var spans) ? spans.Length : 0);
         Assert.Equal(totalSpans, results.Length);
 
-        var razorDocumentUri = document.CreateUri();
+        var razorDocumentUri = document.GetURI();
 
         foreach (var result in results)
         {
@@ -280,14 +395,14 @@ public class CohostFindAllReferencesEndpointTest(ITestOutputHelper testOutputHel
         {
             var location = GetLocation(result);
             string matchedText;
-            if (razorDocumentUri.Equals(location.DocumentUri.GetRequiredParsedUri()))
+            if (razorDocumentUri.Equals(location.DocumentUri))
             {
                 matchedText = inputText.Lines[location.Range.Start.Line].ToString();
                 Assert.Single(input.Spans, s => inputText.GetRange(s).Equals(location.Range));
             }
             else
             {
-                var (fileName, testCode) = Assert.Single(additionalFiles, f => FilePathNormalizingComparer.Instance.Equals(f.fileName, location.DocumentUri.GetRequiredParsedUri().AbsolutePath));
+                var (fileName, testCode) = Assert.Single(additionalFiles, f => FilePathNormalizingComparer.Instance.Equals(f.fileName, location.DocumentUri.GetRequiredSystemUri().AbsolutePath));
                 var text = SourceText.From(testCode.Text);
                 matchedText = text.Lines[location.Range.Start.Line].ToString();
                 Assert.Single(testCode.Spans, s => text.GetRange(s).Equals(location.Range));
@@ -306,7 +421,7 @@ public class CohostFindAllReferencesEndpointTest(ITestOutputHelper testOutputHel
 
         var results = await endpoint.GetTestAccessor().HandleRequestAsync(document, position, DisposalToken);
 
-        Assumes.NotNull(results);
+        Contract.ThrowIfNull(results);
         return results;
     }
 

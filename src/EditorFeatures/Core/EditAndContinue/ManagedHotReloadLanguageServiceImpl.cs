@@ -13,6 +13,7 @@ using Microsoft.CodeAnalysis.ErrorReporting;
 using Microsoft.CodeAnalysis.Host;
 using Microsoft.CodeAnalysis.PooledObjects;
 using Microsoft.CodeAnalysis.Shared.Extensions;
+using HR = Microsoft.VisualStudio.HotReload;
 using Roslyn.Utilities;
 
 namespace Microsoft.CodeAnalysis.EditAndContinue;
@@ -23,13 +24,13 @@ namespace Microsoft.CodeAnalysis.EditAndContinue;
 /// </summary>
 internal sealed class ManagedHotReloadLanguageServiceImpl(
     EditAndContinueSessionState sessionState,
-    Lazy<IHostWorkspaceProvider> workspaceProvider,
-    IManagedHotReloadService debuggerService,
+    IHostWorkspaceProvider workspaceProvider,
+    IManagedHotReloadState hotReloadState,
     ISolutionSnapshotProvider solutionSnapshotProvider,
     PdbMatchingSourceTextProvider sourceTextProvider,
     IActiveStatementTrackingController activeStatementTrackingController,
     IEditAndContinueLogReporter logReporter,
-    IDiagnosticsRefresher diagnosticRefresher) : IManagedHotReloadLanguageService3, IEditAndContinueSolutionProvider
+    IDiagnosticsRefresher diagnosticRefresher) : IEditAndContinueSolutionProvider, HR.IHotReloadEventListener
 {
     private sealed class NoSessionException : InvalidOperationException
     {
@@ -45,17 +46,34 @@ internal sealed class ManagedHotReloadLanguageServiceImpl(
     private DebuggingSessionProxy? _debuggingSession;
 
     private Solution? _pendingUpdatedSolution;
-    private Solution? _committedSolution;
+
+    private Solution? CommittedSolution
+    {
+        get;
+        set
+        {
+            field = value;
+
+            if (value != null)
+            {
+                SolutionCommitted?.Invoke(value);
+            }
+        }
+    }
 
     public event Action<Solution>? SolutionCommitted;
 
     private DebuggingSessionProxy GetDebuggingSession()
         => _debuggingSession ?? throw new NoSessionException();
 
-    internal void Disable(Exception e)
+    private void Disable(Exception e)
+        => Disable(e.ToString());
+
+    private void Disable(string message)
     {
         _disabled = true;
-        logReporter.Report(e.ToString(), LogMessageSeverity.Error);
+        logReporter.Report(message, LogMessageSeverity.Error);
+        logReporter.Report(FeaturesResources.Hot_Reload_has_been_disabled, LogMessageSeverity.Info);
     }
 
     private void UpdateApplyChangesDiagnostics(ImmutableArray<DiagnosticData> diagnostics)
@@ -65,16 +83,17 @@ internal sealed class ManagedHotReloadLanguageServiceImpl(
     }
 
     /// <summary>
-    /// Called by the debugger when a debugging session starts and managed debugging is being used.
+    /// Called when a Hot Reload session starts.
     /// </summary>
-    public async ValueTask StartSessionAsync(CancellationToken cancellationToken)
+    public async ValueTask OnHotReloadActivatedAsync(CancellationToken cancellationToken)
     {
         sessionState.IsSessionActive = true;
 
-        if (_disabled)
-        {
-            return;
-        }
+        // Reset the disabled flag so that a previous session's failure does not permanently
+        // disable Hot Reload for subsequent sessions. Any exception that caused _disabled to be
+        // set is a product bug, but resetting here gives the user a chance to try again after
+        // restarting the debug session, instead of having to restart the Roslyn process.
+        _disabled = false;
 
         try
         {
@@ -83,18 +102,26 @@ internal sealed class ManagedHotReloadLanguageServiceImpl(
             sourceTextProvider.Activate();
 
             var currentSolution = await solutionSnapshotProvider.GetCurrentSolutionAsync(cancellationToken).ConfigureAwait(false);
-            _committedSolution = currentSolution;
+            CommittedSolution = currentSolution;
 
             sourceTextProvider.SetBaseline(currentSolution);
 
             var proxy = new RemoteEditAndContinueServiceProxy(currentSolution.Services);
 
-            _debuggingSession = await proxy.StartDebuggingSessionAsync(
+            var debuggingSession = await proxy.StartDebuggingSessionAsync(
                 currentSolution,
-                debuggerService,
+                hotReloadState,
                 sourceTextProvider,
                 reportDiagnostics: true,
                 cancellationToken).ConfigureAwait(false);
+
+            if (debuggingSession == null)
+            {
+                Disable(FeaturesResources.Internal_error_Failed_to_start_a_debugging_session);
+                return;
+            }
+
+            _debuggingSession = debuggingSession;
         }
         catch (Exception e) when (FatalError.ReportAndCatchUnlessCanceled(e, cancellationToken))
         {
@@ -103,13 +130,10 @@ internal sealed class ManagedHotReloadLanguageServiceImpl(
         }
     }
 
-    public ValueTask EnterBreakStateAsync(CancellationToken cancellationToken)
-        => BreakStateOrCapabilitiesChangedAsync(inBreakState: true, cancellationToken);
+    public ValueTask OnBreakStateChangedAsync(bool value, CancellationToken cancellationToken)
+        => BreakStateOrCapabilitiesChangedAsync(inBreakState: value, cancellationToken);
 
-    public ValueTask ExitBreakStateAsync(CancellationToken cancellationToken)
-        => BreakStateOrCapabilitiesChangedAsync(inBreakState: false, cancellationToken);
-
-    public ValueTask OnCapabilitiesChangedAsync(CancellationToken cancellationToken)
+    public ValueTask OnManagedCodeUpdateCapabilitiesChangedAsync(HR.ManagedCodeUpdateCapabilitiesChangedEventArgs args, CancellationToken cancellationToken)
         => BreakStateOrCapabilitiesChangedAsync(inBreakState: null, cancellationToken);
 
     private async ValueTask BreakStateOrCapabilitiesChangedAsync(bool? inBreakState, CancellationToken cancellationToken)
@@ -161,15 +185,7 @@ internal sealed class ManagedHotReloadLanguageServiceImpl(
         var committedSolution = Interlocked.Exchange(ref _pendingUpdatedSolution, null);
         Contract.ThrowIfNull(committedSolution);
 
-        try
-        {
-            SolutionCommitted?.Invoke(committedSolution);
-        }
-        catch (Exception e) when (FatalError.ReportAndCatch(e))
-        {
-        }
-
-        _committedSolution = committedSolution;
+        CommittedSolution = committedSolution;
 
         try
         {
@@ -179,7 +195,7 @@ internal sealed class ManagedHotReloadLanguageServiceImpl(
         {
         }
 
-        workspaceProvider.Value.Workspace.EnqueueUpdateSourceGeneratorVersion(projectId: null, forceRegeneration: false);
+        workspaceProvider.Workspace.EnqueueUpdateSourceGeneratorVersion(projectId: null, forceRegeneration: false);
     }
 
     public async ValueTask DiscardUpdatesAsync(CancellationToken cancellationToken)
@@ -200,11 +216,7 @@ internal sealed class ManagedHotReloadLanguageServiceImpl(
         }
     }
 
-    [Obsolete]
-    public ValueTask UpdateBaselinesAsync(ImmutableArray<string> projectPaths, CancellationToken cancellationToken)
-        => throw new NotImplementedException();
-
-    public async ValueTask EndSessionAsync(CancellationToken cancellationToken)
+    public async ValueTask OnHotReloadDeactivatedAsync(CancellationToken cancellationToken)
     {
         sessionState.IsSessionActive = false;
 
@@ -225,7 +237,7 @@ internal sealed class ManagedHotReloadLanguageServiceImpl(
 
         sourceTextProvider.Deactivate();
         _debuggingSession = null;
-        _committedSolution = null;
+        CommittedSolution = null;
         _pendingUpdatedSolution = null;
     }
 
@@ -251,8 +263,8 @@ internal sealed class ManagedHotReloadLanguageServiceImpl(
                 return false;
             }
 
-            Contract.ThrowIfNull(_committedSolution);
-            var oldSolution = _committedSolution;
+            Contract.ThrowIfNull(CommittedSolution);
+            var oldSolution = CommittedSolution;
             var newSolution = await solutionSnapshotProvider.GetCurrentSolutionAsync(cancellationToken).ConfigureAwait(false);
 
             return (sourceFilePath != null)
@@ -265,26 +277,18 @@ internal sealed class ManagedHotReloadLanguageServiceImpl(
         }
     }
 
-    [Obsolete]
-    public ValueTask<ManagedHotReloadUpdates> GetUpdatesAsync(CancellationToken cancellationToken)
-        => throw new NotImplementedException();
-
-    [Obsolete]
-    public ValueTask<ManagedHotReloadUpdates> GetUpdatesAsync(ImmutableArray<string> runningProjects, CancellationToken cancellationToken)
-    {
-        // StreamJsonRpc may use this overload when the method is invoked with empty parameters. Call the new implementation instead.
-
-        if (!runningProjects.IsEmpty)
-            throw new NotImplementedException();
-
-        return GetUpdatesAsync(ImmutableArray<RunningProjectInfo>.Empty, cancellationToken);
-    }
-
     public async ValueTask<ManagedHotReloadUpdates> GetUpdatesAsync(ImmutableArray<RunningProjectInfo> runningProjects, CancellationToken cancellationToken)
     {
         if (_disabled)
         {
-            return new ManagedHotReloadUpdates([], [], [], []);
+            return new ManagedHotReloadUpdates()
+            {
+                Updates = [],
+                Diagnostics = [],
+                ProjectsToRebuild = [],
+                ProjectsToRestart = [],
+                HasPendingUpdates = false
+            };
         }
 
         var solution = await solutionSnapshotProvider.GetCurrentSolutionAsync(cancellationToken).ConfigureAwait(false);
@@ -293,18 +297,18 @@ internal sealed class ManagedHotReloadLanguageServiceImpl(
 
         var result = await GetDebuggingSession().EmitSolutionUpdateAsync(solution, runningProjectOptions, activeStatementSpanProvider, cancellationToken).ConfigureAwait(false);
 
-        switch (result.ModuleUpdates.Status)
+        switch (result.SolutionAction)
         {
-            case ModuleUpdateStatus.Ready:
+            case SolutionAction.PendingUpdate:
                 // The debugger will call Commit/Discard on the solution
                 // based on whether the updates will be applied successfully or not.
                 _pendingUpdatedSolution = solution;
                 break;
 
-            case ModuleUpdateStatus.None:
+            case SolutionAction.Committed:
                 // No significant changes have been made.
                 // Commit the solution to apply any changes in comments that do not generate updates.
-                _committedSolution = solution;
+                CommittedSolution = solution;
                 break;
         }
 
@@ -328,11 +332,14 @@ internal sealed class ManagedHotReloadLanguageServiceImpl(
 
         UpdateApplyChangesDiagnostics(applyChangesDiagnostics.ToImmutableOrEmptyAndFree());
 
-        return new ManagedHotReloadUpdates(
-            result.ModuleUpdates.Updates,
-            result.GetAllDiagnostics(),
-            ToProjectIntanceIds(result.ProjectsToRebuild),
-            ToProjectIntanceIds(result.ProjectsToRestart.Keys));
+        return new ManagedHotReloadUpdates()
+        {
+            Updates = result.ModuleUpdates.Updates,
+            Diagnostics = result.GetAllDiagnostics(),
+            ProjectsToRebuild = ToProjectIntanceIds(result.ProjectsToRebuild),
+            ProjectsToRestart = ToProjectIntanceIds(result.ProjectsToRestart.Keys),
+            HasPendingUpdates = result.SolutionAction == SolutionAction.PendingUpdate
+        };
 
         ImmutableArray<ProjectInstanceId> ToProjectIntanceIds(IEnumerable<ProjectId> ids)
             => ids.SelectAsArray(id =>
@@ -340,5 +347,17 @@ internal sealed class ManagedHotReloadLanguageServiceImpl(
                 var project = solution.GetRequiredProject(id);
                 return new ProjectInstanceId(project.FilePath!, project.State.NameAndFlavor.flavor ?? "");
             });
+    }
+
+    public ValueTask OnApplyChangesCompletedAsync(HR.ApplyChangesOperationResult result, CancellationToken cancellationToken)
+        => default;
+
+    internal TestAccessor GetTestAccessor()
+        => new(this);
+
+    internal readonly struct TestAccessor(ManagedHotReloadLanguageServiceImpl instance)
+    {
+        public Solution? PendingUpdatedSolution => instance._pendingUpdatedSolution;
+        public Solution? CommittedSolution => instance.CommittedSolution;
     }
 }

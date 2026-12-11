@@ -69,6 +69,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                             var elementType = resultTypes[i].Type;
                             var newArgument = new BoundConversion(
                                 syntax: expr.Syntax,
+                                isInUnsafeRegion: expr.IsInUnsafeRegion,
                                 operand: element,
                                 conversion: elementConversion,
                                 @checked: conversion.Checked,
@@ -82,7 +83,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                         }
                         var newArguments = builder.ToImmutableAndFree();
                         tuple = new BoundConvertedTupleLiteral(
-                            tuple.Syntax, sourceTuple: null, wasTargetTyped: true, newArguments, ImmutableArray<string?>.Empty,
+                            tuple.Syntax, isInUnsafeRegion: tuple.IsInUnsafeRegion, sourceTuple: null, wasTargetTyped: true, newArguments, ImmutableArray<string?>.Empty,
                             ImmutableArray<bool>.Empty, conversion.Type, conversion.HasErrors);
                         return true;
                     }
@@ -119,14 +120,14 @@ namespace Microsoft.CodeAnalysis.CSharp
                 {
                     var fieldAccess = MakeTupleFieldAccessAndReportUseSiteDiagnostics(savedTuple, syntax, srcElementFields[i]);
                     var convertedFieldAccess = new BoundConversion(
-                        syntax, fieldAccess, elementConversions[i], boundConversion.Checked, boundConversion.ExplicitCastInCode,
+                        syntax, isInUnsafeRegion: false, fieldAccess, elementConversions[i], boundConversion.Checked, boundConversion.ExplicitCastInCode,
                         conversionGroupOpt: null, InConversionGroupFlags.TupleBinaryOperatorPendingLowering,
                         constantValueOpt: null, destElementTypes[i].Type, boundConversion.HasErrors);
                     fieldAccessorsBuilder.Add(convertedFieldAccess);
                 }
 
                 return new BoundConvertedTupleLiteral(
-                    syntax, sourceTuple: null, wasTargetTyped: true, fieldAccessorsBuilder.ToImmutableAndFree(), ImmutableArray<string?>.Empty,
+                    syntax, isInUnsafeRegion: false, sourceTuple: null, wasTargetTyped: true, fieldAccessorsBuilder.ToImmutableAndFree(), ImmutableArray<string?>.Empty,
                     ImmutableArray<bool>.Empty, expr.Type, expr.HasErrors);
             }
 
@@ -162,7 +163,7 @@ namespace Microsoft.CodeAnalysis.CSharp
 
                     var newArguments = builder.ToImmutableAndFree();
                     return new BoundConvertedTupleLiteral(
-                        tuple.Syntax, sourceTuple: null, wasTargetTyped: false, newArguments, ImmutableArray<string?>.Empty,
+                        tuple.Syntax, isInUnsafeRegion: false, sourceTuple: null, wasTargetTyped: false, newArguments, ImmutableArray<string?>.Empty,
                         ImmutableArray<bool>.Empty, tuple.Type, tuple.HasErrors);
                 }
             }
@@ -196,7 +197,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                 case BoundConversion { Conversion: { Kind: var conversionKind } conversion } when conversionMustBePerformedOnOriginalExpression(conversionKind):
                     // Some conversions cannot be performed on a copy of the argument and must be done early.
                     return EvaluateSideEffectingArgumentToTemp(expr, effects, temps);
-                case BoundConversion { Conversion: { IsUserDefined: true } or { IsUnion: true } } conv when conv.ExplicitCastInCode || enclosingConversionWasExplicit: // https://github.com/dotnet/roslyn/issues/82636: Add coverage
+                case BoundConversion { Conversion: { IsUserDefined: true } or { IsUnion: true } } conv when conv.ExplicitCastInCode || enclosingConversionWasExplicit:
                     // A user-defined conversion triggered by a cast must be performed early.
                     return EvaluateSideEffectingArgumentToTemp(expr, effects, temps);
                 case BoundConversion conv:
@@ -206,7 +207,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                         return conv.UpdateOperand(deferredOperand);
                     }
                 case BoundObjectCreationExpression { Arguments: { Length: 0 }, Type: { } eType } _ when eType.IsNullableType():
-                    return new BoundLiteral(expr.Syntax, ConstantValue.Null, expr.Type);
+                    return new BoundLiteral(expr.Syntax, isInUnsafeRegion: expr.IsInUnsafeRegion, ConstantValue.Null, expr.Type);
                 case BoundObjectCreationExpression { Arguments: { Length: 1 }, Type: { } eType } creation when eType.IsNullableType():
                     {
                         var deferredOperand = DeferSideEffectingArgumentToTempForTupleEquality(
@@ -214,7 +215,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                         var conversion = Conversion.MakeNullableConversion(ConversionKind.ImplicitNullable, Conversion.Identity);
                         conversion.MarkUnderlyingConversionsChecked();
                         return new BoundConversion(
-                            syntax: expr.Syntax, operand: deferredOperand,
+                            syntax: expr.Syntax, isInUnsafeRegion: expr.IsInUnsafeRegion, operand: deferredOperand,
                             conversion: conversion,
                             @checked: false, explicitCastInCode: true,
                             conversionGroupOpt: null, InConversionGroupFlags.TupleBinaryOperatorPendingLowering,
@@ -261,7 +262,7 @@ namespace Microsoft.CodeAnalysis.CSharp
 
                 case TupleBinaryOperatorInfoKind.NullNull:
                     var nullnull = (TupleBinaryOperatorInfo.NullNull)@operator;
-                    return new BoundLiteral(left.Syntax, ConstantValue.Create(nullnull.Kind == BinaryOperatorKind.Equal), boolType);
+                    return new BoundLiteral(left.Syntax, isInUnsafeRegion: left.IsInUnsafeRegion, ConstantValue.Create(nullnull.Kind == BinaryOperatorKind.Equal), boolType);
 
                 default:
                     throw ExceptionUtilities.UnexpectedValue(@operator.InfoKind);
@@ -315,6 +316,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             if (!isLeftNullable && !isRightNullable)
             {
                 // The outer sequence degenerates when we know that both `leftHasValue` and `rightHasValue` are true
+                outerEffects.Free();
                 return innerSequence;
             }
 
@@ -373,7 +375,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                 Debug.Assert(expr.Type is { });
                 hasValue = MakeBooleanConstant(expr.Syntax, false);
                 // Since there is no value in this nullable expression, we don't need to construct a `.GetValueOrDefault()`, `default(T)` will suffice
-                value = new BoundDefaultExpression(expr.Syntax, expr.Type.StrippedType());
+                value = new BoundDefaultExpression(expr.Syntax, isInUnsafeRegion: expr.IsInUnsafeRegion, expr.Type.StrippedType());
                 return;
             }
 
@@ -406,7 +408,8 @@ namespace Microsoft.CodeAnalysis.CSharp
                     case BoundConversion { Conversion: { IsIdentity: true }, Operand: var o }:
                         return makeNullableHasValue(o);
                     case BoundConversion { Conversion: { IsNullable: true, UnderlyingConversions: var underlying } conversion, Operand: var o }
-                            when expr.Type.IsNullableType() && o.Type is { } && o.Type.IsNullableType() && !underlying[0].IsUserDefined: // https://github.com/dotnet/roslyn/issues/82636: Confirm union conversions don't need special handling here
+                            when expr.Type.IsNullableType() && o.Type is { } && o.Type.IsNullableType() &&
+                                 !(underlying[0].IsUserDefined || underlying[0].IsUnion): // It looks like this condition is always satisfied because neither user-defined, nor union conversion can be underlying for a Nullable conversion, but let's keep it just in case.
                         // Note that a user-defined conversion from K to Nullable<R> which may translate
                         // a non-null K to a null value gives rise to a lifted conversion from Nullable<K> to Nullable<R> with the same property.
                         // We therefore do not attempt to optimize nullable conversions with an underlying user-defined conversion.
@@ -458,6 +461,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                         }
                         return new BoundConvertedTupleLiteral(
                             syntax: operand.Syntax,
+                            isInUnsafeRegion: false,
                             sourceTuple: null,
                             wasTargetTyped: false,
                             arguments: argumentBuilder.ToImmutableAndFree(),
@@ -477,7 +481,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             BoundExpression MakeBoundConversion(BoundExpression expr, Conversion conversion, TypeWithAnnotations type, BoundConversion enclosing)
             {
                 return new BoundConversion(
-                    expr.Syntax, expr, conversion, enclosing.Checked, enclosing.ExplicitCastInCode,
+                    expr.Syntax, isInUnsafeRegion: expr.IsInUnsafeRegion, expr, conversion, enclosing.Checked, enclosing.ExplicitCastInCode,
                     conversionGroupOpt: null, InConversionGroupFlags.TupleBinaryOperatorPendingLowering, constantValueOpt: null, type: type.Type);
             }
 
@@ -571,7 +575,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             if (left.IsLiteralNull() && right.IsLiteralNull())
             {
                 // For `null == null` this is special-cased during initial binding
-                return new BoundLiteral(left.Syntax, ConstantValue.Create(operatorKind == BinaryOperatorKind.Equal), boolType);
+                return new BoundLiteral(left.Syntax, isInUnsafeRegion: left.IsInUnsafeRegion, ConstantValue.Create(operatorKind == BinaryOperatorKind.Equal), boolType);
             }
 
             BoundExpression binary = MakeBinaryOperator(_factory.Syntax, single.Kind, left, right, single.MethodSymbolOpt?.ReturnType ?? boolType, single.MethodSymbolOpt, single.ConstrainedToTypeOpt);

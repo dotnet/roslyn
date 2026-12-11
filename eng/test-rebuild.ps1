@@ -6,6 +6,7 @@
 param(
   [string]$configuration = "Debug",
   [switch]$ci = $false,
+  [switch]$warnAsError = $false,
   [switch]$prepareMachine = $false,
   [switch]$useGlobalNuGetCache = $true,
   [switch]$bootstrap = $false,
@@ -18,6 +19,7 @@ function Print-Usage() {
   Write-Host "Usage: test-rebuild.ps1"
   Write-Host "  -configuration            Build configuration ('Debug' or 'Release')"
   Write-Host "  -ci                       Set when running on CI server"
+  Write-Host "  -warnAsError              Treat all warnings as errors (default: false)"
   Write-Host "  -useGlobalNuGetCache      Use global NuGet cache."
   Write-Host "  -bootstrap                Do a bootstrap build before running the build validatior"
   Write-Host "  -help                     Print help and exit"
@@ -34,7 +36,7 @@ try {
 
   if ($bootstrap) {
     Write-Host "Building Roslyn"
-    & eng/build.ps1 -restore -build -bootstrap -prepareMachine:$prepareMachine -ci:$ci -useGlobalNuGetCache:$useGlobalNuGetCache -configuration:$configuration -pack -binaryLog /p:RoslynCompilerType=Framework
+    & eng/build.ps1 -restore -build -bootstrap -prepareMachine:$prepareMachine -ci:$ci -warnAsError:$warnAsError -useGlobalNuGetCache:$useGlobalNuGetCache -configuration:$configuration -pack -binaryLog
     Test-LastExitCode
   }
 
@@ -45,57 +47,26 @@ try {
   " --assembliesPath `"$ArtifactsDir/obj/`"" +
 
 # Rebuilds with output differences
+  # BenchmarkDotNet 0.16 weaves benchmark assemblies after CoreCompile, which BuildValidator cannot replay.
+  " --exclude net10.0\Benchmarks.dll" +
+  " --exclude net472\IdeBenchmarks.exe" +
+  " --exclude net10.0\Microsoft.AspNetCore.Razor.Microbenchmarks.Compiler.dll" +
+  " --exclude net10.0\Microsoft.AspNetCore.Razor.Microbenchmarks.dll" +
+  " --exclude net472\Microsoft.AspNetCore.Razor.Microbenchmarks.exe" +
+  " --exclude net10.0\Microsoft.AspNetCore.Razor.Microbenchmarks.Generator.dll" +
   " --exclude net472\Microsoft.CodeAnalysis.EditorFeatures.dll" +
   " --exclude net472\Microsoft.VisualStudio.LanguageServices.CSharp.dll" +
   " --exclude net472\Microsoft.VisualStudio.LanguageServices.dll" +
   " --exclude net472\Microsoft.VisualStudio.LanguageServices.Implementation.dll" +
   " --exclude net472\Microsoft.VisualStudio.LanguageServices.VisualBasic.dll" +
   " --exclude net472\Roslyn.Hosting.Diagnostics.dll" +
-  " --exclude net472\Roslyn.VisualStudio.DiagnosticsWindow.dll" +
-
-  # The merged Razor subtree currently rebuilds with known BuildValidator output differences.
-  " --exclude dotnet-razorsyntaxgenerator.dll" +
-  " --exclude Microsoft.AspNetCore.Mvc.Razor.Extensions.Tooling.Internal.dll" +
-  " --exclude Microsoft.AspNetCore.Mvc.Razor.Extensions.UnitTests.dll" +
-  " --exclude Microsoft.AspNetCore.Mvc.Razor.Extensions.Version1_X.UnitTests.dll" +
-  " --exclude Microsoft.AspNetCore.Mvc.Razor.Extensions.Version2_X.UnitTests.dll" +
-  " --exclude Microsoft.AspNetCore.Razor.Language.Legacy.UnitTests.dll" +
-  " --exclude Microsoft.AspNetCore.Razor.Language.UnitTests.dll" +
-  " --exclude Microsoft.AspNetCore.Razor.Microbenchmarks.Compiler.dll" +
-  " --exclude Microsoft.AspNetCore.Razor.Microbenchmarks.dll" +
-  " --exclude Microsoft.AspNetCore.Razor.Microbenchmarks.exe" +
-  " --exclude Microsoft.AspNetCore.Razor.Microbenchmarks.Generator.dll" +
-  " --exclude Microsoft.AspNetCore.Razor.Test.Common.Cohosting.dll" +
-  " --exclude Microsoft.AspNetCore.Razor.Test.Common.dll" +
-  " --exclude Microsoft.AspNetCore.Razor.Test.Common.Tooling.dll" +
-  " --exclude Microsoft.AspNetCore.Razor.Test.MvcShim.Version1_X.Compiler.dll" +
-  " --exclude Microsoft.AspNetCore.Razor.Test.MvcShim.Version2_X.Compiler.dll" +
-  " --exclude Microsoft.AspNetCore.Razor.Utilities.Shared.dll" +
-  " --exclude Microsoft.AspNetCore.Razor.Utilities.Shared.UnitTests.dll" +
-  " --exclude Microsoft.CodeAnalysis.Razor.Compiler.dll" +
-  " --exclude Microsoft.CodeAnalysis.Razor.Tooling.Internal.dll" +
-  " --exclude Microsoft.CodeAnalysis.Razor.UnitTests.dll" +
-  " --exclude Microsoft.CodeAnalysis.Razor.Workspaces.dll" +
-  " --exclude Microsoft.CodeAnalysis.Razor.Workspaces.UnitTests.dll" +
-  " --exclude Microsoft.CodeAnalysis.Remote.Razor.CoreComponents.arm64.dll" +
-  " --exclude Microsoft.CodeAnalysis.Remote.Razor.CoreComponents.x64.dll" +
-  " --exclude Microsoft.CodeAnalysis.Remote.Razor.dll" +
-  " --exclude Microsoft.CodeAnalysis.Remote.Razor.UnitTests.dll" +
-  " --exclude Microsoft.Net.Compilers.Razor.Toolset.dll" +
-  " --exclude Microsoft.NET.Sdk.Razor.SourceGenerators.UnitTests.dll" +
-  " --exclude Microsoft.VisualStudio.LanguageServer.ContainedLanguage.dll" +
-  " --exclude Microsoft.VisualStudio.LanguageServer.ContainedLanguage.UnitTests.dll" +
-  " --exclude Microsoft.VisualStudio.LanguageServices.Razor.dll" +
-  " --exclude Microsoft.VisualStudio.LanguageServices.Razor.UnitTests.dll" +
-  " --exclude Microsoft.VisualStudio.Razor.IntegrationTests.dll" +
-  " --exclude Microsoft.VisualStudio.RazorExtension.Dependencies.dll" +
-  " --exclude Microsoft.VisualStudio.RazorExtension.dll" +
-  " --exclude Microsoft.VisualStudioCode.Razor.IntegrationTests.dll" +
-  " --exclude Microsoft.VisualStudioCode.RazorExtension.dll" +
-  " --exclude Microsoft.VisualStudioCode.RazorExtension.UnitTests.dll" +
-  " --exclude Razor.Diagnostics.Analyzers.dll" +
-  " --exclude Razor.Diagnostics.Analyzers.UnitTests.dll" +
-  " --exclude RazorDeployment.dll" +
+  # Match Roslyn's existing WindowsDesktop VS package exclusions, which still rebuild with output differences.
+  " --exclude net472\Microsoft.VisualStudio.RazorExtension.dll" +
+  # BuildValidator cannot reliably replay Roslyn SDK WindowsDesktop VS extension builds because
+  # WindowsDesktop references are available from multiple target packs.
+  " --exclude net472\Roslyn.ComponentDebugger.dll" +
+  " --exclude net472\Roslyn.SyntaxVisualizer.Control.dll" +
+  " --exclude net472\Roslyn.SyntaxVisualizer.Extension.dll" +
 
 # Rebuilds with compilation errors
 # Rebuilds with missing references
@@ -127,7 +98,7 @@ try {
   " --sourcePath `"$RepoRoot/`"" +
   " --referencesPath `"$ArtifactsDir/bin`"" +
   " --referencesPath `"$dotnetInstallDir/packs`"")
-  Exec-Command "$ArtifactsDir/bin/BuildValidator/$configuration/net472/BuildValidator.exe" $rebuildArgs
+  Exec-Command "$ArtifactsDir/bin/BuildValidator/$configuration/net10.0/BuildValidator.exe" $rebuildArgs
 
   exit 0
 }

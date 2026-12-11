@@ -1,7 +1,8 @@
-﻿// Licensed to the .NET Foundation under one or more agreements.
+// Licensed to the .NET Foundation under one or more agreements.
 // The .NET Foundation licenses this file to you under the MIT license.
 
 using System.Collections.Immutable;
+using Roslyn.Test.Utilities;
 using Xunit;
 
 namespace Microsoft.AspNetCore.Razor.Language;
@@ -20,36 +21,10 @@ public class DefaultRazorProjectEngineIntegrationTest
         var codeDocument = projectEngine.Process(projectItem);
 
         // Assert
-        var parserOptions = codeDocument.ParserOptions;
-        Assert.False(parserOptions.DesignTime);
-
         var codeGenerationOptions = codeDocument.CodeGenerationOptions;
         Assert.NotNull(codeGenerationOptions);
-        Assert.False(codeGenerationOptions.DesignTime);
         Assert.False(codeGenerationOptions.SuppressChecksum);
         Assert.False(codeGenerationOptions.SuppressMetadataAttributes);
-    }
-
-    [Fact]
-    public void ProcessDesignTime_SetsOptions_DesignTime()
-    {
-        // Arrange
-        var projectItem = new TestRazorProjectItem("Index.cshtml");
-
-        var projectEngine = RazorProjectEngine.Create(RazorConfiguration.Default, TestRazorProjectFileSystem.Empty);
-
-        // Act
-        var codeDocument = projectEngine.ProcessDesignTime(projectItem);
-
-        // Assert
-        var parserOptions = codeDocument.ParserOptions;
-        Assert.True(parserOptions.DesignTime);
-
-        var codeGenerationOptions = codeDocument.CodeGenerationOptions;
-        Assert.NotNull(codeGenerationOptions);
-        Assert.True(codeGenerationOptions.DesignTime);
-        Assert.True(codeGenerationOptions.SuppressChecksum);
-        Assert.True(codeGenerationOptions.SuppressMetadataAttributes);
     }
 
     [Fact]
@@ -112,9 +87,48 @@ public class DefaultRazorProjectEngineIntegrationTest
         var codeDocument = projectEngine.Process(projectItem);
 
         // Assert
-        var csharpDocument = codeDocument.GetRequiredCSharpDocument();
+        var csharpDocument = codeDocument.GetRequiredImplCSharpDocument();
         Assert.NotNull(csharpDocument);
         Assert.Empty(csharpDocument.Diagnostics);
+    }
+
+    [Fact, WorkItem("https://github.com/dotnet/razor/issues/12810")]
+    public void Process_EmptyOuterTag_DoesNotReportWarningAtRazorWarningLevel10()
+    {
+        // Arrange
+        var projectItem = new TestRazorProjectItem("Index.cshtml")
+        {
+            Content = "@{<>foo</>}"
+        };
+        var configuration = RazorConfiguration.Default with { RazorWarningLevel = 10 };
+        var projectEngine = RazorProjectEngine.Create(configuration, TestRazorProjectFileSystem.Empty);
+
+        // Act
+        var codeDocument = projectEngine.Process(projectItem);
+
+        // Assert
+        Assert.Empty(codeDocument.GetRequiredImplCSharpDocument().Diagnostics);
+    }
+
+    [Fact, WorkItem("https://github.com/dotnet/razor/issues/12810")]
+    public void Process_EmptyOuterTag_ReportsWarningAtRazorWarningLevel11()
+    {
+        // Arrange
+        var projectItem = new TestRazorProjectItem("Index.cshtml")
+        {
+            Content = "@{<>foo</>}"
+        };
+        var configuration = RazorConfiguration.Default with { RazorWarningLevel = 11 };
+        var projectEngine = RazorProjectEngine.Create(configuration, TestRazorProjectFileSystem.Empty);
+
+        // Act
+        var codeDocument = projectEngine.Process(projectItem);
+
+        // Assert
+        var diagnostic = Assert.Single(codeDocument.GetRequiredImplCSharpDocument().Diagnostics);
+        Assert.Equal("RZ1022", diagnostic.Id);
+        Assert.Equal(RazorDiagnosticSeverity.Warning, diagnostic.Severity);
+        Assert.Equal(11, diagnostic.WarningLevel);
     }
 
     [Fact]
@@ -231,109 +245,6 @@ public class DefaultRazorProjectEngineIntegrationTest
 
         // Act
         var codeDocument = projectEngine.Process(RazorSourceDocument.ReadFrom(projectItem), RazorFileKind.Legacy, importSources: default, tagHelpers: null);
-
-        // Assert
-        Assert.Empty(codeDocument.Imports);
-    }
-
-    [Fact]
-    public void ProcessDesignTime_WithImportsAndTagHelpers_SetsOnCodeDocument()
-    {
-        // Arrange
-        var projectItem = new TestRazorProjectItem("Index.cshtml");
-        var importItem = new TestRazorProjectItem("_import.cshtml");
-        var expectedImports = ImmutableArray.Create(RazorSourceDocument.ReadFrom(importItem));
-        TagHelperCollection expectedTagHelpers =
-        [
-            TagHelperDescriptorBuilder.CreateTagHelper("TestTagHelper", "TestAssembly").Build(),
-            TagHelperDescriptorBuilder.CreateTagHelper("Test2TagHelper", "TestAssembly").Build(),
-        ];
-
-        var projectEngine = RazorProjectEngine.Create(RazorConfiguration.Default, TestRazorProjectFileSystem.Empty);
-
-        // Act
-        var codeDocument = projectEngine.ProcessDesignTime(RazorSourceDocument.ReadFrom(projectItem), RazorFileKind.Legacy, expectedImports, expectedTagHelpers);
-
-        // Assert
-        var tagHelpers = codeDocument.GetTagHelpers();
-        Assert.Same(expectedTagHelpers, tagHelpers);
-        Assert.Equal(expectedImports, codeDocument.Imports);
-    }
-
-    [Fact]
-    public void ProcessDesignTime_WithNullTagHelpers_SetsOnCodeDocument()
-    {
-        // Arrange
-        var projectItem = new TestRazorProjectItem("Index.cshtml");
-
-        var projectEngine = RazorProjectEngine.Create(RazorConfiguration.Default, TestRazorProjectFileSystem.Empty);
-
-        // Act
-        var codeDocument = projectEngine.ProcessDesignTime(RazorSourceDocument.ReadFrom(projectItem), RazorFileKind.Legacy, default, tagHelpers: null);
-
-        // Assert
-        var tagHelpers = codeDocument.GetTagHelpers();
-        Assert.Null(tagHelpers);
-    }
-
-    [Fact]
-    public void ProcessDesignTime_SetsInferredFileKindOnCodeDocument_MvcFile()
-    {
-        // Arrange
-        var projectItem = new TestRazorProjectItem("Index.cshtml");
-
-        var projectEngine = RazorProjectEngine.Create(RazorConfiguration.Default, TestRazorProjectFileSystem.Empty);
-
-        // Act
-        var codeDocument = projectEngine.ProcessDesignTime(projectItem);
-
-        // Assert
-        var actual = codeDocument.FileKind;
-        Assert.Equal(RazorFileKind.Legacy, actual);
-    }
-
-    [Fact]
-    public void ProcessDesignTime_SetsInferredFileKindOnCodeDocument_Component()
-    {
-        // Arrange
-        var projectItem = new TestRazorProjectItem("Index.razor");
-
-        var projectEngine = RazorProjectEngine.Create(RazorConfiguration.Default, TestRazorProjectFileSystem.Empty);
-
-        // Act
-        var codeDocument = projectEngine.ProcessDesignTime(projectItem);
-
-        // Assert
-        var actual = codeDocument.FileKind;
-        Assert.Equal(RazorFileKind.Component, actual);
-    }
-
-    [Fact]
-    public void ProcessDesignTime_SetsNullTagHelpersOnCodeDocument()
-    {
-        // Arrange
-        var projectItem = new TestRazorProjectItem("Index.cshtml");
-
-        var projectEngine = RazorProjectEngine.Create(RazorConfiguration.Default, TestRazorProjectFileSystem.Empty);
-
-        // Act
-        var codeDocument = projectEngine.ProcessDesignTime(projectItem);
-
-        // Assert
-        var tagHelpers = codeDocument.GetTagHelpers();
-        Assert.Null(tagHelpers);
-    }
-
-    [Fact]
-    public void ProcessDesignTime_WithNullImports_SetsEmptyListOnCodeDocument()
-    {
-        // Arrange
-        var projectItem = new TestRazorProjectItem("Index.cshtml");
-
-        var projectEngine = RazorProjectEngine.Create(RazorConfiguration.Default, TestRazorProjectFileSystem.Empty);
-
-        // Act
-        var codeDocument = projectEngine.ProcessDesignTime(RazorSourceDocument.ReadFrom(projectItem), RazorFileKind.Legacy, importSources: default, tagHelpers: null);
 
         // Assert
         Assert.Empty(codeDocument.Imports);

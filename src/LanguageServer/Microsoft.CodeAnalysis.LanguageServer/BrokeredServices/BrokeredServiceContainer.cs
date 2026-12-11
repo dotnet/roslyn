@@ -6,6 +6,7 @@ using System.Collections.Immutable;
 using System.Diagnostics;
 using Microsoft.CodeAnalysis.BrokeredServices;
 using Microsoft.CodeAnalysis.LanguageServer.BrokeredServices.Services;
+using Microsoft.Extensions.Logging;
 using Microsoft.ServiceHub.Framework;
 using Microsoft.ServiceHub.Framework.Services;
 using Microsoft.VisualStudio.Composition;
@@ -17,7 +18,7 @@ namespace Microsoft.CodeAnalysis.LanguageServer.BrokeredServices;
 internal sealed class BrokeredServiceContainer : GlobalBrokeredServiceContainer
 {
     public BrokeredServiceContainer(TraceSource traceSource)
-        : base(ImmutableDictionary<ServiceMoniker, ServiceRegistration>.Empty, isClientOfExclusiveServer: false, joinableTaskFactory: null, traceSource)
+        : base(services: [], isClientOfExclusiveServer: false, joinableTaskFactory: null, traceSource)
     {
     }
 
@@ -35,10 +36,12 @@ internal sealed class BrokeredServiceContainer : GlobalBrokeredServiceContainer
     internal ImmutableDictionary<ServiceMoniker, ServiceRegistration> GetRegisteredServices()
         => RegisteredServices;
 
-    internal static async Task<BrokeredServiceContainer> CreateAsync(ExportProvider exportProvider, ImmutableArray<IServiceBrokerInitializer> serviceBrokerInitializers, CancellationToken cancellationToken)
+    internal static async Task<BrokeredServiceContainer> CreateAsync(
+        ExportProvider exportProvider,
+        TraceSource traceSource,
+        CancellationToken cancellationToken)
     {
-        var traceListener = exportProvider.GetExportedValue<BrokeredServiceTraceListener>();
-        var container = new BrokeredServiceContainer(traceListener.Source);
+        var container = new BrokeredServiceContainer(traceSource);
 
         container.ProfferIntrinsicService(
             FrameworkServices.Authorization,
@@ -50,12 +53,6 @@ internal sealed class BrokeredServiceContainer : GlobalBrokeredServiceContainer
 
         // Register local mef services.
         await mefServiceBroker.RegisterAndProfferServicesAsync(cancellationToken);
-
-        // Register and proffer all services that come from service broker manual initialization
-        var servicesToRegister = serviceBrokerInitializers.SelectMany(s => s.ServicesToRegister).ToDictionary(a => a.Key, a => a.Value);
-        container.RegisterServices(servicesToRegister);
-        foreach (var onInitialized in serviceBrokerInitializers)
-            onInitialized.Proffer(container);
 
         // Register the desired remote services
         container.RegisterServices(Descriptors.RemoteServicesToRegister);

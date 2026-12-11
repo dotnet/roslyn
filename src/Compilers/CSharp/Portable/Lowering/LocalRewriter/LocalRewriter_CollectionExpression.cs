@@ -62,11 +62,6 @@ namespace Microsoft.CodeAnalysis.CSharp
                             // the List<T>.  However, we still still will be able to benefit from calling things
                             // like .AddRange to more efficiently add spread elements.
                             var rewrittenReceiver = node.HasWithElement ? VisitExpression(node.CollectionCreation) : null;
-                            if (rewrittenReceiver is null && TryRewriteSingleElementSpreadToList(node, listElementType, out var result))
-                            {
-                                return result;
-                            }
-
                             if (useListOptimization(_compilation, node))
                             {
                                 return CreateAndPopulateList(
@@ -287,12 +282,31 @@ namespace Microsoft.CodeAnalysis.CSharp
 
             BoundExpression createImmutableArray(BoundCollectionExpression node, NamedTypeSymbol immutableArrayType)
             {
-                if (node.Elements.IsEmpty &&
+                var elements = node.Elements;
+
+                if (elements.IsEmpty &&
                     _factory.WellKnownMember(WellKnownMember.System_Collections_Immutable_ImmutableArray_T__Empty, isOptional: true) is FieldSymbol immutableArrayOfTEmpty)
                 {
                     // ImmutableArray<T> value = [];
                     var immutableArrayOfTargetCollectionTypeEmpty = immutableArrayOfTEmpty.AsMember(immutableArrayType);
                     return _factory.Field(receiver: null, immutableArrayOfTargetCollectionTypeEmpty);
+                }
+
+                WellKnownMember? specialFactoryMethod = elements.Length switch
+                {
+                    1 => WellKnownMember.System_Collections_Immutable_ImmutableArray_Create_OneElement,
+                    2 => WellKnownMember.System_Collections_Immutable_ImmutableArray_Create_TwoElements,
+                    3 => WellKnownMember.System_Collections_Immutable_ImmutableArray_Create_ThreeElements,
+                    4 => WellKnownMember.System_Collections_Immutable_ImmutableArray_Create_FourElements,
+                    _ => null,
+                };
+
+                if (specialFactoryMethod.HasValue &&
+                    elements.All(e => e is BoundExpression) &&
+                    _factory.WellKnownMember(specialFactoryMethod.Value, isOptional: true) is MethodSymbol factoryMethodGeneric)
+                {
+                    var factoryMethodConstructed = factoryMethodGeneric.Construct([immutableArrayType.TypeArgumentsWithAnnotationsNoUseSiteDiagnostics[0]]);
+                    return _factory.Call(receiver: null, factoryMethodConstructed, elements.SelectAsArray(e => VisitExpression((BoundExpression)e)));
                 }
 
                 if (CanOptimizeSingleSpreadAsCollectionBuilderArgument(node, out _))
@@ -355,6 +369,22 @@ namespace Microsoft.CodeAnalysis.CSharp
                 return null;
             }
 
+            BoundExpression? tryCreateOptimizedArray(BoundCollectionExpression node, ArrayTypeSymbol arrayType, bool targetsReadOnlyCollection)
+            {
+                BoundExpression? array = null;
+                if (TryOptimizeSingleSpreadToArray_NoConversionApplied(node, targetsReadOnlyCollection, arrayType) is { } optimizedArray)
+                {
+                    array = optimizedArray;
+                }
+                else if (ShouldUseKnownLength(node, out _))
+                {
+                    array = CreateAndPopulateArray(node, arrayType);
+                }
+                // https://github.com/dotnet/roslyn/issues/68785: Emit Enumerable.TryGetNonEnumeratedCount() and avoid intermediate List<T> at runtime.
+
+                return array;
+            }
+
             BoundExpression createSpan(BoundCollectionExpression node, NamedTypeSymbol spanType, bool isReadOnlySpan)
             {
                 Debug.Assert(isReadOnlySpan
@@ -365,16 +395,56 @@ namespace Microsoft.CodeAnalysis.CSharp
                     return spanValue;
 
                 var arrayType = getBackingArrayType(spanType);
-                var arrayValue = createArray(node, arrayType, targetsReadOnlyCollection: isReadOnlySpan);
 
-                var wellKnownMember = isReadOnlySpan ? WellKnownMember.System_ReadOnlySpan_T__ctor_Array : WellKnownMember.System_Span_T__ctor_Array;
-                var spanConstructor = _factory.WellKnownMethod(wellKnownMember).AsMember(spanType);
+                if (tryCreateOptimizedArray(node, arrayType, isReadOnlySpan) is { } optimizedArrayValue)
+                    return wrapArrayInSpan(optimizedArrayValue, spanType, isReadOnlySpan);
 
-                // We can either get the same array type as the target span type or an array of more derived type.
-                // In the second case reference conversion would happen automatically since we still construct the span
-                // of the base type, while usually such conversion requires stloc+ldloc with the local of the base type
-                assertTypesAreCompatible(_compilation, arrayType, spanConstructor.Parameters[0].Type, isReadOnlySpan);
-                return _factory.New(spanConstructor, arrayValue);
+                var elementType = spanType.TypeArgumentsWithAnnotationsNoUseSiteDiagnostics[0];
+
+                // The span initializer has an unknown length, so we'll create an intermediate List<T> instance.
+                var list = CreateAndPopulateList(node, elementType, node.Elements,
+                    // Array/Span collections cannot have with-elements.  So we can create a List<T> in an optimal
+                    // fashion depending on our analysis of the elements.
+                    rewrittenReceiver: null);
+                Debug.Assert(list.Type is { });
+                Debug.Assert((object)list.Type.OriginalDefinition == _compilation.GetWellKnownType(WellKnownType.System_Collections_Generic_List_T));
+
+                if (_factory.WellKnownMethod(WellKnownMember.System_Runtime_InteropServices_CollectionsMarshal__AsSpan_T, isOptional: true) is { } asSpanMethod)
+                {
+                    // Use CollectionsMarshal.AsSpan(list) to avoid copying the underlying array.
+                    // The array is exclusively used by the list and can be safely acquired.
+
+                    var listSpanValue = _factory.Call(null, asSpanMethod.Construct([elementType]), list);
+
+                    if (isReadOnlySpan)
+                    {
+                        // CollectionsMarshal.AsSpan only has overload to return writable span.
+                        // Cast to ReadOnlySpan when needed.
+                        var implicitOperator = _factory.WellKnownMethod(WellKnownMember.System_Span_T__op_Implicit_ReadOnlySpan_T).AsMember((NamedTypeSymbol)listSpanValue.Type);
+                        listSpanValue = _factory.Call(null, implicitOperator, listSpanValue);
+                    }
+
+                    return listSpanValue;
+                }
+                else
+                {
+                    // CollectionsMarshal.AsSpan is not present. Use list.ToArray() as fallback.
+                    var listToArray = ((MethodSymbol)_factory.WellKnownMember(WellKnownMember.System_Collections_Generic_List_T__ToArray)).AsMember((NamedTypeSymbol)list.Type);
+                    var array = _factory.Call(list, listToArray);
+                    return wrapArrayInSpan(array, spanType, isReadOnlySpan);
+                }
+
+                BoundExpression wrapArrayInSpan(BoundExpression arrayValue, NamedTypeSymbol spanType, bool isReadOnlySpan)
+                {
+                    var wellKnownMember = isReadOnlySpan ? WellKnownMember.System_ReadOnlySpan_T__ctor_Array : WellKnownMember.System_Span_T__ctor_Array;
+                    var spanConstructor = _factory.WellKnownMethod(wellKnownMember).AsMember(spanType);
+
+                    // We can either get the same array type as the target span type or an array of more derived type.
+                    // In the second case reference conversion would happen automatically since we still construct the span
+                    // of the base type, while usually such conversion requires stloc+ldloc with the local of the base type
+                    assertTypesAreCompatible(_compilation, arrayValue.Type!, spanConstructor.Parameters[0].Type, isReadOnlySpan);
+                    return _factory.New(spanConstructor, arrayValue);
+                }
 
                 [Conditional("DEBUG")]
                 static void assertTypesAreCompatible(CSharpCompilation compilation, TypeSymbol arrayType, TypeSymbol constructorParameterType, bool isReadOnlySpan)
@@ -388,25 +458,20 @@ namespace Microsoft.CodeAnalysis.CSharp
             BoundExpression createArray(BoundCollectionExpression node, ArrayTypeSymbol arrayType, bool targetsReadOnlyCollection)
             {
                 BoundExpression array;
-                if (TryOptimizeSingleSpreadToArray_NoConversionApplied(node, targetsReadOnlyCollection, arrayType) is { } optimizedArray)
+                if (tryCreateOptimizedArray(node, arrayType, targetsReadOnlyCollection) is { } optimizedArray)
                 {
                     array = optimizedArray;
-                }
-                else if (ShouldUseKnownLength(node, out _))
-                {
-                    array = CreateAndPopulateArray(node, arrayType);
                 }
                 else
                 {
                     // The array initializer has an unknown length, so we'll create an intermediate List<T> instance.
-                    // https://github.com/dotnet/roslyn/issues/68785: Emit Enumerable.TryGetNonEnumeratedCount() and avoid intermediate List<T> at runtime.
                     var list = CreateAndPopulateList(node, arrayType.ElementTypeWithAnnotations, node.Elements,
                         // Array/Span collections cannot have with-elements.  So we can create a List<T> in an optimal
                         // fashion depending on our analysis of the elements.
                         rewrittenReceiver: null);
 
                     Debug.Assert(list.Type is { });
-                    Debug.Assert(list.Type.OriginalDefinition.Equals(_compilation.GetWellKnownType(WellKnownType.System_Collections_Generic_List_T), TypeCompareKind.AllIgnoreOptions));
+                    Debug.Assert((object)list.Type.OriginalDefinition == _compilation.GetWellKnownType(WellKnownType.System_Collections_Generic_List_T));
 
                     var listToArray = ((MethodSymbol)_factory.WellKnownMember(WellKnownMember.System_Collections_Generic_List_T__ToArray)).AsMember((NamedTypeSymbol)list.Type);
                     array = _factory.Call(list, listToArray);
@@ -462,6 +527,7 @@ namespace Microsoft.CodeAnalysis.CSharp
 
             return new BoundSequence(
                 node.Syntax,
+                isInUnsafeRegion: node.IsInUnsafeRegion,
                 ImmutableArray.Create(temp.LocalSymbol),
                 sideEffects.ToImmutableAndFree(),
                 temp,
@@ -537,7 +603,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                     };
 
                     // arrayOrList = new <>z__ReadOnlyList<ElementType>(fieldValue);
-                    arrayOrList = new BoundObjectCreationExpression(syntax, synthesizedType.Constructors.Single(), fieldValue) { WasCompilerGenerated = true };
+                    arrayOrList = new BoundObjectCreationExpression(syntax, isInUnsafeRegion: false, synthesizedType.Constructors.Single(), fieldValue) { WasCompilerGenerated = true };
                 }
             }
             else
@@ -674,7 +740,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             // Create an inline array and assign to a local.
             // var tmp = new <>y__InlineArrayN<ElementType>();
             BoundAssignmentOperator assignmentToTemp;
-            BoundLocal inlineArrayLocal = _factory.StoreToTemp(new BoundDefaultExpression(syntax, inlineArrayType), out assignmentToTemp);
+            BoundLocal inlineArrayLocal = _factory.StoreToTemp(new BoundDefaultExpression(syntax, isInUnsafeRegion: false, inlineArrayType), out assignmentToTemp);
             var sideEffects = ArrayBuilder<BoundExpression>.GetInstance();
             sideEffects.Add(assignmentToTemp);
             _additionalLocals.Add(inlineArrayLocal.LocalSymbol);
@@ -687,7 +753,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             {
                 var element = VisitExpression((BoundExpression)elements[i]);
                 var call = _factory.Call(null, elementRef, inlineArrayLocal, _factory.Literal(i), useStrictArgumentRefKinds: true);
-                var assignment = new BoundAssignmentOperator(syntax, call, element, type: call.Type) { WasCompilerGenerated = true };
+                var assignment = new BoundAssignmentOperator(syntax, isInUnsafeRegion: false, call, element, type: call.Type) { WasCompilerGenerated = true };
                 sideEffects.Add(assignment);
             }
 
@@ -709,6 +775,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             Debug.Assert(span.Type is { });
             return new BoundSequence(
                 syntax,
+                isInUnsafeRegion: false,
                 locals: ImmutableArray<LocalSymbol>.Empty,
                 sideEffects.ToImmutableAndFree(),
                 span,
@@ -848,13 +915,16 @@ namespace Microsoft.CodeAnalysis.CSharp
 
                 var initialization = new BoundArrayInitialization(
                     syntax,
+                    isInUnsafeRegion: false,
                     isInferred: false,
                     elements.SelectAsArray(static (element, rewriter) => rewriter.VisitExpression((BoundExpression)element), this));
                 return new BoundArrayCreation(
                     syntax,
+                    isInUnsafeRegion: false,
                     ImmutableArray.Create<BoundExpression>(
                         new BoundLiteral(
                             syntax,
+                            isInUnsafeRegion: false,
                             ConstantValue.Create(knownLength),
                             _compilation.GetSpecialType(SpecialType.System_Int32))),
                     initialization,
@@ -885,6 +955,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             // ElementType[] array = new ElementType[N + s1.Length + ...];
             BoundLocal arrayTemp = _factory.StoreToTemp(
                 new BoundArrayCreation(syntax,
+                    isInUnsafeRegion: false,
                     ImmutableArray.Create(GetKnownLengthExpression(elements, numberIncludingLastSpread, localsBuilder)),
                     initializerOpt: null,
                     arrayType),
@@ -912,6 +983,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                         expressions.Add(
                             new BoundAssignmentOperator(
                                 expressionSyntax,
+                                isInUnsafeRegion: false,
                                 _factory.ArrayAccess(arrayTemp, _factory.Literal(currentElementIndex)),
                                 rewrittenValue,
                                 isRef: false,
@@ -924,6 +996,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                         expressions.Add(
                             new BoundAssignmentOperator(
                                 expressionSyntax,
+                                isInUnsafeRegion: false,
                                 _factory.ArrayAccess(arrayTemp, indexTemp),
                                 rewrittenValue,
                                 isRef: false,
@@ -934,6 +1007,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                             expressions.Add(
                                 new BoundAssignmentOperator(
                                     expressionSyntax,
+                                    isInUnsafeRegion: false,
                                     indexTemp,
                                     _factory.Binary(BinaryOperatorKind.Addition, indexTemp.Type, indexTemp, _factory.Literal(1)),
                                     isRef: false,
@@ -963,6 +1037,7 @@ namespace Microsoft.CodeAnalysis.CSharp
 
             return new BoundSequence(
                 syntax,
+                isInUnsafeRegion: false,
                 locals,
                 sideEffects.ToImmutableAndFree(),
                 arrayTemp,
@@ -1143,7 +1218,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             sideEffects.Add(_factory.Call(spreadOperandAsSpan, copyToMethod.AsMember((NamedTypeSymbol)spreadOperandAsSpan.Type!), targetSlice));
 
             // indexTemp += e1Span.Length;
-            sideEffects.Add(new BoundAssignmentOperator(rewrittenSpreadOperand.Syntax, indexTemp, _factory.Binary(BinaryOperatorKind.Addition, indexTemp.Type, indexTemp, spreadLength), isRef: false, indexTemp.Type));
+            sideEffects.Add(new BoundAssignmentOperator(rewrittenSpreadOperand.Syntax, isInUnsafeRegion: rewrittenSpreadOperand.IsInUnsafeRegion, indexTemp, _factory.Binary(BinaryOperatorKind.Addition, indexTemp.Type, indexTemp, spreadLength), isRef: false, indexTemp.Type));
         }
 
         /// <summary>
@@ -1159,6 +1234,11 @@ namespace Microsoft.CodeAnalysis.CSharp
             BoundExpression? rewrittenReceiver)
         {
             Debug.Assert(!_inExpressionLambda);
+
+            if (rewrittenReceiver is null && TryRewriteSingleElementSpreadToList(node, elementType, out var result))
+            {
+                return result;
+            }
 
             var typeArguments = ImmutableArray.Create(elementType);
             var collectionType = _factory.WellKnownType(WellKnownType.System_Collections_Generic_List_T).Construct(typeArguments);
@@ -1283,6 +1363,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                             expressions.Add(
                                 new BoundAssignmentOperator(
                                     expressionSyntax,
+                                    isInUnsafeRegion: false,
                                     _factory.Call(spanTemp, spanGetItem, _factory.Literal(currentElementIndex)),
                                     rewrittenValue,
                                     isRef: false,
@@ -1295,6 +1376,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                             expressions.Add(
                                 new BoundAssignmentOperator(
                                     expressionSyntax,
+                                    isInUnsafeRegion: false,
                                     _factory.Call(spanTemp, spanGetItem, indexTemp),
                                     rewrittenValue,
                                     isRef: false,
@@ -1305,6 +1387,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                                 expressions.Add(
                                     new BoundAssignmentOperator(
                                         expressionSyntax,
+                                        isInUnsafeRegion: false,
                                         indexTemp,
                                         _factory.Binary(BinaryOperatorKind.Addition, indexTemp.Type, indexTemp, _factory.Literal(1)),
                                         isRef: false,
@@ -1362,6 +1445,7 @@ namespace Microsoft.CodeAnalysis.CSharp
 
             return new BoundSequence(
                 node.Syntax,
+                isInUnsafeRegion: node.IsInUnsafeRegion,
                 locals,
                 sideEffects.ToImmutableAndFree(),
                 listTemp,

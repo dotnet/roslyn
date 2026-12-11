@@ -2,10 +2,12 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 
 using System.Diagnostics;
+using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
-using Microsoft.CodeAnalysis.ExternalAccess.Razor.Api;
+using Microsoft.CodeAnalysis.Host;
 using Microsoft.CodeAnalysis.Razor.Workspaces;
+using Microsoft.CodeAnalysis.Shared.TestHooks;
 
 namespace Microsoft.CodeAnalysis.Remote.Razor;
 
@@ -23,19 +25,33 @@ internal sealed class RemoteWorkspaceProvider : IWorkspaceProvider
     ///
     /// This should be used sparingly and carefully, and no updates should be made to the workspace.
     /// </remarks>
-    public Workspace GetWorkspace()
-        => RazorBrokeredServiceImplementation.GetWorkspace();
+    public async ValueTask<Workspace> GetWorkspaceAsync(CancellationToken cancellationToken)
+    {
+        var workspaceManager = await RemoteWorkspaceManager.GetDefaultAsync(cancellationToken).ConfigureAwait(false);
+        return workspaceManager.GetWorkspace();
+    }
 
     /// <summary>
-    /// This is crap, but our EA can not have IVT to Roslyn's servicehub project, because it would cause a
-    /// circular reference. This project does have IVT though, so we have to put this code here. Needless
-    /// to say, this should only be called by tests.
+    /// Exposes remote workspace initialization for Razor tests.
     /// </summary>
     public static class TestAccessor
     {
-        public static async Task<string?> InitializeRemoteExportProviderBuilderAsync(string localSettingsDirectory, TraceSource traceLogger, CancellationToken cancellationToken)
+        public static async Task InitializeWorkspaceManagerAsync(string localSettingsDirectory, TraceSource traceLogger, CancellationToken cancellationToken)
         {
-            return await RemoteExportProviderBuilder.InitializeAsync(localSettingsDirectory, traceLogger, cancellationToken).ConfigureAwait(false);
+            var settings = new RemoteHostSettings(
+                Path.Combine(localSettingsDirectory, "Roslyn", "RemoteHost", "Cache"),
+                WorkspaceConfigurationOptions.RemoteDefault,
+                AsynchronousOperationListenerProvider.IsEnabled,
+                AsynchronousOperationListenerDiagnosticsEnabled: null);
+
+            // Initialize the default workspace manager; the return value is not needed here.
+            await RemoteWorkspaceManager.GetDefaultAsync(_ => new(settings), traceLogger, cancellationToken).ConfigureAwait(false);
         }
+
+        /// <summary>
+        /// Returns the remote workspace for tests that can't await, after <see cref="InitializeWorkspaceManagerAsync"/> has run.
+        /// </summary>
+        public static Workspace GetInitializedWorkspace()
+            => Instance.GetWorkspaceAsync(CancellationToken.None).AsTask().GetAwaiter().GetResult();
     }
 }

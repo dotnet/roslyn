@@ -6,46 +6,60 @@ using System;
 using System.Diagnostics;
 using System.Linq;
 using Microsoft.CodeAnalysis.CSharp.Symbols;
+using Roslyn.Utilities;
 
 namespace Microsoft.CodeAnalysis.CSharp
 {
     internal partial class Binder
     {
         /// <summary>
-        /// True if we are currently in an unsafe region (type, member, or block).
+        /// True if this binder is in an unsafe context.
         /// </summary>
         /// <remarks>
+        /// <para>
         /// Does not imply that this compilation allows unsafe regions (could be in an error recovery scenario).
         /// To determine that, check this.Compilation.Options.AllowUnsafe.
+        /// </para>
+        /// <para>
+        /// This describes the current binding context, not necessarily the context of an already-bound operation.
+        /// See <see cref="BoundExpression.IsInUnsafeRegion"/> for context-preservation rules.
+        /// </para>
         /// </remarks>
         internal bool InUnsafeRegion
         {
             get { return this.Flags.Includes(BinderFlags.UnsafeRegion); }
         }
 
-        internal void ReportDiagnosticsIfUnsafeMemberAccess(BindingDiagnosticBag diagnostics, Symbol symbol, SyntaxNodeOrToken node)
+        internal void ReportDiagnosticsIfUnsafeMemberAccess(BindingDiagnosticBag diagnostics, Symbol symbol, SyntaxNodeOrToken node, bool isInUnsafeRegion)
         {
             if (diagnostics.DiagnosticBag is { } bag)
             {
-                ReportDiagnosticsIfUnsafeMemberAccess(bag, symbol, node, static node => node.GetLocation());
+                ReportDiagnosticsIfUnsafeMemberAccess(bag, symbol, node, static node => node.GetLocation(), isInUnsafeRegion);
             }
         }
 
-        internal void ReportDiagnosticsIfUnsafeMemberAccess(DiagnosticBag diagnostics, Symbol symbol, Location? location)
+        internal void ReportDiagnosticsIfUnsafeMemberAccess(DiagnosticBag diagnostics, Symbol symbol, Location? location, bool isInUnsafeRegion)
         {
-            ReportDiagnosticsIfUnsafeMemberAccess(diagnostics, symbol, location, static l => l);
+            ReportDiagnosticsIfUnsafeMemberAccess(diagnostics, symbol, location, static l => l, isInUnsafeRegion);
         }
 
-        private void ReportDiagnosticsIfUnsafeMemberAccess<T>(DiagnosticBag diagnostics, Symbol symbol, T arg, Func<T, Location?> location)
+        private void ReportDiagnosticsIfUnsafeMemberAccess<T>(DiagnosticBag diagnostics, Symbol symbol, T arg, Func<T, Location?> location, bool isInUnsafeRegion)
         {
-            if (!this.Compilation.SourceModule.UseUpdatedMemorySafetyRules)
+            if (IsInsideNameof)
             {
                 return;
             }
 
-            ReportDiagnosticsIfUnsafeMemberAccess(diagnostics, symbol, arg, location, forConstructorConstraint: false);
+            var useUpdatedMemorySafetyRules = this.Compilation.SourceModule.UseUpdatedMemorySafetyRules;
+            var requiresUnsafeMode = symbol.GetRequiresUnsafeMode(this.FieldsBeingBound);
+            if (!useUpdatedMemorySafetyRules && requiresUnsafeMode != RequiresUnsafeMode.Implicit)
+            {
+                return;
+            }
 
-            if (ShouldCheckConstraints)
+            ReportDiagnosticsIfUnsafeMemberAccess(diagnostics, symbol, requiresUnsafeMode, arg, location, isInUnsafeRegion);
+
+            if (useUpdatedMemorySafetyRules && !isInUnsafeRegion)
             {
                 switch (symbol)
                 {
@@ -55,15 +69,12 @@ namespace Microsoft.CodeAnalysis.CSharp
                             if (arity != 0)
                             {
                                 var typeParameters = methodSymbol.GetTypeParametersIncludingExtension();
-                                var typeArguments = methodSymbol.ContainingType.TypeArgumentsWithAnnotationsNoUseSiteDiagnostics.Concat(methodSymbol.TypeArgumentsWithAnnotations);
+                                var typeArguments = methodSymbol.IsExtensionBlockMember()
+                                    ? methodSymbol.ContainingType.TypeArgumentsWithAnnotationsNoUseSiteDiagnostics.Concat(methodSymbol.TypeArgumentsWithAnnotations)
+                                    : methodSymbol.TypeArgumentsWithAnnotations;
                                 for (int i = 0; i < arity; i++)
                                 {
-                                    var typeParameter = typeParameters[i];
-                                    if (typeParameter.HasConstructorConstraint &&
-                                        typeArguments[i].Type is NamedTypeSymbol typeArgument)
-                                    {
-                                        checkTypeArgumentWithConstructorConstraint(this, typeParameter, typeArgument, symbol, arg, location, diagnostics);
-                                    }
+                                    checkTypeArgumentWithConstructorConstraint(this, typeParameters[i], typeArguments[i], symbol, arg, location, diagnostics);
                                 }
                             }
                         }
@@ -74,53 +85,78 @@ namespace Microsoft.CodeAnalysis.CSharp
                             var arity = typeSymbol.TypeParameters.Length;
                             for (int i = 0; i < arity; i++)
                             {
-                                var typeParameter = typeSymbol.TypeParameters[i];
-                                if (typeParameter.HasConstructorConstraint &&
-                                    typeSymbol.TypeArgumentsWithAnnotationsNoUseSiteDiagnostics[i].Type is NamedTypeSymbol typeArgument)
-                                {
-                                    checkTypeArgumentWithConstructorConstraint(this, typeParameter, typeArgument, symbol, arg, location, diagnostics);
-                                }
+                                checkTypeArgumentWithConstructorConstraint(this, typeSymbol.TypeParameters[i], typeSymbol.TypeArgumentsWithAnnotationsNoUseSiteDiagnostics[i], symbol, arg, location, diagnostics);
                             }
                         }
                         break;
                 }
             }
 
-            static void checkTypeArgumentWithConstructorConstraint(Binder @this, TypeParameterSymbol typeParameter, NamedTypeSymbol typeArgument, Symbol targetSymbol, T arg, Func<T, Location?> location, DiagnosticBag diagnostics)
+            static void checkTypeArgumentWithConstructorConstraint(Binder @this, TypeParameterSymbol typeParameter, TypeWithAnnotations typeArgument, Symbol targetSymbol, T arg, Func<T, Location?> location, DiagnosticBag diagnostics)
             {
-                foreach (var ctor in typeArgument.InstanceConstructors)
+                if (!typeArgument.IsResolved || typeArgument.Type is NamedTypeSymbol)
                 {
-                    if (ctor.ParameterCount == 0)
+                    // Resolving nullable type arguments, constraints, or constructors while binding declarations can reenter binding or member synthesis.
+                    DiagnosticInfo? diagnosticInfo = @this.ShouldCheckConstraints
+                        ? @this.GetUnsafeConstructorConstraintDiagnosticInfo(typeParameter, typeArgument, targetSymbol)
+                        : new LazyUnsafeConstructorConstraintDiagnosticInfo(@this, typeParameter, typeArgument, targetSymbol);
+
+                    if (diagnosticInfo is not null)
                     {
-                        // An unsafe context is required for constructor '{0}' marked as 'RequiresUnsafe' or 'extern' to satisfy the 'new()' constraint of type parameter '{1}' in '{2}'
-                        @this.ReportDiagnosticsIfUnsafeMemberAccess(diagnostics, ctor, arg, location, forConstructorConstraint: true, additionalArgs: [typeParameter, targetSymbol.OriginalDefinition]);
-                        break;
+                        diagnostics.Add(new CSDiagnostic(diagnosticInfo, location(arg)));
                     }
                 }
             }
         }
 
-        private void ReportDiagnosticsIfUnsafeMemberAccess<T>(DiagnosticBag diagnostics, Symbol symbol, T arg, Func<T, Location?> location, bool forConstructorConstraint, ReadOnlySpan<object> additionalArgs = default)
+        internal CSDiagnosticInfo? GetUnsafeConstructorConstraintDiagnosticInfo(TypeParameterSymbol typeParameter, TypeWithAnnotations typeArgument, Symbol targetSymbol)
         {
-            Debug.Assert(this.Compilation.SourceModule.UseUpdatedMemorySafetyRules);
+            Debug.Assert(typeArgument.IsResolved);
 
-            var callerUnsafeMode = symbol.CallerUnsafeMode;
-            if (callerUnsafeMode != CallerUnsafeMode.None)
+            if (typeArgument.Type is not NamedTypeSymbol namedTypeArgument ||
+                (!typeParameter.HasConstructorConstraint && !typeParameter.IsValueType))
             {
-                Debug.Assert(callerUnsafeMode == CallerUnsafeMode.Explicit || !forConstructorConstraint);
-                ReportUnsafeIfNotAllowed(arg, location, diagnostics, disallowedUnder: MemorySafetyRules.Updated,
-                    customErrorCode: callerUnsafeMode switch
+                return null;
+            }
+
+            foreach (var constructor in namedTypeArgument.InstanceConstructors)
+            {
+                if (constructor.ParameterCount == 0)
+                {
+                    return constructor.GetRequiresUnsafeMode(ConsList<FieldSymbol>.Empty) == RequiresUnsafeMode.Explicit
+                        ? GetUnsafeDiagnosticInfo(
+                            isInUnsafeRegion: false,
+                            disallowedUnder: MemorySafetyRulesVersion.Version2,
+                            ignoreUnsafeDiagnosticsSuppression: true,
+                            sizeOfTypeOpt: null,
+                            customErrorCode: ErrorCode.ERR_UnsafeConstructorConstraint,
+                            customArgs: [constructor, typeParameter, targetSymbol.OriginalDefinition])
+                        : null;
+                }
+            }
+
+            return null;
+        }
+
+        private void ReportDiagnosticsIfUnsafeMemberAccess<T>(DiagnosticBag diagnostics, Symbol symbol, RequiresUnsafeMode requiresUnsafeMode, T arg, Func<T, Location?> location, bool isInUnsafeRegion)
+        {
+            Debug.Assert(this.Compilation.SourceModule.UseUpdatedMemorySafetyRules || requiresUnsafeMode == RequiresUnsafeMode.Implicit);
+
+            if (requiresUnsafeMode != RequiresUnsafeMode.None)
+            {
+                ReportUnsafeIfNotAllowed(arg, location, diagnostics, isInUnsafeRegion, disallowedUnder: MemorySafetyRulesVersion.Version2,
+                    customErrorCode: requiresUnsafeMode switch
                     {
-                        CallerUnsafeMode.Explicit => forConstructorConstraint ? ErrorCode.ERR_UnsafeConstructorConstraint : ErrorCode.ERR_UnsafeMemberOperation,
-                        CallerUnsafeMode.Implicit => ErrorCode.ERR_UnsafeMemberOperationCompat,
-                        _ => throw ExceptionUtilities.UnexpectedValue(callerUnsafeMode),
+                        RequiresUnsafeMode.Explicit => ErrorCode.ERR_UnsafeMemberOperation,
+                        RequiresUnsafeMode.Implicit => ErrorCode.ERR_UnsafeMemberOperationCompat,
+                        _ => throw ExceptionUtilities.UnexpectedValue(requiresUnsafeMode),
                     },
-                    customArgs: [symbol, .. additionalArgs]);
+                    customArgs: [symbol]);
             }
         }
 
         /// <summary>
-        /// If this fails, call <see cref="ReportDiagnosticsIfUnsafeMemberAccess(BindingDiagnosticBag, Symbol, SyntaxNodeOrToken)"/> for the <paramref name="symbol"/> instead and add corresponding tests.
+        /// If this fails, call <see cref="ReportDiagnosticsIfUnsafeMemberAccess(BindingDiagnosticBag, Symbol, SyntaxNodeOrToken, bool)"/> for the <paramref name="symbol"/> instead and add corresponding tests.
         /// </summary>
         [Conditional("DEBUG")]
         internal void AssertNotUnsafeMemberAccess(Symbol symbol)
@@ -136,9 +172,10 @@ namespace Microsoft.CodeAnalysis.CSharp
             // and `Debug.Assert` on .NET Framework evaluates all interpolated values eagerly,
             // so avoid evaluating that unless we are going to fail anyway.
 
-            if (symbol.CallerUnsafeMode is not CallerUnsafeMode.None)
+            var requiresUnsafeMode = symbol.GetRequiresUnsafeMode(ConsList<FieldSymbol>.Empty);
+            if (requiresUnsafeMode is not RequiresUnsafeMode.None)
             {
-                Debug.Fail($"Symbol {symbol} has {nameof(symbol.CallerUnsafeMode)}={symbol.CallerUnsafeMode}.");
+                Debug.Fail($"Symbol {symbol} has {nameof(RequiresUnsafeMode)}={requiresUnsafeMode}.");
             }
 
             if (symbol.Kind is SymbolKind.Method or SymbolKind.Property or SymbolKind.Event)
@@ -155,19 +192,21 @@ namespace Microsoft.CodeAnalysis.CSharp
         internal bool ReportUnsafeIfNotAllowed(
             SyntaxNodeOrToken node,
             BindingDiagnosticBag diagnostics,
-            MemorySafetyRules disallowedUnder,
+            bool isInUnsafeRegion,
+            MemorySafetyRulesVersion disallowedUnder,
             TypeSymbol? sizeOfTypeOpt = null,
             ErrorCode? customErrorCode = null,
             object[]? customArgs = null)
         {
             return diagnostics.DiagnosticBag is { } bag &&
-                ReportUnsafeIfNotAllowed(node, bag, disallowedUnder, sizeOfTypeOpt, customErrorCode, customArgs);
+                ReportUnsafeIfNotAllowed(node, bag, isInUnsafeRegion, disallowedUnder, sizeOfTypeOpt, customErrorCode, customArgs);
         }
 
         internal bool ReportUnsafeIfNotAllowed(
             SyntaxNodeOrToken node,
             DiagnosticBag diagnostics,
-            MemorySafetyRules disallowedUnder,
+            bool isInUnsafeRegion,
+            MemorySafetyRulesVersion disallowedUnder,
             TypeSymbol? sizeOfTypeOpt = null,
             ErrorCode? customErrorCode = null,
             object[]? customArgs = null)
@@ -177,6 +216,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                 node,
                 static node => node.GetLocation(),
                 diagnostics,
+                isInUnsafeRegion,
                 disallowedUnder,
                 sizeOfTypeOpt,
                 customErrorCode,
@@ -186,18 +226,20 @@ namespace Microsoft.CodeAnalysis.CSharp
         internal bool ReportUnsafeIfNotAllowed(
             Location? location,
             BindingDiagnosticBag diagnostics,
-            MemorySafetyRules disallowedUnder,
+            bool isInUnsafeRegion,
+            MemorySafetyRulesVersion disallowedUnder,
             ErrorCode? customErrorCode = null,
             object[]? customArgs = null)
         {
             return diagnostics.DiagnosticBag is { } bag &&
-                ReportUnsafeIfNotAllowed(location, bag, disallowedUnder, customErrorCode, customArgs);
+                ReportUnsafeIfNotAllowed(location, bag, isInUnsafeRegion, disallowedUnder, customErrorCode, customArgs);
         }
 
         internal bool ReportUnsafeIfNotAllowed(
             Location? location,
             DiagnosticBag diagnostics,
-            MemorySafetyRules disallowedUnder,
+            bool isInUnsafeRegion,
+            MemorySafetyRulesVersion disallowedUnder,
             ErrorCode? customErrorCode = null,
             object[]? customArgs = null)
         {
@@ -205,6 +247,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                 location,
                 static l => l,
                 diagnostics,
+                isInUnsafeRegion,
                 disallowedUnder,
                 sizeOfTypeOpt: null,
                 customErrorCode,
@@ -219,12 +262,13 @@ namespace Microsoft.CodeAnalysis.CSharp
             T arg,
             Func<T, Location?> location,
             DiagnosticBag diagnostics,
-            MemorySafetyRules disallowedUnder,
+            bool isInUnsafeRegion,
+            MemorySafetyRulesVersion disallowedUnder,
             TypeSymbol? sizeOfTypeOpt = null,
             ErrorCode? customErrorCode = null,
             object[]? customArgs = null)
         {
-            var diagnosticInfo = GetUnsafeDiagnosticInfo(disallowedUnder, sizeOfTypeOpt, customErrorCode, customArgs);
+            var diagnosticInfo = GetUnsafeDiagnosticInfo(isInUnsafeRegion, disallowedUnder, ignoreUnsafeDiagnosticsSuppression: false, sizeOfTypeOpt, customErrorCode, customArgs);
             if (diagnosticInfo == null)
             {
                 return false;
@@ -235,22 +279,24 @@ namespace Microsoft.CodeAnalysis.CSharp
         }
 
         private CSDiagnosticInfo? GetUnsafeDiagnosticInfo(
-            MemorySafetyRules disallowedUnder,
+            bool isInUnsafeRegion,
+            MemorySafetyRulesVersion disallowedUnder,
+            bool ignoreUnsafeDiagnosticsSuppression,
             TypeSymbol? sizeOfTypeOpt,
             ErrorCode? customErrorCode = null,
             object[]? customArgs = null)
         {
-            Debug.Assert(sizeOfTypeOpt is null || disallowedUnder is MemorySafetyRules.Legacy);
+            Debug.Assert(sizeOfTypeOpt is null || disallowedUnder is MemorySafetyRulesVersion.Version1);
 
-            if (this.Flags.Includes(BinderFlags.SuppressUnsafeDiagnostics))
+            if (!ignoreUnsafeDiagnosticsSuppression && this.Flags.Includes(BinderFlags.SuppressUnsafeDiagnostics))
             {
                 return null;
             }
-            else if (!this.InUnsafeRegion)
+            else if (!isInUnsafeRegion)
             {
                 var featureDiag = MessageID.IDS_FeatureUnsafeEvolution.GetFeatureAvailabilityDiagnosticInfo(this.Compilation);
 
-                if (disallowedUnder is MemorySafetyRules.Legacy)
+                if (disallowedUnder is MemorySafetyRulesVersion.Version1)
                 {
                     Debug.Assert(customErrorCode is null && customArgs is null);
 
@@ -272,7 +318,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                         : new CSDiagnosticInfo(ErrorCode.ERR_SizeofUnsafe, sizeOfTypeOpt);
                 }
 
-                Debug.Assert(disallowedUnder is MemorySafetyRules.Updated);
+                Debug.Assert(disallowedUnder is MemorySafetyRulesVersion.Version2);
 
                 // Feature available: pointer operations are unsafe.
                 if (featureDiag is null)
@@ -288,20 +334,20 @@ namespace Microsoft.CodeAnalysis.CSharp
 
                 // This location is disallowed only under updated memory safety rules which are not enabled.
                 // We report an error elsewhere, usually at the pointer type itself
-                // (where we are called with `disallowedUnder: MemorySafetyRules.Legacy`).
+                // (where we are called with `disallowedUnder: MemorySafetyRulesVersion.Version1`).
                 return null;
             }
             else if (this.IsIndirectlyInIterator && MessageID.IDS_FeatureRefUnsafeInIteratorAsync.GetFeatureAvailabilityDiagnosticInfo(Compilation) is { } unsafeInIteratorDiagnosticInfo)
             {
-                if (disallowedUnder is MemorySafetyRules.Legacy)
+                if (disallowedUnder is MemorySafetyRulesVersion.Version1)
                 {
                     return unsafeInIteratorDiagnosticInfo;
                 }
 
                 // This location is disallowed only under updated memory safety rules.
                 // We report the RefUnsafeInIteratorAsync langversion error elsewhere, usually at the pointer type itself
-                // (where we are called with `disallowedUnder: MemorySafetyRules.Legacy`).
-                Debug.Assert(disallowedUnder is MemorySafetyRules.Updated);
+                // (where we are called with `disallowedUnder: MemorySafetyRulesVersion.Version1`).
+                Debug.Assert(disallowedUnder is MemorySafetyRulesVersion.Version2);
                 return null;
             }
             else
@@ -309,15 +355,5 @@ namespace Microsoft.CodeAnalysis.CSharp
                 return null;
             }
         }
-    }
-
-    internal enum MemorySafetyRules
-    {
-        Legacy,
-
-        /// <summary>
-        /// <see cref="CSharpCompilationOptions.UseUpdatedMemorySafetyRules"/>
-        /// </summary>
-        Updated,
     }
 }

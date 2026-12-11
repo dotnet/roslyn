@@ -1,31 +1,26 @@
 ﻿// Licensed to the .NET Foundation under one or more agreements.
 // The .NET Foundation licenses this file to you under the MIT license.
 
-using System.Collections.Immutable;
 using System.Composition;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Razor;
-using Microsoft.AspNetCore.Razor.LanguageServer.Hosting;
 using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.ExternalAccess.Razor.Cohost;
-using Microsoft.CodeAnalysis.ExternalAccess.Razor.Cohost.Handlers;
-using Microsoft.CodeAnalysis.ExternalAccess.Razor.Features;
-using Microsoft.CodeAnalysis.Razor.CodeActions;
+using Microsoft.CodeAnalysis.CodeFixes;
+using Microsoft.CodeAnalysis.CodeRefactorings;
+using Microsoft.CodeAnalysis.LanguageServer.Handler;
+using Microsoft.CodeAnalysis.LanguageServer.Handler.CodeActions;
 using Microsoft.CodeAnalysis.Razor.CodeActions.Models;
 using Microsoft.CodeAnalysis.Razor.Cohost;
+using Microsoft.CodeAnalysis.Razor.CohostingShared;
+using Microsoft.CodeAnalysis.Razor.Formatting;
 using Microsoft.CodeAnalysis.Razor.Protocol;
 using Microsoft.CodeAnalysis.Razor.Remote;
+using Microsoft.CodeAnalysis.Razor.Workspaces.Settings;
 
 namespace Microsoft.VisualStudio.Razor.LanguageClient.Cohost;
 
 #pragma warning disable RS0030 // Do not use banned APIs
-#if !VSCODE
-// Visual Studio requires us to register for every method name, VS Code correctly realises that if you
-// register for code actions, and say you have resolve support, then registering for resolve is unnecessary.
-// In fact it's an error.
-[Export(typeof(IDynamicRegistrationProvider))]
-#endif
 [Shared]
 [CohostEndpoint(Methods.CodeActionResolveName)]
 [ExportRazorStatelessLspService(typeof(CohostCodeActionsResolveEndpoint))]
@@ -35,40 +30,31 @@ internal sealed class CohostCodeActionsResolveEndpoint(
     IIncompatibleProjectService incompatibleProjectService,
     IRemoteServiceInvoker remoteServiceInvoker,
     IClientCapabilitiesService clientCapabilitiesService,
+    IClientSettingsManager clientSettingsManager,
     IHtmlRequestInvoker requestInvoker)
-    : AbstractCohostDocumentEndpoint<CodeAction, CodeAction?>(incompatibleProjectService), IDynamicRegistrationProvider
+    : AbstractCohostDocumentEndpoint<CodeAction, CodeAction?>(incompatibleProjectService)
 {
     private readonly IRemoteServiceInvoker _remoteServiceInvoker = remoteServiceInvoker;
     private readonly IClientCapabilitiesService _clientCapabilitiesService = clientCapabilitiesService;
+    private readonly IClientSettingsManager _clientSettingsManager = clientSettingsManager;
     private readonly IHtmlRequestInvoker _requestInvoker = requestInvoker;
 
     protected override bool MutatesSolutionState => false;
 
     protected override bool RequiresLSPSolution => true;
 
-    public ImmutableArray<Registration> GetRegistrations(VSInternalClientCapabilities clientCapabilities, RazorCohostRequestContext requestContext)
+    protected override TextDocumentIdentifier? GetRazorTextDocumentIdentifier(CodeAction request)
     {
-        if (clientCapabilities.TextDocument?.CodeAction?.DynamicRegistration == true)
-        {
-            return [new Registration
-            {
-                Method = Methods.CodeActionResolveName,
-                RegisterOptions = new CodeActionRegistrationOptions().EnableCodeActions()
-            }];
-        }
-
-        return [];
+        var resolveParams = RazorCodeActionResolutionParams.Unwrap(request);
+        return resolveParams.TextDocument;
     }
 
-    protected override RazorTextDocumentIdentifier? GetRazorTextDocumentIdentifier(CodeAction request)
+    protected override async Task<CodeAction?> HandleRequestAsync(
+        CodeAction request,
+        TextDocument razorDocument,
+        CancellationToken cancellationToken)
     {
-        var resolveParams = CodeActionResolveService.GetRazorCodeActionResolutionParams(request);
-        return resolveParams.TextDocument.ToRazorTextDocumentIdentifier();
-    }
-
-    protected override async Task<CodeAction?> HandleRequestAsync(CodeAction request, TextDocument razorDocument, CancellationToken cancellationToken)
-    {
-        var resolveParams = CodeActionResolveService.GetRazorCodeActionResolutionParams(request);
+        var resolveParams = RazorCodeActionResolutionParams.Unwrap(request);
 
         var resolvedDelegatedCodeAction = resolveParams.Language switch
         {
@@ -77,9 +63,12 @@ internal sealed class CohostCodeActionsResolveEndpoint(
             _ => null
         };
 
+        var clientSettings = _clientSettingsManager.GetClientSettings();
+        var formattingOptions = razorDocument.GetRazorFormattingOptions(clientSettings, cancellationToken);
+
         return await _remoteServiceInvoker.TryInvokeAsync<IRemoteCodeActionsService, CodeAction>(
             razorDocument.Project.Solution,
-            (service, solutionInfo, cancellationToken) => service.ResolveCodeActionAsync(solutionInfo, razorDocument.Id, request, resolvedDelegatedCodeAction, cancellationToken),
+            (service, solutionInfo, cancellationToken) => service.ResolveCodeActionAsync(solutionInfo, razorDocument.Id, request, resolvedDelegatedCodeAction, formattingOptions, cancellationToken),
             cancellationToken).ConfigureAwait(false);
     }
 
@@ -107,12 +96,54 @@ internal sealed class CohostCodeActionsResolveEndpoint(
                 resourceOptions = [ResourceOperationKind.Create, ResourceOperationKind.Rename];
             }
 
-            return await CodeActions.ResolveCodeActionAsync(generatedDocument, codeAction, resourceOptions, cancellationToken).ConfigureAwait(false);
+            return await ResolveCodeActionAsync(generatedDocument, codeAction, resourceOptions, cancellationToken).ConfigureAwait(false);
         }
         finally
         {
             codeAction.Data = originalData;
         }
+    }
+
+    private static async Task<CodeAction> ResolveCodeActionAsync(Document document, CodeAction codeAction, ResourceOperationKind[] resourceOperations, CancellationToken cancellationToken)
+    {
+        Contract.ThrowIfNull(codeAction.Data);
+        var data = CodeActionResolveHandler.GetCodeActionResolveData(codeAction).AssumeNotNull();
+
+        // We don't need to resolve a top level code action that has nested actions - it requires further action
+        // on the client to pick which of the nested actions to actually apply.
+        if (data.NestedCodeActions.HasValue && data.NestedCodeActions.Value.Length > 0)
+        {
+            return codeAction;
+        }
+
+        var solution = document.Project.Solution;
+
+        var codeFixService = solution.Services.ExportProvider.GetService<ICodeFixService>();
+        var codeRefactoringService = solution.Services.ExportProvider.GetService<ICodeRefactoringService>();
+
+        var codeActions = await CodeActionHelpers.GetCodeActionsAsync(
+            document,
+            data.Range,
+            codeFixService,
+            codeRefactoringService,
+            fixAllScope: null,
+            cancellationToken).ConfigureAwait(false);
+
+        Contract.ThrowIfNull(data.CodeActionPath);
+        var codeActionToResolve = CodeActionHelpers.GetCodeActionToResolve(data.CodeActionPath, codeActions, isFixAllAction: false);
+
+        var operations = await codeActionToResolve.GetOperationsAsync(solution, CodeAnalysisProgress.None, cancellationToken).ConfigureAwait(false);
+
+        var edit = await CodeActionResolveHelper.GetCodeActionResolveEditsAsync(
+            solution,
+            data,
+            operations,
+            resourceOperations,
+            logFunction: static s => { },
+            cancellationToken).ConfigureAwait(false);
+
+        codeAction.Edit = edit;
+        return codeAction;
     }
 
     private async Task<CodeAction> ResolvedHtmlCodeActionAsync(TextDocument razorDocument, CodeAction codeAction, RazorCodeActionResolutionParams resolveParams, CancellationToken cancellationToken)
@@ -147,5 +178,8 @@ internal sealed class CohostCodeActionsResolveEndpoint(
     {
         public Task<CodeAction?> HandleRequestAsync(TextDocument razorDocument, CodeAction request, CancellationToken cancellationToken)
             => instance.HandleRequestAsync(request, razorDocument, cancellationToken);
+
+        public static Task<CodeAction> ResolveCodeActionAsync(Document document, CodeAction codeAction, ResourceOperationKind[] resourceOperations, CancellationToken cancellationToken)
+            => CohostCodeActionsResolveEndpoint.ResolveCodeActionAsync(document, codeAction, resourceOperations, cancellationToken);
     }
 }

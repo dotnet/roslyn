@@ -6569,6 +6569,7 @@ End Class";
         }
 
         [Fact]
+        [ValidatePooledObjects(LeakReason = "Tests pass invalid inputs to public API, causing expected ArgumentExceptions that leak pooled objects.")]
         public void CreateTupleTypeSymbol2_VisualBasicElements()
         {
             var vbSource = @"Public Class C
@@ -14403,9 +14404,6 @@ interface ITest2<T> : ValueTuple<int, int, int, int, int, int, int, T> where T :
                 // (31,18): error CS0509: 'Test1<T>': cannot derive from sealed type 'ValueTuple<int, int, int, int, int, int, int, T>'
                 // class Test1<T> : ValueTuple<int, int, int, int, int, int, int, T> where T : struct
                 Diagnostic(ErrorCode.ERR_CantDeriveFromSealedType, "ValueTuple<int, int, int, int, int, int, int, T>").WithArguments("Test1<T>", "System.ValueTuple<int, int, int, int, int, int, int, T>").WithLocation(31, 18),
-                // (25,69): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('ValueTuple<int, int, int, int, int, int, int, T>')
-                //     public static ValueTuple<int, int, int, int, int, int, int, T>* M5()
-                Diagnostic(ErrorCode.WRN_ManagedAddr, "M5").WithArguments("System.ValueTuple<int, int, int, int, int, int, int, T>").WithLocation(25, 69),
                 // (23,74): error CS0066: 'Test<T>.E1': event must be of a delegate type
                 //     public static event ValueTuple<int, int, int, int, int, int, int, T> E1;
                 Diagnostic(ErrorCode.ERR_EventNotDelegate, "E1").WithArguments("Test<T>.E1").WithLocation(23, 74),
@@ -15867,22 +15865,6 @@ namespace System
 
             Assert.False(m1this.IsDefinition);
             Assert.False(m1thisGet.IsImplicitlyDeclared);
-        }
-
-        private class SyntaxReferenceEqualityComparer : IEqualityComparer<SyntaxReference>
-        {
-            public static readonly SyntaxReferenceEqualityComparer Instance = new SyntaxReferenceEqualityComparer();
-            private SyntaxReferenceEqualityComparer() { }
-
-            public bool Equals(SyntaxReference x, SyntaxReference y)
-            {
-                return x.GetSyntax().Equals(y.GetSyntax());
-            }
-
-            public int GetHashCode(SyntaxReference obj)
-            {
-                return obj.GetHashCode();
-            }
         }
 
         [Fact]
@@ -28529,19 +28511,7 @@ class C
 " + trivial2uple + tupleattributes_cs;
 
             var comp = CreateCompilation(source);
-            comp.VerifyDiagnostics(
-                // (10,40): hidden CS9335: The pattern is redundant.
-                //             (message: null, isColInit: false) => 43,
-                Diagnostic(ErrorCode.HDN_RedundantPattern, "false").WithLocation(10, 40),
-                // (11,23): hidden CS9335: The pattern is redundant.
-                //             (message: { }, isColInit: true) => 44,
-                Diagnostic(ErrorCode.HDN_RedundantPattern, "{ }").WithLocation(11, 23),
-                // (12,23): hidden CS9335: The pattern is redundant.
-                //             (message: { }, isColInit: false) => 45,
-                Diagnostic(ErrorCode.HDN_RedundantPattern, "{ }").WithLocation(12, 23),
-                // (12,39): hidden CS9335: The pattern is redundant.
-                //             (message: { }, isColInit: false) => 45,
-                Diagnostic(ErrorCode.HDN_RedundantPattern, "false").WithLocation(12, 39));
+            comp.VerifyDiagnostics();
         }
 
         [Fact]

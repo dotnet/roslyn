@@ -20,7 +20,7 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
         public static ImmutableArray<SourceParameterSymbol> MakeParameters(
             Binder withTypeParametersBinder,
             Symbol owner,
-            BaseParameterListSyntax syntax,
+            SeparatedSyntaxList<ParameterSyntax> parametersSyntax,
             out SyntaxToken arglistToken,
             BindingDiagnosticBag diagnostics,
             bool allowRefOrOut,
@@ -30,14 +30,14 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
             return MakeParameters<ParameterSyntax, SourceParameterSymbol, Symbol>(
                 withTypeParametersBinder,
                 owner,
-                syntax.Parameters,
+                parametersSyntax,
                 out arglistToken,
                 diagnostics,
                 allowRefOrOut,
                 allowThis,
                 addRefReadOnlyModifier,
                 suppressUseSiteDiagnostics: false,
-                lastIndex: syntax.Parameters.Count - 1,
+                lastIndex: parametersSyntax.Count - 1,
                 parameterCreationFunc: static (Binder context, Symbol owner, TypeWithAnnotations parameterType,
                                         ParameterSyntax syntax, RefKind refKind, int ordinal,
                                         SyntaxToken paramsKeyword, SyntaxToken thisKeyword, bool addRefReadOnlyModifier,
@@ -263,10 +263,20 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
             where TOwningSymbol : Symbol
         {
             Debug.Assert(parameterContext is ParameterContext.Default or ParameterContext.FunctionPointer or ParameterContext.ExtensionReceiverParameter);
-            CheckParameterModifiers(parameterSyntax, diagnostics, parameterContext);
 
             bool inExtension = parameterContext is ParameterContext.ExtensionReceiverParameter;
-            var refKind = GetModifiers(parameterSyntax.Modifiers, ignoreParams: inExtension, out SyntaxToken refnessKeyword, out SyntaxToken paramsKeyword, out SyntaxToken thisKeyword, out ScopedKind scope);
+            SyntaxToken refnessKeyword = default;
+            SyntaxToken paramsKeyword = default;
+            SyntaxToken thisKeyword = default;
+            ScopedKind scope = ScopedKind.None;
+            RefKind refKind = RefKind.None;
+
+            bool isUnionCaseParameter = owner is SynthesizedUnionCtor;
+            if (!isUnionCaseParameter)
+            {
+                CheckParameterModifiers(parameterSyntax, diagnostics, parameterContext);
+                refKind = GetModifiers(parameterSyntax.Modifiers, ignoreParams: inExtension, out refnessKeyword, out paramsKeyword, out thisKeyword, out scope);
+            }
 
             if (thisKeyword.Kind() != SyntaxKind.None && !allowThis)
             {
@@ -298,7 +308,7 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
                     return null;
                 }
 
-                if (concreteParam.Default != null && firstDefault == -1)
+                if (!isUnionCaseParameter && concreteParam.Default != null && firstDefault == -1)
                 {
                     firstDefault = parameterIndex;
                 }
@@ -555,21 +565,59 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
                 int extensionMemberArity = extensionMember.GetMemberArity();
                 Debug.Assert(extensionMemberArity == 0); // we currently only apply the check for members which may not be generic
 
-                extensionParameter.Type.VisitType(collectTypeParameters, arg: usedTypeParameters);
+                extensionParameter.Type.FindTypeParameters(usedTypeParameters);
 
-                if (usedTypeParameters.Count == extensionArity && extensionMemberArity == 0)
+                if (usedTypeParameters.Count == extensionArity + extensionMemberArity)
                 {
                     return;
                 }
 
                 foreach (var parameter in parameters)
                 {
-                    parameter.Type.VisitType(collectTypeParameters, arg: usedTypeParameters);
+                    parameter.Type.FindTypeParameters(usedTypeParameters);
 
-                    if (usedTypeParameters.Count == extensionArity && extensionMemberArity == 0)
+                    if (usedTypeParameters.Count == extensionArity + extensionMemberArity)
                     {
                         return;
                     }
+                }
+
+                if (usedTypeParameters.Count != 0 && extension.DeclaringCompilation.IsFeatureTypeParameterInferenceFromConstraintsEnabled)
+                {
+                    var seen = ArrayBuilder<TypeParameterSymbol>.GetInstance(extensionArity + extensionMemberArity);
+                    PooledHashSet<TypeParameterSymbol>? usedInConstraintsTypeParameters = null;
+
+                    seen.AddRange(usedTypeParameters);
+
+                    for (int i = 0; i < seen.Count; i++)
+                    {
+                        TypeParameterSymbol typeParameter = seen[i];
+                        foreach (var constraintType in typeParameter.ConstraintTypesNoUseSiteDiagnostics)
+                        {
+                            usedInConstraintsTypeParameters ??= PooledHashSet<TypeParameterSymbol>.GetInstance();
+                            constraintType.FindTypeParameters(usedInConstraintsTypeParameters);
+
+                            foreach (var possiblyNotSeenTypeParameter in usedInConstraintsTypeParameters)
+                            {
+                                if (usedTypeParameters.Add(possiblyNotSeenTypeParameter))
+                                {
+                                    if (usedTypeParameters.Count == extensionArity + extensionMemberArity)
+                                    {
+                                        seen.Free();
+                                        usedInConstraintsTypeParameters.Free();
+                                        return;
+                                    }
+
+                                    seen.Add(possiblyNotSeenTypeParameter);
+                                }
+                            }
+
+                            usedInConstraintsTypeParameters.Clear();
+                        }
+                    }
+
+                    seen.Free();
+                    usedInConstraintsTypeParameters?.Free();
                 }
 
                 foreach (var typeParameter in extension.TypeParameters)
@@ -580,19 +628,19 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
                     }
                 }
             }
-
-            static bool collectTypeParameters(TypeSymbol type, PooledHashSet<TypeParameterSymbol> typeParameters, bool ignored)
-            {
-                if (type is TypeParameterSymbol typeParameter)
-                {
-                    typeParameters.Add(typeParameter);
-                }
-
-                return false;
-            }
         }
 
-        internal static Location GetParameterLocation(ParameterSymbol parameter) => parameter.GetNonNullSyntaxNode().Location;
+        internal static Location GetParameterLocation(ParameterSymbol parameter)
+        {
+            CSharpSyntaxNode syntaxNode = parameter.GetNonNullSyntaxNode();
+
+            if (syntaxNode.SyntaxTree == CSharpSyntaxTree.Dummy && parameter.TryGetFirstLocation() is { } location)
+            {
+                return location;
+            }
+
+            return syntaxNode.Location;
+        }
 
         internal static void CheckParameterModifiers(
             BaseParameterSyntax parameter,
@@ -862,7 +910,7 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
             BindingDiagnosticBag diagnostics)
         {
             int parameterIndex = ordinal;
-            bool isDefault = syntax is ParameterSyntax { Default: { } };
+            bool isDefault = syntax is ParameterSyntax { Default: { } } && owner is not SynthesizedUnionCtor;
 
             if (thisKeyword.Kind() == SyntaxKind.ThisKeyword && parameterIndex != 0 && owner?.IsExtensionBlockMember() != true)
             {
@@ -927,6 +975,9 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
             BoundExpression convertedExpression,
             BindingDiagnosticBag diagnostics)
         {
+            Debug.Assert(owner is not ParameterSymbol);
+            Debug.Assert(owner is not SynthesizedUnionCtor);
+
             bool hasErrors = false;
 
             // SPEC VIOLATION: The spec says that the conversion from the initializer to the 
@@ -997,7 +1048,7 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
             }
             else if (!conversion.Exists ||
                 conversion.IsUserDefined ||
-                conversion.IsUnion || // https://github.com/dotnet/roslyn/issues/82636: Add coverage
+                conversion.IsUnion ||
                 conversion.IsIdentity && parameterType.SpecialType == SpecialType.System_Object && defaultExpression.Type.IsDynamic())
             {
                 // If we had no implicit conversion, or a user-defined conversion, report an error.

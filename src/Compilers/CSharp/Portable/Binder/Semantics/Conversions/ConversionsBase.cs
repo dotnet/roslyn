@@ -1769,7 +1769,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             var syntaxNode = new LiteralExpressionSyntax(greenNode, null, 0);
 
             TypeSymbol expectedAttributeType = corLibrary.GetSpecialType(SpecialType.System_Int32);
-            BoundLiteral intMaxValueLiteral = new BoundLiteral(syntaxNode, ConstantValue.Create(int.MaxValue), expectedAttributeType);
+            BoundLiteral intMaxValueLiteral = new BoundLiteral(syntaxNode, isInUnsafeRegion: false, ConstantValue.Create(int.MaxValue), expectedAttributeType);
 
             // Below is a duplication of relevant parts of ClassifyStandardImplicitConversion method.
             // It needs a compilation instance, but we don't have it and the relevant parts actually do not depend on
@@ -2052,14 +2052,14 @@ namespace Microsoft.CodeAnalysis.CSharp
 
             if (!IsNumericType(source) || !IsNumericType(destination))
             {
-                return ConversionKind.UnsetConversionKind;
+                return ConversionKind.NoConversion;
             }
 
             if (source.SpecialType == destination.SpecialType)
             {
                 // Notice that there is no implicit numeric conversion from a type to itself. That's an
                 // identity conversion.
-                return ConversionKind.UnsetConversionKind;
+                return ConversionKind.NoConversion;
             }
 
             var conversionKind = ConversionEasyOut.ClassifyConversion(source, destination);

@@ -9,7 +9,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Razor;
-using Microsoft.CodeAnalysis.ExternalAccess.Razor;
+using Microsoft.CodeAnalysis.LanguageServer;
 using Microsoft.CodeAnalysis.Razor;
 
 namespace Microsoft.CodeAnalysis;
@@ -18,8 +18,8 @@ internal static class SolutionExtensions
 {
     public static ImmutableArray<DocumentId> GetDocumentIdsWithUri(this Solution solution, Uri uri)
     {
-        Debug.Assert(RazorUri.IsGeneratedDocumentUri(uri) == false, "This won't work with source generated Uris");
-        return solution.GetDocumentIdsWithFilePath(uri.GetDocumentFilePath());
+        Debug.Assert(ProtocolConversions.IsSourceGeneratedScheme(uri.Scheme) == false, "This won't work with source generated Uris");
+        return solution.GetDocumentIdsWithFilePath(uri.GetDocumentFilePathFromUri());
     }
 
     public static bool TryGetRazorDocument(this Solution solution, Uri razorDocumentUri, [NotNullWhen(true)] out TextDocument? razorDocument)
@@ -72,22 +72,27 @@ internal static class SolutionExtensions
         return result is not null;
     }
 
-    public static Document GetRequiredDocument(this Solution solution, DocumentId documentId)
-    {
-        return solution.GetDocument(documentId)
-            ?? ThrowHelper.ThrowInvalidOperationException<Document>($"The document {documentId} did not exist in {solution.FilePath ?? "solution"}.");
-    }
-
-    public static bool TryGetSourceGeneratedDocumentIdentity(this Solution solution, Uri generatedDocumentUri, out RazorGeneratedDocumentIdentity identity)
+    public static bool TryGetSourceGeneratedDocumentIdentity(this Solution solution, DocumentUri generatedDocumentUri, out SourceGeneratedDocumentIdentity identity)
     {
         identity = default;
-        if (!RazorUri.IsGeneratedDocumentUri(generatedDocumentUri))
+
+        // Generated document Uris are computed by Roslyn so should always be parsable
+        if (generatedDocumentUri.ParsedDocumentUri is not { } parsedUri)
         {
             return false;
         }
 
-        identity = RazorUri.GetIdentityOfGeneratedDocument(solution, generatedDocumentUri);
+        if (!ProtocolConversions.IsSourceGeneratedScheme(parsedUri.Scheme))
+        {
+            return false;
+        }
 
+        if (SourceGeneratedDocumentUri.DeserializeIdentity(solution, parsedUri) is not { } docIdentity)
+        {
+            throw new InvalidOperationException($"Could not deserialize Uri into a source generated Uri: {parsedUri}");
+        }
+
+        identity = docIdentity;
         if (!identity.IsRazorSourceGeneratedDocument())
         {
             return false;
@@ -96,7 +101,7 @@ internal static class SolutionExtensions
         return true;
     }
 
-    public static async Task<SourceGeneratedDocument?> TryGetSourceGeneratedDocumentAsync(this Solution solution, Uri generatedDocumentUri, CancellationToken cancellationToken)
+    public static async Task<SourceGeneratedDocument?> TryGetSourceGeneratedDocumentAsync(this Solution solution, DocumentUri generatedDocumentUri, CancellationToken cancellationToken)
     {
         if (!solution.TryGetSourceGeneratedDocumentIdentity(generatedDocumentUri, out var identity) ||
             !solution.TryGetProject(identity.DocumentId.ProjectId, out var project))

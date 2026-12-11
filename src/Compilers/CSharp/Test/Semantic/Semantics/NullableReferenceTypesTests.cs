@@ -1095,6 +1095,110 @@ class C
                 );
         }
 
+        [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/76597")]
+        public void LockStatement_Null_LegacyBehavior()
+        {
+            var comp = CreateCompilation("""
+                class C
+                {
+                    void M()
+                    {
+                        lock (null)
+                        {
+                        }
+                    }
+                }
+                """, options: WithNullableEnable());
+            comp.VerifyDiagnostics(
+                // (5,15): warning CS8602: Dereference of a possibly null reference.
+                //         lock (null)
+                Diagnostic(ErrorCode.WRN_NullReferenceReceiver, "null").WithLocation(5, 15));
+        }
+
+        [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/76597")]
+        public void LockStatement_NullConstant_LegacyBehavior_Suppressed()
+        {
+            var comp = CreateCompilation("""
+                class C
+                {
+                    private const object? Null = null;
+
+                    void M()
+                    {
+                        lock (Null!)
+                        {
+                        }
+                    }
+                }
+                """, options: WithNullableEnable());
+            comp.VerifyDiagnostics();
+        }
+
+        [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/76597")]
+        public void LockStatement_Null_Strict()
+        {
+            var comp = CreateCompilation("""
+                class C
+                {
+                    void M()
+                    {
+                        lock (null)
+                        {
+                        }
+                    }
+                }
+                """, parseOptions: TestOptions.Regular.WithStrictFeature(), options: WithNullableEnable());
+            comp.VerifyDiagnostics(
+                // (5,15): error CS0185: '<null>' is not a reference type as required by the lock statement
+                //         lock (null)
+                Diagnostic(ErrorCode.ERR_LockNeedsReference, "null").WithArguments("<null>").WithLocation(5, 15));
+        }
+
+        [Theory, CombinatorialData]
+        [WorkItem("https://github.com/dotnet/roslyn/issues/76597")]
+        public void LockStatement_NullConstant(bool strict)
+        {
+            var comp = CreateCompilation("""
+                class C
+                {
+                    private const object? Null = null;
+
+                    void M()
+                    {
+                        lock (Null)
+                        {
+                        }
+                    }
+                }
+                """, parseOptions: strict ? TestOptions.Regular.WithStrictFeature() : TestOptions.Regular,
+                     options: WithNullableEnable());
+            comp.VerifyDiagnostics(
+                // (7,15): warning CS8602: Dereference of a possibly null reference.
+                //         lock (Null)
+                Diagnostic(ErrorCode.WRN_NullReferenceReceiver, "Null").WithLocation(7, 15));
+        }
+
+        [Theory, CombinatorialData]
+        [WorkItem("https://github.com/dotnet/roslyn/issues/76597")]
+        public void LockStatement_NullConstant_Suppressed(bool strict)
+        {
+            var comp = CreateCompilation("""
+                class C
+                {
+                    private const object? Null = null;
+
+                    void M()
+                    {
+                        lock (Null!)
+                        {
+                        }
+                    }
+                }
+                """, parseOptions: strict ? TestOptions.Regular.WithStrictFeature() : TestOptions.Regular,
+                     options: WithNullableEnable());
+            comp.VerifyDiagnostics();
+        }
+
         [Fact, WorkItem(33537, "https://github.com/dotnet/roslyn/issues/33537")]
         public void SuppressOnNullLiteralInAs()
         {
@@ -2692,21 +2796,9 @@ unsafe class C<T>
 }";
             var comp = CreateCompilation(source, options: WithNullable(TestOptions.UnsafeReleaseDll, NullableContextOptions.Enable));
             comp.VerifyDiagnostics(
-                // (6,9): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('C<string?>')
-                //         C<string?>* y1 = &x;
-                Diagnostic(ErrorCode.WRN_ManagedAddr, "C<string?>*").WithArguments("C<string?>").WithLocation(6, 9),
-                // (6,26): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('C<string>')
-                //         C<string?>* y1 = &x;
-                Diagnostic(ErrorCode.WRN_ManagedAddr, "&x").WithArguments("C<string>").WithLocation(6, 26),
                 // (6,26): warning CS8619: Nullability of reference types in value of type 'C<string>*' doesn't match target type 'C<string?>*'.
                 //         C<string?>* y1 = &x;
                 Diagnostic(ErrorCode.WRN_NullabilityMismatchInAssignment, "&x").WithArguments("C<string>*", "C<string?>*").WithLocation(6, 26),
-                // (7,9): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('C<string?>')
-                //         C<string?>* y2 = &x!;
-                Diagnostic(ErrorCode.WRN_ManagedAddr, "C<string?>*").WithArguments("C<string?>").WithLocation(7, 9),
-                // (7,26): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('C<string>')
-                //         C<string?>* y2 = &x!;
-                Diagnostic(ErrorCode.WRN_ManagedAddr, "&x!").WithArguments("C<string>").WithLocation(7, 26),
                 // (7,26): warning CS8619: Nullability of reference types in value of type 'C<string>*' doesn't match target type 'C<string?>*'.
                 //         C<string?>* y2 = &x!;
                 Diagnostic(ErrorCode.WRN_NullabilityMismatchInAssignment, "&x!").WithArguments("C<string>*", "C<string?>*").WithLocation(7, 26),
@@ -3272,7 +3364,7 @@ class C
     void M1(C x)
     {
         ref var y = ref x;
-        y = null;
+        y = null; // 0
         x.ToString();
         y.ToString(); // 1
     }
@@ -3295,6 +3387,9 @@ class C
 
             var comp = CreateCompilation(source, options: WithNullableEnable());
             comp.VerifyDiagnostics(
+                // (7,13): warning CS8625: Cannot convert null literal to non-nullable reference type.
+                //         y = null; // 0
+                Diagnostic(ErrorCode.WRN_NullAsNonNullable, "null").WithLocation(7, 13),
                 // (9,9): warning CS8602: Dereference of a possibly null reference.
                 //         y.ToString(); // 1
                 Diagnostic(ErrorCode.WRN_NullReferenceReceiver, "y").WithLocation(9, 9),
@@ -3311,6 +3406,99 @@ class C
                 //         y.ToString(); // 5
                 Diagnostic(ErrorCode.WRN_NullReferenceReceiver, "y").WithLocation(24, 9)
                 );
+        }
+
+        [Fact, WorkItem(42018, "https://github.com/dotnet/roslyn/issues/42018")]
+        public void RefAssignment_Inferred_TakesTargetNullability()
+        {
+            var source = @"
+class C
+{
+    string _field = """";
+    string? _nullableField;
+
+    void M1()
+    {
+        ref var local = ref _field;
+#line 100
+        local = null;
+        local = ref _field;
+#line 200
+        local = ref _nullableField;
+    }
+
+    void M2()
+    {
+        ref var local = ref _field;
+#line 300
+        local = ref _nullableField;
+    }
+
+    void M3()
+    {
+        _nullableField = """";
+        ref var local = ref _field;
+#line 400
+        local = ref _nullableField;
+    }
+
+    void M4()
+    {
+        ref var local = ref _nullableField;
+        local = null;
+        local = ref _nullableField;
+#line 500
+        local = ref _field;
+    }
+
+    void M5()
+    {
+        ref var local = ref _nullableField;
+#line 600
+        local = ref _field;
+    }
+
+    void M6(C x)
+    {
+#line 700
+        x = null;
+        ref var y = ref x;
+#line 800
+        x.ToString();
+#line 900
+        y.ToString();
+    }
+}";
+
+            var comp = CreateCompilation(source, options: WithNullableEnable());
+            comp.VerifyDiagnostics(
+                // (100,17): warning CS8625: Cannot convert null literal to non-nullable reference type.
+                //         local = null;
+                Diagnostic(ErrorCode.WRN_NullAsNonNullable, "null").WithLocation(100, 17),
+                // (200,21): warning CS8619: Nullability of reference types in value of type 'string?' doesn't match target type 'string'.
+                //         local = ref _nullableField;
+                Diagnostic(ErrorCode.WRN_NullabilityMismatchInAssignment, "_nullableField").WithArguments("string?", "string").WithLocation(200, 21),
+                // (300,21): warning CS8619: Nullability of reference types in value of type 'string?' doesn't match target type 'string'.
+                //         local = ref _nullableField;
+                Diagnostic(ErrorCode.WRN_NullabilityMismatchInAssignment, "_nullableField").WithArguments("string?", "string").WithLocation(300, 21),
+                // (400,21): warning CS8619: Nullability of reference types in value of type 'string?' doesn't match target type 'string'.
+                //         local = ref _nullableField;
+                Diagnostic(ErrorCode.WRN_NullabilityMismatchInAssignment, "_nullableField").WithArguments("string?", "string").WithLocation(400, 21),
+                // (500,21): warning CS8619: Nullability of reference types in value of type 'string' doesn't match target type 'string?'.
+                //         local = ref _field;
+                Diagnostic(ErrorCode.WRN_NullabilityMismatchInAssignment, "_field").WithArguments("string", "string?").WithLocation(500, 21),
+                // (600,21): warning CS8619: Nullability of reference types in value of type 'string' doesn't match target type 'string?'.
+                //         local = ref _field;
+                Diagnostic(ErrorCode.WRN_NullabilityMismatchInAssignment, "_field").WithArguments("string", "string?").WithLocation(600, 21),
+                // (700,13): warning CS8600: Converting null literal or possible null value to non-nullable type.
+                //         x = null;
+                Diagnostic(ErrorCode.WRN_ConvertingNullableToNonNullable, "null").WithLocation(700, 13),
+                // (800,9): warning CS8602: Dereference of a possibly null reference.
+                //         x.ToString();
+                Diagnostic(ErrorCode.WRN_NullReferenceReceiver, "x").WithLocation(800, 9),
+                // (900,9): warning CS8602: Dereference of a possibly null reference.
+                //         y.ToString();
+                Diagnostic(ErrorCode.WRN_NullReferenceReceiver, "y").WithLocation(900, 9));
         }
 
         [Fact, WorkItem(31370, "https://github.com/dotnet/roslyn/issues/31370")]
@@ -12317,15 +12505,15 @@ class B2 : A
                 // (25,50): warning CS8608: Nullability of reference types in type doesn't match overridden member.
                 //     public override event System.Action<string?> E1; // 2
                 Diagnostic(ErrorCode.WRN_NullabilityMismatchInTypeOnOverride, "E1").WithLocation(25, 50),
-                // (25,50): warning CS8618: Non-nullable event 'E1' is uninitialized. Consider declaring the event as nullable.
+                // (25,50): warning CS9404: Non-nullable event 'E1' must contain a non-null value when exiting constructor. Consider declaring the event as nullable.
                 //     public override event System.Action<string?> E1; // 2
-                Diagnostic(ErrorCode.WRN_UninitializedNonNullableField, "E1").WithArguments("event", "E1").WithLocation(25, 50),
+                Diagnostic(ErrorCode.WRN_UninitializedNonNullableEvent, "E1").WithArguments("event", "E1").WithLocation(25, 50),
                 // (26,49): warning CS8608: Nullability of reference types in type doesn't match overridden member.
                 //     public override event System.Action<string> E2; // 2
                 Diagnostic(ErrorCode.WRN_NullabilityMismatchInTypeOnOverride, "E2").WithLocation(26, 49),
-                // (26,49): warning CS8618: Non-nullable event 'E2' is uninitialized. Consider declaring the event as nullable.
+                // (26,49): warning CS9404: Non-nullable event 'E2' must contain a non-null value when exiting constructor. Consider declaring the event as nullable.
                 //     public override event System.Action<string> E2; // 2
-                Diagnostic(ErrorCode.WRN_UninitializedNonNullableField, "E2").WithArguments("event", "E2").WithLocation(26, 49)
+                Diagnostic(ErrorCode.WRN_UninitializedNonNullableEvent, "E2").WithArguments("event", "E2").WithLocation(26, 49)
                 );
 
             foreach (string typeName in new[] { "B1", "B2" })
@@ -12677,12 +12865,12 @@ class B2 : IA
                 // (18,41): warning CS8612: Nullability of reference types in type of 'event Action<string?> B1.E1' doesn't match implicitly implemented member 'event Action<string> IA.E1'.
                 //     public event System.Action<string?> E1 {add {} remove{}}
                 Diagnostic(ErrorCode.WRN_NullabilityMismatchInTypeOnImplicitImplementation, "E1").WithArguments("event Action<string?> B1.E1", "event Action<string> IA.E1").WithLocation(18, 41),
-                // (25,41): warning CS8618: Non-nullable event 'E1' is uninitialized. Consider declaring the event as nullable.
+                // (25,41): warning CS9404: Non-nullable event 'E1' must contain a non-null value when exiting constructor. Consider declaring the event as nullable.
                 //     public event System.Action<string?> E1; // 2
-                Diagnostic(ErrorCode.WRN_UninitializedNonNullableField, "E1").WithArguments("event", "E1").WithLocation(25, 41),
-                // (26,40): warning CS8618: Non-nullable event 'E2' is uninitialized. Consider declaring the event as nullable.
+                Diagnostic(ErrorCode.WRN_UninitializedNonNullableEvent, "E1").WithArguments("event", "E1").WithLocation(25, 41),
+                // (26,40): warning CS9404: Non-nullable event 'E2' must contain a non-null value when exiting constructor. Consider declaring the event as nullable.
                 //     public event System.Action<string> E2; // 2
-                Diagnostic(ErrorCode.WRN_UninitializedNonNullableField, "E2").WithArguments("event", "E2").WithLocation(26, 40)
+                Diagnostic(ErrorCode.WRN_UninitializedNonNullableEvent, "E2").WithArguments("event", "E2").WithLocation(26, 40)
                 );
 
             var ia = compilation.GetTypeByMetadataName("IA");
@@ -27071,10 +27259,7 @@ public struct Test
             c.VerifyDiagnostics(
                 // 0.cs(17,24): warning CS8603: Possible null reference return.
                 //                 return Value; // 1
-                Diagnostic(ErrorCode.WRN_NullReferenceReturn, "Value").WithLocation(17, 24),
-                // 0.cs(18,26): hidden CS9271: The pattern is redundant.
-                //             case { IsOk: true, IsIrrelevant: true }: // 2
-                Diagnostic(ErrorCode.HDN_RedundantPattern, "true").WithLocation(18, 26)
+                Diagnostic(ErrorCode.WRN_NullReferenceReturn, "Value").WithLocation(17, 24)
                 );
         }
 
@@ -27140,10 +27325,7 @@ public class Test
 }
 ", MemberNotNullWhenAttributeDefinition });
 
-            c.VerifyDiagnostics(
-                // 0.cs(17,39): hidden CS9271: The pattern is redundant.
-                //             case ({ IsOk: true }, not null): // 1
-                Diagnostic(ErrorCode.HDN_RedundantPattern, "null").WithLocation(17, 39));
+            c.VerifyDiagnostics();
         }
 
         [Fact, WorkItem(49750, "https://github.com/dotnet/roslyn/issues/49750"), CompilerTrait(CompilerFeature.Patterns)]
@@ -27174,10 +27356,7 @@ public class Test
 }
 ", MemberNotNullWhenAttributeDefinition });
 
-            c.VerifyDiagnostics(
-                // 0.cs(16,34): hidden CS9271: The pattern is redundant.
-                //             ({ IsOk: true }, not null) => M2(Value), // 1
-                Diagnostic(ErrorCode.HDN_RedundantPattern, "null").WithLocation(16, 34));
+            c.VerifyDiagnostics();
         }
 
         [Fact, WorkItem(49750, "https://github.com/dotnet/roslyn/issues/49750")]
@@ -27519,9 +27698,6 @@ public class C
                 // (11,41): warning CS8604: Possible null reference argument for parameter 'o2' in 'int C.Test(object o, object o2)'.
                 //             (not null, null) => Test(o, o2), // 1
                 Diagnostic(ErrorCode.WRN_NullReferenceArgument, "o2").WithArguments("o2", "int C.Test(object o, object o2)").WithLocation(11, 41),
-                // (12,28): hidden CS9271: The pattern is redundant.
-                //             (not null, not null) => Test(o, o2), // 2
-                Diagnostic(ErrorCode.HDN_RedundantPattern, "null").WithLocation(12, 28),
                 // (13,23): warning CS8604: Possible null reference argument for parameter 'o' in 'int C.Test(object o, object o2)'.
                 //             _ => Test(o, o2), // 3
                 Diagnostic(ErrorCode.WRN_NullReferenceArgument, "o").WithArguments("o", "int C.Test(object o, object o2)").WithLocation(13, 23),
@@ -27584,9 +27760,6 @@ public class C
                 // (12,25): warning CS8604: Possible null reference argument for parameter 'o2' in 'void C.Test(object o, object o2)'.
                 //                 Test(o, o2); // 1
                 Diagnostic(ErrorCode.WRN_NullReferenceArgument, "o2").WithArguments("o2", "void C.Test(object o, object o2)").WithLocation(12, 25),
-                // (14,33): hidden CS9271: The pattern is redundant.
-                //             case (not null, not null): // 2
-                Diagnostic(ErrorCode.HDN_RedundantPattern, "null").WithLocation(14, 33),
                 // (18,22): warning CS8604: Possible null reference argument for parameter 'o' in 'void C.Test(object o, object o2)'.
                 //                 Test(o, o2); // 3
                 Diagnostic(ErrorCode.WRN_NullReferenceArgument, "o").WithArguments("o", "void C.Test(object o, object o2)").WithLocation(18, 22),
@@ -27627,9 +27800,6 @@ public struct Test
 ", MemberNotNullWhenAttributeDefinition });
 
             c.VerifyDiagnostics(
-                // 0.cs(15,26): hidden CS9274: The pattern is redundant.
-                //             case { IsOk: bool }:
-                Diagnostic(ErrorCode.HDN_RedundantPattern, "bool").WithLocation(15, 26),
                 // 0.cs(16,24): warning CS8603: Possible null reference return.
                 //                 return Value; // 1
                 Diagnostic(ErrorCode.WRN_NullReferenceReturn, "Value").WithLocation(16, 24)
@@ -27697,9 +27867,6 @@ public struct Test
 ", MemberNotNullWhenAttributeDefinition });
 
             c.VerifyDiagnostics(
-                // 0.cs(18,50): hidden CS9271: The pattern is redundant.
-                //             case { IsOk: true, IsIrrelevant: not true }: // 1
-                Diagnostic(ErrorCode.HDN_RedundantPattern, "true").WithLocation(18, 50),
                 // 0.cs(21,24): warning CS8603: Possible null reference return.
                 //                 return Value; // 2
                 Diagnostic(ErrorCode.WRN_NullReferenceReturn, "Value").WithLocation(21, 24)
@@ -51767,6 +51934,22 @@ class C
                 );
         }
 
+        [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/84642")]
+        public void EqualsBoolConstant_DefaultLiteral()
+        {
+            var source = """
+                class C
+                {
+                    static bool M()
+                    {
+                        return default != true;
+                    }
+                }
+                """;
+
+            CreateNullableCompilation(source).VerifyEmitDiagnostics();
+        }
+
         [Fact]
         public void EqualsBoolConstant_UserDefinedOperator_BoolRight()
         {
@@ -52071,9 +52254,6 @@ class C
                 // (32,15): warning CS8602: Dereference of a possibly null reference.
                 //             ? x.ToString() // 5
                 Diagnostic(ErrorCode.WRN_NullReferenceReceiver, "x").WithLocation(32, 15),
-                // (38,39): hidden CS9271: The pattern is redundant.
-                //         _ = c?.M0(x = 0) is not (C or { }) // 6
-                Diagnostic(ErrorCode.HDN_RedundantPattern, "{ }").WithLocation(38, 39),
                 // (39,15): warning CS8602: Dereference of a possibly null reference.
                 //             ? x.ToString() // 7
                 Diagnostic(ErrorCode.WRN_NullReferenceReceiver, "x").WithLocation(39, 15),
@@ -52606,18 +52786,12 @@ class C
                 // 0.cs(33,15): warning CS8602: Dereference of a possibly null reference.
                 //             : obj.ToString(); // 10
                 Diagnostic(ErrorCode.WRN_NullReferenceReceiver, "obj").WithLocation(33, 15),
-                // 0.cs(38,39): hidden CS9271: The pattern is redundant.
-                //         _ = c?.M0(out obj) is bool or true // 11
-                Diagnostic(ErrorCode.HDN_RedundantPattern, "true").WithLocation(38, 39),
                 // 0.cs(39,15): warning CS8602: Dereference of a possibly null reference.
                 //             ? obj.ToString() // 12
                 Diagnostic(ErrorCode.WRN_NullReferenceReceiver, "obj").WithLocation(39, 15),
                 // 0.cs(40,15): warning CS8602: Dereference of a possibly null reference.
                 //             : obj.ToString(); // 13
                 Diagnostic(ErrorCode.WRN_NullReferenceReceiver, "obj").WithLocation(40, 15),
-                // 0.cs(45,38): hidden CS9271: The pattern is redundant.
-                //         _ = c?.M0(out obj) is { } or true // 14
-                Diagnostic(ErrorCode.HDN_RedundantPattern, "true").WithLocation(45, 38),
                 // 0.cs(46,15): warning CS8602: Dereference of a possibly null reference.
                 //             ? obj.ToString() // 15
                 Diagnostic(ErrorCode.WRN_NullReferenceReceiver, "obj").WithLocation(46, 15),
@@ -75516,15 +75690,15 @@ class Test
                     // (12,9): warning CS8602: Dereference of a possibly null reference.
                     //         E1();
                     Diagnostic(ErrorCode.WRN_NullReferenceReceiver, "E1").WithLocation(12, 9),
-                    // (16,14): warning CS8618: Non-nullable event 'E2' is uninitialized. Consider declaring the event as nullable.
+                    // (16,14): warning CS9404: Non-nullable event 'E2' must contain a non-null value when exiting constructor. Consider declaring the event as nullable.
                     //     event D2 E2;
-                    Diagnostic(ErrorCode.WRN_UninitializedNonNullableField, "E2").WithArguments("event", "E2").WithLocation(16, 14),
+                    Diagnostic(ErrorCode.WRN_UninitializedNonNullableEvent, "E2").WithArguments("event", "E2").WithLocation(16, 14),
                     // (20,12): warning CS8625: Cannot convert null literal to non-nullable reference type.
                     //         E2(null);
                     Diagnostic(ErrorCode.WRN_NullAsNonNullable, "null").WithLocation(20, 12),
-                    // (24,14): warning CS8618: Non-nullable event 'E3' is uninitialized. Consider declaring the event as nullable.
+                    // (24,14): warning CS9404: Non-nullable event 'E3' must contain a non-null value when exiting constructor. Consider declaring the event as nullable.
                     //     event D3 E3;
-                    Diagnostic(ErrorCode.WRN_UninitializedNonNullableField, "E3").WithArguments("event", "E3").WithLocation(24, 14),
+                    Diagnostic(ErrorCode.WRN_UninitializedNonNullableEvent, "E3").WithArguments("event", "E3").WithLocation(24, 14),
                     // (28,21): warning CS8600: Converting null literal or possible null value to non-nullable type.
                     //         object x3 = E3();
                     Diagnostic(ErrorCode.WRN_ConvertingNullableToNonNullable, "E3()").WithLocation(28, 21),
@@ -75686,9 +75860,9 @@ class Test
 " }, options: WithNullableEnable());
 
             c.VerifyDiagnostics(
-                // (8,32): warning CS8618: Non-nullable event 'E1' is uninitialized. Consider declaring the event as nullable.
+                // (8,32): warning CS9404: Non-nullable event 'E1' must contain a non-null value when exiting constructor. Consider declaring the event as nullable.
                 //     public event System.Action E1;
-                Diagnostic(ErrorCode.WRN_UninitializedNonNullableField, "E1").WithArguments("event", "E1").WithLocation(8, 32),
+                Diagnostic(ErrorCode.WRN_UninitializedNonNullableEvent, "E1").WithArguments("event", "E1").WithLocation(8, 32),
                 // (12,28): warning CS8602: Dereference of a possibly null reference.
                 //         System.Action v1 = x1.E1;
                 Diagnostic(ErrorCode.WRN_NullReferenceReceiver, "x1").WithLocation(12, 28)
@@ -75967,9 +76141,9 @@ class B
             var comp = CreateCompilation(new[] { source }, options: WithNullableEnable());
             // https://github.com/dotnet/roslyn/issues/31018: Report warnings for // 3 and // 4.
             comp.VerifyDiagnostics(
-                // (6,30): warning CS8618: Non-nullable event 'E' must contain a non-null value when exiting constructor. Consider adding the 'required' modifier or declaring the event as nullable.
+                // (6,30): warning CS9404: Non-nullable event 'E' must contain a non-null value when exiting constructor. Consider declaring the event as nullable.
                 //     event Action<A<object?>> E;
-                Diagnostic(ErrorCode.WRN_UninitializedNonNullableField, "E").WithArguments("event", "E").WithLocation(6, 30),
+                Diagnostic(ErrorCode.WRN_UninitializedNonNullableEvent, "E").WithArguments("event", "E").WithLocation(6, 30),
                 // (10,17): warning CS8622: Nullability of reference types in type of parameter 'a' of 'void B.F1(A<object> a)' doesn't match the target delegate 'Action<A<object?>>' (possibly because of nullability attributes).
                 //         b1.E += F1; // 1
                 Diagnostic(ErrorCode.WRN_NullabilityMismatchInParameterTypeOfTargetDelegate, "F1").WithArguments("a", "void B.F1(A<object> a)", "System.Action<A<object?>>").WithLocation(10, 17),
@@ -77261,12 +77435,12 @@ class C
         public void NullableAttribute_04()
         {
             var source =
-@"#pragma warning disable 8618
+@"#pragma warning disable 8618, 9404
 using System.Runtime.CompilerServices;
 
 public abstract class B
 {
-    [Nullable(0)] public string F1; 
+    [Nullable(0)] public string F1;
     [Nullable(1)] public event System.Action E1;
     [Nullable(2)] public string[][,] P2 {get; set;}
     [return:Nullable(0)] public System.Action<string?> M1(string? x) 
@@ -77344,14 +77518,14 @@ public class CL0
 ";
 
             string source1 =
-@"#pragma warning disable 8618
+@"#pragma warning disable 8618, 9404
 using System;
 
 
-partial class C 
+partial class C
 {
 
-    partial class B 
+    partial class B
     {
 #nullable enable
         public event Action E1;
@@ -77592,9 +77766,9 @@ partial class C
                 // (8,38): warning CS8632: The annotation for nullable reference types should only be used in code within a '#nullable' annotations context.
                 //         void Test21(CL0.CL1 c, Action? x21) // 4
                 Diagnostic(ErrorCode.WRN_MissingNonNullTypesContextForAnnotation, "?").WithLocation(8, 38),
-                // (11,29): warning CS8618: Non-nullable event 'E1' is uninitialized. Consider declaring the event as nullable.
+                // (11,29): warning CS9404: Non-nullable event 'E1' must contain a non-null value when exiting constructor. Consider declaring the event as nullable.
                 //         public event Action E1;
-                Diagnostic(ErrorCode.WRN_UninitializedNonNullableField, "E1").WithArguments("event", "E1").WithLocation(11, 29)
+                Diagnostic(ErrorCode.WRN_UninitializedNonNullableEvent, "E1").WithArguments("event", "E1").WithLocation(11, 29)
                 );
 
             CSharpCompilation c1 = CreateCompilation(new[] { lib },
@@ -77754,9 +77928,9 @@ partial class C
                                                                 options: WithNullableEnable());
 
             c.VerifyDiagnostics(
-                // (9,29): warning CS8618: Non-nullable event 'E1' is uninitialized. Consider declaring the event as nullable.
+                // (9,29): warning CS9404: Non-nullable event 'E1' must contain a non-null value when exiting constructor. Consider declaring the event as nullable.
                 //         public event Action E1;
-                Diagnostic(ErrorCode.WRN_UninitializedNonNullableField, "E1").WithArguments("event", "E1").WithLocation(9, 29),
+                Diagnostic(ErrorCode.WRN_UninitializedNonNullableEvent, "E1").WithArguments("event", "E1").WithLocation(9, 29),
                 // (9,38): warning CS8632: The annotation for nullable reference types should only be used in code within a '#nullable' annotations context.
                 //         void Test21(CL0.CL1 c, Action? x21) // 4
                 Diagnostic(ErrorCode.WRN_MissingNonNullTypesContextForAnnotation, "?").WithLocation(9, 38),
@@ -77895,9 +78069,9 @@ partial class C
                                                                 options: WithNullableEnable());
 
             c.VerifyDiagnostics(
-                // (9,29): warning CS8618: Non-nullable event 'E1' is uninitialized. Consider declaring the event as nullable.
+                // (9,29): warning CS9404: Non-nullable event 'E1' must contain a non-null value when exiting constructor. Consider declaring the event as nullable.
                 //         public event Action E1;
-                Diagnostic(ErrorCode.WRN_UninitializedNonNullableField, "E1").WithArguments("event", "E1").WithLocation(9, 29),
+                Diagnostic(ErrorCode.WRN_UninitializedNonNullableEvent, "E1").WithArguments("event", "E1").WithLocation(9, 29),
                 // (10,38): warning CS8632: The annotation for nullable reference types should only be used in code within a '#nullable' annotations context.
                 //         void Test21(CL0.CL1 c, Action? x21) // 4
                 Diagnostic(ErrorCode.WRN_MissingNonNullTypesContextForAnnotation, "?").WithLocation(10, 38),
@@ -81932,7 +82106,7 @@ public class D
         public void NonNullTypesInCSharp7_FromMetadata()
         {
             var libSource = @"#nullable enable
-#pragma warning disable 8618
+#pragma warning disable 8618, 9404
 public class C
 {
     public static string field;
@@ -93858,12 +94032,6 @@ class C
             var comp = CreateCompilation(new[] { source }, options: WithNullableEnable(TestOptions.UnsafeDebugDll));
             comp.VerifyTypes();
             comp.VerifyDiagnostics(
-                // (4,28): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('object')
-                //     static void G(object?* x, object* y) // 1
-                Diagnostic(ErrorCode.WRN_ManagedAddr, "x").WithArguments("object").WithLocation(4, 28),
-                // (4,39): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('object')
-                //     static void G(object?* x, object* y) // 1
-                Diagnostic(ErrorCode.WRN_ManagedAddr, "y").WithArguments("object").WithLocation(4, 39),
                 // (7,9): error CS0306: The type 'object*' may not be used as a type argument
                 //         F(x, x)/*T:object?**/; // 2
                 Diagnostic(ErrorCode.ERR_BadTypeArgument, "F").WithArguments("object*").WithLocation(7, 9),
@@ -93890,10 +94058,7 @@ class C
                 Diagnostic(ErrorCode.ERR_BadTypeArgument, "F").WithArguments("object*").WithLocation(14, 9),
                 // (15,9): error CS0306: The type 'object*' may not be used as a type argument
                 //         F(z, z)/*T:object**/;  // 10
-                Diagnostic(ErrorCode.ERR_BadTypeArgument, "F").WithArguments("object*").WithLocation(15, 9),
-                // (20,27): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('object')
-                //     public static object* z = null; // 11
-                Diagnostic(ErrorCode.WRN_ManagedAddr, "z").WithArguments("object").WithLocation(20, 27)
+                Diagnostic(ErrorCode.ERR_BadTypeArgument, "F").WithArguments("object*").WithLocation(15, 9)
                 );
         }
 
@@ -108997,9 +109162,6 @@ public interface IB
             var comp1 = CreateCompilation(new[] { source }, options: WithNullableEnable());
 
             comp1.VerifyDiagnostics(
-                // (9,9): warning CS8631: The type 'TB1?' cannot be used as type parameter 'TM2' in the generic type or method 'B<TB1>.M1<TM1, TM2>(TM1, TM2)'. Nullability of type argument 'TB1?' doesn't match constraint type 'TB1'.
-                //         M1(b2, a2); // 1
-                Diagnostic(ErrorCode.WRN_NullabilityMismatchInTypeParameterConstraint, "M1").WithArguments("B<TB1>.M1<TM1, TM2>(TM1, TM2)", "TB1", "TM2", "TB1?").WithLocation(9, 9),
                 // (10,9): warning CS8631: The type 'TB1?' cannot be used as type parameter 'TM2' in the generic type or method 'B<TB1>.M1<TM1, TM2>(TM1, TM2)'. Nullability of type argument 'TB1?' doesn't match constraint type 'TB1'.
                 //         M1<TB1, TB1?>(b2, a2); // 2
                 Diagnostic(ErrorCode.WRN_NullabilityMismatchInTypeParameterConstraint, "M1<TB1, TB1?>").WithArguments("B<TB1>.M1<TM1, TM2>(TM1, TM2)", "TB1", "TM2", "TB1?").WithLocation(10, 9)
@@ -109029,9 +109191,6 @@ public interface IB
             var comp1 = CreateCompilation(new[] { source }, options: WithNullableEnable());
 
             comp1.VerifyDiagnostics(
-                // (9,9): warning CS8631: The type 'TB1?' cannot be used as type parameter 'TM2' in the generic type or method 'B<TB1>.M1<TM1, TM2>(TM1, TM2)'. Nullability of type argument 'TB1?' doesn't match constraint type 'TB1'.
-                //         M1(b2, a2); // 1
-                Diagnostic(ErrorCode.WRN_NullabilityMismatchInTypeParameterConstraint, "M1").WithArguments("B<TB1>.M1<TM1, TM2>(TM1, TM2)", "TB1", "TM2", "TB1?").WithLocation(9, 9),
                 // (10,9): warning CS8631: The type 'TB1?' cannot be used as type parameter 'TM2' in the generic type or method 'B<TB1>.M1<TM1, TM2>(TM1, TM2)'. Nullability of type argument 'TB1?' doesn't match constraint type 'TB1'.
                 //         M1<TB1, TB1?>(b2, a2); // 2
                 Diagnostic(ErrorCode.WRN_NullabilityMismatchInTypeParameterConstraint, "M1<TB1, TB1?>").WithArguments("B<TB1>.M1<TM1, TM2>(TM1, TM2)", "TB1", "TM2", "TB1?").WithLocation(10, 9)
@@ -109061,9 +109220,6 @@ public interface IB
             var comp1 = CreateCompilation(new[] { source }, options: WithNullableEnable());
 
             comp1.VerifyDiagnostics(
-                // (9,9): warning CS8631: The type 'TB1?' cannot be used as type parameter 'TM2' in the generic type or method 'B<TB1>.M1<TM1, TM2>(TM1, TM2)'. Nullability of type argument 'TB1?' doesn't match constraint type 'TB1'.
-                //         M1(b2, a2); // 1
-                Diagnostic(ErrorCode.WRN_NullabilityMismatchInTypeParameterConstraint, "M1").WithArguments("B<TB1>.M1<TM1, TM2>(TM1, TM2)", "TB1", "TM2", "TB1?").WithLocation(9, 9),
                 // (10,9): warning CS8631: The type 'TB1?' cannot be used as type parameter 'TM2' in the generic type or method 'B<TB1>.M1<TM1, TM2>(TM1, TM2)'. Nullability of type argument 'TB1?' doesn't match constraint type 'TB1'.
                 //         M1<TB1, TB1?>(b2, a2); // 2
                 Diagnostic(ErrorCode.WRN_NullabilityMismatchInTypeParameterConstraint, "M1<TB1, TB1?>").WithArguments("B<TB1>.M1<TM1, TM2>(TM1, TM2)", "TB1", "TM2", "TB1?").WithLocation(10, 9)
@@ -109099,9 +109255,6 @@ public interface IC
             var comp1 = CreateCompilation(new[] { source }, options: WithNullableEnable());
 
             comp1.VerifyDiagnostics(
-                // (9,9): warning CS8631: The type 'TB1?' cannot be used as type parameter 'TM2' in the generic type or method 'B<TB1>.M1<TM1, TM2>(TM1, TM2)'. Nullability of type argument 'TB1?' doesn't match constraint type 'TB1'.
-                //         M1(b2, a2); // 1
-                Diagnostic(ErrorCode.WRN_NullabilityMismatchInTypeParameterConstraint, "M1").WithArguments("B<TB1>.M1<TM1, TM2>(TM1, TM2)", "TB1", "TM2", "TB1?").WithLocation(9, 9),
                 // (10,9): warning CS8631: The type 'TB1?' cannot be used as type parameter 'TM2' in the generic type or method 'B<TB1>.M1<TM1, TM2>(TM1, TM2)'. Nullability of type argument 'TB1?' doesn't match constraint type 'TB1'.
                 //         M1<TB1, TB1?>(b2, a2); // 2
                 Diagnostic(ErrorCode.WRN_NullabilityMismatchInTypeParameterConstraint, "M1<TB1, TB1?>").WithArguments("B<TB1>.M1<TM1, TM2>(TM1, TM2)", "TB1", "TM2", "TB1?").WithLocation(10, 9)
@@ -109137,9 +109290,6 @@ public interface IC
             var comp1 = CreateCompilation(new[] { source }, options: WithNullableEnable());
 
             comp1.VerifyDiagnostics(
-                // (9,9): warning CS8631: The type 'TB1?' cannot be used as type parameter 'TM2' in the generic type or method 'B<TB1>.M1<TM1, TM2>(TM1, TM2)'. Nullability of type argument 'TB1?' doesn't match constraint type 'TB1'.
-                //         M1(b2, a2); // 1
-                Diagnostic(ErrorCode.WRN_NullabilityMismatchInTypeParameterConstraint, "M1").WithArguments("B<TB1>.M1<TM1, TM2>(TM1, TM2)", "TB1", "TM2", "TB1?").WithLocation(9, 9),
                 // (10,9): warning CS8631: The type 'TB1?' cannot be used as type parameter 'TM2' in the generic type or method 'B<TB1>.M1<TM1, TM2>(TM1, TM2)'. Nullability of type argument 'TB1?' doesn't match constraint type 'TB1'.
                 //         M1<TB1, TB1?>(b2, a2); // 2
                 Diagnostic(ErrorCode.WRN_NullabilityMismatchInTypeParameterConstraint, "M1<TB1, TB1?>").WithArguments("B<TB1>.M1<TM1, TM2>(TM1, TM2)", "TB1", "TM2", "TB1?").WithLocation(10, 9)
@@ -110085,9 +110235,9 @@ class C
             var comp = CreateCompilation(new[] { source }, options: WithNullableEnable());
             // https://github.com/dotnet/roslyn/issues/29983: Should not report warning for `x6.ToString()`.
             comp.VerifyDiagnostics(
-                // (29,9): error CS0411: The type arguments for method 'C.CopyOutInherit<T1, T2>(T1, out T2)' cannot be inferred from the usage. Try specifying the type arguments explicitly.
-                //         CopyOutInherit(u, out var x7);
-                Diagnostic(ErrorCode.ERR_CantInferMethTypeArgs, "CopyOutInherit").WithArguments("C.CopyOutInherit<T1, T2>(T1, out T2)").WithLocation(29, 9),
+                // (30,9): warning CS8602: Dereference of a possibly null reference.
+                //         x7.ToString();
+                Diagnostic(ErrorCode.WRN_NullReferenceReceiver, "x7").WithLocation(30, 9),
                 // (10,9): warning CS8602: Dereference of a possibly null reference.
                 //         x1.ToString(); // 1
                 Diagnostic(ErrorCode.WRN_NullReferenceReceiver, "x1").WithLocation(10, 9),
@@ -110324,7 +110474,7 @@ class B
 @"using System;
 #pragma warning disable 0067
 #pragma warning disable 0169
-#pragma warning disable 8618
+#pragma warning disable 8618, 9404
 delegate T? D<T>();
 class A<T>
 {
@@ -115527,7 +115677,7 @@ class C
         {
             var source =
 @"#pragma warning disable 0649
-#pragma warning disable 8618
+#pragma warning disable 8618, 9404
 delegate void D();
 class C
 {
@@ -119227,6 +119377,8 @@ class Outer
 
         M3<I1<T>, U>(y0, null);
         M3<I1<object>, string>(z0, null);
+
+        M3<I1<T>, T>(M2(x0), a0);
     }
 
     I1<U> M2<U>(U a) => throw null!;
@@ -119237,18 +119389,30 @@ interface I1<in U> {}
 ";
 
             CreateCompilation(source, options: WithNullableEnable()).VerifyDiagnostics(
-                // (6,9): warning CS8631: The type 'I1<T>' cannot be used as type parameter 'U' in the generic type or method 'Outer.M3<U, W>(U, W?)'. Nullability of type argument 'I1<T>' doesn't match constraint type 'I1<U?>'.
+                // (6,9): warning CS8631: The type 'I1<T>' cannot be used as type parameter 'U' in the generic type or method 'Outer.M3<U, W>(U, W?)'. Nullability of type argument 'I1<T>' doesn't match constraint type 'I1<T?>'.
                 //         M3(M2(x0), a0);
-                Diagnostic(ErrorCode.WRN_NullabilityMismatchInTypeParameterConstraint, "M3").WithArguments("Outer.M3<U, W>(U, W?)", "I1<U?>", "U", "I1<T>").WithLocation(6, 9),
-                // (9,9): warning CS8631: The type 'I1<T>' cannot be used as type parameter 'U' in the generic type or method 'Outer.M3<U, W>(U, W?)'. Nullability of type argument 'I1<T>' doesn't match constraint type 'I1<U?>'.
+                Diagnostic(ErrorCode.WRN_NullabilityMismatchInTypeParameterConstraint, "M3").WithArguments("Outer.M3<U, W>(U, W?)", "I1<T?>", "U", "I1<T>").WithLocation(6, 9),
+                // (6,9): warning CS8634: The type 'T' cannot be used as type parameter 'W' in the generic type or method 'Outer.M3<U, W>(U, W?)'. Nullability of type argument 'T' doesn't match 'class' constraint.
                 //         M3(M2(x0), a0);
-                Diagnostic(ErrorCode.WRN_NullabilityMismatchInTypeParameterConstraint, "M3").WithArguments("Outer.M3<U, W>(U, W?)", "I1<U?>", "U", "I1<T>").WithLocation(9, 9),
+                Diagnostic(ErrorCode.WRN_NullabilityMismatchInTypeParameterReferenceTypeConstraint, "M3").WithArguments("Outer.M3<U, W>(U, W?)", "W", "T").WithLocation(6, 9),
+                // (9,9): warning CS8631: The type 'I1<T>' cannot be used as type parameter 'U' in the generic type or method 'Outer.M3<U, W>(U, W?)'. Nullability of type argument 'I1<T>' doesn't match constraint type 'I1<T?>'.
+                //         M3(M2(x0), a0);
+                Diagnostic(ErrorCode.WRN_NullabilityMismatchInTypeParameterConstraint, "M3").WithArguments("Outer.M3<U, W>(U, W?)", "I1<T?>", "U", "I1<T>").WithLocation(9, 9),
+                // (9,9): warning CS8634: The type 'T' cannot be used as type parameter 'W' in the generic type or method 'Outer.M3<U, W>(U, W?)'. Nullability of type argument 'T' doesn't match 'class' constraint.
+                //         M3(M2(x0), a0);
+                Diagnostic(ErrorCode.WRN_NullabilityMismatchInTypeParameterReferenceTypeConstraint, "M3").WithArguments("Outer.M3<U, W>(U, W?)", "W", "T").WithLocation(9, 9),
                 // (11,9): warning CS8631: The type 'I1<T>' cannot be used as type parameter 'U' in the generic type or method 'Outer.M3<U, W>(U, W?)'. Nullability of type argument 'I1<T>' doesn't match constraint type 'I1<U?>'.
                 //         M3<I1<T>, U>(y0, null);
                 Diagnostic(ErrorCode.WRN_NullabilityMismatchInTypeParameterConstraint, "M3<I1<T>, U>").WithArguments("Outer.M3<U, W>(U, W?)", "I1<U?>", "U", "I1<T>").WithLocation(11, 9),
                 // (12,9): warning CS8631: The type 'I1<object>' cannot be used as type parameter 'U' in the generic type or method 'Outer.M3<U, W>(U, W?)'. Nullability of type argument 'I1<object>' doesn't match constraint type 'I1<string?>'.
                 //         M3<I1<object>, string>(z0, null);
-                Diagnostic(ErrorCode.WRN_NullabilityMismatchInTypeParameterConstraint, "M3<I1<object>, string>").WithArguments("Outer.M3<U, W>(U, W?)", "I1<string?>", "U", "I1<object>").WithLocation(12, 9)
+                Diagnostic(ErrorCode.WRN_NullabilityMismatchInTypeParameterConstraint, "M3<I1<object>, string>").WithArguments("Outer.M3<U, W>(U, W?)", "I1<string?>", "U", "I1<object>").WithLocation(12, 9),
+                // (14,9): warning CS8631: The type 'I1<T>' cannot be used as type parameter 'U' in the generic type or method 'Outer.M3<U, W>(U, W?)'. Nullability of type argument 'I1<T>' doesn't match constraint type 'I1<T?>'.
+                //         M3<I1<T>, T>(M2(x0), a0);
+                Diagnostic(ErrorCode.WRN_NullabilityMismatchInTypeParameterConstraint, "M3<I1<T>, T>").WithArguments("Outer.M3<U, W>(U, W?)", "I1<T?>", "U", "I1<T>").WithLocation(14, 9),
+                // (14,9): warning CS8634: The type 'T' cannot be used as type parameter 'W' in the generic type or method 'Outer.M3<U, W>(U, W?)'. Nullability of type argument 'T' doesn't match 'class' constraint.
+                //         M3<I1<T>, T>(M2(x0), a0);
+                Diagnostic(ErrorCode.WRN_NullabilityMismatchInTypeParameterReferenceTypeConstraint, "M3<I1<T>, T>").WithArguments("Outer.M3<U, W>(U, W?)", "W", "T").WithLocation(14, 9)
                 );
         }
 
@@ -119327,6 +119491,7 @@ class Outer
         
         if (x0 == null) return;
         M3(M2(x0), a0);
+        M3<I1<T>, T>(M2(x0), a0);
 
         M3<I1<T>, U>(y0, null);
         M3<I1<object>, string>(z0, null);
@@ -119339,7 +119504,17 @@ class Outer
 interface I1<in U> {}
 ";
 
-            CreateCompilation(source, options: WithNullableEnable()).VerifyDiagnostics();
+            CreateCompilation(source, options: WithNullableEnable()).VerifyDiagnostics(
+                // (6,9): warning CS8634: The type 'T' cannot be used as type parameter 'W' in the generic type or method 'Outer.M3<U, W>(U, W?)'. Nullability of type argument 'T' doesn't match 'class' constraint.
+                //         M3(M2(x0), a0);
+                Diagnostic(ErrorCode.WRN_NullabilityMismatchInTypeParameterReferenceTypeConstraint, "M3").WithArguments("Outer.M3<U, W>(U, W?)", "W", "T").WithLocation(6, 9),
+                // (9,9): warning CS8634: The type 'T' cannot be used as type parameter 'W' in the generic type or method 'Outer.M3<U, W>(U, W?)'. Nullability of type argument 'T' doesn't match 'class' constraint.
+                //         M3(M2(x0), a0);
+                Diagnostic(ErrorCode.WRN_NullabilityMismatchInTypeParameterReferenceTypeConstraint, "M3").WithArguments("Outer.M3<U, W>(U, W?)", "W", "T").WithLocation(9, 9),
+                // (10,9): warning CS8634: The type 'T' cannot be used as type parameter 'W' in the generic type or method 'Outer.M3<U, W>(U, W?)'. Nullability of type argument 'T' doesn't match 'class' constraint.
+                //         M3<I1<T>, T>(M2(x0), a0);
+                Diagnostic(ErrorCode.WRN_NullabilityMismatchInTypeParameterReferenceTypeConstraint, "M3<I1<T>, T>").WithArguments("Outer.M3<U, W>(U, W?)", "W", "T").WithLocation(10, 9)
+                );
         }
 
         [Fact]
@@ -123766,9 +123941,9 @@ class Program
             var comp = CreateCompilation(new[] { source }, options: WithNullableEnable());
             // https://github.com/dotnet/roslyn/issues/31018: Report warnings.
             comp.VerifyDiagnostics(
-                // (5,25): warning CS8618: Non-nullable event 'E' is uninitialized. Consider declaring the event as nullable.
+                // (5,25): warning CS9404: Non-nullable event 'E' must contain a non-null value when exiting constructor. Consider declaring the event as nullable.
                 //     internal event D<T> E;
-                Diagnostic(ErrorCode.WRN_UninitializedNonNullableField, "E").WithArguments("event", "E").WithLocation(5, 25)
+                Diagnostic(ErrorCode.WRN_UninitializedNonNullableEvent, "E").WithArguments("event", "E").WithLocation(5, 25)
                 );
         }
 
@@ -141494,13 +141669,8 @@ class Program
             comp.VerifyDiagnostics(
                 // (11,15): warning CS8600: Converting null literal or possible null value to non-nullable type.
                 //         T y = null; // 1
-                Diagnostic(ErrorCode.WRN_ConvertingNullableToNonNullable, "null").WithLocation(11, 15),
-                // (14,14): warning CS8631: The type 'T?' cannot be used as type parameter 'U' in the generic type or method 'E.F<T, U>(T, U)'. Nullability of type argument 'T?' doesn't match constraint type 'T'.
-                //         d1 = x.F; // 2
-                Diagnostic(ErrorCode.WRN_NullabilityMismatchInTypeParameterConstraint, "x.F").WithArguments("E.F<T, U>(T, U)", "T", "U", "T?").WithLocation(14, 14),
-                // (18,23): warning CS8631: The type 'T?' cannot be used as type parameter 'U' in the generic type or method 'E.F<T, U>(T, U)'. Nullability of type argument 'T?' doesn't match constraint type 'T'.
-                //         _ = new D<T?>(x.F); // 3
-                Diagnostic(ErrorCode.WRN_NullabilityMismatchInTypeParameterConstraint, "x.F").WithArguments("E.F<T, U>(T, U)", "T", "U", "T?").WithLocation(18, 23));
+                Diagnostic(ErrorCode.WRN_ConvertingNullableToNonNullable, "null").WithLocation(11, 15)
+                );
         }
 
         [Fact]
@@ -159012,11 +159182,7 @@ class C<T> {constraint}
 }}
 ";
             var comp = CreateCompilation(src);
-            comp.VerifyDiagnostics(
-                // (9,20): warning CS8619: Nullability of reference types in value of type 'T?' doesn't match target type 'T'.
-                //         return ref value2;
-                Diagnostic(ErrorCode.WRN_NullabilityMismatchInAssignment, "value2").WithArguments("T?", "T").WithLocation(9, 20)
-                );
+            comp.VerifyDiagnostics();
         }
 
         [Fact, WorkItem(55227, "https://github.com/dotnet/roslyn/issues/55227")]
@@ -159313,9 +159479,6 @@ class C
 ";
             var comp = CreateCompilation(new[] { source, MemberNotNullWhenAttributeDefinition });
             comp.VerifyDiagnostics(
-                // 0.cs(15,21): hidden CS9274: The pattern is redundant.
-                //             { Init: { } } => field.Length, // 1
-                Diagnostic(ErrorCode.HDN_RedundantPattern, "{ }").WithLocation(15, 21),
                 // 0.cs(15,30): warning CS8602: Dereference of a possibly null reference.
                 //             { Init: { } } => field.Length, // 1
                 Diagnostic(ErrorCode.WRN_NullReferenceReceiver, "field").WithLocation(15, 30)
@@ -161783,6 +161946,104 @@ async (string s) => { try {} catch (System.Exception e) {} };
                 }
                 """;
             CreateCompilation(source).VerifyDiagnostics();
+        }
+
+        [Fact]
+        public void ObjectInitializer_OrderOfAnalysisMustFollowEvaluationOrder()
+        {
+            // NullableWalker must visit in evaluation order, so the side-effects of `x = null` are visible to later expressions
+            // That's why the analysis of object creation has granualr callbacks. We analyze all the parts we can prior to knowing the target-type,
+            // and we cannot defer everything until after we know the target-type.
+            string source = """
+#nullable enable
+
+string? x = "";
+
+M(new() { [x = null] = 1 }, M2(x.ToString()));
+
+void M<T>(T t, T t2) { }
+C M2(string? s) => throw null!;
+
+class C
+{
+    public int this[string? s] { set { } }
+}
+""";
+            CreateCompilation(source).VerifyEmitDiagnostics(
+                // (5,32): warning CS8602: Dereference of a possibly null reference.
+                // M(new() { [x = null] = 1 }, M2(x.ToString()));
+                Diagnostic(ErrorCode.WRN_NullReferenceReceiver, "x").WithLocation(5, 32));
+        }
+
+        [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/84398")]
+        public void NullableOfErrorType_IsPatternInLocalFunction_NullableMissing()
+        {
+            var source = """
+                #pragma warning disable 649 // unused field
+                #nullable enable
+                class C
+                {
+                    Undefined? _f;
+                    void M()
+                    {
+                        local();
+                        void local()
+                        {
+                            if (_f is { } v)
+                            {
+                                v.ToString();
+                            }
+                        }
+                    }
+                }
+                """;
+
+            // 'System.Nullable<T>' is missing, but its members are still available through the core library,
+            // so '_f' has a constructed error type whose original definition is the missing 'System.Nullable<T>'.
+            var comp = CreateCompilation(source);
+            comp.MakeTypeMissing(SpecialType.System_Nullable_T);
+            comp.VerifyDiagnostics(
+                // (5,5): error CS0246: The type or namespace name 'Undefined' could not be found (are you missing a using directive or an assembly reference?)
+                //     Undefined? _f;
+                Diagnostic(ErrorCode.ERR_SingleTypeNameNotFound, "Undefined").WithArguments("Undefined").WithLocation(5, 5),
+                // (5,5): error CS0518: Predefined type 'System.Nullable`1' is not defined or imported
+                //     Undefined? _f;
+                Diagnostic(ErrorCode.ERR_PredefinedTypeNotFound, "Undefined?").WithArguments("System.Nullable`1").WithLocation(5, 5));
+        }
+
+        [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/84398")]
+        public void NullableOfErrorType_IsPattern_TypeFromCompilationWithoutCorLibrary()
+        {
+            // This compilation has no core library at all, so 'Undefined?' binds to a constructed
+            // error type over the missing 'System.Nullable<T>'.
+            var libSource = """
+                public class C
+                {
+                    public Undefined? F;
+                }
+                """;
+            var libComp = CreateEmptyCompilation(libSource, assemblyName: "lib");
+
+            // The referencing compilation does have a core library, so 'System.Nullable<T>.Value' is
+            // available even though the original definition of the type of 'C.F' is an error type.
+            var source = """
+                #nullable enable
+                class D
+                {
+                    void M(C c)
+                    {
+                        if (c.F is { } v)
+                        {
+                            v.ToString();
+                        }
+                    }
+                }
+                """;
+            var comp = CreateCompilation(source, references: [libComp.ToMetadataReference()]);
+            comp.VerifyDiagnostics(
+                // (6,15): error CS0518: Predefined type 'System.Nullable`1' is not defined or imported
+                //         if (c.F is { } v)
+                Diagnostic(ErrorCode.ERR_PredefinedTypeNotFound, "F").WithArguments("System.Nullable`1").WithLocation(6, 15));
         }
     }
 }

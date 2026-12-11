@@ -188,7 +188,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             var fixedBinder = this.GetBinder(node);
             Debug.Assert(fixedBinder != null);
 
-            fixedBinder.ReportUnsafeIfNotAllowed(node, diagnostics, disallowedUnder: MemorySafetyRules.Legacy);
+            fixedBinder.ReportUnsafeIfNotAllowed(node, diagnostics, fixedBinder.InUnsafeRegion, disallowedUnder: MemorySafetyRulesVersion.Version1);
 
             return fixedBinder.BindFixedStatementParts(node, diagnostics);
         }
@@ -1153,7 +1153,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                     }
                 }, (binder: this, invalidDimensions: invalidDimensions, diagnostics: diagnostics));
 
-                boundDeclType = new BoundTypeExpression(typeSyntax, aliasOpt, dimensionsOpt: invalidDimensions.ToImmutableAndFree(), typeWithAnnotations: declTypeOpt);
+                boundDeclType = new BoundTypeExpression(typeSyntax, isInUnsafeRegion: InUnsafeRegion, aliasOpt, dimensionsOpt: invalidDimensions.ToImmutableAndFree(), typeWithAnnotations: declTypeOpt);
             }
 
             return new BoundLocalDeclaration(
@@ -1383,7 +1383,7 @@ namespace Microsoft.CodeAnalysis.CSharp
 
             if (elementConversionClassification.IsValid)
             {
-                elementPlaceholder = new BoundValuePlaceholder(initializerSyntax, pointerType).MakeCompilerGenerated();
+                elementPlaceholder = new BoundValuePlaceholder(initializerSyntax, isInUnsafeRegion: InUnsafeRegion, pointerType).MakeCompilerGenerated();
                 elementConversion = CreateConversion(initializerSyntax, elementPlaceholder, elementConversionClassification, isCast: false,
                     conversionGroupOpt: null, InConversionGroupFlags.Unspecified, declType,
                     elementConversionClassification.IsImplicit ? diagnostics : BindingDiagnosticBag.Discarded);
@@ -1396,6 +1396,7 @@ namespace Microsoft.CodeAnalysis.CSharp
 
             return new BoundFixedLocalCollectionInitializer(
                 initializerSyntax,
+                isInUnsafeRegion: InUnsafeRegion,
                 pointerType,
                 elementPlaceholder,
                 elementConversion,
@@ -1539,7 +1540,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                 type = op1.Type;
             }
 
-            return new BoundAssignmentOperator(node, op1, op2, isRef, type, hasErrors);
+            return new BoundAssignmentOperator(node, isInUnsafeRegion: InUnsafeRegion, op1, op2, isRef, type, hasErrors);
         }
     }
 
@@ -1613,14 +1614,13 @@ namespace Microsoft.CodeAnalysis.CSharp
                 {
                     switch (op1)
                     {
-                        case BoundPropertyAccess { PropertySymbol.SetMethod: { } propSet, ReceiverOpt: var receiver } when propSet.IsExtensionBlockMember():
-                            var methodInvocationInfo = MethodInvocationInfo.FromCallParts(propSet, receiver, args: [op2], receiverIsSubjectToCloning: ThreeState.Unknown);
-                            handleExtensionSetter(in methodInvocationInfo);
+                        case BoundPropertyAccess { PropertySymbol.SetMethod: { } propSet } property:
+                            var methodInvocationInfo = MethodInvocationInfo.FromCallParts(propSet, property.ReceiverOpt, args: [op2], receiverIsSubjectToCloning: property.InitialBindingReceiverIsSubjectToCloning);
+                            analyzeSetterInvocation(in methodInvocationInfo);
                             return;
-                        case BoundIndexerAccess { Indexer.SetMethod: { } indexerSet } indexer when indexerSet.IsExtensionBlockMember():
-                            methodInvocationInfo = MethodInvocationInfo.FromIndexerAccess(indexer);
-                            Debug.Assert(ReferenceEquals(methodInvocationInfo.MethodInfo.Method, indexerSet));
-                            handleExtensionSetter(in methodInvocationInfo);
+                        case BoundIndexerAccess { Indexer.SetMethod: { } indexerSet } indexer:
+                            methodInvocationInfo = MethodInvocationInfo.FromCallParts(indexerSet, indexer.ReceiverOpt, args: [.. indexer.Arguments, op2], receiverIsSubjectToCloning: indexer.InitialBindingReceiverIsSubjectToCloning);
+                            analyzeSetterInvocation(in methodInvocationInfo);
                             return;
                     }
                 }
@@ -1651,12 +1651,14 @@ namespace Microsoft.CodeAnalysis.CSharp
                 return "";
             }
 
-            void handleExtensionSetter(ref readonly MethodInvocationInfo methodInvocationInfo)
+            void analyzeSetterInvocation(ref readonly MethodInvocationInfo methodInvocationInfo)
             {
                 // Analyze as if this is a call to the setter directly, not an assignment.
                 var localMethodInvocationInfo = ReplaceWithExtensionImplementationIfNeeded(in methodInvocationInfo);
                 Debug.Assert(methodInvocationInfo.MethodInfo.Method is not null);
-                CheckInvocationArgMixing(node, in localMethodInvocationInfo, methodInvocationInfo.MethodInfo.Method, diagnostics);
+
+                CheckInvocationArgMixing(node, in localMethodInvocationInfo,
+                    symbolForReporting: methodInvocationInfo.MethodInfo.Method.AssociatedSymbol, diagnostics);
             }
         }
     }
@@ -2293,7 +2295,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                         Error(diagnostics, ErrorCode.ERR_LiteralDoubleCast, syntax, (targetType.SpecialType == SpecialType.System_Single) ? "F" : "M", targetType);
                     }
                     else if (conversion.Kind == ConversionKind.ExplicitNumeric && sourceConstantValueOpt != null && sourceConstantValueOpt != ConstantValue.Bad &&
-                        ConversionsBase.HasImplicitConstantExpressionConversion(new BoundLiteral(syntax, ConstantValue.Bad, sourceType), targetType))
+                        ConversionsBase.HasImplicitConstantExpressionConversion(new BoundLiteral(syntax, isInUnsafeRegion: false, ConstantValue.Bad, sourceType), targetType))
                     {
                         // CLEVERNESS: By passing ConstantValue.Bad, we tell HasImplicitConstantExpressionConversion to ignore the constant
                         // value and only consider the types.
@@ -2311,9 +2313,9 @@ namespace Microsoft.CodeAnalysis.CSharp
                 }
                 else if (conversion.ResultKind == LookupResultKind.OverloadResolutionFailure)
                 {
-                    Debug.Assert(conversion.IsUserDefined);
+                    Debug.Assert(conversion.IsUserDefined || conversion.IsUnion);
 
-                    ImmutableArray<MethodSymbol> originalUserDefinedConversions = conversion.OriginalUserDefinedConversions;
+                    ImmutableArray<MethodSymbol> originalUserDefinedConversions = conversion.OriginalUserDefinedOrUnionConversions;
                     if (originalUserDefinedConversions.Length > 1)
                     {
                         Error(diagnostics, ErrorCode.ERR_AmbigUDConv, syntax, originalUserDefinedConversions[0], originalUserDefinedConversions[1], sourceType, targetType);
@@ -2690,7 +2692,9 @@ namespace Microsoft.CodeAnalysis.CSharp
                 // The expression could not be bound. Insert a fake conversion
                 // around it to bool and keep on going.
                 // NOTE: no user-defined conversion candidates.
-                return BoundConversion.Synthesized(node, BindToTypeForErrorRecovery(expr), Conversion.NoConversion, false, explicitCastInCode: false, conversionGroupOpt: null, InConversionGroupFlags.Unspecified, ConstantValue.NotAvailable, boolean, hasErrors: true);
+                return new BoundConversion(node, isInUnsafeRegion: InUnsafeRegion, BindToTypeForErrorRecovery(expr), Conversion.NoConversion, @checked: false,
+                    explicitCastInCode: false, conversionGroupOpt: null, InConversionGroupFlags.Unspecified, ConstantValue.NotAvailable, boolean, hasErrors: true)
+                { WasCompilerGenerated = true };
             }
 
             // Oddly enough, "if(dyn)" is bound not as a dynamic conversion to bool, but as a dynamic
@@ -2700,6 +2704,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             {
                 return new BoundUnaryOperator(
                     node,
+                    isInUnsafeRegion: InUnsafeRegion,
                     UnaryOperatorKind.DynamicTrue,
                     BindToNaturalType(expr, diagnostics),
                     ConstantValue.NotAvailable,
@@ -2758,7 +2763,9 @@ namespace Microsoft.CodeAnalysis.CSharp
             {
                 // No. Give a "not convertible to bool" error.
                 GenerateImplicitConversionError(diagnostics, node, conversion, expr, boolean);
-                return BoundConversion.Synthesized(node, expr, Conversion.NoConversion, false, explicitCastInCode: false, conversionGroupOpt: null, InConversionGroupFlags.Unspecified, ConstantValue.NotAvailable, boolean, hasErrors: true);
+                return new BoundConversion(node, isInUnsafeRegion: InUnsafeRegion, expr, Conversion.NoConversion, @checked: false,
+                    explicitCastInCode: false, conversionGroupOpt: null, InConversionGroupFlags.Unspecified, ConstantValue.NotAvailable, boolean, hasErrors: true)
+                { WasCompilerGenerated = true };
             }
 
             UnaryOperatorSignature signature = best.Signature;
@@ -2778,7 +2785,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             // Consider op_true to be compiler-generated so that it doesn't appear in the semantic model.
             // UNDONE: If we decide to expose the operator in the semantic model, we'll have to remove the
             // WasCompilerGenerated flag (and possibly suppress the symbol in specific APIs).
-            return new BoundUnaryOperator(node, signature.Kind, resultOperand, ConstantValue.NotAvailable, signature.Method, signature.ConstrainedToTypeOpt, resultKind, originalUserDefinedOperators, signature.ReturnType)
+            return new BoundUnaryOperator(node, isInUnsafeRegion: InUnsafeRegion, signature.Kind, resultOperand, ConstantValue.NotAvailable, signature.Method, signature.ConstrainedToTypeOpt, resultKind, originalUserDefinedOperators, signature.ReturnType)
             {
                 WasCompilerGenerated = true
             };
@@ -2945,27 +2952,51 @@ namespace Microsoft.CodeAnalysis.CSharp
             return this.Next.BindForEachDeconstruction(diagnostics, originalBinder);
         }
 
+#nullable enable
         private BoundStatement BindBreak(BreakStatementSyntax node, BindingDiagnosticBag diagnostics)
-        {
-            var target = this.BreakLabel;
-            if ((object)target == null)
-            {
-                Error(diagnostics, ErrorCode.ERR_NoBreakOrCont, node);
-                return new BoundBadStatement(node, ImmutableArray<BoundNode>.Empty, hasErrors: true);
-            }
-            return new BoundBreakStatement(node, target);
-        }
+            => BindBreakOrContinue(node, node.Name, diagnostics, isBreak: true);
 
         private BoundStatement BindContinue(ContinueStatementSyntax node, BindingDiagnosticBag diagnostics)
+            => BindBreakOrContinue(node, node.Name, diagnostics, isBreak: false);
+
+        private BoundStatement BindBreakOrContinue(
+            StatementSyntax node,
+            IdentifierNameSyntax? name,
+            BindingDiagnosticBag diagnostics,
+            bool isBreak)
         {
-            var target = this.ContinueLabel;
-            if ((object)target == null)
+            var labelName = name?.Identifier.ValueText;
+            if (labelName != null)
             {
-                Error(diagnostics, ErrorCode.ERR_NoBreakOrCont, node);
-                return new BoundBadStatement(node, ImmutableArray<BoundNode>.Empty, hasErrors: true);
+                Debug.Assert(name != null);
+                MessageID.IDS_FeatureLabeledBreakContinue.CheckFeatureAvailability(diagnostics, node, name.GetLocation());
             }
-            return new BoundContinueStatement(node, target);
+
+            var hasErrors = false;
+            LabelSymbol? target = isBreak ? this.GetBreakLabel(labelName) : this.GetContinueLabel(labelName);
+
+            // If we didn't get a target, still try to bind the label name to get a BoundLabel for error recovery.
+            // But pass in a discarded diagnostics bag since we'll just want to report our own specific error below.
+            BoundLabel? label = name == null ? null : BindLabel(name, target != null ? diagnostics : BindingDiagnosticBag.Discarded) as BoundLabel;
+            if (target is null)
+            {
+                Error(diagnostics,
+                    labelName != null ? (isBreak ? ErrorCode.ERR_NoBreakId : ErrorCode.ERR_NoContinueId) : ErrorCode.ERR_NoBreakOrCont,
+                    name ?? (SyntaxNode)node,
+                    labelName == null ? [] : [labelName]);
+
+                target = label?.Label;
+                hasErrors = true;
+            }
+
+            if (target is null)
+                return new BoundBadStatement(node, childBoundNodes: [], hasErrors);
+
+            return isBreak
+                ? new BoundBreakStatement(node, target, label, hasErrors)
+                : new BoundContinueStatement(node, target, label, hasErrors);
         }
+#nullable disable
 
         private static SwitchBinder GetSwitchBinder(Binder binder)
         {
@@ -3049,7 +3080,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                 var interactiveInitializerMethod = this.ContainingMemberOrLambda as SynthesizedInteractiveInitializerMethod;
                 if (interactiveInitializerMethod != null)
                 {
-                    arg = new BoundDefaultExpression(interactiveInitializerMethod.GetNonNullSyntaxNode(), interactiveInitializerMethod.ResultType);
+                    arg = new BoundDefaultExpression(interactiveInitializerMethod.GetNonNullSyntaxNode(), isInUnsafeRegion: InUnsafeRegion, interactiveInitializerMethod.ResultType);
                 }
             }
 
@@ -3406,7 +3437,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                 // obviously we will find a local of the given name in the current binder.
                 hasError |= this.ValidateDeclarationNameConflictsInScope(local, diagnostics);
 
-                exceptionSource = new BoundLocal(declaration, local, ConstantValue.NotAvailable, local.Type);
+                exceptionSource = new BoundLocal(declaration, isInUnsafeRegion: InUnsafeRegion, local, ConstantValue.NotAvailable, local.Type);
             }
 
             var block = BindEmbeddedBlock(node.Block, diagnostics);
@@ -3883,7 +3914,7 @@ namespace Microsoft.CodeAnalysis.CSharp
         internal static BoundExpression? BindImplicitConstructorInitializer(
             MethodSymbol constructor, BindingDiagnosticBag diagnostics, CSharpCompilation compilation)
         {
-            if (constructor.MethodKind != MethodKind.Constructor || constructor.IsExtern)
+            if (constructor.MethodKind != MethodKind.Constructor || constructor.IsExtern || constructor is SynthesizedUnionCtor)
             {
                 return null;
             }
@@ -3941,6 +3972,8 @@ namespace Microsoft.CodeAnalysis.CSharp
             // there is no need to look up "x".
             Binder outerBinder;
 
+            var flags = BinderFlags.ConstructorInitializer;
+
             if ((object?)sourceConstructor == null)
             {
                 // The constructor is implicit. We need to get the binder for the body
@@ -3970,6 +4003,12 @@ namespace Microsoft.CodeAnalysis.CSharp
                         // as an approximation - the extra symbols won't matter because there are no identifiers to bind.
 
                         outerBinder = binderFactory.GetBinder(ctorDecl.ParameterList);
+
+                        if (ctorDecl.Modifiers.Any(SyntaxKind.UnsafeKeyword))
+                        {
+                            flags |= BinderFlags.UnsafeRegion;
+                        }
+
                         break;
 
                     case TypeDeclarationSyntax typeDecl:
@@ -3983,7 +4022,7 @@ namespace Microsoft.CodeAnalysis.CSharp
 
             // wrap in ConstructorInitializerBinder for appropriate errors
             // Handle scoping for possible pattern variables declared in the initializer
-            Binder initializerBinder = outerBinder.WithAdditionalFlagsAndContainingMemberOrLambda(BinderFlags.ConstructorInitializer, constructor);
+            Binder initializerBinder = outerBinder.WithAdditionalFlagsAndContainingMemberOrLambda(flags, constructor);
 
             return initializerBinder.BindConstructorInitializer(null, constructor, diagnostics);
         }
@@ -4030,9 +4069,10 @@ namespace Microsoft.CodeAnalysis.CSharp
 
             CSharpSyntaxNode syntax = constructor.GetNonNullSyntaxNode();
 
-            BoundExpression receiver = new BoundThisReference(syntax, constructor.ContainingType) { WasCompilerGenerated = true };
+            BoundExpression receiver = new BoundThisReference(syntax, isInUnsafeRegion: false, constructor.ContainingType) { WasCompilerGenerated = true };
             return new BoundCall(
                 syntax: syntax,
+                isInUnsafeRegion: false,
                 receiverOpt: receiver,
                 initialBindingReceiverIsSubjectToCloning: ThreeState.False,
                 method: baseConstructor,
@@ -4076,11 +4116,12 @@ namespace Microsoft.CodeAnalysis.CSharp
             diagnostics.Add(diagnosticsLocation, useSiteInfo);
 
             CSharpSyntaxNode syntax = constructor.GetNonNullSyntaxNode();
-            BoundExpression receiver = new BoundThisReference(syntax, constructor.ContainingType) { WasCompilerGenerated = true };
-            BoundExpression argument = new BoundParameter(syntax, constructor.Parameters[0]);
+            BoundExpression receiver = new BoundThisReference(syntax, isInUnsafeRegion: false, constructor.ContainingType) { WasCompilerGenerated = true };
+            BoundExpression argument = new BoundParameter(syntax, isInUnsafeRegion: false, constructor.Parameters[0]);
 
             return new BoundCall(
                 syntax: syntax,
+                isInUnsafeRegion: false,
                 receiverOpt: receiver,
                 initialBindingReceiverIsSubjectToCloning: ThreeState.False,
                 method: baseConstructor,

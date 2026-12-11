@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.ComponentModel.Composition;
 using System.Linq;
-using Microsoft.AspNetCore.Razor;
+using System.Text;
 using Microsoft.AspNetCore.Razor.PooledObjects;
 using static Microsoft.VisualStudio.Razor.Snippets.XmlSnippetParser;
 
@@ -28,7 +28,13 @@ internal sealed class SnippetCache
     public ImmutableArray<SnippetInfo> GetSnippets(SnippetLanguage language)
     {
         using var _ = _lock.EnterReadLock();
-        return _snippetCache[language];
+
+        // Use TryGetValue rather than the indexer because the cache is populated
+        // asynchronously after VS starts. Completion can be triggered before
+        // population completes, so we must return an empty array — not throw.
+        return _snippetCache.TryGetValue(language, out var snippets)
+            ? snippets
+            : [];
     }
 
     internal string? TryResolveSnippetString(SnippetCompletionData completionData)
@@ -56,13 +62,43 @@ internal sealed class SnippetCache
 
         foreach (var part in parsedSnippet.Parts)
         {
-            var toAppend = part is SnippetShortcutPart
-                ? snippet.Shortcut
-                : part.DefaultText;
+            switch (part)
+            {
+                case SnippetCursorPart:
+                    functionSnippetBuilder.Append(part.DefaultText);
+                    break;
 
-            functionSnippetBuilder.Append(toAppend);
+                case SnippetFieldPart { EditIndex: { } editIndex }:
+                    functionSnippetBuilder.Append("${").Append(editIndex);
+                    if (part.DefaultText.Length > 0)
+                    {
+                        functionSnippetBuilder.Append(':');
+                        AppendEscapedText(functionSnippetBuilder, part.DefaultText);
+                    }
+
+                    functionSnippetBuilder.Append('}');
+                    break;
+
+                default:
+                    var text = part is SnippetShortcutPart ? snippet.Shortcut : part.DefaultText;
+                    AppendEscapedText(functionSnippetBuilder, text);
+                    break;
+            }
         }
 
         return functionSnippetBuilder.ToString();
+
+        static void AppendEscapedText(StringBuilder builder, string text)
+        {
+            foreach (var character in text)
+            {
+                if (character is '$' or '}' or '\\')
+                {
+                    builder.Append('\\');
+                }
+
+                builder.Append(character);
+            }
+        }
     }
 }

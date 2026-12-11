@@ -4,6 +4,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using Microsoft.CodeAnalysis.CSharp;
 using Roslyn.Test.Utilities;
 using Xunit;
 
@@ -297,6 +298,96 @@ public class CSharpCodeWriterTest
         Assert.Equal(expected, code);
     }
 
+    [Theory]
+    [CombinatorialData]
+    public void WriteLineNumberDirective_EncodesUri(bool ensurePathBackslashes)
+    {
+        const string filePath = """git:/c:/repo/MainLayout.razor?{"path":"c:\\repo\\MainLayout.razor","ref":"~"}""";
+        var span = new SourceSpan(filePath, 10, 4, 3, 9);
+        using var writer = new CodeWriter();
+
+        writer.WriteLineNumberDirective(span, ensurePathBackslashes);
+
+        var encodedPath = filePath.Replace("\"", "%22");
+        Assert.Equal($"#line 5 \"{encodedPath}\"{writer.NewLine}", writer.GetText().ToString());
+        Assert.Equal(new Uri(filePath).AbsoluteUri, new Uri(encodedPath).AbsoluteUri);
+        Assert.Empty(CSharpSyntaxTree.ParseText(writer.GetText()).GetDiagnostics());
+    }
+
+    [Theory]
+    [CombinatorialData]
+    public void WriteEnhancedLineNumberDirective_EncodesUri(bool ensurePathBackslashes)
+    {
+        const string filePath = """git:/c:/repo/MainLayout.razor?{"path":"c:\\repo\\MainLayout.razor","ref":"~"}""";
+        var span = new SourceSpan(filePath, 10, 4, 3, 9, lineCount: 0, endCharacterIndex: 12);
+        using var writer = new CodeWriter();
+
+        writer.WriteEnhancedLineNumberDirective(span, characterOffset: 0, ensurePathBackslashes);
+
+        var encodedPath = filePath.Replace("\"", "%22");
+        Assert.Equal($"#line (5,4)-(5,13) \"{encodedPath}\"{writer.NewLine}", writer.GetText().ToString());
+        Assert.Equal(new Uri(filePath).AbsoluteUri, new Uri(encodedPath).AbsoluteUri);
+        Assert.Empty(CSharpSyntaxTree.ParseText(writer.GetText()).GetDiagnostics());
+    }
+
+    [Theory]
+    [InlineData("\r")]
+    [InlineData("\n")]
+    [InlineData("\u0085")]
+    [InlineData("\u2028")]
+    [InlineData("\u2029")]
+    public void WriteLineNumberDirective_EncodesLineBreaksInUri(string lineBreak)
+    {
+        var filePath = $"git:/repo/MainLayout.razor?ref=before{lineBreak}after";
+        var span = new SourceSpan(filePath, 10, 4, 3, 9);
+        using var writer = new CodeWriter();
+
+        writer.WriteLineNumberDirective(span, ensurePathBackslashes: true);
+
+        Assert.Empty(CSharpSyntaxTree.ParseText(writer.GetText()).GetDiagnostics());
+    }
+
+    [Fact]
+    public void WriteLineNumberDirective_EncodesLineBreakInFilePath()
+    {
+        // U+2028 is valid in a Windows file name, but ends a C# directive.
+        const string filePath = "C:\\repo\\Main\u2028Layout.razor";
+        var span = new SourceSpan(filePath, 10, 4, 3, 9);
+        using var writer = new CodeWriter();
+
+        writer.WriteLineNumberDirective(span, ensurePathBackslashes: false);
+
+        Assert.Equal($"#line 5 \"C:\\repo\\Main%E2%80%A8Layout.razor\"{writer.NewLine}", writer.GetText().ToString());
+        Assert.Empty(CSharpSyntaxTree.ParseText(writer.GetText()).GetDiagnostics());
+    }
+
+    [Fact]
+    public void WriteLineNumberDirective_EncodesFilePath_WithBackslashes()
+    {
+        // Quotes and newlines are valid in Linux file names.
+        const string filePath = "/repo/Team\"Site/Main\nLayout.razor";
+        var span = new SourceSpan(filePath, 10, 4, 3, 9);
+        using var writer = new CodeWriter();
+
+        writer.WriteLineNumberDirective(span, ensurePathBackslashes: true);
+
+        Assert.Equal($"#line 5 \"\\repo\\Team%22Site\\Main%0ALayout.razor\"{writer.NewLine}", writer.GetText().ToString());
+        Assert.Empty(CSharpSyntaxTree.ParseText(writer.GetText()).GetDiagnostics());
+    }
+
+    [Fact]
+    public void WriteEnhancedLineNumberDirective_EncodesLineBreakInFilePath()
+    {
+        const string filePath = "/repo/Main\u2029Layout.razor";
+        var span = new SourceSpan(filePath, 10, 4, 3, 9, lineCount: 0, endCharacterIndex: 12);
+        using var writer = new CodeWriter();
+
+        writer.WriteEnhancedLineNumberDirective(span, characterOffset: 0, ensurePathBackslashes: false);
+
+        Assert.Equal($"#line (5,4)-(5,13) \"/repo/Main%E2%80%A9Layout.razor\"{writer.NewLine}", writer.GetText().ToString());
+        Assert.Empty(CSharpSyntaxTree.ParseText(writer.GetText()).GetDiagnostics());
+    }
+
     [Fact]
     public void WriteField_WritesFieldDeclaration()
     {
@@ -372,7 +463,7 @@ public class CSharpCodeWriterTest
         using var writer = new CodeWriter();
 
         // Act
-        writer.WriteAutoPropertyDeclaration(modifiers: ["public" ], type: "global::System.String", name: "MyString");
+        writer.WriteAutoPropertyDeclaration(modifiers: ["public"], type: "global::System.String", name: "MyString");
 
         // Assert
         var output = writer.GetText().ToString();

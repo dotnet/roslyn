@@ -268,7 +268,7 @@ namespace Microsoft.CodeAnalysis.CSharp
 
             if (IsInAsyncMethod() && Compilation.IsRuntimeAsyncEnabledIn(ContainingMemberOrLambda))
             {
-                // Method '{0}' uses a feature that is not supported by runtime async currently. Opt the method out of runtime async by attributing it with 'System.Runtime.CompilerServices.RuntimeAsyncMethodGenerationAttribute(false)'.
+                // Method '{0}' uses a feature that is not supported by runtime async. Opt the method out of runtime async by attributing it with 'System.Runtime.CompilerServices.RuntimeAsyncMethodGenerationAttribute(false)'.
                 diagnostics.Add(ErrorCode.ERR_UnsupportedFeatureInRuntimeAsync, node, ContainingMemberOrLambda);
             }
 
@@ -318,7 +318,7 @@ namespace Microsoft.CodeAnalysis.CSharp
 
             ImmutableArray<BoundExpression> arguments = analyzedArguments.Arguments.ToImmutable();
             ImmutableArray<RefKind> refKinds = analyzedArguments.RefKinds.ToImmutableOrNull();
-            return new BoundArgListOperator(node, arguments, refKinds, null, hasErrors);
+            return new BoundArgListOperator(node, isInUnsafeRegion: InUnsafeRegion, arguments, refKinds, null, hasErrors);
         }
 
         /// <summary>
@@ -440,7 +440,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                                     methodGroup.LookupError,
                                     methodGroup.Flags & ~BoundMethodGroupFlags.HasImplicitReceiver,
                                     methodGroup.FunctionType,
-                                    receiverOpt: new BoundTypeExpression(node, null, this.ContainingType).MakeCompilerGenerated(),
+                                    receiverOpt: new BoundTypeExpression(node, isInUnsafeRegion: InUnsafeRegion, null, this.ContainingType).MakeCompilerGenerated(),
                                     resultKind: methodGroup.ResultKind);
                             }
 
@@ -492,6 +492,7 @@ namespace Microsoft.CodeAnalysis.CSharp
 
             return new BoundDynamicInvocation(
                 node,
+                isInUnsafeRegion: InUnsafeRegion,
                 arguments.GetNames(),
                 refKindsArray,
                 applicableMethods,
@@ -716,7 +717,6 @@ namespace Microsoft.CodeAnalysis.CSharp
             // HasCollectionExpressionApplicableAddMethod.bindMethodGroupInvocation
             //
 
-            BoundExpression result = null;
             CompoundUseSiteInfo<AssemblySymbol> useSiteInfo = GetNewCompoundUseSiteInfo(diagnostics);
             var resolution = this.ResolveMethodGroup(
                 methodGroup, expression, methodName, analyzedArguments,
@@ -727,159 +727,186 @@ namespace Microsoft.CodeAnalysis.CSharp
                 acceptOnlyMethods: acceptOnlyMethods);
             diagnostics.Add(expression, useSiteInfo);
 
-            if (resolution.IsNonMethodExtensionMember(out Symbol extensionMember))
+            return BindMethodGroupInvocationCore(syntax, expression, methodName, methodGroup, analyzedArguments, resolution, diagnostics, queryClause, out anyApplicableCandidates);
+        }
+
+        /// <summary>
+        /// Binds a method group invocation given a pre-computed <see cref="MethodGroupResolution"/>.
+        /// </summary>
+        private BoundExpression BindMethodGroupInvocationCore(
+            SyntaxNode syntax,
+            SyntaxNode expression,
+            string methodName,
+            BoundMethodGroup methodGroup,
+            AnalyzedArguments analyzedArguments,
+            MethodGroupResolution resolution,
+            BindingDiagnosticBag diagnostics,
+            CSharpSyntaxNode queryClause,
+            out bool anyApplicableCandidates)
+        {
+            BoundExpression result = bindMethodGroupInvocationCore(syntax, expression, methodName, methodGroup, analyzedArguments,
+                resolution, diagnostics, queryClause, out anyApplicableCandidates);
+
+            resolution.Free();
+            return result;
+
+            BoundExpression bindMethodGroupInvocationCore(SyntaxNode syntax, SyntaxNode expression, string methodName, BoundMethodGroup methodGroup, AnalyzedArguments analyzedArguments, MethodGroupResolution resolution, BindingDiagnosticBag diagnostics, CSharpSyntaxNode queryClause, out bool anyApplicableCandidates)
             {
-                diagnostics.AddRange(resolution.Diagnostics);
-                BoundExpression extensionMemberAccess = GetExtensionMemberAccess(expression, methodGroup.ReceiverOpt, extensionMember, diagnostics);
-
-                Debug.Assert(extensionMemberAccess.Kind != BoundKind.MethodGroup);
-
-                extensionMemberAccess = CheckValue(extensionMemberAccess, BindValueKind.RValue, diagnostics);
-                BoundExpression extensionMemberInvocation = BindInvocationExpression(syntax, expression, methodName: null, extensionMemberAccess, analyzedArguments, diagnostics, acceptOnlyMethods: false);
-                anyApplicableCandidates = !extensionMemberInvocation.HasAnyErrors;
-                return extensionMemberInvocation;
-            }
-
-            anyApplicableCandidates = resolution.ResultKind == LookupResultKind.Viable && resolution.OverloadResolutionResult.HasAnyApplicableMember;
-
-            if (!methodGroup.HasAnyErrors) diagnostics.AddRange(resolution.Diagnostics); // Suppress cascading.
-
-            if (resolution.HasAnyErrors)
-            {
-                ImmutableArray<MethodSymbol> originalMethods;
-                LookupResultKind resultKind;
-                ImmutableArray<TypeWithAnnotations> typeArguments;
-                BoundExpression receiverOpt = methodGroup.ReceiverOpt;
-
-                if (resolution.OverloadResolutionResult != null)
+                if (resolution.IsNonMethodExtensionMember(out Symbol extensionMember))
                 {
-                    originalMethods = GetOriginalMethods(resolution.OverloadResolutionResult);
-                    resultKind = resolution.MethodGroup.ResultKind;
-                    typeArguments = resolution.MethodGroup.TypeArguments.ToImmutable();
-                }
-                else
-                {
-                    originalMethods = methodGroup.Methods;
-                    resultKind = methodGroup.ResultKind;
-                    typeArguments = methodGroup.TypeArgumentsOpt;
+                    diagnostics.AddRange(resolution.Diagnostics);
+                    BoundExpression extensionMemberAccess = GetExtensionMemberAccess(expression, methodGroup.ReceiverOpt, extensionMember, diagnostics);
 
-                    if (originalMethods.IsEmpty && methodGroup.LookupSymbolOpt is { })
-                    {
-                        Debug.Assert(methodGroup.LookupSymbolOpt is not MethodSymbol);
+                    Debug.Assert(extensionMemberAccess.Kind != BoundKind.MethodGroup);
 
-                        // Create receiver as BindMemberAccessBadResult does
-                        receiverOpt = new BoundBadExpression(
-                            methodGroup.Syntax,
-                            methodGroup.ResultKind,
-                            [methodGroup.LookupSymbolOpt],
-                            receiverOpt == null ? [] : [AdjustBadExpressionChild(receiverOpt)],
-                            GetNonMethodMemberType(methodGroup.LookupSymbolOpt));
-                    }
+                    extensionMemberAccess = CheckValue(extensionMemberAccess, BindValueKind.RValue, diagnostics);
+                    BoundExpression extensionMemberInvocation = BindInvocationExpression(syntax, expression, methodName: null, extensionMemberAccess, analyzedArguments, diagnostics, acceptOnlyMethods: false);
+                    anyApplicableCandidates = !extensionMemberInvocation.HasAnyErrors;
+                    return extensionMemberInvocation;
                 }
 
-                result = CreateBadCall(
-                    syntax,
-                    methodName,
-                    receiverOpt,
-                    originalMethods,
-                    resultKind,
-                    typeArguments,
-                    analyzedArguments,
-                    invokedAsExtensionMethod: resolution.IsExtensionMethodGroup,
-                    isDelegate: false,
-                    BindingDiagnosticBag.Discarded);
-            }
-            else if (!resolution.IsEmpty)
-            {
-                // We're checking resolution.ResultKind, rather than methodGroup.HasErrors
-                // to better handle the case where there's a problem with the receiver
-                // (e.g. inaccessible), but the method group resolved correctly (e.g. because
-                // it's actually an accessible static method on a base type).
-                // CONSIDER: could check for error types amongst method group type arguments.
-                if (resolution.ResultKind != LookupResultKind.Viable)
+                BoundExpression result = null;
+                anyApplicableCandidates = resolution.ResultKind == LookupResultKind.Viable && resolution.OverloadResolutionResult.HasAnyApplicableMember;
+
+                if (!methodGroup.HasAnyErrors) diagnostics.AddRange(resolution.Diagnostics); // Suppress cascading.
+
+                if (resolution.HasAnyErrors)
                 {
-                    if (resolution.MethodGroup != null)
+                    ImmutableArray<MethodSymbol> originalMethods;
+                    LookupResultKind resultKind;
+                    ImmutableArray<TypeWithAnnotations> typeArguments;
+                    BoundExpression receiverOpt = methodGroup.ReceiverOpt;
+
+                    if (resolution.OverloadResolutionResult != null)
                     {
-                        // we want to force any unbound lambda arguments to cache an appropriate conversion if possible; see 9448.
-                        result = BindInvocationExpressionContinued(
-                            syntax, expression, methodName, resolution.OverloadResolutionResult, resolution.AnalyzedArguments,
-                            resolution.MethodGroup, delegateTypeOpt: null, diagnostics: BindingDiagnosticBag.Discarded, queryClause: queryClause);
-                    }
-
-                    // Since the resolution is non-empty and has no diagnostics, the LookupResultKind in its MethodGroup is uninteresting.
-                    result = CreateBadCall(syntax, methodGroup, methodGroup.ResultKind, analyzedArguments);
-                }
-                else
-                {
-                    // If overload resolution found one or more applicable methods and at least one argument
-                    // was dynamic then treat this as a dynamic call.
-                    if (resolution.AnalyzedArguments.HasDynamicArgument &&
-                        resolution.OverloadResolutionResult.HasAnyApplicableMember)
-                    {
-                        // Note that the runtime binder may consider candidates that haven't passed compile-time final validation 
-                        // and an ambiguity error may be reported. Also additional checks are performed in runtime final validation 
-                        // that are not performed at compile-time.
-                        // Only if the set of final applicable candidates is empty we know for sure the call will fail at runtime.
-                        var finalApplicableCandidates = GetCandidatesPassingFinalValidation(syntax, resolution.OverloadResolutionResult,
-                                                                                            methodGroup.ReceiverOpt,
-                                                                                            methodGroup.TypeArgumentsOpt,
-                                                                                            isExtensionMethodGroup: resolution.IsExtensionMethodGroup,
-                                                                                            diagnostics);
-
-                        if (finalApplicableCandidates.Length == 0)
-                        {
-                            result = CreateBadCall(syntax, methodGroup, methodGroup.ResultKind, analyzedArguments);
-                        }
-                        else if (finalApplicableCandidates.Length == 1)
-                        {
-                            Debug.Assert(finalApplicableCandidates[0].IsApplicable);
-
-                            result = TryEarlyBindSingleCandidateInvocationWithDynamicArgument(syntax, expression, methodName, methodGroup, diagnostics, queryClause, resolution, finalApplicableCandidates[0]);
-
-                            if (result is null && finalApplicableCandidates[0].LeastOverriddenMember.MethodKind != MethodKind.LocalFunction)
-                            {
-                                ReportMemberNotSupportedByDynamicDispatch(syntax, finalApplicableCandidates[0], diagnostics);
-                            }
-                        }
-
-                        if (result is null)
-                        {
-                            Debug.Assert(finalApplicableCandidates.Length > 0);
-
-                            if (resolution.IsExtensionMethodGroup)
-                            {
-                                // error CS1973: 'T' has no applicable method named 'M' but appears to have an
-                                // extension method by that name. Extension methods cannot be dynamically dispatched. Consider
-                                // casting the dynamic arguments or calling the extension method without the extension method
-                                // syntax.
-
-                                Debug.Assert(methodGroup.ReceiverOpt != null && (object)methodGroup.ReceiverOpt.Type != null);
-
-                                Error(diagnostics, ErrorCode.ERR_BadArgTypeDynamicExtension, syntax, methodGroup.ReceiverOpt.Type, methodGroup.Name);
-                                result = CreateBadCall(syntax, methodGroup, methodGroup.ResultKind, analyzedArguments);
-                            }
-                            else
-                            {
-                                ReportDynamicInvocationWarnings(syntax, methodGroup, diagnostics, finalApplicableCandidates);
-
-                                result = BindDynamicInvocation(syntax, methodGroup, resolution.AnalyzedArguments, finalApplicableCandidates.SelectAsArray(r => r.Member), diagnostics, queryClause);
-                            }
-                        }
+                        originalMethods = GetOriginalMethods(resolution.OverloadResolutionResult);
+                        resultKind = resolution.MethodGroup.ResultKind;
+                        typeArguments = resolution.MethodGroup.TypeArguments.ToImmutable();
                     }
                     else
                     {
-                        result = BindInvocationExpressionContinued(
-                            syntax, expression, methodName, resolution.OverloadResolutionResult, resolution.AnalyzedArguments,
-                            resolution.MethodGroup, delegateTypeOpt: null, diagnostics: diagnostics, queryClause: queryClause);
+                        originalMethods = methodGroup.Methods;
+                        resultKind = methodGroup.ResultKind;
+                        typeArguments = methodGroup.TypeArgumentsOpt;
+
+                        if (originalMethods.IsEmpty && methodGroup.LookupSymbolOpt is { })
+                        {
+                            Debug.Assert(methodGroup.LookupSymbolOpt is not MethodSymbol);
+
+                            // Create receiver as BindMemberAccessBadResult does
+                            receiverOpt = new BoundBadExpression(
+                                methodGroup.Syntax,
+                                isInUnsafeRegion: methodGroup.IsInUnsafeRegion,
+                                methodGroup.ResultKind,
+                                [methodGroup.LookupSymbolOpt],
+                                receiverOpt == null ? [] : [AdjustBadExpressionChild(receiverOpt)],
+                                GetNonMethodMemberType(methodGroup.LookupSymbolOpt));
+                        }
+                    }
+
+                    result = CreateBadCall(
+                        syntax,
+                        methodName,
+                        receiverOpt,
+                        originalMethods,
+                        resultKind,
+                        typeArguments,
+                        analyzedArguments,
+                        invokedAsExtensionMethod: resolution.IsExtensionMethodGroup,
+                        isDelegate: false,
+                        BindingDiagnosticBag.Discarded);
+                }
+                else if (!resolution.IsEmpty)
+                {
+                    // We're checking resolution.ResultKind, rather than methodGroup.HasErrors
+                    // to better handle the case where there's a problem with the receiver
+                    // (e.g. inaccessible), but the method group resolved correctly (e.g. because
+                    // it's actually an accessible static method on a base type).
+                    // CONSIDER: could check for error types amongst method group type arguments.
+                    if (resolution.ResultKind != LookupResultKind.Viable)
+                    {
+                        if (resolution.MethodGroup != null)
+                        {
+                            // we want to force any unbound lambda arguments to cache an appropriate conversion if possible; see 9448.
+                            result = BindInvocationExpressionContinued(
+                                syntax, expression, methodName, resolution.OverloadResolutionResult, resolution.AnalyzedArguments,
+                                resolution.MethodGroup, delegateTypeOpt: null, diagnostics: BindingDiagnosticBag.Discarded, queryClause: queryClause);
+                        }
+
+                        // Since the resolution is non-empty and has no diagnostics, the LookupResultKind in its MethodGroup is uninteresting.
+                        result = CreateBadCall(syntax, methodGroup, methodGroup.ResultKind, analyzedArguments);
+                    }
+                    else
+                    {
+                        // If overload resolution found one or more applicable methods and at least one argument
+                        // was dynamic then treat this as a dynamic call.
+                        if (resolution.AnalyzedArguments.HasDynamicArgument &&
+                            resolution.OverloadResolutionResult.HasAnyApplicableMember)
+                        {
+                            // Note that the runtime binder may consider candidates that haven't passed compile-time final validation 
+                            // and an ambiguity error may be reported. Also additional checks are performed in runtime final validation 
+                            // that are not performed at compile-time.
+                            // Only if the set of final applicable candidates is empty we know for sure the call will fail at runtime.
+                            var finalApplicableCandidates = GetCandidatesPassingFinalValidation(syntax, resolution.OverloadResolutionResult,
+                                                                                                methodGroup.ReceiverOpt,
+                                                                                                methodGroup.TypeArgumentsOpt,
+                                                                                                isExtensionMethodGroup: resolution.IsExtensionMethodGroup,
+                                                                                                diagnostics);
+
+                            if (finalApplicableCandidates.Length == 0)
+                            {
+                                result = CreateBadCall(syntax, methodGroup, methodGroup.ResultKind, analyzedArguments);
+                            }
+                            else if (finalApplicableCandidates.Length == 1)
+                            {
+                                Debug.Assert(finalApplicableCandidates[0].IsApplicable);
+
+                                result = TryEarlyBindSingleCandidateInvocationWithDynamicArgument(syntax, expression, methodName, methodGroup, diagnostics, queryClause, resolution, finalApplicableCandidates[0]);
+
+                                if (result is null && finalApplicableCandidates[0].LeastOverriddenMember.MethodKind != MethodKind.LocalFunction)
+                                {
+                                    ReportMemberNotSupportedByDynamicDispatch(syntax, finalApplicableCandidates[0], diagnostics);
+                                }
+                            }
+
+                            if (result is null)
+                            {
+                                Debug.Assert(finalApplicableCandidates.Length > 0);
+
+                                if (resolution.IsExtensionMethodGroup)
+                                {
+                                    // error CS1973: 'T' has no applicable method named 'M' but appears to have an
+                                    // extension method by that name. Extension methods cannot be dynamically dispatched. Consider
+                                    // casting the dynamic arguments or calling the extension method without the extension method
+                                    // syntax.
+
+                                    Debug.Assert(methodGroup.ReceiverOpt != null && (object)methodGroup.ReceiverOpt.Type != null);
+
+                                    Error(diagnostics, ErrorCode.ERR_BadArgTypeDynamicExtension, syntax, methodGroup.ReceiverOpt.Type, methodGroup.Name);
+                                    result = CreateBadCall(syntax, methodGroup, methodGroup.ResultKind, analyzedArguments);
+                                }
+                                else
+                                {
+                                    ReportDynamicInvocationWarnings(syntax, methodGroup, diagnostics, finalApplicableCandidates);
+
+                                    result = BindDynamicInvocation(syntax, methodGroup, resolution.AnalyzedArguments, finalApplicableCandidates.SelectAsArray(r => r.Member), diagnostics, queryClause);
+                                }
+                            }
+                        }
+                        else
+                        {
+                            result = BindInvocationExpressionContinued(
+                                syntax, expression, methodName, resolution.OverloadResolutionResult, resolution.AnalyzedArguments,
+                                resolution.MethodGroup, delegateTypeOpt: null, diagnostics: diagnostics, queryClause: queryClause);
+                        }
                     }
                 }
+                else
+                {
+                    result = CreateBadCall(syntax, methodGroup, methodGroup.ResultKind, analyzedArguments);
+                }
+                return result;
             }
-            else
-            {
-                result = CreateBadCall(syntax, methodGroup, methodGroup.ResultKind, analyzedArguments);
-            }
-            resolution.Free();
-            return result;
         }
 
         private void ReportDynamicInvocationWarnings(SyntaxNode syntax, BoundMethodGroup methodGroup, BindingDiagnosticBag diagnostics, ImmutableArray<MemberResolutionResult<MethodSymbol>> finalApplicableCandidates)
@@ -1324,15 +1351,15 @@ namespace Microsoft.CodeAnalysis.CSharp
             {
                 // Don't worry about double reporting (i.e. for both the argument and the parameter)
                 // because only one unsafe diagnostic is allowed per scope - the others are suppressed.
-                gotError = ReportUnsafeIfNotAllowed(node, diagnostics, disallowedUnder: MemorySafetyRules.Legacy) || gotError;
+                gotError = ReportUnsafeIfNotAllowed(node, diagnostics, InUnsafeRegion, disallowedUnder: MemorySafetyRulesVersion.Version1) || gotError;
             }
 
             bool hasBaseReceiver = receiver != null && receiver.Kind == BoundKind.BaseReference;
 
             ReportDiagnosticsIfObsolete(diagnostics, method, node, hasBaseReceiver);
             ReportDiagnosticsIfUnmanagedCallersOnly(diagnostics, method, node, isDelegateConversion: false);
-            ReportDiagnosticsIfDisallowedExtension(diagnostics, method, node);
-            ReportDiagnosticsIfUnsafeMemberAccess(diagnostics, method, node);
+            ReportDisallowedExtensionBlockMethod(method, node, diagnostics);
+            ReportDiagnosticsIfUnsafeMemberAccess(diagnostics, method, node, InUnsafeRegion);
 
             // No use site errors, but there could be use site warnings.
             // If there are any use site warnings, they have already been reported by overload resolution.
@@ -1362,7 +1389,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                 }
             }
 
-            return new BoundCall(node, receiver, initialBindingReceiverIsSubjectToCloning: ReceiverIsSubjectToCloning(receiver, method), method, args, argNames, argRefKinds, isDelegateCall: isDelegateCall,
+            return new BoundCall(node, isInUnsafeRegion: InUnsafeRegion, receiver, initialBindingReceiverIsSubjectToCloning: ReceiverIsSubjectToCloning(receiver, method), method, args, argNames, argRefKinds, isDelegateCall: isDelegateCall,
                         expanded: expanded, invokedAsExtensionMethod: invokedAsExtensionMethod,
                         argsToParamsOpt: argsToParams, defaultArguments, resultKind: LookupResultKind.Viable, type: returnType, hasErrors: gotError);
         }
@@ -1401,6 +1428,18 @@ namespace Microsoft.CodeAnalysis.CSharp
             if (receiver is BoundValuePlaceholderBase || receiver?.Type is null or { IsReferenceType: true })
             {
                 return ThreeState.False;
+            }
+
+            // Using and by-value foreach locals are mutable receivers despite not being assignable.
+            if (receiver is BoundLocal { LocalSymbol: { RefKind: RefKind.None } local } && (local.IsUsing || local.IsForEach))
+            {
+                return ThreeState.False;
+            }
+
+            if (receiver is BoundConditionalOperator { IsRef: true } conditional)
+            {
+                return (ReceiverIsSubjectToCloning(conditional.Consequence, method) == ThreeState.True ||
+                        ReceiverIsSubjectToCloning(conditional.Alternative, method) == ThreeState.True).ToThreeState();
             }
 
             var valueKind = method.IsEffectivelyReadOnly
@@ -1451,15 +1490,15 @@ namespace Microsoft.CodeAnalysis.CSharp
             else if (parameter.IsMarshalAsObject)
             {
                 // default(object)
-                defaultValue = new BoundDefaultExpression(syntax, parameterType) { WasCompilerGenerated = true };
+                defaultValue = new BoundDefaultExpression(syntax, isInUnsafeRegion: InUnsafeRegion, parameterType) { WasCompilerGenerated = true };
             }
             else if (parameter.IsIUnknownConstant)
             {
                 if (GetWellKnownTypeMember(Compilation, WellKnownMember.System_Runtime_InteropServices_UnknownWrapper__ctor, diagnostics, syntax: syntax) is MethodSymbol methodSymbol)
                 {
                     // new UnknownWrapper(default(object))
-                    var unknownArgument = new BoundDefaultExpression(syntax, parameterType) { WasCompilerGenerated = true };
-                    defaultValue = new BoundObjectCreationExpression(syntax, methodSymbol, unknownArgument) { WasCompilerGenerated = true };
+                    var unknownArgument = new BoundDefaultExpression(syntax, isInUnsafeRegion: InUnsafeRegion, parameterType) { WasCompilerGenerated = true };
+                    defaultValue = new BoundObjectCreationExpression(syntax, isInUnsafeRegion: InUnsafeRegion, methodSymbol, unknownArgument) { WasCompilerGenerated = true };
                 }
             }
             else if (parameter.IsIDispatchConstant)
@@ -1467,8 +1506,8 @@ namespace Microsoft.CodeAnalysis.CSharp
                 if (GetWellKnownTypeMember(Compilation, WellKnownMember.System_Runtime_InteropServices_DispatchWrapper__ctor, diagnostics, syntax: syntax) is MethodSymbol methodSymbol)
                 {
                     // new DispatchWrapper(default(object))
-                    var dispatchArgument = new BoundDefaultExpression(syntax, parameterType) { WasCompilerGenerated = true };
-                    defaultValue = new BoundObjectCreationExpression(syntax, methodSymbol, dispatchArgument) { WasCompilerGenerated = true };
+                    var dispatchArgument = new BoundDefaultExpression(syntax, isInUnsafeRegion: InUnsafeRegion, parameterType) { WasCompilerGenerated = true };
+                    defaultValue = new BoundObjectCreationExpression(syntax, isInUnsafeRegion: InUnsafeRegion, methodSymbol, dispatchArgument) { WasCompilerGenerated = true };
                 }
             }
             else
@@ -1476,7 +1515,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                 if (GetWellKnownTypeMember(Compilation, WellKnownMember.System_Type__Missing, diagnostics, syntax: syntax) is FieldSymbol fieldSymbol)
                 {
                     // Type.Missing
-                    defaultValue = new BoundFieldAccess(syntax, null, fieldSymbol, ConstantValue.NotAvailable) { WasCompilerGenerated = true };
+                    defaultValue = new BoundFieldAccess(syntax, isInUnsafeRegion: InUnsafeRegion, null, fieldSymbol, ConstantValue.NotAvailable) { WasCompilerGenerated = true };
                 }
             }
 
@@ -1669,7 +1708,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                 {
                     // This is only expected to occur in recursive error scenarios, for example: `object F(object param = F()) { }`
                     // We return a non-error expression here to ensure ERR_DefaultValueMustBeConstant (or another appropriate diagnostics) is produced by the caller.
-                    return new BoundDefaultExpression(syntax, parameterType) { WasCompilerGenerated = true };
+                    return new BoundDefaultExpression(syntax, isInUnsafeRegion: InUnsafeRegion, parameterType) { WasCompilerGenerated = true };
                 }
 
                 var parameterDefaultValue = parameter.ExplicitDefaultConstantValue;
@@ -1693,17 +1732,17 @@ namespace Microsoft.CodeAnalysis.CSharp
                 if (callerSourceLocation is object && parameter.IsCallerLineNumber)
                 {
                     int line = callerSourceLocation.SourceTree.GetDisplayLineNumber(callerSourceLocation.SourceSpan);
-                    defaultValue = new BoundLiteral(syntax, ConstantValue.Create(line), Compilation.GetSpecialType(SpecialType.System_Int32)) { WasCompilerGenerated = true };
+                    defaultValue = new BoundLiteral(syntax, isInUnsafeRegion: InUnsafeRegion, ConstantValue.Create(line), Compilation.GetSpecialType(SpecialType.System_Int32)) { WasCompilerGenerated = true };
                 }
                 else if (callerSourceLocation is object && parameter.IsCallerFilePath)
                 {
                     string path = callerSourceLocation.SourceTree.GetDisplayPath(callerSourceLocation.SourceSpan, Compilation.Options.SourceReferenceResolver);
-                    defaultValue = new BoundLiteral(syntax, ConstantValue.Create(path), Compilation.GetSpecialType(SpecialType.System_String)) { WasCompilerGenerated = true };
+                    defaultValue = new BoundLiteral(syntax, isInUnsafeRegion: InUnsafeRegion, ConstantValue.Create(path), Compilation.GetSpecialType(SpecialType.System_String)) { WasCompilerGenerated = true };
                 }
                 else if (callerSourceLocation is object && parameter.IsCallerMemberName && containingMember is not null)
                 {
                     var memberName = containingMember.GetMemberCallerName();
-                    defaultValue = new BoundLiteral(syntax, ConstantValue.Create(memberName), Compilation.GetSpecialType(SpecialType.System_String)) { WasCompilerGenerated = true };
+                    defaultValue = new BoundLiteral(syntax, isInUnsafeRegion: InUnsafeRegion, ConstantValue.Create(memberName), Compilation.GetSpecialType(SpecialType.System_String)) { WasCompilerGenerated = true };
                 }
                 else if (callerSourceLocation is object
                     && !parameter.IsCallerMemberName
@@ -1711,7 +1750,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                     && Conversions.ClassifyBuiltInConversion(Compilation.GetSpecialType(SpecialType.System_String), parameterType, isChecked: false, ref discardedUseSiteInfo).Exists
                     && tryGetArgument(parameter.CallerArgumentExpressionParameterIndex, extensionReceiver, argumentsBuilder, argumentsCount, argsToParamsOpt, out var argument))
                 {
-                    defaultValue = new BoundLiteral(syntax, ConstantValue.Create(argument.Syntax.ToString()), Compilation.GetSpecialType(SpecialType.System_String)) { WasCompilerGenerated = true };
+                    defaultValue = new BoundLiteral(syntax, isInUnsafeRegion: InUnsafeRegion, ConstantValue.Create(argument.Syntax.ToString()), Compilation.GetSpecialType(SpecialType.System_String)) { WasCompilerGenerated = true };
                 }
                 else if (defaultConstantValue == ConstantValue.NotAvailable)
                 {
@@ -1724,17 +1763,17 @@ namespace Microsoft.CodeAnalysis.CSharp
                     else
                     {
                         // The argument to M([Optional] int x) becomes default(int)
-                        defaultValue = new BoundDefaultExpression(syntax, parameterType) { WasCompilerGenerated = true };
+                        defaultValue = new BoundDefaultExpression(syntax, isInUnsafeRegion: InUnsafeRegion, parameterType) { WasCompilerGenerated = true };
                     }
                 }
                 else if (defaultConstantValue.IsNull)
                 {
-                    defaultValue = new BoundDefaultExpression(syntax, parameterType) { WasCompilerGenerated = true };
+                    defaultValue = new BoundDefaultExpression(syntax, isInUnsafeRegion: InUnsafeRegion, parameterType) { WasCompilerGenerated = true };
                 }
                 else
                 {
                     TypeSymbol constantType = Compilation.GetSpecialType(defaultConstantValue.SpecialType);
-                    defaultValue = new BoundLiteral(syntax, defaultConstantValue, constantType) { WasCompilerGenerated = true };
+                    defaultValue = new BoundLiteral(syntax, isInUnsafeRegion: InUnsafeRegion, defaultConstantValue, constantType) { WasCompilerGenerated = true };
 
                     if (InAttributeArgument && parameterType.SpecialType == SpecialType.System_Object)
                     {
@@ -1752,7 +1791,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                     // Usually, if a default constant value fails to convert to the parameter type, we want an error at the call site.
                     // For legacy reasons, decimal and DateTime constants are special. If such a constant fails to convert to the parameter type
                     // then we want to silently replace it with default(ParameterType).
-                    defaultValue = new BoundDefaultExpression(syntax, parameterType) { WasCompilerGenerated = true };
+                    defaultValue = new BoundDefaultExpression(syntax, isInUnsafeRegion: InUnsafeRegion, parameterType) { WasCompilerGenerated = true };
                 }
                 else
                 {
@@ -1841,12 +1880,13 @@ namespace Microsoft.CodeAnalysis.CSharp
             if (collectionType is ArrayTypeSymbol { IsSZArray: true })
             {
                 TypeSymbol int32Type = GetSpecialType(SpecialType.System_Int32, diagnostics, node);
-                BoundExpression arraySize = new BoundLiteral(node, ConstantValue.Create(collectionArgs.Length), int32Type) { WasCompilerGenerated = true };
+                BoundExpression arraySize = new BoundLiteral(node, isInUnsafeRegion: InUnsafeRegion, ConstantValue.Create(collectionArgs.Length), int32Type) { WasCompilerGenerated = true };
 
                 collection = new BoundArrayCreation(
                             node,
+                            isInUnsafeRegion: InUnsafeRegion,
                             ImmutableArray.Create(arraySize),
-                            new BoundArrayInitialization(node, isInferred: false, collectionArgs) { WasCompilerGenerated = true },
+                            new BoundArrayInitialization(node, isInUnsafeRegion: InUnsafeRegion, isInferred: false, collectionArgs) { WasCompilerGenerated = true },
                             collectionType)
                 { WasCompilerGenerated = true, IsParamsArrayOrCollection = true };
             }
@@ -1860,7 +1900,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                 // params collections have no way to pass `with(...)` arguments along.  So just pass 'null' for them
                 // as they will never exist.
                 var unconvertedCollection = new BoundUnconvertedCollectionExpression(
-                    node, withElement: null, ImmutableArray<BoundNode>.CastUp(collectionArgs))
+                    node, isInUnsafeRegion: InUnsafeRegion, withElement: null, ImmutableArray<BoundNode>.CastUp(collectionArgs))
                 {
                     WasCompilerGenerated = true,
                     IsParamsArrayOrCollection = true
@@ -1884,6 +1924,7 @@ namespace Microsoft.CodeAnalysis.CSharp
 
                 collection = new BoundConversion(
                                  node,
+                                 isInUnsafeRegion: InUnsafeRegion,
                                  converted,
                                  conversion,
                                  @checked: CheckOverflowAtRuntime,
@@ -2431,7 +2472,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             }
 
             boundArgument = BindToNaturalType(boundArgument, diagnostics, reportNoTargetType: false);
-            return new BoundNameOfOperator(node, boundArgument, ConstantValue.Create(name), Compilation.GetSpecialType(SpecialType.System_String));
+            return new BoundNameOfOperator(node, isInUnsafeRegion: InUnsafeRegion, boundArgument, ConstantValue.Create(name), Compilation.GetSpecialType(SpecialType.System_String));
         }
 
         private void EnsureNameofExpressionSymbols(BoundMethodGroup methodGroup, BindingDiagnosticBag diagnostics)
@@ -2447,6 +2488,8 @@ namespace Microsoft.CodeAnalysis.CSharp
             {
                 diagnostics.Add(ErrorCode.ERR_NameofExtensionMethod, methodGroup.Syntax.Location);
             }
+
+            resolution.Free();
         }
 
         /// <summary>
@@ -2564,8 +2607,11 @@ namespace Microsoft.CodeAnalysis.CSharp
                     delegateTypeBeingInvoked: null,
                     returnRefKind: funcPtr.Signature.RefKind);
 
+                overloadResolutionResult.Free();
+
                 return new BoundFunctionPointerInvocation(
                     node,
+                    isInUnsafeRegion: InUnsafeRegion,
                     boundExpression,
                     BuildArgumentsForErrorRecovery(analyzedArguments, StaticCast<MethodSymbol>.From(methods), BindingDiagnosticBag.Discarded),
                     analyzedArguments.RefKinds.ToImmutableOrNull(),
@@ -2577,15 +2623,19 @@ namespace Microsoft.CodeAnalysis.CSharp
             methodsBuilder.Free();
 
             MemberResolutionResult<FunctionPointerMethodSymbol> methodResult = overloadResolutionResult.ValidResult;
+
+            overloadResolutionResult.Free();
+
             CheckAndCoerceArguments(node, methodResult, analyzedArguments, diagnostics, receiver: null, invokedAsExtensionMethod: false, argsToParamsOpt: out _);
 
             var args = analyzedArguments.Arguments.ToImmutable();
             var refKinds = analyzedArguments.RefKinds.ToImmutableOrNull();
 
-            bool hasErrors = ReportUnsafeIfNotAllowed(node, diagnostics, disallowedUnder: MemorySafetyRules.Legacy) ||
-                ReportUnsafeIfNotAllowed(node, diagnostics, disallowedUnder: MemorySafetyRules.Updated);
+            bool hasErrors = ReportUnsafeIfNotAllowed(node, diagnostics, InUnsafeRegion, disallowedUnder: MemorySafetyRulesVersion.Version1) ||
+                ReportUnsafeIfNotAllowed(node, diagnostics, InUnsafeRegion, disallowedUnder: MemorySafetyRulesVersion.Version2);
             return new BoundFunctionPointerInvocation(
                 node,
+                isInUnsafeRegion: InUnsafeRegion,
                 boundExpression,
                 args,
                 refKinds,

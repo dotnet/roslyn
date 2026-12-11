@@ -256,6 +256,17 @@ internal static class ClassificationHelpers
         }
         else if (token.Parent is ParameterSyntax parameterSyntax && parameterSyntax.Identifier == token)
         {
+            if (token.Text == "_" && parameterSyntax.Parent is ParameterListSyntax { Parent: AnonymousFunctionExpressionSyntax } parameterList)
+            {
+                foreach (var otherParameter in parameterList.Parameters)
+                {
+                    if (otherParameter != parameterSyntax && otherParameter.Identifier.Text == "_")
+                    {
+                        return ClassificationTypeNames.Keyword;
+                    }
+                }
+            }
+
             return ClassificationTypeNames.ParameterName;
         }
         else if (token.Parent is ForEachStatementSyntax forEachStatementSyntax && forEachStatementSyntax.Identifier == token)
@@ -509,7 +520,7 @@ internal static class ClassificationHelpers
         var text2 = text.ToString(textSpan);
         var tokens = SyntaxFactory.ParseTokens(text2, initialTokenPosition: textSpan.Start);
 
-        Worker.CollectClassifiedSpans(tokens, textSpan, result, cancellationToken);
+        Worker.CollectClassifiedSpans(text, tokens, textSpan, result, cancellationToken);
     }
 
     internal static ClassifiedSpan AdjustStaleClassification(SourceText rawText, ClassifiedSpan classifiedSpan)

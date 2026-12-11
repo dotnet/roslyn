@@ -4,6 +4,7 @@
 
 #nullable disable
 
+using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Diagnostics;
@@ -142,8 +143,9 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
             }
         }
 
-        internal sealed override bool IsUnsafe => (DeclarationModifiers & DeclarationModifiers.Unsafe) != 0;
-        internal sealed override bool CanBeCallerUnsafe => false;
+        internal sealed override bool HasUnsafeModifier => (DeclarationModifiers & DeclarationModifiers.Unsafe) != 0;
+        internal sealed override bool HasSafeModifier => (DeclarationModifiers & DeclarationModifiers.Safe) != 0;
+        internal sealed override bool CanRequireUnsafe => false;
 
         public override ImmutableArray<TypeParameterSymbol> TypeParameters
         {
@@ -269,7 +271,7 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
             {
                 SyntaxToken arglistToken;
                 var parameters = ParameterHelpers.MakeParameters(
-                    binder, this, syntax.ParameterList, out arglistToken,
+                    binder, this, syntax.ParameterList.Parameters, out arglistToken,
                     allowRefOrOut: true,
                     allowThis: false,
                     addRefReadOnlyModifier: true,
@@ -439,7 +441,7 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
         {
             foreach (var p in currentParameters)
             {
-                if (string.CompareOrdinal(p.Name, name) == 0)
+                if (string.Equals(p.Name, name, StringComparison.Ordinal))
                 {
                     return false;
                 }

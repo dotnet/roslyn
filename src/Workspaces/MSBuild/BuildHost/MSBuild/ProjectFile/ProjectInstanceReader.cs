@@ -4,7 +4,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.Collections.Immutable;
 using System.IO;
 using System.Linq;
 using Roslyn.Utilities;
@@ -18,29 +17,54 @@ internal readonly struct ProjectInstanceReader
     public readonly MSB.Evaluation.Project? Project;
     public readonly MSB.Execution.ProjectInstance _projectInstance;
 
+    private readonly string _projectFullPath;
     private readonly string _projectDirectory;
 
     public string Language { get; }
 
+    /// <param name="physicalFilePath">
+    /// The original C# file path if this corresponds to a virtual project.
+    /// </param>
     public ProjectInstanceReader(
         string language,
         ProjectCommandLineProvider? commandLineReader,
         MSB.Execution.ProjectInstance projectInstance,
-        MSB.Evaluation.Project? project)
+        MSB.Evaluation.Project? project,
+        string? physicalFilePath = null)
     {
         Language = language;
         _commandLineProvider = commandLineReader;
         _projectInstance = projectInstance;
         Project = project;
-        _projectDirectory = PathUtilities.EnsureTrailingSeparator(PathUtilities.GetDirectoryName(_projectInstance.FullPath));
-    }
 
-    public string FilePath
-        => _projectInstance.FullPath;
+        // The ProjectInstance we get from BuildResult.ProjectStateAfterBuild returns a limited ProjectInstance that
+        // only has MSBuild properties and items available; in this case the ProjectInstance.FullPath will be an empty string.
+        // Since in the out-of-process build case we will still have the project evaluation, we can get the full path from there.
+        _projectFullPath = physicalFilePath ?? Project?.FullPath ?? _projectInstance.FullPath;
+        Contract.ThrowIfTrue(string.IsNullOrEmpty(_projectFullPath));
+        _projectDirectory = PathUtilities.EnsureTrailingSeparator(PathUtilities.GetDirectoryName(_projectFullPath));
+    }
 
     public ProjectFileInfo CreateProjectFileInfo()
     {
-        var commandLineArgs = TryGetCommandLineArgs(_projectInstance);
+        var commandLineArgs = _commandLineProvider?.GetCompilerCommandLineArgs(_projectInstance)
+            .Select(item => item.ItemSpec)
+            .ToArray() ?? [];
+        MetadataReferenceItem[]? metadataReferences = null;
+        string[]? analyzerReferences = null;
+
+        // If the compiler didn't provide arguments, pass references separately and recover
+        // the remaining options from the evaluated project.
+        if (commandLineArgs.Length == 0)
+        {
+            var projectInstance = _projectInstance;
+            metadataReferences = projectInstance.GetMetadataReferences().ToArray();
+            analyzerReferences = projectInstance.GetAnalyzers()
+                .Select(static item => item.ItemSpec)
+                .Select(GetAbsolutePathRelativeToProject)
+                .ToArray();
+            commandLineArgs = _commandLineProvider?.ReadCommandLineArgs(projectInstance) ?? [];
+        }
 
         var outputFilePath = _projectInstance.ReadPropertyString(PropertyNames.TargetPath);
         if (!RoslynString.IsNullOrWhiteSpace(outputFilePath))
@@ -84,22 +108,22 @@ internal readonly struct ProjectInstanceReader
 
         var targetFrameworkVersion = _projectInstance.ReadPropertyString(PropertyNames.TargetFrameworkVersion);
 
-        var docs = _projectInstance.GetDocuments().SelectAsArray(
-            predicate: IsNotTemporaryGeneratedFile,
-            selector: MakeDocumentFileInfo);
+        var docs = _projectInstance.GetDocuments()
+            .Where(IsNotTemporaryGeneratedFile)
+            .Select(MakeDocumentFileInfo)
+            .ToArray();
 
         var additionalDocs = _projectInstance.GetAdditionalFiles()
-            .SelectAsArray(MakeNonSourceFileDocumentFileInfo);
+            .Select(MakeNonSourceFileDocumentFileInfo)
+            .ToArray();
 
         var analyzerConfigDocs = _projectInstance.GetEditorConfigFiles()
-            .SelectAsArray(MakeNonSourceFileDocumentFileInfo);
+            .Select(MakeNonSourceFileDocumentFileInfo)
+            .ToArray();
 
         var packageReferences = _projectInstance.GetPackageReferences();
 
-        // Do not pass metadata references if we have command line args that already specify them.
-        var metadataReferences = commandLineArgs.IsEmpty ? _projectInstance.GetMetadataReferences().ToImmutableArray() : [];
-
-        var projectCapabilities = _projectInstance.GetItems(ItemNames.ProjectCapability).SelectAsArray(item => item.ToString());
+        var projectCapabilities = _projectInstance.GetItems(ItemNames.ProjectCapability).Select(item => item.ToString()).ToArray();
         var contentFileInfo = GetContentFiles(_projectInstance);
         var codePage = _projectInstance.ReadCodePage();
 
@@ -110,12 +134,12 @@ internal readonly struct ProjectInstanceReader
             checksumAlgorithm = _projectInstance.ReadPropertyString(PropertyNames.PdbChecksumAlgorithm);
         }
 
-        var fileGlobs = Project?.GetAllGlobs().SelectAsArray(GetFileGlobs) ?? [];
+        var fileGlobs = Project?.GetAllGlobs().Select(GetFileGlobs).ToArray() ?? [];
 
         return new ProjectFileInfo()
         {
             Language = Language,
-            FilePath = _projectInstance.FullPath,
+            FilePath = _projectFullPath,
             OutputFilePath = outputFilePath,
             OutputRefFilePath = outputRefFilePath,
             GeneratedFilesOutputDirectory = generatedFilesOutputDirectory,
@@ -132,6 +156,7 @@ internal readonly struct ProjectInstanceReader
             ProjectReferences = [.. _projectInstance.GetProjectReferences()],
             PackageReferences = packageReferences,
             MetadataReferences = metadataReferences,
+            AnalyzerReferences = analyzerReferences,
             CodePage = codePage,
             ChecksumAlgorithm = checksumAlgorithm,
             ProjectCapabilities = projectCapabilities,
@@ -148,34 +173,13 @@ internal readonly struct ProjectInstanceReader
         }
     }
 
-    private static ImmutableArray<string> GetContentFiles(MSB.Execution.ProjectInstance project)
+    private static string[] GetContentFiles(MSB.Execution.ProjectInstance project)
     {
         var contentFiles = project
             .GetItems(ItemNames.Content)
-            .SelectAsArray(item => item.GetMetadataValue(MetadataNames.FullPath));
+            .Select(item => item.GetMetadataValue(MetadataNames.FullPath))
+            .ToArray();
         return contentFiles;
-    }
-
-    private ImmutableArray<string> TryGetCommandLineArgs(MSB.Execution.ProjectInstance project)
-    {
-        if (_commandLineProvider == null)
-        {
-            return [];
-        }
-
-        var commandLineArgs = _commandLineProvider.GetCompilerCommandLineArgs(project)
-            .SelectAsArray(item => item.ItemSpec);
-
-        if (commandLineArgs.Length == 0)
-        {
-            // We didn't get any command-line args, which likely means that the build
-            // was not successful. In that case, try to read the command-line args from
-            // the ProjectInstance that we have. This is a best effort to provide something
-            // meaningful for the user, though it will likely be incomplete.
-            commandLineArgs = _commandLineProvider.ReadCommandLineArgs(project);
-        }
-
-        return commandLineArgs;
     }
 
     private static bool IsNotTemporaryGeneratedFile(MSB.Framework.ITaskItem item)
@@ -201,18 +205,18 @@ internal readonly struct ProjectInstanceReader
         return new DocumentFileInfo(filePath, logicalPath, isLinked, isGenerated: false, folders);
     }
 
-    private ImmutableArray<string> GetRelativeFolders(MSB.Framework.ITaskItem documentItem)
+    private string[] GetRelativeFolders(MSB.Framework.ITaskItem documentItem)
     {
         var linkPath = documentItem.GetMetadata(MetadataNames.Link);
         if (!RoslynString.IsNullOrEmpty(linkPath))
         {
-            return [.. PathUtilities.GetDirectoryName(linkPath).Split(PathUtilities.DirectorySeparatorChar, PathUtilities.AltDirectorySeparatorChar)];
+            return PathUtilities.GetDirectoryName(linkPath).Split(PathUtilities.DirectorySeparatorChar, PathUtilities.AltDirectorySeparatorChar);
         }
         else
         {
             var filePath = documentItem.ItemSpec;
             var relativePath = PathUtilities.GetDirectoryName(PathUtilities.GetRelativePath(_projectDirectory, filePath));
-            var folders = relativePath == null ? [] : relativePath.Split([PathUtilities.DirectorySeparatorChar, PathUtilities.AltDirectorySeparatorChar], StringSplitOptions.RemoveEmptyEntries).ToImmutableArray();
+            var folders = relativePath == null ? [] : relativePath.Split([PathUtilities.DirectorySeparatorChar, PathUtilities.AltDirectorySeparatorChar], StringSplitOptions.RemoveEmptyEntries);
             return folders;
         }
     }

@@ -6,8 +6,8 @@ using System.Composition;
 using System.Text.Json.Nodes;
 using System.Threading;
 using System.Threading.Tasks;
-using Microsoft.CodeAnalysis.ExternalAccess.Razor;
-using Microsoft.CodeAnalysis.ExternalAccess.Razor.Cohost;
+using Microsoft.CodeAnalysis.LanguageServer;
+using Microsoft.CodeAnalysis.LanguageServer.Handler;
 using Microsoft.CodeAnalysis.Razor.Logging;
 using Microsoft.CodeAnalysis.Razor.Settings;
 using Microsoft.CodeAnalysis.Razor.Workspaces.Settings;
@@ -28,21 +28,21 @@ internal sealed class CohostConfigurationChangedService(
 
     public int Order => WellKnownStartupOrder.Default;
 
-    public Task StartupAsync(VSInternalClientCapabilities clientCapabilities, RazorCohostRequestContext requestContext, CancellationToken cancellationToken)
+    public Task StartupAsync(VSInternalClientCapabilities clientCapabilities, RequestContext requestContext, CancellationToken cancellationToken)
     {
         return RefreshOptionsAsync(requestContext, cancellationToken);
     }
 
-    public Task OnConfigurationChangedAsync(RazorCohostRequestContext requestContext, CancellationToken cancellationToken)
+    public Task OnConfigurationChangedAsync(RequestContext requestContext, CancellationToken cancellationToken)
     {
         return RefreshOptionsAsync(requestContext, cancellationToken);
     }
 
-    private async Task RefreshOptionsAsync(RazorCohostRequestContext requestContext, CancellationToken cancellationToken)
+    private async Task RefreshOptionsAsync(RequestContext requestContext, CancellationToken cancellationToken)
     {
         _logger.LogDebug($"Refreshing options from client.");
 
-        var razorClientLanguageServerManager = requestContext.GetRequiredService<IRazorClientLanguageServerManager>();
+        var razorClientLanguageServerManager = requestContext.GetRequiredService<IClientLanguageServerManager>();
 
         var configurationParams = new ConfigurationParams()
         {
@@ -50,10 +50,12 @@ internal sealed class CohostConfigurationChangedService(
                 //TODO: new ConfigurationItem { Section = "razor.format.enable" },
                 new ConfigurationItem { Section = "razor.format.code_block_brace_on_next_line" },
                 new ConfigurationItem { Section = "razor.format.attribute_indent_style" },
+                new ConfigurationItem { Section = "razor.format.ignore_indentation_in_script_or_style_blocks_with_complex_razor" },
                 new ConfigurationItem { Section = "razor.completion.commit_elements_with_space" },
                 // Note: VS Code settings use snake_case, so this is "auto_closing_tags" not "autoClosingTags"
                 // TypeScript code in the VS Code extension converts between camelCase and snake_case
                 new ConfigurationItem { Section = "html.auto_closing_tags" },
+                new ConfigurationItem { Section = "razor.advanced.show_all_c_sharp_code_actions" },
             ]
         };
 
@@ -74,8 +76,10 @@ internal sealed class CohostConfigurationChangedService(
         {
             CodeBlockBraceOnNextLine = GetBooleanOptionValue(TryGetElement(jsonArray, 0), settings.CodeBlockBraceOnNextLine),
             AttributeIndentStyle = GetEnumOptionValue(TryGetElement(jsonArray, 1), settings.AttributeIndentStyle),
-            CommitElementsWithSpace = GetBooleanOptionValue(TryGetElement(jsonArray, 2), settings.CommitElementsWithSpace),
-            AutoClosingTags = GetBooleanOptionValue(TryGetElement(jsonArray, 3), settings.AutoClosingTags),
+            IgnoreIndentationInScriptOrStyleBlocksWithComplexRazor = GetBooleanOptionValue(TryGetElement(jsonArray, 2), settings.IgnoreIndentationInScriptOrStyleBlocksWithComplexRazor),
+            CommitElementsWithSpace = GetBooleanOptionValue(TryGetElement(jsonArray, 3), settings.CommitElementsWithSpace),
+            AutoClosingTags = GetBooleanOptionValue(TryGetElement(jsonArray, 4), settings.AutoClosingTags),
+            ShowAllCSharpCodeActions = GetBooleanOptionValue(TryGetElement(jsonArray, 5), settings.ShowAllCSharpCodeActions),
         };
     }
 

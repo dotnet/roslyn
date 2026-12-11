@@ -574,6 +574,8 @@ namespace Microsoft.CodeAnalysis.CSharp
                 containingTypeMapOpt: null,
                 useSiteInfo: ref useSiteInfo);
 
+            typeArgumentsBuilder.Free();
+
             ReportUseSiteInfo(overloadResolutionResult.ResultsBuilder, ref useSiteInfo);
         }
 
@@ -1329,7 +1331,7 @@ outerDefault:
 
         public static bool TryInferParamsCollectionIterationType(Binder binder, TypeSymbol type, out TypeWithAnnotations elementType)
         {
-            if (binder.Flags.HasFlag(BinderFlags.AttributeArgument) && !type.IsSZArray())
+            if ((binder.Flags & BinderFlags.AttributeArgument) == BinderFlags.AttributeArgument && !type.IsSZArray())
             {
                 // Other collection instances won't be valid arguments for an attribute anyway,
                 // but this way we prevent circularity in some edge cases.

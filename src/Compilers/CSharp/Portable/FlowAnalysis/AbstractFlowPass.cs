@@ -623,7 +623,7 @@ namespace Microsoft.CodeAnalysis.CSharp
         /// Visit a boolean condition expression.
         /// </summary>
         /// <param name="node"></param>
-        protected void VisitCondition(BoundExpression node)
+        protected virtual void VisitCondition(BoundExpression node)
         {
             Visit(node);
             AdjustConditionalState(node);
@@ -930,54 +930,6 @@ namespace Microsoft.CodeAnalysis.CSharp
 
             bool negated = node.Pattern.IsNegated(out var pattern);
             Debug.Assert(negated == node.IsNegated);
-
-            // Note that 'IsNegated' helper used above doesn't unwrap a negation utilizing a Union matchig.
-            // A comment in 'IsNegated' explains why.
-            // However, for the purposes of this component we have to do the unwrapping because
-            // 'DefiniteAssignmentPass.VisitPattern' never considers pattern locals under 'NegatedPattern'
-            // as definitely assigned. In this particular situation, when we are dealing with a struct
-            // Union type, they should be considered definitely assigned. Therefore, we perform a semantically
-            // equivalent rewrite, first by rewriting to a recursive pattern, and then by pulling negation out
-            // of the sub-pattern. In this situation a pattern '{Value: not (...) }' is equivalent to a pattern
-            // 'not {Value:  (...) }'  
-            if (node.HasUnionMatching &&
-                pattern is BoundNegatedPattern { IsUnionMatching: true } &&
-                UnionMatchingRewriter.Rewrite(compilation, pattern) is BoundRecursivePattern
-                {
-                    WasCompilerGenerated: true,
-                    DeclaredType: null,
-                    InputType: NamedTypeSymbol { TypeKind: TypeKind.Struct, IsUnionType: true } inputType,
-                    DeconstructMethod: null,
-                    Deconstruction: { IsDefault: true },
-                    Properties:
-                        [
-                        {
-                            Pattern: { } nestedPattern,
-                            Member:
-                            { Type.SpecialType: SpecialType.System_Object, Symbol: var possibleUnionValueSymbol } and
-                            ({ Symbol: PropertySymbol { Name: WellKnownMemberNames.ValuePropertyName } } or { Symbol: null, HasErrors: true })
-                        } propertySubpattern
-                        ],
-                    Variable: null,
-                    VariableAccess: null,
-                    IsUnionMatching: false,
-                } rewritten &&
-                (possibleUnionValueSymbol is null || Binder.IsUnionTypeValueProperty(inputType, possibleUnionValueSymbol)))
-            {
-                Debug.Assert(!inputType.IsNullableType());
-                Debug.Assert(!negated);
-
-                negated ^= nestedPattern.IsNegated(out var negatedNestedPattern);
-
-                if (nestedPattern != negatedNestedPattern)
-                {
-                    pattern = rewritten.Update(
-                        rewritten.DeclaredType, rewritten.DeconstructMethod, rewritten.Deconstruction,
-                        [propertySubpattern.Update(propertySubpattern.Member, propertySubpattern.IsLengthOrCount, negatedNestedPattern)],
-                        rewritten.IsExplicitNotNullTest, rewritten.Variable, rewritten.VariableAccess, rewritten.IsUnionMatching,
-                        rewritten.InputType, rewritten.NarrowedType);
-                }
-            }
 
             if (VisitPossibleConditionalAccess(node.Expression, out var stateWhenNotNull))
             {
@@ -1396,20 +1348,30 @@ namespace Microsoft.CodeAnalysis.CSharp
 
                 calls.Push(node);
 
+                // The receiver calls are not visited through VisitAlways, so their region boundaries are tracked here.
                 node = receiver1;
+                EnterRegionIfNeeded(node);
                 while (node.ReceiverOpt is BoundCall receiver2)
                 {
                     calls.Push(node);
                     node = receiver2;
+                    EnterRegionIfNeeded(node);
                 }
 
                 VisitReceiverBeforeCall(node.ReceiverOpt, node.Method);
 
-                do
+                while (true)
                 {
                     visitArgumentsAndCompleteAnalysis(node);
+
+                    if (!calls.Any())
+                    {
+                        break;
+                    }
+
+                    LeaveRegionIfNeeded(node);
+                    node = calls.Pop();
                 }
-                while (calls.TryPop(out node));
 
                 calls.Free();
             }
@@ -3084,7 +3046,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                 return false;
             }
 
-            if (!conversion.IsUserDefined) // https://github.com/dotnet/roslyn/issues/82636: Follow up
+            if (!conversion.IsUserDefined && !conversion.IsUnion)
             {
                 return true;
             }
@@ -3560,7 +3522,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             return null;
         }
 
-        protected void VisitAddressOfOperand(BoundExpression operand, bool shouldReadOperand)
+        private void VisitAddressOfOperand(BoundExpression operand, bool shouldReadOperand)
         {
             if (shouldReadOperand)
             {
@@ -3571,7 +3533,16 @@ namespace Microsoft.CodeAnalysis.CSharp
                 this.VisitLvalue(operand);
             }
 
-            this.WriteArgument(operand, RefKind.Out, null); //Out because we know it will definitely be assigned.
+            this.WriteArgument(operand, RefKind.Out, null); //Out because for the purpose of definite assignment we assume that it is definitely assigned after the address is taken.
+        }
+
+        public override BoundNode VisitRefAccess(BoundRefAccess node)
+        {
+            var operand = node.Expression;
+
+            // Treat operand as right-hand side of a ref assignment. 
+            VisitRvalue(operand, isKnownToBeAnLvalue: true);
+            return null;
         }
 
         public override BoundNode VisitPointerIndirectionOperator(BoundPointerIndirectionOperator node)

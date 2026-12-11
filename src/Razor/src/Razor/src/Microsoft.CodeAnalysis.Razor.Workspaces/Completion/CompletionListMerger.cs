@@ -1,7 +1,6 @@
 ﻿// Licensed to the .NET Foundation under one or more agreements.
 // The .NET Foundation licenses this file to you under the MIT license.
 
-using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
@@ -34,25 +33,27 @@ internal static class CompletionListMerger
         }
 
         EnsureMergeableCommitCharacters(razorCompletionList, delegatedCompletionList);
+        EnsureMergeableEditRange(razorCompletionList, delegatedCompletionList);
         EnsureMergeableData(razorCompletionList, delegatedCompletionList);
 
         var mergedIsIncomplete = razorCompletionList.IsIncomplete || delegatedCompletionList.IsIncomplete;
         VSInternalCompletionItem[] mergedItems = [.. razorCompletionList.Items, .. delegatedCompletionList.Items];
         var mergedData = MergeData(razorCompletionList.Data, delegatedCompletionList.Data);
-        var mergedCommitCharacters = razorCompletionList.CommitCharacters
-            ?? delegatedCompletionList.CommitCharacters;
         var mergedSuggestionMode = razorCompletionList.SuggestionMode || delegatedCompletionList.SuggestionMode;
 
         // We don't fully support merging continue characters currently. Razor doesn't currently use them so delegated completion lists always win.
         var mergedContinueWithCharacters = razorCompletionList.ContinueCharacters ?? delegatedCompletionList.ContinueCharacters;
 
         var mergedItemDefaultsData = MergeData(razorCompletionList.ItemDefaults?.Data, delegatedCompletionList.ItemDefaults?.Data);
-        // We don't fully support merging edit ranges currently. Razor doesn't currently use them so delegated completion lists always win.
-        var mergedItemDefaultsEditRange = razorCompletionList.ItemDefaults?.EditRange ?? delegatedCompletionList.ItemDefaults?.EditRange;
+
+        // After EnsureMergeableEditRange, any remaining list-level range is safe: both lists shared it, or items from
+        // the other list have explicit edits (with resolve-on-commit items left for their resolver).
+        var mergedEditRange = razorCompletionList.ItemDefaults?.EditRange ?? delegatedCompletionList.ItemDefaults?.EditRange;
 
         var mergedCompletionList = new RazorVSInternalCompletionList()
         {
-            CommitCharacters = mergedCommitCharacters,
+            // CommitCharacters intentionally null — EnsureMergeableCommitCharacters dematerialized
+            // both lists to per-item. The post-merge optimizer will re-promote the best group.
             Data = mergedData,
             IsIncomplete = mergedIsIncomplete,
             Items = mergedItems,
@@ -61,9 +62,7 @@ internal static class CompletionListMerger
             ItemDefaults = new CompletionListItemDefaults()
             {
                 Data = mergedItemDefaultsData,
-                EditRange = mergedItemDefaultsEditRange,
-                // VSCode won't use VSInternalCompletionList.CommitCharacters, make sure we don't lose item defaults
-                CommitCharacters = razorCompletionList.ItemDefaults?.CommitCharacters ?? delegatedCompletionList.ItemDefaults?.CommitCharacters
+                EditRange = mergedEditRange,
             }
         };
 
@@ -175,65 +174,129 @@ internal static class CompletionListMerger
         }
     }
 
-    private static void EnsureMergeableCommitCharacters(RazorVSInternalCompletionList completionListA, RazorVSInternalCompletionList completionListB)
+    private static void EnsureMergeableEditRange(RazorVSInternalCompletionList completionListA, RazorVSInternalCompletionList completionListB)
     {
-        var aInheritsCommitCharacters = completionListA.CommitCharacters is not null || completionListA.ItemDefaults?.CommitCharacters is not null;
-        var bInheritsCommitCharacters = completionListB.CommitCharacters is not null || completionListB.ItemDefaults?.CommitCharacters is not null;
-        if (aInheritsCommitCharacters && bInheritsCommitCharacters)
+        var editRangeA = completionListA.ItemDefaults?.EditRange?.Value;
+        var editRangeB = completionListB.ItemDefaults?.EditRange?.Value;
+
+        if (editRangeA is null && editRangeB is null)
         {
-            // Need to merge commit characters because both are trying to inherit
+            // Neither list uses EditRange, so there's nothing to merge.
+            return;
+        }
 
-            var inheritableCommitCharacterCompletionsA = GetCompletionsThatDoNotSpecifyCommitCharacters(completionListA);
-            var inheritableCommitCharacterCompletionsB = GetCompletionsThatDoNotSpecifyCommitCharacters(completionListB);
-            IReadOnlyList<VSInternalCompletionItem>? completionItemsToStopInheriting;
-            RazorVSInternalCompletionList? completionListToStopInheriting;
+        // If both lists share the same EditRange, no dematerialization is needed.
+        // Merge can preserve that shared range via the merged ItemDefaults.
+        if (editRangeA is LspRange rangeA &&
+            editRangeB is LspRange rangeB &&
+            rangeA.Equals(rangeB))
+        {
+            return;
+        }
 
-            // Decide which completion list has more items that benefit from "inheriting" commit characters.
-            if (inheritableCommitCharacterCompletionsA.Length >= inheritableCommitCharacterCompletionsB.Length)
-            {
-                completionListToStopInheriting = completionListB;
-                completionItemsToStopInheriting = inheritableCommitCharacterCompletionsB;
-            }
-            else
-            {
-                completionListToStopInheriting = completionListA;
-                completionItemsToStopInheriting = inheritableCommitCharacterCompletionsA;
-            }
+        // Keep the range as a list default for its own items, but prevent it from changing how items from the other
+        // list are inserted after the lists are merged.
+        if (editRangeA is LspRange onlyRangeA && editRangeB is null)
+        {
+            ApplyEditRangeToItemsWithoutDefault(completionListB, onlyRangeA);
+            return;
+        }
 
-            for (var i = 0; i < completionItemsToStopInheriting.Count; i++)
+        if (editRangeB is LspRange onlyRangeB && editRangeA is null)
+        {
+            ApplyEditRangeToItemsWithoutDefault(completionListA, onlyRangeB);
+            return;
+        }
+
+        // When both lists have different ranges, dematerialize both to per-item TextEdits, and let the post-merge
+        // optimizer evaluate the full combined list.
+        DematerializeEditRange(completionListA);
+        DematerializeEditRange(completionListB);
+
+        static void ApplyEditRangeToItemsWithoutDefault(RazorVSInternalCompletionList completionList, LspRange range)
+        {
+            foreach (var item in completionList.Items)
             {
-                if (completionListToStopInheriting.CommitCharacters is not null)
+                if (item.TextEdit is not null ||
+                    item.VsResolveTextEditOnCommit)
                 {
-                    completionItemsToStopInheriting[i].VsCommitCharacters = completionListToStopInheriting.CommitCharacters;
+                    continue;
                 }
-                else if (completionListToStopInheriting.ItemDefaults?.CommitCharacters is not null)
+
+                var insertText = item.InsertText ?? item.Label;
+                if (insertText == (item.TextEditText ?? item.Label))
                 {
-                    completionItemsToStopInheriting[i].VsCommitCharacters = completionListToStopInheriting.ItemDefaults?.CommitCharacters;
+                    continue;
                 }
+
+                // Preserve insertion text that differs from the label so the other list's default range can't make the
+                // client insert the label instead. Keep resolve-on-commit items deferred; their resolver computes the
+                // actual edit, and setting one here makes Roslyn reject the resolve request.
+                item.TextEdit = new TextEdit { Range = range, NewText = insertText };
+                item.InsertText = null;
+                item.TextEditText = null;
+            }
+        }
+
+        static void DematerializeEditRange(RazorVSInternalCompletionList completionList)
+        {
+            if (completionList.ItemDefaults?.EditRange?.Value is not LspRange range)
+            {
+                // Either no EditRange, or it's an InsertReplaceRange. InsertReplaceRange is intentionally
+                // not dematerialized — it requires reconstructing InsertReplaceEdit (two ranges per item),
+                // and no current provider produces it. Items using InsertReplaceRange remain valid after
+                // merge because the merged ItemDefaults preserves it via null-coalescing.
+                return;
             }
 
-            completionListToStopInheriting.CommitCharacters = null;
-            completionListToStopInheriting.ItemDefaults?.CommitCharacters = null;
+            completionList.ItemDefaults.EditRange = null;
+
+            foreach (var item in completionList.Items)
+            {
+                if (item.TextEdit is null && !item.VsResolveTextEditOnCommit)
+                {
+                    // Reconstruct TextEdit from EditRange + TextEditText (or Label as fallback).
+                    var newText = item.TextEditText ?? item.Label;
+                    item.TextEditText = null;
+                    item.TextEdit = new TextEdit { Range = range, NewText = newText };
+                }
+            }
         }
     }
 
-    private static ImmutableArray<VSInternalCompletionItem> GetCompletionsThatDoNotSpecifyCommitCharacters(RazorVSInternalCompletionList completionList)
+    private static void EnsureMergeableCommitCharacters(RazorVSInternalCompletionList completionListA, RazorVSInternalCompletionList completionListB)
     {
-        using var inheritableCompletions = new PooledArrayBuilder<VSInternalCompletionItem>();
-        for (var i = 0; i < completionList.Items.Length; i++)
+        // Dematerialize list-level commit characters from both lists so that all items carry
+        // explicit per-item chars. The post-merge optimizer will re-promote the best group.
+        DematerializeCommitCharacters(completionListA);
+        DematerializeCommitCharacters(completionListB);
+
+        static void DematerializeCommitCharacters(RazorVSInternalCompletionList completionList)
         {
-            if (completionList.Items[i] is not VSInternalCompletionItem completionItem ||
-                completionItem.CommitCharacters is not null ||
-                completionItem.VsCommitCharacters is not null)
+            var listChars = completionList.CommitCharacters;
+            if (listChars is not null)
             {
-                // Completion item wasn't the right type or already specifies commit characters
-                continue;
+                completionList.CommitCharacters = null;
+            }
+            else if (completionList.ItemDefaults?.CommitCharacters is { } defaultChars)
+            {
+                listChars = defaultChars;
+                completionList.ItemDefaults.CommitCharacters = null;
             }
 
-            inheritableCompletions.Add(completionItem);
+            if (listChars is not null)
+            {
+                foreach (var item in completionList.Items)
+                {
+                    if (item is VSInternalCompletionItem vsItem &&
+                        vsItem.CommitCharacters is null &&
+                        vsItem.VsCommitCharacters is null)
+                    {
+                        vsItem.VsCommitCharacters = listChars;
+                    }
+                }
+            }
         }
-
-        return inheritableCompletions.ToImmutable();
     }
 
     private record MergedCompletionListData(

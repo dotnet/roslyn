@@ -2,9 +2,9 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 
 using System.Runtime.Serialization;
-using Microsoft.CodeAnalysis.ExternalAccess.Razor;
-using Microsoft.CodeAnalysis.ExternalAccess.Razor.Features;
+using Microsoft.CodeAnalysis.CSharp.Formatting;
 using Microsoft.CodeAnalysis.Razor.Settings;
+using LspFormattingOptions = Roslyn.LanguageServer.Protocol.FormattingOptions;
 
 namespace Microsoft.CodeAnalysis.Razor.Formatting;
 
@@ -20,51 +20,38 @@ internal readonly record struct RazorFormattingOptions
     [DataMember(Order = 3)]
     public AttributeIndentStyle AttributeIndentStyle { get; init; } = AttributeIndentStyle.AlignWithFirst;
     [DataMember(Order = 4)]
-    public RazorCSharpSyntaxFormattingOptions? CSharpSyntaxFormattingOptions { get; init; }
+    public CSharpSyntaxFormattingOptions CSharpSyntaxFormattingOptions { get; init; } = CSharpSyntaxFormattingOptions.Default;
     [DataMember(Order = 5)]
     public bool FromPaste { get; init; } = false;
+    [DataMember(Order = 6)]
+    public bool IgnoreIndentationInScriptOrStyleBlocksWithComplexRazor { get; init; } = true;
+    [DataMember(Order = 7)]
+    public int IndentSize { get; init; } = 4;
 
     public RazorFormattingOptions()
     {
     }
 
-    public static RazorFormattingOptions From(FormattingOptions options, bool codeBlockBraceOnNextLine, AttributeIndentStyle attributeIndentStyle)
+    public CSharpSyntaxFormattingOptions GetResolvedCSharpSyntaxFormattingOptions()
+        => CSharpSyntaxFormattingOptions.GetResolvedCSharpSyntaxFormattingOptions(
+            InsertSpaces, TabSize, IndentSize, CSharpSyntaxFormattingOptions.Default.NewLine);
+
+    /// <summary>
+    /// Returns the options to send the Html formatter. It indents by the LSP tab size, so it is given
+    /// <see cref="IndentSize"/> to indent like the rest of the document.
+    /// </summary>
+    public LspFormattingOptions GetHtmlFormattingOptions(LspFormattingOptions requestOptions)
         => new()
         {
-            InsertSpaces = options.InsertSpaces,
-            TabSize = options.TabSize,
-            CodeBlockBraceOnNextLine = codeBlockBraceOnNextLine,
-            AttributeIndentStyle = attributeIndentStyle,
+            InsertSpaces = requestOptions.InsertSpaces,
+            TabSize = IndentSize,
+            TrimTrailingWhitespace = requestOptions.TrimTrailingWhitespace,
+            InsertFinalNewline = requestOptions.InsertFinalNewline,
+            TrimFinalNewlines = requestOptions.TrimFinalNewlines,
+            OtherOptions = requestOptions.OtherOptions,
         };
 
-    public static RazorFormattingOptions From(FormattingOptions options, bool codeBlockBraceOnNextLine, AttributeIndentStyle attributeIndentStyle, RazorCSharpSyntaxFormattingOptions csharpSyntaxFormattingOptions)
-        => new()
-        {
-            InsertSpaces = options.InsertSpaces,
-            TabSize = options.TabSize,
-            CodeBlockBraceOnNextLine = codeBlockBraceOnNextLine,
-            AttributeIndentStyle = attributeIndentStyle,
-            CSharpSyntaxFormattingOptions = csharpSyntaxFormattingOptions,
-        };
-
-    public static RazorFormattingOptions From(FormattingOptions options, bool codeBlockBraceOnNextLine, AttributeIndentStyle attributeIndentStyle, RazorCSharpSyntaxFormattingOptions csharpSyntaxFormattingOptions, bool fromPaste)
-        => new()
-        {
-            InsertSpaces = options.InsertSpaces,
-            TabSize = options.TabSize,
-            CodeBlockBraceOnNextLine = codeBlockBraceOnNextLine,
-            AttributeIndentStyle = attributeIndentStyle,
-            CSharpSyntaxFormattingOptions = csharpSyntaxFormattingOptions,
-            FromPaste = fromPaste
-        };
-
-    public RazorIndentationOptions ToIndentationOptions()
-        => new(
-            UseTabs: !InsertSpaces,
-            TabSize: TabSize,
-            IndentationSize: TabSize);
-
-    public FormattingOptions ToLspFormattingOptions()
+    public LspFormattingOptions ToLspFormattingOptions()
         => new()
         {
             InsertSpaces = InsertSpaces,

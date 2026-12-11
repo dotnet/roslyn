@@ -8,6 +8,7 @@ using System.Collections.Immutable;
 using System.Composition;
 using System.IO;
 using Microsoft.CodeAnalysis.Host.Mef;
+using Roslyn.Utilities;
 
 #if NET
 using Microsoft.CodeAnalysis.Diagnostics;
@@ -51,10 +52,14 @@ internal abstract class AbstractAnalyzerAssemblyLoaderProvider : IAnalyzerAssemb
         => _shadowCopyLoader.Value;
 
     public IAnalyzerAssemblyLoaderInternal CreateNewShadowCopyLoader()
-        => this.WrapLoader(AnalyzerAssemblyLoader.CreateNonLockingLoader(
-                Path.Combine(Path.GetTempPath(), nameof(Roslyn), "AnalyzerAssemblyLoader"),
+    {
+        var tempPath = TempPathUtilities.GetTempPath();
+        AnalyzerAssemblyLoader.CleanLegacyShadowCopyDirectoryIfNeeded(Path.Combine(tempPath, nameof(Roslyn), "AnalyzerAssemblyLoader"));
+        return this.WrapLoader(AnalyzerAssemblyLoader.CreateNonLockingLoader(
+                Path.Combine(tempPath, nameof(Roslyn), "AnalyzerPathResolver"),
                 _assemblyPathResolvers,
                 _assemblyResolvers));
+    }
 #else
     private readonly Lazy<IAnalyzerAssemblyLoaderInternal> _shadowCopyLoader;
 
@@ -67,9 +72,13 @@ internal abstract class AbstractAnalyzerAssemblyLoaderProvider : IAnalyzerAssemb
         => _shadowCopyLoader.Value;
 
     public IAnalyzerAssemblyLoaderInternal CreateNewShadowCopyLoader()
-        => this.WrapLoader(AnalyzerAssemblyLoader.CreateNonLockingLoader(
-                Path.Combine(Path.GetTempPath(), nameof(Roslyn), "AnalyzerAssemblyLoader"),
+    {
+        var tempPath = TempPathUtilities.GetTempPath();
+        AnalyzerAssemblyLoader.CleanLegacyShadowCopyDirectoryIfNeeded(Path.Combine(tempPath, nameof(Roslyn), "AnalyzerAssemblyLoader"));
+        return this.WrapLoader(AnalyzerAssemblyLoader.CreateNonLockingLoader(
+                Path.Combine(tempPath, nameof(Roslyn), "AnalyzerPathResolver"),
                 pathResolvers: default));
+    }
 #endif
 
     protected virtual IAnalyzerAssemblyLoaderInternal WrapLoader(IAnalyzerAssemblyLoaderInternal loader)

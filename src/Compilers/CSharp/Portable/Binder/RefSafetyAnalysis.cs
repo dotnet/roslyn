@@ -22,7 +22,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                 compilation,
                 symbol,
                 node,
-                inUnsafeRegion: InUnsafeMethod(symbol),
+                inUnsafeRegion: InUnsafeContext(compilation, symbol),
                 useUpdatedEscapeRules: symbol.ContainingModule.UseUpdatedEscapeRules,
                 diagnostics);
             try
@@ -35,9 +35,14 @@ namespace Microsoft.CodeAnalysis.CSharp
             }
         }
 
-        private static bool InUnsafeMethod(Symbol symbol)
+        private static bool InUnsafeContext(CSharpCompilation compilation, Symbol symbol)
         {
-            if (symbol is SourceMemberMethodSymbol { IsUnsafe: true })
+            if (Binder.IsIteratorBodyWithSafeContext(compilation, isIteratorBody: symbol is MethodSymbol { IsIterator: true }))
+            {
+                return false;
+            }
+
+            if (symbol is SourceMemberMethodSymbol { IntroducesUnsafeContext: true })
             {
                 return true;
             }
@@ -46,7 +51,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             while (type is { })
             {
                 var def = type.OriginalDefinition;
-                if (def is SourceMemberContainerTypeSymbol { IsUnsafe: true })
+                if (def is SourceMemberContainerTypeSymbol { IntroducesUnsafeContext: true })
                 {
                     return true;
                 }
@@ -318,7 +323,20 @@ namespace Microsoft.CodeAnalysis.CSharp
 #if DEBUG
             TrackVisit(node);
 #endif
+            if (node is BoundExpression expression && expression.IsInUnsafeRegion != _inUnsafeRegion)
+            {
+                return visitWithUnsafeRegion(expression);
+            }
+
             return base.Visit(node);
+
+            // isolated in a function to avoid stack frame size increase on the common path
+            [MethodImpl(MethodImplOptions.NoInlining)]
+            BoundNode? visitWithUnsafeRegion(BoundExpression expression)
+            {
+                using var _ = new UnsafeRegion(this, expression.IsInUnsafeRegion);
+                return base.Visit(expression);
+            }
         }
 
 #if DEBUG
@@ -369,7 +387,8 @@ namespace Microsoft.CodeAnalysis.CSharp
         public override BoundNode? VisitLocalFunctionStatement(BoundLocalFunctionStatement node)
         {
             var localFunction = (LocalFunctionSymbol)node.Symbol;
-            var analysis = new RefSafetyAnalysis(_compilation, localFunction, node, _inUnsafeRegion || localFunction.IsUnsafe, _useUpdatedEscapeRules, _diagnostics);
+            var inUnsafeRegion = !Binder.IsIteratorBodyWithSafeContext(_compilation, isIteratorBody: localFunction.IsIterator) && (_inUnsafeRegion || localFunction.IntroducesUnsafeContext);
+            var analysis = new RefSafetyAnalysis(_compilation, localFunction, node, inUnsafeRegion, _useUpdatedEscapeRules, _diagnostics);
             analysis.Visit(node.BlockBody);
             analysis.Visit(node.ExpressionBody);
             return null;
@@ -378,7 +397,7 @@ namespace Microsoft.CodeAnalysis.CSharp
         public override BoundNode? VisitLambda(BoundLambda node)
         {
             var lambda = node.Symbol;
-            var analysis = new RefSafetyAnalysis(_compilation, lambda, node, _inUnsafeRegion, _useUpdatedEscapeRules, _diagnostics);
+            var analysis = new RefSafetyAnalysis(_compilation, lambda, node, node.IsInUnsafeRegion, _useUpdatedEscapeRules, _diagnostics);
             analysis.Visit(node.Body);
             return null;
         }
@@ -390,11 +409,47 @@ namespace Microsoft.CodeAnalysis.CSharp
             return base.VisitConstructorMethodBody(node);
         }
 
+        private void VisitPossibleEmbeddedStatement(BoundStatement? node)
+        {
+            var originalDepth = _localScopeDepth;
+            _localScopeDepth = _localScopeDepth.Narrower();
+            Visit(node);
+            _localScopeDepth = originalDepth;
+        }
+
+        public override BoundNode? VisitIfStatement(BoundIfStatement node)
+        {
+            var originalDepth = _localScopeDepth;
+            while (true)
+            {
+                Visit(node.Condition);
+                VisitPossibleEmbeddedStatement(node.Consequence);
+                var alternative = node.AlternativeOpt;
+                if (alternative is BoundIfStatement elseIfStatement)
+                {
+                    // Each else-if is an embedded statement, but visit the chain iteratively to avoid stack overflow.
+                    _localScopeDepth = _localScopeDepth.Narrower();
+                    node = elseIfStatement;
+                }
+                else
+                {
+                    VisitPossibleEmbeddedStatement(alternative);
+                    break;
+                }
+            }
+            _localScopeDepth = originalDepth;
+            return null;
+        }
+
         public override BoundNode? VisitForStatement(BoundForStatement node)
         {
             using var outerLocals = new LocalScope(this, node.OuterLocals);
             using var innerLocals = new LocalScope(this, node.InnerLocals);
-            return base.VisitForStatement(node);
+            Visit(node.Initializer);
+            Visit(node.Condition);
+            Visit(node.Increment);
+            VisitPossibleEmbeddedStatement(node.Body);
+            return null;
         }
 
         public override BoundNode? VisitUsingStatement(BoundUsingStatement node)
@@ -415,7 +470,7 @@ namespace Microsoft.CodeAnalysis.CSharp
 
             using var region = new PlaceholderRegion(this, placeholders);
             this.Visit(node.AwaitOpt);
-            this.Visit(node.Body);
+            VisitPossibleEmbeddedStatement(node.Body);
             return null;
         }
 
@@ -434,19 +489,32 @@ namespace Microsoft.CodeAnalysis.CSharp
         public override BoundNode? VisitFixedStatement(BoundFixedStatement node)
         {
             using var _ = new LocalScope(this, node.Locals);
-            return base.VisitFixedStatement(node);
+            Visit(node.Declarations);
+            VisitPossibleEmbeddedStatement(node.Body);
+            return null;
+        }
+
+        public override BoundNode? VisitLockStatement(BoundLockStatement node)
+        {
+            Visit(node.Argument);
+            VisitPossibleEmbeddedStatement(node.Body);
+            return null;
         }
 
         public override BoundNode? VisitDoStatement(BoundDoStatement node)
         {
             using var _ = new LocalScope(this, node.Locals);
-            return base.VisitDoStatement(node);
+            Visit(node.Condition);
+            VisitPossibleEmbeddedStatement(node.Body);
+            return null;
         }
 
         public override BoundNode? VisitWhileStatement(BoundWhileStatement node)
         {
             using var _ = new LocalScope(this, node.Locals);
-            return base.VisitWhileStatement(node);
+            Visit(node.Condition);
+            VisitPossibleEmbeddedStatement(node.Body);
+            return null;
         }
 
         public override BoundNode? VisitSwitchStatement(BoundSwitchStatement node)
@@ -601,7 +669,11 @@ namespace Microsoft.CodeAnalysis.CSharp
             base.VisitAssignmentOperator(node);
             if (node.Left.Kind != BoundKind.DiscardExpression)
             {
-                ValidateAssignment(node.Syntax, node.Left, node.Right, node.IsRef, _diagnostics);
+                var syntaxForReporting = node.Left is BoundPropertyAccess or BoundIndexerAccess
+                    ? node.Left.Syntax
+                    : node.Syntax;
+
+                ValidateAssignment(syntaxForReporting, node.Left, node.Right, node.IsRef, _diagnostics);
             }
             return null;
         }
@@ -627,6 +699,17 @@ namespace Microsoft.CodeAnalysis.CSharp
             }
 
             ValidateAssignment(node.Syntax, node.Left, node, isRef: false, _diagnostics);
+            return null;
+        }
+
+        public override BoundNode? VisitIncrementOperator(BoundIncrementOperator node)
+        {
+            base.VisitIncrementOperator(node);
+            var syntaxForReporting = node.Operand is BoundPropertyAccess or BoundIndexerAccess
+                ? node.Operand.Syntax
+                : node.Syntax;
+
+            ValidateAssignment(syntaxForReporting, node.Operand, node, isRef: false, _diagnostics);
             return null;
         }
 
@@ -739,7 +822,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             return null;
         }
 
-        private void VisitArgumentsAndGetArgumentPlaceholders(BoundExpression? receiverOpt, ImmutableArray<BoundExpression> arguments, bool isExtensionBlockMethod)
+        private void VisitArgumentsAndGetArgumentPlaceholders(BoundExpression? receiverOpt, ImmutableArray<BoundExpression> arguments, bool isExtensionBlockMember)
         {
             for (int i = 0; i < arguments.Length; i++)
             {
@@ -748,8 +831,9 @@ namespace Microsoft.CodeAnalysis.CSharp
                 {
                     var interpolationData = conversion.Operand.GetInterpolatedStringHandlerData();
                     var placeholders = ArrayBuilder<(BoundValuePlaceholderBase, SafeContextAndLocation)>.GetInstance();
-                    GetInterpolatedStringPlaceholders(placeholders, interpolationData, receiverOpt, i, arguments, isExtensionBlockMethod);
+                    GetInterpolatedStringPlaceholders(placeholders, interpolationData, receiverOpt, i, arguments, isExtensionBlockMember);
                     _ = new PlaceholderRegion(this, placeholders);
+                    placeholders.Free();
                 }
                 Visit(arg);
             }
@@ -809,6 +893,7 @@ namespace Microsoft.CodeAnalysis.CSharp
 
             void visitReceiver(BoundCall node, ref readonly MethodInvocationInfo methodInvocationInfo)
             {
+                using var _ = new UnsafeRegion(this, node.IsInUnsafeRegion);
                 if (node.IsErroneousNode)
                 {
                     Visit(node.ReceiverOpt);
@@ -821,6 +906,7 @@ namespace Microsoft.CodeAnalysis.CSharp
 
             void visitArguments(BoundCall node, ref readonly MethodInvocationInfo methodInvocationInfo)
             {
+                using var _ = new UnsafeRegion(this, node.IsInUnsafeRegion);
                 if (node.IsErroneousNode)
                 {
                     VisitList(node.Arguments);
@@ -962,14 +1048,14 @@ namespace Microsoft.CodeAnalysis.CSharp
         {
             if (node.Constructor is null)
             {
-                VisitArgumentsAndGetArgumentPlaceholders(receiverOpt: null, node.Arguments, isExtensionBlockMethod: false);
+                VisitArgumentsAndGetArgumentPlaceholders(receiverOpt: null, node.Arguments, isExtensionBlockMember: false);
                 Visit(node.InitializerExpressionOpt);
                 return;
             }
 
             var methodInvocationInfo = MethodInvocationInfo.FromObjectCreation(node);
             methodInvocationInfo = ReplaceWithExtensionImplementationIfNeeded(in methodInvocationInfo);
-            VisitArgumentsAndGetArgumentPlaceholders(receiverOpt: null, methodInvocationInfo.ArgsOpt, isExtensionBlockMethod: node.Constructor.IsExtensionBlockMember());
+            VisitArgumentsAndGetArgumentPlaceholders(receiverOpt: null, methodInvocationInfo.ArgsOpt, isExtensionBlockMember: node.Constructor.IsExtensionBlockMember());
             Visit(node.InitializerExpressionOpt);
 
             if (node.HasErrors)
@@ -1042,10 +1128,23 @@ namespace Microsoft.CodeAnalysis.CSharp
             return base.VisitPropertyAccess(node);
         }
 
+        /// <remark>
+        /// For assignment scenarios, arg mixing will be checked in 
+        /// <see cref="VisitAssignmentOperator"/> / <see cref="ValidateAssignment"/>.
+        /// </remark>
         public override BoundNode? VisitIndexerAccess(BoundIndexerAccess node)
         {
+            Debug.Assert(node.AccessorKind is not AccessorKind.Unknown);
+            if (node.AccessorKind is AccessorKind.Set)
+            {
+                Visit(node.ReceiverOpt);
+                VisitArgumentsAndGetArgumentPlaceholders(node.ReceiverOpt, node.Arguments, isExtensionBlockMember: node.Indexer.IsExtensionBlockMember());
+                return null;
+            }
+
+            Debug.Assert(node.AccessorKind is AccessorKind.Get or AccessorKind.Both);
             Debug.Assert(node.InitialBindingReceiverIsSubjectToCloning != ThreeState.Unknown);
-            var methodInvocationInfo = MethodInvocationInfo.FromIndexerAccess(node);
+            var methodInvocationInfo = MethodInvocationInfo.FromIndexerGetter(node);
             methodInvocationInfo = ReplaceWithExtensionImplementationIfNeeded(in methodInvocationInfo);
             Visit(methodInvocationInfo.Receiver);
             VisitArgumentsAndGetArgumentPlaceholders(methodInvocationInfo.Receiver, methodInvocationInfo.ArgsOpt, node.Indexer.IsExtensionBlockMember());
@@ -1065,7 +1164,7 @@ namespace Microsoft.CodeAnalysis.CSharp
 
         public override BoundNode? VisitFunctionPointerInvocation(BoundFunctionPointerInvocation node)
         {
-            VisitArgumentsAndGetArgumentPlaceholders(receiverOpt: null, node.Arguments, isExtensionBlockMethod: false);
+            VisitArgumentsAndGetArgumentPlaceholders(receiverOpt: null, node.Arguments, isExtensionBlockMember: false);
 
             if (!node.HasErrors)
             {
@@ -1305,7 +1404,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             this.Visit(node.IterationErrorExpressionOpt);
             this.Visit(node.DeconstructionOpt);
             this.Visit(awaitableInfo);
-            this.Visit(node.Body);
+            VisitPossibleEmbeddedStatement(node.Body);
 
             foreach (var local in node.IterationVariables)
             {

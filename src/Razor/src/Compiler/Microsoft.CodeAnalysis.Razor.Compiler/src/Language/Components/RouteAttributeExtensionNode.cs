@@ -14,23 +14,25 @@ internal sealed class RouteAttributeExtensionNode(string template) : ExtensionIn
 
     public override void Accept(IntermediateNodeVisitor visitor) => AcceptExtensionNode(this, visitor);
 
+    protected override IntermediateNode CloneNode()
+    {
+        var clone = new RouteAttributeExtensionNode(Template)
+        {
+            IsSynthesizedHelper = IsSynthesizedHelper,
+        };
+
+        return clone;
+    }
+
     public override void WriteNode(CodeTarget target, CodeRenderingContext context)
     {
         context.CodeWriter.Write("[global::");
         context.CodeWriter.Write(ComponentsApi.RouteAttribute.FullTypeName);
-        if (context.Options.DesignTime)
+        context.CodeWriter.WriteLine("(");
+        context.CodeWriter.WriteLine("// language=Route,Component");
+        using (context.BuildEnhancedLinePragma(Source))
         {
-            context.CodeWriter.Write("(");
-            context.CodeWriter.Write(Template);
-        }
-        else
-        {
-            context.CodeWriter.WriteLine("(");
-            context.CodeWriter.WriteLine("// language=Route,Component");
-            using (context.BuildEnhancedLinePragma(Source))
-            {
-                context.CodeWriter.WriteLine(Template);
-            }
+            context.CodeWriter.WriteLine(Template);
         }
         context.CodeWriter.WriteLine(")]");
     }

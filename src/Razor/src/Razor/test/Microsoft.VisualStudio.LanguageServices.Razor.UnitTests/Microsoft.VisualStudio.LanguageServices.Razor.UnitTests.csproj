@@ -10,7 +10,6 @@
     <!-- The binding redirects are needed due to a conflict between the test host and Roslyn regarding System.Collections.Immutable -->
     <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
     <GenerateBindingRedirectsOutputType>true</GenerateBindingRedirectsOutputType>
-    <DefineConstants>$(DefineConstants);COHOSTING</DefineConstants>
   </PropertyGroup>
 
   <ItemGroup>
@@ -42,5 +41,6 @@
   </ItemGroup>
 
   <Import Project="..\Microsoft.CodeAnalysis.Razor.CohostingShared.UnitTests\Microsoft.CodeAnalysis.Razor.CohostingShared.UnitTests.projitems" Label="Shared" />
+  <Import Project="..\Microsoft.CodeAnalysis.Razor.FormattingShared.UnitTests\Microsoft.CodeAnalysis.Razor.FormattingShared.UnitTests.projitems" Label="Shared" />
 
 </Project>

@@ -15,7 +15,6 @@ using System.Threading.Tasks;
 using Microsoft.CodeAnalysis.CodeActions;
 using Microsoft.CodeAnalysis.CodeFixes.Suppression;
 using Microsoft.CodeAnalysis.CodeFixesAndRefactorings;
-using Microsoft.CodeAnalysis.Copilot;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.ErrorLogger;
 using Microsoft.CodeAnalysis.ErrorReporting;
@@ -23,6 +22,7 @@ using Microsoft.CodeAnalysis.Extensions;
 using Microsoft.CodeAnalysis.Host;
 using Microsoft.CodeAnalysis.Host.Mef;
 using Microsoft.CodeAnalysis.Internal.Log;
+using Microsoft.CodeAnalysis.LanguageService;
 using Microsoft.CodeAnalysis.PooledObjects;
 using Microsoft.CodeAnalysis.Shared.Extensions;
 using Microsoft.CodeAnalysis.Shared.Utilities;
@@ -93,13 +93,16 @@ internal sealed partial class CodeFixService : ICodeFixService
     }
 
     public async Task<CodeFixCollection?> GetMostSevereFixAsync(
-        TextDocument document, TextSpan range, CodeActionRequestPriority? priority, CancellationToken cancellationToken)
+        TextDocument document, TextSpan range, TextSpan? selection, CodeActionRequestPriority? priority, CancellationToken cancellationToken)
     {
-        using var _ = TelemetryLogging.LogBlockTimeAggregatedHistogram(FunctionId.CodeFix_Summary, $"Pri{priority.GetPriorityInt()}.{nameof(GetMostSevereFixAsync)}");
+        using var _ = RoslynTelemetry.Current.RecordBlockTime(FunctionId.CodeFix_Summary, $"Pri{priority.GetPriorityInt()}.{nameof(GetMostSevereFixAsync)}");
+
+        if (await ShouldSuppressCodeFixesForRefactoringSelectionAsync(document, selection, cancellationToken).ConfigureAwait(false))
+            return null;
 
         ImmutableArray<DiagnosticData> allDiagnostics;
 
-        using (TelemetryLogging.LogBlockTimeAggregatedHistogram(
+        using (RoslynTelemetry.Current.RecordBlockTime(
             FunctionId.CodeFix_Summary, $"Pri{priority.GetPriorityInt()}.{nameof(GetMostSevereFixAsync)}.{nameof(IDiagnosticAnalyzerService.GetDiagnosticsForSpanAsync)}"))
         {
             var service = document.Project.Solution.Services.GetRequiredService<IDiagnosticAnalyzerService>();
@@ -112,9 +115,6 @@ internal sealed partial class CodeFixService : ICodeFixService
             // entries either.
             allDiagnostics = allDiagnostics.WhereAsArray(d => !d.IsSuppressed);
         }
-
-        var copilotDiagnostics = await GetCopilotDiagnosticsAsync(document, range, priority, cancellationToken).ConfigureAwait(false);
-        allDiagnostics = allDiagnostics.AddRange(copilotDiagnostics);
 
         var text = await document.GetValueTextAsync(cancellationToken).ConfigureAwait(false);
         var spanToDiagnostics = ConvertToMap(text, allDiagnostics);
@@ -170,10 +170,14 @@ internal sealed partial class CodeFixService : ICodeFixService
     public async IAsyncEnumerable<CodeFixCollection> StreamFixesAsync(
         TextDocument document,
         TextSpan range,
+        TextSpan? selection,
         CodeActionRequestPriority? priority,
         [EnumeratorCancellation] CancellationToken cancellationToken)
     {
-        using var _ = TelemetryLogging.LogBlockTimeAggregatedHistogram(FunctionId.CodeFix_Summary, $"Pri{priority.GetPriorityInt()}");
+        using var _ = RoslynTelemetry.Current.RecordBlockTime(FunctionId.CodeFix_Summary, $"Pri{priority.GetPriorityInt()}");
+
+        if (await ShouldSuppressCodeFixesForRefactoringSelectionAsync(document, selection, cancellationToken).ConfigureAwait(false))
+            yield break;
 
         // We only need to compute suppression/configuration fixes when request priority is
         // 'CodeActionPriorityRequest.Lowest' or no priority was provided at all (so all providers should run).
@@ -191,7 +195,7 @@ internal sealed partial class CodeFixService : ICodeFixService
         // user-invoked diagnostic requests, for example, user invoked Ctrl + Dot operation for lightbulb.
         ImmutableArray<DiagnosticData> diagnostics;
 
-        using (TelemetryLogging.LogBlockTimeAggregatedHistogram(
+        using (RoslynTelemetry.Current.RecordBlockTime(
             FunctionId.CodeFix_Summary, $"Pri{priority.GetPriorityInt()}.{nameof(IDiagnosticAnalyzerService.GetDiagnosticsForSpanAsync)}"))
         {
             var service = document.Project.Solution.Services.GetRequiredService<IDiagnosticAnalyzerService>();
@@ -201,9 +205,6 @@ internal sealed partial class CodeFixService : ICodeFixService
             if (!includeSuppressionFixes)
                 diagnostics = diagnostics.WhereAsArray(d => !d.IsSuppressed);
         }
-
-        var copilotDiagnostics = await GetCopilotDiagnosticsAsync(document, range, priority, cancellationToken).ConfigureAwait(false);
-        diagnostics = diagnostics.AddRange(copilotDiagnostics);
 
         if (diagnostics.IsEmpty)
             yield break;
@@ -245,16 +246,44 @@ internal sealed partial class CodeFixService : ICodeFixService
         }
     }
 
-    private static async Task<ImmutableArray<DiagnosticData>> GetCopilotDiagnosticsAsync(
-        TextDocument document,
-        TextSpan range,
-        CodeActionRequestPriority? priority,
-        CancellationToken cancellationToken)
+    /// <summary>
+    /// Determines whether to hide code fixes because the selection indicates the user wants a refactoring.
+    /// </summary>
+    private static Task<bool> ShouldSuppressCodeFixesForRefactoringSelectionAsync(
+        TextDocument document, TextSpan? selection, CancellationToken cancellationToken)
     {
-        if (priority is null or CodeActionRequestPriority.Low)
-            return await document.GetCachedCopilotDiagnosticsAsync(range, cancellationToken).ConfigureAwait(false);
+        // We can add more heuristics here to recognize when the user wants refactorings.
+        return IsMultipleMemberSelectionAsync(document, selection, cancellationToken);
 
-        return [];
+        // Selecting several members tells us the user wants to work with those members together.
+        // For example, selecting two fields to generate a constructor should produce parameters for both fields.
+        //
+        // In the future, code fixes could use member selections too. For example, selecting several fields
+        // with "Make field readonly" suggestions could offer to fix all of them. The code fix system does
+        // not support that today. It still offers fixes for individual fields and ignores which members
+        // were selected. Hiding those entries removes clutter without taking away an existing way to fix
+        // the selected members together.
+        //
+        // Keep fixes available for a single selected member. Selecting one field is a reasonable way to
+        // ask for fixes to issues on that field.
+        static async Task<bool> IsMultipleMemberSelectionAsync(
+            TextDocument document, TextSpan? selection, CancellationToken cancellationToken)
+        {
+            // Only count a nonempty user selection. Diagnostic queries can cover arbitrary ranges.
+            // A caret on 'int i, j;' can identify two fields without selecting both.
+            if (selection is null or { IsEmpty: true } || document is not Document sourceDocument)
+                return false;
+
+            // Leave fixes available for languages that cannot identify selected members.
+            var service = sourceDocument.GetLanguageService<ISelectedMembersService>();
+            if (service is null)
+                return false;
+
+            var tree = await sourceDocument.GetRequiredSyntaxTreeAsync(cancellationToken).ConfigureAwait(false);
+            var members = await service.GetSelectedMembersAsync(
+                tree, selection.Value, allowPartialSelection: true, cancellationToken).ConfigureAwait(false);
+            return members.Length >= 2;
+        }
     }
 
     private static SortedDictionary<TextSpan, List<DiagnosticData>> ConvertToMap(
@@ -286,7 +315,7 @@ internal sealed partial class CodeFixService : ICodeFixService
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        using var _ = TelemetryLogging.LogBlockTimeAggregatedHistogram(FunctionId.CodeFix_Summary, $"{nameof(GetDocumentFixAllForIdInSpanAsync)}");
+        using var _ = RoslynTelemetry.Current.RecordBlockTime(FunctionId.CodeFix_Summary, $"{nameof(GetDocumentFixAllForIdInSpanAsync)}");
         ImmutableArray<DiagnosticData> diagnostics;
 
         if (textSpan is null)
@@ -295,7 +324,7 @@ internal sealed partial class CodeFixService : ICodeFixService
             textSpan = new TextSpan(0, text.Length);
         }
 
-        using (TelemetryLogging.LogBlockTimeAggregatedHistogram(
+        using (RoslynTelemetry.Current.RecordBlockTime(
             FunctionId.CodeFix_Summary, $"{nameof(GetDocumentFixAllForIdInSpanAsync)}.{nameof(IDiagnosticAnalyzerService.GetDiagnosticsForSpanAsync)}"))
         {
             var service = document.Project.Solution.Services.GetRequiredService<IDiagnosticAnalyzerService>();
@@ -530,11 +559,11 @@ internal sealed partial class CodeFixService : ICodeFixService
                     var logMessage = KeyValueLogMessage.Create(static (m, args) =>
                     {
                         var (fixerName, document) = args;
-                        m[TelemetryLogging.KeyName] = fixerName;
-                        m[TelemetryLogging.KeyLanguageName] = document.Project.Language;
+                        m[TelemetryKeys.Name] = fixerName;
+                        m[TelemetryKeys.LanguageName] = document.Project.Language;
                     }, (fixerName, document));
 
-                    using var _ = TelemetryLogging.LogBlockTime(FunctionId.CodeFix_Delay, logMessage, CodeFixTelemetryDelay);
+                    using var _ = RoslynTelemetry.Current.LogBlockTime(FunctionId.CodeFix_Delay, logMessage, CodeFixTelemetryDelay);
 
                     var codeFixCollection = await TryGetFixesOrConfigurationsAsync(
                         document, span, diagnostics, fixAllForInSpan, fixer,

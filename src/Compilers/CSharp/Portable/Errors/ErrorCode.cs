@@ -1103,7 +1103,7 @@ namespace Microsoft.CodeAnalysis.CSharp
         ERR_BadAwaitArgIntrinsic = 4001,
         // 4002 unused
         ERR_BadAwaitAsIdentifier = 4003,
-        ERR_AwaitInUnsafeContext = 4004,
+        // ERR_AwaitInUnsafeContext = 4004, // replaced with a langversion error
         ERR_UnsafeAsyncArgType = 4005,
         ERR_VarargsAsync = 4006,
         ERR_ByRefTypeAndAwait = 4007,
@@ -2431,7 +2431,7 @@ namespace Microsoft.CodeAnalysis.CSharp
         ERR_ExplicitInterfaceMemberTypeMismatch = 9333,
         ERR_ExplicitInterfaceMemberReturnTypeMismatch = 9334,
 
-        HDN_RedundantPattern = 9335,
+        // HDN_RedundantPattern = 9335,  // no longer reported
         WRN_RedundantPattern = 9336,
         HDN_RedundantPatternStackGuard = 9337,
 
@@ -2464,12 +2464,12 @@ namespace Microsoft.CodeAnalysis.CSharp
         ERR_BadCollectionArgumentsArgCount = 9359,
 
         ERR_UnsafeOperation = 9360,
-        ERR_UnsafeUninitializedStackAlloc = 9361,
+        // 9361 was used for ERR_UnsafeUninitializedStackAlloc
         ERR_UnsafeMemberOperation = 9362,
         ERR_UnsafeMemberOperationCompat = 9363,
-        ERR_CallerUnsafeOverridingSafe = 9364,
-        ERR_CallerUnsafeImplicitlyImplementingSafe = 9365,
-        ERR_CallerUnsafeExplicitlyImplementingSafe = 9366,
+        ERR_RequiresUnsafeOverridingSafe = 9364,
+        ERR_RequiresUnsafeImplicitlyImplementingSafe = 9365,
+        ERR_RequiresUnsafeExplicitlyImplementingSafe = 9366,
 
         ERR_ExpressionTreeContainsUnionConversion = 9369,
         ERR_UnionDeclarationNeedsCaseTypes = 9370,
@@ -2480,11 +2480,42 @@ namespace Microsoft.CodeAnalysis.CSharp
         ERR_UnionConstructorCallsDefaultConstructor = 9375,
 
         ERR_UnsafeConstructorConstraint = 9376,
-        WRN_UnsafeMeaningless = 9377,
+        ERR_UnsafeMeaningless = 9377,
 
         ERR_PPShebangNotOnFirstLine = 9378,
 
         ERR_RequiresUnsafeAttributeInSource = 9379,
+
+        ERR_ClosedTypeNameDisallowed = 9380,
+        ERR_ClosedSealedStatic = 9381,
+        ERR_ClosedBaseTypeBaseFromOtherAssembly = 9382,
+        ERR_UnderspecifiedClosedSubtype = 9383,
+        ERR_ClosedExplicitlyAbstract = 9384,
+
+        ERR_MissingUnionCaseTypes = 9385,
+        ERR_MissingUnionValueProperty = 9386,
+        ERR_MemberProviderInUnionDeclaration = 9387,
+
+        ERR_SafeModifierCannotBeUsedWithUnsafe = 9388,
+        ERR_ExternMemberRequiresUnsafeOrSafe = 9389,
+        ERR_PartialMemberSafeDifference = 9390,
+        ERR_AbstractBaseRecordImplementation = 9391,
+        ERR_LayoutFieldRequiresUnsafeOrSafe = 9392,
+
+        ERR_NoBreakId = 9393,
+        ERR_NoContinueId = 9394,
+        ERR_ClosedBadDerivedTypesProperty = 9395,
+        ERR_InvalidPropertyUnsafeMods = 9396,
+        ERR_SamePropertyUnsafeAccessorMods = 9397,
+        ERR_BadAwaitInFixed = 9398,
+        ERR_FeatureNotAvailableInVersion15 = 9399,
+
+        ERR_BadCompilationOptionValueAccepted = 9400,
+        ERR_IllegalUnsafeModifier = 9401,
+        WRN_DeprecatedFeatureFlag = 9402,
+        ERR_UnsafeUnassignedAddressOf = 9403,
+
+        WRN_UninitializedNonNullableEvent = 9404,
 
         // Note: you will need to do the following after adding errors:
         //  1) Update ErrorFacts.IsBuildOnlyDiagnostic (src/Compilers/CSharp/Portable/Errors/ErrorFacts.cs)

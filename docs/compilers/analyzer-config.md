@@ -22,3 +22,60 @@ use by analyzers.
 
 AnalyzerConfig files can be passed to the command-line compiler through the
 `/analyzerconfig:<file-path>` parameter.
+
+## Config-relative options
+
+Global analyzer config files can declare config-relative path-valued analyzer options with keys beginning with `config_relative_path.`.
+The remainder of the key is the analyzer config option key to provide, and the value is a path relative to the analyzer config file.
+For example, `/repo/src/MyProject/obj/project.globalconfig` could contain:
+
+```ini
+is_global = true
+config_relative_path.build_property.ProjectDir = ../
+config_relative_path.build_property.MSBuildProjectDirectory = ..
+config_relative_path.build_property.IntermediateOutputPath = ./
+config_relative_path.build_property.OutDir = ../bin/Debug/
+config_relative_path.build_property.ApplicationManifest = app.manifest
+```
+
+This is equivalent to:
+
+```ini
+is_global = true
+build_property.ProjectDir = /repo/src/MyProject/
+build_property.MSBuildProjectDirectory = /repo/src/MyProject
+build_property.IntermediateOutputPath = /repo/src/MyProject/obj/
+build_property.OutDir = /repo/src/MyProject/bin/Debug/
+build_property.ApplicationManifest = /repo/src/MyProject/obj/app.manifest
+```
+
+The compiler resolves the path relative to the containing analyzer config file.
+It exposes each resolved path under the full option key after the `config_relative_path.` prefix.
+A trailing separator in the relative value requests a trailing separator in the resolved value,
+which allows the config to describe both directory properties and file properties.
+An empty relative value produces an empty option value.
+
+For example, the same global config could also contain:
+
+```ini
+[/path/to/file.resx]
+config_relative_path.build_metadata.AdditionalFiles.RelativeDir = ../Resources/
+```
+
+This is equivalent to:
+
+```ini
+[/path/to/file.resx]
+build_metadata.AdditionalFiles.RelativeDir = /repo/src/MyProject/Resources/
+```
+
+The path is resolved relative to the directory containing the global analyzer config, not relative to `/path/to/file.resx`.
+
+Within the same section, an explicit option with the target key overrides the corresponding config-relative value.
+Across global config files, resolved properties are merged with the normal `global_level` precedence rules:
+a higher-level value wins, while equal-level values conflict and are omitted.
+The `config_relative_path` directives are not exposed to analyzers.
+
+These directives are only interpreted in global analyzer config files.
+In a regular `.editorconfig` file, `config_relative_path.*` is treated as an ordinary option key:
+the path is not resolved and the prefixed key is exposed to analyzers unchanged.

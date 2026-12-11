@@ -19,13 +19,12 @@ internal class ComponentInjectIntermediateNode : ExtensionIntermediateNode
         "private" // Encapsulation is the default
     ];
 
-    public ComponentInjectIntermediateNode(string typeName, string memberName, SourceSpan? typeSpan, SourceSpan? memberSpan, bool isMalformed)
+    public ComponentInjectIntermediateNode(string typeName, string memberName, SourceSpan? typeSpan, SourceSpan? memberSpan)
     {
         TypeName = typeName;
         MemberName = memberName;
         TypeSpan = typeSpan;
         MemberSpan = memberSpan;
-        IsMalformed = isMalformed;
      }
 
     public string TypeName { get; }
@@ -35,8 +34,6 @@ internal class ComponentInjectIntermediateNode : ExtensionIntermediateNode
     public SourceSpan? TypeSpan { get; }
 
     public SourceSpan? MemberSpan { get; }
-
-    public bool IsMalformed { get; }
 
     public override IntermediateNodeCollection Children => IntermediateNodeCollection.ReadOnly;
 
@@ -48,6 +45,16 @@ internal class ComponentInjectIntermediateNode : ExtensionIntermediateNode
         }
 
         AcceptExtensionNode(this, visitor);
+    }
+
+    protected override IntermediateNode CloneNode()
+    {
+        var clone = new ComponentInjectIntermediateNode(TypeName, MemberName, TypeSpan, MemberSpan)
+        {
+            IsSynthesizedHelper = IsSynthesizedHelper,
+        };
+
+        return clone;
     }
 
     public override void WriteNode(CodeTarget target, CodeRenderingContext context)
@@ -62,7 +69,7 @@ internal class ComponentInjectIntermediateNode : ExtensionIntermediateNode
             throw new ArgumentNullException(nameof(context));
         }
 
-        if (TypeName == string.Empty && TypeSpan.HasValue && !context.Options.DesignTime)
+        if (TypeName == string.Empty && TypeSpan.HasValue)
         {
             // if we don't even have a type name, just emit an empty mapped region so that intellisense still works
             using (context.BuildEnhancedLinePragma(TypeSpan.Value))
@@ -73,17 +80,14 @@ internal class ComponentInjectIntermediateNode : ExtensionIntermediateNode
         {
             var memberName = MemberName ?? "Member_" + DefaultTagHelperTargetExtension.GetDeterministicId(context);
 
-            if (!context.Options.DesignTime || !IsMalformed)
-            {
-                context.CodeWriter.WriteAutoPropertyDeclaration(
-                    s_injectedPropertyModifiers,
-                    TypeName,
-                    memberName,
-                    TypeSpan,
-                    MemberSpan,
-                    context,
-                    defaultValue: true);
-            }
+            context.CodeWriter.WriteAutoPropertyDeclaration(
+                s_injectedPropertyModifiers,
+                TypeName,
+                memberName,
+                TypeSpan,
+                MemberSpan,
+                context,
+                defaultValue: true);
         }
     }
 }

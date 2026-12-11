@@ -1,19 +1,19 @@
 ﻿// Licensed to the .NET Foundation under one or more agreements.
 // The .NET Foundation licenses this file to you under the MIT license.
 
-using System;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Razor;
+using Microsoft.AspNetCore.Razor.Language;
 using Microsoft.AspNetCore.Razor.Test.Common;
 using Microsoft.AspNetCore.Razor.Test.Common.Mef;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
-using Microsoft.CodeAnalysis.ExternalAccess.Razor;
-using Microsoft.CodeAnalysis.Razor;
+using Microsoft.CodeAnalysis.LanguageServer;
+using Microsoft.CodeAnalysis.LanguageServer.Handler;
 using Microsoft.CodeAnalysis.Razor.CohostingShared;
-using Microsoft.CodeAnalysis.Razor.DocumentMapping;
+using Microsoft.CodeAnalysis.Remote.Razor.DocumentMapping;
 using Microsoft.CodeAnalysis.Remote.Razor.ProjectSystem;
 using Microsoft.CodeAnalysis.Rename;
 using Microsoft.CodeAnalysis.Text;
@@ -22,8 +22,6 @@ using Xunit;
 using Xunit.Abstractions;
 
 namespace Microsoft.VisualStudio.Razor.LanguageClient.Cohost;
-
-using Rename = Microsoft.CodeAnalysis.ExternalAccess.Razor.Cohost.Handlers.Rename;
 
 public class CohostRoslynRenameTest(ITestOutputHelper testOutputHelper) : CohostEndpointTestBase(testOutputHelper)
 {
@@ -250,6 +248,7 @@ public class CohostRoslynRenameTest(ITestOutputHelper testOutputHelper) : Cohost
     {
         return composition
             .AddParts(typeof(RazorSourceGeneratedDocumentSpanMappingService))
+            .AddParts(typeof(RazorSourceGeneratedDocumentSpanMappingServiceWrapper))
             .AddParts(typeof(ExportableRemoteServiceInvoker));
     }
 
@@ -268,11 +267,22 @@ public class CohostRoslynRenameTest(ITestOutputHelper testOutputHelper) : Cohost
 
         var compilation = await project.GetCompilationAsync(DisposalToken);
 
-        var generatedDocument = await project.TryGetSourceGeneratedDocumentForRazorDocumentAsync(razorDocument, DisposalToken);
+        Document originDocument;
+        if (fromRazor)
+        {
+            var snapshotManager = OOPExportProvider.GetExportedValue<RemoteSnapshotManager>();
+            var documentMappingService = OOPExportProvider.GetExportedValue<IDocumentMappingService>();
+            var snapshot = snapshotManager.GetSnapshot(razorDocument);
+            var codeDocument = await snapshot.GetGeneratedOutputAsync(DisposalToken);
+            Assert.True(documentMappingService.TryMapToCSharpDocumentLinePosition(codeDocument, razorFile.Position, out _, out _, out var inDeclDocument));
 
-        var originDocument = fromRazor
-            ? generatedDocument.AssumeNotNull()
-            : csharpDocument;
+            originDocument = await snapshot.GetGeneratedDocumentAsync(inDeclDocument, DisposalToken);
+        }
+        else
+        {
+            originDocument = csharpDocument;
+        }
+
         var originPosition = fromRazor
             ? razorFile.Position
             : csharpFile.Position;
@@ -319,14 +329,15 @@ public class CohostRoslynRenameTest(ITestOutputHelper testOutputHelper) : Cohost
         var sourceText = await document.GetTextAsync(DisposalToken);
 
         LinePosition csharpPosition;
-        if (document is SourceGeneratedDocument)
+        if (document is SourceGeneratedDocument sourceGeneratedDocument)
         {
             var snapshotManager = OOPExportProvider.GetExportedValue<RemoteSnapshotManager>();
             var documentMappingService = OOPExportProvider.GetExportedValue<IDocumentMappingService>();
             var snapshot = snapshotManager.GetSnapshot(razorDocument);
             var codeDocument = await snapshot.GetGeneratedOutputAsync(DisposalToken);
 
-            Assert.True(documentMappingService.TryMapToCSharpDocumentPosition(codeDocument.GetCSharpDocument().AssumeNotNull(), position, out csharpPosition, out _));
+            var csharpDocument = codeDocument.GetCSharpDocumentForHintName(sourceGeneratedDocument.HintName);
+            Assert.True(documentMappingService.TryMapToCSharpDocumentPosition(csharpDocument, position, out csharpPosition, out _));
         }
         else
         {
@@ -348,23 +359,24 @@ public class CohostRoslynRenameTest(ITestOutputHelper testOutputHelper) : Cohost
         AssertEx.EqualOrDiff(expectedCSharpFile, csharpText.ToString());
 
         // Normally in VS, TryApplyChanges would be called, and that calls into our edit mapping service.
-        var generatedDoc = await project.TryGetSourceGeneratedDocumentForRazorDocumentAsync(razorDocument, DisposalToken);
-        Assert.NotNull(generatedDoc);
-        var renamedGeneratedDoc = await solution.GetRequiredProject(project.Id).TryGetSourceGeneratedDocumentForRazorDocumentAsync(razorDocument, DisposalToken);
-        Assert.NotNull(renamedGeneratedDoc);
+        var generatedDocs = await project.TryGetSourceGeneratedDocumentsForRazorDocumentAsync(razorDocument, DisposalToken);
+        Assert.NotNull(generatedDocs);
+        var renamedGeneratedDocs = await solution.GetRequiredProject(project.Id).TryGetSourceGeneratedDocumentsForRazorDocumentAsync(razorDocument, DisposalToken);
+        Assert.NotNull(renamedGeneratedDocs);
 
         // It could be argued this class is really a RazorSourceGeneratedDocumentSpanMappingService test :)
         var mappingService = new RazorSourceGeneratedDocumentSpanMappingService(RemoteServiceInvoker);
-        var changes = await mappingService.GetMappedTextChangesAsync(generatedDoc, renamedGeneratedDoc, DisposalToken);
+        var implChanges = await mappingService.GetMappedTextChangesAsync(generatedDocs.Value.ImplDoc, renamedGeneratedDocs.Value.ImplDoc, DisposalToken);
+        var declChanges = generatedDocs.Value.DeclDoc is { } declDoc && renamedGeneratedDocs.Value.DeclDoc is { } renamedDeclDoc
+            ? await mappingService.GetMappedTextChangesAsync(declDoc, renamedDeclDoc, DisposalToken)
+            : [];
+        var changes = implChanges.Concat(declChanges).ToArray();
 
         var razorDocumentAfterRename = solution.GetAdditionalDocument(razorDocument.Id).AssumeNotNull();
         var razorText = await razorDocumentAfterRename.GetTextAsync(DisposalToken);
 
-        foreach (var change in changes)
-        {
-            Assert.Equal(razorDocument.FilePath, change.FilePath);
-            razorText = razorText.WithChanges(change.TextChanges);
-        }
+        Assert.All(changes, change => Assert.Equal(razorDocument.FilePath, change.MappedFilePath));
+        razorText = razorText.WithChanges(changes.Select(change => change.TextChange));
 
         AssertEx.EqualOrDiff(expectedRazorFile, razorText.ToString());
     }
@@ -376,24 +388,24 @@ public class CohostRoslynRenameTest(ITestOutputHelper testOutputHelper) : Cohost
         var invoker = LocalExportProvider.AssumeNotNull().GetExportedValue<ExportableRemoteServiceInvoker>();
         invoker.SetInvoker(RemoteServiceInvoker);
 
-        var workspaceEdit = await Rename.GetRenameEditAsync(renameDocument, renamePosition, newName, DisposalToken);
+        var workspaceEdit = await RenameHandler.GetRenameEditAsync(renameDocument, renamePosition, newName, allowRenamesInRazorSourceGeneratedDocuments: true, DisposalToken);
         Assert.NotNull(workspaceEdit);
 
         var csharpSourceText = await csharpDocument.GetTextAsync(DisposalToken);
-        var csharpDocAfterRename = ApplyDocumentEdits(csharpSourceText, csharpDocument.CreateUri(), workspaceEdit);
+        var csharpDocAfterRename = ApplyDocumentEdits(csharpSourceText, csharpDocument.GetURI(), workspaceEdit);
         AssertEx.EqualOrDiff(expectedCSharpFile, csharpDocAfterRename);
 
         var razorSourceText = await razorDocument.GetTextAsync(DisposalToken);
-        var razorDocAfterRename = ApplyDocumentEdits(razorSourceText, razorDocument.CreateUri(), workspaceEdit);
+        var razorDocAfterRename = ApplyDocumentEdits(razorSourceText, razorDocument.GetURI(), workspaceEdit);
         AssertEx.EqualOrDiff(expectedRazorFile, razorDocAfterRename);
     }
 
-    private static string ApplyDocumentEdits(SourceText inputText, Uri documentUri, WorkspaceEdit result)
+    private static string ApplyDocumentEdits(SourceText inputText, DocumentUri documentUri, WorkspaceEdit result)
     {
         var textDocumentEdits = result.EnumerateTextDocumentEdits().ToArray();
         Assert.NotEmpty(textDocumentEdits);
         var changes = textDocumentEdits
-            .Where(e => e.TextDocument.DocumentUri.GetRequiredParsedUri() == documentUri)
+            .Where(e => e.TextDocument.DocumentUri == documentUri)
             .SelectMany(e => e.Edits)
             .Select(e => inputText.GetTextChange((TextEdit)e));
         inputText = inputText.WithChanges(changes);

@@ -1,4 +1,4 @@
-﻿// Licensed to the .NET Foundation under one or more agreements.
+// Licensed to the .NET Foundation under one or more agreements.
 // The .NET Foundation licenses this file to you under the MIT license.
 
 #nullable disable
@@ -28,25 +28,7 @@ public class CodeGenerationIntegrationTest : IntegrationTestBase
     protected override CSharpParseOptions CSharpParseOptions => base.CSharpParseOptions.WithLanguageVersion(LanguageVersion.CSharp10);
 
     [Fact]
-    public void InvalidNamespaceAtEOF_DesignTime()
-    {
-        // Arrange
-        var projectItem = CreateProjectItemFromFile();
-
-        // Act
-        var compiled = CompileToCSharp(projectItem, designTime: true);
-
-        // Assert
-        AssertDocumentNodeMatchesBaseline(compiled.CodeDocument.GetDocumentNode());
-        AssertCSharpDocumentMatchesBaseline(compiled.CodeDocument.GetCSharpDocument());
-        AssertSourceMappingsMatchBaseline(compiled.CodeDocument);
-
-        var diagnostics = compiled.CodeDocument.GetCSharpDocument().Diagnostics;
-        Assert.Equal("RZ1007", Assert.Single(diagnostics).Id);
-    }
-
-    [Fact]
-    public void IncompleteDirectives_DesignTime()
+    public void IncompleteDirectives()
     {
         // Arrange
         AddCSharpSyntaxTree(@"
@@ -58,342 +40,19 @@ public class MyService<TModel>
         var projectItem = CreateProjectItemFromFile();
 
         // Act
-        var compiled = CompileToCSharp(projectItem, designTime: true);
+        var compiled = CompileToCSharp(projectItem);
 
         // Assert
         AssertDocumentNodeMatchesBaseline(compiled.CodeDocument.GetDocumentNode());
-        AssertCSharpDocumentMatchesBaseline(compiled.CodeDocument.GetCSharpDocument());
+        AssertCSharpDocumentMatchesBaseline(compiled.CodeDocument.GetImplCSharpDocument());
         AssertSourceMappingsMatchBaseline(compiled.CodeDocument);
 
         // We expect this test to generate a bunch of errors.
-        Assert.NotEmpty(compiled.CodeDocument.GetCSharpDocument().Diagnostics);
+        Assert.True(compiled.CodeDocument.GetImplCSharpDocument().Diagnostics.Length > 0);
     }
 
     [Fact]
-    public void IncompleteDirectives_Runtime()
-    {
-        // Arrange
-        AddCSharpSyntaxTree(@"
-public class MyService<TModel>
-{
-    public string Html { get; set; }
-}");
-
-        var projectItem = CreateProjectItemFromFile();
-
-        // Act
-        var compiled = CompileToCSharp(projectItem, designTime: false);
-
-        // Assert
-        AssertDocumentNodeMatchesBaseline(compiled.CodeDocument.GetDocumentNode());
-        AssertCSharpDocumentMatchesBaseline(compiled.CodeDocument.GetCSharpDocument());
-        AssertSourceMappingsMatchBaseline(compiled.CodeDocument);
-
-        // We expect this test to generate a bunch of errors.
-        Assert.True(compiled.CodeDocument.GetCSharpDocument().Diagnostics.Length > 0);
-    }
-
-    [Fact]
-    public void InheritsViewModel_DesignTime()
-    {
-        // Arrange
-        AddCSharpSyntaxTree(@"
-using System.Threading.Tasks;
-using Microsoft.AspNetCore.Mvc.Razor;
-
-public class MyBasePageForViews<TModel> : RazorPage
-{
-    public override Task ExecuteAsync()
-    {
-        throw new System.NotImplementedException();
-    }
-}
-public class MyModel
-{
-
-}
-");
-
-        var projectItem = CreateProjectItemFromFile();
-
-        // Act
-        var compiled = CompileToAssembly(projectItem, designTime: true);
-
-        // Assert
-        AssertDocumentNodeMatchesBaseline(compiled.CodeDocument.GetDocumentNode());
-        AssertCSharpDocumentMatchesBaseline(compiled.CodeDocument.GetCSharpDocument());
-        AssertSourceMappingsMatchBaseline(compiled.CodeDocument);
-    }
-
-    [Fact]
-    public void InheritsWithViewImports_DesignTime()
-    {
-        // Arrange
-        AddCSharpSyntaxTree(@"
-using System.Threading.Tasks;
-using Microsoft.AspNetCore.Mvc.Razor;
-
-public class MyBasePageForViews<TModel> : RazorPage
-{
-    public override Task ExecuteAsync()
-    {
-        throw new System.NotImplementedException();
-    }
-}
-
-public class MyModel
-{
-
-}");
-
-        AddProjectItemFromText(@"@inherits MyBasePageForViews<TModel>");
-
-        var projectItem = CreateProjectItemFromFile();
-
-        // Act
-        var compiled = CompileToAssembly(projectItem, designTime: true);
-
-        // Assert
-        AssertDocumentNodeMatchesBaseline(compiled.CodeDocument.GetDocumentNode());
-        AssertCSharpDocumentMatchesBaseline(compiled.CodeDocument.GetCSharpDocument());
-        AssertSourceMappingsMatchBaseline(compiled.CodeDocument);
-    }
-
-    [Fact]
-    public void Basic_DesignTime()
-    {
-        // Arrange
-        var projectItem = CreateProjectItemFromFile();
-
-        // Act
-        var compiled = CompileToAssembly(projectItem, designTime: true);
-
-        // Assert
-        AssertDocumentNodeMatchesBaseline(compiled.CodeDocument.GetDocumentNode());
-        AssertCSharpDocumentMatchesBaseline(compiled.CodeDocument.GetCSharpDocument());
-        AssertSourceMappingsMatchBaseline(compiled.CodeDocument);
-    }
-
-    [Fact]
-    public void Sections_DesignTime()
-    {
-        // Arrange
-        AddCSharpSyntaxTree($$"""
-using Microsoft.AspNetCore.Mvc.ViewFeatures;
-
-public class InputTestTagHelper : {{typeof(TagHelper).FullName}}
-{
-    public ModelExpression For { get; set; }
-}
-""");
-
-        var projectItem = CreateProjectItemFromFile();
-
-        // Act
-        var compiled = CompileToAssembly(projectItem, designTime: true);
-
-        // Assert
-        AssertDocumentNodeMatchesBaseline(compiled.CodeDocument.GetDocumentNode());
-        AssertCSharpDocumentMatchesBaseline(compiled.CodeDocument.GetCSharpDocument());
-        AssertSourceMappingsMatchBaseline(compiled.CodeDocument);
-    }
-
-    [Fact]
-    public void _ViewImports_DesignTime()
-    {
-        // Arrange
-        var projectItem = CreateProjectItemFromFile();
-
-        // Act
-        var compiled = CompileToAssembly(projectItem, designTime: true);
-
-        // Assert
-        AssertDocumentNodeMatchesBaseline(compiled.CodeDocument.GetDocumentNode());
-        AssertCSharpDocumentMatchesBaseline(compiled.CodeDocument.GetCSharpDocument());
-        AssertSourceMappingsMatchBaseline(compiled.CodeDocument);
-    }
-
-    [Fact]
-    public void Inject_DesignTime()
-    {
-        // Arrange
-        AddCSharpSyntaxTree(@"
-public class MyApp
-{
-    public string MyProperty { get; set; }
-}
-");
-
-        var projectItem = CreateProjectItemFromFile();
-
-        // Act
-        var compiled = CompileToAssembly(projectItem, designTime: true);
-
-        // Assert
-        AssertDocumentNodeMatchesBaseline(compiled.CodeDocument.GetDocumentNode());
-        AssertCSharpDocumentMatchesBaseline(compiled.CodeDocument.GetCSharpDocument());
-        AssertSourceMappingsMatchBaseline(compiled.CodeDocument);
-    }
-
-    [Fact]
-    public void InjectWithModel_DesignTime()
-    {
-        // Arrange
-        AddCSharpSyntaxTree(@"
-public class MyModel
-{
-
-}
-
-public class MyService<TModel>
-{
-    public string Html { get; set; }
-}
-
-public class MyApp
-{
-    public string MyProperty { get; set; }
-}");
-
-        var projectItem = CreateProjectItemFromFile();
-
-        // Act
-        var compiled = CompileToAssembly(projectItem, designTime: true);
-
-        // Assert
-        AssertDocumentNodeMatchesBaseline(compiled.CodeDocument.GetDocumentNode());
-        AssertCSharpDocumentMatchesBaseline(compiled.CodeDocument.GetCSharpDocument());
-        AssertSourceMappingsMatchBaseline(compiled.CodeDocument);
-    }
-
-    [Fact]
-    public void InjectWithSemicolon_DesignTime()
-    {
-        // Arrange
-        AddCSharpSyntaxTree(@"
-public class MyModel
-{
-
-}
-
-public class MyApp
-{
-    public string MyProperty { get; set; }
-}
-
-public class MyService<TModel>
-{
-    public string Html { get; set; }
-}
-");
-
-        var projectItem = CreateProjectItemFromFile();
-
-        // Act
-        var compiled = CompileToAssembly(projectItem, designTime: true);
-
-        // Assert
-        AssertDocumentNodeMatchesBaseline(compiled.CodeDocument.GetDocumentNode());
-        AssertCSharpDocumentMatchesBaseline(compiled.CodeDocument.GetCSharpDocument());
-        AssertSourceMappingsMatchBaseline(compiled.CodeDocument);
-    }
-
-    [Fact]
-    public void Model_DesignTime()
-    {
-        // Arrange
-        var projectItem = CreateProjectItemFromFile();
-
-        // Act
-        var compiled = CompileToAssembly(projectItem, designTime: true);
-
-        // Assert
-        AssertDocumentNodeMatchesBaseline(compiled.CodeDocument.GetDocumentNode());
-        AssertCSharpDocumentMatchesBaseline(compiled.CodeDocument.GetCSharpDocument());
-        AssertSourceMappingsMatchBaseline(compiled.CodeDocument);
-    }
-
-    [Fact]
-    public void MultipleModels_DesignTime()
-    {
-        // Arrange
-        AddCSharpSyntaxTree(@"
-public class ThisShouldBeGenerated
-{
-
-}");
-
-        var projectItem = CreateProjectItemFromFile();
-
-        // Act
-        var compiled = CompileToCSharp(projectItem, designTime: true);
-
-        // Assert
-        AssertDocumentNodeMatchesBaseline(compiled.CodeDocument.GetDocumentNode());
-        AssertCSharpDocumentMatchesBaseline(compiled.CodeDocument.GetCSharpDocument());
-        AssertSourceMappingsMatchBaseline(compiled.CodeDocument);
-
-        var diagnostics = compiled.CodeDocument.GetCSharpDocument().Diagnostics;
-        Assert.Equal("RZ2001", Assert.Single(diagnostics).Id);
-    }
-
-    [Fact]
-    public void ModelExpressionTagHelper_DesignTime()
-    {
-        // Arrange
-        AddCSharpSyntaxTree($$"""
-using Microsoft.AspNetCore.Mvc.ViewFeatures;
-
-public class InputTestTagHelper : {{typeof(TagHelper).FullName}}
-{
-    public ModelExpression For { get; set; }
-}
-""");
-
-        var projectItem = CreateProjectItemFromFile();
-
-        // Act
-        var compiled = CompileToAssembly(projectItem, designTime: true);
-
-        // Assert
-        AssertDocumentNodeMatchesBaseline(compiled.CodeDocument.GetDocumentNode());
-        AssertCSharpDocumentMatchesBaseline(compiled.CodeDocument.GetCSharpDocument());
-        AssertSourceMappingsMatchBaseline(compiled.CodeDocument);
-    }
-
-    [Fact]
-    public void ViewComponentTagHelper_DesignTime()
-    {
-        // Arrange
-        AddCSharpSyntaxTree($$"""
-public class TestViewComponent
-{
-    public string Invoke(string firstName)
-    {
-        return firstName;
-    }
-}
-
-[{{typeof(HtmlTargetElementAttribute).FullName}}]
-public class AllTagHelper : {{typeof(TagHelper).FullName}}
-{
-    public string Bar { get; set; }
-}
-""");
-
-        var projectItem = CreateProjectItemFromFile();
-
-        // Act
-        var compiled = CompileToAssembly(projectItem, designTime: true);
-
-        // Assert
-        AssertDocumentNodeMatchesBaseline(compiled.CodeDocument.GetDocumentNode());
-        AssertCSharpDocumentMatchesBaseline(compiled.CodeDocument.GetCSharpDocument());
-        AssertSourceMappingsMatchBaseline(compiled.CodeDocument);
-    }
-
-    [Fact]
-    public void Inject_Runtime()
+    public void Inject()
     {
         // Arrange
         AddCSharpSyntaxTree(@"
@@ -406,17 +65,17 @@ public class AllTagHelper : {{typeof(TagHelper).FullName}}
         var projectItem = CreateProjectItemFromFile();
 
         // Act
-        var compiled = CompileToAssembly(projectItem, designTime: false);
+        var compiled = CompileToAssembly(projectItem);
 
         // Assert
         AssertDocumentNodeMatchesBaseline(compiled.CodeDocument.GetDocumentNode());
-        AssertCSharpDocumentMatchesBaseline(compiled.CodeDocument.GetCSharpDocument());
+        AssertCSharpDocumentMatchesBaseline(compiled.CodeDocument.GetImplCSharpDocument());
         AssertLinePragmas(compiled.CodeDocument);
         AssertSourceMappingsMatchBaseline(compiled.CodeDocument);
     }
 
     [Fact]
-    public void InjectWithModel_Runtime()
+    public void InjectWithModel()
     {
         // Arrange
         AddCSharpSyntaxTree(@"
@@ -438,17 +97,17 @@ public class AllTagHelper : {{typeof(TagHelper).FullName}}
         var projectItem = CreateProjectItemFromFile();
 
         // Act
-        var compiled = CompileToAssembly(projectItem, designTime: false);
+        var compiled = CompileToAssembly(projectItem);
 
         // Assert
         AssertDocumentNodeMatchesBaseline(compiled.CodeDocument.GetDocumentNode());
-        AssertCSharpDocumentMatchesBaseline(compiled.CodeDocument.GetCSharpDocument());
+        AssertCSharpDocumentMatchesBaseline(compiled.CodeDocument.GetImplCSharpDocument());
         AssertLinePragmas(compiled.CodeDocument);
         AssertSourceMappingsMatchBaseline(compiled.CodeDocument);
     }
 
     [Fact]
-    public void InjectWithSemicolon_Runtime()
+    public void InjectWithSemicolon()
     {
         // Arrange
         AddCSharpSyntaxTree(@"
@@ -471,11 +130,11 @@ public class AllTagHelper : {{typeof(TagHelper).FullName}}
         var projectItem = CreateProjectItemFromFile();
 
         // Act
-        var compiled = CompileToAssembly(projectItem, designTime: false);
+        var compiled = CompileToAssembly(projectItem);
 
         // Assert
         AssertDocumentNodeMatchesBaseline(compiled.CodeDocument.GetDocumentNode());
-        AssertCSharpDocumentMatchesBaseline(compiled.CodeDocument.GetCSharpDocument());
+        AssertCSharpDocumentMatchesBaseline(compiled.CodeDocument.GetImplCSharpDocument());
         AssertLinePragmas(compiled.CodeDocument);
         AssertSourceMappingsMatchBaseline(compiled.CodeDocument);
     }

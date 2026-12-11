@@ -48,14 +48,14 @@ namespace Microsoft.CodeAnalysis.CSharp
                         NamedTypeSymbol firstContainer = node.ApplicableMethods.First().ContainingType;
                         Debug.Assert(node.ApplicableMethods.All(m => !m.RequiresInstanceReceiver && TypeSymbol.Equals(m.ContainingType, firstContainer, TypeCompareKind.ConsiderEverything2)));
 
-                        loweredReceiver = new BoundTypeExpression(node.Syntax, null, firstContainer);
+                        loweredReceiver = new BoundTypeExpression(node.Syntax, isInUnsafeRegion: node.IsInUnsafeRegion, null, firstContainer);
                     }
                     else if (hasImplicitReceiver && _factory.TopLevelMethod is { RequiresInstanceReceiver: false })
                     {
                         // Calling a static method defined on the current class via its simple name.
                         Debug.Assert(_factory.CurrentType is { });
                         Debug.Assert(!_factory.CurrentType.IsExtension); // When binding a simple name for a call, you cannot get a member inside an extension type
-                        loweredReceiver = new BoundTypeExpression(node.Syntax, null, _factory.CurrentType);
+                        loweredReceiver = new BoundTypeExpression(node.Syntax, isInUnsafeRegion: node.IsInUnsafeRegion, null, _factory.CurrentType);
                     }
                     else
                     {
@@ -303,7 +303,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                 if (thisRefKind != RefKind.None
                     && !CodeGenerator.HasHome(
                         receiverOpt,
-                        thisRefKind == RefKind.Ref ? CodeGenerator.AddressKind.Writeable : CodeGenerator.AddressKind.ReadOnlyStrict,
+                        thisRefKind == RefKind.Ref ? CodeGenerator.AddressKind.Writeable : CodeGenerator.AddressKind.ReadOnly,
                         _factory.CurrentFunction,
                         peVerifyCompatEnabled: false,
                         stackLocalsOpt: null))
@@ -319,12 +319,14 @@ namespace Microsoft.CodeAnalysis.CSharp
                 // CodeGenerator.EmitArguments requires that we have a fully-filled-out argumentRefKindsOpt for any ref/in/out arguments.
                 if (argumentRefKindsOpt.IsDefault && thisRefKind != RefKind.None)
                 {
-                    argumentRefKindsOpt = method.Parameters.SelectAsArray(static param => param.RefKind);
+                    argumentRefKindsOpt = method.Parameters.SelectAsArray(
+                        static param => SyntheticBoundNodeFactory.ArgumentRefKindFromParameterRefKind(param.RefKind, useStrictArgumentRefKinds: false));
+                    Debug.Assert(argumentRefKindsOpt.All(static refKind => refKind == RefKind.None));
                 }
 
                 if (!argumentRefKindsOpt.IsDefault)
                 {
-                    argumentRefKindsOpt = argumentRefKindsOpt.Insert(0, thisRefKind);
+                    argumentRefKindsOpt = argumentRefKindsOpt.Insert(0, SyntheticBoundNodeFactory.ArgumentRefKindFromParameterRefKind(thisRefKind, useStrictArgumentRefKinds: false));
                 }
             }
 
@@ -477,6 +479,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                 //           Identity is implemented on System.Object via the ReferenceEquals method.
                 rewrittenBoundCall = new BoundBinaryOperator(
                     syntax,
+                    isInUnsafeRegion: false,
                     BinaryOperatorKind.ObjectEqual,
                     null,
                     methodOpt: null,
@@ -490,6 +493,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             {
                 rewrittenBoundCall = new BoundCall(
                     syntax,
+                    isInUnsafeRegion: false,
                     rewrittenReceiver,
                     initialBindingReceiverIsSubjectToCloning: ThreeState.Unknown,
                     method,
@@ -528,6 +532,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             {
                 return new BoundSequence(
                     syntax,
+                    isInUnsafeRegion: false,
                     locals: temps,
                     sideEffects: ImmutableArray<BoundExpression>.Empty,
                     value: rewrittenBoundCall,
@@ -571,12 +576,15 @@ namespace Microsoft.CodeAnalysis.CSharp
                         return false;
                     case BoundKind.Parameter:
                         Debug.Assert(!IsCapturedPrimaryConstructorParameter(expression));
-                        goto case BoundKind.Local;
+                        // A ref parameter can be ref-reassigned by a later argument.
+                        return kind != RefKind.None && current.GetRefKind() == RefKind.None;
 
                     case BoundKind.Local:
-                        // A ref to a local variable or formal parameter is safe to reorder; it
-                        // never has a side effect or consumes one.
-                        return kind != RefKind.None;
+                        // A user-defined ref local can be ref-reassigned by a later argument.
+                        // Synthesized ref locals are not ref-reassigned.
+                        return kind != RefKind.None &&
+                            (current.GetRefKind() == RefKind.None ||
+                             ((BoundLocal)current).LocalSymbol.SynthesizedKind != SynthesizedLocalKind.UserDefined);
                     case BoundKind.PassByCopy:
                         return IsSafeForReordering(((BoundPassByCopy)current).Expression, kind);
                     case BoundKind.Conversion:
@@ -614,11 +622,14 @@ namespace Microsoft.CodeAnalysis.CSharp
 
                                 case ConversionKind.ExplicitUserDefined:
                                 case ConversionKind.ImplicitUserDefined:
-                                case ConversionKind.Union: // https://github.com/dotnet/roslyn/issues/82636: Add coverage
                                 // expression trees rewrite this later.
                                 // it is a kind of user defined conversions on IntPtr and in some cases can fail
                                 case ConversionKind.IntPtr:
                                 case ConversionKind.ImplicitThrow:
+                                    return false;
+
+                                case ConversionKind.Union:
+                                    Debug.Assert(false, "Not expected to survive lowering.");
                                     return false;
 
                                 default:
@@ -676,8 +687,8 @@ namespace Microsoft.CodeAnalysis.CSharp
             Debug.Assert(!forceReceiverCapturing || (requiresInstanceReceiver && rewrittenReceiver != null && storesOpt is object));
             Debug.Assert(!forceReceiverCapturing || methodOrIndexer is PropertySymbol);
 
-            BoundLocal? receiverTemp = null;
-            BoundAssignmentOperator? assignmentToTemp = null;
+            BoundExpression? capturedReceiver = null;
+            bool ownStoresOpt = false;
 
             if (forceReceiverCapturing ||
                 (requiresInstanceReceiver && arguments.Any(a => usesReceiver(a))))
@@ -691,6 +702,9 @@ namespace Microsoft.CodeAnalysis.CSharp
                 if (methodOrIndexer.IsExtensionBlockMember())
                 {
                     refKind = GetExtensionBlockMemberReceiverCaptureRefKind(rewrittenReceiver, methodOrIndexer);
+                    Debug.Assert(refKind != RefKind.Ref ||
+                                 (rewrittenReceiver.Type.IsValueType &&
+                                     (rewrittenReceiver is not BoundArrayAccess { Expression.Type: var arrayType } || IsInvariantArray(arrayType))));
                 }
                 else
                 {
@@ -705,34 +719,71 @@ namespace Microsoft.CodeAnalysis.CSharp
                         // SPEC VIOLATION: as value types.
 
                         refKind = rewrittenReceiver.Type.IsValueType || rewrittenReceiver.Type.Kind == SymbolKind.TypeParameter ? RefKind.Ref : RefKind.None;
-                    }
-                    else
-                    {
-                        if (rewrittenReceiver.Type.IsReferenceType)
+
+                        if (refKind == RefKind.Ref &&
+                            rewrittenReceiver is BoundArrayAccess { Expression.Type: var arrayType } &&
+                            !IsInvariantArray(arrayType) &&
+                            rewrittenReceiver.Type.IsReferenceType)
                         {
                             refKind = RefKind.None;
                         }
-                        else
-                        {
-                            refKind = rewrittenReceiver.GetRefKind();
-
-                            if (refKind == RefKind.None &&
-                                CodeGenerator.HasHome(rewrittenReceiver,
-                                               CodeGenerator.AddressKind.Constrained,
-                                               _factory.CurrentFunction,
-                                               peVerifyCompatEnabled: false,
-                                               stackLocalsOpt: null))
-                            {
-                                refKind = RefKind.Ref;
-                            }
-                        }
                     }
+                    else
+                    {
+                        refKind = rewrittenReceiver.Type.IsReferenceType ? RefKind.None : RefKind.Ref;
+                    }
+
+                    refKind = AdjustReadonlyReceiverCaptureRefKind(rewrittenReceiver, refKind);
                 }
 
-                receiverTemp = _factory.StoreToTemp(rewrittenReceiver, out assignmentToTemp, refKind is RefKind.RefReadOnlyParameter ? RefKind.In : refKind);
-
                 tempsOpt ??= ArrayBuilder<LocalSymbol>.GetInstance();
-                tempsOpt.Add(receiverTemp.LocalSymbol);
+                if (storesOpt is null)
+                {
+                    storesOpt = ArrayBuilder<BoundExpression>.GetInstance();
+                    ownStoresOpt = true;
+                }
+
+                BoundAssignmentOperator? assignmentToTemp = null;
+
+                if (refKind == RefKind.Ref &&
+                    rewrittenReceiver is BoundArrayAccess arrayAccess &&
+                    !IsInvariantArray(arrayAccess.Expression.Type))
+                {
+                    Debug.Assert(!rewrittenReceiver.Type.IsReferenceType);
+                    Debug.Assert(!rewrittenReceiver.Type.IsValueType);
+                    Debug.Assert(rewrittenReceiver.Type.IsTypeParameter());
+                    capturedReceiver = SpillArrayElementAccess(arrayAccess.Expression, arrayAccess.Indices, storesOpt, tempsOpt);
+                    Debug.Assert(IsPossibleReferenceTypeReceiverOfConstrainedOrExtensionCall(methodOrIndexer, capturedReceiver));
+                    Debug.Assert(!CodeGenerator.ReceiverIsKnownToReferToTempIfReferenceType(capturedReceiver));
+                }
+                else
+                {
+                    BoundLocal receiverTemp = _factory.StoreToTemp(rewrittenReceiver, out assignmentToTemp, refKind is RefKind.RefReadOnlyParameter ? RefKind.In : refKind);
+                    capturedReceiver = receiverTemp;
+                }
+
+                int insertTempHere = tempsOpt.Count;
+
+                if (capturedReceiver is not BoundLocal { LocalSymbol.IsRef: false } &&
+                    IsPossibleReferenceTypeReceiverOfConstrainedOrExtensionCall(methodOrIndexer, capturedReceiver) &&
+                    !CodeGenerator.ReceiverIsKnownToReferToTempIfReferenceType(capturedReceiver))
+                {
+                    capturedReceiver = ReferToTempIfReferenceTypeReceiver(capturedReceiver, ref assignmentToTemp, storesOpt, tempsOpt);
+                }
+
+                Debug.Assert(capturedReceiver is BoundLocal);
+                Debug.Assert(assignmentToTemp is object);
+
+                if (assignmentToTemp is object)
+                {
+                    // We want to keep this temp at this position in order to avoid too much churn in test baselines due to the order.
+                    tempsOpt.Insert(insertTempHere, ((BoundLocal)capturedReceiver).LocalSymbol);
+                    storesOpt.Add(assignmentToTemp);
+                }
+                else
+                {
+                    ExceptionUtilities.UnexpectedValue(capturedReceiver);
+                }
             }
 
             ImmutableArray<BoundExpression> rewrittenArguments;
@@ -766,7 +817,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                         parameters,
                         visitedArgumentsBuilder,
                         i,
-                        receiverTemp,
+                        capturedReceiver,
                         ref tempsOpt,
                         ref argumentsAssignedToTemp);
 
@@ -792,41 +843,26 @@ namespace Microsoft.CodeAnalysis.CSharp
                 rewrittenArguments = visitedArgumentsBuilder.ToImmutableAndFree();
             }
 
-            if (receiverTemp is object)
+            if (capturedReceiver is object)
             {
-                Debug.Assert(assignmentToTemp is object);
                 Debug.Assert(tempsOpt is object);
+                Debug.Assert(storesOpt is object);
 
-                BoundAssignmentOperator? extraRefInitialization = null;
-
-                if (receiverTemp.LocalSymbol.IsRef &&
-                   (methodOrIndexer.IsExtensionBlockMember() ?
-                     !receiverTemp.Type.IsValueType :
-                     CodeGenerator.IsPossibleReferenceTypeReceiverOfConstrainedCall(receiverTemp)) &&
-                    !CodeGenerator.ReceiverIsKnownToReferToTempIfReferenceType(receiverTemp) &&
-                    (forceReceiverCapturing ||
-                     !CodeGenerator.IsSafeToDereferenceReceiverRefAfterEvaluatingArguments(rewrittenArguments)))
+                if (!ownStoresOpt)
                 {
-                    ReferToTempIfReferenceTypeReceiver(receiverTemp, ref assignmentToTemp, out extraRefInitialization, tempsOpt);
-                }
-
-                if (storesOpt is object)
-                {
-                    if (extraRefInitialization is object)
-                    {
-                        storesOpt.Add(extraRefInitialization);
-                    }
-
-                    storesOpt.Add(assignmentToTemp);
-                    rewrittenReceiver = receiverTemp;
+                    rewrittenReceiver = capturedReceiver;
                 }
                 else
                 {
                     rewrittenReceiver = _factory.Sequence(
                         ImmutableArray<LocalSymbol>.Empty,
-                        extraRefInitialization is object ? ImmutableArray.Create<BoundExpression>(extraRefInitialization, assignmentToTemp) : ImmutableArray.Create<BoundExpression>(assignmentToTemp),
-                        receiverTemp);
+                        storesOpt.ToImmutableAndFree(),
+                        capturedReceiver);
                 }
+            }
+            else
+            {
+                Debug.Assert(!ownStoresOpt);
             }
 
             return rewrittenArguments;
@@ -845,7 +881,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                 ImmutableArray<ParameterSymbol> parameters,
                 ArrayBuilder<BoundExpression> visitedArgumentsBuilder,
                 int argumentIndex,
-                BoundLocal? receiverTemp,
+                BoundExpression? capturedReceiver,
                 ref ArrayBuilder<LocalSymbol>? tempsOpt,
                 ref BitVector argumentsAssignedToTemp)
             {
@@ -873,19 +909,19 @@ namespace Microsoft.CodeAnalysis.CSharp
                             var argIndex = placeholder.ArgumentIndex;
                             Debug.Assert(argIndex < argumentIndex);
 
-                            BoundLocal local;
+                            BoundExpression replacement;
                             switch (argIndex)
                             {
                                 case BoundInterpolatedStringArgumentPlaceholder.InstanceParameter:
                                 case BoundInterpolatedStringArgumentPlaceholder.ExtensionReceiver:
                                     Debug.Assert(usesReceiver(argument));
                                     Debug.Assert(requiresInstanceReceiver);
-                                    Debug.Assert(receiverTemp is object);
-                                    local = receiverTemp;
+                                    Debug.Assert(capturedReceiver is object);
+                                    replacement = capturedReceiver;
                                     break;
 
                                 case >= 0 when argumentsAssignedToTemp[argIndex]:
-                                    local = visitedArgumentsBuilder[argIndex] switch
+                                    replacement = visitedArgumentsBuilder[argIndex] switch
                                     {
                                         BoundSequence { Value: BoundLocal l } => l,
                                         BoundLocal l => l, // Can happen for discard arguments
@@ -899,10 +935,11 @@ namespace Microsoft.CodeAnalysis.CSharp
                                     RefKind argRefKind = argumentRefKindsOpt.RefKinds(argIndex);
                                     RefKind paramRefKind = parameters[paramIndex].RefKind;
                                     var visitedArgument = visitedArgumentsBuilder[argIndex];
-                                    local = _factory.StoreToTemp(visitedArgument, out var store, refKind: paramRefKind is RefKind.In or RefKind.RefReadOnlyParameter ? RefKind.In : argRefKind);
+                                    BoundLocal local = _factory.StoreToTemp(visitedArgument, out var store, refKind: paramRefKind is RefKind.In or RefKind.RefReadOnlyParameter ? RefKind.In : argRefKind);
                                     tempsOpt.Add(local.LocalSymbol);
                                     visitedArgumentsBuilder[argIndex] = _factory.Sequence(ImmutableArray<LocalSymbol>.Empty, ImmutableArray.Create<BoundExpression>(store), local);
                                     argumentsAssignedToTemp[argIndex] = true;
+                                    replacement = local;
                                     break;
 
                                 case BoundInterpolatedStringArgumentPlaceholder.TrailingConstructorValidityParameter:
@@ -913,7 +950,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                                     throw ExceptionUtilities.UnexpectedValue(argIndex);
                             }
 
-                            AddPlaceholderReplacement(placeholder, local);
+                            AddPlaceholderReplacement(placeholder, replacement);
                         }
 
                         return interpolationData.ArgumentPlaceholders;
@@ -947,53 +984,128 @@ namespace Microsoft.CodeAnalysis.CSharp
             }
         }
 
-        private RefKind GetExtensionBlockMemberReceiverCaptureRefKind(BoundExpression rewrittenReceiver, Symbol methodOrIndexer)
+        private RefKind AdjustReadonlyReceiverCaptureRefKind(BoundExpression rewrittenReceiver, RefKind refKind)
         {
-            Debug.Assert(rewrittenReceiver.Type is { });
-            Debug.Assert(methodOrIndexer.ContainingType.ExtensionParameter is { });
+            Debug.Assert(rewrittenReceiver is not BoundArrayAccess ||
+                (CodeGenerator.HasHome(rewrittenReceiver,
+                                        CodeGenerator.AddressKind.Writeable,
+                                        _factory.CurrentFunction,
+                                        peVerifyCompatEnabled: true,
+                                        stackLocalsOpt: null) &&
+                 CodeGenerator.HasHome(rewrittenReceiver,
+                                        CodeGenerator.AddressKind.Writeable,
+                                        _factory.CurrentFunction,
+                                        peVerifyCompatEnabled: false,
+                                        stackLocalsOpt: null)
+                                        ));
 
-            RefKind receiverRefKind = methodOrIndexer.ContainingType.ExtensionParameter.RefKind;
-            bool isReceiverTakenByValue = receiverRefKind == RefKind.None;
-
-            if (rewrittenReceiver.Type.IsReferenceType ||
-                (isReceiverTakenByValue && methodOrIndexer is MethodSymbol)) // Extension methods with by-value receivers capture by value as classic extension methods do.
-            {
-                return RefKind.None;
-            }
-
-            if (isReceiverTakenByValue)
+            if (refKind == RefKind.Ref && rewrittenReceiver is not BoundArrayAccess &&
+                !CodeGenerator.HasHome(rewrittenReceiver,
+                                        CodeGenerator.AddressKind.Writeable,
+                                        _factory.CurrentFunction,
+                                        peVerifyCompatEnabled: _factory.Compilation.IsPeVerifyCompatEnabled,
+                                        stackLocalsOpt: null))
             {
                 if (CodeGenerator.HasHome(rewrittenReceiver,
-                                    CodeGenerator.AddressKind.ReadOnlyStrict,
+                                    CodeGenerator.AddressKind.ReadOnly,
                                     _factory.CurrentFunction,
                                     peVerifyCompatEnabled: false,
                                     stackLocalsOpt: null))
                 {
-                    return RefKindExtensions.StrictIn;
+                    refKind = RefKindExtensions.StrictIn;
+                }
+                else
+                {
+                    refKind = RefKind.None;
+                }
+            }
+
+            return refKind;
+        }
+
+        private RefKind GetExtensionBlockMemberReceiverCaptureRefKind(BoundExpression rewrittenReceiver, Symbol methodOrIndexer)
+        {
+            var refKind = getExtensionBlockMemberReceiverCaptureRefKind(rewrittenReceiver, methodOrIndexer);
+            Debug.Assert(refKind != RefKind.Ref ||
+                         (rewrittenReceiver.Type?.IsValueType == true &&
+                             (rewrittenReceiver is not BoundArrayAccess { Expression.Type: var arrayType } || IsInvariantArray(arrayType))));
+
+            return refKind;
+
+            RefKind getExtensionBlockMemberReceiverCaptureRefKind(BoundExpression rewrittenReceiver, Symbol methodOrIndexer)
+            {
+                Debug.Assert(rewrittenReceiver.Type is { });
+                Debug.Assert(methodOrIndexer.ContainingType.ExtensionParameter is { });
+
+                RefKind receiverRefKind = methodOrIndexer.ContainingType.ExtensionParameter.RefKind;
+                bool isReceiverTakenByValue = receiverRefKind == RefKind.None;
+
+                if (rewrittenReceiver.Type.IsReferenceType ||
+                    (isReceiverTakenByValue && methodOrIndexer is MethodSymbol)) // Extension methods with by-value receivers capture by value as classic extension methods do.
+                {
+                    return RefKind.None;
+                }
+
+                if (isReceiverTakenByValue)
+                {
+                    if (CodeGenerator.HasHome(rewrittenReceiver,
+                                        CodeGenerator.AddressKind.ReadOnly,
+                                        _factory.CurrentFunction,
+                                        peVerifyCompatEnabled: false,
+                                        stackLocalsOpt: null))
+                    {
+                        return RefKindExtensions.StrictIn;
+                    }
+
+                    return RefKind.None;
+                }
+
+                RefKind refKind = ExtensionMethodReferenceRewriter.ReceiverArgumentRefKindFromReceiverRefKind(receiverRefKind);
+
+                if (CodeGenerator.HasHome(rewrittenReceiver,
+                                    getArgumentAddressKind(refKind),
+                                    _factory.CurrentFunction,
+                                    peVerifyCompatEnabled: false,
+                                    stackLocalsOpt: null))
+                {
+                    return refKind;
                 }
 
                 return RefKind.None;
             }
 
-            RefKind refKind = ExtensionMethodReferenceRewriter.ReceiverArgumentRefKindFromReceiverRefKind(receiverRefKind);
-
-            if (CodeGenerator.HasHome(rewrittenReceiver,
-                                CodeGenerator.GetArgumentAddressKind(refKind),
-                                _factory.CurrentFunction,
-                                peVerifyCompatEnabled: false,
-                                stackLocalsOpt: null))
+            static CodeGenerator.AddressKind getArgumentAddressKind(RefKind refKind)
             {
-                return refKind;
-            }
+                switch (refKind)
+                {
+                    case RefKind.None:
+                        throw ExceptionUtilities.UnexpectedValue(refKind);
 
-            return RefKind.None;
+                    case RefKind.In:
+                    case RefKindExtensions.StrictIn:
+                        Debug.Assert(refKind != RefKindExtensions.StrictIn);
+                        return CodeGenerator.AddressKind.ReadOnly;
+
+                    default:
+                        Debug.Assert(refKind is RefKind.Ref);
+                        return CodeGenerator.AddressKind.Writeable;
+                }
+            }
         }
 
-        private void ReferToTempIfReferenceTypeReceiver(BoundLocal receiverTemp, ref BoundAssignmentOperator assignmentToTemp, out BoundAssignmentOperator? extraRefInitialization, ArrayBuilder<LocalSymbol> temps)
+        private BoundLocal ReferToTempIfReferenceTypeReceiver(BoundExpression receiver, [NotNull] ref BoundAssignmentOperator? assignmentToTemp, ArrayBuilder<BoundExpression> stores, ArrayBuilder<LocalSymbol> temps)
         {
-            Debug.Assert(assignmentToTemp.IsRef);
+            Debug.Assert(receiver is BoundArrayAccess { Type.IsReferenceType: false } or BoundLocal);
+            Debug.Assert(receiver is not BoundArrayAccess { Expression: var array, Indices: var indices } ||
+                         (array is BoundLocal && indices.All(e => e is BoundLocal or BoundLiteral)));
+            Debug.Assert(assignmentToTemp is not null == receiver is BoundLocal);
+            Debug.Assert(assignmentToTemp?.IsRef != false);
+            Debug.Assert(assignmentToTemp is null ||
+                         (assignmentToTemp.Left is BoundLocal { LocalSymbol: { } var1 } &&
+                          receiver is BoundLocal { LocalSymbol: { } var2 } &&
+                          var1 == (object)var2));
 
-            var receiverType = receiverTemp.Type;
+            var receiverType = receiver.Type;
             Debug.Assert(receiverType is object);
 
             // A case where T is actually a class must be handled specially.
@@ -1003,51 +1115,78 @@ namespace Microsoft.CodeAnalysis.CSharp
             // reference to the stack. So, for a class we need to emit a reference to a temporary
             // location, rather than to the original location
 
-            BoundLocal cache = _factory.Local(_factory.SynthesizedLocal(receiverType));
-
-            temps.Add(cache.LocalSymbol);
+            BoundLocal result;
 
             if (!receiverType.IsReferenceType)
             {
-                // Store receiver ref to a different ref local - intermediate ref
-                var intermediateRef = _factory.Local(_factory.SynthesizedLocal(receiverType, refKind: receiverTemp.LocalSymbol.RefKind));
-                temps.Add(intermediateRef.LocalSymbol);
-                extraRefInitialization = assignmentToTemp.Update(intermediateRef, assignmentToTemp.Right, assignmentToTemp.IsRef, assignmentToTemp.Type);
+                BoundLocal cache = _factory.Local(_factory.SynthesizedLocal(receiverType));
+                temps.Add(cache.LocalSymbol);
 
-                // `receiverTemp` initialization is adjusted as follows:
-                // If we are dealing with a value type, use value of the intermediate ref.
-                // Otherwise, use an address of a temp where we store the underlying reference type instance.
+                RefKind refKind;
+                if (receiver is BoundLocal receiverTemp)
+                {
+                    Debug.Assert(assignmentToTemp is not null);
+                    stores.Add(assignmentToTemp);
+                    temps.Add(receiverTemp.LocalSymbol);
+                    refKind = receiverTemp.LocalSymbol.RefKind;
+                }
+                else
+                {
+                    Debug.Assert(receiver is BoundArrayAccess);
+                    Debug.Assert(assignmentToTemp is null);
+                    refKind = RefKind.Ref;
+                }
+
+                receiverTemp = _factory.Local(_factory.SynthesizedLocal(receiverType, refKind: refKind));
+
+                // `receiverTemp` is initialized as follows:
+                // If we are dealing with a value type, use receiver ref.
+                // Otherwise, use an address of a temp where we store the receiver value.
                 assignmentToTemp =
-                    assignmentToTemp.Update(
-                        assignmentToTemp.Left,
+                    new BoundAssignmentOperator(
+                        receiver.Syntax,
+                        isInUnsafeRegion: receiver.IsInUnsafeRegion,
+                        receiverTemp,
 #pragma warning disable format
-                        new BoundComplexConditionalReceiver(receiverTemp.Syntax,
-                                                            intermediateRef,
-                                                            _factory.Sequence(new BoundExpression[] { _factory.AssignmentExpression(cache, intermediateRef) }, cache),
+                        new BoundComplexConditionalReceiver(receiver.Syntax,
+                                                            isInUnsafeRegion: receiver.IsInUnsafeRegion,
+                                                            receiver,
+                                                            _factory.Sequence(new BoundExpression[] { _factory.AssignmentExpression(cache, receiver) }, cache),
                                                             receiverType) { WasCompilerGenerated = true },
 #pragma warning restore format
-                        assignmentToTemp.IsRef,
-                        assignmentToTemp.Type);
+                        isRef: true,
+                        receiverType);
 
+                result = receiverTemp;
                 // SpillSequenceSpiller should be able to recognize this node in order to handle its spilling. 
                 Debug.Assert(SpillSequenceSpiller.IsComplexConditionalInitializationOfReceiverRef(assignmentToTemp, out _, out _, out _, out _));
             }
+            else if (receiver is BoundLocal receiverTemp)
+            {
+                Debug.Assert(assignmentToTemp is not null);
+
+                // We are dealing with a reference type. We can simply capture the instance instead of its address.  
+                receiverTemp = _factory.Local(_factory.SynthesizedLocal(receiverType, refKind: RefKind.None));
+
+                assignmentToTemp =
+                    new BoundAssignmentOperator(
+                        receiver.Syntax,
+                        isInUnsafeRegion: receiver.IsInUnsafeRegion,
+                        receiverTemp,
+                        assignmentToTemp.Right,
+                        isRef: false,
+                        receiverType);
+
+                result = receiverTemp;
+            }
             else
             {
-                extraRefInitialization = null;
-
-                // We are dealing with a reference type. We can simply copy the instance into a temp and 
-                // use its address instead.  
-                assignmentToTemp =
-                    assignmentToTemp.Update(
-                        assignmentToTemp.Left,
-                        _factory.Sequence(new BoundExpression[] { _factory.AssignmentExpression(cache, assignmentToTemp.Right) }, cache),
-                        assignmentToTemp.IsRef,
-                        assignmentToTemp.Type);
+                throw ExceptionUtilities.UnexpectedValue(receiver);
             }
 
-            ((SynthesizedLocal)receiverTemp.LocalSymbol).SetIsKnownToReferToTempIfReferenceType();
-            Debug.Assert(CodeGenerator.ReceiverIsKnownToReferToTempIfReferenceType(receiverTemp));
+            ((SynthesizedLocal)result.LocalSymbol).SetIsKnownToReferToTempIfReferenceType();
+            Debug.Assert(CodeGenerator.ReceiverIsKnownToReferToTempIfReferenceType(result));
+            return result;
         }
 
         /// <summary>
@@ -1313,13 +1452,17 @@ namespace Microsoft.CodeAnalysis.CSharp
 
             if (!ignoreComReceiver)
             {
-                NamedTypeSymbol? receiverNamedType = tryGetReceiverNamedType(methodOrIndexer, invokedAsExtensionMethod);
-                isComReceiver = receiverNamedType is { IsComImport: true };
+                isComReceiver = HasComReceiver(methodOrIndexer, invokedAsExtensionMethod);
             }
 
             return rewrittenArguments.Length == methodOrIndexer.GetParameterCount() &&
                 argsToParamsOpt.IsDefault &&
                 !isComReceiver;
+        }
+
+        internal static bool HasComReceiver(Symbol methodOrIndexer, bool invokedAsExtensionMethod)
+        {
+            return tryGetReceiverNamedType(methodOrIndexer, invokedAsExtensionMethod) is { IsComImport: true };
 
             static NamedTypeSymbol? tryGetReceiverNamedType(Symbol methodOrIndexer, bool invokedAsExtensionMethod)
             {
@@ -1490,9 +1633,11 @@ namespace Microsoft.CodeAnalysis.CSharp
             // new T[0]
             return new BoundArrayCreation(
                 syntax,
+                isInUnsafeRegion: false,
                 ImmutableArray.Create<BoundExpression>(
                     new BoundLiteral(
                         syntax,
+                        isInUnsafeRegion: false,
                         ConstantValue.Create(0),
                         _compilation.GetSpecialType(SpecialType.System_Int32))),
                 initializerOpt: null,
@@ -1519,6 +1664,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             arrayEmpty = arrayEmpty.Construct(ImmutableArray.Create(elementType));
             return new BoundCall(
                 syntax,
+                isInUnsafeRegion: false,
                 receiverOpt: null,
                         initialBindingReceiverIsSubjectToCloning: ThreeState.Unknown,
                 arrayEmpty,
@@ -1658,6 +1804,7 @@ namespace Microsoft.CodeAnalysis.CSharp
 
                             argument = new BoundSequence(
                                         value.Syntax,
+                                        isInUnsafeRegion: false,
                                         // this sequence does not own locals. Note that temps that
                                         // we use for the rewrite are stored in one arg and loaded
                                         // in another so they must live in a scope above.
@@ -1725,6 +1872,7 @@ namespace Microsoft.CodeAnalysis.CSharp
 
                 actualArguments[argIndex] = new BoundSequence(
                     argument.Syntax,
+                    isInUnsafeRegion: false,
                     locals: ImmutableArray<LocalSymbol>.Empty,
                     sideEffects: ImmutableArray.Create<BoundExpression>(boundAssignmentToTemp),
                     value: boundTemp,

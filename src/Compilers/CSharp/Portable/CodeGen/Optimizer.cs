@@ -213,7 +213,7 @@ namespace Microsoft.CodeAnalysis.CSharp.CodeGen
 
                 if (intersects)
                 {
-                    info[pair.i].LocalDefs.Free();
+                    info[pair.i].Free();
                     info.Remove(pair.i);
                 }
                 else
@@ -1079,6 +1079,8 @@ namespace Microsoft.CodeAnalysis.CSharp.CodeGen
                     return true;
 
                 case BoundKind.Sequence:
+                    // The assignment should have been pushed inside the sequence during lowering,
+                    // so instead of `{...side-effects..., val} = something` we should get here with `{...side-effects..., (val = something)}`.
                     Debug.Assert(!IsIndirectAssignment(node.Update(((BoundSequence)node.Left).Value, node.Right, node.IsRef, node.Type)),
                         "indirect assignment to a sequence is unexpected");
                     return false;
@@ -1178,7 +1180,7 @@ namespace Microsoft.CodeAnalysis.CSharp.CodeGen
 
                     _counter += 1;
 
-                    if ((method.IsAbstract || method.IsVirtual) && receiver is BoundTypeExpression { Type: { TypeKind: TypeKind.TypeParameter } } typeExpression)
+                    if ((method.IsAbstract || method.IsVirtual) && receiver is BoundTypeExpression { Type: TypeParameterSymbol or NamedTypeSymbol { IsUnionType: true } } typeExpression)
                     {
                         receiver = typeExpression.Update(aliasOpt: null, boundContainingTypeOpt: null, boundDimensionsOpt: ImmutableArray<BoundExpression>.Empty,
                             typeWithAnnotations: typeExpression.TypeWithAnnotations, type: this.VisitType(typeExpression.Type));
@@ -1666,7 +1668,7 @@ namespace Microsoft.CodeAnalysis.CSharp.CodeGen
             if (node.OperatorKind.IsChecked() && node.OperatorKind.Operator() == UnaryOperatorKind.UnaryMinus)
             {
                 var origStack = StackDepth();
-                PushEvalStack(new BoundDefaultExpression(node.Syntax, node.Operand.Type), ExprContext.Value);
+                PushEvalStack(new BoundDefaultExpression(node.Syntax, isInUnsafeRegion: node.IsInUnsafeRegion, node.Operand.Type), ExprContext.Value);
                 BoundExpression operand = (BoundExpression)this.Visit(node.Operand);
                 return node.Update(node.OperatorKind, operand, node.ConstantValueOpt, node.MethodOpt, node.ConstrainedToTypeOpt, node.ResultKind, node.Type);
             }
@@ -1800,12 +1802,20 @@ namespace Microsoft.CodeAnalysis.CSharp.CodeGen
         public override BoundNode VisitAddressOfOperator(BoundAddressOfOperator node)
         {
             BoundExpression visitedOperand = this.VisitExpression(node.Operand, ExprContext.Address);
-            return node.Update(visitedOperand, node.IsManaged, node.Type);
+            return node.Update(visitedOperand, node.IsManaged, node.RequiresAssignedOperand, node.Type);
+        }
+
+        public override BoundNode VisitRefAccess(BoundRefAccess node)
+        {
+            BoundExpression visitedOperand = this.VisitExpression(node.Expression, ExprContext.Address);
+            return node.Update(node.RefKind, visitedOperand, node.Type);
         }
 
         public override BoundNode VisitReturnStatement(BoundReturnStatement node)
         {
-            BoundExpression expressionOpt = (BoundExpression)this.Visit(node.ExpressionOpt);
+            BoundExpression expressionOpt = node.RefKind == RefKind.None
+                ? (BoundExpression)this.Visit(node.ExpressionOpt)
+                : VisitExpression(node.ExpressionOpt, ExprContext.Address);
 
             // must not have locals on stack when returning
             EnsureOnlyEvalStack();
@@ -2176,7 +2186,7 @@ namespace Microsoft.CodeAnalysis.CSharp.CodeGen
 
         private static bool IsLastAccess(LocalDefUseInfo locInfo, int counter)
         {
-            return locInfo.LocalDefs.Any((d) => counter == d.Start && counter == d.End);
+            return locInfo.LocalDefs.Any(static (d, counter) => counter == d.Start && counter == d.End, counter);
         }
 
         public override BoundNode VisitLocal(BoundLocal node)
@@ -2190,7 +2200,8 @@ namespace Microsoft.CodeAnalysis.CSharp.CodeGen
             // not the last access, emit Dup.
             if (!IsLastAccess(locInfo, _nodeCounter))
             {
-                return new BoundDup(node.Syntax, node.LocalSymbol.RefKind, node.Type);
+                bool isAlive = locInfo.LocalDefs.Any(static (d, c) => c == d.Start, _nodeCounter);
+                return new BoundDup(node.Syntax, isInUnsafeRegion: node.IsInUnsafeRegion, node.LocalSymbol.RefKind, isAlive, node.Type);
             }
 
             // last access - leave the node as is. Emit will do nothing expecting the node on the stack
@@ -2245,17 +2256,17 @@ namespace Microsoft.CodeAnalysis.CSharp.CodeGen
 
             if (isLast)
             {
-                if (node.IsRef &&
-                    !node.WasCompilerGenerated &&
-                    left.LocalSymbol.RefKind == RefKind.Ref &&
-                    right is BoundArrayAccess arrayAccess &&
-                    // Value types do not need runtime element type checks.
-                    !arrayAccess.Type.IsValueType)
+                if (node.IsRef)
                 {
-                    return new BoundRefArrayAccess(arrayAccess.Syntax, arrayAccess);
+                    return new BoundRefAccess(node.Syntax, isInUnsafeRegion: node.IsInUnsafeRegion, left.LocalSymbol.RefKind, right, right.Type);
                 }
 
-                // assigned local is not used later => just emit the Right
+                // assigned local is not used later => just emit the Right as value.
+                if (CodeGenerator.IsRef(right))
+                {
+                    return new BoundPassByCopy(node.Syntax, isInUnsafeRegion: node.IsInUnsafeRegion, right, right.Type);
+                }
+
                 return right;
             }
             else
@@ -2319,7 +2330,7 @@ namespace Microsoft.CodeAnalysis.CSharp.CodeGen
                 {
                     _nodeCounter++;
 
-                    if (receiverOpt is BoundTypeExpression { AliasOpt: null, BoundContainingTypeOpt: null, BoundDimensionsOpt: { IsEmpty: true }, Type: { TypeKind: TypeKind.TypeParameter } } typeExpression)
+                    if (receiverOpt is BoundTypeExpression { AliasOpt: null, BoundContainingTypeOpt: null, BoundDimensionsOpt: { IsEmpty: true }, Type: TypeParameterSymbol or NamedTypeSymbol { IsUnionType: true } } typeExpression)
                     {
                         receiverOpt = typeExpression.Update(aliasOpt: null, boundContainingTypeOpt: null, boundDimensionsOpt: ImmutableArray<BoundExpression>.Empty,
                             typeWithAnnotations: typeExpression.TypeWithAnnotations, type: this.VisitType(typeExpression.Type));

@@ -56,7 +56,7 @@ namespace Microsoft.CodeAnalysis.CSharp
 
                     if (!ConversionGroupOpt.Conversion.IsValid)
                     {
-                        Debug.Assert(InConversionGroupFlags == (InConversionGroupFlags.UserDefinedOperator | InConversionGroupFlags.UserDefinedErroneous));
+                        Debug.Assert(InConversionGroupFlags == InConversionGroupFlags.UserDefinedErroneous);
                         Debug.Assert(Operand is not BoundConversion operandAsConversion || operandAsConversion.ConversionGroupOpt != ConversionGroupOpt);
                     }
                     else
@@ -114,13 +114,16 @@ namespace Microsoft.CodeAnalysis.CSharp
                     }
                     else if ((InConversionGroupFlags & InConversionGroupFlags.UserDefinedReturnTypeAdjustment) != 0)
                     {
+                        Debug.Assert(false, "Please add test coverage for this tree shape. Consider covering SemanticModel, Nullable Analysis and IOperation behavior too.");
                         Debug.Assert((InConversionGroupFlags & InConversionGroupFlags.UserDefinedAllFlags) == InConversionGroupFlags.UserDefinedReturnTypeAdjustment);
                         Debug.Assert(Conversion.IsNullable);
                         Debug.Assert(Conversion.IsImplicit);
                         Debug.Assert(!Conversion.UnderlyingConversions[0].IsIdentity);
                         Debug.Assert(Operand is BoundConversion operandAsConversion &&
                                      operandAsConversion.ConversionGroupOpt == ConversionGroupOpt &&
-                                     operandAsConversion.Conversion.IsUserDefined);
+                                     operandAsConversion.Conversion.IsUserDefined &&
+                                     operandAsConversion.WasCompilerGenerated &&
+                                     operandAsConversion.Syntax == Syntax);
                     }
                     else if ((InConversionGroupFlags & InConversionGroupFlags.UserDefinedFinal) != 0)
                     {
@@ -128,8 +131,9 @@ namespace Microsoft.CodeAnalysis.CSharp
 
                         Debug.Assert(Operand is BoundConversion operandAsConversion &&
                                      operandAsConversion.ConversionGroupOpt == ConversionGroupOpt &&
-                                     (operandAsConversion.Conversion.IsUserDefined ||
-                                      (operandAsConversion.InConversionGroupFlags & InConversionGroupFlags.UserDefinedReturnTypeAdjustment) != 0));
+                                     operandAsConversion.WasCompilerGenerated &&
+                                     operandAsConversion.Conversion.IsUserDefined &&
+                                     operandAsConversion.Syntax == Syntax);
 
                     }
                     else
@@ -160,22 +164,33 @@ namespace Microsoft.CodeAnalysis.CSharp
                 {
                     Debug.Assert(Conversion == ConversionGroupOpt.Conversion);
 
-                    Debug.Assert(InConversionGroupFlags == InConversionGroupFlags.UnionConstructor);
-
-                    if (Operand is BoundConversion operandAsConversion && operandAsConversion.ConversionGroupOpt == ConversionGroupOpt)
+                    if (!ConversionGroupOpt.Conversion.IsValid)
                     {
-                        Debug.Assert((operandAsConversion.InConversionGroupFlags & InConversionGroupFlags.UnionSourceConversion) != 0);
+                        Debug.Assert(InConversionGroupFlags == InConversionGroupFlags.UnionErroneous);
+                        Debug.Assert(Operand is not BoundConversion operandAsConversion || operandAsConversion.ConversionGroupOpt != ConversionGroupOpt);
                     }
                     else
                     {
-                        var sourceConversion = ConversionGroupOpt.Conversion.BestUnionConversionAnalysis.SourceConversion;
-                        Debug.Assert(sourceConversion.IsIdentity ||
-                                        (sourceConversion.IsTupleLiteralConversion &&
-                                        Operand is BoundConvertedTupleLiteral));
+                        Debug.Assert(ConversionGroupOpt.Conversion.BestUnionConversionAnalysis is { });
+                        Debug.Assert(InConversionGroupFlags == InConversionGroupFlags.UnionConstructor);
+
+                        if (Operand is BoundConversion operandAsConversion && operandAsConversion.ConversionGroupOpt == ConversionGroupOpt)
+                        {
+                            Debug.Assert((operandAsConversion.InConversionGroupFlags & InConversionGroupFlags.UnionSourceConversion) != 0);
+                        }
+                        else
+                        {
+                            var sourceConversion = ConversionGroupOpt.Conversion.BestUnionConversionAnalysis.SourceConversion;
+                            Debug.Assert(sourceConversion.IsIdentity ||
+                                            (sourceConversion.IsTupleLiteralConversion &&
+                                            Operand is BoundConvertedTupleLiteral));
+                        }
                     }
                 }
                 else
                 {
+                    Debug.Assert(ConversionGroupOpt.Conversion.IsValid);
+                    Debug.Assert(ConversionGroupOpt.Conversion.BestUnionConversionAnalysis is { });
                     Debug.Assert(!ExplicitCastInCode);
                     Debug.Assert(ConversionsBase.IsEncompassingImplicitConversionKind(Conversion.Kind));
 

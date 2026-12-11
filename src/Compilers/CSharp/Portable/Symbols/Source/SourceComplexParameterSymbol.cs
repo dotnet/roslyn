@@ -60,21 +60,24 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
 
             if (hasParamsModifier)
             {
+                Debug.Assert(owner is not SynthesizedUnionCtor);
                 _parameterSyntaxKind |= ParameterFlags.HasParamsModifier;
             }
 
             if (isParams)
             {
+                Debug.Assert(owner is not SynthesizedUnionCtor);
                 _parameterSyntaxKind |= ParameterFlags.ParamsParameter;
             }
 
             if (isExtensionMethodThis)
             {
+                Debug.Assert(owner is not SynthesizedUnionCtor);
                 _parameterSyntaxKind |= ParameterFlags.ExtensionThisParameter;
             }
 
             var parameterSyntax = this.ParameterSyntax;
-            if (parameterSyntax != null && parameterSyntax.Default != null)
+            if (parameterSyntax != null && parameterSyntax.Default != null && owner is not SynthesizedUnionCtor)
             {
                 _parameterSyntaxKind |= ParameterFlags.DefaultParameter;
             }
@@ -263,6 +266,8 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
 
                     if (parameterEqualsValue is not null)
                     {
+                        Debug.Assert(ContainingSymbol is not SynthesizedUnionCtor);
+
                         if (binder is not null &&
                             GetDefaultValueSyntaxForIsNullableAnalysisEnabled(ParameterSyntax) is { } valueSyntax)
                         {
@@ -341,6 +346,8 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
                 return;
             }
 
+            Debug.Assert(ContainingSymbol is not SynthesizedUnionCtor);
+
             var binder = GetDefaultParameterValueBinder(parameterSyntax);
 
             // Nullable warnings *within* the attribute argument (such as a W-warning for `(string)null`)
@@ -349,11 +356,12 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
             // needs to wait until the attributes are populated on the parameter symbol.
             var parameterEqualsValue = new BoundParameterEqualsValue(
                 parameterSyntax,
+                isInUnsafeRegion: binder.InUnsafeRegion,
                 this,
                 ImmutableArray<LocalSymbol>.Empty,
                 // note that if the parameter type conflicts with the default value from attributes,
                 // we will just get a bad constant value above and return early.
-                new BoundLiteral(parameterSyntax, defaultValue, Type));
+                new BoundLiteral(parameterSyntax, isInUnsafeRegion: false, defaultValue, Type));
 
             var diagnostics = BindingDiagnosticBag.GetInstance(withDiagnostics: true, withDependencies: false);
             Debug.Assert(diagnostics.DiagnosticBag != null);
@@ -375,7 +383,7 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
                 return null;
             }
 
-            var defaultSyntax = parameterSyntax.Default;
+            var defaultSyntax = ContainingSymbol is SynthesizedUnionCtor ? null : parameterSyntax.Default;
             if (defaultSyntax == null)
             {
                 return null;
@@ -510,6 +518,11 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
         {
             get
             {
+                if (ContainingSymbol is SynthesizedUnionCtor)
+                {
+                    return default;
+                }
+
                 var syntax = this.ParameterSyntax;
                 return (syntax != null) ? syntax.AttributeLists : default(SyntaxList<AttributeListSyntax>);
             }
@@ -834,16 +847,11 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
                 ValidateCallerArgumentExpressionAttribute(arguments.AttributeSyntaxOpt, attribute, diagnostics);
             }
             else if (ReportExplicitUseOfReservedAttributes(in arguments,
-                ReservedAttributes.DynamicAttribute |
-                ReservedAttributes.IsReadOnlyAttribute |
-                ReservedAttributes.RequiresLocationAttribute |
-                ReservedAttributes.IsUnmanagedAttribute |
-                ReservedAttributes.IsByRefLikeAttribute |
-                ReservedAttributes.TupleElementNamesAttribute |
-                ReservedAttributes.NullableAttribute |
-                ReservedAttributes.NativeIntegerAttribute |
-                ReservedAttributes.ScopedRefAttribute |
-                ReservedAttributes.ExtensionMarkerAttribute))
+                permitted: ReservedAttributes.NullableContextAttribute
+                    | ReservedAttributes.NullablePublicOnlyAttribute
+                    | ReservedAttributes.CaseSensitiveExtensionAttribute
+                    | ReservedAttributes.RequiredMemberAttribute
+                    | ReservedAttributes.RefSafetyRulesAttribute))
             {
             }
             else if (attribute.IsTargetAttribute(AttributeDescription.AllowNullAttribute))
@@ -1595,6 +1603,7 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
 
                 if (IsParams && ParameterSyntax?.Modifiers.Any(SyntaxKind.ParamsKeyword) == true)
                 {
+                    Debug.Assert(ContainingSymbol is not SynthesizedUnionCtor);
                     validateParamsType(diagnostics);
                 }
 
@@ -1627,7 +1636,9 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
                     case CollectionExpressionTypeKind.ImplementsIEnumerable:
                         {
                             var syntax = ParameterSyntax;
-                            var binder = GetDefaultParameterValueBinder(syntax).WithContainingMemberOrLambda(ContainingSymbol); // this binder is good for our purpose
+
+                            // We create unsafe binder so requires-unsafe errors in the signature are suppressed - there is no way user could suppress them there and they will be reported at the call site anyway.
+                            var binder = GetDefaultParameterValueBinder(syntax).WithAdditionalFlagsAndContainingMemberOrLambda(BinderFlags.UnsafeRegion, ContainingSymbol); // this binder is good for our purpose
 
                             binder.TryGetCollectionIterationType(syntax, Type, out elementTypeWithAnnotations);
                             elementType = elementTypeWithAnnotations.Type;
@@ -1686,7 +1697,9 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
                     case CollectionExpressionTypeKind.CollectionBuilder:
                         {
                             var syntax = ParameterSyntax;
-                            var binder = GetDefaultParameterValueBinder(syntax).WithContainingMemberOrLambda(ContainingSymbol); // this binder is good for our purpose
+
+                            // We create unsafe binder so requires-unsafe errors in the signature are suppressed - there is no way user could suppress them there and they will be reported at the call site anyway.
+                            var binder = GetDefaultParameterValueBinder(syntax).WithAdditionalFlagsAndContainingMemberOrLambda(BinderFlags.UnsafeRegion, ContainingSymbol); // this binder is good for our purpose
 
                             binder.TryGetCollectionIterationType(syntax, Type, out elementTypeWithAnnotations);
                             elementType = elementTypeWithAnnotations.Type;

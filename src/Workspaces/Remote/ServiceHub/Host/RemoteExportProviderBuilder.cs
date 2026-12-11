@@ -6,7 +6,6 @@ using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Diagnostics;
-using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Text;
@@ -21,19 +20,20 @@ namespace Microsoft.CodeAnalysis.Remote;
 
 internal sealed class RemoteExportProviderBuilder : ExportProviderBuilder
 {
-    internal static readonly ImmutableArray<string> RemoteHostAssemblyNames =
-        MefHostServices.DefaultAssemblyNames
-            .Add("Microsoft.CodeAnalysis.Remote.ServiceHub")
-            .Add("Microsoft.CodeAnalysis.Remote.Workspaces")
-            .Add("Microsoft.CodeAnalysis.ExternalAccess.AspNetCore")
-            .Add("Microsoft.CodeAnalysis.ExternalAccess.Razor.Features")
-            .Add("Microsoft.CodeAnalysis.ExternalAccess.Extensions")
-            .Add("Microsoft.CodeAnalysis.ExternalAccess.Copilot")
-            .Add("Microsoft.VisualStudio.Copilot.Roslyn.SemanticSearch");
+    internal static readonly ImmutableArray<string> AdditionalRemoteHostAssemblyNames =
+    [
+        "Microsoft.CodeAnalysis.Remote.ServiceHub",
+        "Microsoft.CodeAnalysis.Remote.Workspaces",
+        "Microsoft.CodeAnalysis.ExternalAccess.AspNetCore",
+        "Microsoft.CodeAnalysis.ExternalAccess.Extensions",
+        "Microsoft.CodeAnalysis.Features.ExternalAccess",
+        "Microsoft.VisualStudio.Copilot.Roslyn.SemanticSearch",
+    ];
 
-    private static ExportProvider? s_instance;
-    internal static ExportProvider ExportProvider
-        => s_instance ?? throw new InvalidOperationException($"Default export provider not initialized. Call {nameof(InitializeAsync)} first.");
+    internal static readonly ImmutableArray<string> RemoteHostAssemblyNames =
+        [.. MefHostServices.DefaultAssemblyNames, .. AdditionalRemoteHostAssemblyNames];
+
+    private static Task? s_cacheWriteTask_forTestingPurposesOnly;
 
     private StringBuilder? _errorMessages;
     private readonly TraceSource _traceLogger;
@@ -49,7 +49,7 @@ internal sealed class RemoteExportProviderBuilder : ExportProviderBuilder
         _traceLogger = traceLogger;
     }
 
-    public static async Task<string?> InitializeAsync(string localSettingsDirectory, TraceSource traceLogger, CancellationToken cancellationToken)
+    public static async Task<(ExportProvider exportProvider, string? errorMessages)> CreateAsync(string cacheDirectory, TraceSource traceLogger, CancellationToken cancellationToken)
     {
         var assemblyPaths = ImmutableArray.CreateBuilder<string>(initialCapacity: RemoteHostAssemblyNames.Length);
 
@@ -70,19 +70,17 @@ internal sealed class RemoteExportProviderBuilder : ExportProviderBuilder
         var builder = new RemoteExportProviderBuilder(
             assemblyPaths: assemblyPaths.ToImmutable(),
             resolver: new Resolver(SimpleAssemblyLoader.Instance),
-            cacheDirectory: Path.Combine(localSettingsDirectory, "Roslyn", "RemoteHost", "Cache"),
+            cacheDirectory: cacheDirectory,
             catalogPrefix: "RoslynRemoteHost",
             traceLogger);
 
-        s_instance = await builder.CreateExportProviderAsync(cancellationToken).ConfigureAwait(false);
+        var exportProvider = await builder.CreateExportProviderAsync(cancellationToken).ConfigureAwait(false);
 
-        return builder._errorMessages?.ToString();
+        return (exportProvider, builder._errorMessages?.ToString());
     }
 
     protected override void LogError(string message, Exception exception)
     {
-        // We'll log just the message to _errorMessages (since that gets displayed to the user in a gold bar), but we'll log the
-        // full exception to the logger.
         _errorMessages ??= new StringBuilder();
         _errorMessages.AppendLine($"{message}: {exception.Message}");
         _traceLogger.TraceEvent(TraceEventType.Error, 0, $"{message}: {exception}");
@@ -93,11 +91,31 @@ internal sealed class RemoteExportProviderBuilder : ExportProviderBuilder
         _traceLogger.TraceEvent(TraceEventType.Information, 0, message);
     }
 
+    protected override Task<ExportProvider> CreateExportProviderAsync(CancellationToken cancellationToken)
+    {
+        s_cacheWriteTask_forTestingPurposesOnly = null;
+        return base.CreateExportProviderAsync(cancellationToken);
+    }
+
+    protected override Task WriteCompositionCacheAsync(string compositionCacheFile, CompositionConfiguration config, CancellationToken cancellationToken)
+    {
+        s_cacheWriteTask_forTestingPurposesOnly = base.WriteCompositionCacheAsync(compositionCacheFile, config, cancellationToken);
+        return s_cacheWriteTask_forTestingPurposesOnly;
+    }
+
     protected override bool ContainsUnexpectedErrors(IEnumerable<string> erroredParts)
     {
         // Verify that we have exactly the MEF errors that we expect.  If we have less or more this needs to be updated to assert the expected behavior.
         var expectedErrorPartsSet = new HashSet<string>(["PythiaSignatureHelpProvider", "VSTypeScriptAnalyzerService", "CodeFixService", "CSharpMapCodeService", "CopilotSemanticSearchQueryExecutor"]);
         return erroredParts.Any(part => !expectedErrorPartsSet.Contains(part));
+    }
+
+    internal static class TestAccessor
+    {
+#pragma warning disable VSTHRD200 // Use "Async" suffix for async methods
+        public static Task? GetCacheWriteTask()
+            => Interlocked.Exchange(ref s_cacheWriteTask_forTestingPurposesOnly, null);
+#pragma warning restore VSTHRD200 // Use "Async" suffix for async methods
     }
 
     private sealed class SimpleAssemblyLoader : IAssemblyLoader

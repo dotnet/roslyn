@@ -622,6 +622,7 @@ namespace System
                     case WellKnownType.System_ReadOnlySpan_T:
                     case WellKnownType.System_Memory_T:
                     case WellKnownType.System_ReadOnlyMemory_T:
+                    case WellKnownType.System_Collections_Immutable_ImmutableArray:
                     case WellKnownType.System_Collections_Immutable_ImmutableArray_T:
                     case WellKnownType.System_Runtime_CompilerServices_IsUnmanagedAttribute:
                     case WellKnownType.System_Index:
@@ -674,6 +675,7 @@ namespace System
                     case WellKnownType.System_Runtime_CompilerServices_InlineArray14:
                     case WellKnownType.System_Runtime_CompilerServices_InlineArray15:
                     case WellKnownType.System_Runtime_CompilerServices_InlineArray16:
+                    case WellKnownType.System_Runtime_CompilerServices_IsClosedTypeAttribute:
                         // Not yet in the platform.
                         continue;
                     case WellKnownType.Microsoft_CodeAnalysis_Runtime_Instrumentation:
@@ -987,6 +989,7 @@ namespace System
                     case WellKnownMember.System_Span_T__get_Length:
                     case WellKnownMember.System_Span_T__Slice_Int:
                     case WellKnownMember.System_Span_T__Slice_Int_Int:
+                    case WellKnownMember.System_Span_T__op_Implicit_ReadOnlySpan_T:
                     case WellKnownMember.System_ReadOnlySpan_T__ctor_Pointer:
                     case WellKnownMember.System_ReadOnlySpan_T__ctor_Array:
                     case WellKnownMember.System_ReadOnlySpan_T__ctor_Array_Start_Length:
@@ -1060,6 +1063,8 @@ namespace System
                     case WellKnownMember.System_Memory_T__Slice_Int_Int:
                     case WellKnownMember.System_ReadOnlyMemory_T__Slice_Int:
                     case WellKnownMember.System_ReadOnlyMemory_T__Slice_Int_Int:
+                    case WellKnownMember.System_Runtime_CompilerServices_IsClosedTypeAttribute__ctor:
+                    case WellKnownMember.System_Runtime_CompilerServices_IsClosedTypeAttribute__DerivedTypes:
                         // Not yet in the platform.
                         continue;
                     case WellKnownMember.Microsoft_CodeAnalysis_Runtime_Instrumentation__CreatePayloadForMethodsSpanningSingleFile:
@@ -1112,6 +1117,10 @@ namespace System
                     case WellKnownMember.System_ReadOnlySpan_T__CopyTo_Span_T:
                     case WellKnownMember.System_Collections_Immutable_ImmutableArray_T__AsSpan:
                     case WellKnownMember.System_Collections_Immutable_ImmutableArray_T__Empty:
+                    case WellKnownMember.System_Collections_Immutable_ImmutableArray_Create_OneElement:
+                    case WellKnownMember.System_Collections_Immutable_ImmutableArray_Create_TwoElements:
+                    case WellKnownMember.System_Collections_Immutable_ImmutableArray_Create_ThreeElements:
+                    case WellKnownMember.System_Collections_Immutable_ImmutableArray_Create_FourElements:
                     case WellKnownMember.System_Span_T__ctor_ref_T:
                     case WellKnownMember.System_ReadOnlySpan_T__ctor_ref_readonly_T:
                     case WellKnownMember.System_Runtime_CompilerServices_HotReloadException__ctorStringInt32:

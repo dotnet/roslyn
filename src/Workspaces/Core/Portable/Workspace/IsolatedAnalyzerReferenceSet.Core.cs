@@ -118,7 +118,7 @@ internal sealed partial class IsolatedAnalyzerReferenceSet
         // Note: clearing out entries isn't critical.  It's really just a KeyValuePair<Checksum, WeakRef(null)>.  So
         // they aren't really large at all.  But it seemed nice to ensure that the dictionary doesn't grow in an
         // unbounded fashion, even if the entries are small.
-        if (++s_sweepCount % 128 == 0)
+        if (++s_sweepCount % 128 != 0)
             return;
 
         using var _ = ArrayBuilder<Checksum>.GetInstance(out var checksumsToRemove);

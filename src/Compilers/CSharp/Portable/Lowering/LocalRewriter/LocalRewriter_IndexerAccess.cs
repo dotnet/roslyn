@@ -71,10 +71,10 @@ namespace Microsoft.CodeAnalysis.CSharp
             Debug.Assert(node.Indexer.IsIndexer || node.Indexer.IsIndexedProperty);
             Debug.Assert((object?)node.Indexer.GetOwnOrInheritedGetMethod() != null);
 
-            return VisitIndexerAccess(node, isLeftOfAssignment: false);
+            return VisitIndexerAccess(node, isLeftOfAssignment: false, receiverIsKnownToBeCaptured: false);
         }
 
-        private BoundExpression VisitIndexerAccess(BoundIndexerAccess node, bool isLeftOfAssignment)
+        private BoundExpression VisitIndexerAccess(BoundIndexerAccess node, bool isLeftOfAssignment, bool receiverIsKnownToBeCaptured)
         {
             PropertySymbol indexer = node.Indexer;
             Debug.Assert(indexer.IsIndexer || indexer.IsIndexedProperty);
@@ -96,7 +96,8 @@ namespace Microsoft.CodeAnalysis.CSharp
                 node.ArgsToParamsOpt,
                 node.DefaultArguments,
                 node,
-                isLeftOfAssignment);
+                isLeftOfAssignment,
+                receiverIsKnownToBeCaptured);
         }
 
         private BoundExpression MakeIndexerAccess(
@@ -110,7 +111,8 @@ namespace Microsoft.CodeAnalysis.CSharp
             ImmutableArray<int> argsToParamsOpt,
             BitVector defaultArguments,
             BoundExpression oldNode,
-            bool isLeftOfAssignment)
+            bool isLeftOfAssignment,
+            bool receiverIsKnownToBeCaptured)
         {
             Debug.Assert(oldNode is BoundIndexerAccess or BoundObjectInitializerMember);
             Debug.Assert(arguments.Length != 0);
@@ -140,6 +142,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                         type),
                     BoundObjectInitializerMember member => new BoundIndexerAccess(
                         syntax,
+                        isInUnsafeRegion: false,
                         rewrittenReceiver,
                         initialBindingReceiverIsSubjectToCloning: ThreeState.Unknown,
                         indexer,
@@ -181,7 +184,7 @@ namespace Microsoft.CodeAnalysis.CSharp
 #endif
                 ImmutableArray<BoundExpression> rewrittenArguments = VisitArgumentsAndCaptureReceiverIfNeeded(
                     ref rewrittenReceiver,
-                    forceReceiverCapturing: needSpecialExtensionPropertyReceiverReadOrder,
+                    forceReceiverCapturing: needSpecialExtensionPropertyReceiverReadOrder && !receiverIsKnownToBeCaptured,
                     arguments,
                     indexer,
                     argsToParamsOpt,
@@ -192,11 +195,10 @@ namespace Microsoft.CodeAnalysis.CSharp
                 if (needSpecialExtensionPropertyReceiverReadOrder)
                 {
 #if DEBUG
-                    Debug.Assert(rewrittenReceiverBeforePossibleCapture != (object?)rewrittenReceiver);
+                    Debug.Assert(receiverIsKnownToBeCaptured || rewrittenReceiverBeforePossibleCapture != (object?)rewrittenReceiver);
 #endif
                     Debug.Assert(storesOpt is { });
-                    Debug.Assert(storesOpt.Count != 0);
-                    Debug.Assert(temps is not null);
+                    temps ??= ArrayBuilder<LocalSymbol>.GetInstance();
 
                     // Store everything that is non-trivial into a temporary; record the
                     // stores in storesToTemps and make the actual argument a reference to the temp.
@@ -228,6 +230,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                 {
                     return new BoundSequence(
                         syntax,
+                        isInUnsafeRegion: false,
                         temps.ToImmutableAndFree(),
                         sideEffects,
                         call,
@@ -266,7 +269,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             {
                 Debug.Assert(length > 0);
 
-                if (TypeSymbol.Equals(node.Argument.Type, _compilation.GetWellKnownType(WellKnownType.System_Index), TypeCompareKind.AllIgnoreOptions))
+                if (Binder.IsWellKnownSystemIndex(node.Argument.Type, _compilation))
                 {
                     BoundExpression makeOffsetInput = DetermineMakePatternIndexOffsetExpressionStrategy(node.Argument, out PatternIndexOffsetLoweringStrategy strategy);
                     BoundExpression integerArgument = makePatternIndexOffsetExpression(makeOffsetInput, length, strategy);
@@ -278,7 +281,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                     // createSpan(ref receiver, length).Slice(range converted to start, range converted to size)
 
                     Debug.Assert(receiverStore is null);
-                    Debug.Assert(TypeSymbol.Equals(node.Argument.Type, _compilation.GetWellKnownType(WellKnownType.System_Range), TypeCompareKind.AllIgnoreOptions));
+                    Debug.Assert(Binder.IsWellKnownSystemRange(node.Argument.Type, _compilation));
 
                     MethodSymbol createSpan = getCreateSpanHelper(node, spanType: getItemOrSliceHelper.ContainingType, intType: (NamedTypeSymbol)getItemOrSliceHelper.Parameters[0].Type);
                     getItemOrSliceHelper = getItemOrSliceHelper.AsMember((NamedTypeSymbol)createSpan.ReturnType);
@@ -292,6 +295,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                     if (rangeExpr is not null && endMakeOffsetInput is null &&
                         TryGetStartOnlyOverload(getItemOrSliceHelper, node.Syntax) is MethodSymbol startOnlyOverload)
                     {
+                        Debug.Assert(!startOnlyOverload.IsExtensionBlockMember());
                         BoundExpression startExpr = makePatternIndexOffsetExpression(startMakeOffsetInput, length, startStrategy);
                         if (isInt32ConstantZero(startExpr))
                         {
@@ -320,7 +324,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                         else
                         {
                             Debug.Assert(rewrittenRangeArg is not null);
-                            DeconstructRange(rewrittenRangeArg, _factory.Literal(length), localsBuilder, sideEffectsBuilder, out startExpr, out rangeSizeExpr);
+                            (startExpr, rangeSizeExpr) = DeconstructRangeIntoLocals(rewrittenRangeArg, _factory.Literal(length), localsBuilder, sideEffectsBuilder);
                         }
 
                         BoundExpression possiblyRefCapturedReceiver = rewrittenReceiver;
@@ -490,40 +494,37 @@ namespace Microsoft.CodeAnalysis.CSharp
 
         public override BoundNode VisitImplicitIndexerAccess(BoundImplicitIndexerAccess node)
         {
-            return VisitImplicitIndexerAccess(node, isLeftOfAssignment: false);
+            return VisitImplicitIndexerAccess(node, isLeftOfAssignment: false, receiverIsKnownToBeCaptured: out _);
         }
 
-        private BoundExpression VisitImplicitIndexerAccess(BoundImplicitIndexerAccess node, bool isLeftOfAssignment)
+        private BoundExpression VisitImplicitIndexerAccess(BoundImplicitIndexerAccess node, bool isLeftOfAssignment, out bool receiverIsKnownToBeCaptured)
         {
-            if (TypeSymbol.Equals(
-                node.Argument.Type,
-                _compilation.GetWellKnownType(WellKnownType.System_Index),
-                TypeCompareKind.ConsiderEverything))
+            var argumentType = node.Argument.Type;
+            if (Binder.IsWellKnownSystemIndex(argumentType, _compilation))
             {
-                return VisitIndexPatternIndexerAccess(node, isLeftOfAssignment: isLeftOfAssignment);
+                return VisitIndexPatternIndexerAccess(node, isLeftOfAssignment: isLeftOfAssignment, out receiverIsKnownToBeCaptured);
             }
             else
             {
-                Debug.Assert(TypeSymbol.Equals(
-                    node.Argument.Type,
-                    _compilation.GetWellKnownType(WellKnownType.System_Range),
-                    TypeCompareKind.ConsiderEverything));
+                Debug.Assert(Binder.IsWellKnownSystemRange(argumentType, _compilation));
                 Debug.Assert(!isLeftOfAssignment || node.IndexerOrSliceAccess.GetRefKind() == RefKind.Ref);
 
+                receiverIsKnownToBeCaptured = true;
                 return VisitRangePatternIndexerAccess(node);
             }
         }
 
-        private BoundExpression VisitIndexPatternIndexerAccess(BoundImplicitIndexerAccess node, bool isLeftOfAssignment)
+        private BoundExpression VisitIndexPatternIndexerAccess(BoundImplicitIndexerAccess node, bool isLeftOfAssignment, out bool receiverIsKnownToBeCaptured)
         {
             var locals = ArrayBuilder<LocalSymbol>.GetInstance(2);
             var sideeffects = ArrayBuilder<BoundExpression>.GetInstance(2);
 
-            BoundExpression rewrittenIndexerAccess = GetUnderlyingIndexerOrSliceAccess(
+            BoundExpression rewrittenIndexerAccess = VisitIndexPatternIndexerAccess(
                 node, isLeftOfAssignment,
                 isRegularAssignment: isLeftOfAssignment,
                 cacheAllArgumentsOnly: false,
-                sideeffects, locals);
+                sideeffects, locals,
+                out receiverIsKnownToBeCaptured);
 
             return _factory.Sequence(
                 locals.ToImmutableAndFree(),
@@ -531,13 +532,14 @@ namespace Microsoft.CodeAnalysis.CSharp
                 rewrittenIndexerAccess);
         }
 
-        private BoundExpression GetUnderlyingIndexerOrSliceAccess(
+        private BoundExpression VisitIndexPatternIndexerAccess(
             BoundImplicitIndexerAccess node,
             bool isLeftOfAssignment,
             bool isRegularAssignment,
             bool cacheAllArgumentsOnly,
             ArrayBuilder<BoundExpression> sideeffects,
-            ArrayBuilder<LocalSymbol> locals)
+            ArrayBuilder<LocalSymbol> locals,
+            out bool receiverIsKnownToBeCaptured)
         {
             Debug.Assert(node.ArgumentPlaceholders.Length == 1);
             Debug.Assert(node.IndexerOrSliceAccess is BoundIndexerAccess or BoundArrayAccess);
@@ -552,6 +554,7 @@ namespace Microsoft.CodeAnalysis.CSharp
 
             var receiver = VisitExpression(node.Receiver);
 
+            receiverIsKnownToBeCaptured = false;
             // Do not capture receiver if we're in an initializer
             if (!cacheAllArgumentsOnly)
             {
@@ -561,32 +564,78 @@ namespace Microsoft.CodeAnalysis.CSharp
                 {
                     Debug.Assert(receiver.Type is { });
 
-                    var receiverLocal = F.StoreToTemp(
-                        receiver,
-                        out var receiverStore,
-                        // Store the receiver as a ref local if it's a value type to ensure side effects are propagated
-                        receiver.Type.IsReferenceType ? RefKind.None : RefKind.Ref);
-                    locals.Add(receiverLocal.LocalSymbol);
+                    BoundExpression? capturedReceiver;
+                    BoundAssignmentOperator? assignmentToTemp = null;
 
-                    if (receiverLocal.LocalSymbol.IsRef &&
-                        CodeGenerator.IsPossibleReferenceTypeReceiverOfConstrainedCall(receiverLocal) &&
-                        !CodeGenerator.ReceiverIsKnownToReferToTempIfReferenceType(receiverLocal) &&
-                        ((isLeftOfAssignment && !isRegularAssignment) ||
-                         !CodeGenerator.IsSafeToDereferenceReceiverRefAfterEvaluatingArguments(ImmutableArray.Create(makeOffsetInput))))
+                    // Store the receiver as a ref local if it's a value type to ensure side effects are propagated
+                    RefKind refKind = receiver.Type.IsReferenceType ? RefKind.None : RefKind.Ref;
+
+                    refKind = AdjustReadonlyReceiverCaptureRefKind(receiver, refKind);
+
+                    if (refKind == RefKind.Ref &&
+                        receiver is BoundArrayAccess arrayAccess &&
+                        !IsInvariantArray(arrayAccess.Expression.Type))
                     {
-                        BoundAssignmentOperator? extraRefInitialization;
-                        ReferToTempIfReferenceTypeReceiver(receiverLocal, ref receiverStore, out extraRefInitialization, locals);
+                        Debug.Assert(!receiver.Type.IsReferenceType);
+                        Debug.Assert(!receiver.Type.IsValueType);
+                        Debug.Assert(receiver.Type.IsTypeParameter());
+                        capturedReceiver = SpillArrayElementAccess(arrayAccess.Expression, arrayAccess.Indices, sideeffects, locals);
+                        Debug.Assert(node.LengthOrCountAccess.ExpressionSymbol is not null);
+                        Debug.Assert(node.IndexerOrSliceAccess.ExpressionSymbol is not null);
+                        Debug.Assert(IsPossibleReferenceTypeReceiverOfConstrainedOrExtensionCall(node.LengthOrCountAccess.ExpressionSymbol, capturedReceiver));
+                        Debug.Assert(IsPossibleReferenceTypeReceiverOfConstrainedOrExtensionCall(node.IndexerOrSliceAccess.ExpressionSymbol, capturedReceiver));
+                        Debug.Assert(!CodeGenerator.ReceiverIsKnownToReferToTempIfReferenceType(capturedReceiver));
+                    }
+                    else
+                    {
+                        var receiverLocal = F.StoreToTemp(
+                            receiver,
+                            out assignmentToTemp,
+                            refKind);
 
-                        if (extraRefInitialization is object)
+                        capturedReceiver = receiverLocal;
+                    }
+
+                    int insertTempHere = locals.Count;
+
+                    // When we take a `ref` to a receiver with an unconstrained type `T`,
+                    // the instance it would hold when `T` is a reference type is vulnerable
+                    // to being replaced when evaluating arguments or assigned value. We need additional protection.
+                    if (capturedReceiver is not BoundLocal { LocalSymbol.IsRef: false })
+                    {
+                        Debug.Assert(node.LengthOrCountAccess.ExpressionSymbol is not null);
+                        Debug.Assert(node.IndexerOrSliceAccess.ExpressionSymbol is not null);
+
+                        // Ensure indexing side effects are observed in the right order.
+                        if ((capturedReceiver is BoundArrayAccess && !IsSafeForReordering(makeOffsetInput, RefKind.None)) ||
+                            ((IsPossibleReferenceTypeReceiverOfConstrainedOrExtensionCall(node.LengthOrCountAccess.ExpressionSymbol, capturedReceiver)
+                             || IsPossibleReferenceTypeReceiverOfConstrainedOrExtensionCall(node.IndexerOrSliceAccess.ExpressionSymbol, capturedReceiver)) &&
+                             !CodeGenerator.ReceiverIsKnownToReferToTempIfReferenceType(capturedReceiver) &&
+                             ((isLeftOfAssignment && !isRegularAssignment) ||
+                                  strategy is PatternIndexOffsetLoweringStrategy.SubtractFromLength or PatternIndexOffsetLoweringStrategy.UseGetOffsetAPI ||
+                                  !CodeGenerator.IsSafeToDereferenceReceiverRefAfterEvaluatingArguments(ImmutableArray.Create(makeOffsetInput)))))
                         {
-                            sideeffects.Add(extraRefInitialization);
+                            Debug.Assert(capturedReceiver.Type is { IsReferenceType: false, IsValueType: false });
+
+                            capturedReceiver = ReferToTempIfReferenceTypeReceiver(capturedReceiver, ref assignmentToTemp, sideeffects, locals);
                         }
                     }
 
-                    sideeffects.Add(receiverStore);
+                    if (assignmentToTemp is not null)
+                    {
+                        // We want to keep this temp at this position in order to avoid too much churn in test baselines due to the order.
+                        locals.Insert(insertTempHere, ((BoundLocal)capturedReceiver).LocalSymbol);
+                        sideeffects.Add(assignmentToTemp);
+                    }
+                    else
+                    {
+                        Debug.Assert(capturedReceiver is BoundArrayAccess);
+                    }
 
-                    receiver = receiverLocal;
+                    receiver = capturedReceiver;
                 }
+
+                receiverIsKnownToBeCaptured = true;
             }
 
             AddPlaceholderReplacement(node.ReceiverPlaceholder, receiver);
@@ -636,7 +685,6 @@ namespace Microsoft.CodeAnalysis.CSharp
                     // callers do the caching instead
                     // Tracked by https://github.com/dotnet/roslyn/issues/71056
                     AddPlaceholderReplacement(argumentPlaceholder, integerArgument);
-                    // https://github.com/dotnet/roslyn/issues/78829 - Do we need to do something special for recievers of extension indexers here?
                     ImmutableArray<BoundExpression> rewrittenArguments = VisitArgumentsAndCaptureReceiverIfNeeded(
                         ref receiver,
                         forceReceiverCapturing: false,
@@ -669,7 +717,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                     }
 
                     AddPlaceholderReplacement(argumentPlaceholder, integerArgument);
-                    rewrittenIndexerAccess = VisitIndexerAccess(indexerAccess, isLeftOfAssignment);
+                    rewrittenIndexerAccess = VisitIndexerAccess(indexerAccess, isLeftOfAssignment, receiverIsKnownToBeCaptured: receiverIsKnownToBeCaptured);
                 }
             }
             else
@@ -737,10 +785,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                 case PatternIndexOffsetLoweringStrategy.UseGetOffsetAPI:
                     Debug.Assert(loweredExpr is not null);
                     Debug.Assert(lengthAccess is not null);
-                    Debug.Assert(TypeSymbol.Equals(
-                        loweredExpr.Type,
-                        _compilation.GetWellKnownType(WellKnownType.System_Index),
-                        TypeCompareKind.ConsiderEverything));
+                    Debug.Assert(Binder.IsWellKnownSystemIndex(loweredExpr.Type, _compilation));
 
                     return _factory.Call(
                         loweredExpr,
@@ -830,15 +875,20 @@ namespace Microsoft.CodeAnalysis.CSharp
                 rewrittenIndexerAccess);
         }
 
+        private bool IsPossibleReferenceTypeReceiverOfConstrainedOrExtensionCall(Symbol symbol, BoundExpression receiver)
+        {
+            Debug.Assert(receiver.Type is not null);
+            return symbol.IsExtensionBlockMember()
+                ? !receiver.Type.IsValueType
+                : CodeGenerator.IsPossibleReferenceTypeReceiverOfConstrainedCall(receiver);
+        }
+
         private BoundExpression VisitRangePatternIndexerAccess(BoundImplicitIndexerAccess node, ArrayBuilder<LocalSymbol> localsBuilder, ArrayBuilder<BoundExpression> sideEffectsBuilder, bool cacheAllArgumentsOnly)
         {
             Debug.Assert(node.ArgumentPlaceholders.Length == 2);
             Debug.Assert(node.IndexerOrSliceAccess is BoundCall);
 
-            Debug.Assert(TypeSymbol.Equals(
-                node.Argument.Type,
-                _compilation.GetWellKnownType(WellKnownType.System_Range),
-                TypeCompareKind.ConsiderEverything));
+            Debug.Assert(Binder.IsWellKnownSystemRange(node.Argument.Type, _compilation));
 
             // Lowered code without optimizations:
             // var receiver = receiverExpr;
@@ -864,50 +914,74 @@ namespace Microsoft.CodeAnalysis.CSharp
             {
                 Debug.Assert(receiver.Type is { });
 
-                var receiverLocal = F.StoreToTemp(
-                    receiver,
-                    out var receiverStore,
-                    // Store the receiver as a ref local if it's a value type to ensure side effects are propagated
-                    receiver.Type.IsReferenceType ? RefKind.None : RefKind.Ref);
+                BoundExpression? capturedReceiver;
+                BoundAssignmentOperator? assignmentToTemp = null;
 
-                localsBuilder.Add(receiverLocal.LocalSymbol);
+                // Store the receiver as a ref local if it's a value type to ensure side effects are propagated
+                RefKind refKind = receiver.Type.IsReferenceType ? RefKind.None : RefKind.Ref;
 
-                if (receiverLocal.LocalSymbol.IsRef &&
-                    CodeGenerator.IsPossibleReferenceTypeReceiverOfConstrainedCall(receiverLocal) &&
-                    !CodeGenerator.ReceiverIsKnownToReferToTempIfReferenceType(receiverLocal))
+                refKind = AdjustReadonlyReceiverCaptureRefKind(receiver, refKind);
+
+                if (refKind == RefKind.Ref &&
+                    receiver is BoundArrayAccess arrayAccess &&
+                    !IsInvariantArray(arrayAccess.Expression.Type))
                 {
-                    var argumentsBuilder = ArrayBuilder<BoundExpression>.GetInstance(2);
+                    Debug.Assert(!receiver.Type.IsReferenceType);
+                    Debug.Assert(!receiver.Type.IsValueType);
+                    Debug.Assert(receiver.Type.IsTypeParameter());
+                    capturedReceiver = SpillArrayElementAccess(arrayAccess.Expression, arrayAccess.Indices, sideEffectsBuilder, localsBuilder);
+                    Debug.Assert(node.LengthOrCountAccess.ExpressionSymbol is not null);
+                    Debug.Assert(node.IndexerOrSliceAccess.ExpressionSymbol is not null);
+                    Debug.Assert(IsPossibleReferenceTypeReceiverOfConstrainedOrExtensionCall(node.LengthOrCountAccess.ExpressionSymbol, capturedReceiver));
+                    Debug.Assert(IsPossibleReferenceTypeReceiverOfConstrainedOrExtensionCall(node.IndexerOrSliceAccess.ExpressionSymbol, capturedReceiver));
+                    Debug.Assert(!CodeGenerator.ReceiverIsKnownToReferToTempIfReferenceType(capturedReceiver));
+                }
+                else
+                {
+                    var receiverLocal = F.StoreToTemp(
+                        receiver,
+                        out assignmentToTemp,
+                        refKind);
 
-                    if (startMakeOffsetInput is not null)
+                    capturedReceiver = receiverLocal;
+                }
+
+                int insertTempHere = localsBuilder.Count;
+
+                // When we take a `ref` to a receiver with an unconstrained type `T`,
+                // the instance it would hold when `T` is a reference type is vulnerable
+                // to being replaced when evaluating arguments. We need additional protection.
+                if (capturedReceiver is not BoundLocal { LocalSymbol.IsRef: false })
+                {
+                    Debug.Assert(node.LengthOrCountAccess.ExpressionSymbol is not null);
+                    Debug.Assert(node.IndexerOrSliceAccess.ExpressionSymbol is not null);
+
+                    // Ensure indexing side effects are observed in the right order.
+                    if ((capturedReceiver is BoundArrayAccess && !isSafeToIndexAfterEvaluatingArguments(startMakeOffsetInput, endMakeOffsetInput, rewrittenRangeArg)) ||
+                        ((IsPossibleReferenceTypeReceiverOfConstrainedOrExtensionCall(node.LengthOrCountAccess.ExpressionSymbol, capturedReceiver)
+                             || IsPossibleReferenceTypeReceiverOfConstrainedOrExtensionCall(node.IndexerOrSliceAccess.ExpressionSymbol, capturedReceiver)) &&
+                         !CodeGenerator.ReceiverIsKnownToReferToTempIfReferenceType(capturedReceiver) &&
+                         (lengthIsUsed(rangeExpr, startStrategy, endStrategy) ||
+                          !isSafeToDereferenceReceiverRefAfterEvaluatingArguments(startMakeOffsetInput, endMakeOffsetInput, rewrittenRangeArg))))
                     {
-                        argumentsBuilder.Add(startMakeOffsetInput);
-                    }
+                        Debug.Assert(capturedReceiver.Type is { IsReferenceType: false, IsValueType: false });
 
-                    if (endMakeOffsetInput is not null)
-                    {
-                        argumentsBuilder.Add(endMakeOffsetInput);
-                    }
-
-                    if (rewrittenRangeArg is not null)
-                    {
-                        argumentsBuilder.Add(rewrittenRangeArg);
-                    }
-
-                    if (!CodeGenerator.IsSafeToDereferenceReceiverRefAfterEvaluatingArguments(argumentsBuilder.ToImmutableAndFree()))
-                    {
-                        BoundAssignmentOperator? extraRefInitialization;
-                        ReferToTempIfReferenceTypeReceiver(receiverLocal, ref receiverStore, out extraRefInitialization, localsBuilder);
-
-                        if (extraRefInitialization is object)
-                        {
-                            sideEffectsBuilder.Add(extraRefInitialization);
-                        }
+                        capturedReceiver = ReferToTempIfReferenceTypeReceiver(capturedReceiver, ref assignmentToTemp, sideEffectsBuilder, localsBuilder);
                     }
                 }
 
-                sideEffectsBuilder.Add(receiverStore);
+                if (assignmentToTemp is not null)
+                {
+                    // We want to keep this temp at this position in order to avoid too much churn in test baselines due to the order.
+                    localsBuilder.Insert(insertTempHere, ((BoundLocal)capturedReceiver).LocalSymbol);
+                    sideEffectsBuilder.Add(assignmentToTemp);
+                }
+                else
+                {
+                    Debug.Assert(capturedReceiver is BoundArrayAccess);
+                }
 
-                receiver = receiverLocal;
+                receiver = capturedReceiver;
             }
 
             AddPlaceholderReplacement(node.ReceiverPlaceholder, receiver);
@@ -915,6 +989,10 @@ namespace Microsoft.CodeAnalysis.CSharp
             BoundExpression startExpr;
             BoundExpression rangeSizeExpr;
             var sliceCall = (BoundCall)node.IndexerOrSliceAccess;
+
+            bool needSpecialExtensionReceiverReadOrder =
+                IsExtensionPropertyWithByValPossiblyStructReceiverWhichHasHomeAndCanChangeValueBetweenReads(receiver, node.IndexerOrSliceAccess.ExpressionSymbol);
+
             if (rangeExpr is not null)
             {
                 BoundExpression? lengthAccess = null;
@@ -926,6 +1004,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                     endMakeOffsetInput is null &&
                     TryGetStartOnlyOverload(sliceCall.Method, node.Syntax) is MethodSymbol startOnlyOverload)
                 {
+                    Debug.Assert(!startOnlyOverload.IsExtensionBlockMember());
                     if (startStrategy is PatternIndexOffsetLoweringStrategy.SubtractFromLength or PatternIndexOffsetLoweringStrategy.UseGetOffsetAPI)
                     {
                         if (startStrategy == PatternIndexOffsetLoweringStrategy.SubtractFromLength)
@@ -940,6 +1019,9 @@ namespace Microsoft.CodeAnalysis.CSharp
                     startExpr = MakePatternIndexOffsetExpression(startMakeOffsetInput, lengthAccess, startStrategy);
 
                     RemovePlaceholderReplacement(node.ReceiverPlaceholder);
+                    // Note: if the optimization is extended to support extension members,
+                    // we need to add special handling for receiver capture and argument side-effects.
+                    Debug.Assert(!needSpecialExtensionReceiverReadOrder);
                     return F.Call(receiver, startOnlyOverload, startExpr);
                 }
 
@@ -1021,6 +1103,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                     storeExpressionIfNotConstant(ref endMakeOffsetInput, localsBuilder, sideEffectsBuilder);
                 }
 
+                Debug.Assert(lengthIsUsed(rangeExpr, startStrategy, endStrategy) == ((rewriteFlags & useLength) != 0));
                 if ((rewriteFlags & useLength) != 0)
                 {
                     lengthAccess = VisitExpression(node.LengthOrCountAccess);
@@ -1039,7 +1122,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                 BoundExpression endExpr = MakePatternIndexOffsetExpression(endMakeOffsetInput, lengthAccess, endStrategy);
                 rangeSizeExpr = MakeRangeSize(ref startExpr, endExpr, localsBuilder, sideEffectsBuilder);
 
-                if (cacheAllArgumentsOnly)
+                if (cacheAllArgumentsOnly || needSpecialExtensionReceiverReadOrder)
                 {
                     var startLocal = F.StoreToTemp(startExpr, out var startStore);
                     localsBuilder.Add(startLocal.LocalSymbol);
@@ -1055,7 +1138,8 @@ namespace Microsoft.CodeAnalysis.CSharp
             else
             {
                 Debug.Assert(rewrittenRangeArg is not null);
-                DeconstructRange(rewrittenRangeArg, VisitExpression(node.LengthOrCountAccess), localsBuilder, sideEffectsBuilder, out startExpr, out rangeSizeExpr);
+                Debug.Assert(lengthIsUsed(rangeExpr, startStrategy, endStrategy));
+                (startExpr, rangeSizeExpr) = DeconstructRangeIntoLocals(rewrittenRangeArg, VisitExpression(node.LengthOrCountAccess), localsBuilder, sideEffectsBuilder);
             }
 
             Debug.Assert(node.ArgumentPlaceholders.Length == 2);
@@ -1070,6 +1154,33 @@ namespace Microsoft.CodeAnalysis.CSharp
 
             return rewrittenIndexerAccess;
 
+            static bool lengthIsUsed(BoundRangeExpression? rangeExpr, PatternIndexOffsetLoweringStrategy startStrategy, PatternIndexOffsetLoweringStrategy endStrategy)
+            {
+                if (rangeExpr is null)
+                {
+                    return true;
+                }
+                else
+                {
+                    switch (startStrategy)
+                    {
+                        case PatternIndexOffsetLoweringStrategy.SubtractFromLength:
+                        case PatternIndexOffsetLoweringStrategy.UseGetOffsetAPI:
+                            return true;
+                    }
+
+                    switch (endStrategy)
+                    {
+                        case PatternIndexOffsetLoweringStrategy.Length:
+                        case PatternIndexOffsetLoweringStrategy.SubtractFromLength:
+                        case PatternIndexOffsetLoweringStrategy.UseGetOffsetAPI:
+                            return true;
+                    }
+                }
+
+                return false;
+            }
+
             void storeExpressionIfNotConstant([DisallowNull] ref BoundExpression? expression, ArrayBuilder<LocalSymbol> localsBuilder, ArrayBuilder<BoundExpression> sideEffectsBuilder)
             {
                 if (expression.ConstantValueOpt is null)
@@ -1078,6 +1189,48 @@ namespace Microsoft.CodeAnalysis.CSharp
                     localsBuilder.Add(((BoundLocal)expression).LocalSymbol);
                     sideEffectsBuilder.Add(store);
                 }
+            }
+
+            static bool isSafeToDereferenceReceiverRefAfterEvaluatingArguments(BoundExpression? startMakeOffsetInput, BoundExpression? endMakeOffsetInput, BoundExpression? rewrittenRangeArg)
+            {
+                var argumentsBuilder = ArrayBuilder<BoundExpression>.GetInstance(2);
+
+                if (startMakeOffsetInput is not null)
+                {
+                    argumentsBuilder.Add(startMakeOffsetInput);
+                }
+
+                if (endMakeOffsetInput is not null)
+                {
+                    argumentsBuilder.Add(endMakeOffsetInput);
+                }
+
+                if (rewrittenRangeArg is not null)
+                {
+                    argumentsBuilder.Add(rewrittenRangeArg);
+                }
+
+                return CodeGenerator.IsSafeToDereferenceReceiverRefAfterEvaluatingArguments(argumentsBuilder.ToImmutableAndFree());
+            }
+
+            static bool isSafeToIndexAfterEvaluatingArguments(BoundExpression? startMakeOffsetInput, BoundExpression? endMakeOffsetInput, BoundExpression? rewrittenRangeArg)
+            {
+                if (startMakeOffsetInput is not null && !IsSafeForReordering(startMakeOffsetInput, RefKind.None))
+                {
+                    return false;
+                }
+
+                if (endMakeOffsetInput is not null && !IsSafeForReordering(endMakeOffsetInput, RefKind.None))
+                {
+                    return false;
+                }
+
+                if (rewrittenRangeArg is not null && !IsSafeForReordering(rewrittenRangeArg, RefKind.None))
+                {
+                    return false;
+                }
+
+                return true;
             }
         }
 
@@ -1176,7 +1329,8 @@ namespace Microsoft.CodeAnalysis.CSharp
             return rangeSizeExpr;
         }
 
-        private void DeconstructRange(BoundExpression rewrittenRangeArg, BoundExpression lengthAccess, ArrayBuilder<LocalSymbol> localsBuilder, ArrayBuilder<BoundExpression> sideEffectsBuilder, out BoundExpression startExpr, out BoundExpression rangeSizeExpr)
+        private (BoundLocal startExpr, BoundLocal rangeSizeExpr)
+            DeconstructRangeIntoLocals(BoundExpression rewrittenRangeArg, BoundExpression lengthAccess, ArrayBuilder<LocalSymbol> localsBuilder, ArrayBuilder<BoundExpression> sideEffectsBuilder)
         {
             var F = _factory;
 
@@ -1201,7 +1355,6 @@ namespace Microsoft.CodeAnalysis.CSharp
 
             localsBuilder.Add(startLocal.LocalSymbol);
             sideEffectsBuilder.Add(startStore);
-            startExpr = startLocal;
 
             var rangeSizeLocal = F.StoreToTemp(
                 F.IntSubtract(
@@ -1209,12 +1362,13 @@ namespace Microsoft.CodeAnalysis.CSharp
                         F.Call(rangeLocal, F.WellKnownMethod(WellKnownMember.System_Range__get_End)),
                         F.WellKnownMethod(WellKnownMember.System_Index__GetOffset),
                         lengthAccess),
-                    startExpr),
+                    startLocal),
                 out var rangeSizeStore);
 
             localsBuilder.Add(rangeSizeLocal.LocalSymbol);
             sideEffectsBuilder.Add(rangeSizeStore);
-            rangeSizeExpr = rangeSizeLocal;
+
+            return (startLocal, rangeSizeLocal);
         }
 
         private void RewriteRangeParts(BoundExpression rangeArg, out BoundRangeExpression? rangeExpr, out BoundExpression? startMakeOffsetInput, out PatternIndexOffsetLoweringStrategy startStrategy, out BoundExpression? endMakeOffsetInput, out PatternIndexOffsetLoweringStrategy endStrategy, out BoundExpression? rewrittenRangeArg)

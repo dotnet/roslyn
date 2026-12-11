@@ -4,9 +4,12 @@
 using System;
 using System.Collections.Immutable;
 using System.ComponentModel.Composition;
+using System.Threading;
+using System.Threading.Tasks;
 using Microsoft.AspNetCore.Razor;
 using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.ExternalAccess.Razor.Cohost;
+using Microsoft.CodeAnalysis.LanguageServer;
+using Microsoft.CodeAnalysis.LanguageServer.Handler;
 using Microsoft.CodeAnalysis.Razor;
 using Microsoft.CodeAnalysis.Razor.Cohost;
 
@@ -20,36 +23,41 @@ internal sealed class IncompatibleProjectService(IIncompatibleProjectNotifier in
 
     private ImmutableHashSet<ProjectId> _incompatibleProjectIds = [];
 
-    public void HandleMissingDocument(RazorTextDocumentIdentifier? textDocumentIdentifier, RazorCohostRequestContext context)
+    public async Task HandleMissingDocumentAsync(TextDocumentIdentifier? textDocumentIdentifier, RequestContext context, CancellationToken cancellationToken)
     {
-        if (context.Solution is null)
-        {
-            // If the solution is null, we have no idea what is going on, so err on the side of ignoring this request
-            // and not annoying the user.
-            return;
-        }
+        var solution = await context.GetRequiredSolutionAsync(cancellationToken).ConfigureAwait(false);
 
-        if (textDocumentIdentifier is not { Uri: { } uri })
+#pragma warning disable CS0618 // Type or member is obsolete - https://github.com/dotnet/roslyn/issues/84785
+        if (textDocumentIdentifier?.DocumentUri.ParsedUri is not Uri uri)
         {
             // Can't do anything without a uri
             return;
         }
+#pragma warning restore CS0618 // Type or member is obsolete
 
         // We know that the textDocumentIdentifier doesn't map to a document in the solution, or we wouldn't be here,
         // but we don't want to notify the user for each file, so we try to find the project that contains the file
         // through other means.
 
-        var filePath = uri.GetDocumentFilePath();
+        var filePath = uri.GetDocumentFilePathFromUri();
         var filePathSpan = filePath.AsSpan();
-        foreach (var project in context.Solution.Projects)
+        foreach (var project in solution.Projects)
         {
             if (project.FilePath is null)
             {
                 continue;
             }
 
-            if (filePathSpan.StartsWith(PathUtilities.GetDirectoryName(project.FilePath.AsSpan()), PathUtilities.OSSpecificPathComparison))
+            if (filePathSpan.StartsWith(
+                PathUtilities.GetDirectoryName(project.FilePath.AsSpan()),
+                PathUtilities.OSSpecificPathComparison))
             {
+                if (!project.State.HasAllInformation)
+                {
+                    // Additional documents may still be incomplete while the project is loading, so don't report or cache it yet.
+                    break;
+                }
+
                 if (ImmutableInterlocked.Update(ref _incompatibleProjectIds, static (set, id) => set.Add(id), project.Id))
                 {
                     _incompatibleProjectNotifier.NotifyMissingDocument(project, filePath);

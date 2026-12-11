@@ -12,6 +12,7 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Reflection.PortableExecutable;
+using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
@@ -44,18 +45,11 @@ namespace Microsoft.CodeAnalysis
         /// </summary>
         internal string? SdkDirectory { get; }
 
-        /// <summary>
-        /// The temporary directory a compilation should use instead of Path.GetTempPath.  The latter
-        /// relies on global state individual compilations should ignore.
-        /// </summary>
-        internal string? TempDirectory { get; }
-
-        internal BuildPaths(string clientDir, string workingDir, string? sdkDir, string? tempDir)
+        internal BuildPaths(string clientDir, string workingDir, string? sdkDir)
         {
             ClientDirectory = clientDir;
             WorkingDirectory = workingDir;
             SdkDirectory = sdkDir;
-            TempDirectory = tempDir;
         }
     }
 
@@ -89,6 +83,11 @@ namespace Microsoft.CodeAnalysis
         /// The <see cref="ICommonCompilerFileSystem"/> used to access the file system inside this instance.
         /// </summary>
         internal ICommonCompilerFileSystem FileSystem { get; set; }
+
+        /// <summary>
+        /// The analyzer-configuration snapshot used for deterministic key generation, or <see langword="default"/> when not captured.
+        /// </summary>
+        internal ImmutableArray<AnalyzerConfig> AnalyzerConfigFiles { get; private set; }
 
         private readonly HashSet<Diagnostic> _reportedDiagnostics = new HashSet<Diagnostic>();
 
@@ -172,6 +171,13 @@ namespace Microsoft.CodeAnalysis
 
         internal static string GetAssemblyLocation(Type type)
         {
+#if NET
+            if (!RuntimeFeature.IsDynamicCodeSupported)
+            {
+                return "<unknown>";
+            }
+#endif
+
             var location = type.Assembly.Location;
             return string.IsNullOrEmpty(location) ? "<unknown>" : location;
         }
@@ -287,6 +293,9 @@ namespace Microsoft.CodeAnalysis
             [NotNullWhen(true)] out AnalyzerConfigSet? analyzerConfigSet)
         {
             var configs = ArrayBuilder<AnalyzerConfig>.GetInstance(analyzerConfigPaths.Length);
+            var captureConfigFiles = Arguments.ParseOptions.HasFeature(Feature.DebugDeterminism)
+                || Arguments.ParseOptions.HasFeature(Feature.UseGlobalCache);
+            var configFiles = captureConfigFiles ? ArrayBuilder<AnalyzerConfig>.GetInstance(analyzerConfigPaths.Length) : null;
 
             var processedDirs = PooledHashSet<string>.GetInstance();
 
@@ -304,7 +313,8 @@ namespace Microsoft.CodeAnalysis
 
                 Debug.Assert(normalizedPath is object);
                 var directory = Path.GetDirectoryName(normalizedPath) ?? normalizedPath;
-                var editorConfig = AnalyzerConfig.Parse(fileContent, normalizedPath);
+                var sourceText = SourceText.From(fileContent);
+                var editorConfig = AnalyzerConfig.Parse(sourceText, normalizedPath);
 
                 if (!editorConfig.IsGlobal)
                 {
@@ -319,6 +329,7 @@ namespace Microsoft.CodeAnalysis
                     processedDirs.Add(directory);
                 }
                 configs.Add(editorConfig);
+                configFiles?.Add(editorConfig);
             }
 
             processedDirs.Free();
@@ -326,11 +337,14 @@ namespace Microsoft.CodeAnalysis
             if (diagnostics.HasAnyErrors())
             {
                 configs.Free();
+                configFiles?.Free();
                 analyzerConfigSet = null;
                 return false;
             }
 
             analyzerConfigSet = AnalyzerConfigSet.Create(configs, out var setDiagnostics);
+            configs.Free();
+            AnalyzerConfigFiles = configFiles?.ToImmutableAndFree() ?? default;
             diagnostics.AddRange(setDiagnostics);
             return true;
         }
@@ -898,119 +912,133 @@ namespace Microsoft.CodeAnalysis
                 return Failed;
             }
 
-            var touchedFilesLogger = (Arguments.TouchedFilesPath != null) ? new TouchedFileLogger() : null;
-
             var diagnostics = DiagnosticBag.GetInstance();
+            var result = compileAndReport();
+            diagnostics.Free();
+            return result;
 
-            AnalyzerConfigSet? analyzerConfigSet = null;
-            ImmutableArray<AnalyzerConfigOptionsResult> sourceFileAnalyzerConfigOptions = default;
-            AnalyzerConfigOptionsResult globalConfigOptions = default;
-
-            if (Arguments.AnalyzerConfigPaths.Length > 0)
+            int compileAndReport()
             {
-                if (!TryGetAnalyzerConfigSet(Arguments.AnalyzerConfigPaths, diagnostics, out analyzerConfigSet))
+                var touchedFilesLogger = (Arguments.TouchedFilesPath != null) ? new TouchedFileLogger() : null;
+
+                AnalyzerConfigSet? analyzerConfigSet = null;
+                ImmutableArray<AnalyzerConfigOptionsResult> sourceFileAnalyzerConfigOptions = default;
+                AnalyzerConfigOptionsResult globalConfigOptions = default;
+
+                if (Arguments.AnalyzerConfigPaths.Length > 0)
                 {
-                    var hadErrors = ReportDiagnostics(diagnostics, consoleOutput, errorLogger, compilation: null);
-                    Debug.Assert(hadErrors);
+                    if (!TryGetAnalyzerConfigSet(Arguments.AnalyzerConfigPaths, diagnostics, out analyzerConfigSet))
+                    {
+                        var hadErrors = ReportDiagnostics(diagnostics, consoleOutput, errorLogger, compilation: null);
+                        Debug.Assert(hadErrors);
+                        return Failed;
+                    }
+
+                    globalConfigOptions = analyzerConfigSet.GlobalConfigOptions;
+                    sourceFileAnalyzerConfigOptions = Arguments.SourceFiles.SelectAsArray(f => analyzerConfigSet.GetOptionsForSourcePath(f.Path));
+
+                    foreach (var sourceFileAnalyzerConfigOption in sourceFileAnalyzerConfigOptions)
+                    {
+                        diagnostics.AddRange(sourceFileAnalyzerConfigOption.Diagnostics);
+                    }
+                }
+
+                Compilation? compilation = CreateCompilation(consoleOutput, touchedFilesLogger, errorLogger, sourceFileAnalyzerConfigOptions, globalConfigOptions);
+                if (compilation == null)
+                {
                     return Failed;
                 }
 
-                globalConfigOptions = analyzerConfigSet.GlobalConfigOptions;
-                sourceFileAnalyzerConfigOptions = Arguments.SourceFiles.SelectAsArray(f => analyzerConfigSet.GetOptionsForSourcePath(f.Path));
-
-                foreach (var sourceFileAnalyzerConfigOption in sourceFileAnalyzerConfigOptions)
+                var diagnosticInfos = new List<DiagnosticInfo>();
+                ResolveAnalyzersFromArguments(diagnosticInfos, MessageProvider, compilation.Options, Arguments.SkipAnalyzers, out var analyzers, out var generators);
+                var additionalTextFiles = ResolveAdditionalFilesFromArguments(diagnosticInfos, MessageProvider, touchedFilesLogger);
+                if (ReportDiagnostics(diagnosticInfos, consoleOutput, errorLogger, compilation))
                 {
-                    diagnostics.AddRange(sourceFileAnalyzerConfigOption.Diagnostics);
+                    return Failed;
                 }
-            }
 
-            Compilation? compilation = CreateCompilation(consoleOutput, touchedFilesLogger, errorLogger, sourceFileAnalyzerConfigOptions, globalConfigOptions);
-            if (compilation == null)
-            {
-                return Failed;
-            }
-
-            var diagnosticInfos = new List<DiagnosticInfo>();
-            ResolveAnalyzersFromArguments(diagnosticInfos, MessageProvider, compilation.Options, Arguments.SkipAnalyzers, out var analyzers, out var generators);
-            var additionalTextFiles = ResolveAdditionalFilesFromArguments(diagnosticInfos, MessageProvider, touchedFilesLogger);
-            if (ReportDiagnostics(diagnosticInfos, consoleOutput, errorLogger, compilation))
-            {
-                return Failed;
-            }
-
-            ImmutableArray<EmbeddedText?> embeddedTexts = AcquireEmbeddedTexts(compilation, diagnostics);
-            if (ReportDiagnostics(diagnostics, consoleOutput, errorLogger, compilation))
-            {
-                return Failed;
-            }
-
-            var additionalTexts = ImmutableArray<AdditionalText>.CastUp(additionalTextFiles);
-
-            var cachedExitCode = CheckCache(compilation, analyzers, generators, additionalTexts, cancellationToken, out var cacheState);
-            if (cachedExitCode.HasValue)
-            {
-                consoleOutput.WriteLine("Compilation result restored from cache.");
-                diagnostics.Free();
-                return cachedExitCode.Value;
-            }
-
-            CompileAndEmit(
-                touchedFilesLogger,
-                ref compilation,
-                analyzers,
-                generators,
-                additionalTexts,
-                analyzerConfigSet,
-                sourceFileAnalyzerConfigOptions,
-                embeddedTexts,
-                diagnostics,
-                errorLogger,
-                cancellationToken,
-                out CancellationTokenSource? analyzerCts,
-                out var analyzerDriver,
-                out var driverTimingInfo);
-
-            // At this point analyzers are already complete in which case this is a no-op.  Or they are
-            // still running because the compilation failed before all of the compilation events were
-            // raised.  In the latter case the driver, and all its associated state, will be waiting around
-            // for events that are never coming.  Cancel now and let the clean up process begin.
-            if (analyzerCts != null)
-            {
-                analyzerCts.Cancel();
-            }
-
-            var exitCode = ReportDiagnostics(diagnostics, consoleOutput, errorLogger, compilation)
-                ? Failed
-                : Succeeded;
-
-            // The act of reporting errors can cause more errors to appear in
-            // additional files due to forcing all additional files to fetch text
-            foreach (var additionalFile in additionalTextFiles)
-            {
-                if (ReportDiagnostics(additionalFile.Diagnostics, consoleOutput, errorLogger, compilation))
+                ImmutableArray<EmbeddedText?> embeddedTexts = AcquireEmbeddedTexts(compilation, diagnostics);
+                if (ReportDiagnostics(diagnostics, consoleOutput, errorLogger, compilation))
                 {
-                    exitCode = Failed;
+                    return Failed;
                 }
+
+                var additionalTexts = ImmutableArray<AdditionalText>.CastUp(additionalTextFiles);
+
+                var cachedExitCode = CheckCache(compilation, analyzers, generators, additionalTexts, analyzerConfigSet, consoleOutput, cancellationToken, out var cacheState);
+                if (cachedExitCode.HasValue)
+                {
+                    consoleOutput.WriteLine(CodeAnalysisResources.CompilationCacheHitMessage);
+                    return cachedExitCode.Value;
+                }
+
+                OnCompilationStarted();
+                CompileAndEmit(
+                    touchedFilesLogger,
+                    ref compilation,
+                    analyzers,
+                    generators,
+                    additionalTexts,
+                    analyzerConfigSet,
+                    sourceFileAnalyzerConfigOptions,
+                    embeddedTexts,
+                    diagnostics,
+                    errorLogger,
+                    cancellationToken,
+                    out CancellationTokenSource? analyzerCts,
+                    out var analyzerDriver,
+                    out var driverTimingInfo);
+
+                // At this point analyzers are already complete in which case this is a no-op.  Or they are
+                // still running because the compilation failed before all of the compilation events were
+                // raised.  In the latter case the driver, and all its associated state, will be waiting around
+                // for events that are never coming.  Cancel now and let the clean up process begin.
+                if (analyzerCts != null)
+                {
+                    analyzerCts.Cancel();
+                }
+
+                using var cachedDiagnosticOutput = cacheState is null ? null : new StringWriter(CultureInfo.InvariantCulture);
+                TextWriter diagnosticOutput = cachedDiagnosticOutput is null ? consoleOutput : cachedDiagnosticOutput;
+                var exitCode = ReportDiagnostics(diagnostics, diagnosticOutput, errorLogger, compilation)
+                    ? Failed
+                    : Succeeded;
+
+                // The act of reporting errors can cause more errors to appear in
+                // additional files due to forcing all additional files to fetch text
+                foreach (var additionalFile in additionalTextFiles)
+                {
+                    if (ReportDiagnostics(additionalFile.Diagnostics, diagnosticOutput, errorLogger, compilation))
+                    {
+                        exitCode = Failed;
+                    }
+                }
+
+                var diagnosticText = cachedDiagnosticOutput?.ToString();
+                if (diagnosticText is not null)
+                {
+                    consoleOutput.Write(diagnosticText);
+                }
+
+                if (Arguments.ReportAnalyzer)
+                {
+                    ReportAnalyzerUtil.Report(consoleOutput, analyzerDriver, driverTimingInfo, Culture, compilation.Options.ConcurrentBuild);
+                }
+
+                if (Arguments.ReportInternalsVisibleToAttributes)
+                {
+                    ReportIVTInfos(consoleOutput, errorLogger, compilation, diagnostics.ToReadOnly());
+                }
+
+                OnCompilationCompleted(exitCode == Succeeded);
+
+                if (exitCode == Succeeded)
+                {
+                    OnCompilationSucceeded(compilation, analyzers, generators, additionalTexts, cacheState, diagnosticText, cancellationToken);
+                }
+
+                return exitCode;
             }
-
-            if (Arguments.ReportAnalyzer)
-            {
-                ReportAnalyzerUtil.Report(consoleOutput, analyzerDriver, driverTimingInfo, Culture, compilation.Options.ConcurrentBuild);
-            }
-
-            if (Arguments.ReportInternalsVisibleToAttributes)
-            {
-                ReportIVTInfos(consoleOutput, errorLogger, compilation, diagnostics.ToReadOnly());
-            }
-
-            diagnostics.Free();
-
-            if (exitCode == Succeeded)
-            {
-                OnCompilationSucceeded(compilation, analyzers, generators, additionalTexts, cacheState, cancellationToken);
-            }
-
-            return exitCode;
         }
 
         private static CompilerAnalyzerConfigOptionsProvider UpdateAnalyzerConfigOptionsProvider(
@@ -1148,7 +1176,7 @@ namespace Microsoft.CodeAnalysis
                     // We pass it to the generators, which will realize any symbols they require.
                     var explicitGeneratedOutDir = Arguments.GeneratedFilesOutputDirectory;
                     var hasExplicitGeneratedOutDir = !string.IsNullOrWhiteSpace(explicitGeneratedOutDir);
-                    var baseDirectory = hasExplicitGeneratedOutDir ? explicitGeneratedOutDir! : Arguments.OutputDirectory;
+                    var baseDirectory = Arguments.GeneratedFilesBaseDirectory;
                     (compilation, generatorTimingInfo) = RunGenerators(compilation, baseDirectory, Arguments.ParseOptions, generators, analyzerConfigProvider, additionalTextFiles, diagnostics);
 
                     bool hasAnalyzerConfigs = !Arguments.AnalyzerConfigPaths.IsEmpty;
@@ -1293,7 +1321,9 @@ namespace Microsoft.CodeAnalysis
                         Arguments.PathMap,
                         emitOptions,
                         sourceLinkStreamDisposerOpt?.Stream,
-                        Arguments.ManifestResources);
+                        Arguments.ManifestResources,
+                        analyzerConfigSet,
+                        cancellationToken);
                 }
 
                 // Need to ensure the PDB file path validation is done on the original path as that is the
@@ -1305,6 +1335,7 @@ namespace Microsoft.CodeAnalysis
                     diagnostics.Add(MessageProvider.CreateDiagnostic(MessageProvider.FTL_InvalidInputFileName, Location.None, finalPdbFilePath));
                 }
 
+                bool emitPdb = Arguments.EmitPdb && !emitOptions.EmitMetadataOnly;
                 var moduleBeingBuilt = compilation.CheckOptionsAndCreateModuleBuilder(
                     diagnostics,
                     Arguments.ManifestResources,
@@ -1323,7 +1354,7 @@ namespace Microsoft.CodeAnalysis
                     {
                         success = compilation.CompileMethods(
                             moduleBeingBuilt,
-                            Arguments.EmitPdb,
+                            emitPdb,
                             diagnostics,
                             filterOpt: null,
                             cancellationToken: cancellationToken);
@@ -1442,7 +1473,7 @@ namespace Microsoft.CodeAnalysis
                     if (success)
                     {
                         var peStreamProvider = new CompilerEmitStreamProvider(this, finalPeFilePath);
-                        var pdbStreamProviderOpt = Arguments.EmitPdbFile ? new CompilerEmitStreamProvider(this, finalPdbFilePath) : null;
+                        var pdbStreamProviderOpt = emitPdb && Arguments.EmitPdbFile ? new CompilerEmitStreamProvider(this, finalPdbFilePath) : null;
 
                         string? finalRefPeFilePath = Arguments.OutputRefFilePath;
                         var refPeStreamProviderOpt = finalRefPeFilePath != null ? new CompilerEmitStreamProvider(this, finalRefPeFilePath) : null;
@@ -1755,12 +1786,17 @@ namespace Microsoft.CodeAnalysis
         /// inputs. Override in server compiler subclasses to provide caching. Return a non-null
         /// value to short-circuit compilation with a cached exit code.
         /// </summary>
-        /// <param name="cacheState">Opaque state to be passed to <see cref="OnCompilationSucceeded"/> on success.</param>
+        /// <param name="cacheState">
+        /// When non-null, tells the caller to capture diagnostic output and pass it,
+        /// along with this opaque state, to <see cref="OnCompilationSucceeded"/>.
+        /// </param>
         protected virtual int? CheckCache(
             Compilation compilation,
             ImmutableArray<DiagnosticAnalyzer> analyzers,
             ImmutableArray<ISourceGenerator> generators,
             ImmutableArray<AdditionalText> additionalTexts,
+            AnalyzerConfigSet? analyzerConfigSet,
+            TextWriter consoleOutput,
             CancellationToken cancellationToken,
             out object? cacheState)
         {
@@ -1769,16 +1805,32 @@ namespace Microsoft.CodeAnalysis
         }
 
         /// <summary>
+        /// Notifies the compiler that compilation and emit are about to begin.
+        /// </summary>
+        protected virtual void OnCompilationStarted()
+        {
+        }
+
+        /// <summary>
+        /// Notifies the compiler that compilation and emit have completed.
+        /// </summary>
+        protected virtual void OnCompilationCompleted(bool succeeded)
+        {
+        }
+
+        /// <summary>
         /// Notifies the compiler that a compilation completed successfully. Override in server
         /// compiler subclasses to store the result in a cache.
         /// </summary>
         /// <param name="cacheState">Opaque state returned from <see cref="CheckCache"/>.</param>
+        /// <param name="diagnosticOutput">Diagnostic output produced after cache lookup, or null when no capture was requested.</param>
         protected virtual void OnCompilationSucceeded(
             Compilation compilation,
             ImmutableArray<DiagnosticAnalyzer> analyzers,
             ImmutableArray<ISourceGenerator> generators,
             ImmutableArray<AdditionalText> additionalTexts,
             object? cacheState,
+            string? diagnosticOutput,
             CancellationToken cancellationToken)
         {
         }
@@ -1792,8 +1844,11 @@ namespace Microsoft.CodeAnalysis
             ImmutableArray<KeyValuePair<string, string>> pathMap,
             EmitOptions? emitOptions,
             Stream? sourceLinkStream,
-            ImmutableArray<ResourceDescription> resources)
+            ImmutableArray<ResourceDescription> resources,
+            AnalyzerConfigSet? analyzerConfigSet,
+            CancellationToken cancellationToken)
         {
+            Debug.Assert(Arguments.AnalyzerConfigPaths.IsEmpty || !AnalyzerConfigFiles.IsDefault);
             var key = compilation.GetDeterministicKey(
                 additionalTexts,
                 analyzers,
@@ -1801,7 +1856,11 @@ namespace Microsoft.CodeAnalysis
                 pathMap,
                 emitOptions,
                 sourceLinkStream,
-                resources);
+                resources,
+                AnalyzerConfigFiles,
+                analyzerConfigSet,
+                Arguments.GeneratedFilesBaseDirectory,
+                cancellationToken: cancellationToken);
 
             var filePath = Path.Combine(Arguments.OutputDirectory, Arguments.OutputFileName + ".key");
             using var stream = fileSystem.OpenFile(filePath, FileMode.Create, FileAccess.ReadWrite, FileShare.None);

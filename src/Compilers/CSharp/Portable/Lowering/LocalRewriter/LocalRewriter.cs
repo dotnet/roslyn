@@ -7,6 +7,7 @@ using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
 using System.Linq;
 using Microsoft.CodeAnalysis.CodeGen;
 using Microsoft.CodeAnalysis.CSharp.Emit;
@@ -302,6 +303,7 @@ namespace Microsoft.CodeAnalysis.CSharp
         {
             visited = new BoundPassByCopy(
                         visited.Syntax,
+                        isInUnsafeRegion: visited.IsInUnsafeRegion,
                         visited,
                         type: visited.Type);
 
@@ -319,7 +321,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                 primaryCtor.GetCapturedParameters().TryGetValue(node.ParameterSymbol, out var field))
             {
                 Debug.Assert(CanBePassedByReference(node));
-                var result = new BoundFieldAccess(node.Syntax, new BoundThisReference(node.Syntax, primaryCtor.ContainingType), field, ConstantValue.NotAvailable, LookupResultKind.Viable, node.Type);
+                var result = new BoundFieldAccess(node.Syntax, isInUnsafeRegion: node.IsInUnsafeRegion, new BoundThisReference(node.Syntax, isInUnsafeRegion: node.IsInUnsafeRegion, primaryCtor.ContainingType), field, ConstantValue.NotAvailable, LookupResultKind.Viable, node.Type);
                 Debug.Assert(CanBePassedByReference(result));
                 return result;
             }
@@ -441,7 +443,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                     // Each generic local function gets its own dynamic factory because it 
                     // needs its own container to cache dynamic call-sites. That type (the container) "inherits"
                     // local function's type parameters as well as type parameters of all containing methods.
-                    _dynamicFactory = new LoweredDynamicOperationFactory(_factory, _dynamicFactory.MethodOrdinal, localFunctionOrdinal);
+                    _dynamicFactory = new LoweredDynamicOperationFactory(_factory, _dynamicFactory.MethodOrdinal, localFunctionOrdinal.ToString(CultureInfo.InvariantCulture));
                 }
 
                 return base.VisitLocalFunctionStatement(node)!;
@@ -599,7 +601,7 @@ namespace Microsoft.CodeAnalysis.CSharp
 
         private static BoundExpression BadExpression(SyntaxNode syntax, TypeSymbol resultType, ImmutableArray<BoundExpression> children)
         {
-            return new BoundBadExpression(syntax, LookupResultKind.NotReferencable, ImmutableArray<Symbol?>.Empty, children, resultType);
+            return new BoundBadExpression(syntax, isInUnsafeRegion: false, LookupResultKind.NotReferencable, ImmutableArray<Symbol?>.Empty, children, resultType);
         }
 
         private bool TryGetWellKnownTypeMember<TSymbol>(SyntaxNode? syntax, WellKnownMember member, [NotNullWhen(true)] out TSymbol? symbol, bool isOptional = false, Location? location = null) where TSymbol : Symbol
@@ -677,7 +679,7 @@ namespace Microsoft.CodeAnalysis.CSharp
 
             if (!tryGetResult)
             {
-                return new BoundTypeOfOperator(node.Syntax, sourceType, null, type, hasErrors: true);
+                return new BoundTypeOfOperator(node.Syntax, isInUnsafeRegion: node.IsInUnsafeRegion, sourceType, null, type, hasErrors: true);
             }
 
             Debug.Assert(getTypeFromHandle is not null);
@@ -696,7 +698,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             MethodSymbol? getTypeFromHandle;
             if (!TryGetWellKnownTypeMember(node.Syntax, WellKnownMember.System_Type__GetTypeFromHandle, out getTypeFromHandle))
             {
-                return new BoundRefTypeOperator(node.Syntax, operand, null, type, hasErrors: true);
+                return new BoundRefTypeOperator(node.Syntax, isInUnsafeRegion: node.IsInUnsafeRegion, operand, null, type, hasErrors: true);
             }
 
             return node.Update(operand, getTypeFromHandle, type);
@@ -841,10 +843,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             var F = _factory;
 
             BoundNode resultExpr;
-            if (TypeSymbol.Equals(
-                indexType,
-                _compilation.GetWellKnownType(WellKnownType.System_Range),
-                TypeCompareKind.ConsiderEverything))
+            if (Binder.IsWellKnownSystemRange(indexType, _compilation))
             {
                 // array[Range] is compiled to:
                 // System.Runtime.CompilerServices.RuntimeHelpers.GetSubArray(array, Range)
@@ -1100,6 +1099,9 @@ namespace Microsoft.CodeAnalysis.CSharp
                 case BoundKind.Call:
                     return ((BoundCall)expr).Method.RefKind != RefKind.None;
 
+                case BoundKind.FunctionPointerInvocation:
+                    return ((BoundFunctionPointerInvocation)expr).FunctionPointer.Signature.RefKind != RefKind.None;
+
                 case BoundKind.PropertyAccess:
                     return ((BoundPropertyAccess)expr).PropertySymbol.RefKind != RefKind.None;
 
@@ -1129,6 +1131,12 @@ namespace Microsoft.CodeAnalysis.CSharp
 
                 case BoundKind.Conversion:
                     return expr is BoundConversion { Conversion: { IsInterpolatedStringHandler: true }, Type: { IsValueType: true } };
+
+                case BoundKind.Dup:
+                    return ((BoundDup)expr).RefKind != RefKind.None;
+
+                case BoundKind.RefAccess:
+                    return true;
             }
 
             RoslynDebug.Assert(expr is not BoundValuePlaceholderBase, $"Placeholder kind {expr.Kind} must be handled explicitly");

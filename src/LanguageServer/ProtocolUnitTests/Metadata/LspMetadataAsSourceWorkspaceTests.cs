@@ -97,7 +97,8 @@ public sealed class LspMetadataAsSourceWorkspaceTests : AbstractLanguageServerPr
 
         // Manually register the workspace for followup requests - the workspace event listener that
         //  normally registers it on creation is not running in test code.
-        testLspServer.TestWorkspace.ExportProvider.GetExportedValue<LspWorkspaceRegistrationService>().Register(workspaceForDocument);
+        var lspWorkspaceRegistrationListener = testLspServer.TestWorkspace.ExportProvider.GetExportedValue<LspWorkspaceRegistrationEventListener>();
+        lspWorkspaceRegistrationListener.StartListening(workspaceForDocument);
 
         var locationOfStringKeyword = new LSP.Location
         {
@@ -119,8 +120,9 @@ public sealed class LspMetadataAsSourceWorkspaceTests : AbstractLanguageServerPr
 
     private static async Task<Workspace> GetWorkspaceForDocument(TestLspServer testLspServer, DocumentUri fileUri)
     {
-        var (lspWorkspace, _, _) = await testLspServer.GetManager().GetLspDocumentInfoAsync(new LSP.TextDocumentIdentifier { DocumentUri = fileUri }, CancellationToken.None);
-        return lspWorkspace!;
+        var context = await testLspServer.CaptureLspDocumentContextAsync(new LSP.TextDocumentIdentifier { DocumentUri = fileUri });
+        Assert.NotNull(context);
+        return context.Value.Workspace;
     }
 
     private static async Task AssertMiscFileWorkspaceEmpty(TestLspServer testLspServer)

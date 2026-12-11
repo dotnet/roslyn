@@ -9,6 +9,7 @@ extern alias DSR;
 using System;
 using System.Collections.Immutable;
 using System.IO;
+using System.Reflection;
 using System.Reflection.Metadata;
 using System.Reflection.PortableExecutable;
 using System.Runtime.InteropServices;
@@ -22,46 +23,33 @@ namespace Roslyn.Test.PdbUtilities
         public static void Dispose(this ISymUnmanagedReader symReader)
             => ((ISymUnmanagedDispose)symReader)?.Destroy();
 
-        [DefaultDllImportSearchPaths(DllImportSearchPath.AssemblyDirectory | DllImportSearchPath.SafeDirectories)]
-        [DllImport("Microsoft.DiaSymReader.Native.x86.dll", EntryPoint = "CreateSymReader")]
-        private static extern void CreateSymReader32(ref Guid id, [MarshalAs(UnmanagedType.IUnknown)] out object symReader);
-
-        [DefaultDllImportSearchPaths(DllImportSearchPath.AssemblyDirectory | DllImportSearchPath.SafeDirectories)]
-        [DllImport("Microsoft.DiaSymReader.Native.amd64.dll", EntryPoint = "CreateSymReader")]
-        private static extern void CreateSymReaderAmd64(ref Guid id, [MarshalAs(UnmanagedType.IUnknown)] out object symReader);
-
-        [DefaultDllImportSearchPaths(DllImportSearchPath.AssemblyDirectory | DllImportSearchPath.SafeDirectories)]
-        [DllImport("Microsoft.DiaSymReader.Native.arm64.dll", EntryPoint = "CreateSymReader")]
-        private static extern void CreateSymReaderArm64(ref Guid id, [MarshalAs(UnmanagedType.IUnknown)] out object symReader);
-
         private static ISymUnmanagedReader5 CreateNativeSymReader(Stream pdbStream, object metadataImporter)
         {
-            object symReader = null;
-
-            var guid = default(Guid);
-            switch (RuntimeInformation.ProcessArchitecture)
-            {
-                case Architecture.X86:
-                    CreateSymReader32(ref guid, out symReader);
-                    break;
-                case Architecture.X64:
-                    CreateSymReaderAmd64(ref guid, out symReader);
-                    break;
-                case Architecture.Arm64:
-                    CreateSymReaderArm64(ref guid, out symReader);
-                    break;
-                default:
-                    throw new NotSupportedException();
-            }
-
-            var reader = (ISymUnmanagedReader5)symReader;
-            reader.Initialize(pdbStream, metadataImporter);
-            return reader;
+            // Let DiaSymReader create the metadata adapter so it uses the same COM marshalling as the reader.
+            return SymUnmanagedReaderFactory.CreateReader<ISymUnmanagedReader5>(
+                pdbStream, new NativeSymReaderMetadataProvider((PortablePdb.IMetadataImport)metadataImporter));
         }
 
         private static ISymUnmanagedReader5 CreatePortableSymReader(Stream pdbStream, object metadataImporter)
         {
-            return (ISymUnmanagedReader5)new PortablePdb.SymBinder().GetReaderFromStream(pdbStream, metadataImporter);
+            // Call the managed binder directly rather than converting it to a COM interface.
+            var hr = new PortablePdb.SymBinder().GetReaderFromStream(
+                metadataImporter, SymUnmanagedStreamFactory.CreateStream(pdbStream), out var reader);
+            Marshal.ThrowExceptionForHR(hr);
+            return (ISymUnmanagedReader5)reader;
+        }
+
+        private sealed class NativeSymReaderMetadataProvider(PortablePdb.IMetadataImport metadataImporter) : ISymReaderMetadataProvider
+        {
+            public unsafe bool TryGetStandaloneSignature(int standaloneSignatureToken, out byte* signature, out int length)
+                => metadataImporter.GetSigFromToken(standaloneSignatureToken, out signature, out length) == 0;
+
+            // Type information is only requested by portable readers.
+            public bool TryGetTypeDefinitionInfo(int typeDefinitionToken, out string namespaceName, out string typeName, out TypeAttributes attributes)
+                => throw new NotSupportedException();
+
+            public bool TryGetTypeReferenceInfo(int typeReferenceToken, out string namespaceName, out string typeName)
+                => throw new NotSupportedException();
         }
 
         public static ISymUnmanagedReader5 CreateReader(byte[] pdbImage, byte[] peImageOpt = null)

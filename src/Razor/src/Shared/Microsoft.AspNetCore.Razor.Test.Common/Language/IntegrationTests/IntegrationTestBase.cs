@@ -1,4 +1,4 @@
-﻿// Licensed to the .NET Foundation under one or more agreements.
+// Licensed to the .NET Foundation under one or more agreements.
 // The .NET Foundation licenses this file to you under the MIT license.
 
 using System;
@@ -94,8 +94,6 @@ public abstract class IntegrationTestBase
     /// </summary>
     protected virtual RazorConfiguration Configuration { get; } = RazorConfiguration.Default;
 
-    protected virtual bool DesignTime { get; } = false;
-
     protected bool SkipVerifyingCSharpDiagnostics { get; set; }
 
     protected bool NullableEnable { get; set; }
@@ -183,9 +181,7 @@ public abstract class IntegrationTestBase
     {
         var fileName = GetTestFileName(testName);
 
-        var suffixIndex = fileName.LastIndexOf("_", StringComparison.Ordinal);
-        var normalizedFileName = suffixIndex == -1 ? fileName : fileName[..suffixIndex];
-        var sourceFileName = Path.ChangeExtension(normalizedFileName, FileExtension);
+        var sourceFileName = Path.ChangeExtension(fileName, FileExtension);
         var testFile = TestFile.Create(sourceFileName, GetType().GetTypeInfo().Assembly);
         if (!testFile.Exists())
         {
@@ -221,48 +217,58 @@ public abstract class IntegrationTestBase
         return projectItem;
     }
 
-    protected CompiledCSharpCode CompileToCSharp(string text, string path = "test.cshtml", bool? designTime = null, string? cssScope = null, [CallerMemberName] string testName = "")
+    protected CompiledCSharpCode CompileToCSharp(string text, string path = "test.cshtml", string? cssScope = null, [CallerMemberName] string testName = "")
     {
         var projectItem = CreateProjectItemFromText(text, path, GetTestFileName(testName), cssScope);
-        return CompileToCSharp(projectItem, designTime);
+        return CompileToCSharp(projectItem);
     }
 
-    protected CompiledCSharpCode CompileToCSharp(RazorProjectItem projectItem, bool? designTime = null)
+    protected CompiledCSharpCode CompileToCSharp(RazorProjectItem projectItem)
     {
         var compilation = CreateCompilation();
         var references = compilation.References.Concat(new[] { compilation.ToMetadataReference(), }).ToArray();
 
         var projectEngine = CreateProjectEngine(Configuration, references, ConfigureProjectEngine);
-        var codeDocument = (designTime ?? DesignTime) ? projectEngine.ProcessDesignTime(projectItem) : projectEngine.Process(projectItem);
+        var codeDocument = projectEngine.Process(projectItem);
 
         return new CompiledCSharpCode(CSharpCompilation.Create(compilation.AssemblyName + ".Views", references: references, options: compilation.Options), codeDocument);
     }
 
-    protected CompiledAssembly CompileToAssembly(string text, string path = "test.cshtml", bool? designTime = null, bool throwOnFailure = true)
+    protected CompiledAssembly CompileToAssembly(string text, string path = "test.cshtml", bool throwOnFailure = true)
     {
-        var compiled = CompileToCSharp(text, path, designTime);
+        var compiled = CompileToCSharp(text, path);
         return CompileToAssembly(compiled, throwOnFailure);
     }
 
-    protected CompiledAssembly CompileToAssembly(RazorProjectItem projectItem, bool? designTime = null, bool throwOnFailure = true)
+    protected CompiledAssembly CompileToAssembly(RazorProjectItem projectItem, bool throwOnFailure = true)
     {
-        var compiled = CompileToCSharp(projectItem, designTime);
+        var compiled = CompileToCSharp(projectItem);
         return CompileToAssembly(compiled, throwOnFailure: throwOnFailure);
     }
 
     protected CompiledAssembly CompileToAssembly(CompiledCSharpCode code, bool throwOnFailure = true, bool ignoreRazorDiagnostics = false)
     {
-        var csharpDocument = code.CodeDocument.GetRequiredCSharpDocument();
+        var csharpDocument = code.CodeDocument.GetRequiredImplCSharpDocument();
         if (!ignoreRazorDiagnostics && csharpDocument.Diagnostics.Any())
         {
             var diagnosticsLog = string.Join(Environment.NewLine, csharpDocument.Diagnostics.Select(d => d.ToString()).ToArray());
             throw new InvalidOperationException($"Aborting compilation to assembly because RazorCompiler returned nonempty diagnostics: {diagnosticsLog}");
         }
 
-        var syntaxTrees = new[]
+        var primaryPath = code.CodeDocument.Source.FilePath ?? string.Empty;
+        var syntaxTrees = new List<CSharpSyntaxTree>
         {
-            (CSharpSyntaxTree)CSharpSyntaxTree.ParseText(csharpDocument.Text, CSharpParseOptions, path: code.CodeDocument.Source.FilePath ?? string.Empty),
+            (CSharpSyntaxTree)CSharpSyntaxTree.ParseText(csharpDocument.Text, CSharpParseOptions, path: primaryPath),
         };
+
+        // The decl phase emits a separate decl C# document when the document is splittable;
+        // both partial halves must make it into the compilation so observers see the full type.
+        if (code.CodeDocument.GetDeclCSharpDocument() is { } declDocument)
+        {
+            // The two halves must have distinct paths so C# can keep file-local types
+            // (e.g. __PrivateComponentRenderModeAttribute) unambiguous.
+            syntaxTrees.Add((CSharpSyntaxTree)CSharpSyntaxTree.ParseText(declDocument.Text, CSharpParseOptions, path: primaryPath + ".decl.g.cs"));
+        }
 
         var compilation = code.BaseCompilation.AddSyntaxTrees(syntaxTrees);
 
@@ -299,7 +305,11 @@ public abstract class IntegrationTestBase
                 };
             }
 
-            return new CompiledAssembly(compilation, code.CodeDocument, Assembly.Load(peStream.ToArray()));
+            var imageBytes = peStream.ToArray();
+            return new CompiledAssembly(compilation, code.CodeDocument, Assembly.Load(imageBytes))
+            {
+                ImageBytes = imageBytes,
+            };
         }
     }
 
@@ -330,6 +340,9 @@ public abstract class IntegrationTestBase
             {
                 builder.NewLine = LineEnding;
                 builder.SuppressUniqueIds = "__UniqueIdSuppressedForTesting__";
+
+                // Tests assert against split output, so they opt in like the source generator does.
+                builder.EnableMarkupSplit = true;
             });
 
             b.RegisterExtensions();
@@ -383,6 +396,28 @@ public abstract class IntegrationTestBase
         IntermediateNodeVerifier.Verify(document, baseline);
     }
 
+    protected void AssertSyntaxTreeMatchesBaseline(RazorCodeDocument codeDocument, [CallerMemberName] string testName = "")
+    {
+        var baselineFileName = Path.ChangeExtension(GetTestFileName(testName), ".stree.txt");
+        var actualSyntaxNodes = TestSyntaxSerializer.Serialize(codeDocument.GetRequiredSyntaxTree().Root);
+
+        if (GenerateBaselines.ShouldGenerate)
+        {
+            var baselineFullPath = Path.Combine(TestProjectRoot, baselineFileName);
+            File.WriteAllText(baselineFullPath, actualSyntaxNodes, _baselineEncoding);
+            return;
+        }
+
+        var stFile = TestFile.Create(baselineFileName, GetType().GetTypeInfo().Assembly);
+        if (!stFile.Exists())
+        {
+            throw new XunitException($"The resource {baselineFileName} was not found.");
+        }
+
+        var syntaxNodeBaseline = stFile.ReadAllText();
+        AssertEx.AssertEqualToleratingWhitespaceDifferences(syntaxNodeBaseline, actualSyntaxNodes);
+    }
+
     internal void AssertHtmlDocumentMatchesBaseline(RazorHtmlDocument htmlDocument, [CallerMemberName] string testName = "")
     {
         var baselineFileName = Path.ChangeExtension(GetTestFileName(testName), ".codegen.html");
@@ -419,7 +454,7 @@ public abstract class IntegrationTestBase
             File.WriteAllText(baselineFullPath, csharpDocument.Text.ToString(), _baselineEncoding);
 
             var baselineDiagnosticsFullPath = Path.Combine(TestProjectRoot, baselineDiagnosticsFileName);
-            var lines = csharpDocument.Diagnostics.Select(RazorDiagnosticSerializer.Serialize).ToArray();
+            var lines = csharpDocument.Diagnostics.Select(RazorDiagnosticSerializer.SerializeAssertingFilePath).ToArray();
             if (lines.Any())
             {
                 File.WriteAllLines(baselineDiagnosticsFullPath, lines, _baselineEncoding);
@@ -451,13 +486,13 @@ public abstract class IntegrationTestBase
             baselineDiagnostics = diagnosticsFile.ReadAllText();
         }
 
-        var actualDiagnostics = string.Concat(csharpDocument.Diagnostics.Select(d => NormalizeNewLines(RazorDiagnosticSerializer.Serialize(d)) + "\r\n"));
+        var actualDiagnostics = string.Concat(csharpDocument.Diagnostics.Select(d => NormalizeNewLines(RazorDiagnosticSerializer.SerializeAssertingFilePath(d)) + "\r\n"));
         Assert.Equal(baselineDiagnostics, actualDiagnostics);
     }
 
     protected void AssertSourceMappingsMatchBaseline(RazorCodeDocument codeDocument, [CallerMemberName] string testName = "")
     {
-        var csharpDocument = codeDocument.GetCSharpDocument();
+        var csharpDocument = codeDocument.GetImplCSharpDocument();
         Assert.NotNull(csharpDocument);
 
         var baselineFileName = Path.ChangeExtension(GetTestFileName(testName), ".mappings.txt");
@@ -579,9 +614,13 @@ public abstract class IntegrationTestBase
 
     protected void AssertLinePragmas(RazorCodeDocument codeDocument)
     {
-        var csharpDocument = codeDocument.GetCSharpDocument();
+        var csharpDocument = codeDocument.GetImplCSharpDocument();
         Assert.NotNull(csharpDocument);
         var linePragmas = csharpDocument.LinePragmas;
+        if (codeDocument.GetDeclCSharpDocument() is { } declDocument)
+        {
+            linePragmas = linePragmas.AddRange(declDocument.LinePragmas);
+        }
 
         var syntaxTree = codeDocument.GetTagHelperRewrittenSyntaxTree() ?? codeDocument.GetRequiredSyntaxTree();
         var sourceContent = syntaxTree.Source.Text.ToString();

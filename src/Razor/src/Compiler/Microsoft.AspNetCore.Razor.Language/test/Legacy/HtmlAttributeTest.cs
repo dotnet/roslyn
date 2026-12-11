@@ -269,7 +269,7 @@ public class HtmlAttributeTest() : ParserTestBase(layer: TestProject.Layer.Compi
     [Fact]
     public void ConditionalAttributesAreEnabledForDataAttributesWithExperimentalFlag()
     {
-        ParseDocumentTest(RazorLanguageVersion.Experimental, "@{<span data-foo='@foo'></span>}", directives: default, designTime: false);
+        ParseDocumentTest(RazorLanguageVersion.Experimental, "@{<span data-foo='@foo'></span>}", directives: default);
     }
 
     [Fact]
@@ -348,6 +348,12 @@ public class HtmlAttributeTest() : ParserTestBase(layer: TestProject.Layer.Compi
     public void AttributeAfterComment()
     {
         ParseDocumentTest("""<p class="first" @* comment *@ data-value="second" />""");
+    }
+
+    [Fact, WorkItem("https://github.com/dotnet/razor/issues/7271")]
+    public void ComponentFileKind_AttributeAfterComment()
+    {
+        ParseDocumentTest("""<MyComponent Parameter1="SomeValue" Parameter2="@true" @* comment *@ Parameter3="SomeOtherValue" />""", RazorFileKind.Component);
     }
 
     [Fact]

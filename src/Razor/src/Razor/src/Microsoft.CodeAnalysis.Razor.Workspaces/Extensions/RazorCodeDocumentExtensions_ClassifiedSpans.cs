@@ -4,7 +4,6 @@
 using System.Collections.Immutable;
 using Microsoft.AspNetCore.Razor.Language.Syntax;
 using Microsoft.AspNetCore.Razor.PooledObjects;
-using Microsoft.Extensions.ObjectPool;
 
 namespace Microsoft.AspNetCore.Razor.Language;
 
@@ -154,6 +153,14 @@ internal static partial class RazorCodeDocumentExtensions
             using (DirectiveBlock())
             {
                 base.VisitRazorDirective(node);
+            }
+        }
+
+        public override void VisitRazorDocumentationDirective(RazorDocumentationDirectiveSyntax node)
+        {
+            using (DirectiveBlock())
+            {
+                base.VisitRazorDocumentationDirective(node);
             }
         }
 

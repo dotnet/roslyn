@@ -4,15 +4,14 @@
 using System;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Microsoft.CodeAnalysis.LanguageServer.Handler;
 
 namespace Microsoft.CodeAnalysis.Razor.Workspaces.CodeLens;
 
-internal record RazorCodeLensResolveData(
-    // NOTE: Uppercase T here is required to match Roslyn's DocumentResolveData structure, so that the Roslyn
-    //       language server can correctly route requests to us in cohosting. In future when we normalize
-    //       on to Roslyn types, we should inherit from that class so we don't have to remember to do this.
-    [property: JsonPropertyName("TextDocument")] TextDocumentIdentifier TextDocument,
-    [property: JsonPropertyName("data")] object? OriginalData)
+internal sealed record RazorCodeLensResolveData(
+    TextDocumentIdentifier TextDocument,
+    [property: JsonPropertyName("data")] object? OriginalData,
+    [property: JsonPropertyName("inDeclDocument")] bool InDeclDocument) : DocumentResolveData(TextDocument)
 {
     public static RazorCodeLensResolveData Unwrap(LspCodeLens codeLens)
     {
@@ -29,8 +28,8 @@ internal record RazorCodeLensResolveData(
         return data;
     }
 
-    public static void Wrap(LspCodeLens codeLens, TextDocumentIdentifier textDocument)
+    public static void Wrap(LspCodeLens codeLens, TextDocumentIdentifier textDocument, bool inDeclDocument)
     {
-        codeLens.Data = new RazorCodeLensResolveData(textDocument, codeLens.Data);
+        codeLens.Data = new RazorCodeLensResolveData(textDocument, codeLens.Data, inDeclDocument);
     }
 }

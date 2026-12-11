@@ -1,30 +1,24 @@
 ﻿// Licensed to the .NET Foundation under one or more agreements.
 // The .NET Foundation licenses this file to you under the MIT license.
 
-using System.Collections.Immutable;
 using System.Composition;
 using System.Diagnostics;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.ExternalAccess.Razor.Cohost;
-using Microsoft.CodeAnalysis.ExternalAccess.Razor.Features;
+using Microsoft.CodeAnalysis.Razor.CohostingShared;
 using Microsoft.CodeAnalysis.Razor.Cohost;
 using Microsoft.CodeAnalysis.Razor.Completion;
 using Microsoft.CodeAnalysis.Razor.Completion.Delegation;
+using Microsoft.CodeAnalysis.Razor.Formatting;
 using Microsoft.CodeAnalysis.Razor.Logging;
 using Microsoft.CodeAnalysis.Razor.Protocol;
 using Microsoft.CodeAnalysis.Razor.Remote;
+using Microsoft.CodeAnalysis.Razor.Workspaces.Settings;
 
 namespace Microsoft.VisualStudio.Razor.LanguageClient.Cohost;
 
 #pragma warning disable RS0030 // Do not use banned APIs
-#if !VSCODE
-// Visual Studio requires us to register for every method name, VS Code correctly realises that if you
-// register for code actions, and say you have resolve support, then registering for resolve is unnecessary.
-// In fact it's an error.
-[Export(typeof(IDynamicRegistrationProvider))]
-#endif
 [Shared]
 [CohostEndpoint(Methods.TextDocumentCompletionResolveName)]
 [ExportRazorStatelessLspService(typeof(CohostDocumentCompletionResolveEndpoint))]
@@ -34,16 +28,18 @@ internal sealed class CohostDocumentCompletionResolveEndpoint(
     IIncompatibleProjectService incompatibleProjectService,
     CompletionListCache completionListCache,
     IRemoteServiceInvoker remoteServiceInvoker,
+    IClientSettingsManager clientSettingsManager,
     IHtmlRequestInvoker requestInvoker,
     IClientCapabilitiesService clientCapabilitiesService,
 #pragma warning disable RS0030 // Do not use banned APIs
     [Import(AllowDefault = true)] ISnippetCompletionItemProvider? snippetCompletionItemProvider,
 #pragma warning restore RS0030 // Do not use banned APIs
     ILoggerFactory loggerFactory)
-    : AbstractCohostDocumentEndpoint<VSInternalCompletionItem, VSInternalCompletionItem?>(incompatibleProjectService), IDynamicRegistrationProvider
+    : AbstractCohostDocumentEndpoint<VSInternalCompletionItem, VSInternalCompletionItem?>(incompatibleProjectService)
 {
     private readonly CompletionListCache _completionListCache = completionListCache;
     private readonly IRemoteServiceInvoker _remoteServiceInvoker = remoteServiceInvoker;
+    private readonly IClientSettingsManager _clientSettingsManager = clientSettingsManager;
     private readonly IHtmlRequestInvoker _requestInvoker = requestInvoker;
     private readonly IClientCapabilitiesService _clientCapabilitiesService = clientCapabilitiesService;
     private readonly ISnippetCompletionItemProvider? _snippetCompletionItemProvider = snippetCompletionItemProvider;
@@ -53,28 +49,11 @@ internal sealed class CohostDocumentCompletionResolveEndpoint(
 
     protected override bool RequiresLSPSolution => true;
 
-    public ImmutableArray<Registration> GetRegistrations(VSInternalClientCapabilities clientCapabilities, RazorCohostRequestContext requestContext)
-    {
-        if (clientCapabilities.TextDocument?.Completion?.DynamicRegistration is true)
-        {
-            return [new Registration()
-            {
-                Method = Methods.TextDocumentCompletionResolveName,
-                RegisterOptions = new CompletionRegistrationOptions()
-                {
-                    ResolveProvider = true
-                }
-            }];
-        }
-
-        return [];
-    }
-
-    protected override RazorTextDocumentIdentifier? GetRazorTextDocumentIdentifier(VSInternalCompletionItem request)
+    protected override TextDocumentIdentifier? GetRazorTextDocumentIdentifier(VSInternalCompletionItem request)
     {
         if (RazorCompletionResolveData.Unwrap(request) is { } data)
         {
-            return data.TextDocument.ToRazorTextDocumentIdentifier();
+            return data.TextDocument;
         }
 
         return null;
@@ -119,14 +98,25 @@ internal sealed class CohostDocumentCompletionResolveEndpoint(
                 if (_snippetCompletionItemProvider is not null &&
                     _snippetCompletionItemProvider.TryResolveInsertString(completionItem, out var insertString))
                 {
+                    // In start-tag context, the '<' is already in the document and outside the
+                    // replacement span. Strip it from element-style snippets to avoid duplication
+                    // (e.g., "<table>...</table>" → "table>...</table>").
+                    // The char.IsLetter check intentionally excludes non-element prefixes like
+                    // "<!", "</", "<?" which should not have their '<' stripped.
+                    if (snippetContext.IsStartTagContext && insertString.Length > 1 && insertString[0] == '<' && char.IsLetter(insertString[1]))
+                    {
+                        insertString = insertString[1..];
+                    }
+
                     completionItem.InsertText = insertString;
                 }
 
                 return completionItem;
             }
         }
-
         // Couldn't find an associated completion list, so its either Razor or C#. Either way, over to OOP
+        var clientSettings = _clientSettingsManager.GetClientSettings();
+        var formattingOptions = razorDocument.GetRazorFormattingOptions(clientSettings, cancellationToken);
         var result = await _remoteServiceInvoker.TryInvokeAsync<IRemoteCompletionService, VSInternalCompletionItem>(
             razorDocument.Project.Solution,
             (service, solutionInfo, cancellationToken)
@@ -134,6 +124,7 @@ internal sealed class CohostDocumentCompletionResolveEndpoint(
                     solutionInfo,
                     razorDocument.Id,
                     completionItem,
+                    formattingOptions,
                     cancellationToken),
             cancellationToken).ConfigureAwait(false);
 
@@ -160,7 +151,7 @@ internal sealed class CohostDocumentCompletionResolveEndpoint(
 
     internal readonly struct TestAccessor(CohostDocumentCompletionResolveEndpoint instance)
     {
-        public RazorTextDocumentIdentifier? GetRazorTextDocumentIdentifier(VSInternalCompletionItem request)
+        public TextDocumentIdentifier? GetRazorTextDocumentIdentifier(VSInternalCompletionItem request)
             => instance.GetRazorTextDocumentIdentifier(request);
 
         public Task<VSInternalCompletionItem?> HandleRequestAsync(
