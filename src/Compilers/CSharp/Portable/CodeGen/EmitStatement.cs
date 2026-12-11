@@ -955,11 +955,11 @@ oneMoreTime:
             // Slots freed in the try block must not be reused by exception filters
             // because filters run before the nested finally handlers of the try block.
             ArrayBuilder<LocalDefinition> deferredFreeSlots = null;
-            ArrayBuilder<LocalDefinition> previousDeferredFreeSlots = null;
-            if (!emitNestedScopes && statement.CatchBlocks.Any(static c => c.ExceptionFilterOpt != null))
+            if (!emitNestedScopes &&
+                statement.CatchBlocks.Any(static c => c.ExceptionFilterOpt != null) &&
+                _builder.LocalSlotManager.DeferredFreeSlots == null)
             {
                 deferredFreeSlots = ArrayBuilder<LocalDefinition>.GetInstance();
-                previousDeferredFreeSlots = _builder.LocalSlotManager.DeferredFreeSlots;
                 _builder.LocalSlotManager.DeferredFreeSlots = deferredFreeSlots;
             }
 
@@ -987,7 +987,7 @@ oneMoreTime:
             if (deferredFreeSlots != null)
             {
                 Debug.Assert(_builder.LocalSlotManager.DeferredFreeSlots == deferredFreeSlots);
-                _builder.LocalSlotManager.DeferredFreeSlots = previousDeferredFreeSlots;
+                _builder.LocalSlotManager.DeferredFreeSlots = null;
             }
 
             if (!emitNestedScopes)
@@ -1000,8 +1000,6 @@ oneMoreTime:
 
             if (deferredFreeSlots != null)
             {
-                // If this try statement is nested in a try block with exception filters,
-                // the slots are deferred again until the enclosing try statement's catch clauses are emitted.
                 foreach (var slot in deferredFreeSlots)
                 {
                     _builder.LocalSlotManager.FreeSlot(slot);
