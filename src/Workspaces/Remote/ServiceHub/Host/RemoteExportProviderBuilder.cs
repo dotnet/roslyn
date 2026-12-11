@@ -6,7 +6,6 @@ using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Diagnostics;
-using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Text;
@@ -34,11 +33,7 @@ internal sealed class RemoteExportProviderBuilder : ExportProviderBuilder
     internal static readonly ImmutableArray<string> RemoteHostAssemblyNames =
         [.. MefHostServices.DefaultAssemblyNames, .. AdditionalRemoteHostAssemblyNames];
 
-    private static ExportProvider? s_instance;
     private static Task? s_cacheWriteTask_forTestingPurposesOnly;
-
-    internal static ExportProvider ExportProvider
-        => s_instance ?? throw new InvalidOperationException($"Default export provider not initialized. Call {nameof(InitializeAsync)} first.");
 
     private StringBuilder? _errorMessages;
     private readonly TraceSource _traceLogger;
@@ -54,7 +49,7 @@ internal sealed class RemoteExportProviderBuilder : ExportProviderBuilder
         _traceLogger = traceLogger;
     }
 
-    public static async Task<string?> InitializeAsync(string localSettingsDirectory, TraceSource traceLogger, CancellationToken cancellationToken)
+    public static async Task<(ExportProvider exportProvider, string? errorMessages)> CreateAsync(string cacheDirectory, TraceSource traceLogger, CancellationToken cancellationToken)
     {
         var assemblyPaths = ImmutableArray.CreateBuilder<string>(initialCapacity: RemoteHostAssemblyNames.Length);
 
@@ -75,19 +70,17 @@ internal sealed class RemoteExportProviderBuilder : ExportProviderBuilder
         var builder = new RemoteExportProviderBuilder(
             assemblyPaths: assemblyPaths.ToImmutable(),
             resolver: new Resolver(SimpleAssemblyLoader.Instance),
-            cacheDirectory: Path.Combine(localSettingsDirectory, "Roslyn", "RemoteHost", "Cache"),
+            cacheDirectory: cacheDirectory,
             catalogPrefix: "RoslynRemoteHost",
             traceLogger);
 
-        s_instance = await builder.CreateExportProviderAsync(cancellationToken).ConfigureAwait(false);
+        var exportProvider = await builder.CreateExportProviderAsync(cancellationToken).ConfigureAwait(false);
 
-        return builder._errorMessages?.ToString();
+        return (exportProvider, builder._errorMessages?.ToString());
     }
 
     protected override void LogError(string message, Exception exception)
     {
-        // We'll log just the message to _errorMessages (since that gets displayed to the user in a gold bar), but we'll log the
-        // full exception to the logger.
         _errorMessages ??= new StringBuilder();
         _errorMessages.AppendLine($"{message}: {exception.Message}");
         _traceLogger.TraceEvent(TraceEventType.Error, 0, $"{message}: {exception}");

@@ -6,13 +6,14 @@ Imports System.IO
 Imports Microsoft.VisualStudio.LanguageServices.CSharp.ProjectSystemShim
 Imports Microsoft.VisualStudio.LanguageServices.UnitTests.ProjectSystemShim.Framework
 Imports Microsoft.VisualStudio.Shell.Interop
+Imports Roslyn.Utilities
 
 Namespace Microsoft.VisualStudio.LanguageServices.UnitTests.CSharpHelpers
 
     Friend Module CSharpHelpers
 
         Public Function CreateCSharpProject(environment As TestEnvironment, projectName As String) As CSharpProjectShim
-            Dim projectBinPath = Path.GetTempPath()
+            Dim projectBinPath = TempPathUtilities.GetTempPath()
             Dim hierarchy = environment.CreateHierarchy(projectName, projectBinPath, projectRefPath:=Nothing, projectCapabilities:="CSharp")
 
             Return CreateCSharpProject(environment, projectName, hierarchy)

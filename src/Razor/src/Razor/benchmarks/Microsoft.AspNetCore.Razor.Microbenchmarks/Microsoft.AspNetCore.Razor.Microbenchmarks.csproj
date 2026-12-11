@@ -17,6 +17,7 @@
   <ItemGroup>
     <Compile Include="..\..\..\..\..\Dependencies\Contracts\Index.cs" Link="LanguageSupport\Index.cs" />
     <Compile Include="..\..\..\..\..\Dependencies\Contracts\Range.cs" Link="LanguageSupport\Range.cs" />
+    <Compile Include="..\..\..\..\..\Compilers\Core\Portable\FileSystem\TempPathUtilities.cs" Link="Utilities\TempPathUtilities.cs" />
     <ProjectReference Include="..\..\..\Compiler\Microsoft.CodeAnalysis.Razor.Compiler\src\Microsoft.CodeAnalysis.Razor.Compiler.csproj" />
     <ProjectReference Include="..\..\src\Microsoft.CodeAnalysis.Remote.Razor\Microsoft.CodeAnalysis.Remote.Razor.csproj" />
   </ItemGroup>

@@ -2,6 +2,8 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for more information.
 
+using Roslyn.Utilities;
+
 namespace Microsoft.NET.ProjectData.Tests;
 
 /// <summary>
@@ -16,7 +18,7 @@ public sealed class CachePathResolverNuGetPpTests : IDisposable
 
 	public CachePathResolverNuGetPpTests()
 	{
-		this.tempRoot = Path.Combine(Path.GetTempPath(), "lscache-nugetpp-" + Guid.NewGuid().ToString("N"));
+		this.tempRoot = Path.Combine(TempPathUtilities.GetTempPath(), "lscache-nugetpp-" + Guid.NewGuid().ToString("N"));
 		this.projectDir = Path.Combine(this.tempRoot, "proj");
 		Directory.CreateDirectory(this.projectDir);
 	}

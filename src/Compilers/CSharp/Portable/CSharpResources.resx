@@ -8001,6 +8001,12 @@ To remove the warning, you can use /reference instead (set the Embed Interop Typ
   <data name="WRN_UninitializedNonNullableBackingField_Title" xml:space="preserve">
     <value>Non-nullable property must contain a non-null value when exiting constructor. Consider adding the 'required' modifier, or declaring the property as nullable, or safely handling the case where 'field' is null in the 'get' accessor.</value>
   </data>
+  <data name="WRN_UninitializedNonNullableEvent" xml:space="preserve">
+    <value>Non-nullable {0} '{1}' must contain a non-null value when exiting constructor. Consider declaring the {0} as nullable.</value>
+  </data>
+  <data name="WRN_UninitializedNonNullableEvent_Title" xml:space="preserve">
+    <value>Non-nullable event must contain a non-null value when exiting constructor. Consider declaring the event as nullable.</value>
+  </data>
   <data name="IDS_FeatureFirstClassSpan" xml:space="preserve">
     <value>first-class Span types</value>
   </data>
@@ -8307,10 +8313,6 @@ To remove the warning, you can use /reference instead (set the Embed Interop Typ
   </data>
   <data name="ERR_UnsafeUnassignedAddressOf" xml:space="preserve">
     <value>The operand of an address-of expression is not definitely assigned. Ensure the operand is assigned or use an unsafe context.</value>
-  </data>
-  <data name="ERR_UnsafeUninitializedStackAlloc" xml:space="preserve">
-    <value>stackalloc expression without an initializer inside SkipLocalsInit may only be used in an unsafe context</value>
-    <comment>'stackalloc' and 'SkipLocalsInit' are identifiers, should not be localized.</comment>
   </data>
   <data name="ERR_UnsafeMemberOperation" xml:space="preserve">
     <value>'{0}' must be used in an unsafe context because it is marked as 'unsafe'</value>

@@ -96,7 +96,7 @@ internal sealed class SourceGeneratedFileManager : IOpenTextBufferEventListener
         _vsShell = vsShell;
         _threadingContext = threadingContext;
         _textDocumentFactoryService = textDocumentFactoryService;
-        _temporaryDirectory = PathUtilities.EnsureTrailingSeparator(Path.Combine(Path.GetTempPath(), "VSGeneratedDocuments"));
+        _temporaryDirectory = PathUtilities.EnsureTrailingSeparator(Path.Combine(TempPathUtilities.GetTempPath(), "VSGeneratedDocuments"));
         _visualStudioWorkspace = visualStudioWorkspace;
         _visualStudioDocumentNavigationService = visualStudioDocumentNavigationService;
 

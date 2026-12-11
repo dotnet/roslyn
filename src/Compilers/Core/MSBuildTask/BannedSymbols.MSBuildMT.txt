@@ -29,4 +29,4 @@ T:System.IO.FileStream;MT review required: FileStream is unsafe when constructed
 
 M:System.IO.Path.GetFullPath(System.String); Use TaskEnvironment.GetFullPath instead
 M:System.IO.Path.GetFullPath(System.String, System.String); Use TaskEnvironment.GetFullPath instead
-M:System.IO.Path.GetTempPath();Use TaskEnvironment.GetTempPath instead
+M:Roslyn.Utilities.TempPathUtilities.GetTempPath();Use TaskEnvironment.GetTempPath instead

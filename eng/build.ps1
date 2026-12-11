@@ -226,8 +226,8 @@ function BuildSolution() {
 
   $ibcDropName = GetIbcDropName
 
-  # Do not set this property to true explicitly, since that would override values set in projects.
-  $suppressExtensionDeployment = if (!$deployExtensions) { "/p:DeployExtension=false" } else { "" }
+  # Enable MSBuild-time deployment only for projects that opt into VsixDeployOnDebug when -deployExtensions is passed.
+  $deployExtensionsArg = if ($deployExtensions) { "/p:RoslynDeployExtensions=true" } else { "/p:DeployExtension=false" }
 
   # The warnAsError flag for MSBuild will promote all warnings to errors. This is true for warnings
   # that MSBuild output as well as ones that custom tasks output.
@@ -264,7 +264,7 @@ function BuildSolution() {
       /p:VisualStudioDropAccessToken=$officialVisualStudioDropAccessToken `
       /p:DotNetBuild=$productBuild `
       /p:DotNetBuildFromVMR=$fromVMR `
-      $suppressExtensionDeployment `
+      $deployExtensionsArg `
       $msbuildWarnAsError `
       $msbuildWarnNotAsError `
       $generateDocumentationFile `
