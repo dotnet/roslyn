@@ -10,7 +10,7 @@ Using the command line, Roslyn can be developed using the following pattern:
 1. Run Test.cmd
 
 > [!TIP]
-> Clone the repository into a path containing only basic ASCII characters, as special or non-ASCII characters (e.g., `#`, `%`, `&`) may cause build failures.
+> Clone the repository into a path without non-ASCII characters or special characters such as `#`, `%`, and `&`, as these may cause build failures.
 
 ## Recommended version of .NET Framework
 
