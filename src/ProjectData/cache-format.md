@@ -53,8 +53,8 @@ round-trip without being interpreted as cache syntax.
 - A fully qualified command or working directory uses `path:` followed by the percent-encoded
   portable cache path. Bare commands and relative paths have no `path:` prefix and are not rebased.
 - The SDK's `dotnet exec "<TargetPath>"` arguments use `exec "<encoded-portable-path>"` followed by
-  the percent-encoded remainder. The reader rebases only the quoted assembly path. Other argument
-  strings (including absolute paths supplied by the project) are opaque.
+  the percent-encoded remainder. The reader rebases only the quoted assembly path. All other
+  arguments are stored without path changes, even if they contain absolute paths.
 
 ## Cleanup at the next major version
 
