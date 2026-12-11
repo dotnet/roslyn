@@ -15562,15 +15562,288 @@ public class DocumentFormattingTest(ITestOutputHelper testOutput) : DocumentForm
             expected: """
                 <div>
                     <button @onclick="() =>
-                                          {
-                                              Show(1);
-                                          }"
+                                      {
+                                          Show(1);
+                                      }"
                             class="x">
                         y
                     </button>
                 </div>
                 """,
             fileKind: RazorFileKind.Component);
+    }
+
+    [Fact]
+    [WorkItem("https://github.com/dotnet/roslyn/issues/86427")]
+    public async Task MultilineBlockBodiedLambdaInDirectiveAttribute_DoesNotMoveWhenFormatted()
+    {
+        await RunFormattingTestAsync(
+            input: """
+                <div>
+                    <button @onclick="() =>
+                                      {
+                                          Show(1);
+                                      }"
+                            class="x">y</button>
+                </div>
+                """,
+            htmlFormatted: """
+                <div>
+                    <button @onclick="() =>
+                                      {
+                                          Show(1);
+                                      }"
+                            class="x">
+                        y
+                    </button>
+                </div>
+                """,
+            expected: """
+                <div>
+                    <button @onclick="() =>
+                                      {
+                                          Show(1);
+                                      }"
+                            class="x">
+                        y
+                    </button>
+                </div>
+                """,
+            fileKind: RazorFileKind.Component);
+    }
+
+    [Theory]
+    [InlineData("textarea", "@oninput")]
+    [InlineData("pre", "@onclick")]
+    [WorkItem("https://github.com/dotnet/roslyn/issues/86427")]
+    public async Task MultilineBlockBodiedLambdaInDirectiveAttribute_WhitespaceSensitiveElement_DoesNotMoveWhenFormatted(string tag, string attribute)
+    {
+        // The start tag of a whitespace-sensitive element is emitted as a comment rather than an open brace, so
+        // Roslyn contributes no structural indent for it and none must be taken off the lambda body.
+        // The lambda starts on the start tag's line, so its body lines up with the value, and the second attribute
+        // lines up with the first.
+        var attributeColumn = new string(' ', 4 + 1 + tag.Length + 1);
+        var valueColumn = new string(' ', 4 + 1 + tag.Length + 1 + attribute.Length + 2);
+        var code = $$"""
+            <div>
+                <{{tag}} {{attribute}}="() =>
+            {{valueColumn}}{
+            {{valueColumn}}    Show(1);
+            {{valueColumn}}}"
+            {{attributeColumn}}class="x">
+            text
+                </{{tag}}>
+            </div>
+            """;
+
+        await RunFormattingTestAsync(
+            input: code,
+            htmlFormatted: code,
+            expected: code,
+            fileKind: RazorFileKind.Component);
+    }
+
+    [Fact]
+    [WorkItem("https://github.com/dotnet/roslyn/issues/86427")]
+    public async Task MultilineBlockBodiedLambdaInDirectiveAttribute_ContentOnOwnLines_DoesNotMoveWhenFormatted()
+    {
+        var code = """
+            <div>
+                <button @onclick="() =>
+                                  {
+                                      Show(1);
+                                  }"
+                        class="x">
+                    y
+                </button>
+            </div>
+            """;
+
+        await RunFormattingTestAsync(
+            input: code,
+            htmlFormatted: code,
+            expected: code,
+            fileKind: RazorFileKind.Component);
+    }
+
+    [Fact]
+    [WorkItem("https://github.com/dotnet/roslyn/issues/86427")]
+    public async Task MultilineBlockBodiedLambdaInDirectiveAttribute_MovesWithTag_IndentByOne()
+    {
+        await RunFormattingTestAsync(
+            input: """
+                <div>
+                <button @onclick="() =>
+                                  {
+                                      Show(1);
+                                  }"
+                   class="x">y</button>
+                </div>
+                """,
+            htmlFormatted: """
+                <div>
+                    <button @onclick="() =>
+                                  {
+                                      Show(1);
+                                  }"
+                            class="x">
+                        y
+                    </button>
+                </div>
+                """,
+            expected: """
+                <div>
+                    <button @onclick="() =>
+                                      {
+                                          Show(1);
+                                      }"
+                        class="x">
+                        y
+                    </button>
+                </div>
+                """,
+            attributeIndentStyle: AttributeIndentStyle.IndentByOne,
+            fileKind: RazorFileKind.Component);
+    }
+
+    [Fact]
+    [WorkItem("https://github.com/dotnet/roslyn/issues/86427")]
+    public async Task MultilineBlockBodiedLambdaInDirectiveAttribute_MovesWithTag_IndentByTwo()
+    {
+        await RunFormattingTestAsync(
+            input: """
+                <div>
+                <button @onclick="() =>
+                                  {
+                                      Show(1);
+                                  }"
+                   class="x">y</button>
+                </div>
+                """,
+            htmlFormatted: """
+                <div>
+                    <button @onclick="() =>
+                                  {
+                                      Show(1);
+                                  }"
+                            class="x">
+                        y
+                    </button>
+                </div>
+                """,
+            expected: """
+                <div>
+                    <button @onclick="() =>
+                                      {
+                                          Show(1);
+                                      }"
+                            class="x">
+                        y
+                    </button>
+                </div>
+                """,
+            attributeIndentStyle: AttributeIndentStyle.IndentByTwo,
+            fileKind: RazorFileKind.Component);
+    }
+
+    [Fact]
+    [WorkItem("https://github.com/dotnet/roslyn/issues/86427")]
+    public async Task MultilineBlockBodiedLambdaInDirectiveAttribute_MovesWithTag_Tabs()
+    {
+        await RunFormattingTestAsync(
+            input: """
+                <div>
+                <button @onclick="() =>
+                                  {
+                                      Show(1);
+                                  }"
+                   class="x">y</button>
+                </div>
+                """,
+            htmlFormatted: """
+                <div>
+                	<button @onclick="() =>
+                                  {
+                                      Show(1);
+                                  }"
+                			class="x">
+                		y
+                	</button>
+                </div>
+                """,
+            expected: """
+                <div>
+                	<button @onclick="() =>
+                					  {
+                						  Show(1);
+                					  }"
+                			class="x">
+                		y
+                	</button>
+                </div>
+                """,
+            insertSpaces: false,
+            fileKind: RazorFileKind.Component);
+    }
+
+    [Fact]
+    [WorkItem("https://github.com/dotnet/roslyn/issues/86427")]
+    public async Task MultilineBlockBodiedLambdaInComponentAttribute_MovesWithTag()
+    {
+        await RunFormattingTestAsync(
+            input: """
+                <div>
+                <CheckBoxButton OnClick="() =>
+                                {
+                                    Show(1);
+                                }"
+                   ImgSize=24 />
+                </div>
+                """,
+            htmlFormatted: """
+                <div>
+                    <CheckBoxButton OnClick="() =>
+                                {
+                                    Show(1);
+                                }"
+                                    ImgSize=24 />
+                </div>
+                """,
+            expected: """
+                <div>
+                    <CheckBoxButton OnClick="() =>
+                                    {
+                                        Show(1);
+                                    }"
+                                    ImgSize=24 />
+                </div>
+                """,
+            fileKind: RazorFileKind.Component,
+            additionalFiles: GetCheckBoxButtonComponentFiles());
+    }
+
+    [Fact]
+    [WorkItem("https://github.com/dotnet/roslyn/issues/86427")]
+    public async Task MultilineBlockBodiedLambdaInComponentAttribute_Nested_DoesNotMoveWhenFormatted()
+    {
+        var code = """
+            <div>
+                <div>
+                    <CheckBoxButton OnClick="() =>
+                                    {
+                                        Show(1);
+                                    }"
+                                    ImgSize=24 />
+                </div>
+            </div>
+            """;
+
+        await RunFormattingTestAsync(
+            input: code,
+            htmlFormatted: code,
+            expected: code,
+            fileKind: RazorFileKind.Component,
+            additionalFiles: GetCheckBoxButtonComponentFiles());
     }
 
     [Fact]
