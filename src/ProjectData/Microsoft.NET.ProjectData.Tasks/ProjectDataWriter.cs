@@ -1785,8 +1785,8 @@ internal static class ProjectDataWriter
 
 	private static string EncodeRunArguments(string arguments, ITaskItem[]? properties, CachePathResolver resolver)
 	{
-		// Only rebase the entry assembly in the SDK's no-apphost command. Other arguments
-		// are opaque, including any path-shaped substrings, backslashes, or newlines.
+		// Only rebase the entry assembly in the SDK's no-apphost command. Leave other
+		// arguments unchanged, including path-shaped substrings, backslashes, or newlines.
 		if (GetItemValue(properties, ProjectProperties.RunCommand) == "dotnet" &&
 			GetItemValue(properties, ProjectProperties.TargetPath) is string targetPath &&
 			Path.IsPathFullyQualified(targetPath))
