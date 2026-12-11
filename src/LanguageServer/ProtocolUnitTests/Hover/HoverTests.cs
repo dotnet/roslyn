@@ -133,7 +133,7 @@ public sealed class HoverTests(ITestOutputHelper testOutputHelper) : AbstractLan
         var expectedLocation = testLspServer.GetLocations("caret").Single();
 
         var results = await RunGetHoverAsync(testLspServer, expectedLocation).ConfigureAwait(false);
-        VerifyVSContent(results, $"string A.Method(int i)|A great method|{WorkspacesResources.Exceptions_colon}|  System.NullReferenceException");
+        VerifyVSContent(results, $"string A.Method(int i)|A great method|{WorkspacesResources.Exceptions_colon}|  |System.NullReferenceException: Oh no!");
     }
 
     [Theory, CombinatorialData]
@@ -331,7 +331,7 @@ Remarks are cool too\.
 &nbsp;&nbsp;a string  
   
 {WorkspacesResources.Exceptions_colon}  
-&nbsp;&nbsp;System\.NullReferenceException  
+&nbsp;&nbsp;System\.NullReferenceException:&nbsp;Oh no\!  
 "), results.Contents.Fourth.Value);
     }
 
@@ -395,7 +395,7 @@ Remarks are cool too.
   a string
 
 {WorkspacesResources.Exceptions_colon}
-  System.NullReferenceException
+  System.NullReferenceException: Oh no!
 ".ReplaceLineEndings(), results.Contents.Fourth.Value.ReplaceLineEndings());
     }
 

@@ -171,7 +171,7 @@ internal abstract partial class AbstractSymbolDisplayService
 
             var typeDisplayInfo = GetStructuralTypeDisplayInfo(firstSymbol);
             FixAllStructuralTypes(typeDisplayInfo);
-            AddExceptions(firstSymbolDocumentationComment, typeDisplayInfo);
+            AddExceptions(firstSymbol, firstSymbolDocumentationComment, typeDisplayInfo);
             AddCaptures(this._semanticModel, firstSymbol, typeDisplayInfo);
             AddDocumentationContent(firstSymbol, firstSymbolDocumentationComment, typeDisplayInfo);
         }
@@ -295,23 +295,41 @@ internal abstract partial class AbstractSymbolDisplayService
         }
 
         private void AddExceptions(
+            ISymbol symbol,
             DocumentationComment documentationComment,
             StructuralTypeDisplayInfo typeDisplayInfo)
         {
             if (documentationComment.ExceptionTypes.Any())
             {
-                var parts = new List<SymbolDisplayPart>();
-                parts.AddLineBreak();
-                parts.AddText(WorkspacesResources.Exceptions_colon);
+                var formatter = LanguageServices.GetRequiredService<IDocumentationCommentFormattingService>();
+                var includeNavigationHints = Options.QuickInfoOptions.IncludeNavigationHintsInQuickInfo;
+                ImmutableArray<TaggedText> lineStart = [.. LineBreak().ToTaggedText(), new TaggedText(TextTags.ContainerStart, "  ")];
+                var lineEnd = new TaggedText(TextTags.ContainerEnd, string.Empty);
+
+                var parts = new List<TaggedText>();
+                parts.AddRange(LineBreak().ToTaggedText());
+                parts.Add(new TaggedText(TextTags.Text, WorkspacesResources.Exceptions_colon));
                 foreach (var exceptionString in documentationComment.ExceptionTypes)
                 {
-                    parts.AddRange(LineBreak());
-                    parts.AddRange(Space(count: 2));
-                    parts.AddRange(AbstractDocumentationCommentFormattingService.CrefToSymbolDisplayParts(
-                        exceptionString, _position, _semanticModel, typeDisplayInfo: typeDisplayInfo));
+                    var exceptionParts = AbstractDocumentationCommentFormattingService.CrefToSymbolDisplayParts(
+                        exceptionString, _position, _semanticModel, typeDisplayInfo: typeDisplayInfo).ToTaggedText(TaggedTextStyle.None, _getNavigationHint, includeNavigationHints);
+
+                    var addedText = false;
+                    foreach (var exceptionText in documentationComment.GetExceptionTexts(exceptionString))
+                    {
+                        var textParts = formatter.Format(exceptionText, symbol, _semanticModel, _position, ISymbolExtensions2.CrefFormat, typeDisplayInfo, CancellationToken);
+                        if (!textParts.IsDefaultOrEmpty)
+                        {
+                            parts.AddRange([.. lineStart, .. exceptionParts, new TaggedText(TextTags.Punctuation, ":"), new TaggedText(TextTags.Space, " "), .. textParts, lineEnd]);
+                            addedText = true;
+                        }
+                    }
+
+                    if (!addedText)
+                        parts.AddRange([.. lineStart, .. exceptionParts, lineEnd]);
                 }
 
-                AddToGroup(SymbolDescriptionGroups.Exceptions, parts);
+                _documentationMap.Add(SymbolDescriptionGroups.Exceptions, [.. parts]);
             }
         }
 
