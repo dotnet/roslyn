@@ -761,7 +761,23 @@ internal partial class CSharpFormattingPass
                         (_sourceText[expression.SpanStart] == '[' ||
                             expression.Parent is MarkupTagHelperAttributeValueSyntax ||
                             (expression.Parent?.Parent is CSharpExplicitExpressionBodySyntax or CSharpImplicitExpressionBodySyntax &&
-                                !char.IsWhiteSpace(_sourceText[expression.SpanStart]))));
+                                HasContentOnItsFirstLine(expression))));
+
+            private bool HasContentOnItsFirstLine(CSharpExpressionLiteralSyntax expression)
+            {
+                // The expression's literal can start with whitespace, eg the space in `@( flag`, and for `@(` followed by a line
+                // break it is nothing but the line break. Only content before the end of the line gives it an expression context.
+                var end = Math.Min(expression.Span.End, _sourceText.Lines.GetLineFromPosition(expression.SpanStart).End);
+                for (var i = expression.SpanStart; i < end; i++)
+                {
+                    if (!char.IsWhiteSpace(_sourceText[i]))
+                    {
+                        return true;
+                    }
+                }
+
+                return false;
+            }
 
             public override LineInfo VisitMarkupEndTag(MarkupEndTagSyntax node)
             {
@@ -834,8 +850,11 @@ internal partial class CSharpFormattingPass
                         {
                             // Capture the end tag's indentation before visiting the sibling, which can change formatting state.
                             var lineInfo = CreateLineInfo(skipNextLines: 1);
-                            VisitStartTag(startTag);
-                            return lineInfo;
+
+                            // The sibling's open brace is the line we skip above. Anything else it emits for itself, like the
+                            // assignment line for a multiline attribute expression, has to be skipped too, or the mapping drifts.
+                            var siblingLineInfo = VisitStartTag(startTag);
+                            return lineInfo with { SkipNextLines = lineInfo.SkipNextLines + siblingLineInfo.SkipNextLines };
                         }
 
                         break;

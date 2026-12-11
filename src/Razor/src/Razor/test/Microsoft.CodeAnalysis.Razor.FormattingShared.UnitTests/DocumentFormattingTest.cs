@@ -15910,6 +15910,86 @@ public class DocumentFormattingTest(ITestOutputHelper testOutput) : DocumentForm
     }
 
     [Fact]
+    [WorkItem("https://github.com/dotnet/roslyn/issues/86402")]
+    public async Task MultilineTernaryInExplicitExpressionWithLeadingSpaceInDirectiveAttribute_MovesWithTag()
+    {
+        // Razor keeps the space after `@(` in the expression, but the expression's content still starts on the attribute's line.
+        await RunFormattingTestAsync(
+            input: """
+                <div>
+                <div @onclick="@( flag
+                                  ? A
+                                  : B)"
+                   class="x">y</div>
+                </div>
+                """,
+            htmlFormatted: """
+                <div>
+                    <div @onclick="@( flag
+                                  ? A
+                                  : B)"
+                         class="x">
+                        y
+                    </div>
+                </div>
+                """,
+            expected: """
+                <div>
+                    <div @onclick="@(flag
+                                      ? A
+                                      : B)"
+                         class="x">
+                        y
+                    </div>
+                </div>
+                """,
+            fileKind: RazorFileKind.Component);
+    }
+
+    [Fact]
+    [WorkItem("https://github.com/dotnet/roslyn/issues/86402")]
+    public async Task MultilineTernaryInDirectiveAttributeOfSiblingOnTheSameLine_MovesWithTag()
+    {
+        // The sibling start tag isn't first on its line, so it is visited after the end tag before it, and the synthetic
+        // assignment line for its attribute must be skipped along with its brace.
+        await RunFormattingTestAsync(
+            input: """
+                <div>
+                    <section>
+                        a
+                    </section><section @onclick="flag
+                                                 ? A
+                                                 : B">
+                        b
+                    </section>
+                </div>
+                """,
+            htmlFormatted: """
+                <div>
+                    <section>
+                        a
+                    </section><section @onclick="flag
+                                                 ? A
+                                                 : B">
+                        b
+                    </section>
+                </div>
+                """,
+            expected: """
+                <div>
+                    <section>
+                        a
+                    </section><section @onclick="flag
+                                                 ? A
+                                                 : B">
+                        b
+                    </section>
+                </div>
+                """,
+            fileKind: RazorFileKind.Component);
+    }
+
+    [Fact]
     [WorkItem("https://github.com/dotnet/razor/issues/13064")]
     public async Task RenderFragment_Multiline_ComponentAttributesWithExplicitExpression_IndentByOne()
     {
