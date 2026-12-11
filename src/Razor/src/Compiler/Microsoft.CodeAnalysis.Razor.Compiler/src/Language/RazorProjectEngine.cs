@@ -365,7 +365,7 @@ public sealed class RazorProjectEngine
         // Optimization
         builder.Features.Add(new ComponentComplexAttributeContentPass());
         builder.Features.Add(new ComponentLoweringPass());
-        builder.Features.Add(new ComponentEventHandlerLoweringPass());
+        builder.Features.Add(new ComponentEventHandlerLoweringPass(builder.Configuration.EnableManualInputBinding));
         builder.Features.Add(new ComponentKeyLoweringPass());
         builder.Features.Add(new ComponentReferenceCaptureLoweringPass());
         builder.Features.Add(new ComponentSplatLoweringPass());

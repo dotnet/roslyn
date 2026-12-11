@@ -26,6 +26,8 @@ public sealed record class RazorConfiguration(
         init => field = value.NullToEmpty();
     } = PreprocessorSymbols.NullToEmpty();
 
+    internal bool EnableManualInputBinding { get; init; }
+
     public static readonly RazorConfiguration Default = new(
         RazorLanguageVersion.Latest,
         ConfigurationName: "unnamed",
@@ -45,6 +47,7 @@ public sealed record class RazorConfiguration(
            UseConsolidatedMvcViews == other.UseConsolidatedMvcViews &&
            UseRoslynTokenizer == other.UseRoslynTokenizer &&
            RazorWarningLevel == other.RazorWarningLevel &&
+           EnableManualInputBinding == other.EnableManualInputBinding &&
            PreprocessorSymbols.SequenceEqual(other.PreprocessorSymbols) &&
            Extensions.SequenceEqual(other.Extensions);
 
@@ -59,6 +62,7 @@ public sealed record class RazorConfiguration(
         hash.Add(UseConsolidatedMvcViews);
         hash.Add(UseRoslynTokenizer);
         hash.Add(RazorWarningLevel);
+        hash.Add(EnableManualInputBinding);
         hash.Add(PreprocessorSymbols);
         return hash;
     }

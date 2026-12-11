@@ -1,6 +1,7 @@
 ﻿// Licensed to the .NET Foundation under one or more agreements.
 // The .NET Foundation licenses this file to you under the MIT license.
 
+using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
@@ -11,7 +12,7 @@ using Microsoft.AspNetCore.Razor.PooledObjects;
 
 namespace Microsoft.AspNetCore.Razor.Language.Components;
 
-internal sealed class ComponentEventHandlerLoweringPass : ComponentIntermediateNodePassBase, IRazorOptimizationPass
+internal sealed class ComponentEventHandlerLoweringPass(bool enableManualInputBinding) : ComponentIntermediateNodePassBase, IRazorOptimizationPass
 {
     public override int Order => 50;
 
@@ -158,7 +159,7 @@ internal sealed class ComponentEventHandlerLoweringPass : ComponentIntermediateN
         }
     }
 
-    private static IntermediateNode RewriteUsage(IntermediateNode parent, TagHelperDirectiveAttributeIntermediateNode node)
+    private IntermediateNode RewriteUsage(IntermediateNode parent, TagHelperDirectiveAttributeIntermediateNode node)
     {
         var original = GetAttributeContent(node);
         if (original.Length == 0)
@@ -187,7 +188,7 @@ internal sealed class ComponentEventHandlerLoweringPass : ComponentIntermediateN
 
         var attributeName = node.AttributeName;
 
-        if (parent is MarkupElementIntermediateNode)
+        if (parent is MarkupElementIntermediateNode element)
         {
             var result = new HtmlAttributeIntermediateNode()
             {
@@ -198,6 +199,11 @@ internal sealed class ComponentEventHandlerLoweringPass : ComponentIntermediateN
                 Prefix = attributeName + "=\"",
                 Suffix = "\"",
             };
+
+            if (enableManualInputBinding && attributeName == "oninput" && IsManualTextInputBinding(element))
+            {
+                result.EventUpdatesAttributeName = "value";
+            }
 
             result.AddDiagnosticsFromNode(node);
 
@@ -227,6 +233,52 @@ internal sealed class ComponentEventHandlerLoweringPass : ComponentIntermediateN
 
             return result;
         }
+    }
+
+    private static bool IsManualTextInputBinding(MarkupElementIntermediateNode element)
+    {
+        if (element.TagName != "input")
+        {
+            return false;
+        }
+
+        var hasValue = false;
+        var hasType = false;
+        foreach (var child in element.Children)
+        {
+            switch (child)
+            {
+                // Bind directives have not been lowered yet; a splat can already be lowered.
+                case TagHelperDirectiveAttributeIntermediateNode { TagHelper.Kind: TagHelperKind.Bind or TagHelperKind.Splat }:
+                case TagHelperDirectiveAttributeParameterIntermediateNode { TagHelper.Kind: TagHelperKind.Bind }:
+                case SplatIntermediateNode:
+                    return false;
+
+                case HtmlAttributeIntermediateNode attribute when string.Equals(attribute.AttributeName, "value", StringComparison.OrdinalIgnoreCase):
+                    if (hasValue || attribute.AttributeName != "value" ||
+                        attribute.Children is not [CSharpExpressionAttributeValueIntermediateNode { Prefix: null or "" } or CSharpExpressionIntermediateNode])
+                    {
+                        return false;
+                    }
+
+                    hasValue = true;
+                    break;
+
+                case HtmlAttributeIntermediateNode attribute when string.Equals(attribute.AttributeName, "type", StringComparison.OrdinalIgnoreCase):
+                    if (hasType || attribute.Children is not [HtmlAttributeValueIntermediateNode { Prefix: null or "", Children: [IntermediateToken { Content: "text" }] }])
+                    {
+                        return false;
+                    }
+
+                    hasType = true;
+                    break;
+
+                case HtmlAttributeIntermediateNode attribute when string.Equals(attribute.AttributeName, "oninput", StringComparison.OrdinalIgnoreCase):
+                    return false;
+            }
+        }
+
+        return hasValue;
     }
 
     private static ImmutableArray<IntermediateToken> GetAttributeContent(IntermediateNode node)
