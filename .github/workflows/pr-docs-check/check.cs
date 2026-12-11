@@ -36,7 +36,7 @@ public static class DocsCheck
                 token => ValidateCommandAsync(pending: true, token)),
             CreateCommand("validate-outcome", "Require a conclusive outcome and verify any created PR.",
                 token => ValidateCommandAsync(pending: false, token)),
-            CreateCommand("publish", "Publish the source notification and assign the documentation PR.", PublishCommandAsync),
+            CreateCommand("publish", "Publish the source notification, assign the documentation PR, and request reviews.", PublishCommandAsync),
         };
         return root.Parse(args).InvokeAsync(new InvocationConfiguration { EnableDefaultExceptionHandler = false });
     }
@@ -90,7 +90,7 @@ public static class DocsCheck
         var (context, outcome, createdUrl) = await ReadOutcomeAsync("GH_AW_AGENT_OUTPUT", pending: false, token);
         using var docs = new GitHubApi(RequiredEnvironment("DOCS_TOKEN"));
         await PublishAsync(github, docs, context, outcome, createdUrl,
-            RequiredEnvironment("PUBLISHER_LOGIN"),
+            RequiredEnvironment("PUBLISHER_LOGIN"), RequiredEnvironment("DOCS_OWNER"),
             $"{RequiredEnvironment("GITHUB_SERVER_URL")}/{context.SourceRepo}/actions/runs/{RequiredEnvironment("GITHUB_RUN_ID")}",
             message => Console.WriteLine($"::warning::{EscapeAnnotation(message)}"), token);
     }
@@ -285,7 +285,7 @@ public static class DocsCheck
     }
 
     public static async Task PublishAsync(GitHubApi github, GitHubApi docs, SourceContext source, Outcome outcome,
-        string createdUrl, string publisher, string runUrl, Action<string> warning, CancellationToken token)
+        string createdUrl, string publisher, string docsOwner, string runUrl, Action<string> warning, CancellationToken token)
     {
         var pr = await github.GetAsync($"repos/{source.SourceRepo}/pulls/{source.SourcePrNumber}", token);
         ValidateSource(pr, source.SourceRepo, source.SourcePrNumber);
@@ -339,6 +339,14 @@ public static class DocsCheck
 
         foreach (var assignee in AssigneesFor(pr))
             await MetadataAsync("Source PR assignee", $"repos/{source.DocsRepo}/issues/{docsPr["number"]}/assignees", new { assignees = new[] { assignee } });
+
+        var author = pr["user"] ?? throw new InvalidOperationException("Missing PR author.");
+        var reviewers = (Text(author, "type") == "User" ? new[] { Text(author, "login"), docsOwner } : new[] { docsOwner })
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Where(login => !login.Equals(Text(docsPr, "user", "login"), StringComparison.OrdinalIgnoreCase));
+        foreach (var reviewer in reviewers)
+            await MetadataAsync($"Review request for {reviewer}", $"repos/{source.DocsRepo}/pulls/{docsPr["number"]}/requested_reviewers",
+                new { reviewers = new[] { reviewer } });
     }
 }
 
