@@ -439,9 +439,11 @@ internal partial class CSharpFormattingPass
                         _sourceText[node.SpanStart] != '[')
                     {
                         startTagIndentationWidth = _sourceText.Lines[GetLineNumber(attributeStartTag.Name)].GetIndentationSize(_tabSize);
-                        if (ElementCausesIndentation(attributeStartTag))
+                        if (ElementCausesIndentation(attributeStartTag) &&
+                            !HtmlFormattingFacts.HasSignificantWhitespace(attributeStartTag))
                         {
                             // The start tag is emitted as an open brace, so Roslyn contributes one more structural indent.
+                            // Whitespace-sensitive elements (pre, textarea) are emitted as a comment instead, so they don't.
                             startTagIndentationWidth += _indentSize;
                         }
                     }

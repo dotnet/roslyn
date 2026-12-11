@@ -15612,6 +15612,37 @@ public class DocumentFormattingTest(ITestOutputHelper testOutput) : DocumentForm
             fileKind: RazorFileKind.Component);
     }
 
+    [Theory]
+    [InlineData("textarea", "@oninput")]
+    [InlineData("pre", "@onclick")]
+    [WorkItem("https://github.com/dotnet/roslyn/issues/86427")]
+    public async Task MultilineBlockBodiedLambdaInDirectiveAttribute_WhitespaceSensitiveElement_DoesNotMoveWhenFormatted(string tag, string attribute)
+    {
+        // The start tag of a whitespace-sensitive element is emitted as a comment rather than an open brace, so
+        // Roslyn contributes no structural indent for it and none must be taken off the lambda body.
+        // The lambda starts on the start tag's line, so its body lines up with the value, and the second attribute
+        // lines up with the first.
+        var attributeColumn = new string(' ', 4 + 1 + tag.Length + 1);
+        var valueColumn = new string(' ', 4 + 1 + tag.Length + 1 + attribute.Length + 2);
+        var code = $$"""
+            <div>
+                <{{tag}} {{attribute}}="() =>
+            {{valueColumn}}{
+            {{valueColumn}}    Show(1);
+            {{valueColumn}}}"
+            {{attributeColumn}}class="x">
+            text
+                </{{tag}}>
+            </div>
+            """;
+
+        await RunFormattingTestAsync(
+            input: code,
+            htmlFormatted: code,
+            expected: code,
+            fileKind: RazorFileKind.Component);
+    }
+
     [Fact]
     [WorkItem("https://github.com/dotnet/roslyn/issues/86427")]
     public async Task MultilineBlockBodiedLambdaInDirectiveAttribute_ContentOnOwnLines_DoesNotMoveWhenFormatted()
