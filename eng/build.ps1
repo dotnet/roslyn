@@ -814,6 +814,7 @@ try {
   if ($ci) {
     List-Processes
     EnablePreviewSdks
+    Initialize-IsolatedStorage
     if ($testVsi) {
       Setup-IntegrationTestRun
     }
