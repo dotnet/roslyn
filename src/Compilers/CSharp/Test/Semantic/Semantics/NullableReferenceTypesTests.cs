@@ -40842,6 +40842,299 @@ class Program
                 Diagnostic(ErrorCode.WRN_NullAsNonNullable, "null").WithLocation(16, 17));
         }
 
+        [Fact, WorkItem(86755, "https://github.com/dotnet/roslyn/issues/86755")]
+        public void DisallowNull_NullableValueType_InObjectInitializer()
+        {
+            var source = @"
+using System.Diagnostics.CodeAnalysis;
+public class C
+{
+    [DisallowNull] public int? P { get; set; }
+    [DisallowNull] public int? F;
+}
+
+class Program
+{
+    static void M(int? i)
+    {
+        var c1 = new C();
+        c1.P = null; // 1
+
+        new C
+        {
+            P = null, // 2
+            F = null // 3
+        };
+
+        new C { P = i }; // 4
+        new C { P = 1, F = 2 };
+    }
+}";
+
+            var comp = CreateNullableCompilation(new[] { source, DisallowNullAttributeDefinition });
+            comp.VerifyDiagnostics(
+                // (14,16): warning CS8607: A possible null value may not be used for a type marked with [NotNull] or [DisallowNull]
+                //         c1.P = null; // 1
+                Diagnostic(ErrorCode.WRN_DisallowNullAttributeForbidsMaybeNullAssignment, "null").WithLocation(14, 16),
+                // (18,17): warning CS8607: A possible null value may not be used for a type marked with [NotNull] or [DisallowNull]
+                //             P = null, // 2
+                Diagnostic(ErrorCode.WRN_DisallowNullAttributeForbidsMaybeNullAssignment, "null").WithLocation(18, 17),
+                // (19,17): warning CS8607: A possible null value may not be used for a type marked with [NotNull] or [DisallowNull]
+                //             F = null // 3
+                Diagnostic(ErrorCode.WRN_DisallowNullAttributeForbidsMaybeNullAssignment, "null").WithLocation(19, 17),
+                // (22,21): warning CS8607: A possible null value may not be used for a type marked with [NotNull] or [DisallowNull]
+                //         new C { P = i }; // 4
+                Diagnostic(ErrorCode.WRN_DisallowNullAttributeForbidsMaybeNullAssignment, "i").WithLocation(22, 21));
+        }
+
+        [Fact, WorkItem(86755, "https://github.com/dotnet/roslyn/issues/86755")]
+        public void DisallowNull_NullableValueType_InTargetTypedNewObjectInitializer()
+        {
+            var source = @"
+using System.Diagnostics.CodeAnalysis;
+public class C
+{
+    [DisallowNull] public int? P { get; set; }
+}
+
+class Program
+{
+    static void M()
+    {
+        C c = new() { P = null }; // 1
+    }
+}";
+
+            var comp = CreateNullableCompilation(new[] { source, DisallowNullAttributeDefinition });
+            comp.VerifyDiagnostics(
+                // (12,27): warning CS8607: A possible null value may not be used for a type marked with [NotNull] or [DisallowNull]
+                //         C c = new() { P = null }; // 1
+                Diagnostic(ErrorCode.WRN_DisallowNullAttributeForbidsMaybeNullAssignment, "null").WithLocation(12, 27));
+        }
+
+        [Fact, WorkItem(86755, "https://github.com/dotnet/roslyn/issues/86755")]
+        public void DisallowNull_UnconstrainedTypeParameter_InObjectInitializer()
+        {
+            var source = @"
+using System.Diagnostics.CodeAnalysis;
+public class C<T>
+{
+    [DisallowNull] public T P { get; set; } = default!;
+}
+
+class Program
+{
+    static void M<T>()
+    {
+        var c = new C<T>();
+        c.P = default; // 1
+        new C<T> { P = default }; // 2
+    }
+}";
+
+            var comp = CreateNullableCompilation(new[] { source, DisallowNullAttributeDefinition });
+            comp.VerifyDiagnostics(
+                // (13,15): warning CS8601: Possible null reference assignment.
+                //         c.P = default; // 1
+                Diagnostic(ErrorCode.WRN_NullReferenceAssignment, "default").WithLocation(13, 15),
+                // (14,24): warning CS8601: Possible null reference assignment.
+                //         new C<T> { P = default }; // 2
+                Diagnostic(ErrorCode.WRN_NullReferenceAssignment, "default").WithLocation(14, 24));
+        }
+
+        [Fact, WorkItem(86755, "https://github.com/dotnet/roslyn/issues/86755")]
+        public void DisallowNull_NullableValueType_InWithAndNestedInitializer()
+        {
+            var source = @"
+using System.Diagnostics.CodeAnalysis;
+public struct S
+{
+    [DisallowNull] public int? P { get; set; }
+}
+
+public class D
+{
+    public S Inner;
+}
+
+class Program
+{
+    static void M(S s)
+    {
+        _ = s with { P = null }; // 1
+        _ = new D { Inner = { P = null } }; // 2
+    }
+}";
+
+            var comp = CreateNullableCompilation(new[] { source, DisallowNullAttributeDefinition });
+            comp.VerifyDiagnostics(
+                // (17,26): warning CS8607: A possible null value may not be used for a type marked with [NotNull] or [DisallowNull]
+                //         _ = s with { P = null }; // 1
+                Diagnostic(ErrorCode.WRN_DisallowNullAttributeForbidsMaybeNullAssignment, "null").WithLocation(17, 26),
+                // (18,35): warning CS8607: A possible null value may not be used for a type marked with [NotNull] or [DisallowNull]
+                //         _ = new D { Inner = { P = null } }; // 2
+                Diagnostic(ErrorCode.WRN_DisallowNullAttributeForbidsMaybeNullAssignment, "null").WithLocation(18, 35));
+        }
+
+        [Fact, WorkItem(86755, "https://github.com/dotnet/roslyn/issues/86755")]
+        public void DisallowNull_NullableValueType_OnSetter_InObjectInitializer()
+        {
+            var source = @"
+using System.Diagnostics.CodeAnalysis;
+public class C
+{
+    public int? P { get; [param: DisallowNull] set; }
+}
+";
+
+            var client = @"
+class Program
+{
+    static void M()
+    {
+        var c = new C();
+        c.P = null; // 1
+        _ = new C { P = null }; // 2
+    }
+}";
+
+            var library = CreateNullableCompilation(new[] { source, DisallowNullAttributeDefinition });
+            var comp = CreateCompilation(
+                client,
+                options: WithNullableEnable(), references: new[] { library.EmitToImageReference() });
+            comp.VerifyDiagnostics(
+                // (7,15): warning CS8607: A possible null value may not be used for a type marked with [NotNull] or [DisallowNull]
+                //         c.P = null; // 1
+                Diagnostic(ErrorCode.WRN_DisallowNullAttributeForbidsMaybeNullAssignment, "null").WithLocation(7, 15),
+                // (8,25): warning CS8607: A possible null value may not be used for a type marked with [NotNull] or [DisallowNull]
+                //         _ = new C { P = null }; // 2
+                Diagnostic(ErrorCode.WRN_DisallowNullAttributeForbidsMaybeNullAssignment, "null").WithLocation(8, 25));
+        }
+
+        [Fact, WorkItem(86755, "https://github.com/dotnet/roslyn/issues/86755")]
+        public void DisallowNull_StructConstrainedTypeParameter_NullableT_InObjectInitializer()
+        {
+            var source = @"
+using System.Diagnostics.CodeAnalysis;
+public class C<T> where T : struct
+{
+    [DisallowNull] public T? P { get; set; }
+    [DisallowNull] public T? F;
+}
+
+class Program
+{
+    static void M<T>() where T : struct
+    {
+        var c = new C<T>();
+        c.P = null; // 1
+        c.F = null; // 2
+        new C<T> { P = null, F = null }; // 3, 4
+    }
+}";
+
+            var comp = CreateNullableCompilation(new[] { source, DisallowNullAttributeDefinition });
+            comp.VerifyDiagnostics(
+                // (14,15): warning CS8607: A possible null value may not be used for a type marked with [NotNull] or [DisallowNull]
+                //         c.P = null; // 1
+                Diagnostic(ErrorCode.WRN_DisallowNullAttributeForbidsMaybeNullAssignment, "null").WithLocation(14, 15),
+                // (15,15): warning CS8607: A possible null value may not be used for a type marked with [NotNull] or [DisallowNull]
+                //         c.F = null; // 2
+                Diagnostic(ErrorCode.WRN_DisallowNullAttributeForbidsMaybeNullAssignment, "null").WithLocation(15, 15),
+                // (16,24): warning CS8607: A possible null value may not be used for a type marked with [NotNull] or [DisallowNull]
+                //         new C<T> { P = null, F = null }; // 3, 4
+                Diagnostic(ErrorCode.WRN_DisallowNullAttributeForbidsMaybeNullAssignment, "null").WithLocation(16, 24),
+                // (16,34): warning CS8607: A possible null value may not be used for a type marked with [NotNull] or [DisallowNull]
+                //         new C<T> { P = null, F = null }; // 3, 4
+                Diagnostic(ErrorCode.WRN_DisallowNullAttributeForbidsMaybeNullAssignment, "null").WithLocation(16, 34));
+        }
+
+        [Fact, WorkItem(86755, "https://github.com/dotnet/roslyn/issues/86755")]
+        public void DisallowNull_NullableValueType_Record_With()
+        {
+            var source = @"
+using System.Diagnostics.CodeAnalysis;
+public record C
+{
+    [DisallowNull] public int? P { get; set; }
+    [DisallowNull] public int? F;
+}
+
+class Program
+{
+    static void M(C c)
+    {
+        _ = c with { P = null }; // 1
+        _ = c with { F = null }; // 2
+        _ = c with { P = 1, F = 2 };
+    }
+}";
+
+            var comp = CreateNullableCompilation(new[] { source, DisallowNullAttributeDefinition });
+            comp.VerifyDiagnostics(
+                // (13,26): warning CS8607: A possible null value may not be used for a type marked with [NotNull] or [DisallowNull]
+                //         _ = c with { P = null }; // 1
+                Diagnostic(ErrorCode.WRN_DisallowNullAttributeForbidsMaybeNullAssignment, "null").WithLocation(13, 26),
+                // (14,26): warning CS8607: A possible null value may not be used for a type marked with [NotNull] or [DisallowNull]
+                //         _ = c with { F = null }; // 2
+                Diagnostic(ErrorCode.WRN_DisallowNullAttributeForbidsMaybeNullAssignment, "null").WithLocation(14, 26));
+        }
+
+        [Fact, WorkItem(86755, "https://github.com/dotnet/roslyn/issues/86755")]
+        public void DisallowNull_NullableValueType_StructContainingTypes()
+        {
+            var source = @"
+using System.Diagnostics.CodeAnalysis;
+public struct Inner
+{
+    [DisallowNull] public int? P { get; set; }
+    [DisallowNull] public int? F;
+}
+
+public struct Outer
+{
+    public Inner I;
+    public Inner J;
+}
+
+public record struct R
+{
+    [DisallowNull] public int? P { get; set; }
+}
+
+class Program
+{
+    static void M(Outer o, R r)
+    {
+        _ = new Inner { P = null, F = null }; // 1, 2
+        _ = new Outer { I = { P = null }, J = { F = null } }; // 3, 4
+        _ = new R { P = null }; // 5
+        _ = r with { P = null }; // 6
+    }
+}";
+
+            var comp = CreateNullableCompilation(new[] { source, DisallowNullAttributeDefinition });
+            comp.VerifyDiagnostics(
+                // (24,29): warning CS8607: A possible null value may not be used for a type marked with [NotNull] or [DisallowNull]
+                //         _ = new Inner { P = null, F = null }; // 1, 2
+                Diagnostic(ErrorCode.WRN_DisallowNullAttributeForbidsMaybeNullAssignment, "null").WithLocation(24, 29),
+                // (24,39): warning CS8607: A possible null value may not be used for a type marked with [NotNull] or [DisallowNull]
+                //         _ = new Inner { P = null, F = null }; // 1, 2
+                Diagnostic(ErrorCode.WRN_DisallowNullAttributeForbidsMaybeNullAssignment, "null").WithLocation(24, 39),
+                // (25,35): warning CS8607: A possible null value may not be used for a type marked with [NotNull] or [DisallowNull]
+                //         _ = new Outer { I = { P = null }, J = { F = null } }; // 3, 4
+                Diagnostic(ErrorCode.WRN_DisallowNullAttributeForbidsMaybeNullAssignment, "null").WithLocation(25, 35),
+                // (25,53): warning CS8607: A possible null value may not be used for a type marked with [NotNull] or [DisallowNull]
+                //         _ = new Outer { I = { P = null }, J = { F = null } }; // 3, 4
+                Diagnostic(ErrorCode.WRN_DisallowNullAttributeForbidsMaybeNullAssignment, "null").WithLocation(25, 53),
+                // (26,25): warning CS8607: A possible null value may not be used for a type marked with [NotNull] or [DisallowNull]
+                //         _ = new R { P = null }; // 5
+                Diagnostic(ErrorCode.WRN_DisallowNullAttributeForbidsMaybeNullAssignment, "null").WithLocation(26, 25),
+                // (27,26): warning CS8607: A possible null value may not be used for a type marked with [NotNull] or [DisallowNull]
+                //         _ = r with { P = null }; // 6
+                Diagnostic(ErrorCode.WRN_DisallowNullAttributeForbidsMaybeNullAssignment, "null").WithLocation(27, 26));
+        }
+
         [Fact]
         public void AllowNull_Property_InDeconstructionAssignment()
         {
