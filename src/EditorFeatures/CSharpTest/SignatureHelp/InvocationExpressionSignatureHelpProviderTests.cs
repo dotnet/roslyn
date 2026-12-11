@@ -2086,14 +2086,34 @@ public sealed class InvocationExpressionSignatureHelpProviderTests : AbstractCSh
             new SignatureHelpTestItem("void C.Goo<T, U>(T a, U b)", string.Empty)]);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/79733")]
-    public Task NoSignatureHelpInsideLambdaStatementBlock()
+    public Task NoSignatureHelpInsideParenthesizedLambdaBlock()
         => TestAsync("""
+            using System;
+
             class C
             {
                 void M1(Action a) { }
                 void M2()
                 {
-                    M1(() => 
+                    M1(() =>
+                    {
+                        $$
+                    });
+                }
+            }
+            """, []);
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/79733")]
+    public Task NoSignatureHelpInsideSimpleLambdaBlock()
+        => TestAsync("""
+            using System;
+
+            class C
+            {
+                void M1(Action<int> a) { }
+                void M2()
+                {
+                    M1(a =>
                     {
                         $$
                     });
@@ -2104,12 +2124,14 @@ public sealed class InvocationExpressionSignatureHelpProviderTests : AbstractCSh
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/79733")]
     public Task NoSignatureHelpInsideAnonymousMethodBlock()
         => TestAsync("""
+            using System;
+
             class C
             {
                 void M1(Action a) { }
                 void M2()
                 {
-                    M1(delegate 
+                    M1(delegate
                     {
                         $$
                     });
@@ -2120,6 +2142,8 @@ public sealed class InvocationExpressionSignatureHelpProviderTests : AbstractCSh
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/79733")]
     public Task NoSignatureHelpInsideLambdaExpressionBody()
         => TestAsync("""
+            using System;
+
             class C
             {
                 void M1(Action a) { }
