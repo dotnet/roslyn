@@ -293,10 +293,10 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
                     return true;
                 }
 
-                foreach (var member in namedType.GetMembers(objectToString.Name))
+                foreach (var member in namedType.GetMembers())
                 {
-                    if (member is MethodSymbol toStringMethod &&
-                        toStringMethod.GetLeastOverriddenMethod(namedType) == (object)objectToString)
+                    if (member is MethodSymbol { OverriddenMethod: { } overriddenMethod } &&
+                        overriddenMethod.GetLeastOverriddenMethod(namedType) == (object)objectToString)
                     {
                         return true;
                     }

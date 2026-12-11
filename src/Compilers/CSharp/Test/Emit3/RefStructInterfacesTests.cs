@@ -22848,17 +22848,33 @@ record C<T>(
                 {
                     public T P2 => default;
                 }
+
+                record ValueC<T> where T : struct, allows ref struct
+                {
+                    public T P3 => default;
+                }
+
+                record struct ValueS<T> where T : struct, allows ref struct
+                {
+                    public T P4 => default;
+                }
                 """;
 
             var comp = CreateCompilation(src, targetFramework: s_targetFrameworkSupportingByRefLikeGenerics);
             comp.VerifyDiagnostics();
             comp.VerifyEmitDiagnostics(
-                // (3,14): error CS9404: Record member 'C<T>.PrintMembers(StringBuilder)' must be declared explicitly because property 'C<T>.P1' has type 'T', which is a ref struct or a type parameter allowing ref structs that cannot be printed automatically.
+                // (3,14): error CS9404: Record member 'C<T>.PrintMembers(StringBuilder)' must be declared explicitly because property 'C<T>.P1' has type 'T', which is a ref struct or a type parameter allowing ref structs that cannot be printed automatically unless it overrides ToString.
                 //     public T P1 => default;
                 Diagnostic(ErrorCode.ERR_RecordPrintMembersRefStructProperty, "P1").WithArguments("C<T>.PrintMembers(System.Text.StringBuilder)", "C<T>.P1", "T").WithLocation(3, 14),
-                // (8,14): error CS9404: Record member 'S<T>.PrintMembers(StringBuilder)' must be declared explicitly because property 'S<T>.P2' has type 'T', which is a ref struct or a type parameter allowing ref structs that cannot be printed automatically.
+                // (8,14): error CS9404: Record member 'S<T>.PrintMembers(StringBuilder)' must be declared explicitly because property 'S<T>.P2' has type 'T', which is a ref struct or a type parameter allowing ref structs that cannot be printed automatically unless it overrides ToString.
                 //     public T P2 => default;
-                Diagnostic(ErrorCode.ERR_RecordPrintMembersRefStructProperty, "P2").WithArguments("S<T>.PrintMembers(System.Text.StringBuilder)", "S<T>.P2", "T").WithLocation(8, 14)
+                Diagnostic(ErrorCode.ERR_RecordPrintMembersRefStructProperty, "P2").WithArguments("S<T>.PrintMembers(System.Text.StringBuilder)", "S<T>.P2", "T").WithLocation(8, 14),
+                // (13,14): error CS9404: Record member 'ValueC<T>.PrintMembers(StringBuilder)' must be declared explicitly because property 'ValueC<T>.P3' has type 'T', which is a ref struct or a type parameter allowing ref structs that cannot be printed automatically unless it overrides ToString.
+                //     public T P3 => default;
+                Diagnostic(ErrorCode.ERR_RecordPrintMembersRefStructProperty, "P3").WithArguments("ValueC<T>.PrintMembers(System.Text.StringBuilder)", "ValueC<T>.P3", "T").WithLocation(13, 14),
+                // (18,14): error CS9404: Record member 'ValueS<T>.PrintMembers(StringBuilder)' must be declared explicitly because property 'ValueS<T>.P4' has type 'T', which is a ref struct or a type parameter allowing ref structs that cannot be printed automatically unless it overrides ToString.
+                //     public T P4 => default;
+                Diagnostic(ErrorCode.ERR_RecordPrintMembersRefStructProperty, "P4").WithArguments("ValueS<T>.PrintMembers(System.Text.StringBuilder)", "ValueS<T>.P4", "T").WithLocation(18, 14)
                 );
         }
 

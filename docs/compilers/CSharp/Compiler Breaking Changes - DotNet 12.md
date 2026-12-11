@@ -173,13 +173,15 @@ M<int, B>(t: 0, u: new B(), f: x => x, g: x => (I<A>)null, h: y => y);
 
 A record whose synthesized `PrintMembers` would print a public instance property of a ref struct type now reports an error, unless the ref struct overrides `ToString`.
 The same applies to a property whose type is a type parameter with the `allows ref struct` anti-constraint.
-Previously, such code compiled, but printing the value required boxing the ref struct, so the generated `PrintMembers` method was invalid and failed at runtime with `InvalidProgramException`.
+Previously, concrete ref struct properties compiled but printing the value required boxing the ref struct, so the generated `PrintMembers` method was invalid and failed at runtime with `InvalidProgramException`.
+For a type parameter with only the `allows ref struct` anti-constraint, the generated method omitted the property value.
+Adding a `struct` constraint could generate the same invalid boxing as a concrete ref struct.
 For example:
 
 ```cs
 record R
 {
-    public View Value => new View(); // error CS9404: Record member 'R.PrintMembers(StringBuilder)' must be declared explicitly ...
+    public View Value => new View(); // error CS9404: Record member 'R.PrintMembers(StringBuilder)' must be declared explicitly because property 'R.Value' has type 'View'...
 }
 
 ref struct View { }
