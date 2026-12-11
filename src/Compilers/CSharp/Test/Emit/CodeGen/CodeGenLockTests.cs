@@ -2419,8 +2419,8 @@ class C1
         [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86658")]
         public void LockTakenNotReusedInExceptionFilter_NestedInHandlerAfterDeferredSlots()
         {
-            // The inner filtered try starts after the outer try body deferred its slots
-            // but before the outer catch clauses are done, so it releases a non-empty deferred list.
+            // The inner filtered try is emitted in the outer catch clause,
+            // while slots freed in the outer try block are still deferred.
             var source = """
                 using System;
 
