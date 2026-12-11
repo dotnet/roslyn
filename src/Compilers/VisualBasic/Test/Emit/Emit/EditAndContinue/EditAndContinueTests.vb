@@ -6669,12 +6669,10 @@ _Lambda$__1#2-0#2
         ''' <summary>
         ''' Deletes two methods that each contain a lambda in a single generation.
         ''' </summary>
-        <ConditionalFact(GetType(NotOnMonoCore))>
+        <ConditionalFact(GetType(NotOnMonoCore), GetType(IsEnglishLocal))>
         <WorkItem("https://github.com/dotnet/roslyn/issues/77224")>
         Public Sub Method_Delete_MultipleWithLambdas()
-            ' The synthesized exception messages are localized and their lengths affect user string tokens.
-            Using culture = New EnsureEnglishUICulture(),
-                  test = New EditAndContinueTest()
+            Using test = New EditAndContinueTest()
                 test.AddBaseline(
                         source:="
 Imports System
