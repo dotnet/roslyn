@@ -2443,7 +2443,101 @@ class C1
                     }
                 }
                 """;
-            CompileAndVerify(source, options: TestOptions.ReleaseDll).VerifyDiagnostics();
+            CompileAndVerify(source, options: TestOptions.ReleaseDll)
+                .VerifyDiagnostics()
+                .VerifyIL("C.M(object)", @"
+{
+  // Code size      101 (0x65)
+  .maxstack  2
+  .locals init (object V_0,
+                bool V_1,
+                object V_2,
+                bool V_3)
+  .try
+  {
+    IL_0000:  ldarg.0
+    IL_0001:  stloc.0
+    IL_0002:  ldc.i4.0
+    IL_0003:  stloc.1
+    .try
+    {
+      IL_0004:  ldloc.0
+      IL_0005:  ldloca.s   V_1
+      IL_0007:  call       ""void System.Threading.Monitor.Enter(object, ref bool)""
+      IL_000c:  newobj     ""System.Exception..ctor()""
+      IL_0011:  throw
+    }
+    finally
+    {
+      IL_0012:  ldloc.1
+      IL_0013:  brfalse.s  IL_001b
+      IL_0015:  ldloc.0
+      IL_0016:  call       ""void System.Threading.Monitor.Exit(object)""
+      IL_001b:  endfinally
+    }
+  }
+  filter
+  {
+    IL_001c:  isinst     ""System.Exception""
+    IL_0021:  dup
+    IL_0022:  brtrue.s   IL_0028
+    IL_0024:  pop
+    IL_0025:  ldc.i4.0
+    IL_0026:  br.s       IL_002e
+    IL_0028:  ldnull
+    IL_0029:  cgt.un
+    IL_002b:  ldc.i4.0
+    IL_002c:  cgt.un
+    IL_002e:  endfilter
+  }  // end filter
+  {  // handler
+    IL_0030:  pop
+    .try
+    {
+      IL_0031:  ldarg.0
+      IL_0032:  stloc.2
+      IL_0033:  ldc.i4.0
+      IL_0034:  stloc.3
+      .try
+      {
+        IL_0035:  ldloc.2
+        IL_0036:  ldloca.s   V_3
+        IL_0038:  call       ""void System.Threading.Monitor.Enter(object, ref bool)""
+        IL_003d:  leave.s    IL_0049
+      }
+      finally
+      {
+        IL_003f:  ldloc.3
+        IL_0040:  brfalse.s  IL_0048
+        IL_0042:  ldloc.2
+        IL_0043:  call       ""void System.Threading.Monitor.Exit(object)""
+        IL_0048:  endfinally
+      }
+      IL_0049:  leave.s    IL_0062
+    }
+    filter
+    {
+      IL_004b:  isinst     ""System.Exception""
+      IL_0050:  dup
+      IL_0051:  brtrue.s   IL_0057
+      IL_0053:  pop
+      IL_0054:  ldc.i4.0
+      IL_0055:  br.s       IL_005d
+      IL_0057:  ldnull
+      IL_0058:  cgt.un
+      IL_005a:  ldc.i4.0
+      IL_005b:  cgt.un
+      IL_005d:  endfilter
+    }  // end filter
+    {  // handler
+      IL_005f:  pop
+      IL_0060:  leave.s    IL_0062
+    }
+    IL_0062:  leave.s    IL_0064
+  }
+  IL_0064:  ret
+}
+");
         }
     }
 }
