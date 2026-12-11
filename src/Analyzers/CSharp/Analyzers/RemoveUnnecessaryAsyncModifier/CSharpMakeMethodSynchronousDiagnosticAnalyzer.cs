@@ -101,6 +101,15 @@ internal abstract class AbstractRemoveUnnecessaryAsyncModifierDiagnosticAnalyzer
 
             var seenAwait = false;
 
+            // An expression body is the single returned value.
+            var expressionBody = methodLike switch
+            {
+                AnonymousFunctionExpressionSyntax anonymousFunction => anonymousFunction.ExpressionBody,
+                MethodDeclarationSyntax methodDeclaration => methodDeclaration.ExpressionBody?.Expression,
+                LocalFunctionStatementSyntax localFunction => localFunction.ExpressionBody?.Expression,
+                _ => null,
+            };
+
             // Removing 'async' wraps each returned value in a task (for example 'Task.FromResult<T>(value)').  If the
             // return type contains an anonymous type, 'T' can't be written, so it has to be inferred from the returned
             // values instead.  This is the type those values must have, or null if 'T' can be written.
@@ -141,8 +150,10 @@ internal abstract class AbstractRemoveUnnecessaryAsyncModifierDiagnosticAnalyzer
 
                     // 'Task<T>' is invariant, so the inferred type argument is only 'T' if every returned value has
                     // exactly the type 'T'.
-                    if (!seenAwait && !cannotWrapReturnedValues && inferredResultType != null &&
-                        current is ReturnStatementSyntax { Expression: { } returnedValue } &&
+                    var returnedValue = current == expressionBody
+                        ? expressionBody
+                        : (current as ReturnStatementSyntax)?.Expression;
+                    if (!seenAwait && !cannotWrapReturnedValues && inferredResultType != null && returnedValue != null &&
                         !inferredResultType.Equals(semanticModel.GetTypeInfo(returnedValue, cancellationToken).Type))
                     {
                         cannotWrapReturnedValues = true;
@@ -156,29 +167,12 @@ internal abstract class AbstractRemoveUnnecessaryAsyncModifierDiagnosticAnalyzer
                 }
             }
 
-            // An expression body is the single returned value.
-            if (!seenAwait && !cannotWrapReturnedValues && inferredResultType != null &&
-                GetExpressionBody(methodLike) is { } expressionBody &&
-                !inferredResultType.Equals(semanticModel.GetTypeInfo(expressionBody, cancellationToken).Type))
-            {
-                cannotWrapReturnedValues = true;
-            }
-
             if (!seenAwait && !cannotWrapReturnedValues)
             {
                 context.ReportDiagnostic(Diagnostic.Create(
                     this.Descriptor,
                     GetAsyncModifier(methodLike).GetLocation()));
             }
-
-            static ExpressionSyntax? GetExpressionBody(SyntaxNode methodLike)
-                => methodLike switch
-                {
-                    AnonymousFunctionExpressionSyntax anonymousFunction => anonymousFunction.ExpressionBody,
-                    MethodDeclarationSyntax methodDeclaration => methodDeclaration.ExpressionBody?.Expression,
-                    LocalFunctionStatementSyntax localFunction => localFunction.ExpressionBody?.Expression,
-                    _ => null,
-                };
         }
 
         static bool IsAwait(SyntaxNode node)
