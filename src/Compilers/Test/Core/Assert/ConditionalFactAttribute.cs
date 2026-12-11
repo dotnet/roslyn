@@ -170,7 +170,7 @@ namespace Roslyn.Test.Utilities
 
         private static readonly Lazy<bool> s_operatingSystemRestrictsFileNames = new Lazy<bool>(() =>
         {
-            var tempDir = Path.GetTempPath();
+            var tempDir = TempPathUtilities.GetTempPath();
             var path = Path.GetFullPath(Path.Combine(tempDir, "aux.txt"));
             return path.StartsWith(@"\\.\", StringComparison.Ordinal);
         });

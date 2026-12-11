@@ -29,7 +29,7 @@ public static class ProjectDataSnapshotFactory
 	private static readonly KeySchema SourceFileMetadataSchema = new([ProjectItems.Compile.Link], StringComparers.ItemMetadataName);
 	private static readonly KeySchema MetadataReferenceMetadataSchema = new([ProjectItems.MetadataReference.Aliases, ProjectItems.MetadataReference.EmbedInteropTypes], StringComparers.ItemMetadataName);
 	private static readonly KeySchema ProjectReferenceMetadataSchema = new([ProjectItems.ProjectReference.ReferenceOutputAssembly], StringComparers.ItemMetadataName);
-	private static readonly KeySchema EmbeddedResourceMetadataSchema = new([ProjectItems.EmbeddedResource.Generator, ProjectItems.EmbeddedResource.LastGenOutput, ProjectItems.EmbeddedResource.CustomToolNamespace], StringComparers.ItemMetadataName);
+	private static readonly KeySchema EmbeddedResourceMetadataSchema = new([ProjectItems.EmbeddedResource.Generator, ProjectItems.EmbeddedResource.LastGenOutput, ProjectItems.EmbeddedResource.CustomToolNamespace, ProjectItems.EmbeddedResource.StronglyTypedLanguage], StringComparers.ItemMetadataName);
 
 	/// <summary>
 	/// Converts a set of parsed cache slices into canonical project-data snapshots.
@@ -451,6 +451,7 @@ public static class ProjectDataSnapshotFactory
 			metaValues[0] = resource.Generator; // Generator
 			metaValues[1] = resource.LastGenOutput; // LastGenOutput
 			metaValues[2] = resource.CustomToolNamespace; // CustomToolNamespace
+			metaValues[3] = resource.StronglyTypedLanguage; // StronglyTypedLanguage
 
 			builder.Add(new ProjectDataItem(
 				resource.FilePath,

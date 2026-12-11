@@ -4,6 +4,7 @@
 
 using Microsoft.Build.Framework;
 using Moq;
+using Roslyn.Utilities;
 using Xunit;
 
 namespace Microsoft.NET.ProjectData.Tasks.Tests;
@@ -22,7 +23,7 @@ public class AnalyzerConfigFileFilterTests
 	[Fact]
 	public void Prepare_FiltersSdkGlobalConfigsWhenPolicyIsAvailable()
 	{
-		string projectDir = Path.Combine(Path.GetTempPath(), "proj");
+		string projectDir = Path.Combine(TempPathUtilities.GetTempPath(), "proj");
 		(CachePathResolver resolver, string dotnetRoot) = MakeSyntheticResolver(projectDir);
 		string analysisConfig = Path.Combine(dotnetRoot, "sdk", "10.0.202", "Sdks", "Microsoft.NET.Sdk", "analyzers", "build", "config", "analysislevel_10_default.globalconfig");
 		string styleConfig = Path.Combine(dotnetRoot, "sdk", "10.0.202", "Sdks", "Microsoft.NET.Sdk", "codestyle", "cs", "build", "config", "analysislevelstyle_default.globalconfig");
@@ -41,7 +42,7 @@ public class AnalyzerConfigFileFilterTests
 	[Fact]
 	public void Prepare_IgnoresNullSourceItems()
 	{
-		string projectDir = Path.Combine(Path.GetTempPath(), "proj");
+		string projectDir = Path.Combine(TempPathUtilities.GetTempPath(), "proj");
 		var resolver = new CachePathResolver(projectDir, [], [], null);
 		string projectConfig = Path.Combine(projectDir, "Directory.Build.globalconfig");
 
@@ -57,7 +58,7 @@ public class AnalyzerConfigFileFilterTests
 	[Fact]
 	public void Prepare_StopsAtNearestRootEditorConfig()
 	{
-		string tempDir = Path.Combine(Path.GetTempPath(), "lscache-editorconfig-root-" + Guid.NewGuid().ToString("N"));
+		string tempDir = Path.Combine(TempPathUtilities.GetTempPath(), "lscache-editorconfig-root-" + Guid.NewGuid().ToString("N"));
 		try
 		{
 			string repoDir = Path.Combine(tempDir, "parent", "repo");
@@ -103,7 +104,7 @@ public class AnalyzerConfigFileFilterTests
 	[Fact]
 	public void Prepare_KeepsAncestorEditorConfigForLinkedSourceOutsideRoot()
 	{
-		string tempDir = Path.Combine(Path.GetTempPath(), "lscache-linked-editorconfig-root-" + Guid.NewGuid().ToString("N"));
+		string tempDir = Path.Combine(TempPathUtilities.GetTempPath(), "lscache-linked-editorconfig-root-" + Guid.NewGuid().ToString("N"));
 		try
 		{
 			string parentDir = Path.Combine(tempDir, "parent");
