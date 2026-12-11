@@ -920,15 +920,19 @@ internal partial class CSharpFormattingPass
                     token.Kind != SyntaxKind.None && token.Position < _currentLine.End;
                     token = token.GetNextToken())
                 {
-                    if (token.Parent is CSharpStatementLiteralSyntax or RazorMetaCodeSyntax or MarkupTransitionSyntax)
+                    if (token.Parent is CSharpStatementLiteralSyntax or MarkupTransitionSyntax ||
+                        token.Parent is RazorMetaCodeSyntax { Parent: not CSharpExplicitExpressionBodySyntax })
                     {
-                        // Markup after C# code on the same line, or in a template, is handled by the C# formatting, so we stop.
+                        // Markup after C# code on the same line, or in a template, is handled by the C# formatting, so we stop. The
+                        // parentheses of an explicit expression are the exception, because the expression is only a comment in the
+                        // generated document, so what follows it is still markup.
                         break;
                     }
 
                     if (token.Kind == SyntaxKind.OpenAngle &&
                         token.Parent is BaseMarkupStartTagSyntax startTag &&
                         startTag != siblingVisited &&
+                        !CloseAngleStartsItsLine(startTag) &&
                         !HtmlFormattingFacts.HasSignificantWhitespace(startTag) &&
                         ElementCausesIndentation(startTag))
                     {
@@ -945,6 +949,15 @@ internal partial class CSharpFormattingPass
                 }
 
                 return lineInfo with { SkipNextLines = lineInfo.SkipNextLines + openBraceCount };
+            }
+
+            private bool CloseAngleStartsItsLine(BaseMarkupStartTagSyntax startTag)
+            {
+                // A start tag that continues onto later lines emits its own open brace when we visit a line that starts with its
+                // close angle bracket, so it must not also be emitted here, or the element would be opened twice.
+                var closeAngleLine = _sourceText.Lines.GetLineFromPosition(startTag.CloseAngle.SpanStart);
+                return closeAngleLine.LineNumber > _currentLine.LineNumber &&
+                    closeAngleLine.GetFirstNonWhitespacePosition() == startTag.CloseAngle.SpanStart;
             }
 
             private bool ElementCausesIndentation(BaseMarkupStartTagSyntax node)

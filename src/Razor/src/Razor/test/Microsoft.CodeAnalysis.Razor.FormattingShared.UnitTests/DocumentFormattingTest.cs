@@ -18924,6 +18924,77 @@ public class DocumentFormattingTest(ITestOutputHelper testOutput) : DocumentForm
 
     [Fact]
     [WorkItem("https://github.com/dotnet/roslyn/issues/86398")]
+    public Task StartTagAfterExplicitExpressionOnSameLine()
+    {
+        return RunFormattingTestAsync(
+            input: """
+                <div>
+                    @(DateTime.Now) <span>
+                        a
+                    </span>
+                    <p>b</p>
+                </div>
+                <section>c</section>
+                """,
+            htmlFormatted: """
+                <div>
+                    @(DateTime.Now) <span>
+                        a
+                    </span>
+                    <p>b</p>
+                </div>
+                <section>c</section>
+                """,
+            expected: """
+                <div>
+                    @(DateTime.Now) <span>
+                        a
+                    </span>
+                    <p>b</p>
+                </div>
+                <section>c</section>
+                """);
+    }
+
+    [Fact]
+    [WorkItem("https://github.com/dotnet/roslyn/issues/86398")]
+    public Task StartTagWithContinuedAttributesAfterTextOnSameLine()
+    {
+        return RunFormattingTestAsync(
+            input: """
+                <div>
+                    text <span class="a"
+                    >
+                        a
+                    </span>
+                    <p>b</p>
+                </div>
+                <section>c</section>
+                """,
+            htmlFormatted: """
+                <div>
+                    text <span class="a"
+                    >
+                        a
+                    </span>
+                    <p>b</p>
+                </div>
+                <section>c</section>
+                """,
+            expected: """
+                <div>
+                    text <span class="a"
+                    >
+                        a
+                    </span>
+                    <p>b</p>
+                </div>
+                <section>c</section>
+                """);
+    }
+
+    [Fact]
+    [WorkItem("https://github.com/dotnet/roslyn/issues/86398")]
     public Task StartTagAfterTextOnSameLine_Legacy()
     {
         return RunFormattingTestAsync(
