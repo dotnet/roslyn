@@ -15606,19 +15606,6 @@ public class DocumentFormattingTest(ITestOutputHelper testOutput) : DocumentForm
                     void B() { }
                 }
                 """,
-            dotNetFormatExpected: """
-                <div>
-                    <button @onclick="flag
-                                      ? A
-                                      : B"
-                            class="x">y</button>
-                </div>
-                @code {
-                    bool flag;
-                    void A() { }
-                    void B() { }
-                }
-                """,
             expected: """
                 <div>
                     <button @onclick="flag
@@ -15660,14 +15647,6 @@ public class DocumentFormattingTest(ITestOutputHelper testOutput) : DocumentForm
                     </div>
                 </div>
                 """,
-            dotNetFormatExpected: """
-                <div>
-                    <div @onclick="flag
-                                   ? A
-                                   : B"
-                        class="x">y</div>
-                </div>
-                """,
             expected: """
                 <div>
                     <div @onclick="flag
@@ -15705,14 +15684,6 @@ public class DocumentFormattingTest(ITestOutputHelper testOutput) : DocumentForm
                     </div>
                 </div>
                 """,
-            dotNetFormatExpected: """
-                <div>
-                    <div @onclick="flag
-                                   ? A
-                                   : B"
-                            class="x">y</div>
-                </div>
-                """,
             expected: """
                 <div>
                     <div @onclick="flag
@@ -15748,14 +15719,6 @@ public class DocumentFormattingTest(ITestOutputHelper testOutput) : DocumentForm
                                   : B">
                         y
                     </button>
-                </div>
-                """,
-            dotNetFormatExpected: """
-                <div>
-                    <button class="x"
-                            @onclick="flag
-                                      ? A
-                                      : B">y</button>
                 </div>
                 """,
             expected: """
@@ -15897,14 +15860,6 @@ public class DocumentFormattingTest(ITestOutputHelper testOutput) : DocumentForm
                     </div>
                 </div>
                 """,
-            dotNetFormatExpected: """
-                <div>
-                    <div @onclick="@(flag
-                                     ? A
-                                     : B)"
-                         class="x">y</div>
-                </div>
-                """,
             expected: """
                 <div>
                     <div @onclick="@(flag
@@ -15939,14 +15894,6 @@ public class DocumentFormattingTest(ITestOutputHelper testOutput) : DocumentForm
                          class="x">
                         y
                     </div>
-                </div>
-                """,
-            dotNetFormatExpected: """
-                <div>
-                    <div title="@(flag
-                                  ? a
-                                  : b)"
-                         class="x">y</div>
                 </div>
                 """,
             expected: """
