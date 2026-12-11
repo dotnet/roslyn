@@ -105,7 +105,7 @@ internal abstract class AbstractRemoveUnnecessaryAsyncModifierDiagnosticAnalyzer
             // return type contains an anonymous type, 'T' can't be written, so it has to be inferred from the returned
             // values instead.  This is the type those values must have, or null if 'T' can be written.
             ITypeSymbol? inferredResultType = null;
-            var canWrapReturnedValues = true;
+            var cannotWrapReturnedValues = false;
 
             var methodSymbol = methodLike is AnonymousFunctionExpressionSyntax
                 ? semanticModel.GetSymbolInfo(methodLike, cancellationToken).Symbol as IMethodSymbol
@@ -121,7 +121,7 @@ internal abstract class AbstractRemoveUnnecessaryAsyncModifierDiagnosticAnalyzer
                 }
                 else
                 {
-                    canWrapReturnedValues = false;
+                    cannotWrapReturnedValues = true;
                 }
             }
 
@@ -141,10 +141,11 @@ internal abstract class AbstractRemoveUnnecessaryAsyncModifierDiagnosticAnalyzer
 
                     // 'Task<T>' is invariant, so the inferred type argument is only 'T' if every returned value has
                     // exactly the type 'T'.
-                    if (!seenAwait && canWrapReturnedValues && inferredResultType != null &&
-                        current is ReturnStatementSyntax { Expression: { } returnedValue })
+                    if (!seenAwait && !cannotWrapReturnedValues && inferredResultType != null &&
+                        current is ReturnStatementSyntax { Expression: { } returnedValue } &&
+                        !inferredResultType.Equals(semanticModel.GetTypeInfo(returnedValue, cancellationToken).Type))
                     {
-                        canWrapReturnedValues = IsInferredResultType(returnedValue);
+                        cannotWrapReturnedValues = true;
                     }
 
                     foreach (var child in current.ChildNodesAndTokens().Reverse())
@@ -156,31 +157,29 @@ internal abstract class AbstractRemoveUnnecessaryAsyncModifierDiagnosticAnalyzer
             }
 
             // An expression body is the single returned value.
-            if (!seenAwait && canWrapReturnedValues && inferredResultType != null &&
-                GetExpressionBody(methodLike) is { } expressionBody)
+            if (!seenAwait && !cannotWrapReturnedValues && inferredResultType != null &&
+                GetExpressionBody(methodLike) is { } expressionBody &&
+                !inferredResultType.Equals(semanticModel.GetTypeInfo(expressionBody, cancellationToken).Type))
             {
-                canWrapReturnedValues = IsInferredResultType(expressionBody);
+                cannotWrapReturnedValues = true;
             }
 
-            if (!seenAwait && canWrapReturnedValues)
+            if (!seenAwait && !cannotWrapReturnedValues)
             {
                 context.ReportDiagnostic(Diagnostic.Create(
                     this.Descriptor,
                     GetAsyncModifier(methodLike).GetLocation()));
             }
 
-            bool IsInferredResultType(ExpressionSyntax returnedValue)
-                => inferredResultType.Equals(semanticModel.GetTypeInfo(returnedValue, cancellationToken).Type);
+            static ExpressionSyntax? GetExpressionBody(SyntaxNode methodLike)
+                => methodLike switch
+                {
+                    AnonymousFunctionExpressionSyntax anonymousFunction => anonymousFunction.ExpressionBody,
+                    MethodDeclarationSyntax methodDeclaration => methodDeclaration.ExpressionBody?.Expression,
+                    LocalFunctionStatementSyntax localFunction => localFunction.ExpressionBody?.Expression,
+                    _ => null,
+                };
         }
-
-        static ExpressionSyntax? GetExpressionBody(SyntaxNode methodLike)
-            => methodLike switch
-            {
-                AnonymousFunctionExpressionSyntax anonymousFunction => anonymousFunction.ExpressionBody,
-                MethodDeclarationSyntax methodDeclaration => methodDeclaration.ExpressionBody?.Expression,
-                LocalFunctionStatementSyntax localFunction => localFunction.ExpressionBody?.Expression,
-                _ => null,
-            };
 
         static bool IsAwait(SyntaxNode node)
             => node switch
