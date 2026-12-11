@@ -1485,7 +1485,9 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
             ReportMismatchInParameterType<TArg> reportMismatchInParameterType,
             TArg extraArgument,
             bool allowVariance,
-            bool invokedAsExtensionMethod)
+            bool invokedAsExtensionMethod,
+            ParameterSymbol? baseThisParameter = null,
+            ParameterSymbol? overrideThisParameter = null)
         {
             Debug.Assert(reportMismatchInParameterType is { });
 
@@ -1495,6 +1497,16 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
             }
 
             bool hasErrors = false;
+
+            if (baseThisParameter is not null &&
+                overrideThisParameter is not null &&
+                requiresValidScopedThisForRefSafety(baseMethod, baseThisParameter, overrideThisParameter) &&
+                !isValidScopedConversion(allowVariance, baseThisParameter.EffectiveScope, baseThisParameter.HasUnscopedRefAttribute, overrideThisParameter.EffectiveScope, overrideThisParameter.HasUnscopedRefAttribute))
+            {
+                reportMismatchInParameterType(diagnostics, baseMethod, overrideMethod, overrideThisParameter, topLevel: true, extraArgument);
+                hasErrors = true;
+            }
+
             var baseParameters = baseMethod.Parameters;
             var overrideParameters = overrideMethod.Parameters;
             var overrideParameterOffset = invokedAsExtensionMethod ? 1 : 0;
@@ -1504,26 +1516,13 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
             {
                 var baseParameter = baseParameters[i];
                 var overrideParameter = overrideParameters[i + overrideParameterOffset];
-                if (!IsValidScopedConversion(allowVariance, baseParameter, overrideParameter))
+                if (!isValidScopedConversion(allowVariance, baseParameter.EffectiveScope, baseParameter.HasUnscopedRefAttribute, overrideParameter.EffectiveScope, overrideParameter.HasUnscopedRefAttribute))
                 {
                     reportMismatchInParameterType(diagnostics, baseMethod, overrideMethod, overrideParameter, topLevel: true, extraArgument);
                     hasErrors = true;
                 }
             }
             return hasErrors;
-        }
-
-        internal static bool IsValidScopedConversion(
-            bool allowVariance,
-            ParameterSymbol baseParameter,
-            ParameterSymbol overrideParameter)
-        {
-            return isValidScopedConversion(
-                allowVariance,
-                baseParameter.EffectiveScope,
-                baseParameter.HasUnscopedRefAttribute,
-                overrideParameter.EffectiveScope,
-                overrideParameter.HasUnscopedRefAttribute);
 
             static bool isValidScopedConversion(
                 bool allowVariance,
@@ -1541,6 +1540,43 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
                     return allowVariance && !overrideHasUnscopedRefAttribute;
                 }
                 return allowVariance && baseScope == ScopedKind.None;
+            }
+
+            // Follows the rules in RequiresValidScopedOverrideForRefSafety, with 'this' treated as an additional parameter.
+            static bool requiresValidScopedThisForRefSafety(MethodSymbol method, ParameterSymbol baseThisParameter, ParameterSymbol overrideThisParameter)
+            {
+                // Adding [UnscopedRef] to a 'ref' 'this' of 'ref struct' type allows a cyclic assignment.
+                if (baseThisParameter.RefKind == RefKind.Ref &&
+                    baseThisParameter.Type.IsRefLikeOrAllowsRefLikeType() &&
+                    overrideThisParameter.HasUnscopedRefAttribute)
+                {
+                    return true;
+                }
+
+                var parameters = method.Parameters;
+                int nRefParametersRequired;
+                if (method.ReturnType.IsRefLikeOrAllowsRefLikeType() ||
+                    (method.RefKind is RefKind.Ref or RefKind.RefReadOnly))
+                {
+                    nRefParametersRequired = 1;
+                }
+                else if (isRefOrOutOfRefStruct(baseThisParameter) || parameters.Any(isRefOrOutOfRefStruct))
+                {
+                    nRefParametersRequired = 2; // including the parameter found above
+                }
+                else
+                {
+                    return false;
+                }
+
+                int nRefParameters = (baseThisParameter.RefKind != RefKind.None ? 1 : 0) + parameters.Count(static p => p.RefKind != RefKind.None);
+                return nRefParameters >= nRefParametersRequired ||
+                    isByValueRefStruct(baseThisParameter) ||
+                    parameters.Any(isByValueRefStruct);
+
+                static bool isRefOrOutOfRefStruct(ParameterSymbol p) => p.RefKind is RefKind.Ref or RefKind.Out && p.Type.IsRefLikeOrAllowsRefLikeType();
+
+                static bool isByValueRefStruct(ParameterSymbol p) => p.RefKind == RefKind.None && p.Type.IsRefLikeOrAllowsRefLikeType();
             }
         }
 

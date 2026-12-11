@@ -279,20 +279,10 @@ namespace Microsoft.CodeAnalysis.CSharp
                 extraArgument: attributeLocation,
                 allowVariance: true,
                 // Since we've already reduced 'symbolForCompare', we compare as though it is not an extension.
-                invokedAsExtensionMethod: false))
+                invokedAsExtensionMethod: false,
+                baseThisParameter: methodThisParameter,
+                overrideThisParameter: interceptorThisParameterForCompare))
             {
-                return;
-            }
-
-            if (methodThisParameter is not null &&
-                interceptorThisParameterForCompare is not null &&
-                requiresValidScopedThisForInterception(method, methodThisParameter, interceptorThisParameterForCompare) &&
-                !SourceMemberContainerTypeSymbol.IsValidScopedConversion(
-                    allowVariance: true,
-                    methodThisParameter,
-                    interceptorThisParameterForCompare))
-            {
-                this._diagnostics.Add(ErrorCode.ERR_InterceptorScopedMismatch, attributeLocation, method, symbolForCompare);
                 return;
             }
 
@@ -345,53 +335,6 @@ namespace Microsoft.CodeAnalysis.CSharp
             method = interceptor;
 
             return;
-
-            static bool requiresValidScopedThisForInterception(
-                MethodSymbol method,
-                ParameterSymbol methodThisParameter,
-                ParameterSymbol interceptorThisParameter)
-            {
-                // A scoped mismatch on 'this' is unsafe when:
-                // 1. Adding [UnscopedRef] to a ref/out 'this' of a ref struct allows cyclic self-assignment.
-                if (methodThisParameter.RefKind is RefKind.Ref or RefKind.Out &&
-                    methodThisParameter.Type.IsRefLikeOrAllowsRefLikeType() &&
-                    interceptorThisParameter.HasUnscopedRefAttribute)
-                {
-                    return true;
-                }
-
-                // 2. The method returns by ref/ref readonly or returns a ref struct (or allows ref struct).
-                if (method.ReturnType.IsRefLikeOrAllowsRefLikeType() ||
-                    method.RefKind is RefKind.Ref or RefKind.RefReadOnly)
-                {
-                    return true;
-                }
-
-                // 3. Another parameter can receive a reference from 'this' (or escape into a ref struct 'this').
-                foreach (var p in method.Parameters)
-                {
-                    if (p.RefKind is RefKind.Ref or RefKind.Out &&
-                        (p.Type.IsRefLikeOrAllowsRefLikeType() || methodThisParameter.Type.IsRefLikeOrAllowsRefLikeType()))
-                    {
-                        return true;
-                    }
-
-                    if (p.RefKind is RefKind.In or RefKind.RefReadOnlyParameter &&
-                        methodThisParameter.Type.IsRefLikeOrAllowsRefLikeType())
-                    {
-                        return true;
-                    }
-
-                    if (p.RefKind == RefKind.None &&
-                        p.Type.IsRefLikeOrAllowsRefLikeType() &&
-                        methodThisParameter.Type.IsRefLikeOrAllowsRefLikeType())
-                    {
-                        return true;
-                    }
-                }
-
-                return false;
-            }
         }
 
         public override BoundNode VisitCall(BoundCall node)

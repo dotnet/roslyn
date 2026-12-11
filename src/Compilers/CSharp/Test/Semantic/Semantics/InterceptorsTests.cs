@@ -4699,6 +4699,92 @@ public class InterceptorsTests : CSharpTestBase
         verifier.VerifyDiagnostics();
     }
 
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86696")]
+    public void ScopedMismatch_This_08_ByValueRefStruct()
+    {
+        // A by-value receiver of a ref struct follows the same rules as a by-value ref struct parameter in an override.
+        var source = """
+            ref struct RS
+            {
+            }
+
+            static class E
+            {
+                extension(scoped RS rs)
+                {
+                    public void M1(ref int x) { }
+                    public void M2(in int x) { }
+                    public void M3(RS other) { }
+                    public void M4(ref RS other) { }
+                }
+            }
+
+            static class Program
+            {
+                public static void Main()
+                {
+                    RS rs = default;
+                    int x = 0;
+                    RS other = default;
+                    rs.M1(ref x);
+                    rs.M2(in x);
+                    rs.M3(other);
+                    rs.M4(ref other);
+                }
+            }
+            """;
+        var locations = GetInterceptableLocations(CSharpTestSource.Parse(source, options: RegularWithInterceptors));
+        var interceptor = $$"""
+            using System.Runtime.CompilerServices;
+
+            static class D
+            {
+                [InterceptsLocation({{GetAttributeArgs(locations[0]!)}})]
+                public static void Intercept1(this RS rs, ref int x) { }
+
+                [InterceptsLocation({{GetAttributeArgs(locations[1]!)}})]
+                public static void Intercept2(this RS rs, in int x) { }
+
+                [InterceptsLocation({{GetAttributeArgs(locations[2]!)}})]
+                public static void Intercept3(this RS rs, RS other) { }
+
+                [InterceptsLocation({{GetAttributeArgs(locations[3]!)}})] // 1
+                public static void Intercept4(this RS rs, ref RS other) { }
+            }
+            """;
+        var comp = CreateCompilation([source, interceptor, s_attributesSource], parseOptions: RegularPreviewWithInterceptors, options: WithNullableEnable());
+        comp.VerifyEmitDiagnostics(
+            // (14,6): error CS9156: Cannot intercept call to 'E.extension(scoped RS).M4(ref RS)' with 'RS.Intercept4(ref RS)' because of a difference in 'scoped' modifiers or '[UnscopedRef]' attributes.
+            Diagnostic(ErrorCode.ERR_InterceptorScopedMismatch, "InterceptsLocation").WithArguments("E.extension(scoped RS).M4(ref RS)", "RS.Intercept4(ref RS)").WithLocation(14, 6));
+
+        // Same results for the equivalent overrides.
+        var overrides = """
+            ref struct RS
+            {
+            }
+
+            abstract class B
+            {
+                public abstract void M1(scoped RS rs, ref int x);
+                public abstract void M2(scoped RS rs, in int x);
+                public abstract void M3(scoped RS rs, RS other);
+                public abstract void M4(scoped RS rs, ref RS other);
+            }
+
+            class C : B
+            {
+                public override void M1(RS rs, ref int x) { }
+                public override void M2(RS rs, in int x) { }
+                public override void M3(RS rs, RS other) { }
+                public override void M4(RS rs, ref RS other) { }
+            }
+            """;
+        CreateCompilation(overrides).VerifyDiagnostics(
+            // (18,26): error CS8987: The 'scoped' modifier of parameter 'rs' doesn't match overridden or implemented member.
+            //     public override void M4(RS rs, ref RS other) { }
+            Diagnostic(ErrorCode.ERR_ScopedMismatchInParameterOfOverrideOrImplementation, "M4").WithArguments("rs").WithLocation(18, 26));
+    }
+
     [Fact]
     public void ReferenceEquals_01()
     {
