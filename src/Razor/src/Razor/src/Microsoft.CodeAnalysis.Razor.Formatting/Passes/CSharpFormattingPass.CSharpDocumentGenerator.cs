@@ -167,6 +167,7 @@ internal partial class CSharpFormattingPass
             private readonly int _indentSize = options.IndentSize;
             private readonly AttributeIndentStyle _attributeIndentStyle = options.AttributeIndentStyle;
             private readonly bool _ignoreIndentationInScriptOrStyleBlocksWithComplexRazor = options.IgnoreIndentationInScriptOrStyleBlocksWithComplexRazor;
+            private readonly bool _htmlFormatterRan = options.HtmlFormatterRan;
             private readonly CSharpSyntaxFormattingOptions _csharpSyntaxFormattingOptions = options.CSharpSyntaxFormattingOptions;
             private readonly StringBuilder _builder = builder;
             private readonly ImmutableArray<LineInfo>.Builder _lineInfoBuilder = lineInfoBuilder;
@@ -190,6 +191,10 @@ internal partial class CSharpFormattingPass
             /// The number of Html indentation levels already represented in the generated C# document while honouring Html formatting.
             /// </summary>
             private int _htmlIndentationLevelInGeneratedDocument;
+            /// <summary>
+            /// The part of the start tag's own indentation that is less than a whole level, in columns, when there is no Html formatter.
+            /// </summary>
+            private int _htmlStartTagAdditionalIndentation;
             /// <summary>
             /// The line number of the last line of a block where C# formatting should be ignored
             /// </summary>
@@ -275,6 +280,7 @@ internal partial class CSharpFormattingPass
                     {
                         _honourHtmlFormattingUntilLine = null;
                         _htmlIndentationLevelInGeneratedDocument = 0;
+                        _htmlStartTagAdditionalIndentation = 0;
                     }
 
                     if (_ignoreUntilLine is { } endLine2 &&
@@ -717,12 +723,42 @@ internal partial class CSharpFormattingPass
                             _honourHtmlFormattingUntilLine = honouredEndLine;
 
                             // Walk the ancestors once per multiline script/style block so each content line can reuse the result.
-                            _htmlIndentationLevelInGeneratedDocument = GetHtmlIndentationLevel(node);
+                            if (_htmlFormatterRan)
+                            {
+                                _htmlIndentationLevelInGeneratedDocument = GetHtmlIndentationLevel(node);
+                            }
+                            else
+                            {
+                                SetSourceIndentationOfContent();
+                            }
                         }
                     }
                 }
 
                 return lineInfo;
+            }
+
+            private void SetSourceIndentationOfContent()
+            {
+                // Without an Html formatter, content lines still have their source indentation, which includes enclosing C#
+                // blocks as well as Html elements. The generated document represents both as braces, so counting only Html
+                // ancestors would add the C# levels again on every run. Measuring against the start tag's own indentation
+                // instead keeps the body where it is relative to the tag: the whole levels of the tag, plus however many levels
+                // the C# formatter puts a block's contents past the brace that opens it, and the part of a level that the tag
+                // is indented by is taken off every line, as the formatter will have placed the tag itself on a whole level.
+                var tagLevel = FormattingUtilities.GetIndentationLevel(_currentLine, _currentFirstNonWhitespacePosition, _insertSpaces, _indentSize, out var tagAdditionalIndentation);
+                _htmlIndentationLevelInGeneratedDocument = tagLevel + GetLevelsContentsAreIndentedFromBrace();
+                _htmlStartTagAdditionalIndentation = tagAdditionalIndentation;
+            }
+
+            private int GetLevelsContentsAreIndentedFromBrace()
+            {
+                // The brace that opens the element is indented by Roslyn's own rules: its contents by a level when block contents
+                // are indented, and the brace itself by a level when braces are. The contents are measured from the enclosing
+                // block, so a user who indents braces and contents gets the contents level with the brace.
+                var indentation = _csharpSyntaxFormattingOptions.Indentation;
+                return (indentation.IsFlagSet(IndentationPlacement.BlockContents) ? 1 : 0)
+                    - (indentation.IsFlagSet(IndentationPlacement.Braces) ? 1 : 0);
             }
 
             private int GetHtmlIndentationLevel(BaseMarkupStartTagSyntax startTag)
@@ -1633,7 +1669,7 @@ internal partial class CSharpFormattingPass
                     endLine >= _currentLine.LineNumber)
                 {
                     htmlIndentLevel = FormattingUtilities.GetIndentationLevel(_currentLine, _currentFirstNonWhitespacePosition, _insertSpaces, _indentSize, out var calculatedAdditionalIndentation) - _htmlIndentationLevelInGeneratedDocument;
-                    additionalIndentation = calculatedAdditionalIndentation;
+                    additionalIndentation = calculatedAdditionalIndentation - _htmlStartTagAdditionalIndentation;
                 }
 
                 return new(
