@@ -40995,14 +40995,32 @@ class Program
 using System.Diagnostics.CodeAnalysis;
 public class C
 {
-    public int? P { get; [DisallowNull] set; }
+    public int? P { get; [param: DisallowNull] set; }
+}
+";
+
+            var client = @"
+class Program
+{
+    static void M()
+    {
+        var c = new C();
+        c.P = null; // 1
+        _ = new C { P = null }; // 2
+    }
 }";
 
-            var comp = CreateNullableCompilation(new[] { source, DisallowNullAttributeDefinition });
+            var library = CreateNullableCompilation(new[] { source, DisallowNullAttributeDefinition });
+            var comp = CreateCompilation(
+                client,
+                options: WithNullableEnable(), references: new[] { library.EmitToImageReference() });
             comp.VerifyDiagnostics(
-                // (5,27): error CS0592: Attribute 'DisallowNull' is not valid on this declaration type. It is only valid on 'property, indexer, field, parameter' declarations.
-                //     public int? P { get; [DisallowNull] set; }
-                Diagnostic(ErrorCode.ERR_AttributeOnBadSymbolType, "DisallowNull").WithArguments("DisallowNull", "property, indexer, field, parameter").WithLocation(5, 27));
+                // (7,15): warning CS8607: A possible null value may not be used for a type marked with [NotNull] or [DisallowNull]
+                //         c.P = null; // 1
+                Diagnostic(ErrorCode.WRN_DisallowNullAttributeForbidsMaybeNullAssignment, "null").WithLocation(7, 15),
+                // (8,25): warning CS8607: A possible null value may not be used for a type marked with [NotNull] or [DisallowNull]
+                //         _ = new C { P = null }; // 2
+                Diagnostic(ErrorCode.WRN_DisallowNullAttributeForbidsMaybeNullAssignment, "null").WithLocation(8, 25));
         }
 
         [Fact, WorkItem(86755, "https://github.com/dotnet/roslyn/issues/86755")]
