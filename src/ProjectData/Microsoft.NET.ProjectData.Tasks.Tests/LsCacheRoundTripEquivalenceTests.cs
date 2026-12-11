@@ -7,6 +7,7 @@ extern alias ProjectDataAssembly;
 using System.Collections.Immutable;
 using Microsoft.Build.Framework;
 using Moq;
+using Roslyn.Test.Utilities;
 using Roslyn.Utilities;
 using Xunit;
 using ProductDataFromProjectDataAssembly = ProjectDataAssembly::Microsoft.NET.ProjectData;
@@ -300,6 +301,101 @@ public class LsCacheRoundTripEquivalenceTests
 			stringPool: null, cancellationToken: TestContext.Current.CancellationToken);
 
 		Assert.Equal(value, Assert.Single(slices).Properties[name]);
+	}
+
+	[Theory, WorkItem("https://github.com/microsoft/vscode-dotnettools/issues/3979")]
+	[InlineData(null)]
+	[InlineData("dotnet")]
+	[InlineData("dotnet.exe")]
+	public async Task FullRoundTrip_RelocatesDotNetExecEntryAssembly(string? absoluteHostFileName)
+	{
+		string writtenDirectory = Path.GetFullPath("original-project");
+		string relocatedDirectory = Path.GetFullPath("relocated-project");
+		string command = absoluteHostFileName is null ? "dotnet" : Path.Combine(Path.GetFullPath("dotnet-host"), absoluteHostFileName);
+		string outputPath = Path.Combine("bin", "app output", "App.dll");
+		string workingDirectory = "run directory";
+		string targetPath = Path.Combine(writtenDirectory, outputPath);
+		const string suffix = """ --option="two words" --path="C:\literal\argument" """;
+
+		string content = ProjectDataWriter.BuildContent(
+			Path.Combine(writtenDirectory, "App.csproj"), writeHeader: true, isPrimary: true, lastDtbSucceeded: true,
+			sliceDimensions: null,
+			properties:
+			[
+				MakeKvp("TargetPath", targetPath),
+				MakeKvp("RunCommand", command),
+				MakeKvp("RunArguments", $"exec \"{targetPath}\"{suffix}"),
+				MakeKvp("RunWorkingDirectory", Path.Combine(writtenDirectory, workingDirectory)),
+			],
+			commandLineArguments: null, sourceFiles: null, metadataReferences: null,
+			analyzerReferences: null, analyzerConfigFiles: null, additionalFiles: null, projectReferences: null);
+
+		Assert.StartsWith("version=2.6\n", content);
+		Assert.DoesNotContain("original-project", content);
+		var properties = await ReadPropertiesAsync(content, relocatedDirectory);
+		Assert.Equal(command, properties["RunCommand"]);
+		Assert.Equal($"exec \"{Path.Combine(relocatedDirectory, outputPath)}\"{suffix}", properties["RunArguments"]);
+		Assert.Equal(Path.Combine(relocatedDirectory, workingDirectory), properties["RunWorkingDirectory"]);
+	}
+
+	[Fact, WorkItem("https://github.com/microsoft/vscode-dotnettools/issues/3979")]
+	public async Task FullRoundTrip_DoesNotRebaseExecArgumentsForCustomLauncher()
+	{
+		string writtenDirectory = Path.GetFullPath("original-project");
+		string command = Path.Combine(Path.GetFullPath("tools"), "launcher");
+		string targetPath = Path.Combine(writtenDirectory, "bin", "App.dll");
+		string arguments = $"exec \"{targetPath}\"";
+
+		string content = ProjectDataWriter.BuildContent(
+			Path.Combine(writtenDirectory, "App.csproj"), writeHeader: true, isPrimary: true, lastDtbSucceeded: true,
+			sliceDimensions: null,
+			properties:
+			[
+				MakeKvp("TargetPath", targetPath),
+				MakeKvp("RunCommand", command),
+				MakeKvp("RunArguments", arguments),
+			],
+			commandLineArguments: null, sourceFiles: null, metadataReferences: null,
+			analyzerReferences: null, analyzerConfigFiles: null, additionalFiles: null, projectReferences: null);
+
+		var properties = await ReadPropertiesAsync(content, Path.GetFullPath("relocated-project"));
+		Assert.Equal(arguments, properties["RunArguments"]);
+	}
+
+	[Theory, WorkItem("https://github.com/microsoft/vscode-dotnettools/issues/3979")]
+	[InlineData("custom-launcher")]
+	[InlineData("./tools/launcher")]
+	public async Task FullRoundTrip_PreservesOpaqueLaunchValues(string command)
+	{
+		string projectDirectory = Path.GetFullPath("project");
+		string relativeDirectory = Path.Combine("run", "here");
+		const string arguments = "exec \"<PATH>literal\" --value=\"one\\two\" --text=%0A\r\n--flag=yes";
+		string content = ProjectDataWriter.BuildContent(
+			Path.Combine(projectDirectory, "App.csproj"), writeHeader: true, isPrimary: true, lastDtbSucceeded: true,
+			sliceDimensions: null,
+			properties:
+			[
+				MakeKvp("RunCommand", command),
+				MakeKvp("RunArguments", arguments),
+				MakeKvp("RunWorkingDirectory", relativeDirectory),
+			],
+			commandLineArguments: null, sourceFiles: null, metadataReferences: null,
+			analyzerReferences: null, analyzerConfigFiles: null, additionalFiles: null, projectReferences: null);
+
+		var properties = await ReadPropertiesAsync(content, projectDirectory);
+		Assert.Equal(command, properties["RunCommand"]);
+		Assert.Equal(arguments, properties["RunArguments"]);
+		Assert.Equal(relativeDirectory, properties["RunWorkingDirectory"]);
+	}
+
+	private static async Task<ProductDataFromProjectDataAssembly.KeyValueCollection> ReadPropertiesAsync(string content, string projectDirectory)
+	{
+		using StringReader reader = new(content);
+		var slices = await ProductDataFromProjectDataAssembly.CacheFileReader.ReadFromAsync(
+			reader, new ProductDataFromProjectDataAssembly.CachePathResolver(),
+			projectDirectory, Path.Combine(projectDirectory, "App.csproj"), expectedProjectFilePath: null,
+			stringPool: null, cancellationToken: TestContext.Current.CancellationToken);
+		return Assert.Single(ProductDataFromProjectDataAssembly.ProjectDataSnapshotFactory.CreateSnapshots(slices)).Properties;
 	}
 
 	[Fact]

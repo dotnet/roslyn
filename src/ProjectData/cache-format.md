@@ -44,6 +44,19 @@ When the list is absent or stale, the reader expands every pack analyzer, except
 generators whose namespace the compiler wouldn't permit (`FrameworkAnalyzerSelection`). The SDK adds a
 generator's namespace to `InterceptorsNamespaces` exactly when it enables that generator.
 
+## Project launch properties (2.6)
+
+`RunCommand`, `RunArguments`, and `RunWorkingDirectory` are optional evaluated MSBuild properties.
+Values are percent-encoded as UTF-8 so that command-line quoting, backslashes, and line breaks
+round-trip without being interpreted as cache syntax.
+
+- A fully qualified command or working directory uses `path:` followed by the percent-encoded
+  portable cache path. Bare commands and relative paths have no `path:` prefix and are not rebased.
+- The SDK's `dotnet exec "<TargetPath>"` arguments, with a bare or fully qualified `dotnet` host, use
+  `exec "<encoded-portable-path>"` followed by the percent-encoded remainder. The reader rebases only
+  the quoted assembly path. All other arguments are stored without path changes, even if they contain
+  absolute paths.
+
 ## Cleanup at the next major version
 
 Compatibility shims for older same-major writers and caches. A new major makes readers reject every

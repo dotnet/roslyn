@@ -5,6 +5,7 @@
 using System.Diagnostics;
 using System.Text;
 using Microsoft.NET.ProjectData;
+using Roslyn.Test.Utilities;
 using Roslyn.Utilities;
 using Xunit;
 
@@ -135,6 +136,43 @@ public sealed class TargetsFileSmokeTests : IDisposable
 		string content = File.ReadAllText(expected);
 		Assert.Contains("OutputType=Exe", content);
 		Assert.Contains("[commandLineArguments]", content);
+	}
+
+	[Theory, WorkItem("https://github.com/microsoft/vscode-dotnettools/issues/3979")]
+	[InlineData(true)]
+	[InlineData(false)]
+	public async Task ProjectDataBuild_PersistsEvaluatedLaunchProperties(bool useAppHost)
+	{
+		string projectFile = this.WriteProject(
+			"App.csproj",
+			multiTargeting: false,
+			extraProperties: """
+				<StartArguments Condition="'$(Configuration)' == 'Release'">--label "release value"</StartArguments>
+				<StartWorkingDirectory Condition="'$(Configuration)' == 'Release'">launch directory</StartWorkingDirectory>
+				""");
+
+		ProcessResult result = await RunDotnetMsbuildAsync(
+			projectFile,
+			extraArgs:
+			[
+				"/t:ProjectDataBuild",
+				"/p:DesignTimeBuild=true",
+				"/p:BuildingProject=false",
+				"/p:EnableProjectDataInProjectFolder=true",
+				"/p:Configuration=Release",
+				$"/p:UseAppHost={useAppHost}",
+			]);
+
+		Assert.True(result.ExitCode == 0, result.Output);
+		string content = File.ReadAllText(projectFile + ".lscache").Replace("\r\n", "\n");
+		string appHost = OperatingSystem.IsWindows() ? "App.exe" : "App";
+		string command = useAppHost ? $"path:bin%2FRelease%2Fnet8.0%2F{appHost}" : "dotnet";
+		string arguments = useAppHost
+			? "--label%20%22release%20value%22"
+			: "exec \"bin%2FRelease%2Fnet8.0%2FApp.dll\"%20--label%20%22release%20value%22";
+		Assert.Contains($"\nRunCommand={command}\n", content);
+		Assert.Contains($"\nRunArguments={arguments}\n", content);
+		Assert.Contains("\nRunWorkingDirectory=path:launch%20directory\n", content);
 	}
 
 	[Fact]
