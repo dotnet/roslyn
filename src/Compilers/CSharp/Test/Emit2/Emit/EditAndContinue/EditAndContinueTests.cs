@@ -18698,6 +18698,9 @@ class C
         [WorkItem("https://github.com/dotnet/roslyn/issues/77224")]
         public void Method_Delete_MultipleWithLambdas()
         {
+            // The synthesized exception messages are localized and their lengths affect user string tokens.
+            using var culture = new EnsureEnglishUICulture();
+
             using var _ = new EditAndContinueTest()
                 .AddBaseline(
                     source: """

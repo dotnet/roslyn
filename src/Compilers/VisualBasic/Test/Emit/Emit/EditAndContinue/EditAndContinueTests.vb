@@ -6672,7 +6672,9 @@ _Lambda$__1#2-0#2
         <ConditionalFact(GetType(NotOnMonoCore))>
         <WorkItem("https://github.com/dotnet/roslyn/issues/77224")>
         Public Sub Method_Delete_MultipleWithLambdas()
-            Using test = New EditAndContinueTest()
+            ' The synthesized exception messages are localized and their lengths affect user string tokens.
+            Using culture = New EnsureEnglishUICulture(),
+                  test = New EditAndContinueTest()
                 test.AddBaseline(
                         source:="
 Imports System
