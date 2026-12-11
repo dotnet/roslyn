@@ -16627,6 +16627,99 @@ public class DocumentFormattingTest(ITestOutputHelper testOutput) : DocumentForm
 
     [Fact]
     [WorkItem("https://github.com/dotnet/roslyn/issues/86439")]
+    public Task PreTag_StartTagAfterExplicitExpressionOnSameLine()
+        => RunFormattingTestAsync(
+            input: """
+                <div>
+                    text @(1 + 2) <pre>
+                  a
+                        b
+                    </pre>
+                </div>
+                """,
+            htmlFormatted: """
+                <div>
+                    text @(1 + 2) <pre>
+                  a
+                        b
+                    </pre>
+                </div>
+                """,
+            expected: """
+                <div>
+                    text @(1 + 2) <pre>
+                  a
+                        b
+                    </pre>
+                </div>
+                """);
+
+    [Fact]
+    [WorkItem("https://github.com/dotnet/roslyn/issues/86439")]
+    public Task PreTag_StartTagAfterElementWithExplicitExpressionOnSameLine()
+        => RunFormattingTestAsync(
+            input: """
+                <div>
+                    text <a href="@(1 + 2)">x</a> <pre>
+                  a
+                        b
+                    </pre>
+                </div>
+                """,
+            htmlFormatted: """
+                <div>
+                    text <a href="@(1 + 2)">x</a> <pre>
+                  a
+                        b
+                    </pre>
+                </div>
+                """,
+            expected: """
+                <div>
+                    text <a href="@(1 + 2)">x</a> <pre>
+                  a
+                        b
+                    </pre>
+                </div>
+                """);
+
+    [Fact]
+    [WorkItem("https://github.com/dotnet/roslyn/issues/86439")]
+    public Task PreTag_TemplateStartingLineWithPre()
+        => RunFormattingTestAsync(
+            input: """
+                @{
+                    RenderFragment f =
+                        @<pre>
+                            a
+                            b
+                        </pre>;
+                    var x = 1;
+                }
+                """,
+            htmlFormatted: """
+                @{
+                    RenderFragment f =
+                        @<pre>
+                            a
+                            b
+                        </pre>;
+                    var x = 1;
+                }
+                """,
+            expected: """
+                @{
+                    RenderFragment f =
+                        @<pre>
+                            a
+                            b
+                        </pre>;
+                    var x = 1;
+                }
+                """);
+
+    [Fact]
+    [WorkItem("https://github.com/dotnet/roslyn/issues/86439")]
     public Task PreTag_StartTagLaterInLine_Legacy()
         => RunFormattingTestAsync(
             input: """

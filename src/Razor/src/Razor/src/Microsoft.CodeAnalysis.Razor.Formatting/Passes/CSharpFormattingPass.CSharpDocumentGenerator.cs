@@ -898,14 +898,23 @@ internal partial class CSharpFormattingPass
                     return;
                 }
 
+                // The first token on the line is part of the check, because a line that starts a template, eg `@<pre>`, has the
+                // template's transition there, and Visit has already emitted the lambda that the end tag has to close.
+                if (_currentToken.Parent is MarkupTransitionSyntax)
+                {
+                    return;
+                }
+
                 for (var token = _currentToken.GetNextToken();
                     token.Kind != SyntaxKind.None && token.Position < _currentLine.End;
                     token = token.GetNextToken())
                 {
-                    if (token.Parent is CSharpStatementLiteralSyntax or RazorMetaCodeSyntax or MarkupTransitionSyntax)
+                    if (token.Parent is CSharpStatementLiteralSyntax or MarkupTransitionSyntax ||
+                        token.Parent is RazorMetaCodeSyntax { Parent: not CSharpExplicitExpressionBodySyntax })
                     {
                         // We don't look past C# code on the same line, or into a template, because the lines we would ignore
-                        // could contain the C# that closes it.
+                        // could contain the C# that closes it. The parentheses of an explicit expression are the exception,
+                        // because the expression is only a comment in the generated document, so what follows it is still markup.
                         return;
                     }
 
