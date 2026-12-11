@@ -8,6 +8,7 @@ using System.Text.Json;
 using Microsoft.Build.Execution;
 using Microsoft.Build.Framework;
 using Moq;
+using Roslyn.Utilities;
 using Xunit;
 
 namespace Microsoft.NET.ProjectData.Tasks.Tests;
@@ -54,7 +55,7 @@ public class TaskExecutionTests
 		{
 			BuildEngine = engine,
 			OutputPath = unwritablePath,
-			SliceGlob = Path.Combine(Path.GetTempPath(), "lscache-tests-no-such-glob", "**", "*.slice"),
+			SliceGlob = Path.Combine(TempPathUtilities.GetTempPath(), "lscache-tests-no-such-glob", "**", "*.slice"),
 		};
 
 		// No slices match the glob, so ``Merge`` returns 0 and ``DeleteOutputPathIfNotProjectFolder``
@@ -91,7 +92,7 @@ public class TaskExecutionTests
 			? @"Z:\nonexistent-drive\out.lscache"
 			: "/nonexistent-root-XYZZY/out.lscache";
 
-		string fakeProject = Path.Combine(Path.GetTempPath(), "lscache-tests", Guid.NewGuid().ToString("N"), "App.csproj");
+		string fakeProject = Path.Combine(TempPathUtilities.GetTempPath(), "lscache-tests", Guid.NewGuid().ToString("N"), "App.csproj");
 		var task = new WriteProjectDataSliceTask
 		{
 			BuildEngine = engine,
@@ -117,7 +118,7 @@ public class TaskExecutionTests
 	[Fact]
 	public void WriteTask_LogsOutputPathAndException_OnRuntimeIOFailure()
 	{
-		string root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+		string root = Path.Combine(TempPathUtilities.GetTempPath(), Guid.NewGuid().ToString("N"));
 		string outputPath = Path.Combine(root, "test.lscache");
 		Directory.CreateDirectory(outputPath);
 		try
@@ -150,7 +151,7 @@ public class TaskExecutionTests
 	[Fact]
 	public void MergeTask_LogsOutputPathAndException_OnRuntimeIOFailure()
 	{
-		string root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+		string root = Path.Combine(TempPathUtilities.GetTempPath(), Guid.NewGuid().ToString("N"));
 		string outputPath = Path.Combine(root, "test.lscache");
 		string slicePath = Path.Combine(root, "obj", "Debug", "net8.0", "App.csproj.slice");
 		Directory.CreateDirectory(outputPath);
@@ -1651,7 +1652,7 @@ public class TaskExecutionTests
 	public void ValidatePackagesTask_RejectsMissingDeclaredPackageAndResolvedFolder()
 	{
 		var engine = new BuildEngineStub();
-		string missingPath = Path.Combine(Path.GetTempPath(), "projectdata-missing-package-" + Guid.NewGuid().ToString("N"));
+		string missingPath = Path.Combine(TempPathUtilities.GetTempPath(), "projectdata-missing-package-" + Guid.NewGuid().ToString("N"));
 		var task = new ValidateProjectDataPackagesTask
 		{
 			BuildEngine = engine,
@@ -2326,7 +2327,7 @@ public class TaskExecutionTests
 
 	private static string CreatePackageDirectory()
 	{
-		string path = Path.Combine(Path.GetTempPath(), "projectdata-package-validation-" + Guid.NewGuid().ToString("N"));
+		string path = Path.Combine(TempPathUtilities.GetTempPath(), "projectdata-package-validation-" + Guid.NewGuid().ToString("N"));
 		Directory.CreateDirectory(path);
 		return path;
 	}
@@ -2354,7 +2355,7 @@ public class TaskExecutionTests
 
 	private static string CreateTempRoot()
 	{
-		string path = Path.Combine(Path.GetTempPath(), "projectdata-task-donor-tests-" + Guid.NewGuid().ToString("N"));
+		string path = Path.Combine(TempPathUtilities.GetTempPath(), "projectdata-task-donor-tests-" + Guid.NewGuid().ToString("N"));
 		Directory.CreateDirectory(path);
 		return path;
 	}

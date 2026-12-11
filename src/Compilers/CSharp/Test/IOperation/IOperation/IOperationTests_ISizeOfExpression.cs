@@ -70,14 +70,8 @@ ISizeOfOperation (OperationKind.SizeOf, Type: System.Int32, IsInvalid) (Syntax: 
 ISizeOfOperation (OperationKind.SizeOf, Type: System.Int32) (Syntax: 'sizeof(C)')
   TypeOperand: C
 ";
-            var expectedPreviewDiagnostics = new[]
-            {
-                // (8,23): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('C')
-                //         i = /*<bind>*/sizeof(C)/*</bind>*/;
-                Diagnostic(ErrorCode.WRN_ManagedAddr, "sizeof(C)").WithArguments("C").WithLocation(8, 23),
-            };
-            VerifyOperationTreeAndDiagnosticsForTest<SizeOfExpressionSyntax>(source, expectedPreviewOperationTree, expectedPreviewDiagnostics);
-            VerifyOperationTreeAndDiagnosticsForTest<SizeOfExpressionSyntax>(source, expectedPreviewOperationTree, expectedPreviewDiagnostics, parseOptions: TestOptions.RegularNext);
+            VerifyOperationTreeAndDiagnosticsForTest<SizeOfExpressionSyntax>(source, expectedPreviewOperationTree, DiagnosticDescription.None);
+            VerifyOperationTreeAndDiagnosticsForTest<SizeOfExpressionSyntax>(source, expectedPreviewOperationTree, DiagnosticDescription.None, parseOptions: TestOptions.RegularNext);
         }
 
         [CompilerTrait(CompilerFeature.IOperation)]

@@ -4,6 +4,7 @@
 
 using System;
 using System.IO;
+using Roslyn.Utilities;
 using Xunit;
 
 namespace Microsoft.CodeAnalysis.RulesetToEditorconfig.UnitTests
@@ -15,7 +16,7 @@ namespace Microsoft.CodeAnalysis.RulesetToEditorconfig.UnitTests
 
         private static void Verify(string rulesetText, string expectedEditorconfigText, string? includedRulesetText = null)
         {
-            var directory = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), Path.GetRandomFileName()));
+            var directory = Directory.CreateDirectory(Path.Combine(TempPathUtilities.GetTempPath(), Path.GetRandomFileName()));
 
             try
             {

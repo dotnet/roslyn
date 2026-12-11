@@ -10,6 +10,7 @@ using Microsoft.CodeAnalysis.CSharp.Test.Utilities;
 using Microsoft.CodeAnalysis.Editor.UnitTests.CodeActions;
 using Microsoft.CodeAnalysis.Shared.Extensions;
 using Microsoft.CodeAnalysis.Test.Utilities;
+using Microsoft.CodeAnalysis.Testing;
 using Roslyn.Test.Utilities;
 using Xunit;
 
@@ -199,6 +200,42 @@ public sealed class RemoveUnnecessaryUnsafeModifierTests
             LanguageVersion = LanguageVersion.Preview,
             SolutionTransforms = { EnableUpdatedMemorySafetyRules },
         }.RunAsync();
+    }
+
+    [Theory, CombinatorialData]
+    [WorkItem("https://github.com/dotnet/roslyn/issues/86719")]
+    public async Task MessageMentionsSafetyCommentInV2(bool v2)
+    {
+        var test = new VerifyCS.Test
+        {
+            TestCode = """
+                class C
+                {
+                    unsafe void M() { }
+                }
+                """,
+            FixedCode = """
+                class C
+                {
+                    void M() { }
+                }
+                """,
+            ExpectedDiagnostics =
+            {
+                new DiagnosticResult("IDE0380", DiagnosticSeverity.Hidden)
+                    .WithSpan(3, 5, 3, 11)
+                    .WithMessage(v2
+                        ? AnalyzersResources.unsafe_modifier_is_unnecessary_add_safety_documentation_to_keep_it
+                        : AnalyzersResources.unsafe_modifier_is_unnecessary)
+                    .WithOptions(DiagnosticOptions.IgnoreAdditionalLocations),
+            },
+            LanguageVersion = LanguageVersion.Preview,
+        };
+
+        if (v2)
+            test.SolutionTransforms.Add(EnableUpdatedMemorySafetyRules);
+
+        await test.RunAsync();
     }
 
     [Theory, CombinatorialData]

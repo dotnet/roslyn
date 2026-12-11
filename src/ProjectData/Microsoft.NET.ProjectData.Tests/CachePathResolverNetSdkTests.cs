@@ -2,6 +2,8 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for more information.
 
+using Roslyn.Utilities;
+
 namespace Microsoft.NET.ProjectData.Tests;
 
 /// <summary>
@@ -46,7 +48,7 @@ public sealed class CachePathResolverNetSdkTests
 	public void Resolve_WithSdkVersion_LocatesUnderInstalledRoot()
 	{
 		// Build a synthetic dotnet root and point DOTNET_ROOT at it.
-		string root = Path.Combine(Path.GetTempPath(), "lscache-netsdk-" + Guid.NewGuid().ToString("N"));
+		string root = Path.Combine(TempPathUtilities.GetTempPath(), "lscache-netsdk-" + Guid.NewGuid().ToString("N"));
 		string sdkDir = Path.Combine(root, "dotnet", "sdk", "10.0.202", "Sdks", "Microsoft.NET.Sdk", "analyzers");
 		Directory.CreateDirectory(sdkDir);
 		File.WriteAllText(Path.Combine(sdkDir, "Foo.dll"), string.Empty);
@@ -74,7 +76,7 @@ public sealed class CachePathResolverNetSdkTests
 		// No matching SDK on disk: the resolver constructs a path under the first known
 		// dotnet root anyway, mirroring the existing <DOTNET> "file not found" behavior.
 		// Caller deals with missing-on-disk via DTB regeneration.
-		string root = Path.Combine(Path.GetTempPath(), "lscache-netsdk-" + Guid.NewGuid().ToString("N"));
+		string root = Path.Combine(TempPathUtilities.GetTempPath(), "lscache-netsdk-" + Guid.NewGuid().ToString("N"));
 		Directory.CreateDirectory(Path.Combine(root, "dotnet"));
 		string previous = Environment.GetEnvironmentVariable("DOTNET_ROOT") ?? string.Empty;
 		try
@@ -123,14 +125,14 @@ public sealed class CachePathResolverNetSdkTests
 	{
 		// Build a synthetic dotnet root that DOES contain Microsoft.NETCore.App.Ref/8.0.26.
 		// If the seam leaked to the ambient env, FindRefPackDirectory would return this path.
-		string ambientRoot = Path.Combine(Path.GetTempPath(), "lscache-ambient-leak-" + Guid.NewGuid().ToString("N"));
+		string ambientRoot = Path.Combine(TempPathUtilities.GetTempPath(), "lscache-ambient-leak-" + Guid.NewGuid().ToString("N"));
 		string ambientDotnet = Path.Combine(ambientRoot, "dotnet");
 		string ambientPack = Path.Combine(ambientDotnet, "packs", "Microsoft.NETCore.App.Ref", "8.0.26", "ref", "net8.0");
 		Directory.CreateDirectory(ambientPack);
 		File.WriteAllText(Path.Combine(ambientPack, "Ambient.dll"), string.Empty);
 
 		// Unrelated explicit root. Even though it exists, it doesn't contain the pack.
-		string explicitRoot = Path.Combine(Path.GetTempPath(), "lscache-explicit-" + Guid.NewGuid().ToString("N"));
+		string explicitRoot = Path.Combine(TempPathUtilities.GetTempPath(), "lscache-explicit-" + Guid.NewGuid().ToString("N"));
 		Directory.CreateDirectory(explicitRoot);
 
 		string previous = Environment.GetEnvironmentVariable("DOTNET_ROOT") ?? string.Empty;

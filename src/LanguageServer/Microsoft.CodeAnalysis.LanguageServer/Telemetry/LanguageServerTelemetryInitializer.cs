@@ -27,7 +27,7 @@ internal sealed class TelemetryClientNameInitializeHandler : ILspService, IOnIni
 
     public Task OnInitializeAsync(InitializeParams initializeParams, RequestContext context, CancellationToken cancellationToken)
     {
-        _languageServerTelemetry?.SetClientName(initializeParams.ClientInfo?.Name);
+        _languageServerTelemetry?.SetClientInfo(initializeParams.ClientInfo);
         return Task.CompletedTask;
     }
 

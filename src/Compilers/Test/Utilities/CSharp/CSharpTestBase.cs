@@ -1709,7 +1709,8 @@ class ExpressionPrinter : System.Linq.Expressions.ExpressionVisitor
             IEnumerable<MetadataReference>? references = null,
             CSharpCompilationOptions? options = null,
             CSharpParseOptions? parseOptions = null,
-            bool appendDefaultHeader = true) => CreateCompilationWithILAndMscorlib40(source, ilSource, targetFramework, references, options, parseOptions, appendDefaultHeader);
+            bool appendDefaultHeader = true,
+            string expectedILErrors = "") => CreateCompilationWithILAndMscorlib40(source, ilSource, targetFramework, references, options, parseOptions, appendDefaultHeader, expectedILErrors);
 
         public static CSharpCompilation CreateCompilationWithILAndMscorlib40(
             CSharpTestSource source,
@@ -1718,9 +1719,10 @@ class ExpressionPrinter : System.Linq.Expressions.ExpressionVisitor
             IEnumerable<MetadataReference>? references = null,
             CSharpCompilationOptions? options = null,
             CSharpParseOptions? parseOptions = null,
-            bool appendDefaultHeader = true)
+            bool appendDefaultHeader = true,
+            string expectedILErrors = "")
         {
-            MetadataReference ilReference = CompileIL(ilSource, appendDefaultHeader);
+            MetadataReference ilReference = CompileIL(ilSource, appendDefaultHeader, expectedILErrors: expectedILErrors);
             var allReferences = TargetFrameworkUtil.GetReferences(targetFramework, references).Add(ilReference);
             return CreateEmptyCompilation(source, allReferences, options, parseOptions);
         }
@@ -2107,10 +2109,8 @@ class ExpressionPrinter : System.Linq.Expressions.ExpressionVisitor
 
         public static MetadataReference CreateMetadataReferenceFromIlSource(string ilSource, bool prependDefaultHeader = true)
         {
-            using (var tempAssembly = IlasmUtilities.CreateTempAssembly(ilSource, prependDefaultHeader))
-            {
-                return MetadataReference.CreateFromImage(ReadFromFile(tempAssembly.Path));
-            }
+            EmitILToArray(ilSource, prependDefaultHeader, includePdb: false, out var assemblyBytes, out _);
+            return MetadataReference.CreateFromImage(assemblyBytes);
         }
 
         /// <summary>

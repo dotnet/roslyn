@@ -3,12 +3,13 @@
 ' See the LICENSE file in the project root for more information.
 
 Imports System.IO
+Imports Roslyn.Utilities
 Imports Xunit
 
 Namespace Microsoft.CodeAnalysis.VisualBasic.UnitTests
 
     Public Class VisualBasicCommandLineArgumentsFactoryServiceTests
-        Private Shared ReadOnly s_directory As String = Path.GetTempPath()
+        Private Shared ReadOnly s_directory As String = TempPathUtilities.GetTempPath()
 
         Private ReadOnly _parser As New VisualBasicCommandLineParserService()
 
