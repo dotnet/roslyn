@@ -3280,7 +3280,7 @@ struct A : System.IDisposable
             var source = """
                 using System;
 
-                try { Check(); } catch (FormatException) { } catch (NullReferenceException) { }
+                try { Check(); } catch (FormatException) { }
 
                 static void Check()
                 {
@@ -3299,13 +3299,14 @@ struct A : System.IDisposable
                     public void Dispose() => Console.Write("Dispose " + _name);
                 }
                 """;
-            var verifier = CompileAndVerify(source, options: TestOptions.ReleaseExe, expectedOutput: "").VerifyDiagnostics();
+            var verifier = CompileAndVerify(source, options: TestOptions.ReleaseExe, expectedOutput: "Dispose a").VerifyDiagnostics();
             verifier.VerifyIL("Program.<<Main>$>g__Check|0_0()", @"
 {
   // Code size       76 (0x4c)
   .maxstack  2
   .locals init (D V_0,
-                System.Exception V_1) //e
+                System.Exception V_1, //e
+                D V_2)
   .try
   {
     IL_0000:  ldstr      ""a""
@@ -3339,11 +3340,11 @@ struct A : System.IDisposable
     IL_002e:  brfalse.s  IL_003d
     IL_0030:  ldstr      ""b""
     IL_0035:  call       ""D D.Create(string)""
-    IL_003a:  stloc.0
+    IL_003a:  stloc.2
     IL_003b:  br.s       IL_003f
     IL_003d:  ldnull
-    IL_003e:  stloc.0
-    IL_003f:  ldloc.0
+    IL_003e:  stloc.2
+    IL_003f:  ldloc.2
     IL_0040:  ldnull
     IL_0041:  cgt.un
     IL_0043:  ldc.i4.0

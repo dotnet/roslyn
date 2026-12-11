@@ -952,6 +952,17 @@ oneMoreTime:
                 (statement.CatchBlocks.Length > 0) &&
                 (statement.FinallyBlockOpt != null));
 
+            // Slots freed in the try block must not be reused by exception filters
+            // because filters run before the nested finally handlers of the try block.
+            ArrayBuilder<LocalDefinition> deferredFreeSlots = null;
+            if (!emitNestedScopes &&
+                statement.CatchBlocks.Any(static c => c.ExceptionFilterOpt != null) &&
+                _builder.LocalSlotManager.DeferredFreeSlots == null)
+            {
+                deferredFreeSlots = ArrayBuilder<LocalDefinition>.GetInstance();
+                _builder.LocalSlotManager.DeferredFreeSlots = deferredFreeSlots;
+            }
+
             _builder.OpenLocalScope(ScopeType.TryCatchFinally);
 
             _builder.OpenLocalScope(ScopeType.Try);
@@ -973,12 +984,28 @@ oneMoreTime:
             // Close the Try scope
             _builder.CloseLocalScope();
 
+            if (deferredFreeSlots != null)
+            {
+                Debug.Assert(_builder.LocalSlotManager.DeferredFreeSlots == deferredFreeSlots);
+                _builder.LocalSlotManager.DeferredFreeSlots = null;
+            }
+
             if (!emitNestedScopes)
             {
                 foreach (var catchBlock in statement.CatchBlocks)
                 {
                     EmitCatchBlock(catchBlock);
                 }
+            }
+
+            if (deferredFreeSlots != null)
+            {
+                foreach (var slot in deferredFreeSlots)
+                {
+                    _builder.LocalSlotManager.FreeSlot(slot);
+                }
+
+                deferredFreeSlots.Free();
             }
 
             if (!emitCatchesOnly && (statement.FinallyBlockOpt != null))
