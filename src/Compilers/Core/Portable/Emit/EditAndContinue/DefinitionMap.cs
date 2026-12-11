@@ -45,7 +45,7 @@ namespace Microsoft.CodeAnalysis.Emit
         protected readonly IReadOnlyDictionary<IMethodSymbolInternal, EncMappedMethod> mappedMethods;
 
         /// <summary>
-        /// Caches <see cref="MetadataLambdasAndClosures"/> emitted for a method defined in the metedata baseline.
+        /// Caches <see cref="MetadataLambdasAndClosures"/> emitted for a method defined in the metadata baseline.
         /// The key is the containing PE type and the <see cref="DebugId"/> of the PE method.
         /// </summary>
         private ImmutableDictionary<(INamedTypeSymbolInternal containingType, DebugId methodId), MetadataLambdasAndClosures> _metadataLambdasAndClosures = [];
