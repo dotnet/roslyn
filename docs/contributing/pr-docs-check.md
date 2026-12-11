@@ -26,6 +26,7 @@ Set these Actions repository variables:
 | `PR_DOCS_TARGET_NAME` | Documentation destination repository name. |
 | `PR_DOCS_HEAD_OWNER` | Owner of the documentation fork that receives branches. |
 | `PR_DOCS_HEAD_NAME` | Name of that fork. |
+| `PR_DOCS_CSHARP_OWNER` | C# language documentation owner's GitHub login, without `@`; defaults to `billwagner`. |
 | `PR_DOCS_ENABLED` | `true` after the remaining setup is complete. |
 
 Use two separate GitHub Apps, installed only on their respective repositories.
@@ -35,7 +36,7 @@ secrets:
 
 | Secrets | App installation and repository permissions |
 |---|---|
-| `PR_DOCS_APP_ID`, `PR_DOCS_APP_PRIVATE_KEY` | Documentation destination only; Contents: read for the native publisher's Git fetches; Pull requests: write for PR creation and human assignment. |
+| `PR_DOCS_APP_ID`, `PR_DOCS_APP_PRIVATE_KEY` | Documentation destination only; Contents: read for the native publisher's Git fetches; Pull requests: write for PR creation, human assignment, and review requests. |
 | `PR_DOCS_FORK_APP_ID`, `PR_DOCS_FORK_APP_PRIVATE_KEY` | Documentation fork only; Contents: write, for commits and branches. |
 
 Neither App needs an installation on Roslyn. The destination token used for
@@ -74,9 +75,14 @@ Docs PRs use `docs/roslyn-pr-<number>` in the configured fork. Existing proposal
 including closed ones, are not recreated automatically. Review those proposals
 before deciding whether to reopen or replace them. The workflow assigns the
 source author and assignees when they are human accounts. Ineligible assignees
-generate warnings; they do not suppress the source notification. Humans select
-reviewers, perform reviews, and merge; the workflow neither requests Copilot
-reviews nor enables automatic merging.
+generate warnings; they do not suppress the source notification. For each new
+docs PR, trusted post-processing requests reviews from the human source PR
+author and the configured C# docs owner. Duplicate logins are requested only
+once, and the docs PR author is excluded because GitHub disallows self-review.
+An ineligible reviewer generates a warning without preventing the other review
+request. Reviewers must have access to the destination repository. Humans
+perform reviews and merge; the workflow neither requests Copilot reviews nor
+enables automatic merging.
 
 To change the automation, use gh-aw v1.4.8, edit the Markdown and helpers, then run:
 

@@ -30,6 +30,7 @@ var sourcePr = JsonNode.Parse("""
 var docsPr = JsonNode.Parse("""
     {
       "number": 7, "html_url": "https://github.com/example/docs/pull/7", "state": "open", "draft": false,
+      "user": { "login": "docs-bot[bot]", "type": "Bot" },
       "base": { "ref": "main", "repo": { "full_name": "example/docs" } },
       "head": { "ref": "docs/roslyn-pr-42", "repo": { "full_name": "automation/docs" } }
     }
@@ -240,7 +241,7 @@ var tests = new (string Name, Func<Task> Run)[]
         Equal(source.SourcePrNumber, roundTrip.SourcePrNumber);
         Equal(source.WorkBranch, roundTrip.WorkBranch);
     }),
-    ("Publication assigns humans without requesting automated reviews or merges", async () =>
+    ("Publication requests reviews from the source author and configured docs owner", async () =>
     {
         var operations = new List<string>();
         var warnings = new List<string>();
@@ -262,7 +263,8 @@ var tests = new (string Name, Func<Task> Run)[]
         {
             if (request.Method == HttpMethod.Get)
                 return docsPr;
-            Equal("/repos/example/docs/issues/7/assignees", request.RequestUri!.AbsolutePath);
+            Equal(true, request.RequestUri!.AbsolutePath is "/repos/example/docs/issues/7/assignees"
+                or "/repos/example/docs/pulls/7/requested_reviewers");
             operations.Add(request.Content!.ReadAsStringAsync().GetAwaiter().GetResult());
             return new JsonObject();
         }, request => request.Method == HttpMethod.Get ? HttpStatusCode.OK :
@@ -270,17 +272,91 @@ var tests = new (string Name, Func<Task> Run)[]
             request.RequestUri!.AbsolutePath.EndsWith("/assignees", StringComparison.Ordinal)
                 ? HttpStatusCode.UnprocessableEntity : HttpStatusCode.OK);
         await DocsCheck.PublishAsync(api, docs, source, new("drafted", "New option guidance."), createdUrl,
-            "docs-bot[bot]", "https://github.com/example/roslyn/actions/runs/123", warnings.Add, default);
+            "docs-bot[bot]", "language-owner", "https://github.com/example/roslyn/actions/runs/123", warnings.Add, default);
         Equal("notification", operations[0]);
         Equal(1, warnings.Count);
-        Equal(2, operations.Count);
+        Equal(4, operations.Count);
         Equal("""{"assignees":["author"]}""", operations[1]);
+        Equal("""{"reviewers":["author"]}""", operations[2]);
+        Equal("""{"reviewers":["language-owner"]}""", operations[3]);
         forbidden = true;
         try
         {
             await DocsCheck.PublishAsync(api, docs, source, new("drafted", "New option guidance."), createdUrl,
-                "docs-bot[bot]", "https://github.com/example/roslyn/actions/runs/123", warnings.Add, default);
+                "docs-bot[bot]", "language-owner", "https://github.com/example/roslyn/actions/runs/123", warnings.Add, default);
             throw new InvalidOperationException("Expected permission failure.");
+        }
+        catch (HttpRequestException error) when (error.StatusCode == HttpStatusCode.Forbidden)
+        {
+        }
+    }),
+    ("Review requests exclude bots, duplicate reviewers, and the docs PR author", async () =>
+    {
+        foreach (var (author, authorType, owner, docsAuthor, expected) in new[]
+        {
+            ("automation[bot]", "Bot", "language-owner", "docs-bot[bot]", """[{"reviewers":["language-owner"]}]"""),
+            ("author", "User", "AUTHOR", "docs-bot[bot]", """[{"reviewers":["author"]}]"""),
+            ("author", "User", "language-owner", "AUTHOR", """[{"reviewers":["language-owner"]}]"""),
+            ("author", "User", "language-owner", "LANGUAGE-OWNER", """[{"reviewers":["author"]}]"""),
+            ("author", "User", "AUTHOR", "AUTHOR", "[]"),
+        })
+        {
+            var pr = sourcePr.DeepClone();
+            pr["user"]!["login"] = author;
+            pr["user"]!["type"] = authorType;
+            pr["assignees"] = JsonNode.Parse("""[{"login":"unrelated-assignee","type":"User"}]""");
+            var created = docsPr.DeepClone();
+            created["user"]!["login"] = docsAuthor;
+            var reviews = new JsonArray();
+            using var api = Api(request => request.RequestUri!.AbsolutePath == "/repos/example/roslyn/pulls/42"
+                ? pr : request.Method == HttpMethod.Get ? new JsonArray() : new JsonObject());
+            using var docs = Api(request =>
+            {
+                if (request.Method == HttpMethod.Get)
+                    return created;
+                if (request.RequestUri!.AbsolutePath == "/repos/example/docs/pulls/7/requested_reviewers")
+                    reviews.Add(JsonNode.Parse(request.Content!.ReadAsStringAsync().GetAwaiter().GetResult()));
+                else
+                    Equal("/repos/example/docs/issues/7/assignees", request.RequestUri.AbsolutePath);
+                return new JsonObject();
+            });
+            await DocsCheck.PublishAsync(api, docs, source, new("drafted", "New option guidance."), createdUrl,
+                "docs-bot[bot]", owner, "https://github.com/example/roslyn/actions/runs/123",
+                message => throw new InvalidOperationException(message), default);
+            Equal(expected, reviews.ToJsonString(new JsonSerializerOptions { WriteIndented = false }));
+        }
+    }),
+    ("Ineligible reviewers warn independently and review permission failures propagate", async () =>
+    {
+        var reviews = new List<string>();
+        var warnings = new List<string>();
+        var forbidden = false;
+        using var api = Api(request => request.RequestUri!.AbsolutePath == "/repos/example/roslyn/pulls/42"
+            ? sourcePr : request.Method == HttpMethod.Get ? new JsonArray() : new JsonObject());
+        using var docs = Api(request =>
+        {
+            if (request.Method == HttpMethod.Get)
+                return docsPr;
+            if (request.RequestUri!.AbsolutePath == "/repos/example/docs/pulls/7/requested_reviewers")
+                reviews.Add(request.Content!.ReadAsStringAsync().GetAwaiter().GetResult());
+            else
+                Equal("/repos/example/docs/issues/7/assignees", request.RequestUri.AbsolutePath);
+            return new JsonObject();
+        }, request => request.RequestUri!.AbsolutePath.EndsWith("/requested_reviewers", StringComparison.Ordinal)
+            ? forbidden ? HttpStatusCode.Forbidden
+                : reviews.Count == 0 ? HttpStatusCode.UnprocessableEntity : HttpStatusCode.OK
+            : HttpStatusCode.OK);
+        await DocsCheck.PublishAsync(api, docs, source, new("drafted", "New option guidance."), createdUrl,
+            "docs-bot[bot]", "language-owner", "https://github.com/example/roslyn/actions/runs/123", warnings.Add, default);
+        Equal(1, warnings.Count);
+        Equal(true, warnings[0].StartsWith("Review request for author could not be applied:", StringComparison.Ordinal));
+        Equal("""{"reviewers":["author"]},{"reviewers":["language-owner"]}""", string.Join(",", reviews));
+        forbidden = true;
+        try
+        {
+            await DocsCheck.PublishAsync(api, docs, source, new("drafted", "New option guidance."), createdUrl,
+                "docs-bot[bot]", "language-owner", "https://github.com/example/roslyn/actions/runs/123", warnings.Add, default);
+            throw new InvalidOperationException("Expected review permission failure.");
         }
         catch (HttpRequestException error) when (error.StatusCode == HttpStatusCode.Forbidden)
         {
@@ -307,11 +383,11 @@ var tests = new (string Name, Func<Task> Run)[]
         using var unusedDocs = Api(_ => throw new InvalidOperationException("Must not query missing docs PR."));
         var failure = DocsCheck.ValidateOutcome(Output("drafted"), source);
         await ThrowsAsync(() => DocsCheck.PublishAsync(api, unusedDocs, source, failure, "",
-            "docs-bot[bot]", "https://github.com/example/roslyn/actions/runs/123", _ => { }, default));
+            "docs-bot[bot]", "language-owner", "https://github.com/example/roslyn/actions/runs/123", _ => { }, default));
         Equal(true, bodies[0].Contains("drafting failed", StringComparison.Ordinal));
         Equal(false, bodies[0].Contains("Documentation proposed", StringComparison.Ordinal));
         await DocsCheck.PublishAsync(api, unusedDocs, source, new("skipped", "Tests only."), "",
-            "docs-bot[bot]", "https://github.com/example/roslyn/actions/runs/123", _ => { }, default);
+            "docs-bot[bot]", "language-owner", "https://github.com/example/roslyn/actions/runs/123", _ => { }, default);
         Equal(true, bodies[1].Contains("No new documentation PR", StringComparison.Ordinal));
     }),
     ("Compilation narrows native publishing grants and removes shared token overrides", () =>

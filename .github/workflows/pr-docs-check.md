@@ -181,6 +181,7 @@ safe-outputs:
             CREATED_PR_URL: ${{ needs.safe_outputs.outputs.created_pr_url }}
             DOCS_TOKEN: ${{ steps.docs-token.outputs.token }}
             PUBLISHER_LOGIN: github-actions[bot]
+            DOCS_OWNER: ${{ vars.PR_DOCS_CSHARP_OWNER || 'billwagner' }}
           run: dotnet run --file check.cs -- publish
 
 jobs:
@@ -359,5 +360,6 @@ exactly once as the final action. Set `branch` to `work_branch` and `base` to
 `main`. Include the source PR URL, the user-facing change, the docs gap, changed
 pages, supporting evidence for each signal, and any unresolved review questions.
 Do not supply assignees, reviewers, or mentions: trusted post-processing handles
-assignment. Reviews and merges are performed by humans, never by this workflow.
+assignment and review requests for the source PR author and configured C# docs
+owner. Reviews and merges are performed by humans, never by this workflow.
 Stop after PR creation whether it succeeds or fails; do not retry.
