@@ -141,7 +141,7 @@ public sealed partial class CSharpSimplifyLinqTypeCheckAndCast
                 {
                     void M(object[] objs)
                     {
-                        var y = objs.Where(a => a is int).{|CS0411:Cast|}();
+                        var y = {|CS1929:objs.Where(a => a is int)|}.Cast();
                     }
                 }
                 """,
