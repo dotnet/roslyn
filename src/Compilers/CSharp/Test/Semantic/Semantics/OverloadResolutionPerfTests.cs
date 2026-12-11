@@ -192,6 +192,67 @@ namespace Microsoft.CodeAnalysis.CSharp.UnitTests
             comp.VerifyDiagnostics(diagnostics);
         }
 
+        [Fact]
+        public void ExtensionMethodsWithInferredReceiverAndLambda()
+        {
+            const int n = 101;
+            var pooledBuilder = PooledObjects.PooledStringBuilder.GetInstance();
+            var builder = pooledBuilder.Builder;
+            builder.AppendLine("using System;");
+            builder.AppendLine("class C { static void M() { object o = new object(); o.F(1, x => 1); } }");
+
+            for (int i = 0; i < n; i++)
+            {
+                builder.AppendLine($"class C{i} {{ }}");
+                builder.AppendLine($"static class E{i} {{ internal static void F<T>(this T[] receiver, T value, Func<C{i}, int> selector) {{ }} }}");
+            }
+
+            var comp = CreateCompilation(pooledBuilder.ToStringAndFree());
+
+            // Verify we are not getting the following diagnostic:
+            // (2,63): info CS9236: Compiling requires binding the lambda expression at least 100 times. Consider declaring the lambda expression with explicit parameter types, or if the containing method call is generic, consider using explicit type arguments.
+            // class C { static void M() { object o = new object(); o.F(1, x => 1); } }
+            // Diagnostic(ErrorCode.INF_TooManyBoundLambdas, "=>").WithArguments("100").WithLocation(2, 63)
+
+            comp.VerifyDiagnostics(
+                // (2,54): error CS1929: 'object' does not contain a definition for 'F' and the best extension method overload 'E0.F<int>(int[], int, Func<C0, int>)' requires a receiver of type 'int[]'
+                // class C { static void M() { object o = new object(); o.F(1, x => 1); } }
+                Diagnostic(ErrorCode.ERR_BadInstanceArgType, "o").WithArguments("object", "F", "E0.F<int>(int[], int, System.Func<C0, int>)", "int[]").WithLocation(2, 54)
+                );
+        }
+
+        [Theory]
+        [InlineData("(x => 1, 0)", "(System.Func<C{0}, int>, int)")]
+        [InlineData("b ? x => 1 : null", "System.Func<C{0}, int>")]
+        [InlineData("b switch { true => x => 1, false => null }", "System.Func<C{0}, int>")]
+        [InlineData("[x => 1]", "System.Func<C{0}, int>[]")]
+        public void ExtensionMethodsWithInferredReceiverAndNestedLambda(string argument, string parameterType)
+        {
+            const int n = 101;
+            var pooledBuilder = PooledObjects.PooledStringBuilder.GetInstance();
+            var builder = pooledBuilder.Builder;
+            builder.AppendLine($"class C {{ static void M(object o, bool b) {{ o.F(1, {argument}); }} }}");
+
+            for (int i = 0; i < n; i++)
+            {
+                builder.AppendLine($"class C{i} {{ }}");
+                builder.AppendLine($"static class E{i} {{ internal static void F<T>(this T[] receiver, T value, {string.Format(parameterType, i)} selector) {{ }} }}");
+            }
+
+            var comp = CreateCompilation(pooledBuilder.ToStringAndFree());
+
+            // Verify we are not getting the following diagnostic:
+            // (1,55): info CS9236: Compiling requires binding the lambda expression at least 100 times. Consider declaring the lambda expression with explicit parameter types, or if the containing method call is generic, consider using explicit type arguments.
+            // class C { static void M(object o, bool b) { o.F(1, (x => 1, 0)); } }
+            // Diagnostic(ErrorCode.INF_TooManyBoundLambdas, "=>").WithArguments("100").WithLocation(1, 55)
+
+            comp.VerifyDiagnostics(
+                // (1,45): error CS1929: 'object' does not contain a definition for 'F' and the best extension method overload 'E0.F<int>(int[], int, (Func<C0, int>, int))' requires a receiver of type 'int[]'
+                // class C { static void M(object o, bool b) { o.F(1, (x => 1, 0)); } }
+                Diagnostic(ErrorCode.ERR_BadInstanceArgType, "o").WithArguments("object", "F", $"E0.F<int>(int[], int, {string.Format(parameterType, 0)})", "int[]").WithLocation(1, 45)
+                );
+        }
+
         [Fact, WorkItem(29360, "https://github.com/dotnet/roslyn/pull/29360")]
         public void RaceConditionOnImproperlyCapturedAnalyzedArguments()
         {

@@ -13,6 +13,7 @@ using Microsoft.CodeAnalysis.Test.Utilities;
 using Roslyn.Test.Utilities;
 using Xunit;
 using Basic.Reference.Assemblies;
+using Microsoft.CodeAnalysis.CSharp.Test.Utilities;
 
 namespace Microsoft.CodeAnalysis.CSharp.UnitTests
 {
@@ -1233,6 +1234,464 @@ public class Test
                 """;
 
             CreateCompilation(source).VerifyEmitDiagnostics();
+        }
+
+        [Fact]
+        public void IdentityConversions()
+        {
+            var source = """
+class Program
+{
+    static void Main()
+    {
+        string x = null;
+        int y = 0;
+        Test1(x, y);
+        Test1<string>(x, y);
+        Test2(y, x);
+        Test2<string>(y, x);
+    }
+
+    static void Test1<T>(T x, int y) 
+    {
+        System.Console.Write(typeof(T));
+    }
+
+    static void Test2<T>(int y, T x) 
+    {
+        System.Console.Write(typeof(T));
+    }
+}
+""";
+
+            CompileAndVerify(source, options: TestOptions.ReleaseExe, expectedOutput: "System.StringSystem.StringSystem.StringSystem.String").VerifyDiagnostics();
+        }
+
+        [Fact]
+        public void UserDefinedConversion()
+        {
+            var source = """
+class Program
+{
+    static void Main()
+    {
+        string x = null;
+        int y = 0;
+        Test1(x, y);
+        Test1<string>(x, y);
+        Test2(y, x);
+        Test2<string>(y, x);
+    }
+
+    static void Test1<T>(T x, C y) 
+    {
+        System.Console.Write(typeof(T));
+    }
+
+    static void Test2<T>(C y, T x) 
+    {
+        System.Console.Write(typeof(T));
+    }
+}
+
+class C
+{
+    public static implicit operator C(int y)
+    {
+        System.Console.Write("C_");
+        return null;
+    }
+}
+""";
+
+            CompileAndVerify(source, options: TestOptions.ReleaseExe, expectedOutput: "C_System.StringC_System.StringC_System.StringC_System.String").VerifyDiagnostics();
+        }
+
+        [Fact]
+        public void ArgumentMismatch_01()
+        {
+            var source = """
+class Program
+{
+    static void Main()
+    {
+        string x = null;
+        Test1(x, x);
+        Test1<string>(x, x);
+        Test2(x, x);
+        Test2<string>(x, x);
+    }
+
+    static void Test1<T>(T x, int y) 
+    {
+    }
+
+    static void Test2<T>(int y, T x) 
+    {
+    }
+}
+""";
+
+            CreateCompilation(source).VerifyDiagnostics(
+                // (6,18): error CS1503: Argument 2: cannot convert from 'string' to 'int'
+                //         Test1(x, x);
+                Diagnostic(ErrorCode.ERR_BadArgType, "x").WithArguments("2", "string", "int").WithLocation(6, 18),
+                // (7,26): error CS1503: Argument 2: cannot convert from 'string' to 'int'
+                //         Test1<string>(x, x);
+                Diagnostic(ErrorCode.ERR_BadArgType, "x").WithArguments("2", "string", "int").WithLocation(7, 26),
+                // (8,15): error CS1503: Argument 1: cannot convert from 'string' to 'int'
+                //         Test2(x, x);
+                Diagnostic(ErrorCode.ERR_BadArgType, "x").WithArguments("1", "string", "int").WithLocation(8, 15),
+                // (9,23): error CS1503: Argument 1: cannot convert from 'string' to 'int'
+                //         Test2<string>(x, x);
+                Diagnostic(ErrorCode.ERR_BadArgType, "x").WithArguments("1", "string", "int").WithLocation(9, 23)
+                );
+        }
+
+        [Fact]
+        public void ArgumentMismatch_02()
+        {
+            var source = """
+class Program
+{
+    static void Main()
+    {
+        I1<string> x = null;
+        long y = 0;
+        I2<long> z = null;
+
+        Test1(x, y, z);
+        Test1<string>(x, y, z);
+        Test2(x, z, y);
+        Test2<string>(x, z, y);
+    }
+
+    static void Test1<T>(I1<T> x, int y, I1<T> z) 
+    {
+    }
+
+    static void Test2<T>(I1<T> x, I1<T> z, int y) 
+    {
+    }
+}
+
+interface I1<T>;
+interface I2<T>;
+""";
+
+            CreateCompilation(source).VerifyDiagnostics(
+                // (9,18): error CS1503: Argument 2: cannot convert from 'long' to 'int'
+                //         Test1(x, y, z);
+                Diagnostic(ErrorCode.ERR_BadArgType, "y").WithArguments("2", "long", "int").WithLocation(9, 18),
+                // (9,21): error CS1503: Argument 3: cannot convert from 'I2<long>' to 'I1<string>'
+                //         Test1(x, y, z);
+                Diagnostic(ErrorCode.ERR_BadArgType, "z").WithArguments("3", "I2<long>", "I1<string>").WithLocation(9, 21),
+                // (10,26): error CS1503: Argument 2: cannot convert from 'long' to 'int'
+                //         Test1<string>(x, y, z);
+                Diagnostic(ErrorCode.ERR_BadArgType, "y").WithArguments("2", "long", "int").WithLocation(10, 26),
+                // (10,29): error CS1503: Argument 3: cannot convert from 'I2<long>' to 'I1<string>'
+                //         Test1<string>(x, y, z);
+                Diagnostic(ErrorCode.ERR_BadArgType, "z").WithArguments("3", "I2<long>", "I1<string>").WithLocation(10, 29),
+                // (11,18): error CS1503: Argument 2: cannot convert from 'I2<long>' to 'I1<string>'
+                //         Test2(x, z, y);
+                Diagnostic(ErrorCode.ERR_BadArgType, "z").WithArguments("2", "I2<long>", "I1<string>").WithLocation(11, 18),
+                // (11,21): error CS1503: Argument 3: cannot convert from 'long' to 'int'
+                //         Test2(x, z, y);
+                Diagnostic(ErrorCode.ERR_BadArgType, "y").WithArguments("3", "long", "int").WithLocation(11, 21),
+                // (12,26): error CS1503: Argument 2: cannot convert from 'I2<long>' to 'I1<string>'
+                //         Test2<string>(x, z, y);
+                Diagnostic(ErrorCode.ERR_BadArgType, "z").WithArguments("2", "I2<long>", "I1<string>").WithLocation(12, 26),
+                // (12,29): error CS1503: Argument 3: cannot convert from 'long' to 'int'
+                //         Test2<string>(x, z, y);
+                Diagnostic(ErrorCode.ERR_BadArgType, "y").WithArguments("3", "long", "int").WithLocation(12, 29)
+                );
+        }
+
+        [Fact]
+        public void ArgumentMismatch_03()
+        {
+            var source = """
+class Program
+{
+    static void Main()
+    {
+        string x = null;
+        int i = 0;
+        long l = 0;
+        Test1(x, i, l);
+        Test1<string>(x, i, l);
+        Test1(x, l, i);
+        Test1<string>(x, l, i);
+    }
+
+    static void Test1<T>(T x, int y, int z) 
+    {
+    }
+}
+""";
+
+            CreateCompilation(source).VerifyDiagnostics(
+                // (8,21): error CS1503: Argument 3: cannot convert from 'long' to 'int'
+                //         Test1(x, i, l);
+                Diagnostic(ErrorCode.ERR_BadArgType, "l").WithArguments("3", "long", "int").WithLocation(8, 21),
+                // (9,29): error CS1503: Argument 3: cannot convert from 'long' to 'int'
+                //         Test1<string>(x, i, l);
+                Diagnostic(ErrorCode.ERR_BadArgType, "l").WithArguments("3", "long", "int").WithLocation(9, 29),
+                // (10,18): error CS1503: Argument 2: cannot convert from 'long' to 'int'
+                //         Test1(x, l, i);
+                Diagnostic(ErrorCode.ERR_BadArgType, "l").WithArguments("2", "long", "int").WithLocation(10, 18),
+                // (11,26): error CS1503: Argument 2: cannot convert from 'long' to 'int'
+                //         Test1<string>(x, l, i);
+                Diagnostic(ErrorCode.ERR_BadArgType, "l").WithArguments("2", "long", "int").WithLocation(11, 26)
+                );
+        }
+
+        [Fact]
+        public void ArgumentMismatch_04()
+        {
+            var source = """
+class Program
+{
+    static void Main()
+    {
+        string x = null;
+        int i = 0;
+        long l = 0;
+        Test1(i, x, l);
+        Test1<string>(i, x, l);
+        Test1(l, x, i);
+        Test1<string>(l, x, i);
+    }
+
+    static void Test1<T>(int y, T x, int z) 
+    {
+    }
+}
+""";
+
+            CreateCompilation(source).VerifyDiagnostics(
+                // (8,21): error CS1503: Argument 3: cannot convert from 'long' to 'int'
+                //         Test1(i, x, l);
+                Diagnostic(ErrorCode.ERR_BadArgType, "l").WithArguments("3", "long", "int").WithLocation(8, 21),
+                // (9,29): error CS1503: Argument 3: cannot convert from 'long' to 'int'
+                //         Test1<string>(i, x, l);
+                Diagnostic(ErrorCode.ERR_BadArgType, "l").WithArguments("3", "long", "int").WithLocation(9, 29),
+                // (10,15): error CS1503: Argument 1: cannot convert from 'long' to 'int'
+                //         Test1(l, x, i);
+                Diagnostic(ErrorCode.ERR_BadArgType, "l").WithArguments("1", "long", "int").WithLocation(10, 15),
+                // (11,23): error CS1503: Argument 1: cannot convert from 'long' to 'int'
+                //         Test1<string>(l, x, i);
+                Diagnostic(ErrorCode.ERR_BadArgType, "l").WithArguments("1", "long", "int").WithLocation(11, 23)
+                );
+        }
+
+        [Fact]
+        public void ArgumentMismatch_05_With_Constraints_Violation()
+        {
+            var source = """
+class Program
+{
+    static void Main()
+    {
+        string x = null;
+        Test1(x, x);
+        Test1<string>(x, x);
+        Test2(x, x);
+        Test2<string>(x, x);
+    }
+
+    static void Test1<T>(T x, int y) where T : struct
+    {
+    }
+
+    static void Test2<T>(int y, T x) where T : struct 
+    {
+    }
+}
+""";
+
+            CreateCompilation(source).VerifyDiagnostics(
+                // (6,18): error CS1503: Argument 2: cannot convert from 'string' to 'int'
+                //         Test1(x, x);
+                Diagnostic(ErrorCode.ERR_BadArgType, "x").WithArguments("2", "string", "int").WithLocation(6, 18),
+                // (7,26): error CS1503: Argument 2: cannot convert from 'string' to 'int'
+                //         Test1<string>(x, x);
+                Diagnostic(ErrorCode.ERR_BadArgType, "x").WithArguments("2", "string", "int").WithLocation(7, 26),
+                // (8,15): error CS1503: Argument 1: cannot convert from 'string' to 'int'
+                //         Test2(x, x);
+                Diagnostic(ErrorCode.ERR_BadArgType, "x").WithArguments("1", "string", "int").WithLocation(8, 15),
+                // (9,23): error CS1503: Argument 1: cannot convert from 'string' to 'int'
+                //         Test2<string>(x, x);
+                Diagnostic(ErrorCode.ERR_BadArgType, "x").WithArguments("1", "string", "int").WithLocation(9, 23)
+                );
+        }
+
+        [Fact]
+        public void ArgumentMismatch_06_With_Constraints_Violation()
+        {
+            var source = """
+class Program
+{
+    static void Main()
+    {
+        I1<string> x = null;
+        string y = null;
+        Test1(x, y);
+        Test1<string>(x, y);
+        Test2(y, x);
+        Test2<string>(y, x);
+    }
+
+    static void Test1<T>(I1<T> x, int y) where T : struct
+    {
+    }
+
+    static void Test2<T>(int y, I1<T> x) where T : struct
+    {
+    }
+}
+
+interface I1<T> where T : struct;
+""";
+
+            CreateCompilation(source).VerifyDiagnostics(
+                // (5,12): error CS0453: The type 'string' must be a non-nullable value type in order to use it as parameter 'T' in the generic type or method 'I1<T>'
+                //         I1<string> x = null;
+                Diagnostic(ErrorCode.ERR_ValConstraintNotSatisfied, "string").WithArguments("I1<T>", "T", "string").WithLocation(5, 12),
+                // (7,18): error CS1503: Argument 2: cannot convert from 'string' to 'int'
+                //         Test1(x, y);
+                Diagnostic(ErrorCode.ERR_BadArgType, "y").WithArguments("2", "string", "int").WithLocation(7, 18),
+                // (8,9): error CS0453: The type 'string' must be a non-nullable value type in order to use it as parameter 'T' in the generic type or method 'Program.Test1<T>(I1<T>, int)'
+                //         Test1<string>(x, y);
+                Diagnostic(ErrorCode.ERR_ValConstraintNotSatisfied, "Test1<string>").WithArguments("Program.Test1<T>(I1<T>, int)", "T", "string").WithLocation(8, 9),
+                // (9,15): error CS1503: Argument 1: cannot convert from 'string' to 'int'
+                //         Test2(y, x);
+                Diagnostic(ErrorCode.ERR_BadArgType, "y").WithArguments("1", "string", "int").WithLocation(9, 15),
+                // (10,9): error CS0453: The type 'string' must be a non-nullable value type in order to use it as parameter 'T' in the generic type or method 'Program.Test2<T>(int, I1<T>)'
+                //         Test2<string>(y, x);
+                Diagnostic(ErrorCode.ERR_ValConstraintNotSatisfied, "Test2<string>").WithArguments("Program.Test2<T>(int, I1<T>)", "T", "string").WithLocation(10, 9)
+                );
+        }
+
+        [Fact]
+        public void ArgumentMismatch_07_And_Failed_Inference()
+        {
+            var source = """
+class Program
+{
+    static void Main()
+    {
+        I2<string> x = null;
+        long y = 0;
+
+        Test1(x, y);
+        Test2(y, x);
+    }
+
+    static void Test1<T>(I1<T> x, int y)
+    {
+    }
+
+    static void Test2<T>(int y, I1<T> x)
+    {
+    }
+}
+
+interface I1<T>;
+interface I2<T>;
+""";
+
+            CreateCompilation(source).VerifyDiagnostics(
+                // (8,18): error CS1503: Argument 2: cannot convert from 'long' to 'int'
+                //         Test1(x, y);
+                Diagnostic(ErrorCode.ERR_BadArgType, "y").WithArguments("2", "long", "int").WithLocation(8, 18),
+                // (9,15): error CS1503: Argument 1: cannot convert from 'long' to 'int'
+                //         Test2(y, x);
+                Diagnostic(ErrorCode.ERR_BadArgType, "y").WithArguments("1", "long", "int").WithLocation(9, 15)
+                );
+        }
+
+        [Fact]
+        public void ArgumentMismatch_08_Extension_This()
+        {
+            var source = """
+class Program
+{
+    static void Main()
+    {
+        string x = null;
+        long l = 0;
+        l.Test1(x, l);
+        l.Test1<int>(x, l);
+    }
+}
+
+static class Extensions
+{
+    public static void Test1<T>(this int x, T y, int z)
+    {
+    }
+}
+""";
+
+            CreateCompilation(source).VerifyDiagnostics(
+                // (7,9): error CS1929: 'long' does not contain a definition for 'Test1' and the best extension method overload 'Extensions.Test1<string>(int, string, int)' requires a receiver of type 'int'
+                //         l.Test1(x, l);
+                Diagnostic(ErrorCode.ERR_BadInstanceArgType, "l").WithArguments("long", "Test1", "Extensions.Test1<string>(int, string, int)", "int").WithLocation(7, 9),
+                // (8,9): error CS1929: 'long' does not contain a definition for 'Test1' and the best extension method overload 'Extensions.Test1<int>(int, int, int)' requires a receiver of type 'int'
+                //         l.Test1<int>(x, l);
+                Diagnostic(ErrorCode.ERR_BadInstanceArgType, "l").WithArguments("long", "Test1", "Extensions.Test1<int>(int, int, int)", "int").WithLocation(8, 9)
+                );
+        }
+
+        [Fact]
+        public void ArgumentMismatch_09_Extension_This()
+        {
+            var source = """
+class Program
+{
+    static void Main()
+    {
+        var o = new object();
+        o.Test1(1, "bad");
+    }
+}
+
+static class Extensions
+{
+    public static void Test1<T>(this T[] receiver, T value, int flags)
+    {
+    }
+}
+""";
+
+            CreateCompilation(source).VerifyDiagnostics(
+                // (6,9): error CS1929: 'object' does not contain a definition for 'Test1' and the best extension method overload 'Extensions.Test1<int>(int[], int, int)' requires a receiver of type 'int[]'
+                //         o.Test1(1, "bad");
+                Diagnostic(ErrorCode.ERR_BadInstanceArgType, "o").WithArguments("object", "Test1", "Extensions.Test1<int>(int[], int, int)", "int[]").WithLocation(6, 9)
+                );
+        }
+
+        [Fact]
+        public void ArgumentMismatch_10()
+        {
+            var source = """
+using System.Linq;
+
+class C
+{
+    void M(object[] objs)
+    {
+        var y = objs.Where(a => a is int).Cast();
+    }
+}
+""";
+
+            CreateCompilation(source, targetFramework: TargetFramework.Net50).VerifyDiagnostics(
+                // (7,17): error CS1929: 'IEnumerable<object>' does not contain a definition for 'Cast' and the best extension method overload 'ParallelEnumerable.Cast<TResult>(ParallelQuery)' requires a receiver of type 'System.Linq.ParallelQuery'
+                //         var y = objs.Where(a => a is int).Cast();
+                Diagnostic(ErrorCode.ERR_BadInstanceArgType, "objs.Where(a => a is int)").WithArguments("System.Collections.Generic.IEnumerable<object>", "Cast", "System.Linq.ParallelEnumerable.Cast<TResult>(System.Linq.ParallelQuery)", "System.Linq.ParallelQuery").WithLocation(7, 17)
+                );
         }
     }
 }
