@@ -3,13 +3,10 @@
 // See the LICENSE file in the project root for more information.
 
 using System;
-using System.Diagnostics;
 using System.Threading;
-using System.Threading.Tasks;
 using Microsoft.CodeAnalysis.ErrorReporting;
 using Microsoft.CodeAnalysis.Host;
 using Microsoft.CodeAnalysis.Internal.Log;
-using Microsoft.CodeAnalysis.Shared.TestHooks;
 using Microsoft.CodeAnalysis.Telemetry;
 using Microsoft.ServiceHub.Client;
 using Microsoft.ServiceHub.Framework;
@@ -25,8 +22,6 @@ internal sealed partial class ServiceHubRemoteHostClient : RemoteHostClient
     private readonly IErrorReportingService? _errorReportingService;
     private readonly IRemoteHostClientShutdownCancellationService? _shutdownCancellationService;
     private readonly IRemoteServiceCallbackDispatcherProvider _callbackDispatcherProvider;
-
-    private Process? _remoteProcess;
 
     private ServiceHubRemoteHostClient(
         SolutionServices services,
@@ -50,15 +45,12 @@ internal sealed partial class ServiceHubRemoteHostClient : RemoteHostClient
         _shutdownCancellationService = services.GetService<IRemoteHostClientShutdownCancellationService>();
     }
 
-    public static async Task<RemoteHostClient> CreateAsync(
+    public static RemoteHostClient Create(
         SolutionServices services,
-        string localSettingsDirectory,
-        AsynchronousOperationListenerProvider listenerProvider,
         IServiceBroker serviceBroker,
-        RemoteServiceCallbackDispatcherRegistry callbackDispatchers,
-        CancellationToken cancellationToken)
+        RemoteServiceCallbackDispatcherRegistry callbackDispatchers)
     {
-        using (Logger.LogBlock(FunctionId.ServiceHubRemoteHostClient_CreateAsync, KeyValueLogMessage.NoProperty, cancellationToken))
+        using (Logger.LogBlock(FunctionId.ServiceHubRemoteHostClient_CreateAsync, KeyValueLogMessage.NoProperty, CancellationToken.None))
         {
 #pragma warning disable ISB001    // Dispose of proxies
 #pragma warning disable VSTHRD012 // Provide JoinableTaskFactory where allowed
@@ -67,52 +59,7 @@ internal sealed partial class ServiceHubRemoteHostClient : RemoteHostClient
 
             var hubClient = new HubClient("ManagedLanguage.IDE.RemoteHostClient");
 
-            var client = new ServiceHubRemoteHostClient(services, serviceBrokerClient, hubClient, callbackDispatchers);
-
-            var workspaceConfigurationService = services.GetRequiredService<IWorkspaceConfigurationService>();
-
-            var remoteProcessIdAndErrorMessage = await client.TryInvokeAsync<IRemoteInitializationService, (int processId, string? errorMessage)>(
-                (service, cancellationToken) => service.InitializeAsync(workspaceConfigurationService.Options, localSettingsDirectory, cancellationToken),
-                cancellationToken).ConfigureAwait(false);
-
-            string? errorMessage = null;
-
-            if (remoteProcessIdAndErrorMessage.HasValue)
-            {
-                if (remoteProcessIdAndErrorMessage.Value.errorMessage != null)
-                    errorMessage = $"ServiceHub initialization error: {remoteProcessIdAndErrorMessage.Value.errorMessage}";
-
-                try
-                {
-                    client._remoteProcess = Process.GetProcessById(remoteProcessIdAndErrorMessage.Value.processId);
-                }
-                catch (Exception e)
-                {
-                    errorMessage = $"Unable to find Roslyn ServiceHub process: {e.Message}";
-                }
-            }
-            else
-            {
-                errorMessage = "Roslyn ServiceHub process initialization failed.";
-            }
-
-            if (errorMessage != null)
-            {
-                hubClient.Logger.TraceEvent(TraceEventType.Error, 1, errorMessage);
-
-                var descriptor = ServiceDescriptors.Instance.GetServiceDescriptor(typeof(IRemoteInitializationService));
-
-                services.GetRequiredService<IErrorReportingService>().ShowGlobalErrorInfo(
-                    errorMessage,
-                    TelemetryFeatureName.GetRemoteFeatureName(descriptor.ComponentName, descriptor.SimpleName),
-                    exception: null);
-            }
-
-            await client.TryInvokeAsync<IRemoteAsynchronousOperationListenerService>(
-                (service, cancellationToken) => service.EnableAsync(AsynchronousOperationListenerProvider.IsEnabled, listenerProvider.DiagnosticTokensEnabled, cancellationToken),
-                cancellationToken).ConfigureAwait(false);
-
-            return client;
+            return new ServiceHubRemoteHostClient(services, serviceBrokerClient, hubClient, callbackDispatchers);
         }
     }
 
@@ -137,8 +84,7 @@ internal sealed partial class ServiceHubRemoteHostClient : RemoteHostClient
             _serviceBrokerClient,
             _assetStorage,
             _errorReportingService,
-            _shutdownCancellationService,
-            _remoteProcess);
+            _shutdownCancellationService);
     }
 
     public override void Dispose()

@@ -20618,7 +20618,7 @@ internal abstract event System.EventHandler E;";
             IL_0007:  ret
         }
 }";
-            var ilReference = CompileIL(forwardingIL, prependDefaultHeader: false);
+            var ilReference = CompileIL(forwardingIL, prependDefaultHeader: false, expectedILErrors: "(25,1): ILA0065: Duplicate exported type 'Destination.TestClass'");
 
             var code = @"
 using TestSpace;
@@ -20675,7 +20675,7 @@ namespace ForwardingNamespace
 {
 	.assembly extern Destination2
 }";
-            var compilation = CreateCompilationWithILAndMscorlib40(userCode, forwardingIL, appendDefaultHeader: false);
+            var compilation = CreateCompilationWithILAndMscorlib40(userCode, forwardingIL, appendDefaultHeader: false, expectedILErrors: "(19,1): ILA0065: Duplicate exported type 'Destination.TestClass'");
 
             compilation.VerifyDiagnostics(
                 // (8,29): error CS8329: Module 'ForwarderModule.dll' in assembly 'Forwarder, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null' is forwarding the type 'Destination.TestClass' to multiple assemblies: 'Destination1, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null' and 'Destination2, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null'.
@@ -20738,7 +20738,15 @@ namespace ForwardingNamespace
 	.assembly extern Destination2
 }";
 
-            var compilation = CreateCompilationWithILAndMscorlib40(userCode, forwardingIL, appendDefaultHeader: false);
+            var compilation = CreateCompilationWithILAndMscorlib40(userCode, forwardingIL, appendDefaultHeader: false,
+                expectedILErrors: """
+                    (13,1): ILA0065: Duplicate exported type 'Destination.TestClass'
+                    (17,1): ILA0065: Duplicate exported type 'Destination.TestClass'
+                    (21,1): ILA0065: Duplicate exported type 'Destination.TestClass'
+                    (25,1): ILA0065: Duplicate exported type 'Destination.TestClass'
+                    (29,1): ILA0065: Duplicate exported type 'Destination.TestClass'
+                    (33,1): ILA0065: Duplicate exported type 'Destination.TestClass'
+                    """);
 
             compilation.VerifyDiagnostics(
                 // (8,29): error CS8329: Module 'ForwarderModule.dll' in assembly 'Forwarder, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null' is forwarding the type 'Destination.TestClass' to multiple assemblies: 'Destination1, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null' and 'Destination2, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null'.
@@ -20808,7 +20816,7 @@ namespace A
 	.assembly extern D2
 }";
 
-            var referenceC2 = CompileIL(codeC2, prependDefaultHeader: false);
+            var referenceC2 = CompileIL(codeC2, prependDefaultHeader: false, expectedILErrors: "(10,1): ILA0065: Duplicate exported type 'C.ClassC'");
 
             CreateCompilation(codeA, references: new MetadataReference[] { referenceB, referenceC2 }, assemblyName: "A").VerifyDiagnostics(
                 // (10,13): error CS8329: Module 'CModule.dll' in assembly 'C, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null' is forwarding the type 'C.ClassC' to multiple assemblies: 'D1, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null' and 'D2, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null'.
@@ -20876,7 +20884,7 @@ namespace A
 	.assembly extern D
 }";
 
-            var referenceC2 = CompileIL(codeC2, prependDefaultHeader: false);
+            var referenceC2 = CompileIL(codeC2, prependDefaultHeader: false, expectedILErrors: "(11,1): ILA0065: Duplicate exported type 'C.ClassC'");
 
             CreateCompilation(codeA, references: new MetadataReference[] { referenceB, referenceC2 }).VerifyDiagnostics(
                 // (10,38): error CS0012: The type 'ClassC' is defined in an assembly that is not referenced. You must add a reference to assembly 'D, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null'.
@@ -20925,7 +20933,7 @@ namespace C
 	.assembly extern D2
 }";
 
-            var ilModule = GetILModuleReference(ilSource, prependDefaultHeader: false);
+            var ilModule = GetILModuleReference(ilSource, prependDefaultHeader: false, expectedILErrors: "(9,1): ILA0065: Duplicate exported type 'Testspace.TestType'");
             CreateCompilation(string.Empty, references: new MetadataReference[] { ilModule }, assemblyName: "Forwarder").VerifyDiagnostics(
                 // error CS8329: Module 'ForwarderModule.dll' in assembly 'Forwarder, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null' is forwarding the type 'Testspace.TestType' to multiple assemblies: 'D1, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null' and 'D2, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null'.
                 Diagnostic(ErrorCode.ERR_TypeForwardedToMultipleAssemblies).WithArguments("ForwarderModule.dll", "Forwarder, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null", "Testspace.TestType", "D1, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null", "D2, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null").WithLocation(1, 1));
@@ -20945,7 +20953,7 @@ namespace C
 	.assembly extern D
 }";
 
-            var ilModule = GetILModuleReference(ilSource, prependDefaultHeader: false);
+            var ilModule = GetILModuleReference(ilSource, prependDefaultHeader: false, expectedILErrors: "(7,1): ILA0065: Duplicate exported type 'Testspace.TestType'");
             CreateCompilation(string.Empty, references: new MetadataReference[] { ilModule }).VerifyDiagnostics(
                 // error CS0012: The type 'TestType' is defined in an assembly that is not referenced. You must add a reference to assembly 'D, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null'.
                 Diagnostic(ErrorCode.ERR_NoTypeDef).WithArguments("Testspace.TestType", "D, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null").WithLocation(1, 1));
@@ -20979,7 +20987,7 @@ namespace Testspace
 	.assembly extern D2
 }";
 
-            var ilModuleReference = GetILModuleReference(ilSource, prependDefaultHeader: false);
+            var ilModuleReference = GetILModuleReference(ilSource, prependDefaultHeader: false, expectedILErrors: "(9,1): ILA0065: Duplicate exported type 'Testspace.TestType'");
             var forwarderCompilation = CreateEmptyCompilation(
                 source: string.Empty,
                 references: new MetadataReference[] { ilModuleReference },
@@ -21028,7 +21036,7 @@ namespace UserSpace
 	.assembly extern D2
 }";
 
-            var module1Reference = GetILModuleReference(module1IL, prependDefaultHeader: false);
+            var module1Reference = GetILModuleReference(module1IL, prependDefaultHeader: false, expectedILErrors: "(9,1): ILA0065: Duplicate exported type 'Testspace.TestType'");
 
             var module2IL = @"
 .module module12L.dll
@@ -21043,7 +21051,7 @@ namespace UserSpace
 	.assembly extern D4
 }";
 
-            var module2Reference = GetILModuleReference(module2IL, prependDefaultHeader: false);
+            var module2Reference = GetILModuleReference(module2IL, prependDefaultHeader: false, expectedILErrors: "(9,1): ILA0065: Duplicate exported type 'Testspace.TestType'");
 
             var forwarderCompilation = CreateEmptyCompilation(
                 source: string.Empty,
@@ -21120,7 +21128,7 @@ namespace B
 	.assembly extern E
 }";
 
-            var referenceC2 = CompileIL(codeC2, prependDefaultHeader: false);
+            var referenceC2 = CompileIL(codeC2, prependDefaultHeader: false, expectedILErrors: "(10,1): ILA0065: Duplicate exported type 'C.ClassC'");
 
             var codeD = @"
 .assembly D { }

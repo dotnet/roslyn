@@ -13,6 +13,7 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Testing;
 using Microsoft.CodeAnalysis.Testing;
 using Microsoft.CodeAnalysis.VisualBasic.Testing;
+using Roslyn.Utilities;
 using Test.Utilities;
 using Xunit;
 
@@ -945,7 +946,7 @@ namespace Microsoft.CodeAnalysis.PublicApiAnalyzers.UnitTests
         {
             // Type C has no public member "Method", but the shipped API has an entry for it.
 
-            var tempPath = Path.GetTempPath();
+            var tempPath = TempPathUtilities.GetTempPath();
             var shippedFilePath = Path.Combine(tempPath, ShippedFileName);
             var unshippedFilePath = Path.Combine(tempPath, UnshippedFileName);
 

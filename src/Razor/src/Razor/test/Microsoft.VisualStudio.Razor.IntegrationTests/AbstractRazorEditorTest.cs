@@ -12,6 +12,7 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Razor;
 using Microsoft.CodeAnalysis.Razor.Logging;
 using Microsoft.VisualStudio.Threading;
+using Roslyn.Utilities;
 using Xunit;
 using Xunit.Abstractions;
 
@@ -124,7 +125,7 @@ public abstract class AbstractRazorEditorTest(ITestOutputHelper testOutput) : Ab
 
     private static string CreateTemporaryPath()
     {
-        return Path.Combine(Path.GetTempPath(), "razor-test", Path.GetRandomFileName());
+        return Path.Combine(TempPathUtilities.GetTempPath(), "razor-test", Path.GetRandomFileName());
     }
 
     public override async Task DisposeAsync()

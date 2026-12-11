@@ -2796,21 +2796,9 @@ unsafe class C<T>
 }";
             var comp = CreateCompilation(source, options: WithNullable(TestOptions.UnsafeReleaseDll, NullableContextOptions.Enable));
             comp.VerifyDiagnostics(
-                // (6,9): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('C<string?>')
-                //         C<string?>* y1 = &x;
-                Diagnostic(ErrorCode.WRN_ManagedAddr, "C<string?>*").WithArguments("C<string?>").WithLocation(6, 9),
-                // (6,26): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('C<string>')
-                //         C<string?>* y1 = &x;
-                Diagnostic(ErrorCode.WRN_ManagedAddr, "&x").WithArguments("C<string>").WithLocation(6, 26),
                 // (6,26): warning CS8619: Nullability of reference types in value of type 'C<string>*' doesn't match target type 'C<string?>*'.
                 //         C<string?>* y1 = &x;
                 Diagnostic(ErrorCode.WRN_NullabilityMismatchInAssignment, "&x").WithArguments("C<string>*", "C<string?>*").WithLocation(6, 26),
-                // (7,9): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('C<string?>')
-                //         C<string?>* y2 = &x!;
-                Diagnostic(ErrorCode.WRN_ManagedAddr, "C<string?>*").WithArguments("C<string?>").WithLocation(7, 9),
-                // (7,26): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('C<string>')
-                //         C<string?>* y2 = &x!;
-                Diagnostic(ErrorCode.WRN_ManagedAddr, "&x!").WithArguments("C<string>").WithLocation(7, 26),
                 // (7,26): warning CS8619: Nullability of reference types in value of type 'C<string>*' doesn't match target type 'C<string?>*'.
                 //         C<string?>* y2 = &x!;
                 Diagnostic(ErrorCode.WRN_NullabilityMismatchInAssignment, "&x!").WithArguments("C<string>*", "C<string?>*").WithLocation(7, 26),
@@ -12517,15 +12505,15 @@ class B2 : A
                 // (25,50): warning CS8608: Nullability of reference types in type doesn't match overridden member.
                 //     public override event System.Action<string?> E1; // 2
                 Diagnostic(ErrorCode.WRN_NullabilityMismatchInTypeOnOverride, "E1").WithLocation(25, 50),
-                // (25,50): warning CS8618: Non-nullable event 'E1' is uninitialized. Consider declaring the event as nullable.
+                // (25,50): warning CS9404: Non-nullable event 'E1' must contain a non-null value when exiting constructor. Consider declaring the event as nullable.
                 //     public override event System.Action<string?> E1; // 2
-                Diagnostic(ErrorCode.WRN_UninitializedNonNullableField, "E1").WithArguments("event", "E1").WithLocation(25, 50),
+                Diagnostic(ErrorCode.WRN_UninitializedNonNullableEvent, "E1").WithArguments("event", "E1").WithLocation(25, 50),
                 // (26,49): warning CS8608: Nullability of reference types in type doesn't match overridden member.
                 //     public override event System.Action<string> E2; // 2
                 Diagnostic(ErrorCode.WRN_NullabilityMismatchInTypeOnOverride, "E2").WithLocation(26, 49),
-                // (26,49): warning CS8618: Non-nullable event 'E2' is uninitialized. Consider declaring the event as nullable.
+                // (26,49): warning CS9404: Non-nullable event 'E2' must contain a non-null value when exiting constructor. Consider declaring the event as nullable.
                 //     public override event System.Action<string> E2; // 2
-                Diagnostic(ErrorCode.WRN_UninitializedNonNullableField, "E2").WithArguments("event", "E2").WithLocation(26, 49)
+                Diagnostic(ErrorCode.WRN_UninitializedNonNullableEvent, "E2").WithArguments("event", "E2").WithLocation(26, 49)
                 );
 
             foreach (string typeName in new[] { "B1", "B2" })
@@ -12877,12 +12865,12 @@ class B2 : IA
                 // (18,41): warning CS8612: Nullability of reference types in type of 'event Action<string?> B1.E1' doesn't match implicitly implemented member 'event Action<string> IA.E1'.
                 //     public event System.Action<string?> E1 {add {} remove{}}
                 Diagnostic(ErrorCode.WRN_NullabilityMismatchInTypeOnImplicitImplementation, "E1").WithArguments("event Action<string?> B1.E1", "event Action<string> IA.E1").WithLocation(18, 41),
-                // (25,41): warning CS8618: Non-nullable event 'E1' is uninitialized. Consider declaring the event as nullable.
+                // (25,41): warning CS9404: Non-nullable event 'E1' must contain a non-null value when exiting constructor. Consider declaring the event as nullable.
                 //     public event System.Action<string?> E1; // 2
-                Diagnostic(ErrorCode.WRN_UninitializedNonNullableField, "E1").WithArguments("event", "E1").WithLocation(25, 41),
-                // (26,40): warning CS8618: Non-nullable event 'E2' is uninitialized. Consider declaring the event as nullable.
+                Diagnostic(ErrorCode.WRN_UninitializedNonNullableEvent, "E1").WithArguments("event", "E1").WithLocation(25, 41),
+                // (26,40): warning CS9404: Non-nullable event 'E2' must contain a non-null value when exiting constructor. Consider declaring the event as nullable.
                 //     public event System.Action<string> E2; // 2
-                Diagnostic(ErrorCode.WRN_UninitializedNonNullableField, "E2").WithArguments("event", "E2").WithLocation(26, 40)
+                Diagnostic(ErrorCode.WRN_UninitializedNonNullableEvent, "E2").WithArguments("event", "E2").WithLocation(26, 40)
                 );
 
             var ia = compilation.GetTypeByMetadataName("IA");
@@ -40852,6 +40840,299 @@ class Program
                 // (16,17): warning CS8625: Cannot convert null literal to non-nullable reference type.
                 //             F = null // 2
                 Diagnostic(ErrorCode.WRN_NullAsNonNullable, "null").WithLocation(16, 17));
+        }
+
+        [Fact, WorkItem(86755, "https://github.com/dotnet/roslyn/issues/86755")]
+        public void DisallowNull_NullableValueType_InObjectInitializer()
+        {
+            var source = @"
+using System.Diagnostics.CodeAnalysis;
+public class C
+{
+    [DisallowNull] public int? P { get; set; }
+    [DisallowNull] public int? F;
+}
+
+class Program
+{
+    static void M(int? i)
+    {
+        var c1 = new C();
+        c1.P = null; // 1
+
+        new C
+        {
+            P = null, // 2
+            F = null // 3
+        };
+
+        new C { P = i }; // 4
+        new C { P = 1, F = 2 };
+    }
+}";
+
+            var comp = CreateNullableCompilation(new[] { source, DisallowNullAttributeDefinition });
+            comp.VerifyDiagnostics(
+                // (14,16): warning CS8607: A possible null value may not be used for a type marked with [NotNull] or [DisallowNull]
+                //         c1.P = null; // 1
+                Diagnostic(ErrorCode.WRN_DisallowNullAttributeForbidsMaybeNullAssignment, "null").WithLocation(14, 16),
+                // (18,17): warning CS8607: A possible null value may not be used for a type marked with [NotNull] or [DisallowNull]
+                //             P = null, // 2
+                Diagnostic(ErrorCode.WRN_DisallowNullAttributeForbidsMaybeNullAssignment, "null").WithLocation(18, 17),
+                // (19,17): warning CS8607: A possible null value may not be used for a type marked with [NotNull] or [DisallowNull]
+                //             F = null // 3
+                Diagnostic(ErrorCode.WRN_DisallowNullAttributeForbidsMaybeNullAssignment, "null").WithLocation(19, 17),
+                // (22,21): warning CS8607: A possible null value may not be used for a type marked with [NotNull] or [DisallowNull]
+                //         new C { P = i }; // 4
+                Diagnostic(ErrorCode.WRN_DisallowNullAttributeForbidsMaybeNullAssignment, "i").WithLocation(22, 21));
+        }
+
+        [Fact, WorkItem(86755, "https://github.com/dotnet/roslyn/issues/86755")]
+        public void DisallowNull_NullableValueType_InTargetTypedNewObjectInitializer()
+        {
+            var source = @"
+using System.Diagnostics.CodeAnalysis;
+public class C
+{
+    [DisallowNull] public int? P { get; set; }
+}
+
+class Program
+{
+    static void M()
+    {
+        C c = new() { P = null }; // 1
+    }
+}";
+
+            var comp = CreateNullableCompilation(new[] { source, DisallowNullAttributeDefinition });
+            comp.VerifyDiagnostics(
+                // (12,27): warning CS8607: A possible null value may not be used for a type marked with [NotNull] or [DisallowNull]
+                //         C c = new() { P = null }; // 1
+                Diagnostic(ErrorCode.WRN_DisallowNullAttributeForbidsMaybeNullAssignment, "null").WithLocation(12, 27));
+        }
+
+        [Fact, WorkItem(86755, "https://github.com/dotnet/roslyn/issues/86755")]
+        public void DisallowNull_UnconstrainedTypeParameter_InObjectInitializer()
+        {
+            var source = @"
+using System.Diagnostics.CodeAnalysis;
+public class C<T>
+{
+    [DisallowNull] public T P { get; set; } = default!;
+}
+
+class Program
+{
+    static void M<T>()
+    {
+        var c = new C<T>();
+        c.P = default; // 1
+        new C<T> { P = default }; // 2
+    }
+}";
+
+            var comp = CreateNullableCompilation(new[] { source, DisallowNullAttributeDefinition });
+            comp.VerifyDiagnostics(
+                // (13,15): warning CS8601: Possible null reference assignment.
+                //         c.P = default; // 1
+                Diagnostic(ErrorCode.WRN_NullReferenceAssignment, "default").WithLocation(13, 15),
+                // (14,24): warning CS8601: Possible null reference assignment.
+                //         new C<T> { P = default }; // 2
+                Diagnostic(ErrorCode.WRN_NullReferenceAssignment, "default").WithLocation(14, 24));
+        }
+
+        [Fact, WorkItem(86755, "https://github.com/dotnet/roslyn/issues/86755")]
+        public void DisallowNull_NullableValueType_InWithAndNestedInitializer()
+        {
+            var source = @"
+using System.Diagnostics.CodeAnalysis;
+public struct S
+{
+    [DisallowNull] public int? P { get; set; }
+}
+
+public class D
+{
+    public S Inner;
+}
+
+class Program
+{
+    static void M(S s)
+    {
+        _ = s with { P = null }; // 1
+        _ = new D { Inner = { P = null } }; // 2
+    }
+}";
+
+            var comp = CreateNullableCompilation(new[] { source, DisallowNullAttributeDefinition });
+            comp.VerifyDiagnostics(
+                // (17,26): warning CS8607: A possible null value may not be used for a type marked with [NotNull] or [DisallowNull]
+                //         _ = s with { P = null }; // 1
+                Diagnostic(ErrorCode.WRN_DisallowNullAttributeForbidsMaybeNullAssignment, "null").WithLocation(17, 26),
+                // (18,35): warning CS8607: A possible null value may not be used for a type marked with [NotNull] or [DisallowNull]
+                //         _ = new D { Inner = { P = null } }; // 2
+                Diagnostic(ErrorCode.WRN_DisallowNullAttributeForbidsMaybeNullAssignment, "null").WithLocation(18, 35));
+        }
+
+        [Fact, WorkItem(86755, "https://github.com/dotnet/roslyn/issues/86755")]
+        public void DisallowNull_NullableValueType_OnSetter_InObjectInitializer()
+        {
+            var source = @"
+using System.Diagnostics.CodeAnalysis;
+public class C
+{
+    public int? P { get; [param: DisallowNull] set; }
+}
+";
+
+            var client = @"
+class Program
+{
+    static void M()
+    {
+        var c = new C();
+        c.P = null; // 1
+        _ = new C { P = null }; // 2
+    }
+}";
+
+            var library = CreateNullableCompilation(new[] { source, DisallowNullAttributeDefinition });
+            var comp = CreateCompilation(
+                client,
+                options: WithNullableEnable(), references: new[] { library.EmitToImageReference() });
+            comp.VerifyDiagnostics(
+                // (7,15): warning CS8607: A possible null value may not be used for a type marked with [NotNull] or [DisallowNull]
+                //         c.P = null; // 1
+                Diagnostic(ErrorCode.WRN_DisallowNullAttributeForbidsMaybeNullAssignment, "null").WithLocation(7, 15),
+                // (8,25): warning CS8607: A possible null value may not be used for a type marked with [NotNull] or [DisallowNull]
+                //         _ = new C { P = null }; // 2
+                Diagnostic(ErrorCode.WRN_DisallowNullAttributeForbidsMaybeNullAssignment, "null").WithLocation(8, 25));
+        }
+
+        [Fact, WorkItem(86755, "https://github.com/dotnet/roslyn/issues/86755")]
+        public void DisallowNull_StructConstrainedTypeParameter_NullableT_InObjectInitializer()
+        {
+            var source = @"
+using System.Diagnostics.CodeAnalysis;
+public class C<T> where T : struct
+{
+    [DisallowNull] public T? P { get; set; }
+    [DisallowNull] public T? F;
+}
+
+class Program
+{
+    static void M<T>() where T : struct
+    {
+        var c = new C<T>();
+        c.P = null; // 1
+        c.F = null; // 2
+        new C<T> { P = null, F = null }; // 3, 4
+    }
+}";
+
+            var comp = CreateNullableCompilation(new[] { source, DisallowNullAttributeDefinition });
+            comp.VerifyDiagnostics(
+                // (14,15): warning CS8607: A possible null value may not be used for a type marked with [NotNull] or [DisallowNull]
+                //         c.P = null; // 1
+                Diagnostic(ErrorCode.WRN_DisallowNullAttributeForbidsMaybeNullAssignment, "null").WithLocation(14, 15),
+                // (15,15): warning CS8607: A possible null value may not be used for a type marked with [NotNull] or [DisallowNull]
+                //         c.F = null; // 2
+                Diagnostic(ErrorCode.WRN_DisallowNullAttributeForbidsMaybeNullAssignment, "null").WithLocation(15, 15),
+                // (16,24): warning CS8607: A possible null value may not be used for a type marked with [NotNull] or [DisallowNull]
+                //         new C<T> { P = null, F = null }; // 3, 4
+                Diagnostic(ErrorCode.WRN_DisallowNullAttributeForbidsMaybeNullAssignment, "null").WithLocation(16, 24),
+                // (16,34): warning CS8607: A possible null value may not be used for a type marked with [NotNull] or [DisallowNull]
+                //         new C<T> { P = null, F = null }; // 3, 4
+                Diagnostic(ErrorCode.WRN_DisallowNullAttributeForbidsMaybeNullAssignment, "null").WithLocation(16, 34));
+        }
+
+        [Fact, WorkItem(86755, "https://github.com/dotnet/roslyn/issues/86755")]
+        public void DisallowNull_NullableValueType_Record_With()
+        {
+            var source = @"
+using System.Diagnostics.CodeAnalysis;
+public record C
+{
+    [DisallowNull] public int? P { get; set; }
+    [DisallowNull] public int? F;
+}
+
+class Program
+{
+    static void M(C c)
+    {
+        _ = c with { P = null }; // 1
+        _ = c with { F = null }; // 2
+        _ = c with { P = 1, F = 2 };
+    }
+}";
+
+            var comp = CreateNullableCompilation(new[] { source, DisallowNullAttributeDefinition });
+            comp.VerifyDiagnostics(
+                // (13,26): warning CS8607: A possible null value may not be used for a type marked with [NotNull] or [DisallowNull]
+                //         _ = c with { P = null }; // 1
+                Diagnostic(ErrorCode.WRN_DisallowNullAttributeForbidsMaybeNullAssignment, "null").WithLocation(13, 26),
+                // (14,26): warning CS8607: A possible null value may not be used for a type marked with [NotNull] or [DisallowNull]
+                //         _ = c with { F = null }; // 2
+                Diagnostic(ErrorCode.WRN_DisallowNullAttributeForbidsMaybeNullAssignment, "null").WithLocation(14, 26));
+        }
+
+        [Fact, WorkItem(86755, "https://github.com/dotnet/roslyn/issues/86755")]
+        public void DisallowNull_NullableValueType_StructContainingTypes()
+        {
+            var source = @"
+using System.Diagnostics.CodeAnalysis;
+public struct Inner
+{
+    [DisallowNull] public int? P { get; set; }
+    [DisallowNull] public int? F;
+}
+
+public struct Outer
+{
+    public Inner I;
+    public Inner J;
+}
+
+public record struct R
+{
+    [DisallowNull] public int? P { get; set; }
+}
+
+class Program
+{
+    static void M(Outer o, R r)
+    {
+        _ = new Inner { P = null, F = null }; // 1, 2
+        _ = new Outer { I = { P = null }, J = { F = null } }; // 3, 4
+        _ = new R { P = null }; // 5
+        _ = r with { P = null }; // 6
+    }
+}";
+
+            var comp = CreateNullableCompilation(new[] { source, DisallowNullAttributeDefinition });
+            comp.VerifyDiagnostics(
+                // (24,29): warning CS8607: A possible null value may not be used for a type marked with [NotNull] or [DisallowNull]
+                //         _ = new Inner { P = null, F = null }; // 1, 2
+                Diagnostic(ErrorCode.WRN_DisallowNullAttributeForbidsMaybeNullAssignment, "null").WithLocation(24, 29),
+                // (24,39): warning CS8607: A possible null value may not be used for a type marked with [NotNull] or [DisallowNull]
+                //         _ = new Inner { P = null, F = null }; // 1, 2
+                Diagnostic(ErrorCode.WRN_DisallowNullAttributeForbidsMaybeNullAssignment, "null").WithLocation(24, 39),
+                // (25,35): warning CS8607: A possible null value may not be used for a type marked with [NotNull] or [DisallowNull]
+                //         _ = new Outer { I = { P = null }, J = { F = null } }; // 3, 4
+                Diagnostic(ErrorCode.WRN_DisallowNullAttributeForbidsMaybeNullAssignment, "null").WithLocation(25, 35),
+                // (25,53): warning CS8607: A possible null value may not be used for a type marked with [NotNull] or [DisallowNull]
+                //         _ = new Outer { I = { P = null }, J = { F = null } }; // 3, 4
+                Diagnostic(ErrorCode.WRN_DisallowNullAttributeForbidsMaybeNullAssignment, "null").WithLocation(25, 53),
+                // (26,25): warning CS8607: A possible null value may not be used for a type marked with [NotNull] or [DisallowNull]
+                //         _ = new R { P = null }; // 5
+                Diagnostic(ErrorCode.WRN_DisallowNullAttributeForbidsMaybeNullAssignment, "null").WithLocation(26, 25),
+                // (27,26): warning CS8607: A possible null value may not be used for a type marked with [NotNull] or [DisallowNull]
+                //         _ = r with { P = null }; // 6
+                Diagnostic(ErrorCode.WRN_DisallowNullAttributeForbidsMaybeNullAssignment, "null").WithLocation(27, 26));
         }
 
         [Fact]
@@ -75702,15 +75983,15 @@ class Test
                     // (12,9): warning CS8602: Dereference of a possibly null reference.
                     //         E1();
                     Diagnostic(ErrorCode.WRN_NullReferenceReceiver, "E1").WithLocation(12, 9),
-                    // (16,14): warning CS8618: Non-nullable event 'E2' is uninitialized. Consider declaring the event as nullable.
+                    // (16,14): warning CS9404: Non-nullable event 'E2' must contain a non-null value when exiting constructor. Consider declaring the event as nullable.
                     //     event D2 E2;
-                    Diagnostic(ErrorCode.WRN_UninitializedNonNullableField, "E2").WithArguments("event", "E2").WithLocation(16, 14),
+                    Diagnostic(ErrorCode.WRN_UninitializedNonNullableEvent, "E2").WithArguments("event", "E2").WithLocation(16, 14),
                     // (20,12): warning CS8625: Cannot convert null literal to non-nullable reference type.
                     //         E2(null);
                     Diagnostic(ErrorCode.WRN_NullAsNonNullable, "null").WithLocation(20, 12),
-                    // (24,14): warning CS8618: Non-nullable event 'E3' is uninitialized. Consider declaring the event as nullable.
+                    // (24,14): warning CS9404: Non-nullable event 'E3' must contain a non-null value when exiting constructor. Consider declaring the event as nullable.
                     //     event D3 E3;
-                    Diagnostic(ErrorCode.WRN_UninitializedNonNullableField, "E3").WithArguments("event", "E3").WithLocation(24, 14),
+                    Diagnostic(ErrorCode.WRN_UninitializedNonNullableEvent, "E3").WithArguments("event", "E3").WithLocation(24, 14),
                     // (28,21): warning CS8600: Converting null literal or possible null value to non-nullable type.
                     //         object x3 = E3();
                     Diagnostic(ErrorCode.WRN_ConvertingNullableToNonNullable, "E3()").WithLocation(28, 21),
@@ -75872,9 +76153,9 @@ class Test
 " }, options: WithNullableEnable());
 
             c.VerifyDiagnostics(
-                // (8,32): warning CS8618: Non-nullable event 'E1' is uninitialized. Consider declaring the event as nullable.
+                // (8,32): warning CS9404: Non-nullable event 'E1' must contain a non-null value when exiting constructor. Consider declaring the event as nullable.
                 //     public event System.Action E1;
-                Diagnostic(ErrorCode.WRN_UninitializedNonNullableField, "E1").WithArguments("event", "E1").WithLocation(8, 32),
+                Diagnostic(ErrorCode.WRN_UninitializedNonNullableEvent, "E1").WithArguments("event", "E1").WithLocation(8, 32),
                 // (12,28): warning CS8602: Dereference of a possibly null reference.
                 //         System.Action v1 = x1.E1;
                 Diagnostic(ErrorCode.WRN_NullReferenceReceiver, "x1").WithLocation(12, 28)
@@ -76153,9 +76434,9 @@ class B
             var comp = CreateCompilation(new[] { source }, options: WithNullableEnable());
             // https://github.com/dotnet/roslyn/issues/31018: Report warnings for // 3 and // 4.
             comp.VerifyDiagnostics(
-                // (6,30): warning CS8618: Non-nullable event 'E' must contain a non-null value when exiting constructor. Consider adding the 'required' modifier or declaring the event as nullable.
+                // (6,30): warning CS9404: Non-nullable event 'E' must contain a non-null value when exiting constructor. Consider declaring the event as nullable.
                 //     event Action<A<object?>> E;
-                Diagnostic(ErrorCode.WRN_UninitializedNonNullableField, "E").WithArguments("event", "E").WithLocation(6, 30),
+                Diagnostic(ErrorCode.WRN_UninitializedNonNullableEvent, "E").WithArguments("event", "E").WithLocation(6, 30),
                 // (10,17): warning CS8622: Nullability of reference types in type of parameter 'a' of 'void B.F1(A<object> a)' doesn't match the target delegate 'Action<A<object?>>' (possibly because of nullability attributes).
                 //         b1.E += F1; // 1
                 Diagnostic(ErrorCode.WRN_NullabilityMismatchInParameterTypeOfTargetDelegate, "F1").WithArguments("a", "void B.F1(A<object> a)", "System.Action<A<object?>>").WithLocation(10, 17),
@@ -77447,12 +77728,12 @@ class C
         public void NullableAttribute_04()
         {
             var source =
-@"#pragma warning disable 8618
+@"#pragma warning disable 8618, 9404
 using System.Runtime.CompilerServices;
 
 public abstract class B
 {
-    [Nullable(0)] public string F1; 
+    [Nullable(0)] public string F1;
     [Nullable(1)] public event System.Action E1;
     [Nullable(2)] public string[][,] P2 {get; set;}
     [return:Nullable(0)] public System.Action<string?> M1(string? x) 
@@ -77530,14 +77811,14 @@ public class CL0
 ";
 
             string source1 =
-@"#pragma warning disable 8618
+@"#pragma warning disable 8618, 9404
 using System;
 
 
-partial class C 
+partial class C
 {
 
-    partial class B 
+    partial class B
     {
 #nullable enable
         public event Action E1;
@@ -77778,9 +78059,9 @@ partial class C
                 // (8,38): warning CS8632: The annotation for nullable reference types should only be used in code within a '#nullable' annotations context.
                 //         void Test21(CL0.CL1 c, Action? x21) // 4
                 Diagnostic(ErrorCode.WRN_MissingNonNullTypesContextForAnnotation, "?").WithLocation(8, 38),
-                // (11,29): warning CS8618: Non-nullable event 'E1' is uninitialized. Consider declaring the event as nullable.
+                // (11,29): warning CS9404: Non-nullable event 'E1' must contain a non-null value when exiting constructor. Consider declaring the event as nullable.
                 //         public event Action E1;
-                Diagnostic(ErrorCode.WRN_UninitializedNonNullableField, "E1").WithArguments("event", "E1").WithLocation(11, 29)
+                Diagnostic(ErrorCode.WRN_UninitializedNonNullableEvent, "E1").WithArguments("event", "E1").WithLocation(11, 29)
                 );
 
             CSharpCompilation c1 = CreateCompilation(new[] { lib },
@@ -77940,9 +78221,9 @@ partial class C
                                                                 options: WithNullableEnable());
 
             c.VerifyDiagnostics(
-                // (9,29): warning CS8618: Non-nullable event 'E1' is uninitialized. Consider declaring the event as nullable.
+                // (9,29): warning CS9404: Non-nullable event 'E1' must contain a non-null value when exiting constructor. Consider declaring the event as nullable.
                 //         public event Action E1;
-                Diagnostic(ErrorCode.WRN_UninitializedNonNullableField, "E1").WithArguments("event", "E1").WithLocation(9, 29),
+                Diagnostic(ErrorCode.WRN_UninitializedNonNullableEvent, "E1").WithArguments("event", "E1").WithLocation(9, 29),
                 // (9,38): warning CS8632: The annotation for nullable reference types should only be used in code within a '#nullable' annotations context.
                 //         void Test21(CL0.CL1 c, Action? x21) // 4
                 Diagnostic(ErrorCode.WRN_MissingNonNullTypesContextForAnnotation, "?").WithLocation(9, 38),
@@ -78081,9 +78362,9 @@ partial class C
                                                                 options: WithNullableEnable());
 
             c.VerifyDiagnostics(
-                // (9,29): warning CS8618: Non-nullable event 'E1' is uninitialized. Consider declaring the event as nullable.
+                // (9,29): warning CS9404: Non-nullable event 'E1' must contain a non-null value when exiting constructor. Consider declaring the event as nullable.
                 //         public event Action E1;
-                Diagnostic(ErrorCode.WRN_UninitializedNonNullableField, "E1").WithArguments("event", "E1").WithLocation(9, 29),
+                Diagnostic(ErrorCode.WRN_UninitializedNonNullableEvent, "E1").WithArguments("event", "E1").WithLocation(9, 29),
                 // (10,38): warning CS8632: The annotation for nullable reference types should only be used in code within a '#nullable' annotations context.
                 //         void Test21(CL0.CL1 c, Action? x21) // 4
                 Diagnostic(ErrorCode.WRN_MissingNonNullTypesContextForAnnotation, "?").WithLocation(10, 38),
@@ -82118,7 +82399,7 @@ public class D
         public void NonNullTypesInCSharp7_FromMetadata()
         {
             var libSource = @"#nullable enable
-#pragma warning disable 8618
+#pragma warning disable 8618, 9404
 public class C
 {
     public static string field;
@@ -94044,12 +94325,6 @@ class C
             var comp = CreateCompilation(new[] { source }, options: WithNullableEnable(TestOptions.UnsafeDebugDll));
             comp.VerifyTypes();
             comp.VerifyDiagnostics(
-                // (4,28): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('object')
-                //     static void G(object?* x, object* y) // 1
-                Diagnostic(ErrorCode.WRN_ManagedAddr, "x").WithArguments("object").WithLocation(4, 28),
-                // (4,39): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('object')
-                //     static void G(object?* x, object* y) // 1
-                Diagnostic(ErrorCode.WRN_ManagedAddr, "y").WithArguments("object").WithLocation(4, 39),
                 // (7,9): error CS0306: The type 'object*' may not be used as a type argument
                 //         F(x, x)/*T:object?**/; // 2
                 Diagnostic(ErrorCode.ERR_BadTypeArgument, "F").WithArguments("object*").WithLocation(7, 9),
@@ -94076,10 +94351,7 @@ class C
                 Diagnostic(ErrorCode.ERR_BadTypeArgument, "F").WithArguments("object*").WithLocation(14, 9),
                 // (15,9): error CS0306: The type 'object*' may not be used as a type argument
                 //         F(z, z)/*T:object**/;  // 10
-                Diagnostic(ErrorCode.ERR_BadTypeArgument, "F").WithArguments("object*").WithLocation(15, 9),
-                // (20,27): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('object')
-                //     public static object* z = null; // 11
-                Diagnostic(ErrorCode.WRN_ManagedAddr, "z").WithArguments("object").WithLocation(20, 27)
+                Diagnostic(ErrorCode.ERR_BadTypeArgument, "F").WithArguments("object*").WithLocation(15, 9)
                 );
         }
 
@@ -110495,7 +110767,7 @@ class B
 @"using System;
 #pragma warning disable 0067
 #pragma warning disable 0169
-#pragma warning disable 8618
+#pragma warning disable 8618, 9404
 delegate T? D<T>();
 class A<T>
 {
@@ -115698,7 +115970,7 @@ class C
         {
             var source =
 @"#pragma warning disable 0649
-#pragma warning disable 8618
+#pragma warning disable 8618, 9404
 delegate void D();
 class C
 {
@@ -123962,9 +124234,9 @@ class Program
             var comp = CreateCompilation(new[] { source }, options: WithNullableEnable());
             // https://github.com/dotnet/roslyn/issues/31018: Report warnings.
             comp.VerifyDiagnostics(
-                // (5,25): warning CS8618: Non-nullable event 'E' is uninitialized. Consider declaring the event as nullable.
+                // (5,25): warning CS9404: Non-nullable event 'E' must contain a non-null value when exiting constructor. Consider declaring the event as nullable.
                 //     internal event D<T> E;
-                Diagnostic(ErrorCode.WRN_UninitializedNonNullableField, "E").WithArguments("event", "E").WithLocation(5, 25)
+                Diagnostic(ErrorCode.WRN_UninitializedNonNullableEvent, "E").WithArguments("event", "E").WithLocation(5, 25)
                 );
         }
 

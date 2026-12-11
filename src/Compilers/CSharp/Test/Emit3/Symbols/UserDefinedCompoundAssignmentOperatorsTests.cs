@@ -7728,12 +7728,13 @@ public class Program
             verifier.VerifyIL("Program.Main",
 @"
 {
-  // Code size      102 (0x66)
+  // Code size      105 (0x69)
   .maxstack  2
   .locals init (C1 V_0, //x
                 bool V_1,
                 C1 V_2,
-                bool V_3)
+                bool V_3,
+                C1 V_4)
   IL_0000:  nop
   IL_0001:  ldloca.s   V_0
   IL_0003:  initobj    ""C1""
@@ -7774,37 +7775,37 @@ public class Program
       IL_0035:  leave.s    IL_0037
     }
     IL_0037:  nop
-    IL_0038:  leave.s    IL_0065
+    IL_0038:  leave.s    IL_0068
   }
   filter
   {
     IL_003a:  pop
     IL_003b:  ldloc.0
-    IL_003c:  stloc.2
-    IL_003d:  ldloca.s   V_2
-    IL_003f:  call       ""void C1.op_DecrementAssignment()""
-    IL_0044:  nop
-    IL_0045:  ldloc.2
-    IL_0046:  stloc.0
-    IL_0047:  ldloc.2
-    IL_0048:  call       ""bool C1.op_Implicit(C1)""
-    IL_004d:  stloc.3
-    IL_004e:  ldloc.3
-    IL_004f:  ldc.i4.0
-    IL_0050:  cgt.un
-    IL_0052:  endfilter
+    IL_003c:  stloc.s    V_4
+    IL_003e:  ldloca.s   V_4
+    IL_0040:  call       ""void C1.op_DecrementAssignment()""
+    IL_0045:  nop
+    IL_0046:  ldloc.s    V_4
+    IL_0048:  stloc.0
+    IL_0049:  ldloc.s    V_4
+    IL_004b:  call       ""bool C1.op_Implicit(C1)""
+    IL_0050:  stloc.3
+    IL_0051:  ldloc.3
+    IL_0052:  ldc.i4.0
+    IL_0053:  cgt.un
+    IL_0055:  endfilter
   }  // end filter
   {  // handler
-    IL_0054:  pop
-    IL_0055:  nop
-    IL_0056:  ldloc.0
-    IL_0057:  ldfld      ""int C1._F""
-    IL_005c:  call       ""void System.Console.Write(int)""
-    IL_0061:  nop
-    IL_0062:  nop
-    IL_0063:  leave.s    IL_0065
+    IL_0057:  pop
+    IL_0058:  nop
+    IL_0059:  ldloc.0
+    IL_005a:  ldfld      ""int C1._F""
+    IL_005f:  call       ""void System.Console.Write(int)""
+    IL_0064:  nop
+    IL_0065:  nop
+    IL_0066:  leave.s    IL_0068
   }
-  IL_0065:  ret
+  IL_0068:  ret
 }
 ");
         }
@@ -19894,12 +19895,13 @@ public class Program
             verifier.VerifyIL("Program.Main",
 @"
 {
-  // Code size      104 (0x68)
+  // Code size      107 (0x6b)
   .maxstack  2
   .locals init (C1 V_0, //x
                 bool V_1,
                 C1 V_2,
-                bool V_3)
+                bool V_3,
+                C1 V_4)
   IL_0000:  nop
   IL_0001:  ldloca.s   V_0
   IL_0003:  initobj    ""C1""
@@ -19941,38 +19943,38 @@ public class Program
       IL_0036:  leave.s    IL_0038
     }
     IL_0038:  nop
-    IL_0039:  leave.s    IL_0067
+    IL_0039:  leave.s    IL_006a
   }
   filter
   {
     IL_003b:  pop
     IL_003c:  ldloc.0
-    IL_003d:  stloc.2
-    IL_003e:  ldloca.s   V_2
-    IL_0040:  ldc.i4.1
-    IL_0041:  call       ""void C1.op_SubtractionAssignment(int)""
-    IL_0046:  nop
-    IL_0047:  ldloc.2
-    IL_0048:  stloc.0
-    IL_0049:  ldloc.2
-    IL_004a:  call       ""bool C1.op_Implicit(C1)""
-    IL_004f:  stloc.3
-    IL_0050:  ldloc.3
-    IL_0051:  ldc.i4.0
-    IL_0052:  cgt.un
-    IL_0054:  endfilter
+    IL_003d:  stloc.s    V_4
+    IL_003f:  ldloca.s   V_4
+    IL_0041:  ldc.i4.1
+    IL_0042:  call       ""void C1.op_SubtractionAssignment(int)""
+    IL_0047:  nop
+    IL_0048:  ldloc.s    V_4
+    IL_004a:  stloc.0
+    IL_004b:  ldloc.s    V_4
+    IL_004d:  call       ""bool C1.op_Implicit(C1)""
+    IL_0052:  stloc.3
+    IL_0053:  ldloc.3
+    IL_0054:  ldc.i4.0
+    IL_0055:  cgt.un
+    IL_0057:  endfilter
   }  // end filter
   {  // handler
-    IL_0056:  pop
-    IL_0057:  nop
-    IL_0058:  ldloc.0
-    IL_0059:  ldfld      ""int C1._F""
-    IL_005e:  call       ""void System.Console.Write(int)""
-    IL_0063:  nop
-    IL_0064:  nop
-    IL_0065:  leave.s    IL_0067
+    IL_0059:  pop
+    IL_005a:  nop
+    IL_005b:  ldloc.0
+    IL_005c:  ldfld      ""int C1._F""
+    IL_0061:  call       ""void System.Console.Write(int)""
+    IL_0066:  nop
+    IL_0067:  nop
+    IL_0068:  leave.s    IL_006a
   }
-  IL_0067:  ret
+  IL_006a:  ret
 }
 ");
         }

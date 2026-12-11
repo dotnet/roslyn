@@ -201,7 +201,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             // resolved as extension methods and the extension methods are defined in
             // types derived from System.Object.
             bool checkOverriddenOrHidden = !((options & Options.IsExtensionMethodResolution) != 0 &&
-                members.All(static m => m.ContainingSymbol is NamedTypeSymbol { BaseTypeNoUseSiteDiagnostics.SpecialType: SpecialType.System_Object }));
+                members.All(static m => m.ContainingSymbol is NamedTypeSymbol { BaseTypeNoUseSiteDiagnostics: null or { SpecialType: SpecialType.System_Object } }));
 
             // First, attempt overload resolution not getting complete results.
             PerformMemberOverloadResolution(

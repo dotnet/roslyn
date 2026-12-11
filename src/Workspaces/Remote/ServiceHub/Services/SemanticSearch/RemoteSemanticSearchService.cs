@@ -95,8 +95,8 @@ internal sealed class RemoteSemanticSearchService(
     {
         return RunServiceAsync(async cancellationToken =>
         {
-            var services = GetWorkspaceServices();
-            var service = GetRequiredService<ISemanticSearchQueryService>();
+            var services = await GetWorkspaceServicesAsync(cancellationToken).ConfigureAwait(false);
+            var service = await GetRequiredServiceAsync<ISemanticSearchQueryService>(cancellationToken).ConfigureAwait(false);
             var result = service.CompileQuery(services, query, targetLanguage, referenceAssembliesDir, TraceLogger, cancellationToken);
 
             return result;
@@ -110,7 +110,7 @@ internal sealed class RemoteSemanticSearchService(
     {
         return RunServiceAsync(async cancellationToken =>
         {
-            var service = GetRequiredService<ISemanticSearchQueryService>();
+            var service = await GetRequiredServiceAsync<ISemanticSearchQueryService>(cancellationToken).ConfigureAwait(false);
             service.DiscardQuery(queryId);
         }, cancellationToken);
     }
@@ -127,7 +127,7 @@ internal sealed class RemoteSemanticSearchService(
     {
         return RunServiceAsync(solutionChecksum, async solution =>
         {
-            var service = GetRequiredService<ISemanticSearchQueryService>();
+            var service = await GetRequiredServiceAsync<ISemanticSearchQueryService>(cancellationToken).ConfigureAwait(false);
             var clientCallbacks = new ClientCallbacks(callback, callbackId);
 
             return await service.ExecuteQueryAsync(solution, queryId, observer: clientCallbacks, options, TraceLogger, cancellationToken).ConfigureAwait(false);

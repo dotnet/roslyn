@@ -55,7 +55,7 @@ public abstract class AbstractPdbSourceDocumentTests
 
     protected static async Task RunTestAsync(Func<string, Task> testRunner)
     {
-        var path = Path.Combine(Path.GetTempPath(), nameof(PdbSourceDocumentTests));
+        var path = Path.Combine(TempPathUtilities.GetTempPath(), nameof(PdbSourceDocumentTests));
 
         try
         {

@@ -26,6 +26,7 @@ Imports Microsoft.VisualStudio.LanguageServices.TaskList
 Imports Microsoft.VisualStudio.LanguageServices.UnitTests.CodeModel
 Imports Microsoft.VisualStudio.LanguageServices.UnitTests.Diagnostics
 Imports Microsoft.VisualStudio.Shell.Interop
+Imports Roslyn.Utilities
 
 Namespace Microsoft.VisualStudio.LanguageServices.UnitTests.ProjectSystemShim.Framework
 
@@ -155,7 +156,7 @@ Namespace Microsoft.VisualStudio.LanguageServices.UnitTests.ProjectSystemShim.Fr
         End Sub
 
         Private Function CreateProjectFile(projectName As String) As String
-            Dim dir = Path.Combine(Path.GetTempPath, Guid.NewGuid().ToString("N"))
+            Dim dir = Path.Combine(TempPathUtilities.GetTempPath(), Guid.NewGuid().ToString("N"))
             Directory.CreateDirectory(dir)
             Dim result = Path.Combine(dir, projectName + ".vbproj")
             File.WriteAllText(result, "<Project></Project>")

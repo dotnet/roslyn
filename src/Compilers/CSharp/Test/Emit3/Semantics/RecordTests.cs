@@ -1552,16 +1552,16 @@ public unsafe record C
             var comp = CreateCompilation(src);
             comp.VerifyDiagnostics();
             comp.VerifyEmitDiagnostics(
-                // (6,20): error CS9404: Record member 'C.PrintMembers(StringBuilder)' must be declared explicitly because property 'C.P1' has type 'RefLike', which is a ref struct or a type parameter allowing ref structs that cannot be printed automatically unless it overrides ToString.
+                // (6,20): error CS9405: Record member 'C.PrintMembers(StringBuilder)' must be declared explicitly because property 'C.P1' has type 'RefLike', which is a ref struct or a type parameter allowing ref structs that cannot be printed automatically unless it overrides ToString.
                 //     public RefLike P1 => default;
                 Diagnostic(ErrorCode.ERR_RecordPrintMembersRefStructProperty, "P1").WithArguments("C.PrintMembers(System.Text.StringBuilder)", "C.P1", "RefLike").WithLocation(6, 20),
-                // (8,20): error CS9404: Record member 'C.PrintMembers(StringBuilder)' must be declared explicitly because property 'C.P3' has type 'RefLike', which is a ref struct or a type parameter allowing ref structs that cannot be printed automatically unless it overrides ToString.
+                // (8,20): error CS9405: Record member 'C.PrintMembers(StringBuilder)' must be declared explicitly because property 'C.P3' has type 'RefLike', which is a ref struct or a type parameter allowing ref structs that cannot be printed automatically unless it overrides ToString.
                 //     public RefLike P3 { get => default; }
                 Diagnostic(ErrorCode.ERR_RecordPrintMembersRefStructProperty, "P3").WithArguments("C.PrintMembers(System.Text.StringBuilder)", "C.P3", "RefLike").WithLocation(8, 20),
-                // (14,20): error CS9404: Record member 'D.PrintMembers(StringBuilder)' must be declared explicitly because property 'D.P5' has type 'RefLike', which is a ref struct or a type parameter allowing ref structs that cannot be printed automatically unless it overrides ToString.
+                // (14,20): error CS9405: Record member 'D.PrintMembers(StringBuilder)' must be declared explicitly because property 'D.P5' has type 'RefLike', which is a ref struct or a type parameter allowing ref structs that cannot be printed automatically unless it overrides ToString.
                 //     public RefLike P5 => default;
                 Diagnostic(ErrorCode.ERR_RecordPrintMembersRefStructProperty, "P5").WithArguments("D.PrintMembers(System.Text.StringBuilder)", "D.P5", "RefLike").WithLocation(14, 20),
-                // (19,20): error CS9404: Record member 'S.PrintMembers(StringBuilder)' must be declared explicitly because property 'S.P6' has type 'RefLike', which is a ref struct or a type parameter allowing ref structs that cannot be printed automatically unless it overrides ToString.
+                // (19,20): error CS9405: Record member 'S.PrintMembers(StringBuilder)' must be declared explicitly because property 'S.P6' has type 'RefLike', which is a ref struct or a type parameter allowing ref structs that cannot be printed automatically unless it overrides ToString.
                 //     public RefLike P6 => default;
                 Diagnostic(ErrorCode.ERR_RecordPrintMembersRefStructProperty, "P6").WithArguments("S.PrintMembers(System.Text.StringBuilder)", "S.P6", "RefLike").WithLocation(19, 20)
                 );

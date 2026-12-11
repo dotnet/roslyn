@@ -205,7 +205,7 @@ function Deploy-VsixViaTool() {
       reg add hkcu\Software\Microsoft\VisualStudio\RemoteSettings /f /t REG_DWORD /v TurnOffSwitch /d 1
     }
   } finally {
-    $vsixInstallerLogs = Join-Path $TempDir $logFileName
+    $vsixInstallerLogs = Join-Path $env:TEMP $logFileName
     CopyToArtifactLogs $vsixInstallerLogs
   }
 }
