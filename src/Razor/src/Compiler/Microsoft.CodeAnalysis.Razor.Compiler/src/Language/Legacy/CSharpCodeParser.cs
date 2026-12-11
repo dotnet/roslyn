@@ -2638,6 +2638,7 @@ internal class CSharpCodeParser : TokenizerBackedParser<CSharpTokenizer>
         ReadWhile(IsSpacingTokenIncludingComments, ref whitespaceOrComments.AsRef());
         var atLeftParen = At(SyntaxKind.LeftParenthesis);
         var atIdentifier = At(SyntaxKind.Identifier);
+        var atEscapedIdentifier = At(SyntaxKind.Transition) && NextIs(SyntaxKind.Identifier, SyntaxKind.Keyword);
         var atStaticOrGlobal = At(CSharpSyntaxKind.StaticKeyword, CSharpSyntaxKind.GlobalKeyword);
 
         // Put the read tokens back and let them be handled later.
@@ -2651,7 +2652,7 @@ internal class CSharpCodeParser : TokenizerBackedParser<CSharpTokenizer>
             // using ( ==> Using Statement
             ParseUsingStatement(builder, transition, block);
         }
-        else if (atIdentifier || atStaticOrGlobal)
+        else if (atIdentifier || atStaticOrGlobal || (topLevel && atEscapedIdentifier))
         {
             // using Identifier ==> Using Declaration
             if (!topLevel)
@@ -2733,11 +2734,21 @@ internal class CSharpCodeParser : TokenizerBackedParser<CSharpTokenizer>
             var nonNamespaceTokenCount = TokenBuilder.Count;
             AcceptWhile(IsSpacingTokenIncludingComments);
             var start = CurrentStart;
-            if (At(SyntaxKind.Identifier) || At(CSharpSyntaxKind.GlobalKeyword))
+            if (At(SyntaxKind.Identifier) || At(CSharpSyntaxKind.GlobalKeyword) ||
+                (At(SyntaxKind.Transition) && NextIs(SyntaxKind.Identifier, SyntaxKind.Keyword)))
             {
                 // non-static using
                 nonNamespaceTokenCount = TokenBuilder.Count;
-                TryParseNamespaceOrTypeName(directiveBuilder);
+                if (At(SyntaxKind.Transition))
+                {
+                    // An escaped identifier, such as @class, is tokenized as a transition followed by an
+                    // identifier or keyword token, so stitch it back into a single identifier token.
+                    Accept(NextAsEscapedIdentifier());
+                }
+                else
+                {
+                    TryParseNamespaceOrTypeName(directiveBuilder);
+                }
                 using var whitespace = new PooledArrayBuilder<SyntaxToken>();
                 ReadWhile(IsSpacingTokenIncludingNewLinesAndCommentsAndCSharpDirectives, ref whitespace.AsRef());
                 if (At(SyntaxKind.Assign))

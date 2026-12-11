@@ -1,0 +1,10 @@
+﻿Source Location: (1:0,1 [28] x:\dir\subdir\Test\TestComponent.cshtml)
+|using @class = System.String|
+Generated Location: (372:12,0 [28] )
+|using @class = System.String|
+
+Source Location: (35:2,2 [12] x:\dir\subdir\Test\TestComponent.cshtml)
+|(@class)null|
+Generated Location: (901:27,24 [12] )
+|(@class)null|
+

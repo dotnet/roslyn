@@ -5994,6 +5994,57 @@ namespace Test3
     }
 
     [Fact]
+    public void Component_WithEscapedIdentifierUsingAlias()
+    {
+        // Act
+        var generated = CompileToCSharp(@"
+@using @class = System.String
+
+@((@class)null)
+
+@code {
+    private @class? _value;
+}",
+            expectedCSharpDiagnostics:
+                // x:\dir\subdir\Test\TestComponent.cshtml(6,19): warning CS8669: The annotation for nullable reference types should only be used in code within a '#nullable' annotations context. Auto-generated code requires an explicit '#nullable' directive in source.
+                //     private @class? _value;
+                Diagnostic(ErrorCode.WRN_MissingNonNullTypesContextForAnnotationInGeneratedCode, "?").WithLocation(6, 19));
+
+        // Assert
+        AssertDocumentNodeMatchesBaseline(generated.CodeDocument);
+        AssertCSharpDocumentMatchesBaseline(generated.CodeDocument);
+        CompileToAssembly(generated,
+            // x:\dir\subdir\Test\TestComponent.cshtml(6,19): warning CS8669: The annotation for nullable reference types should only be used in code within a '#nullable' annotations context. Auto-generated code requires an explicit '#nullable' directive in source.
+            //     private @class? _value;
+            Diagnostic(ErrorCode.WRN_MissingNonNullTypesContextForAnnotationInGeneratedCode, "?").WithLocation(6, 19),
+            // x:\dir\subdir\Test\TestComponent.cshtml(6,21): warning CS0169: The field 'TestComponent._value' is never used
+            //     private @class? _value;
+            Diagnostic(ErrorCode.WRN_UnreferencedField, "_value").WithArguments("Test.TestComponent._value").WithLocation(6, 21));
+    }
+
+    [Fact]
+    public void Component_WithEscapedIdentifierTupleUsingAlias()
+    {
+        // Act
+        var generated = CompileToCSharp(@"
+@using @class = (int, int)
+
+@(default(@class))
+
+@code {
+    private @class _value;
+}");
+
+        // Assert
+        AssertDocumentNodeMatchesBaseline(generated.CodeDocument);
+        AssertCSharpDocumentMatchesBaseline(generated.CodeDocument);
+        CompileToAssembly(generated,
+            // x:\dir\subdir\Test\TestComponent.cshtml(6,20): warning CS0169: The field 'TestComponent._value' is never used
+            //     private @class _value;
+            Diagnostic(ErrorCode.WRN_UnreferencedField, "_value").WithArguments("Test.TestComponent._value").WithLocation(6, 20));
+    }
+
+    [Fact]
     public void ChildContent_FromAnotherNamespace()
     {
         // Arrange

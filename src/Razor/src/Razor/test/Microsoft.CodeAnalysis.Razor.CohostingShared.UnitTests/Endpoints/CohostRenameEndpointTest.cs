@@ -715,6 +715,221 @@ public class CohostRenameEndpointTest(ITestOutputHelper testOutputHelper) : Coho
             documentFilePath: FilePath("Index.cshtml"));
 
     [Fact]
+    public Task CSharp_UsingTypeAlias_RenameAliasToEscapedIdentifierFromUsingAcrossDocuments()
+        => VerifyRenamesAsync(
+            input: """
+                @using Pa$$ir = System.String
+
+                @((Pair)null)
+
+                @code {
+                    private Pair? _value;
+                }
+                """,
+            newName: "class",
+            expected: """
+                @using @class = System.String
+
+                @((@class)null)
+
+                @code {
+                    private @class? _value;
+                }
+                """);
+
+    [Fact]
+    public Task CSharp_UsingTypeAlias_RenameAliasFromEscapedIdentifierFromUsingAcrossDocuments()
+        => VerifyRenamesAsync(
+            input: """
+                @using @cl$$ass = System.String
+
+                @((@class)null)
+
+                @code {
+                    private @class? _value;
+                }
+                """,
+            newName: "Pair",
+            expected: """
+                @using Pair = System.String
+
+                @((Pair)null)
+
+                @code {
+                    private Pair? _value;
+                }
+                """);
+
+    [Fact]
+    public Task CSharp_UsingTypeAlias_RenameAliasFromEscapedIdentifierFromInlineExpressionAcrossDocuments()
+        => VerifyRenamesAsync(
+            input: """
+                @using @class = System.String
+
+                @((@cl$$ass)null)
+
+                @code {
+                    private @class? _value;
+                }
+                """,
+            newName: "Pair",
+            expected: """
+                @using Pair = System.String
+
+                @((Pair)null)
+
+                @code {
+                    private Pair? _value;
+                }
+                """);
+
+    [Fact]
+    public Task CSharp_UsingTupleAlias_RenameAliasToEscapedIdentifierFromUsingAcrossDocuments()
+        => VerifyRenamesAsync(
+            input: """
+                @using Pa$$ir = (int, int)
+
+                @(default(Pair))
+
+                @code {
+                    private Pair _value;
+                }
+                """,
+            newName: "class",
+            expected: """
+                @using @class = (int, int)
+
+                @(default(@class))
+
+                @code {
+                    private @class _value;
+                }
+                """);
+
+    [Fact]
+    public Task CSharp_UsingTupleAlias_RenameAliasFromEscapedIdentifierFromUsingAcrossDocuments()
+        => VerifyRenamesAsync(
+            input: """
+                @using @cl$$ass = (int, int)
+
+                @(default(@class))
+
+                @code {
+                    private @class _value;
+                }
+                """,
+            newName: "Pair",
+            expected: """
+                @using Pair = (int, int)
+
+                @(default(Pair))
+
+                @code {
+                    private Pair _value;
+                }
+                """);
+
+    [Fact]
+    public Task Legacy_UsingTypeAlias_RenameAliasToEscapedIdentifierFromUsing()
+        => VerifyRenamesAsync(
+            input: """
+                @using Pa$$ir = System.String
+
+                @((Pair)null)
+
+                @functions {
+                    private Pair _value;
+                }
+                """,
+            newName: "class",
+            expected: """
+                @using @class = System.String
+
+                @((@class)null)
+
+                @functions {
+                    private @class _value;
+                }
+                """,
+            fileKind: RazorFileKind.Legacy,
+            documentFilePath: FilePath("Index.cshtml"));
+
+    [Fact]
+    public Task Legacy_UsingTypeAlias_RenameAliasFromEscapedIdentifierFromUsing()
+        => VerifyRenamesAsync(
+            input: """
+                @using @cl$$ass = System.String
+
+                @((@class)null)
+
+                @functions {
+                    private @class _value;
+                }
+                """,
+            newName: "Pair",
+            expected: """
+                @using Pair = System.String
+
+                @((Pair)null)
+
+                @functions {
+                    private Pair _value;
+                }
+                """,
+            fileKind: RazorFileKind.Legacy,
+            documentFilePath: FilePath("Index.cshtml"));
+
+    [Fact]
+    public Task Legacy_UsingTupleAlias_RenameAliasToEscapedIdentifierFromUsing()
+        => VerifyRenamesAsync(
+            input: """
+                @using Pa$$ir = (int, int)
+
+                @(default(Pair))
+
+                @functions {
+                    private Pair _value;
+                }
+                """,
+            newName: "class",
+            expected: """
+                @using @class = (int, int)
+
+                @(default(@class))
+
+                @functions {
+                    private @class _value;
+                }
+                """,
+            fileKind: RazorFileKind.Legacy,
+            documentFilePath: FilePath("Index.cshtml"));
+
+    [Fact]
+    public Task Legacy_UsingTupleAlias_RenameAliasFromEscapedIdentifierFromUsing()
+        => VerifyRenamesAsync(
+            input: """
+                @using @cl$$ass = (int, int)
+
+                @(default(@class))
+
+                @functions {
+                    private @class _value;
+                }
+                """,
+            newName: "Pair",
+            expected: """
+                @using Pair = (int, int)
+
+                @(default(Pair))
+
+                @functions {
+                    private Pair _value;
+                }
+                """,
+            fileKind: RazorFileKind.Legacy,
+            documentFilePath: FilePath("Index.cshtml"));
+
+    [Fact]
     public Task Legacy_UsingAliasAndNamespace_RenameNamespace()
         => VerifyRenamesAsync(
             input: """

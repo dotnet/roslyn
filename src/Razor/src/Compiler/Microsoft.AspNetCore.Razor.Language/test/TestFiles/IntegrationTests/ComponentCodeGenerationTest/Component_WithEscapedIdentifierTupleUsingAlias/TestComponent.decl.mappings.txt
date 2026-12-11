@@ -1,0 +1,14 @@
+﻿Source Location: (1:0,1 [25] x:\dir\subdir\Test\TestComponent.cshtml)
+|using @class = (int, int)|
+Generated Location: (372:12,0 [25] )
+|using @class = (int, int)|
+
+Source Location: (59:4,7 [30] x:\dir\subdir\Test\TestComponent.cshtml)
+|
+    private @class _value;
+|
+Generated Location: (693:24,0 [30] )
+|
+    private @class _value;
+|
+

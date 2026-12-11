@@ -320,6 +320,18 @@ internal sealed partial class RazorEditService(
         return null;
     }
 
+    private static bool IsValidIdentifierOrEscaped(string text)
+    {
+        // An escaped identifier, such as @class, is a valid alias name even though the
+        // @-prefixed spelling is not itself a valid identifier.
+        if (text.Length > 1 && text[0] == '@')
+        {
+            text = text[1..];
+        }
+
+        return CSharp.SyntaxFacts.IsValidIdentifier(text);
+    }
+
     /// <summary>
     /// Map edits directly to the Razor document, including identifier edits within using aliases.
     /// Edits that don't map are skipped, and other using directive changes are handled separately
@@ -378,8 +390,8 @@ internal sealed partial class RazorEditService(
                 var isIdentifierEditInUsingAlias =
                     node.FirstAncestorOrSelf<CSharpStatementLiteralSyntax>()?.ChunkGenerator is AddImportChunkGenerator import &&
                     import.ParsedNamespace.Contains('=') &&
-                    CSharp.SyntaxFacts.IsValidIdentifier(mappedEdit.NewText) &&
-                    CSharp.SyntaxFacts.IsValidIdentifier(codeDocument.Source.Text.ToString(mappedSpan));
+                    IsValidIdentifierOrEscaped(mappedEdit.NewText) &&
+                    IsValidIdentifierOrEscaped(codeDocument.Source.Text.ToString(mappedSpan));
                 if (!isIdentifierEditInUsingAlias)
                 {
                     skipped.Add(csharpEdit);
