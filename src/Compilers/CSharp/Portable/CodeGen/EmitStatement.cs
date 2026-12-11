@@ -952,10 +952,16 @@ oneMoreTime:
                 (statement.CatchBlocks.Length > 0) &&
                 (statement.FinallyBlockOpt != null));
 
-            // Slots freed in the protected region must not be reused by exception filters
-            // because filters run before the nested finally handlers of the protected region.
-            bool deferFreeSlots = !emitNestedScopes && statement.CatchBlocks.Any(static c => c.ExceptionFilterOpt != null);
-            int deferredFreeSlotsCount = deferFreeSlots ? _builder.LocalSlotManager.StartDeferringFreeSlots() : 0;
+            // Slots freed in the try block must not be reused by exception filters
+            // because filters run before the nested finally handlers of the try block.
+            ArrayBuilder<LocalDefinition> deferredFreeSlots = null;
+            ArrayBuilder<LocalDefinition> previousDeferredFreeSlots = null;
+            if (!emitNestedScopes && statement.CatchBlocks.Any(static c => c.ExceptionFilterOpt != null))
+            {
+                deferredFreeSlots = ArrayBuilder<LocalDefinition>.GetInstance();
+                previousDeferredFreeSlots = _builder.LocalSlotManager.DeferredFreeSlots;
+                _builder.LocalSlotManager.DeferredFreeSlots = deferredFreeSlots;
+            }
 
             _builder.OpenLocalScope(ScopeType.TryCatchFinally);
 
@@ -978,9 +984,10 @@ oneMoreTime:
             // Close the Try scope
             _builder.CloseLocalScope();
 
-            if (deferFreeSlots)
+            if (deferredFreeSlots != null)
             {
-                _builder.LocalSlotManager.StopDeferringFreeSlots();
+                Debug.Assert(_builder.LocalSlotManager.DeferredFreeSlots == deferredFreeSlots);
+                _builder.LocalSlotManager.DeferredFreeSlots = previousDeferredFreeSlots;
             }
 
             if (!emitNestedScopes)
@@ -991,9 +998,16 @@ oneMoreTime:
                 }
             }
 
-            if (deferFreeSlots)
+            if (deferredFreeSlots != null)
             {
-                _builder.LocalSlotManager.ReleaseDeferredFreeSlots(deferredFreeSlotsCount);
+                // If this try statement is nested in a try block with exception filters,
+                // the slots are deferred again until the enclosing try statement's catch clauses are emitted.
+                foreach (var slot in deferredFreeSlots)
+                {
+                    _builder.LocalSlotManager.FreeSlot(slot);
+                }
+
+                deferredFreeSlots.Free();
             }
 
             if (!emitCatchesOnly && (statement.FinallyBlockOpt != null))

@@ -73,17 +73,17 @@ namespace Microsoft.CodeAnalysis.CodeGen
         private ArrayBuilder<LocalDefinition>? _addressedLocals;
         private int _addressedLocalScopes;
 
-        // slots freed within protected regions of try statements with exception filters;
-        // they become reusable once all enclosing such try statements have emitted their handlers
-        private ArrayBuilder<LocalDefinition>? _deferredFreeSlots;
-        private int _deferFreeSlotsDepth;
-
         // all locals in order
         private ArrayBuilder<Cci.ILocalDefinition>? _lazyAllLocals;
 
         // An optional allocator that provides slots for locals.
         // Used when emitting an update to a method body during EnC.
         private readonly VariableSlotAllocator? _slotAllocator;
+
+        /// <summary>
+        /// If set, <see cref="FreeSlot"/> adds slots to this builder instead of making them available for reuse.
+        /// </summary>
+        internal ArrayBuilder<LocalDefinition>? DeferredFreeSlots;
 
         public LocalSlotManager(VariableSlotAllocator? slotAllocator)
         {
@@ -261,69 +261,14 @@ namespace Microsoft.CodeAnalysis.CodeGen
 
             if (_nonReusableLocals?.Remove(slot) != true)
             {
-                if (_deferFreeSlotsDepth > 0)
+                if (DeferredFreeSlots != null)
                 {
-                    Debug.Assert(_deferredFreeSlots != null);
-                    _deferredFreeSlots.Add(slot);
+                    DeferredFreeSlots.Add(slot);
                 }
                 else
                 {
                     FreeSlots.Push(new LocalSignature(slot.Type, slot.Constraints), slot);
                 }
-            }
-        }
-
-        /// <summary>
-        /// Starts deferring reuse of local slots freed while emitting a try block with exception filters.
-        /// Call <see cref="StopDeferringFreeSlots"/> after emitting the try block,
-        /// then call <see cref="ReleaseDeferredFreeSlots"/> after emitting all its catch clauses, including filters.
-        /// The slots can then be reused unless an enclosing filtered try is still deferring them.
-        /// </summary>
-        /// <remarks>
-        /// Filters run during the first pass of exception handling, before nested finally/fault handlers of the protected region,
-        /// so slots used by those handlers must not be reused by the filters.
-        /// </remarks>
-        /// <returns>A value to be passed to <see cref="ReleaseDeferredFreeSlots"/>.</returns>
-        internal int StartDeferringFreeSlots()
-        {
-            _deferredFreeSlots ??= ArrayBuilder<LocalDefinition>.GetInstance();
-            _deferFreeSlotsDepth++;
-            return _deferredFreeSlots.Count;
-        }
-
-        internal void StopDeferringFreeSlots()
-        {
-            Debug.Assert(_deferredFreeSlots != null && _deferFreeSlotsDepth > 0);
-            _deferFreeSlotsDepth--;
-        }
-
-        internal void ReleaseDeferredFreeSlots(int countBefore)
-        {
-            Debug.Assert(_deferredFreeSlots != null || countBefore == 0);
-
-            if (
-                // If we are still within an enclosing protected region, keep the slots deferred for its filters.
-                _deferFreeSlotsDepth > 0 ||
-                // The builder might have been already released if there is nothing left to free.
-                _deferredFreeSlots == null)
-            {
-                return;
-            }
-
-            Debug.Assert(countBefore <= _deferredFreeSlots.Count);
-
-            for (var i = countBefore; i < _deferredFreeSlots.Count; i++)
-            {
-                var slot = _deferredFreeSlots[i];
-                FreeSlots.Push(new LocalSignature(slot.Type, slot.Constraints), slot);
-            }
-
-            _deferredFreeSlots.Count = countBefore;
-
-            if (countBefore == 0)
-            {
-                _deferredFreeSlots.Free();
-                _deferredFreeSlots = null;
             }
         }
 
