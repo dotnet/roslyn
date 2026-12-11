@@ -82,6 +82,8 @@
   <PropertyGroup>
     <MicrosoftVSSDKBuildToolsDefaultVersion>18.15.90</MicrosoftVSSDKBuildToolsDefaultVersion>
     <vswhereVersion>3.1.7</vswhereVersion>
+    <MicrosoftVisualStudioInternalMicroBuildSetupToolingVersion>2.0.293</MicrosoftVisualStudioInternalMicroBuildSetupToolingVersion>
+    <MicrosoftDevDivTasks2Version>17.14.39383</MicrosoftDevDivTasks2Version>
     <!--
       MicrosoftDevDivOptimizationDataPowerShellVersion and NewtonsoftJsonVersion are used in eng/InternalTools.props. The file is an extensibility port from eng/common/internal/Tools.csproj (managed by Arcade)
       So it's not affected by our central package management
