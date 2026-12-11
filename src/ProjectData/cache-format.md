@@ -56,9 +56,6 @@ round-trip without being interpreted as cache syntax.
   the percent-encoded remainder. The reader rebases only the quoted assembly path. Other argument
   strings (including absolute paths supplied by the project) are opaque.
 
-The reader exposes decoded values. Older caches omit the properties; callers can still use
-`TargetPath` in that case.
-
 ## Cleanup at the next major version
 
 Compatibility shims for older same-major writers and caches. A new major makes readers reject every
