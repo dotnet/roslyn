@@ -59,7 +59,10 @@ internal sealed class FindAllReferencesHandler : ILspServiceDocumentRequestHandl
         using var progress = BufferedProgress.Create(referenceParams.PartialResultToken);
 
         var includeDeclaration = referenceParams.Context.IncludeDeclaration;
-        var hasReferences = await FindReferencesAsync(progress, workspace, document, linePosition, clientCapabilities.HasVisualStudioLspCapability(), includeDeclaration, _globalOptions, _metadataAsSourceFileService, _asyncListener, cancellationToken).ConfigureAwait(false);
+        // Without a partial result token the results are returned in one response, so batching
+        // them for streaming only delays that response.
+        var reportingDelay = referenceParams.PartialResultToken is null ? TimeSpan.Zero : DelayTimeSpan.Medium;
+        var hasReferences = await FindReferencesAsync(progress, workspace, document, linePosition, clientCapabilities.HasVisualStudioLspCapability(), includeDeclaration, _globalOptions, _metadataAsSourceFileService, _asyncListener, reportingDelay, cancellationToken).ConfigureAwait(false);
 
         var references = progress.GetFlattenedValues();
         if (!hasReferences)
@@ -67,6 +70,21 @@ internal sealed class FindAllReferencesHandler : ILspServiceDocumentRequestHandl
 
         return references;
     }
+
+    internal static Task<bool> FindReferencesAsync(
+        IProgress<SumType<VSInternalReferenceItem, LSP.Location>[]> progress,
+        Workspace workspace,
+        Document document,
+        LinePosition linePosition,
+        bool supportsVSExtensions,
+        bool includeDeclaration,
+        IGlobalOptionService globalOptions,
+        IMetadataAsSourceFileService metadataAsSourceFileService,
+        IAsynchronousOperationListener asyncListener,
+        CancellationToken cancellationToken)
+        => FindReferencesAsync(
+            progress, workspace, document, linePosition, supportsVSExtensions, includeDeclaration, globalOptions,
+            metadataAsSourceFileService, asyncListener, DelayTimeSpan.Medium, cancellationToken);
 
     internal static async Task<bool> FindReferencesAsync(
         IProgress<SumType<VSInternalReferenceItem, LSP.Location>[]> progress,
@@ -78,13 +96,14 @@ internal sealed class FindAllReferencesHandler : ILspServiceDocumentRequestHandl
         IGlobalOptionService globalOptions,
         IMetadataAsSourceFileService metadataAsSourceFileService,
         IAsynchronousOperationListener asyncListener,
+        TimeSpan reportingDelay,
         CancellationToken cancellationToken)
     {
         var findUsagesService = document.GetRequiredLanguageService<IFindUsagesLSPService>();
         var position = await document.GetPositionFromLinePositionAsync(linePosition, cancellationToken).ConfigureAwait(false);
 
         var findUsagesContext = new FindUsagesLSPContext(
-            progress, workspace, document, position, metadataAsSourceFileService, asyncListener, globalOptions, supportsVSExtensions, includeDeclaration, cancellationToken);
+            progress, workspace, document, position, metadataAsSourceFileService, asyncListener, globalOptions, supportsVSExtensions, includeDeclaration, reportingDelay, cancellationToken);
 
         // Finds the references for the symbol at the specific position in the document, reporting them via streaming to the LSP client.
         var classificationOptions = globalOptions.GetClassificationOptionsProvider();
