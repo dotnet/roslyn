@@ -44,7 +44,7 @@
       </trans-unit>
       <trans-unit id="CompilationCacheHitMessage">
         <source>Compilation result restored from cache.</source>
-        <target state="new">Compilation result restored from cache.</target>
+        <target state="translated">Výsledek kompilace byl obnoven z mezipaměti.</target>
         <note />
       </trans-unit>
       <trans-unit id="CompilationNotAvailableInPreCompilationPhase">

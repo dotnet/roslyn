@@ -6048,12 +6048,12 @@
       </trans-unit>
       <trans-unit id="WRN_UninitializedNonNullableEvent">
         <source>Non-nullable {0} '{1}' must contain a non-null value when exiting constructor. Consider declaring the {0} as nullable.</source>
-        <target state="new">Non-nullable {0} '{1}' must contain a non-null value when exiting constructor. Consider declaring the {0} as nullable.</target>
+        <target state="translated">在退出构造函数时，不可为 null 的 {0}“{1}”必须包含非 null 值。请考虑将 {0} 声明为可以为 null。</target>
         <note />
       </trans-unit>
       <trans-unit id="WRN_UninitializedNonNullableEvent_Title">
         <source>Non-nullable event must contain a non-null value when exiting constructor. Consider declaring the event as nullable.</source>
-        <target state="new">Non-nullable event must contain a non-null value when exiting constructor. Consider declaring the event as nullable.</target>
+        <target state="translated">不可为 null 事件在退出构造函数时必须包含非 null 值。请考虑将事件声明为可以为 null。</target>
         <note />
       </trans-unit>
       <trans-unit id="WRN_UninitializedNonNullableField">

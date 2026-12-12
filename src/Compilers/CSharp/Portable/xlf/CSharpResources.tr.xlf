@@ -6048,7 +6048,7 @@
       </trans-unit>
       <trans-unit id="WRN_UninitializedNonNullableEvent">
         <source>Non-nullable {0} '{1}' must contain a non-null value when exiting constructor. Consider declaring the {0} as nullable.</source>
-        <target state="new">Non-nullable {0} '{1}' must contain a non-null value when exiting constructor. Consider declaring the {0} as nullable.</target>
+        <target state="translated">Null atanamaz {0} '{1}', oluşturucudan çıkış yaparken null olmayan bir değer içermelidir. {0} alanını null atanabilir olarak bildirmeyi düşünün.</target>
         <note />
       </trans-unit>
       <trans-unit id="WRN_UninitializedNonNullableEvent_Title">
