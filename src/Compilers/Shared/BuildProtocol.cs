@@ -6,6 +6,7 @@
 
 using Roslyn.Utilities;
 using System;
+using System.Buffers;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
@@ -133,23 +134,37 @@ namespace Microsoft.CodeAnalysis.CommandLine
             }
 
             // Parse the request into the Request data structure.
-            using var reader = new BinaryReader(inStream, Encoding.Unicode, leaveOpen: true);
-            var requestId = reader.ReadString();
-            var language = (RequestLanguage)reader.ReadUInt32();
-            var compilerHash = reader.ReadString();
-            uint argumentCount = reader.ReadUInt32();
-            var argumentsBuilder = new List<Argument>((int)argumentCount);
-
-            for (int i = 0; i < argumentCount; i++)
+            // Read the whole request before parsing it, as BuildResponse.ReadAsync does. Parsing directly from the
+            // pipe issues a synchronous read per field, and on Windows each one is sync-over-async (the pipe is
+            // opened for asynchronous I/O) and waits for a free thread pool thread. The buffer is pooled because
+            // requests are often larger than the large object heap threshold.
+            var requestBuffer = ArrayPool<byte>.Shared.Rent(length);
+            try
             {
-                cancellationToken.ThrowIfCancellationRequested();
-                argumentsBuilder.Add(BuildRequest.Argument.ReadFromBinaryReader(reader));
-            }
+                await ReadAllAsync(inStream, requestBuffer, length, cancellationToken).ConfigureAwait(false);
 
-            return new BuildRequest(language,
-                                    compilerHash,
-                                    argumentsBuilder,
-                                    requestId);
+                using var reader = new BinaryReader(new MemoryStream(requestBuffer, 0, length, writable: false), Encoding.Unicode);
+                var requestId = reader.ReadString();
+                var language = (RequestLanguage)reader.ReadUInt32();
+                var compilerHash = reader.ReadString();
+                uint argumentCount = reader.ReadUInt32();
+                var argumentsBuilder = new List<Argument>((int)argumentCount);
+
+                for (int i = 0; i < argumentCount; i++)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    argumentsBuilder.Add(BuildRequest.Argument.ReadFromBinaryReader(reader));
+                }
+
+                return new BuildRequest(language,
+                                        compilerHash,
+                                        argumentsBuilder,
+                                        requestId);
+            }
+            finally
+            {
+                ArrayPool<byte>.Shared.Return(requestBuffer);
+            }
         }
 
         /// <summary>
