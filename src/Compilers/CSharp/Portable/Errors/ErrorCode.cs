@@ -2514,6 +2514,7 @@ namespace Microsoft.CodeAnalysis.CSharp
         ERR_IllegalUnsafeModifier = 9401,
         WRN_DeprecatedFeatureFlag = 9402,
         ERR_UnsafeUnassignedAddressOf = 9403,
+        ERR_RecordPrintMembersRefStructProperty = 9405,
 
         WRN_UninitializedNonNullableEvent = 9404,
 

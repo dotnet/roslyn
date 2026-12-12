@@ -226,3 +226,25 @@ struct Buffer
 If affected, restructure the code so that the inline-array storage whose address is taken is not captured.
 
 See also https://github.com/dotnet/roslyn/issues/86179.
+
+## Records report an error for printable ref struct properties
+
+***Introduced in Visual Studio 2026 version 18.15***
+
+A record whose synthesized `PrintMembers` would print a public instance property of a ref struct type now reports an error, unless the ref struct overrides `ToString`.
+The same applies to a property whose type is a type parameter with the `allows ref struct` anti-constraint.
+Previously, concrete ref struct properties compiled but printing the value required boxing the ref struct, so the generated `PrintMembers` method was invalid and failed at runtime with `InvalidProgramException`.
+For a type parameter with only the `allows ref struct` anti-constraint, the generated method omitted the property value.
+Adding a `struct` constraint could generate the same invalid boxing as a concrete ref struct.
+For example:
+
+```cs
+record R
+{
+    public View Value => new View(); // error CS9405: Record member 'R.PrintMembers(StringBuilder)' must be declared explicitly because property 'R.Value' has type 'View'...
+}
+
+ref struct View { }
+```
+
+To fix this, declare `PrintMembers` explicitly, override `ToString` in the ref struct, or make the property non-public.
