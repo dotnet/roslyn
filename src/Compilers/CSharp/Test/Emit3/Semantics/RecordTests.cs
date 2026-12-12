@@ -1665,9 +1665,12 @@ public unsafe record C
             var vbComp = CreateVisualBasicCompilation(vbSource, referencedAssemblies: TargetFrameworkUtil.GetReferences(TargetFramework.Net100));
             vbComp.VerifyEmitDiagnostics();
             var comp = CreateCompilation(src, references: [vbComp.EmitToImageReference()], options: TestOptions.ReleaseExe);
-            CompileAndVerify(comp, expectedOutput: "C { P = ok }", verify: Verification.FailsILVerify with { ILVerifyMessage = """
-                [get_P]: Return type is ByRef, TypedReference, ArgHandle, or ArgIterator. { Offset = 0x9 }
-                """ }).VerifyDiagnostics();
+            CompileAndVerify(comp, expectedOutput: ExecutionConditionUtil.IsCoreClr ? "C { P = ok }" : null, verify: Verification.Fails with
+            {
+                ILVerifyMessage = """
+                    [get_P]: Return type is ByRef, TypedReference, ArgHandle, or ArgIterator. { Offset = 0x9 }
+                    """
+            }).VerifyDiagnostics();
         }
 
         [Fact]
