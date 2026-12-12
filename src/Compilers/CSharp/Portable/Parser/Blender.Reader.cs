@@ -92,7 +92,7 @@ namespace Microsoft.CodeAnalysis.CSharp.Syntax.InternalSyntax
                         if (_oldTreeCursor.CurrentNodeOrToken.IsNode)
                         {
                             // It was a node.  Just move to its first token and try again.
-                            _oldTreeCursor = _oldTreeCursor.MoveToFirstChild();
+                            _oldTreeCursor = _oldTreeCursor.MoveToFirstChild(_lexer.Options);
                         }
                         else
                         {
@@ -109,7 +109,7 @@ namespace Microsoft.CodeAnalysis.CSharp.Syntax.InternalSyntax
 
                 // First, move down so that we're actually pointing at a token.  If we're already
                 // pointing at a token, then we'll just stay there.
-                _oldTreeCursor = _oldTreeCursor.MoveToFirstToken();
+                _oldTreeCursor = _oldTreeCursor.MoveToFirstToken(_lexer.Options);
                 var node = _oldTreeCursor.CurrentNodeOrToken;
 
                 // Now, skip past it.
@@ -186,7 +186,7 @@ namespace Microsoft.CodeAnalysis.CSharp.Syntax.InternalSyntax
                 // already at a token, then this won't do anything).
                 if (asToken)
                 {
-                    _oldTreeCursor = _oldTreeCursor.MoveToFirstToken();
+                    _oldTreeCursor = _oldTreeCursor.MoveToFirstToken(_lexer.Options);
                 }
 
                 // See if we're actually able to reuse this node or token.  If not, our caller will
