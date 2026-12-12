@@ -428,6 +428,60 @@ public sealed class TargetsFileSmokeTests : IDisposable
 		}
 	}
 
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	public async Task ProjectDataBuild_TargetFrameworkPinnedOverTargetFrameworks_WritesSingleTargetCache(bool inProjectFolder)
+	{
+		string projectFile = this.WriteProject(
+			"App.csproj",
+			multiTargeting: true,
+			targetFrameworks: "net8.0;net9.0",
+			extraProperties: "<TargetFramework>net8.0</TargetFramework>");
+
+		ProcessResult result = await RunDotnetMsbuildAsync(
+			projectFile,
+			extraArgs:
+			[
+				"/t:ProjectDataBuild",
+				"/p:DesignTimeBuild=true",
+				"/p:BuildingProject=false",
+				"/p:SkipCompilerExecution=true",
+				$"/p:EnableProjectDataInProjectFolder={inProjectFolder}",
+			]);
+
+		Assert.True(result.ExitCode == 0, result.Output);
+		string cacheFile = inProjectFolder
+			? projectFile + ".lscache"
+			: Assert.Single(Directory.GetFiles(GetTestCacheRoot(projectFile), "*", SearchOption.AllDirectories));
+		Assert.Contains("\nTargetFramework=net8.0\n", File.ReadAllText(cacheFile).Replace("\r\n", "\n"));
+		Assert.False(File.Exists(Path.Combine(this.workDir, "obj", "Debug", "net8.0", "App.csproj.slice")));
+	}
+
+	[Fact]
+	public async Task ProjectDataBuild_DispatchedInnerBuild_StillWritesSlice()
+	{
+		string projectFile = this.WriteProject("App.csproj", multiTargeting: true);
+
+		ProcessResult result = await RunDotnetMsbuildAsync(
+			projectFile,
+			extraArgs:
+			[
+				"/t:ProjectDataBuild",
+				"/p:DesignTimeBuild=true",
+				"/p:BuildingProject=false",
+				"/p:SkipCompilerExecution=true",
+				"/p:EnableProjectDataInProjectFolder=true",
+			]);
+
+		Assert.True(result.ExitCode == 0, result.Output);
+		Assert.True(File.Exists(projectFile + ".lscache"));
+		foreach (string targetFramework in new[] { "net8.0", "net9.0" })
+		{
+			Assert.True(File.Exists(Path.Combine(this.workDir, "obj", "Debug", targetFramework, "App.csproj.slice")));
+		}
+	}
+
 	[Fact]
 	public async Task ProjectDataBuild_AfterSdkImport_IncludesGeneratedAssemblyInfoInCache()
 	{
