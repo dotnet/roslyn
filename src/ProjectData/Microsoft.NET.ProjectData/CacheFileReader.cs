@@ -539,11 +539,11 @@ public static class CacheFileReader
 			sliceBuilders.Add(currentSlice);
 		}
 
-		SliceBuilder? sharedBuilder = PushSharedFrameworkPacksIntoSlices(sliceBuilders);
+		SliceBuilder? sharedBuilder = PushSharedTargetFrameworkSectionsIntoSlices(sliceBuilders);
 		string sliceProjectFilePath = declaredProjectFilePath ?? projectFilePath;
 
 		// Build the shared slice first: its explicit references must still win NuGet conflicts
-		// against framework-pack assemblies that are now expanded in each target-framework slice.
+		// against framework and SDK analyzer packs that are now expanded in each dimensional slice.
 		CachedSliceData? sharedSlice = sharedBuilder?.Build(sliceProjectFilePath);
 		ImmutableArray<CachedSliceData>.Builder slices = ImmutableArray.CreateBuilder<CachedSliceData>(sliceBuilders.Count);
 		foreach (SliceBuilder sliceBuilder in sliceBuilders)
@@ -661,44 +661,39 @@ public static class CacheFileReader
 	}
 
 	/// <summary>
-	/// Moves the framework-pack sections of a multi-target file's shared slice into each
-	/// target-framework slice before expansion. Pack directories resolve by target framework, and
-	/// framework analyzer selection depends on each slice's effective command line; the shared
-	/// slice has neither. Older writers hoist identical <c>[frameworkPacks]</c> lists into the shared
-	/// slice, which previously expanded every target framework against the highest installed pack.
+	/// Moves the target-framework-resolved sections of a multi-slice file's shared slice into each
+	/// dimensional slice before expansion. <c>[frameworkPacks]</c>, <c>[sdkAnalyzerPacks]</c>, and
+	/// <c>[sdkAnalyzerConfigPolicy]</c> resolve by target framework, and framework analyzer selection
+	/// depends on each slice's effective command line; the shared slice has neither. Writers hoist
+	/// identical lists into the shared slice, which otherwise expands without a target framework.
 	/// </summary>
-	/// <returns>The shared slice whose packs were moved, or <see langword="null"/> when nothing moved.</returns>
-	private static SliceBuilder? PushSharedFrameworkPacksIntoSlices(List<SliceBuilder> builders)
+	/// <returns>The shared slice whose sections were moved, or <see langword="null"/> when nothing moved.</returns>
+	private static SliceBuilder? PushSharedTargetFrameworkSectionsIntoSlices(List<SliceBuilder> builders)
 	{
 		SliceBuilder? shared = null;
-		bool hasTargetFrameworkSlice = false;
+		bool hasDimensionalSlice = false;
 		foreach (SliceBuilder builder in builders)
 		{
 			if (builder.SliceDimensions.Count == 0)
 				shared ??= builder;
 			else
-				hasTargetFrameworkSlice = true;
+				hasDimensionalSlice = true;
 		}
 
-		if (shared is null || !hasTargetFrameworkSlice)
+		if (shared is null || !hasDimensionalSlice)
 			return null;
 
+		string? sharedTargetFramework = shared.GetTargetFramework();
 		foreach (SliceBuilder builder in builders)
 		{
 			if (builder.SliceDimensions.Count == 0)
 				continue;
 
 			builder.InheritedCommandLineArguments = shared.CommandLineArguments;
+			builder.InheritedTargetFramework = sharedTargetFramework;
 			if (shared.FrameworkPacks.Count > 0)
 			{
-				var packs = new List<string>(shared.FrameworkPacks);
-				foreach (string pack in builder.FrameworkPacks)
-				{
-					if (!packs.Contains(pack, StringComparer.OrdinalIgnoreCase))
-						packs.Add(pack);
-				}
-
-				builder.FrameworkPacks = packs;
+				builder.FrameworkPacks = MergeSharedList(shared.FrameworkPacks, builder.FrameworkPacks);
 			}
 
 			if (shared.FrameworkAnalyzerReferences is not null)
@@ -707,12 +702,36 @@ public static class CacheFileReader
 				builder.FrameworkAnalyzerReferences.UnionWith(shared.FrameworkAnalyzerReferences);
 				builder.FrameworkAnalyzerFingerprints.AddRange(shared.FrameworkAnalyzerFingerprints);
 			}
+
+			if (shared.SdkAnalyzerPacks.Count > 0)
+			{
+				builder.SdkAnalyzerPacks = MergeSharedList(shared.SdkAnalyzerPacks, builder.SdkAnalyzerPacks);
+			}
+
+			if (shared.SdkAnalyzerConfigPolicy.Count > 0)
+			{
+				builder.SdkAnalyzerConfigPolicy = MergeSharedList(shared.SdkAnalyzerConfigPolicy, builder.SdkAnalyzerConfigPolicy);
+			}
 		}
 
 		shared.FrameworkPacks = [];
 		shared.FrameworkAnalyzerReferences = null;
 		shared.FrameworkAnalyzerFingerprints = [];
+		shared.SdkAnalyzerPacks = [];
+		shared.SdkAnalyzerConfigPolicy = [];
 		return shared;
+
+		static List<string> MergeSharedList(List<string> sharedItems, List<string> sliceItems)
+		{
+			var merged = new List<string>(sharedItems);
+			foreach (string item in sliceItems)
+			{
+				if (!merged.Contains(item, StringComparer.OrdinalIgnoreCase))
+					merged.Add(item);
+			}
+
+			return merged;
+		}
 	}
 
 	/// <summary>
@@ -841,12 +860,13 @@ public static class CacheFileReader
 		public HashSet<string>? FrameworkAnalyzerReferences;
 		public List<string> FrameworkAnalyzerFingerprints = [];
 		public List<string>? InheritedCommandLineArguments;
+		public string? InheritedTargetFramework;
 
 		/// <summary>File names of this slice's explicit references, recorded when it is built.</summary>
 		public HashSet<string> ExplicitMetadataReferenceNames = new(StringComparer.OrdinalIgnoreCase);
 		public HashSet<string> ExplicitAnalyzerReferenceNames = new(StringComparer.OrdinalIgnoreCase);
 
-		/// <summary>The shared slice's explicit reference file names, which also win over this slice's framework packs.</summary>
+		/// <summary>The shared slice's explicit reference file names, which also win over this slice's framework and SDK analyzer packs.</summary>
 		public HashSet<string>? InheritedExplicitMetadataReferenceNames;
 		public HashSet<string>? InheritedExplicitAnalyzerReferenceNames;
 		public List<string> SdkAnalyzerPacks = [];
@@ -1109,13 +1129,13 @@ public static class CacheFileReader
 			return builder.ToImmutable();
 		}
 
-		private string? GetTargetFramework()
+		internal string? GetTargetFramework()
 		{
 			if (this.SliceDimensions.TryGetValue(ProjectProperties.TargetFramework, out string? targetFramework))
 				return targetFramework;
 			if (this.Properties.TryGetValue(ProjectProperties.TargetFramework, out targetFramework))
 				return targetFramework;
-			return null;
+			return this.InheritedTargetFramework;
 		}
 
 		private ImmutableArray<string> BuildAnalyzerReferences(ImmutableArray<string> packAnalyzerRefs)
