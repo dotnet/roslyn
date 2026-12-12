@@ -21,6 +21,9 @@ internal sealed class CSharpConvertConcatenationToInterpolatedStringRefactoringP
         => compilation.GetTypeByMetadataName("System.Runtime.CompilerServices.DefaultInterpolatedStringHandler") != null;
 
     protected override string GetTextWithoutQuotes(string text, bool isVerbatim, bool isCharacterLiteral)
+        => RemoveQuotes(text, isVerbatim, isCharacterLiteral);
+
+    internal static string RemoveQuotes(string text, bool isVerbatim, bool isCharacterLiteral)
     {
         var contents = isVerbatim
             ? text["@'".Length..^1]
