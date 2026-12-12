@@ -2,8 +2,6 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for more information.
 
-#nullable disable
-
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
@@ -25,16 +23,19 @@ internal abstract partial class AbstractSuppressionCodeFixProvider : IConfigurat
     internal sealed class GlobalSuppressMessageFixAllCodeAction : AbstractGlobalSuppressMessageCodeAction
     {
         private readonly INamedTypeSymbol _suppressMessageAttribute;
+        private readonly INamedTypeSymbol? _unconditionalSuppressMessageAttribute;
         private readonly IEnumerable<KeyValuePair<ISymbol, ImmutableArray<Diagnostic>>> _diagnosticsBySymbol;
 
         private GlobalSuppressMessageFixAllCodeAction(
             AbstractSuppressionCodeFixProvider fixer,
             INamedTypeSymbol suppressMessageAttribute,
+            INamedTypeSymbol? unconditionalSuppressMessageAttribute,
             IEnumerable<KeyValuePair<ISymbol, ImmutableArray<Diagnostic>>> diagnosticsBySymbol,
             Project project)
             : base(fixer, project)
         {
             _suppressMessageAttribute = suppressMessageAttribute;
+            _unconditionalSuppressMessageAttribute = unconditionalSuppressMessageAttribute;
             _diagnosticsBySymbol = diagnosticsBySymbol;
         }
 
@@ -74,8 +75,8 @@ internal abstract partial class AbstractSuppressionCodeFixProvider : IConfigurat
             foreach (var grouping in diagnosticsByDocument.GroupBy(d => d.Key.Project))
             {
                 var oldProject = grouping.Key;
-                var currentProject = currentSolution.GetProject(oldProject.Id);
-                var compilation = await currentProject.GetCompilationAsync(cancellationToken).ConfigureAwait(false);
+                var currentProject = currentSolution.GetRequiredProject(oldProject.Id);
+                var compilation = await currentProject.GetRequiredCompilationAsync(cancellationToken).ConfigureAwait(false);
                 var supressMessageAttribute = compilation.SuppressMessageAttributeType();
 
                 if (supressMessageAttribute != null)
@@ -83,7 +84,7 @@ internal abstract partial class AbstractSuppressionCodeFixProvider : IConfigurat
                     var diagnosticsBySymbol = await CreateDiagnosticsBySymbolAsync(fixer, grouping, cancellationToken).ConfigureAwait(false);
                     if (diagnosticsBySymbol.Any())
                     {
-                        var projectCodeAction = new GlobalSuppressMessageFixAllCodeAction(fixer, supressMessageAttribute, diagnosticsBySymbol, currentProject);
+                        var projectCodeAction = new GlobalSuppressMessageFixAllCodeAction(fixer, supressMessageAttribute, compilation.UnconditionalSuppressMessageAttributeType(), diagnosticsBySymbol, currentProject);
                         var newDocument = await projectCodeAction.GetChangedSuppressionDocumentAsync(cancellationToken).ConfigureAwait(false);
                         currentSolution = newDocument.Project.Solution;
                     }
@@ -102,8 +103,8 @@ internal abstract partial class AbstractSuppressionCodeFixProvider : IConfigurat
             var currentSolution = triggerProject.Solution;
             foreach (var (oldProject, diagnostics) in diagnosticsByProject)
             {
-                var currentProject = currentSolution.GetProject(oldProject.Id);
-                var compilation = await currentProject.GetCompilationAsync(cancellationToken).ConfigureAwait(false);
+                var currentProject = currentSolution.GetRequiredProject(oldProject.Id);
+                var compilation = await currentProject.GetRequiredCompilationAsync(cancellationToken).ConfigureAwait(false);
                 var suppressMessageAttribute = compilation.SuppressMessageAttributeType();
 
                 if (suppressMessageAttribute != null)
@@ -112,7 +113,7 @@ internal abstract partial class AbstractSuppressionCodeFixProvider : IConfigurat
                     if (diagnosticsBySymbol.Any())
                     {
                         var projectCodeAction = new GlobalSuppressMessageFixAllCodeAction(
-                            fixer, suppressMessageAttribute, diagnosticsBySymbol, currentProject);
+                            fixer, suppressMessageAttribute, compilation.UnconditionalSuppressMessageAttributeType(), diagnosticsBySymbol, currentProject);
                         var newDocument = await projectCodeAction.GetChangedSuppressionDocumentAsync(cancellationToken).ConfigureAwait(false);
                         currentSolution = newDocument.Project.Solution;
                     }
@@ -129,7 +130,7 @@ internal abstract partial class AbstractSuppressionCodeFixProvider : IConfigurat
         {
             var suppressionsDoc = await GetOrCreateSuppressionsDocumentAsync(cancellationToken).ConfigureAwait(false);
             var services = suppressionsDoc.Project.Solution.Services;
-            var suppressionsRoot = await suppressionsDoc.GetSyntaxRootAsync(cancellationToken).ConfigureAwait(false);
+            var suppressionsRoot = await suppressionsDoc.GetRequiredSyntaxRootAsync(cancellationToken).ConfigureAwait(false);
             var addImportsService = suppressionsDoc.GetRequiredLanguageService<IAddImportsService>();
             var cleanupOptions = await suppressionsDoc.GetCodeCleanupOptionsAsync(cancellationToken).ConfigureAwait(false);
 
@@ -138,8 +139,14 @@ internal abstract partial class AbstractSuppressionCodeFixProvider : IConfigurat
                 foreach (var diagnostic in diagnostics)
                 {
                     Contract.ThrowIfFalse(!diagnostic.IsSuppressed);
+                    var attribute = SuppressionHelpers.RequiresUnconditionalSuppressMessageAttribute(diagnostic)
+                        ? _unconditionalSuppressMessageAttribute
+                        : _suppressMessageAttribute;
+                    if (attribute is null)
+                        continue;
+
                     suppressionsRoot = Fixer.AddGlobalSuppressMessageAttribute(
-                        suppressionsRoot, targetSymbol, _suppressMessageAttribute, diagnostic,
+                        suppressionsRoot, targetSymbol, attribute, diagnostic,
                         services, cleanupOptions.FormattingOptions, addImportsService, cancellationToken);
                 }
             }
