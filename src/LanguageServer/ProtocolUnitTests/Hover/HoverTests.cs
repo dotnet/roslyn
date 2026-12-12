@@ -91,6 +91,65 @@ public sealed class HoverTests(ITestOutputHelper testOutputHelper) : AbstractLan
     }
 
     [Theory, CombinatorialData]
+    public async Task TestGetHoverAsync_MarksExceptions(bool mutatingLspWorkspace, bool clientSupport)
+    {
+        var markup = """
+            class C
+            {
+                /// <summary>A great method</summary>
+                /// <exception cref="System.ArgumentNullException">value is null.</exception>
+                /// <exception cref="System.InvalidOperationException">The state is wrong.</exception>
+                void {|caret:M|}(string value) { }
+            }
+            """;
+        var clientCapabilities = new LSP.ClientCapabilities
+        {
+            TextDocument = new LSP.TextDocumentClientCapabilities { Hover = new RoslynHoverSetting { ContentFormat = [LSP.MarkupKind.Markdown], SupportsCollapsibleExceptions = clientSupport } }
+        };
+        await using var testLspServer = await CreateTestLspServerAsync(
+            markup, mutatingLspWorkspace, new InitializationOptions { ClientCapabilities = clientCapabilities });
+        var result = await RunGetHoverAsync(testLspServer, testLspServer.GetLocations("caret").Single());
+
+        var markdown = result.Contents.Fourth.Value;
+        if (clientSupport)
+        {
+            var start = markdown.IndexOf('\u200C');
+            var end = markdown.LastIndexOf('\u200C');
+            Assert.Equal(2, markdown.Count(c => c == '\u200C'));
+            Assert.StartsWith(WorkspacesResources.Exceptions_colon, markdown.Substring(start + 1));
+            Assert.Contains("ArgumentNullException", markdown.Substring(start, end - start));
+            Assert.Contains("InvalidOperationException", markdown.Substring(start, end - start));
+            Assert.DoesNotContain("A great method", markdown.Substring(start, end - start));
+        }
+        else
+        {
+            Assert.DoesNotContain("\u200C", markdown, StringComparison.Ordinal);
+        }
+    }
+
+    [Theory, CombinatorialData]
+    public async Task TestGetHoverAsync_DoesNotMarkExceptionsWithoutMarkdown(bool mutatingLspWorkspace)
+    {
+        var markup = """
+            class C
+            {
+                /// <exception cref="System.ArgumentNullException">value is null.</exception>
+                void {|caret:M|}(string value) { }
+            }
+            """;
+        var clientCapabilities = new LSP.ClientCapabilities
+        {
+            TextDocument = new LSP.TextDocumentClientCapabilities { Hover = new RoslynHoverSetting { ContentFormat = [LSP.MarkupKind.PlainText], SupportsCollapsibleExceptions = true } }
+        };
+        await using var testLspServer = await CreateTestLspServerAsync(
+            markup, mutatingLspWorkspace, new InitializationOptions { ClientCapabilities = clientCapabilities });
+        var result = await RunGetHoverAsync(testLspServer, testLspServer.GetLocations("caret").Single());
+
+        Assert.Contains("ArgumentNullException", result.Contents.Fourth.Value);
+        Assert.DoesNotContain("\u200C", result.Contents.Fourth.Value, StringComparison.Ordinal);
+    }
+
+    [Theory, CombinatorialData]
     public async Task TestGetHoverAsync(bool mutatingLspWorkspace)
     {
         var markup =
