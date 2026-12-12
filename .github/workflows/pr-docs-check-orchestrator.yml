@@ -1,6 +1,6 @@
 name: PR docs check orchestrator
 
-# Setup: docs/contributing/pr-docs-check.md. Shared orchestration only; the worker stays local.
+# Setup: docs/contributing/pr-docs-check.md. Keep this pin in sync with the worker import and helpers-ref.
 on:
   schedule:
     - cron: '17,47 * * * *'

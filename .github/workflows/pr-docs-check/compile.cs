@@ -21,8 +21,7 @@ public static class DocsWorkflowCompiler
         ["activation"] = new()
         {
             ["actions"] = "read",
-            ["contents"] = "read",
-            ["id-token"] = "write"
+            ["contents"] = "read"
         },
         ["agent"] = new()
         {
@@ -32,9 +31,7 @@ public static class DocsWorkflowCompiler
         },
         ["conclusion"] = new()
         {
-            ["actions"] = "read",
-            ["checks"] = "read",
-            ["id-token"] = "write"
+            ["actions"] = "read"
         },
         ["detection"] = new()
         {
@@ -44,10 +41,10 @@ public static class DocsWorkflowCompiler
         {
             ["contents"] = "read",
             ["issues"] = "write",
-            ["pull-requests"] = "read"
+            ["pull-requests"] = "write"
         },
         ["pre_activation"] = new() { },
-        ["prepare"] = new()
+        ["docs_context"] = new()
         {
             ["contents"] = "read",
             ["pull-requests"] = "read"
@@ -57,16 +54,12 @@ public static class DocsWorkflowCompiler
             ["contents"] = "read",
             ["pull-requests"] = "read"
         },
-        ["validate-outcome"] = new()
-        {
-            ["contents"] = "read"
-        },
     };
 
     public static async Task<int> RunAsync(string[] args)
     {
-        if (args.Length > 1 || !File.Exists("check.cs") || !File.Exists("global.json"))
-            throw new ArgumentException("Run compile.cs [path-to-gh-aw] from .github/workflows/pr-docs-check.");
+        if (args.Length != 1 || !File.Exists("compile.cs") || !File.Exists("global.json"))
+            throw new ArgumentException("Run compile.cs path-to-gh-aw-v0.92.0 from .github/workflows/pr-docs-check.");
 
         var root = Path.GetFullPath(Path.Combine("..", "..", ".."));
         var lockPath = Path.Combine(root, ".github", "workflows", "pr-docs-check.lock.yml");
@@ -74,9 +67,7 @@ public static class DocsWorkflowCompiler
         var complete = false;
         try
         {
-            var start = new ProcessStartInfo(args.Length == 0 ? "gh" : args[0]) { WorkingDirectory = root };
-            if (args.Length == 0)
-                start.ArgumentList.Add("aw");
+            var start = new ProcessStartInfo(args[0]) { WorkingDirectory = root };
             foreach (var argument in new[] { "compile", "pr-docs-check", "--no-check-update" })
                 start.ArgumentList.Add(argument);
             using var compiler = Process.Start(start) ?? throw new InvalidOperationException("Could not start gh-aw.");
@@ -87,7 +78,7 @@ public static class DocsWorkflowCompiler
             var compiled = await File.ReadAllTextAsync(lockPath);
             await File.WriteAllTextAsync(lockPath, ApplyPolicy(compiled), new UTF8Encoding(false));
             complete = true;
-            Console.WriteLine("Compiled documentation workflow with fork-only publication permissions.");
+            Console.WriteLine("Compiled shared documentation workflow with restricted source-repository permissions.");
             return 0;
         }
         finally
@@ -105,12 +96,15 @@ public static class DocsWorkflowCompiler
     public static string ApplyPolicy(string yaml)
     {
         yaml = yaml.Replace("\r\n", "\n");
+        if (!Regex.IsMatch(yaml, @"\A# gh-aw-metadata: \{[^\n]*""compiler_version"":""v0\.92\.0"""))
+            throw new InvalidOperationException("The shared documentation workflow requires gh-aw v0.92.0.");
         if (Regex.Matches(yaml, @"(?m)^permissions: \{\}$").Count != 1 ||
             Regex.Matches(yaml, @"(?m)^jobs:$").Count != 1)
             throw new InvalidOperationException("Expected compiler-generated YAML with default-deny permissions.");
 
         // Do not allow the compiler's optional shared PAT to bypass job-scoped GITHUB_TOKEN permissions.
         yaml = yaml.Replace("${{ secrets.GH_AW_GITHUB_TOKEN || secrets.GITHUB_TOKEN }}", "${{ github.token }}");
+        yaml = yaml.Replace("${{ secrets.GH_AW_GITHUB_TOKEN || github.token }}", "${{ github.token }}");
         foreach (var secret in new[] { "GH_AW_GITHUB_TOKEN", "GH_AW_GITHUB_MCP_SERVER_TOKEN", "GH_AW_CI_TRIGGER_TOKEN" })
             yaml = yaml.Replace("${{ secrets." + secret + " }}", "${{ '' }}");
         if (Regex.IsMatch(yaml, @"secrets\.GH_AW_(?:GITHUB_TOKEN|GITHUB_MCP_SERVER_TOKEN|CI_TRIGGER_TOKEN)"))
@@ -126,6 +120,9 @@ public static class DocsWorkflowCompiler
                     throw new InvalidOperationException($"Unexpected or duplicate generated job: {id}.");
 
                 var body = job.Groups["body"].Value;
+                // gh-aw copies the publisher's config into the agent job, where this step does not exist.
+                if (id == "agent")
+                    body = body.Replace("${{ steps.safe-outputs-head-app-token.outputs.token }}", "${{ '' }}");
                 var blocks = Regex.Matches(body, @"(?m)^    permissions:(?<inline>[^\n]*)\n(?<entries>(?:      [^\n]*\n)*)");
                 if (blocks.Count == 0 && allowed.Count == 0)
                     return job.Value;
@@ -150,7 +147,7 @@ public static class DocsWorkflowCompiler
                 }
 
                 if (id is not ("safe_outputs" or "conclusion"))
-                    return job.Value;
+                    return $"  {id}:\n{body}";
 
                 var replacement = "    permissions:\n" +
                     string.Concat(allowed.Select(grant => $"      {grant.Key}: {grant.Value}\n"));
