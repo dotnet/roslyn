@@ -246,9 +246,9 @@ internal sealed class CSharpSemanticQuickInfoProvider() : CommonSemanticQuickInf
             case IRangeVariableSymbol:
                 break;
 
-            // Although methods have no nullable flow state,
-            // we still want to show when they are "not nullable aware".
-            case IMethodSymbol { ReturnsVoid: false }:
+            // Although methods have no nullable flow state, we still want to show when they are "not nullable aware"
+            // (either through their return type or through any of their parameters).
+            case IMethodSymbol:
                 break;
 
             default:
@@ -273,17 +273,46 @@ internal sealed class CSharpSemanticQuickInfoProvider() : CommonSemanticQuickInf
             if (symbol.GetMemberType() is { IsValueType: false, NullableAnnotation: NullableAnnotation.None })
                 return (NullableAnnotation.None, NullableFlowState.NotNull);
 
+            // Void-returning methods have no flow state at all.  Only their parameters can be not nullable aware.
+            if (symbol is IMethodSymbol { ReturnsVoid: true })
+                return HasObliviousParameter(symbol) ? (NullableAnnotation.None, NullableFlowState.NotNull) : null;
+
             var typeInfo = GetTypeInfo(semanticModel, symbol, node, cancellationToken);
 
             // Nullability is a reference type only feature, value types can use
             // something like "int?"  to be nullable but that ends up encasing as
             // Nullable<int>, which isn't exactly the same. To avoid confusion and
             // extra noise, we won't show nullable flow state for value types
-            if (typeInfo.Type is { IsValueType: true })
-                return null;
-
             var nullability = typeInfo.Nullability;
-            return (nullability.Annotation, nullability.FlowState);
+            if (typeInfo.Type is not { IsValueType: true } && nullability.FlowState != NullableFlowState.None)
+                return (nullability.Annotation, nullability.FlowState);
+
+            // Methods and indexers may not have any flow state of their own, but their signature can still contain
+            // parameters that are not nullable aware.  Callers would want to know about that as they then can't rely
+            // on the signature to tell them whether passing a null value is allowed.
+            if (HasObliviousParameter(symbol))
+                return (NullableAnnotation.None, NullableFlowState.NotNull);
+
+            return null;
+        }
+
+        static bool HasObliviousParameter(ISymbol symbol)
+        {
+            ImmutableArray<IParameterSymbol> parameters = symbol switch
+            {
+                // For reduced extension method calls (e.g. 's.M()'), 'Parameters' excludes the 'this' parameter.
+                // Look at the unreduced method so that an oblivious receiver parameter is considered as well.
+                IMethodSymbol method => (method.GetConstructedReducedFrom() ?? method).Parameters,
+                IPropertySymbol property => property.Parameters,
+                _ => [],
+            };
+
+            return parameters.Any(static p => p.Type is
+            {
+                IsValueType: false,
+                NullableAnnotation: NullableAnnotation.None,
+                TypeKind: not (TypeKind.Error or TypeKind.Pointer or TypeKind.FunctionPointer),
+            });
         }
 
         static TypeInfo GetTypeInfo(SemanticModel semanticModel, ISymbol symbol, SyntaxNode node, CancellationToken cancellationToken)
