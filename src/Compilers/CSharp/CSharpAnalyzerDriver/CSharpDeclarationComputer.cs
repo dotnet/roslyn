@@ -140,8 +140,8 @@ namespace Microsoft.CodeAnalysis.CSharp
                             parameters.Any(static (p, members) =>
                                                p.Type != null &&
                                                members.Any(static (member, typeLocation) =>
-                                                             member is IMethodSymbol { IsImplicitlyDeclared: true, MethodKind: MethodKind.Constructor, Parameters.Length: 1, Locations: [var location] } && location == typeLocation,
-                                               p.Type.GetLocation()),
+                                                               member is IMethodSymbol { IsImplicitlyDeclared: true, MethodKind: MethodKind.Constructor, Parameters.Length: 1, Locations: [var location] } && location == typeLocation,
+                                                           p.Type.GetLocation()),
                                            members))
                         {
                             foreach (var parameter in unionDeclaration.ParameterList.Parameters)
