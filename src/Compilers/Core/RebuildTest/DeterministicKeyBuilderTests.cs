@@ -1094,7 +1094,7 @@ namespace Microsoft.CodeAnalysis.Rebuild.UnitTests
 
         [Theory, CombinatorialData]
         public void AnalyzerConfigSectionRelocation(
-            [CombinatorialValues(null, "*.cs", "src/**/*.cs", "*.{cs,vb}")] string? pattern,
+            [CombinatorialValues(null, "src/nested/test.cs", "*.cs", "src/**/*.cs", "*.{cs,vb}")] string? pattern,
             bool withGenerator,
             bool additionalFile)
         {
@@ -1104,7 +1104,7 @@ namespace Microsoft.CodeAnalysis.Rebuild.UnitTests
             var secondPath = Path.Combine(secondDirectory, "src", "nested", "test.cs");
             var firstHeader = pattern ?? firstPath.Replace('\\', '/');
             var secondHeader = pattern ?? secondPath.Replace('\\', '/');
-            var configFileName = pattern is null ? ".globalconfig" : ".editorconfig";
+            var configFileName = pattern is null or "src/nested/test.cs" ? ".globalconfig" : ".editorconfig";
             ImmutableArray<AnalyzerConfig> firstConfigs =
                 [ParseAnalyzerConfig(firstDirectory + configFileName, $"[{firstHeader}]\ncache_value = 1")];
             ImmutableArray<AnalyzerConfig> secondConfigs =
@@ -1148,7 +1148,7 @@ namespace Microsoft.CodeAnalysis.Rebuild.UnitTests
         }
 
         [Theory, CombinatorialData]
-        public void AnalyzerConfigGeneratedSectionMatching(bool relocateSection)
+        public void AnalyzerConfigGeneratedSectionMatching(bool relativeSection, bool relocateSection, bool changeOptions)
         {
             var firstDirectory = TestHelpers.GetRootedPath("config-root1") + Path.DirectorySeparatorChar;
             var secondDirectory = TestHelpers.GetRootedPath("config-root2") + Path.DirectorySeparatorChar;
@@ -1158,12 +1158,16 @@ namespace Microsoft.CodeAnalysis.Rebuild.UnitTests
             var secondPath = relocateSection
                 ? Path.Combine(secondGeneratedDirectory, "Generator[1].g.cs").Replace('\\', '/')
                 : firstPath;
-            var firstHeader = firstPath.Replace("[", "\\[").Replace("]", "\\]");
-            var secondHeader = secondPath.Replace("[", "\\[").Replace("]", "\\]");
+            var firstHeader = relativeSection
+                ? "generated/Generator\\[1\\].g.cs"
+                : firstPath.Replace("[", "\\[").Replace("]", "\\]");
+            var secondHeader = relativeSection
+                ? relocateSection ? firstHeader : "other/Generator\\[1\\].g.cs"
+                : secondPath.Replace("[", "\\[").Replace("]", "\\]");
             ImmutableArray<AnalyzerConfig> firstConfigs =
                 [ParseAnalyzerConfig(firstDirectory + ".globalconfig", $"[{firstHeader}]\ncache_value = 1")];
             ImmutableArray<AnalyzerConfig> secondConfigs =
-                [ParseAnalyzerConfig(secondDirectory + ".globalconfig", $"[{secondHeader}]\ncache_value = 1")];
+                [ParseAnalyzerConfig(secondDirectory + ".globalconfig", $"[{secondHeader}]\ncache_value = {(changeOptions ? "2" : "1")}")];
             ImmutableArray<KeyValuePair<string, string>> pathMap =
                 [KeyValuePair.Create(firstDirectory, "/_/"), KeyValuePair.Create(secondDirectory, "/_/")];
             ImmutableArray<ISourceGenerator> generators = [new Generator()];
@@ -1187,13 +1191,16 @@ namespace Microsoft.CodeAnalysis.Rebuild.UnitTests
                 var secondSection = Assert.Single(Assert.IsType<JArray>(secondConfig["sections"]));
                 Assert.Equal(firstSection.Value<string>("name"), secondSection.Value<string>("name"));
                 Assert.Equal("Generator[1].g.cs", secondSection.Value<string>("generatedFileName"));
-                Assert.Equal(key, otherKey);
             }
             else
             {
                 Assert.Empty(Assert.IsType<JArray>(secondConfig["sections"]));
-                Assert.NotEqual(key, otherKey);
             }
+
+            if (relocateSection && !changeOptions)
+                Assert.Equal(key, otherKey);
+            else
+                Assert.NotEqual(key, otherKey);
         }
 
         [Theory, CombinatorialData]

@@ -402,6 +402,7 @@ namespace Microsoft.CodeAnalysis.UnitTests.FileSystem
         [InlineData("C/", "/B")]
         [InlineData("/C", "/B")]
         [InlineData("/C/", "/B")]
+        [InlineData("/project/name:", "file.cs")]
         [InlineData("", "/B/")]
         [InlineData(" ", "/B/")]
         public void CombinePaths_SameAsPathCombine_Linux(string path1, string path2)
