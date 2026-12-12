@@ -92,13 +92,19 @@ public sealed class LanguageServerProjectLoaderTests(ITestOutputHelper testOutpu
         firstDesignTimeBuild.CompleteSuccessfully(loader.WorkspaceFactory.HostProjectFactory, projectPath);
         await loadedProject.WaitForLoadAsync(CancellationToken.None);
 
+        var waiter = server.ExportProvider.GetExportedValue<AsynchronousOperationListenerProvider>().GetWaiter(FeatureAttribute.Workspace);
+        await waiter.ExpeditedWaitAsync();
         var secondDesignTimeBuild = loader.ExpectDesignTimeBuild(projectPath);
         loadedProject.GetTestAccessor().RaiseNeedsReload();
+        var reloadTask = waiter.ExpeditedWaitAsync();
+        Assert.False(reloadTask.IsCompleted);
 
         // A file-change-triggered reload after the initial load has committed must still reach the MSBuild host,
         // rather than being dropped because it carries the (already-completed) load operation from the initial request.
         await secondDesignTimeBuild.Started.Task;
+        Assert.False(reloadTask.IsCompleted);
         secondDesignTimeBuild.CompleteSuccessfully(loader.WorkspaceFactory.HostProjectFactory, projectPath);
+        await reloadTask;
 
         Assert.Equal(2, loader.DesignTimeBuildCount);
     }
