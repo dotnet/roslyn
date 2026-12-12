@@ -4,7 +4,9 @@
 
 Imports System.Collections.Immutable
 Imports Microsoft.CodeAnalysis.Classification
+Imports Microsoft.CodeAnalysis.Editor.Implementation.IntelliSense
 Imports Microsoft.CodeAnalysis.QuickInfo
+Imports Microsoft.CodeAnalysis.QuickInfo.Presentation
 Imports Microsoft.CodeAnalysis.Tags
 Imports Microsoft.CodeAnalysis.Test.Utilities.QuickInfo
 Imports Microsoft.CodeAnalysis.Text
@@ -94,18 +96,17 @@ Namespace Microsoft.CodeAnalysis.Editor.UnitTests.IntelliSense
                             New ClassifiedTextRun(ClassificationTypeNames.Text, "overloads"),
                             New ClassifiedTextRun(ClassificationTypeNames.Punctuation, ")"))),
                     New ClassifiedTextElement(
-                        New ClassifiedTextRun(ClassificationTypeNames.Text, "Writes the specified string value, followed by the current line terminator, to the standard output stream."))),
-                New ContainerElement(
-                    ContainerElementStyle.Stacked,
-                    New ClassifiedTextElement(
-                        New ClassifiedTextRun(ClassificationTypeNames.Text, "Exceptions")),
-                    New ClassifiedTextElement(
-                        New ClassifiedTextRun(ClassificationTypeNames.WhiteSpace, " "),
-                        New ClassifiedTextRun(ClassificationTypeNames.NamespaceName, "System"),
-                        New ClassifiedTextRun(ClassificationTypeNames.Punctuation, "."),
-                        New ClassifiedTextRun(ClassificationTypeNames.NamespaceName, "IO"),
-                        New ClassifiedTextRun(ClassificationTypeNames.Punctuation, "."),
-                        New ClassifiedTextRun(ClassificationTypeNames.ClassName, "IOException"))))
+                        New ClassifiedTextRun(ClassificationTypeNames.Text, "Writes the specified string value, followed by the current line terminator, to the standard output stream."))))
+
+            container = VerifyAndRemoveExceptions(container, "Exceptions", New ContainerElement(
+                ContainerElementStyle.Stacked,
+                New ClassifiedTextElement(
+                    New ClassifiedTextRun(ClassificationTypeNames.WhiteSpace, " "),
+                    New ClassifiedTextRun(ClassificationTypeNames.NamespaceName, "System"),
+                    New ClassifiedTextRun(ClassificationTypeNames.Punctuation, "."),
+                    New ClassifiedTextRun(ClassificationTypeNames.NamespaceName, "IO"),
+                    New ClassifiedTextRun(ClassificationTypeNames.Punctuation, "."),
+                    New ClassifiedTextRun(ClassificationTypeNames.ClassName, "IOException"))))
 
             ToolTipAssert.EqualContent(expected, container)
         End Function
@@ -179,18 +180,17 @@ Namespace Microsoft.CodeAnalysis.Editor.UnitTests.IntelliSense
                         New ClassifiedTextRun(ClassificationTypeNames.Text, "18"),
                         New ClassifiedTextRun(ClassificationTypeNames.WhiteSpace, " "),
                         New ClassifiedTextRun(ClassificationTypeNames.Text, "overloads"),
-                        New ClassifiedTextRun(ClassificationTypeNames.Punctuation, ")"))),
-                New ContainerElement(
-                    ContainerElementStyle.Stacked,
-                    New ClassifiedTextElement(
-                        New ClassifiedTextRun(ClassificationTypeNames.Text, "Exceptions")),
-                    New ClassifiedTextElement(
-                        New ClassifiedTextRun(ClassificationTypeNames.WhiteSpace, " "),
-                        New ClassifiedTextRun(ClassificationTypeNames.NamespaceName, "System"),
-                        New ClassifiedTextRun(ClassificationTypeNames.Punctuation, "."),
-                        New ClassifiedTextRun(ClassificationTypeNames.NamespaceName, "IO"),
-                        New ClassifiedTextRun(ClassificationTypeNames.Punctuation, "."),
-                        New ClassifiedTextRun(ClassificationTypeNames.ClassName, "IOException"))))
+                        New ClassifiedTextRun(ClassificationTypeNames.Punctuation, ")"))))
+
+            container = VerifyAndRemoveExceptions(container, "Exceptions", New ContainerElement(
+                ContainerElementStyle.Stacked,
+                New ClassifiedTextElement(
+                    New ClassifiedTextRun(ClassificationTypeNames.WhiteSpace, " "),
+                    New ClassifiedTextRun(ClassificationTypeNames.NamespaceName, "System"),
+                    New ClassifiedTextRun(ClassificationTypeNames.Punctuation, "."),
+                    New ClassifiedTextRun(ClassificationTypeNames.NamespaceName, "IO"),
+                    New ClassifiedTextRun(ClassificationTypeNames.Punctuation, "."),
+                    New ClassifiedTextRun(ClassificationTypeNames.ClassName, "IOException"))))
 
             ToolTipAssert.EqualContent(expected, container)
         End Function
@@ -294,18 +294,17 @@ Namespace Microsoft.CodeAnalysis.Editor.UnitTests.IntelliSense
                     New ClassifiedTextElement(
                         New ClassifiedTextRun(ClassificationTypeNames.Text, "Documentation paragraph 2 line 2."))),
                 New ClassifiedTextElement(
-                    New ClassifiedTextRun(ClassificationTypeNames.Text, "Documentation paragraph 3.")),
-                New ContainerElement(
-                    ContainerElementStyle.Stacked,
-                    New ClassifiedTextElement(
-                        New ClassifiedTextRun(ClassificationTypeNames.Text, "Exceptions")),
-                    New ClassifiedTextElement(
-                        New ClassifiedTextRun(ClassificationTypeNames.WhiteSpace, " "),
-                        New ClassifiedTextRun(ClassificationTypeNames.NamespaceName, "System"),
-                        New ClassifiedTextRun(ClassificationTypeNames.Punctuation, "."),
-                        New ClassifiedTextRun(ClassificationTypeNames.NamespaceName, "IO"),
-                        New ClassifiedTextRun(ClassificationTypeNames.Punctuation, "."),
-                        New ClassifiedTextRun(ClassificationTypeNames.ClassName, "IOException"))))
+                    New ClassifiedTextRun(ClassificationTypeNames.Text, "Documentation paragraph 3.")))
+
+            container = VerifyAndRemoveExceptions(container, "Exceptions", New ContainerElement(
+                ContainerElementStyle.Stacked,
+                New ClassifiedTextElement(
+                    New ClassifiedTextRun(ClassificationTypeNames.WhiteSpace, " "),
+                    New ClassifiedTextRun(ClassificationTypeNames.NamespaceName, "System"),
+                    New ClassifiedTextRun(ClassificationTypeNames.Punctuation, "."),
+                    New ClassifiedTextRun(ClassificationTypeNames.NamespaceName, "IO"),
+                    New ClassifiedTextRun(ClassificationTypeNames.Punctuation, "."),
+                    New ClassifiedTextRun(ClassificationTypeNames.ClassName, "IOException"))))
 
             ToolTipAssert.EqualContent(expected, container)
         End Function
@@ -378,22 +377,23 @@ Namespace Microsoft.CodeAnalysis.Editor.UnitTests.IntelliSense
                     New ClassifiedTextElement(
                         New ClassifiedTextRun(ClassificationTypeNames.Text, "Documentation paragraph 2 line 2."))),
                 New ClassifiedTextElement(
-                    New ClassifiedTextRun(ClassificationTypeNames.Text, "Documentation paragraph 3.")),
+                    New ClassifiedTextRun(ClassificationTypeNames.Text, "Documentation paragraph 3.")))
+
+            Dim expectedExceptions = New ContainerElement(
+                ContainerElementStyle.Stacked,
                 New ContainerElement(
-                    ContainerElementStyle.Stacked,
+                    ContainerElementStyle.Wrapped,
                     New ClassifiedTextElement(
-                        New ClassifiedTextRun(ClassificationTypeNames.Text, WorkspacesResources.Exceptions_colon)),
+                        New ClassifiedTextRun(ClassificationTypeNames.Text, "  ")),
                     New ContainerElement(
-                        ContainerElementStyle.Wrapped,
+                        ContainerElementStyle.Stacked,
                         New ClassifiedTextElement(
-                            New ClassifiedTextRun(ClassificationTypeNames.Text, "  ")),
-                        New ContainerElement(
-                            ContainerElementStyle.Stacked,
-                            New ClassifiedTextElement(
-                                New ClassifiedTextRun(ClassificationTypeNames.ClassName, "IOException", navigationAction:=Sub() Return, "IOException"),
-                                New ClassifiedTextRun(ClassificationTypeNames.Punctuation, ":"),
-                                New ClassifiedTextRun(ClassificationTypeNames.WhiteSpace, " "),
-                                New ClassifiedTextRun(ClassificationTypeNames.Text, "If something fails"))))))
+                            New ClassifiedTextRun(ClassificationTypeNames.ClassName, "IOException", navigationAction:=Sub() Return, "IOException"),
+                            New ClassifiedTextRun(ClassificationTypeNames.Punctuation, ":"),
+                            New ClassifiedTextRun(ClassificationTypeNames.WhiteSpace, " "),
+                            New ClassifiedTextRun(ClassificationTypeNames.Text, "If something fails")))))
+
+            container = VerifyAndRemoveExceptions(container, WorkspacesResources.Exceptions_colon, expectedExceptions)
 
             ToolTipAssert.EqualContent(expected, container)
         End Function
@@ -1516,6 +1516,13 @@ class C
                         New ClassifiedTextRun(ClassificationTypeNames.LocalName, "m2", navigationAction:=Sub() Return, "Task m2"))))
 
             ToolTipAssert.EqualContent(expected, container)
+        End Function
+
+        Private Shared Function VerifyAndRemoveExceptions(container As ContainerElement, header As String, expectedExceptions As ContainerElement) As ContainerElement
+            Dim exceptions = Assert.IsType(Of QuickInfoCollapsibleElement)(container.Elements.Last())
+            Assert.Equal(header, exceptions.Header)
+            ToolTipAssert.EqualContent(expectedExceptions, exceptions.Content.ToVsElement())
+            Return New ContainerElement(container.Style, container.Elements.Take(container.Elements.Count() - 1))
         End Function
     End Class
 End Namespace
