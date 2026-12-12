@@ -1,17 +1,24 @@
 ---
 name: PR Documentation Check
+run-name: "PR Documentation Check #${{ inputs.pr_number }}"
 description: Analyze merged Roslyn PRs and propose user-facing documentation updates.
 
 on:
-  pull_request:
-    types: [closed]
-    branches: [main]
   workflow_dispatch:
     inputs:
       pr_number:
         description: "Merged main-branch PR number to analyze"
         required: true
         type: string
+      existing_draft:
+        description: "Compatibility input for the orchestrator; only skip is supported."
+        required: false
+        default: skip
+        type: string
+  roles: [admin, maintainer, write]
+  bots: [github-actions]
+  reaction: none
+  status-comment: false
   stale-check: false
   needs: [prepare]
 
@@ -19,10 +26,10 @@ on:
 if: >-
   vars.PR_DOCS_ENABLED == 'true' &&
   github.repository == vars.PR_DOCS_SOURCE_REPO &&
-  (github.event.pull_request.merged == true || github.event_name == 'workflow_dispatch')
+  github.ref == 'refs/heads/main'
 
 concurrency:
-  group: pr-docs-check-${{ github.event.pull_request.number || inputs.pr_number }}
+  group: pr-docs-check-${{ inputs.pr_number }}
   cancel-in-progress: false
   job-discriminator: ${{ github.run_id }}
 
@@ -111,7 +118,7 @@ safe-outputs:
     title-prefix: "[docs] "
     base-branch: main
     allowed-base-branches: [main]
-    allowed-branches: ["docs/roslyn-pr-${{ github.event.pull_request.number || inputs.pr_number }}"]
+    allowed-branches: ["docs/roslyn-pr-${{ inputs.pr_number }}"]
     preserve-branch-name: true
     draft: false
     protected-files: blocked
@@ -214,8 +221,8 @@ jobs:
     if: >-
       vars.PR_DOCS_ENABLED == 'true' &&
       github.repository == vars.PR_DOCS_SOURCE_REPO &&
-      (github.event.pull_request.merged == true ||
-       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'))
+      github.event_name == 'workflow_dispatch' &&
+      github.ref == 'refs/heads/main'
     permissions:
       contents: read
       pull-requests: read
@@ -234,7 +241,8 @@ jobs:
         working-directory: .github/workflows/pr-docs-check
         env:
           GH_TOKEN: ${{ github.token }}
-          PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr_number }}
+          PR_NUMBER: ${{ inputs.pr_number }}
+          EXISTING_DRAFT: ${{ inputs.existing_draft || 'skip' }}
           DOCS_REPO: ${{ format('{0}/{1}', vars.PR_DOCS_TARGET_OWNER, vars.PR_DOCS_TARGET_NAME) }}
           HEAD_REPO: ${{ format('{0}/{1}', vars.PR_DOCS_HEAD_OWNER, vars.PR_DOCS_HEAD_NAME) }}
           CONTEXT_DIRECTORY: /tmp/pr-docs-check

@@ -1,9 +1,14 @@
 # Documentation proposals for merged PRs
 
-[PR Documentation Check](../../.github/workflows/pr-docs-check.md) analyzes PRs
-merged into `main` and proposes user-facing documentation changes in a separate
-public repository. It does not process release branches or merge documentation
-PRs. The agent has read-only GitHub access; publication runs in separate,
+[PR docs check orchestrator](../../.github/workflows/pr-docs-check-orchestrator.yml)
+polls for PRs merged into `main` and dispatches the local
+[PR Documentation Check](../../.github/workflows/pr-docs-check.md) worker to propose
+user-facing documentation changes in a separate public repository. Polling and
+dispatch use the pinned reusable workflow from
+[`dotnet/arcade-skills`](https://github.com/dotnet/arcade-skills/blob/66ff5af3284b44201c0771e77352f6fb0db81ab5/.github/workflows/pr-docs-check-orchestrator.yml);
+analysis, validation, and publication use Roslyn's .NET 11 helpers.
+Neither workflow processes release branches or merges documentation PRs. The
+agent has read-only GitHub access; publication runs in separate,
 permission-controlled jobs.
 
 The workflow is disabled until configured. Repository administrators must decide
@@ -45,7 +50,10 @@ that permission; destination Issues: write is not required.
 
 The source notification job alone receives Issues: write on Roslyn's built-in
 `GITHUB_TOKEN`, plus Contents: read for helper checkout and Pull requests: read
-for source verification. It comments as `github-actions[bot]`. Other jobs'
+for source verification. It comments as `github-actions[bot]`. The orchestrator's
+separate token has Actions: write to dispatch the worker and Contents, Issues,
+and Pull requests: read to discover PRs and prior outcomes. It receives no App
+secrets and cannot write repository contents or PR metadata. Other jobs'
 built-in tokens cannot write repository data. The framework's activation and conclusion jobs
 retain OIDC (`id-token: write`) for its telemetry and credit-accounting services;
 that permission does not permit repository edits.
@@ -57,11 +65,36 @@ by the destination App.
 
 ## Operation and recovery
 
-After deploying both the Markdown workflow and its compiled `.lock.yml` to
-`main`, dispatch **PR Documentation Check** from `main` with `pr_number` to
-analyze an already merged PR. The workflow revalidates the PR's merged state and
-base through the API. Fork-origin PR events may not have secrets available;
-maintainers can use manual dispatch for those merged PRs.
+Deploy the orchestrator, Markdown worker, compiled `.lock.yml`, and helpers to
+`main`. Both workflows require `PR_DOCS_ENABLED == 'true'`, the configured source
+repository, and a `main`-branch run. The orchestrator runs twice an hour, at
+minutes 17 and 47. It looks back seven days, dispatches at most ten workers per
+run, and stops automatically retrying after two failed or cancelled attempts
+that did not produce an outcome comment. The shared workflow handles paging,
+in-flight deduplication, and prior-outcome checks; no polling implementation is
+maintained here.
+
+Dispatch **PR docs check orchestrator** with `dry_run: true` to inspect its
+decisions without starting workers. Use `pr_numbers` to retry specific merged
+PRs regardless of prior outcomes; in-flight runs are still skipped. Raise
+`lookback_hours` above 168 to catch up after a longer outage. Alternatively,
+dispatch **PR Documentation Check** directly from `main` with `pr_number`.
+The worker revalidates the PR's merged state and `main` base through the API,
+including PRs that originated in forks.
+
+The worker accepts the shared orchestrator's `existing_draft` input only as
+`skip`; it never refreshes existing docs PRs. gh-aw supplies the `aw_context`
+dispatch input. Keep the worker's `run-name` ending in `#<pr_number>` and
+`bots: [github-actions]`: the shared workflow parses that number and dispatches
+with `GITHUB_TOKEN`.
+
+The orchestrator recognizes `<!-- roslyn-pr-docs-check -->` in outcome comments
+posted by `github-actions[bot]`. The worker also keeps its legacy
+`<!-- pr-docs-check:notify-source-pr -->` marker so existing managed comments
+are updated in place. The first poll can revisit PRs whose older comments lack
+the new marker; the existing-proposal check still prevents duplicate docs PRs.
+Any managed outcome, including a reported drafting failure, counts as handled;
+retry explicitly after resolving a failure.
 
 The outcome is a ready-for-review docs PR, an evidence-based explanation that
 no new PR is needed, or a failed run explaining why required docs could not be

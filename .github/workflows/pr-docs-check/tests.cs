@@ -208,7 +208,7 @@ var tests = new (string Name, Func<Task> Run)[]
             if (url.StartsWith("/repos/example/docs/pulls?", StringComparison.Ordinal)) return new JsonArray(docsPr.DeepClone());
             throw new InvalidOperationException($"Unexpected request: {url}");
         });
-        var prepared = await DocsCheck.PrepareAsync(api, source.SourceRepo, "42", source.DocsRepo, source.HeadRepo, default);
+        var prepared = await DocsCheck.PrepareAsync(api, source.SourceRepo, "42", source.DocsRepo, source.HeadRepo, default, "skip");
         Equal(createdUrl, prepared.Context.ExistingDocsPrUrl);
         Equal(true, prepared.Context.Signals.ContainsKey("public_api"));
         await ThrowsAsync(() => DocsCheck.PrepareAsync(api, source.SourceRepo, "42", source.DocsRepo, source.DocsRepo, default), "distinct fork");
@@ -222,6 +222,13 @@ var tests = new (string Name, Func<Task> Run)[]
         files.Add(new JsonObject { ["filename"] = "file.cs" });
         unrelated = true;
         await ThrowsAsync(() => DocsCheck.PrepareAsync(api, source.SourceRepo, "42", source.DocsRepo, source.HeadRepo, default), "fork network");
+    }),
+    ("Orchestrator draft modes other than skip are rejected before API access", async () =>
+    {
+        using var api = Api(_ => throw new InvalidOperationException("Must not query GitHub for an unsupported draft mode."));
+        foreach (var mode in new[] { "refresh", "", "SKIP" })
+            await ThrowsAsync(() => DocsCheck.PrepareAsync(api, source.SourceRepo, "42", source.DocsRepo, source.HeadRepo, default, mode),
+                "Only existing_draft=skip is supported");
     }),
     ("API pagination retains all entries and existing query parameters", async () =>
     {
@@ -255,6 +262,8 @@ var tests = new (string Name, Func<Task> Run)[]
                 return new JsonArray();
             operations.Add("notification");
             var body = request.Content!.ReadAsStringAsync().GetAwaiter().GetResult();
+            Equal(true, DocsCheck.Text(JsonNode.Parse(body)!, "body").StartsWith(
+                "<!-- pr-docs-check:notify-source-pr -->\n<!-- roslyn-pr-docs-check -->\n", StringComparison.Ordinal));
             Equal(true, body.Contains(createdUrl, StringComparison.Ordinal));
             Equal(true, body.Contains("Human review", StringComparison.Ordinal));
             return new JsonObject();
@@ -362,7 +371,7 @@ var tests = new (string Name, Func<Task> Run)[]
         {
         }
     }),
-    ("Publication updates only the publishing bot and surfaces missing remote creation", async () =>
+    ("Publication updates legacy bot comments and marks skipped and failed outcomes for orchestration", async () =>
     {
         var bodies = new List<string>();
         using var api = Api(request =>
@@ -389,6 +398,9 @@ var tests = new (string Name, Func<Task> Run)[]
         await DocsCheck.PublishAsync(api, unusedDocs, source, new("skipped", "Tests only."), "",
             "docs-bot[bot]", "language-owner", "https://github.com/example/roslyn/actions/runs/123", _ => { }, default);
         Equal(true, bodies[1].Contains("No new documentation PR", StringComparison.Ordinal));
+        foreach (var body in bodies)
+            Equal(true, DocsCheck.Text(JsonNode.Parse(body)!, "body").StartsWith(
+                "<!-- pr-docs-check:notify-source-pr -->\n<!-- roslyn-pr-docs-check -->\n", StringComparison.Ordinal));
     }),
     ("Compilation narrows native publishing grants and removes shared token overrides", () =>
     {

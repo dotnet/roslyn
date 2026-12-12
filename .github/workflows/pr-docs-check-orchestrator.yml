@@ -1,0 +1,48 @@
+name: PR docs check orchestrator
+
+# Setup: docs/contributing/pr-docs-check.md. Shared orchestration only; the worker stays local.
+on:
+  schedule:
+    - cron: '17,47 * * * *'
+  workflow_dispatch:
+    inputs:
+      pr_numbers:
+        description: 'Comma-separated merged PR numbers to dispatch regardless of prior outcomes'
+        required: false
+        type: string
+      dry_run:
+        description: 'Report what would be dispatched without dispatching'
+        required: false
+        type: boolean
+        default: false
+      lookback_hours:
+        description: 'How far back to look for merged PRs; raise it to catch up after an outage'
+        required: false
+        type: number
+        default: 168
+
+permissions: {}
+
+concurrency:
+  group: pr-docs-check-orchestrator
+  cancel-in-progress: false
+
+jobs:
+  orchestrate:
+    if: >-
+      vars.PR_DOCS_ENABLED == 'true' &&
+      github.repository == vars.PR_DOCS_SOURCE_REPO &&
+      github.ref == 'refs/heads/main'
+    permissions:
+      actions: write
+      contents: read
+      issues: read
+      pull-requests: read
+    uses: dotnet/arcade-skills/.github/workflows/pr-docs-check-orchestrator.yml@66ff5af3284b44201c0771e77352f6fb0db81ab5
+    with:
+      worker-workflow: pr-docs-check.lock.yml
+      source-base-branch: main
+      marker-id: roslyn-pr-docs-check
+      pr-numbers: ${{ inputs.pr_numbers || '' }}
+      dry-run: ${{ inputs.dry_run || false }}
+      lookback-hours: ${{ fromJSON(inputs.lookback_hours || '168') }}
