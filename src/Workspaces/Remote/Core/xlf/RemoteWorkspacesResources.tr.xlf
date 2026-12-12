@@ -134,7 +134,7 @@
       </trans-unit>
       <trans-unit id="FeatureName_RemoteHostSettingsProvider">
         <source>Remote host settings provider</source>
-        <target state="new">Remote host settings provider</target>
+        <target state="translated">Uzak ana bilgisayar ayarları sağlayıcısı</target>
         <note />
       </trans-unit>
       <trans-unit id="FeatureName_Renamer">
