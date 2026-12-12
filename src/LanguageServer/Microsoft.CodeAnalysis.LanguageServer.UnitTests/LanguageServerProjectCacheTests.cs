@@ -2,6 +2,7 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for more information.
 
+using Microsoft.Build.Locator;
 using Microsoft.CodeAnalysis.LanguageServer.HostWorkspace;
 using Roslyn.Test.Utilities;
 using Xunit.Abstractions;
@@ -10,6 +11,95 @@ namespace Microsoft.CodeAnalysis.LanguageServer.UnitTests;
 
 public sealed class LanguageServerProjectCacheTests(ITestOutputHelper testOutputHelper) : AbstractLanguageServerHostTests(testOutputHelper)
 {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task CachedSdkAnalyzersUseGlobalJson(bool rollForward)
+    {
+        await using var server = await CreateLanguageServerAsync(serverConfiguration: ServerConfigurationWithoutDevKit);
+        var directory = TempRoot.CreateDirectory();
+        var sdks = MSBuildLocator.QueryVisualStudioInstances(new VisualStudioInstanceQueryOptions
+        {
+            DiscoveryTypes = DiscoveryType.DotNetSdk,
+            WorkingDirectory = directory.Path,
+            AllowAllRuntimeVersions = true,
+            AllowAllDotnetLocations = true,
+        }).OrderBy(instance => instance.Version).ToArray();
+        var sdk = rollForward ? sdks.Last() : sdks.First();
+
+        var sdkVersion = Path.GetFileName(Path.TrimEndingDirectorySeparator(sdk.MSBuildPath));
+        directory.CreateFile("global.json").WriteAllText($$"""
+            {
+              "sdk": {
+                "version": "{{(rollForward ? $"{sdk.Version.Major}.{sdk.Version.Minor}.0" : sdkVersion)}}",
+                "rollForward": "{{(rollForward ? "latestFeature" : "disable")}}",
+                "allowPrerelease": true
+              }
+            }
+            """);
+
+        var projectDirectory = directory.CreateDirectory("Nested");
+        var projectPath = projectDirectory.CreateFile("Cached.csproj").Path;
+        projectDirectory.CreateFile("Cached.csproj.lscache").WriteAllText("""
+            version=2
+
+            [project]
+            language=C#
+
+            [analyzerReferences]
+            <NETSDK>/Sdks/Microsoft.NET.Sdk/analyzers/Microsoft.CodeAnalysis.NetAnalyzers.dll
+            """);
+
+        var projectSystem = server.GetRequiredLspService<LanguageServerProjectSystem>();
+        var cachedProject = await projectSystem.GetTestAccessor().TryLoadProjectFromCacheAsync(projectPath, CancellationToken.None);
+        Assert.NotNull(cachedProject);
+
+        var projectInfo = Assert.Single(cachedProject.Value.Item1);
+        Assert.NotNull(projectInfo.AnalyzerReferences);
+        var analyzerPath = Assert.Single(projectInfo.AnalyzerReferences);
+        Assert.Equal(
+            Path.Combine(sdk.MSBuildPath, "Sdks", "Microsoft.NET.Sdk", "analyzers", "Microsoft.CodeAnalysis.NetAnalyzers.dll"),
+            analyzerPath);
+
+        // This analyzer is present in all recent SDKs, so asserting the file exists is a good way to assert sdk.MSBuildPath was the
+        // right path to pass. If this fails because the analyzer is moved in a newer SDK, we should just update the test accordingly.
+        Assert.True(File.Exists(analyzerPath), $"Expected '{analyzerPath}' to exist in the selected SDK.");
+    }
+
+    [Fact]
+    public async Task CachedProjectLoadsWithoutSdkAnalyzersWhenSdkIsMissing()
+    {
+        await using var server = await CreateLanguageServerAsync(serverConfiguration: ServerConfigurationWithoutDevKit);
+        var directory = TempRoot.CreateDirectory();
+        directory.CreateFile("global.json").WriteAllText("""
+            {
+              "sdk": {
+                "version": "4242.0.100",
+                "rollForward": "disable"
+              }
+            }
+            """);
+
+        var projectPath = directory.CreateFile("Cached.csproj").Path;
+        directory.CreateFile("Cached.csproj.lscache").WriteAllText("""
+            version=2
+
+            [project]
+            language=C#
+
+            [analyzerReferences]
+            <NETSDK>/Sdks/Microsoft.NET.Sdk/analyzers/Microsoft.CodeAnalysis.NetAnalyzers.dll
+            """);
+
+        var projectSystem = server.GetRequiredLspService<LanguageServerProjectSystem>();
+        var cachedProject = await projectSystem.GetTestAccessor().TryLoadProjectFromCacheAsync(projectPath, CancellationToken.None);
+        Assert.NotNull(cachedProject);
+
+        var projectInfo = Assert.Single(cachedProject.Value.Item1);
+        Assert.NotNull(projectInfo.AnalyzerReferences);
+        Assert.Empty(projectInfo.AnalyzerReferences);
+    }
+
     [Fact, WorkItem("https://github.com/dotnet/vscode-csharp/issues/9885")]
     public async Task CachedDocumentsPreserveFolders()
     {
