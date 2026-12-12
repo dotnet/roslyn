@@ -70,6 +70,7 @@ internal static partial class EditorConfigNamingStyleParser
     }
 
     private static readonly SymbolKindOrTypeKind s_namespace = new(SymbolKind.Namespace);
+    private static readonly SymbolKindOrTypeKind s_tupleElement = new(SymbolKindOrTypeKind.SymbolCategory.TupleElement, 0);
     private static readonly SymbolKindOrTypeKind s_class = new(TypeKind.Class);
     private static readonly SymbolKindOrTypeKind s_struct = new(TypeKind.Struct);
     private static readonly SymbolKindOrTypeKind s_interface = new(TypeKind.Interface);
@@ -84,7 +85,7 @@ internal static partial class EditorConfigNamingStyleParser
     private static readonly SymbolKindOrTypeKind s_typeParameter = new(SymbolKind.TypeParameter);
     private static readonly SymbolKindOrTypeKind s_local = new(SymbolKind.Local);
     private static readonly ImmutableArray<SymbolKindOrTypeKind> s_allApplicableKinds =
-        [s_namespace, s_class, s_struct, s_interface, s_enum, s_property, s_method, s_localFunction, s_field, s_event, s_delegate, s_parameter, s_typeParameter, s_local];
+        [s_namespace, s_tupleElement, s_class, s_struct, s_interface, s_enum, s_property, s_method, s_localFunction, s_field, s_event, s_delegate, s_parameter, s_typeParameter, s_local];
 
     private static ImmutableArray<SymbolKindOrTypeKind> ParseSymbolKindList(string symbolSpecApplicableKinds)
     {
@@ -141,6 +142,9 @@ internal static partial class EditorConfigNamingStyleParser
                     break;
                 case "namespace":
                     builder.Add(s_namespace);
+                    break;
+                case "tuple_element":
+                    builder.Add(s_tupleElement);
                     break;
                 case "local":
                     builder.Add(s_local);
@@ -278,6 +282,11 @@ internal static partial class EditorConfigNamingStyleParser
 
     private static string ToEditorConfigString(this SymbolKindOrTypeKind symbol)
     {
+        if (symbol.Category == SymbolKindOrTypeKind.SymbolCategory.TupleElement)
+        {
+            return "tuple_element";
+        }
+
         switch (symbol.MethodKind)
         {
             case MethodKind.Ordinary:
