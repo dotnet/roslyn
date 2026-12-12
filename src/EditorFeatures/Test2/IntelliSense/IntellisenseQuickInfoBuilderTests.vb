@@ -383,9 +383,17 @@ Namespace Microsoft.CodeAnalysis.Editor.UnitTests.IntelliSense
                     ContainerElementStyle.Stacked,
                     New ClassifiedTextElement(
                         New ClassifiedTextRun(ClassificationTypeNames.Text, WorkspacesResources.Exceptions_colon)),
-                    New ClassifiedTextElement(
-                        New ClassifiedTextRun(ClassificationTypeNames.WhiteSpace, "  "),
-                        New ClassifiedTextRun(ClassificationTypeNames.ClassName, "IOException", navigationAction:=Sub() Return, "IOException"))))
+                    New ContainerElement(
+                        ContainerElementStyle.Wrapped,
+                        New ClassifiedTextElement(
+                            New ClassifiedTextRun(ClassificationTypeNames.Text, "  ")),
+                        New ContainerElement(
+                            ContainerElementStyle.Stacked,
+                            New ClassifiedTextElement(
+                                New ClassifiedTextRun(ClassificationTypeNames.ClassName, "IOException", navigationAction:=Sub() Return, "IOException"),
+                                New ClassifiedTextRun(ClassificationTypeNames.Punctuation, ":"),
+                                New ClassifiedTextRun(ClassificationTypeNames.WhiteSpace, " "),
+                                New ClassifiedTextRun(ClassificationTypeNames.Text, "If something fails"))))))
 
             ToolTipAssert.EqualContent(expected, container)
         End Function

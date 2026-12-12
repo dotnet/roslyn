@@ -2072,6 +2072,22 @@ End Namespace
                 Exceptions($"{vbCrLf}{WorkspacesResources.Exceptions_colon}{vbCrLf}  MyException1{vbCrLf}  MyException2{vbCrLf}  Integer{vbCrLf}  Double{vbCrLf}  Not_A_Class_But_Still_Displayed"))
         End Function
 
+        <Fact, WorkItem("https://github.com/dotnet/roslyn/issues/1515")>
+        Public Async Function TestQuickInfoExceptionsWithText() As Task
+            Await TestAsync("
+Imports System
+Class TestClass
+    ''' <exception cref=""ArgumentNullException""><paramref name=""s""/> is Nothing.</exception>
+    ''' <exception cref=""ArgumentException"">The <see cref=""String""/> is empty.</exception>
+    ''' <exception cref=""NotSupportedException""></exception>
+    Sub M(s As String)
+        M$$(s)
+    End Sub
+End Class
+",
+                Exceptions($"{vbCrLf}{WorkspacesResources.Exceptions_colon}{vbCrLf}  ArgumentNullException: s is Nothing.{vbCrLf}  ArgumentException: The String is empty.{vbCrLf}  NotSupportedException"))
+        End Function
+
         <Fact, WorkItem("https://github.com/dotnet/roslyn/issues/23307")>
         Public Async Function TestQuickInfoCaptures() As Task
             Await TestAsync("
