@@ -49686,12 +49686,21 @@ partial union S3(int)
 union S1(int, __arglist)
 {
 }
+
+#line 200
+union S2(int, [My] __arglist);
+
+class MyAttribute : System.Attribute;
+
 ";
             var comp = CreateCompilation([src, UnionAttributeSource, IUnionSource]);
             comp.VerifyEmitDiagnostics(
                 // (100,15): error CS1669: __arglist is not valid in this context
                 // union S1(int, __arglist)
-                Diagnostic(ErrorCode.ERR_IllegalVarArgs, "__arglist").WithLocation(100, 15)
+                Diagnostic(ErrorCode.ERR_IllegalVarArgs, "__arglist").WithLocation(100, 15),
+                // (200,20): error CS1669: __arglist is not valid in this context
+                // union S2(int, [My] __arglist);
+                Diagnostic(ErrorCode.ERR_IllegalVarArgs, "__arglist").WithLocation(200, 20)
                 );
         }
 
@@ -50560,6 +50569,8 @@ union S16(int, bool)
         public void UnionDeclaration_33()
         {
             var unionSrc = @"
+using System.Runtime.InteropServices;
+
 union U1(
 #line 100
     [Optional] byte,
@@ -50605,7 +50616,9 @@ union U7(
 
             var comp = CreateCompilation([unionSrc, UnionAttributeSource, IUnionSource]);
 
-            Assert.Equal(RefKind.None, comp.SourceModule.GlobalNamespace.GetTypeMember("U1").InstanceConstructors.Where(c => c.Parameters is [{ Type.SpecialType: SpecialType.System_SByte }]).Single().Parameters[0].RefKind);
+            ParameterSymbol sbyteParameter = comp.SourceModule.GlobalNamespace.GetTypeMember("U1").InstanceConstructors.Where(c => c.Parameters is [{ Type.SpecialType: SpecialType.System_SByte }]).Single().Parameters[0];
+            Assert.Equal(RefKind.None, sbyteParameter.RefKind);
+            Assert.False(sbyteParameter.IsMetadataOut);
 
             var ushortParameter = (SourceParameterSymbol)comp.SourceModule.GlobalNamespace.GetTypeMember("U1").InstanceConstructors.Where(c => c.Parameters is [{ Type.SpecialType: SpecialType.System_UInt16 }]).Single().Parameters[0];
             Assert.False(ushortParameter.HasExplicitDefaultValue);
@@ -50614,15 +50627,18 @@ union U7(
             Assert.False(ushortParameter.IsOptional);
             Assert.Throws<InvalidOperationException>(() => ushortParameter.ExplicitDefaultValue);
             Assert.Null(ushortParameter.ExplicitDefaultConstantValue);
+            Assert.False(ushortParameter.HasMetadataConstantValue);
+            Assert.Null(ushortParameter.DefaultValueFromAttributes);
+            Assert.False(ushortParameter.HasOptionalAttribute);
 
             Assert.False(comp.SourceModule.GlobalNamespace.GetTypeMember("U5").InstanceConstructors.Where(c => c.ParameterCount == 1).Single().Parameters[0].IsParams);
 
             Assert.Equal(ScopedKind.None, comp.SourceModule.GlobalNamespace.GetTypeMember("U6").InstanceConstructors.Where(c => c.ParameterCount == 1).Single().Parameters[0].DeclaredScope);
 
             comp.VerifyDiagnostics(
-                // (100,5): error CS1073: Unexpected token '['
+                // (100,6): error CS9404: Cannot use an attribute that would make a union case value parameter optional or have a default value.
                 //     [Optional] byte,
-                Diagnostic(ErrorCode.ERR_UnexpectedToken, "[").WithArguments("[").WithLocation(100, 5),
+                Diagnostic(ErrorCode.ERR_UnionCaseOptionalOrDefaultValueAttributes, "Optional").WithLocation(100, 6),
                 // (200,5): error CS1073: Unexpected token 'out'
                 //     out sbyte,
                 Diagnostic(ErrorCode.ERR_UnexpectedToken, "out").WithArguments("out").WithLocation(200, 5),
@@ -61621,28 +61637,1021 @@ public union TestUnion(string, int)
         }
 
         [Fact]
-        public void CaseTypeAttributes_03()
+        public void CaseTypeAttributes_01_LanguageVersion()
         {
             var unionSrc = @"
-union U1([My] int);
+union U1(
+        [My1] int,
+        [My2] [My3] string,
+        byte);
+
+class My1Attribute : System.Attribute;
+class My2Attribute : System.Attribute;
+class My3Attribute : System.Attribute;
+";
+
+            var comp = CreateCompilation([unionSrc, UnionAttributeSource, IUnionSource], parseOptions: TestOptions.Regular15);
+            comp.VerifyDiagnostics(
+                // (3,9): error CS8652: The feature 'attributes on union case types' is currently in Preview and *unsupported*. To use Preview features, use the 'preview' language version.
+                //         [My1] int,
+                Diagnostic(ErrorCode.ERR_FeatureInPreview, "[My1]").WithArguments("attributes on union case types").WithLocation(3, 9),
+                // (4,9): error CS8652: The feature 'attributes on union case types' is currently in Preview and *unsupported*. To use Preview features, use the 'preview' language version.
+                //         [My2] [My3] string,
+                Diagnostic(ErrorCode.ERR_FeatureInPreview, "[My2]").WithArguments("attributes on union case types").WithLocation(4, 9)
+                );
+
+            comp = CreateCompilation([unionSrc, UnionAttributeSource, IUnionSource], parseOptions: TestOptions.RegularNext);
+            comp.VerifyDiagnostics();
+
+            comp = CreateCompilation([unionSrc, UnionAttributeSource, IUnionSource]);
+            comp.VerifyDiagnostics();
+        }
+
+        [Fact]
+        public void CaseTypeAttributes_02_UnexpectedToken()
+        {
+            var unionSrc = @"
+union U1(
+#line 200
+    [My] out sbyte,
+#line 300
+    [My] short name,
+#line 400
+    [My] ushort = 0,
+#line 500
+    [My] int = )
+;
+
+#line 600
+union U2(
+/*a*/ [My] /*b*/ int /*c*/);
+
+#line 700
+union U3(
+    [My] int // c
+);
+
+union U4(
+#line 800
+    [My] this int
+);
+
+union U5(
+#line 900
+    [My] params int[]
+);
+
+union U6(
+#line 1000
+    [My] scoped ref int
+);
+
+union U7(
+#line 1100
+    [My] ref ref int
+);
 
 class MyAttribute : System.Attribute;
 ";
 
             var comp = CreateCompilation([unionSrc, UnionAttributeSource, IUnionSource]);
-            comp.VerifyDiagnostics(
-                // (2,10): error CS1073: Unexpected token '['
-                // union U1([My] int);
-                Diagnostic(ErrorCode.ERR_UnexpectedToken, "[").WithArguments("[").WithLocation(2, 10)
-                );
 
-            validate(comp.SourceModule);
+            ParameterSymbol sbyteParameter = comp.SourceModule.GlobalNamespace.GetTypeMember("U1").InstanceConstructors.Where(c => c.Parameters is [{ Type.SpecialType: SpecialType.System_SByte }]).Single().Parameters[0];
+            Assert.Equal(RefKind.None, sbyteParameter.RefKind);
+            Assert.False(sbyteParameter.IsMetadataOut);
+
+            var ushortParameter = (SourceParameterSymbol)comp.SourceModule.GlobalNamespace.GetTypeMember("U1").InstanceConstructors.Where(c => c.Parameters is [{ Type.SpecialType: SpecialType.System_UInt16 }]).Single().Parameters[0];
+            Assert.False(ushortParameter.HasExplicitDefaultValue);
+            Assert.False(ushortParameter.HasDefaultArgumentSyntax);
+            Assert.False(ushortParameter.IsMetadataOptional);
+            Assert.False(ushortParameter.IsOptional);
+            Assert.Throws<InvalidOperationException>(() => ushortParameter.ExplicitDefaultValue);
+            Assert.Null(ushortParameter.ExplicitDefaultConstantValue);
+
+            Assert.False(comp.SourceModule.GlobalNamespace.GetTypeMember("U5").InstanceConstructors.Where(c => c.ParameterCount == 1).Single().Parameters[0].IsParams);
+
+            Assert.Equal(ScopedKind.None, comp.SourceModule.GlobalNamespace.GetTypeMember("U6").InstanceConstructors.Where(c => c.ParameterCount == 1).Single().Parameters[0].DeclaredScope);
+
+            comp.VerifyDiagnostics(
+                // (200,10): error CS1073: Unexpected token 'out'
+                //     [My] out sbyte,
+                Diagnostic(ErrorCode.ERR_UnexpectedToken, "out").WithArguments("out").WithLocation(200, 10),
+                // (300,16): error CS1073: Unexpected token 'name'
+                //     [My] short name,
+                Diagnostic(ErrorCode.ERR_UnexpectedToken, "name").WithArguments("name").WithLocation(300, 16),
+                // (400,17): error CS1073: Unexpected token '='
+                //     [My] ushort = 0,
+                Diagnostic(ErrorCode.ERR_UnexpectedToken, "=").WithArguments("=").WithLocation(400, 17),
+                // (500,14): error CS1073: Unexpected token '='
+                //     [My] int = )
+                Diagnostic(ErrorCode.ERR_UnexpectedToken, "=").WithArguments("=").WithLocation(500, 14),
+                // (500,16): error CS1525: Invalid expression term ')'
+                //     [My] int = )
+                Diagnostic(ErrorCode.ERR_InvalidExprTerm, ")").WithArguments(")").WithLocation(500, 16),
+                // (800,10): error CS1073: Unexpected token 'this'
+                //     [My] this int
+                Diagnostic(ErrorCode.ERR_UnexpectedToken, "this").WithArguments("this").WithLocation(800, 10),
+                // (900,10): error CS1073: Unexpected token 'params'
+                //     [My] params int[]
+                Diagnostic(ErrorCode.ERR_UnexpectedToken, "params").WithArguments("params").WithLocation(900, 10),
+                // (1000,10): error CS1073: Unexpected token 'scoped'
+                //     [My] scoped ref int
+                Diagnostic(ErrorCode.ERR_UnexpectedToken, "scoped").WithArguments("scoped").WithLocation(1000, 10),
+                // (1100,10): error CS1073: Unexpected token 'ref'
+                //     [My] ref ref int
+                Diagnostic(ErrorCode.ERR_UnexpectedToken, "ref").WithArguments("ref").WithLocation(1100, 10)
+                );
+        }
+
+        [Fact]
+        public void CaseTypeAttributes_03_BindAndEmit()
+        {
+            var unionSrc = @"
+union U1([My1] int);
+union U2(string, [My1][My2] int);
+union U3([My1] int, string);
+union U4([My1] int, [My2] string);
+
+class My1Attribute : System.Attribute;
+class My2Attribute : System.Attribute;
+";
+
+            var comp = CreateCompilation([unionSrc, UnionAttributeSource, IUnionSource]);
+            CompileAndVerify(comp, symbolValidator: validate, sourceSymbolValidator: validate).VerifyDiagnostics();
 
             void validate(ModuleSymbol m)
             {
                 var u1Ctor = m.GlobalNamespace.GetTypeMember("U1").InstanceConstructors.Where(c => c.ParameterCount == 1).Single();
-                AssertEx.Equal([], u1Ctor.Parameters[0].GetAttributes().Select(a => a.ToString()));
+                AssertEx.Equal(["My1Attribute"], u1Ctor.Parameters[0].GetAttributes().Select(a => a.ToString()));
+
+                var u2Ctor = m.GlobalNamespace.GetTypeMember("U2").InstanceConstructors.Where(c => c.Parameters is [{ Type.SpecialType: SpecialType.System_String }]).Single();
+                Assert.Empty(u2Ctor.Parameters[0].GetAttributes());
+                u2Ctor = m.GlobalNamespace.GetTypeMember("U2").InstanceConstructors.Where(c => c.Parameters is [{ Type.SpecialType: SpecialType.System_Int32 }]).Single();
+                AssertEx.Equal(["My1Attribute", "My2Attribute"], u2Ctor.Parameters[0].GetAttributes().Select(a => a.ToString()));
+
+                var u3Ctor = m.GlobalNamespace.GetTypeMember("U3").InstanceConstructors.Where(c => c.Parameters is [{ Type.SpecialType: SpecialType.System_String }]).Single();
+                Assert.Empty(u3Ctor.Parameters[0].GetAttributes());
+                u3Ctor = m.GlobalNamespace.GetTypeMember("U3").InstanceConstructors.Where(c => c.Parameters is [{ Type.SpecialType: SpecialType.System_Int32 }]).Single();
+                AssertEx.Equal(["My1Attribute"], u3Ctor.Parameters[0].GetAttributes().Select(a => a.ToString()));
+
+                var u4Ctor = m.GlobalNamespace.GetTypeMember("U4").InstanceConstructors.Where(c => c.Parameters is [{ Type.SpecialType: SpecialType.System_String }]).Single();
+                AssertEx.Equal(["My2Attribute"], u4Ctor.Parameters[0].GetAttributes().Select(a => a.ToString()));
+                u4Ctor = m.GlobalNamespace.GetTypeMember("U4").InstanceConstructors.Where(c => c.Parameters is [{ Type.SpecialType: SpecialType.System_Int32 }]).Single();
+                AssertEx.Equal(["My1Attribute"], u4Ctor.Parameters[0].GetAttributes().Select(a => a.ToString()));
             }
+        }
+
+        [Fact]
+        public void CaseTypeAttributes_04_Optional()
+        {
+            var unionSrc = @"
+using System.Runtime.InteropServices;
+
+union U1(
+#line 400
+    [Optional] ushort
+    );
+";
+
+            var comp = CreateCompilation([unionSrc, UnionAttributeSource, IUnionSource]);
+            comp.VerifyDiagnostics(
+                // (400,6): error CS9404: Cannot use an attribute that would make a union case value parameter optional or have a default value.
+                //     [Optional] ushort
+                Diagnostic(ErrorCode.ERR_UnionCaseOptionalOrDefaultValueAttributes, "Optional").WithLocation(400, 6)
+                );
+
+            var ushortParameter = (SourceParameterSymbol)comp.SourceModule.GlobalNamespace.GetTypeMember("U1").InstanceConstructors.Where(c => c.Parameters is [{ Type.SpecialType: SpecialType.System_UInt16 }]).Single().Parameters[0];
+            Assert.False(ushortParameter.HasExplicitDefaultValue);
+            Assert.False(ushortParameter.HasDefaultArgumentSyntax);
+            Assert.False(ushortParameter.IsMetadataOptional);
+            Assert.False(ushortParameter.IsOptional);
+            Assert.Throws<InvalidOperationException>(() => ushortParameter.ExplicitDefaultValue);
+            Assert.Null(ushortParameter.ExplicitDefaultConstantValue);
+            Assert.False(ushortParameter.HasMetadataConstantValue);
+            Assert.Null(ushortParameter.DefaultValueFromAttributes);
+            Assert.False(ushortParameter.HasOptionalAttribute);
+        }
+
+        [Fact]
+        public void CaseTypeAttributes_05_DefaultParameterValue()
+        {
+            var unionSrc = @"
+using System.Runtime.InteropServices;
+
+union U1(
+#line 400
+    [DefaultParameterValue((ushort)15)] ushort
+    );
+";
+
+            var comp = CreateCompilation([unionSrc, UnionAttributeSource, IUnionSource]);
+            comp.VerifyDiagnostics(
+                // (400,6): error CS9404: Cannot use an attribute that would make a union case value parameter optional or have a default value.
+                //     [DefaultParameterValue((ushort)15)] ushort
+                Diagnostic(ErrorCode.ERR_UnionCaseOptionalOrDefaultValueAttributes, "DefaultParameterValue").WithLocation(400, 6)
+                );
+
+            var parameter = (SourceParameterSymbol)comp.SourceModule.GlobalNamespace.GetTypeMember("U1").InstanceConstructors.Where(c => c.ParameterCount == 1).Single().Parameters[0];
+            Assert.False(parameter.HasExplicitDefaultValue);
+            Assert.False(parameter.HasDefaultArgumentSyntax);
+            Assert.False(parameter.IsMetadataOptional);
+            Assert.False(parameter.IsOptional);
+            Assert.Throws<InvalidOperationException>(() => parameter.ExplicitDefaultValue);
+            Assert.Null(parameter.ExplicitDefaultConstantValue);
+            Assert.False(parameter.HasMetadataConstantValue);
+            Assert.Null(parameter.DefaultValueFromAttributes);
+            Assert.False(parameter.HasOptionalAttribute);
+        }
+
+        [Fact]
+        public void CaseTypeAttributes_06_DecimalConstant()
+        {
+            var unionSrc = """
+                using System.Runtime.CompilerServices;
+
+                union U1(
+                #line 400
+                    [DecimalConstant(1, 0, 0, 0, 15)] decimal
+                    );
+                """;
+
+            var comp = CreateCompilation([unionSrc, UnionAttributeSource, IUnionSource]);
+            comp.VerifyEmitDiagnostics(
+                // (400,6): error CS9404: Cannot use an attribute that would make a union case value parameter optional or have a default value.
+                //     [DecimalConstant(1, 0, 0, 0, 15)] decimal
+                Diagnostic(ErrorCode.ERR_UnionCaseOptionalOrDefaultValueAttributes, "DecimalConstant").WithLocation(400, 6)
+                );
+
+            var parameter = (SourceParameterSymbol)comp.SourceModule.GlobalNamespace.GetTypeMember("U1").InstanceConstructors.Where(c => c.ParameterCount == 1).Single().Parameters[0];
+            Assert.False(parameter.HasExplicitDefaultValue);
+            Assert.False(parameter.HasDefaultArgumentSyntax);
+            Assert.False(parameter.IsMetadataOptional);
+            Assert.False(parameter.IsOptional);
+            Assert.Throws<InvalidOperationException>(() => parameter.ExplicitDefaultValue);
+            Assert.Null(parameter.ExplicitDefaultConstantValue);
+            Assert.False(parameter.HasMetadataConstantValue);
+            Assert.Null(parameter.DefaultValueFromAttributes);
+            Assert.False(parameter.HasOptionalAttribute);
+        }
+
+        [Fact]
+        public void CaseTypeAttributes_07_DateTimeConstant()
+        {
+            var unionSrc = """
+                using System;
+                using System.Runtime.CompilerServices;
+
+                union U1(
+                #line 400
+                    [DateTimeConstant(123)] DateTime
+                    );
+                """;
+
+            var comp = CreateCompilation([unionSrc, UnionAttributeSource, IUnionSource]);
+            comp.VerifyEmitDiagnostics(
+                // (400,6): error CS9404: Cannot use an attribute that would make a union case value parameter optional or have a default value.
+                //     [DateTimeConstant(123)] DateTime
+                Diagnostic(ErrorCode.ERR_UnionCaseOptionalOrDefaultValueAttributes, "DateTimeConstant").WithLocation(400, 6)
+                );
+
+            var parameter = (SourceParameterSymbol)comp.SourceModule.GlobalNamespace.GetTypeMember("U1").InstanceConstructors.Where(c => c.ParameterCount == 1).Single().Parameters[0];
+            Assert.False(parameter.HasExplicitDefaultValue);
+            Assert.False(parameter.HasDefaultArgumentSyntax);
+            Assert.False(parameter.IsMetadataOptional);
+            Assert.False(parameter.IsOptional);
+            Assert.Throws<InvalidOperationException>(() => parameter.ExplicitDefaultValue);
+            Assert.Null(parameter.ExplicitDefaultConstantValue);
+            Assert.False(parameter.HasMetadataConstantValue);
+            Assert.Null(parameter.DefaultValueFromAttributes);
+            Assert.False(parameter.HasOptionalAttribute);
+        }
+
+        [Fact]
+        public void CaseTypeAttributes_08_ComConstantAttributes()
+        {
+            var unionSrc = """
+                using System.Runtime.CompilerServices;
+
+                union U1([IDispatchConstant] object);
+                union U2([IUnknownConstant] object);
+                """;
+
+            var comp = CreateCompilation([unionSrc, UnionAttributeSource, IUnionSource], targetFramework: TargetFramework.NetFramework);
+            CompileAndVerify(comp, symbolValidator: validate, sourceSymbolValidator: validate).VerifyDiagnostics();
+
+            void validate(ModuleSymbol module)
+            {
+                var dispatch = module.GlobalNamespace.GetTypeMember("U1").InstanceConstructors.Where(c => c.ParameterCount == 1).Single().Parameters[0];
+                AssertEx.Equal(["IDispatchConstantAttribute"], dispatch.GetAttributes().Select(a => a.AttributeClass.Name));
+                Assert.True(dispatch.IsIDispatchConstant);
+                Assert.False(dispatch.IsIUnknownConstant);
+                Assert.False(dispatch.IsOptional);
+                Assert.False(dispatch.HasExplicitDefaultValue);
+
+                var unknown = module.GlobalNamespace.GetTypeMember("U2").InstanceConstructors.Where(c => c.ParameterCount == 1).Single().Parameters[0];
+                AssertEx.Equal(["IUnknownConstantAttribute"], unknown.GetAttributes().Select(a => a.AttributeClass.Name));
+                Assert.False(unknown.IsIDispatchConstant);
+                Assert.True(unknown.IsIUnknownConstant);
+                Assert.False(unknown.IsOptional);
+                Assert.False(unknown.HasExplicitDefaultValue);
+            }
+        }
+
+        [Fact]
+        public void CaseTypeAttributes_09_BindingScope()
+        {
+            var unionSrc = @"
+union U1<[My2(nameof(My1Attribute))][My4(nameof(M1))][My3(typeof(My1Attribute))]T>(
+        [My1] int,
+        [My2(nameof(T))] string,
+        [My2(nameof(My1Attribute))] byte,
+        [My2(nameof(M1))] short,
+        [My3(typeof(My1Attribute))] sbyte,
+        [My3(typeof(U1<>))] uint,
+        My1Attribute,
+        [My2(nameof(" + ParameterSymbol.ValueParameterName + @"))] long
+        ) : I1
+{
+    public class My1Attribute : System.Attribute;
+
+    public static void M1(){}
+
+    public interface I1;
+}
+
+#pragma warning disable CS9113 // Parameter 'x' is unread.
+class My2Attribute(string x) : System.Attribute;
+class My3Attribute(System.Type x) : System.Attribute;
+class My4Attribute(string x) : System.Attribute;
+";
+
+            var comp = CreateCompilation([unionSrc, UnionAttributeSource, IUnionSource]);
+            comp.VerifyDiagnostics(
+                // (2,59): error CS0416: 'U1<T>.My1Attribute': an attribute argument cannot use type parameters
+                // union U1<[My2(nameof(My1Attribute))][My4(nameof(M1))][My3(typeof(My1Attribute))]T>(
+                Diagnostic(ErrorCode.ERR_AttrArgWithTypeVars, "typeof(My1Attribute)").WithArguments("U1<T>.My1Attribute").WithLocation(2, 59),
+                // (3,10): error CS0246: The type or namespace name 'My1Attribute' could not be found (are you missing a using directive or an assembly reference?)
+                //         [My1] int,
+                Diagnostic(ErrorCode.ERR_SingleTypeNameNotFound, "My1").WithArguments("My1Attribute").WithLocation(3, 10),
+                // (3,10): error CS0246: The type or namespace name 'My1' could not be found (are you missing a using directive or an assembly reference?)
+                //         [My1] int,
+                Diagnostic(ErrorCode.ERR_SingleTypeNameNotFound, "My1").WithArguments("My1").WithLocation(3, 10),
+                // (5,21): error CS0103: The name 'My1Attribute' does not exist in the current context
+                //         [My2(nameof(My1Attribute))] byte,
+                Diagnostic(ErrorCode.ERR_NameNotInContext, "My1Attribute").WithArguments("My1Attribute").WithLocation(5, 21),
+                // (6,21): error CS0103: The name 'M1' does not exist in the current context
+                //         [My2(nameof(M1))] short,
+                Diagnostic(ErrorCode.ERR_NameNotInContext, "M1").WithArguments("M1").WithLocation(6, 21),
+                // (7,21): error CS0246: The type or namespace name 'My1Attribute' could not be found (are you missing a using directive or an assembly reference?)
+                //         [My3(typeof(My1Attribute))] sbyte,
+                Diagnostic(ErrorCode.ERR_SingleTypeNameNotFound, "My1Attribute").WithArguments("My1Attribute").WithLocation(7, 21),
+                // (9,9): error CS0246: The type or namespace name 'My1Attribute' could not be found (are you missing a using directive or an assembly reference?)
+                //         My1Attribute
+                Diagnostic(ErrorCode.ERR_SingleTypeNameNotFound, "My1Attribute").WithArguments("My1Attribute").WithLocation(9, 9),
+                // (10,21): error CS0103: The name 'value' does not exist in the current context
+                //         [My2(nameof(value))] long
+                Diagnostic(ErrorCode.ERR_NameNotInContext, "value").WithArguments("value").WithLocation(10, 21),
+                // (11,13): error CS0246: The type or namespace name 'I1' could not be found (are you missing a using directive or an assembly reference?)
+                //         ) : I1
+                Diagnostic(ErrorCode.ERR_SingleTypeNameNotFound, "I1").WithArguments("I1").WithLocation(11, 13)
+                );
+
+        }
+
+        [Fact]
+        public void CaseTypeAttributes_10_AttributeTarget()
+        {
+            var unionSrc = @"
+union U1([param: My] int);
+
+class MyAttribute : System.Attribute;
+";
+
+            var comp = CreateCompilation([unionSrc, UnionAttributeSource, IUnionSource]);
+            CompileAndVerify(comp, symbolValidator: validate, sourceSymbolValidator: validate).VerifyDiagnostics();
+
+            void validate(ModuleSymbol m)
+            {
+                var u1Ctor = m.GlobalNamespace.GetTypeMember("U1").InstanceConstructors.Where(c => c.ParameterCount == 1).Single();
+                AssertEx.Equal(["MyAttribute"], u1Ctor.Parameters[0].GetAttributes().Select(a => a.ToString()));
+            }
+        }
+
+        [Theory]
+        [InlineData("assembly")]
+        [InlineData("module")]
+        [InlineData("field")]
+        [InlineData("event")]
+        [InlineData("method")]
+        [InlineData("property")]
+        [InlineData("return")]
+        [InlineData("type")]
+        public void CaseTypeAttributes_11_AttributeTarget(string target)
+        {
+            var unionSrc = @"
+union U1([" + target + @": My] int);
+
+class MyAttribute : System.Attribute;
+";
+
+            var comp = CreateCompilation([unionSrc, UnionAttributeSource, IUnionSource]);
+            CompileAndVerify(comp, symbolValidator: validate, sourceSymbolValidator: validate).VerifyDiagnostics(
+                // (2,11): warning CS0657: 'assembly' is not a valid attribute location for this declaration. Valid attribute locations for this declaration are 'param'. All attributes in this block will be ignored.
+                // union U1([assembly: My] int);
+                Diagnostic(ErrorCode.WRN_AttributeLocationOnBadDeclaration, target).WithArguments(target, "param").WithLocation(2, 11)
+                );
+
+            void validate(ModuleSymbol m)
+            {
+                var u1Ctor = m.GlobalNamespace.GetTypeMember("U1").InstanceConstructors.Where(c => c.ParameterCount == 1).Single();
+                Assert.Empty(u1Ctor.Parameters[0].GetAttributes());
+            }
+        }
+
+        [Fact]
+        public void CaseTypeAttributes_12_AttributeTarget()
+        {
+            var unionSrc = @"
+union U1([My] int);
+
+[System.AttributeUsage(System.AttributeTargets.Parameter)]
+class MyAttribute : System.Attribute;
+";
+
+            var comp = CreateCompilation([unionSrc, UnionAttributeSource, IUnionSource]);
+            CompileAndVerify(comp, symbolValidator: validate, sourceSymbolValidator: validate).VerifyDiagnostics();
+
+            void validate(ModuleSymbol m)
+            {
+                var u1Ctor = m.GlobalNamespace.GetTypeMember("U1").InstanceConstructors.Where(c => c.ParameterCount == 1).Single();
+                AssertEx.Equal(["MyAttribute"], u1Ctor.Parameters[0].GetAttributes().Select(a => a.ToString()));
+            }
+        }
+
+        [Fact]
+        public void CaseTypeAttributes_13_AttributeTarget()
+        {
+            var unionSrc = @"
+union U1([My] int);
+
+[System.AttributeUsage(System.AttributeTargets.All & (~System.AttributeTargets.Parameter))]
+class MyAttribute : System.Attribute;
+";
+
+            var comp = CreateCompilation([unionSrc, UnionAttributeSource, IUnionSource]);
+            comp.VerifyDiagnostics(
+                // (2,11): error CS0592: Attribute 'My' is not valid on this declaration type. It is only valid on 'assembly, module, class, struct, enum, constructor, method, property, indexer, field, event, interface, delegate, return, type parameter' declarations.
+                // union U1([My] int);
+                Diagnostic(ErrorCode.ERR_AttributeOnBadSymbolType, "My").WithArguments("My", "assembly, module, class, struct, enum, constructor, method, property, indexer, field, event, interface, delegate, return, type parameter").WithLocation(2, 11)
+                );
+
+            var u1Ctor = comp.SourceModule.GlobalNamespace.GetTypeMember("U1").InstanceConstructors.Where(c => c.ParameterCount == 1).Single();
+            AssertEx.Equal(["MyAttribute"], u1Ctor.Parameters[0].GetAttributes().Select(a => a.ToString()));
+        }
+
+        [Fact]
+        public void CaseTypeAttributes_14_SemanticModel()
+        {
+            var unionSrc = @"
+[My2(2)]
+union U1<[My2(3)] T>([My1(1)] int);
+
+union U2(short);
+
+union U3([My3] byte)
+{
+    public class My3Attribute : System.Attribute;
+}
+
+union U4([My2(nameof(" + ParameterSymbol.ValueParameterName + @"))] long);
+
+union U5<T5>([My2(nameof(T5))] long);
+
+#pragma warning disable CS9113 // Parameter 'x' is unread.
+class My1Attribute(object x) : System.Attribute;
+class My2Attribute(object x) : System.Attribute;
+";
+
+            var comp = CreateCompilation([unionSrc, UnionAttributeSource, IUnionSource]);
+
+            comp.VerifyDiagnostics(
+                // (7,11): error CS0246: The type or namespace name 'My3Attribute' could not be found (are you missing a using directive or an assembly reference?)
+                // union U3([My3] byte)
+                Diagnostic(ErrorCode.ERR_SingleTypeNameNotFound, "My3").WithArguments("My3Attribute").WithLocation(7, 11),
+                // (7,11): error CS0246: The type or namespace name 'My3' could not be found (are you missing a using directive or an assembly reference?)
+                // union U3([My3] byte)
+                Diagnostic(ErrorCode.ERR_SingleTypeNameNotFound, "My3").WithArguments("My3").WithLocation(7, 11),
+                // (12,22): error CS0103: The name 'value' does not exist in the current context
+                // union U4([My2(nameof(value))] long);
+                Diagnostic(ErrorCode.ERR_NameNotInContext, "value").WithArguments("value").WithLocation(12, 22)
+                );
+
+            var tree = comp.SyntaxTrees.First();
+            var model = comp.GetSemanticModel(tree);
+
+            var one = GetSyntax<LiteralExpressionSyntax>(tree, "1");
+            var typeInfo = model.GetTypeInfo(one);
+            Assert.Equal("System.Int32", typeInfo.Type.ToTestDisplayString());
+            Assert.Equal("System.Object", typeInfo.ConvertedType.ToTestDisplayString());
+            AssertEx.Equal("<global namespace>", model.GetEnclosingSymbol(one.Position).ToTestDisplayString());
+
+            var my1 = GetSyntax<IdentifierNameSyntax>(tree, "My1");
+            var symbolInfo = model.GetSymbolInfo(my1);
+            AssertEx.Equal("My1Attribute..ctor(System.Object x)", symbolInfo.Symbol.ToTestDisplayString());
+
+            var intType = GetSyntax<TypeSyntax>(tree, "int");
+            AssertEx.Equal("<global namespace>", model.GetEnclosingSymbol(intType.Position + 1).ToTestDisplayString());
+
+            var shortType = GetSyntax<TypeSyntax>(tree, "short");
+            AssertEx.Equal("<global namespace>", model.GetEnclosingSymbol(shortType.Position).ToTestDisplayString());
+
+            var two = GetSyntax<LiteralExpressionSyntax>(tree, "2");
+            AssertEx.Equal("U1<T>", model.GetEnclosingSymbol(two.Position).ToTestDisplayString());
+
+            var three = GetSyntax<LiteralExpressionSyntax>(tree, "3");
+            AssertEx.Equal("U1<T>", model.GetEnclosingSymbol(three.Position).ToTestDisplayString());
+
+            var my3 = GetSyntax<IdentifierNameSyntax>(tree, "My3");
+            symbolInfo = model.GetSymbolInfo(my3);
+            Assert.Null(symbolInfo.Symbol);
+            Assert.Equal(CandidateReason.None, symbolInfo.CandidateReason);
+
+            var value = GetSyntax<IdentifierNameSyntax>(tree, ParameterSymbol.ValueParameterName);
+            symbolInfo = model.GetSymbolInfo(value);
+            Assert.Null(symbolInfo.Symbol);
+            Assert.Equal(CandidateReason.None, symbolInfo.CandidateReason);
+
+            var t5 = GetSyntax<IdentifierNameSyntax>(tree, "T5");
+            symbolInfo = model.GetSymbolInfo(t5);
+            AssertEx.Equal("T5", symbolInfo.Symbol.ToTestDisplayString());
+        }
+
+        [Fact]
+        public void CaseTypeAttributes_15_SpeculativeSemanticModel()
+        {
+            var unionSrc = @"
+union U3<T>(byte)
+{
+    public class My3Attribute : System.Attribute;
+}
+
+class My1Attribute : System.Attribute;
+#pragma warning disable CS9113 // Parameter 'x' is unread.
+class My2Attribute(object x) : System.Attribute;
+";
+
+            var comp = CreateCompilation([unionSrc, UnionAttributeSource, IUnionSource]);
+            comp.VerifyDiagnostics();
+
+            var tree = comp.SyntaxTrees.First();
+            var model = comp.GetSemanticModel(tree);
+
+            var byteType = GetSyntax<TypeSyntax>(tree, "byte");
+
+            var my1 = SyntaxFactory.ParseSyntaxTree("[My1]").GetRoot().DescendantNodes().OfType<AttributeSyntax>().Single();
+            Assert.True(model.TryGetSpeculativeSemanticModel(byteType.Position, my1, out var speculativeModel));
+            var symbolInfo = speculativeModel.GetSymbolInfo(my1.Name);
+            AssertEx.Equal("My1Attribute..ctor()", symbolInfo.Symbol.ToTestDisplayString());
+
+            var my3 = SyntaxFactory.ParseSyntaxTree("[My3]").GetRoot().DescendantNodes().OfType<AttributeSyntax>().Single();
+            Assert.True(model.TryGetSpeculativeSemanticModel(byteType.Position, my3, out speculativeModel));
+            symbolInfo = speculativeModel.GetSymbolInfo(my3.Name);
+            Assert.Null(symbolInfo.Symbol);
+            Assert.Equal(CandidateReason.None, symbolInfo.CandidateReason);
+
+            var my2 = SyntaxFactory.ParseSyntaxTree("[My2(nameof(T))]").GetRoot().DescendantNodes().OfType<AttributeSyntax>().Single();
+            Assert.True(model.TryGetSpeculativeSemanticModel(byteType.Position, my2, out speculativeModel));
+            var t = GetSyntax<IdentifierNameSyntax>(my2.SyntaxTree, "T");
+            symbolInfo = speculativeModel.GetSymbolInfo(t);
+            AssertEx.Equal("T", symbolInfo.Symbol.ToTestDisplayString());
+
+            my2 = SyntaxFactory.ParseSyntaxTree("[My2(nameof(" + ParameterSymbol.ValueParameterName + "))]").GetRoot().DescendantNodes().OfType<AttributeSyntax>().Single();
+            Assert.True(model.TryGetSpeculativeSemanticModel(byteType.Position, my2, out speculativeModel));
+            var value = GetSyntax<IdentifierNameSyntax>(my2.SyntaxTree, ParameterSymbol.ValueParameterName);
+            symbolInfo = speculativeModel.GetSymbolInfo(value);
+            Assert.Null(symbolInfo.Symbol);
+            Assert.Equal(CandidateReason.None, symbolInfo.CandidateReason);
+        }
+
+        [Fact]
+        public void CaseTypeAttributes_16_SpanFilteredDiagnostics()
+        {
+            var unionSrc = @"
+union U3([My3] byte)
+{
+    public class My3Attribute : System.Attribute;
+}
+";
+
+            var comp = CreateCompilation([unionSrc, UnionAttributeSource, IUnionSource]);
+
+            var tree = comp.SyntaxTrees.First();
+            var model = comp.GetSemanticModel(tree);
+
+            var my3 = GetSyntax<IdentifierNameSyntax>(tree, "My3");
+            model.GetDiagnostics(my3.Span).Verify(
+                // (2,11): error CS0246: The type or namespace name 'My3Attribute' could not be found (are you missing a using directive or an assembly reference?)
+                // union U3([My3] byte)
+                Diagnostic(ErrorCode.ERR_SingleTypeNameNotFound, "My3").WithArguments("My3Attribute").WithLocation(2, 11),
+                // (2,11): error CS0246: The type or namespace name 'My3' could not be found (are you missing a using directive or an assembly reference?)
+                // union U3([My3] byte)
+                Diagnostic(ErrorCode.ERR_SingleTypeNameNotFound, "My3").WithArguments("My3").WithLocation(2, 11)
+                );
+        }
+
+        [Fact]
+        public void CaseTypeAttributes_17_NullableAnalysisAttributes()
+        {
+            var unionSrc = @"
+#nullable enable
+
+union U1([System.Diagnostics.CodeAnalysis.DisallowNull] string?);
+
+class Program
+{
+    static U1 Test1(string? x)
+    {
+#line 100
+        return x;
+    } 
+
+    static U1 Test2(string? x)
+    {
+#line 200
+        return new U1(x);
+    } 
+}
+";
+
+            var comp = CreateCompilation([unionSrc, UnionAttributeSource, IUnionSource, DisallowNullAttributeDefinition]);
+            comp.VerifyDiagnostics(
+                // (100,16): warning CS8604: Possible null reference argument for parameter 'value' in 'U1.U1(string? value)'.
+                //         return x;
+                Diagnostic(ErrorCode.WRN_NullReferenceArgument, "x").WithArguments("value", "U1.U1(string? value)").WithLocation(100, 16),
+                // (200,23): warning CS8604: Possible null reference argument for parameter 'value' in 'U1.U1(string? value)'.
+                //         return new U1(x);
+                Diagnostic(ErrorCode.WRN_NullReferenceArgument, "x").WithArguments("value", "U1.U1(string? value)").WithLocation(200, 23)
+                );
+        }
+
+        [Fact]
+        public void CaseTypeAttributes_18_NullableAnalysisAttributes_PostCondition()
+        {
+            var src = @"
+#nullable enable
+
+union S1(int,
+#line 10
+        [System.Diagnostics.CodeAnalysis.NotNull] string?,
+#line 20
+        [System.Diagnostics.CodeAnalysis.NotNull] bool?);
+
+class Program
+{
+    static void Test1()
+    {
+#line 100
+        S1 s = 1;
+        _ = s switch { int => 1, string => 2, bool => 3 };
+    } 
+
+    static void Test2()
+    {
+#line 200
+        S1 s = """";
+        _ = s switch { int => 1, string => 2, bool => 3 };
+    } 
+
+    static void Test3(string? x)
+    {
+#line 300
+        S1 s = x;
+        _ = s switch { int => 1, string => 2, bool => 3 };
+        x.ToString();
+    } 
+
+    static void Test4(bool x)
+    {
+#line 400
+        S1 s = x;
+        _ = s switch { int => 1, string => 2, bool => 3 };
+    } 
+
+    static void Test5(bool? x)
+    {
+#line 500
+        S1 s = x;
+        _ = s switch { int => 1, string => 2, bool => 3 };
+        x.Value.ToString();
+    } 
+}
+";
+            var comp = CreateCompilation([src, UnionAttributeSource, IUnionSource, NotNullAttributeDefinition]);
+            comp.VerifyDiagnostics(
+                // (10,10): error CS9405: Cannot use this attribute on a union case value parameter.
+                //         [System.Diagnostics.CodeAnalysis.NotNull] string?,
+                Diagnostic(ErrorCode.ERR_UnionCaseForbiddenAttribute, "System.Diagnostics.CodeAnalysis.NotNull").WithLocation(10, 10),
+                // (20,10): error CS9405: Cannot use this attribute on a union case value parameter.
+                //         [System.Diagnostics.CodeAnalysis.NotNull] bool?);
+                Diagnostic(ErrorCode.ERR_UnionCaseForbiddenAttribute, "System.Diagnostics.CodeAnalysis.NotNull").WithLocation(20, 10)
+                );
+        }
+
+        [Fact]
+        public void CaseTypeAttributes_19_EnumeratorCancellation()
+        {
+            var unionSrc = @"
+using System.Runtime.CompilerServices;
+
+union U1(
+#line 400
+    [EnumeratorCancellation] ushort
+    );
+";
+
+            var comp = CreateCompilation([unionSrc, UnionAttributeSource, IUnionSource, EnumeratorCancellationAttributeType]);
+            comp.VerifyDiagnostics(
+                // (400,6): warning CS8424: The EnumeratorCancellationAttribute applied to parameter 'value' will have no effect. The attribute is only effective on a parameter of type CancellationToken in an async-iterator method returning IAsyncEnumerable
+                //     [EnumeratorCancellation] ushort
+                Diagnostic(ErrorCode.WRN_UnconsumedEnumeratorCancellationAttributeUsage, "EnumeratorCancellation").WithArguments("value").WithLocation(400, 6)
+                );
+        }
+
+        [Fact]
+        public void CaseTypeAttributes_20_CallerMemberName_SemanticModel()
+        {
+            var source = @"
+using System;
+using System.Runtime.CompilerServices;
+
+union U([A] int);
+
+class AAttribute : Attribute
+{
+    public AAttribute([CallerMemberName] string name = ""fallback"") { }
+}
+";
+            var comp = CreateCompilation([source, UnionAttributeSource, IUnionSource]);
+            CompileAndVerify(comp, symbolValidator: validate, sourceSymbolValidator: validate).VerifyDiagnostics();
+
+            void validate(ModuleSymbol m)
+            {
+                var u1Ctor = m.GlobalNamespace.GetTypeMember("U").InstanceConstructors.Where(c => c.ParameterCount == 1).Single();
+                AssertEx.Equal([@"AAttribute("".ctor"")"], u1Ctor.Parameters[0].GetAttributes().Select(a => a.ToString()));
+            }
+
+            var tree = comp.SyntaxTrees.First();
+            var syntax = tree.GetRoot().DescendantNodes().OfType<AttributeSyntax>().First();
+            SemanticModel model = comp.GetSemanticModel(tree);
+            var attributeOperation = (IAttributeOperation)model.GetOperation(syntax);
+            assertOperation(attributeOperation);
+
+            var a = SyntaxFactory.ParseSyntaxTree("[A]").GetRoot().DescendantNodes().OfType<AttributeSyntax>().Single();
+            Assert.True(model.TryGetSpeculativeSemanticModel(syntax.Position, a, out var speculativeModel));
+            attributeOperation = (IAttributeOperation)speculativeModel.GetOperation(a);
+            assertOperation(attributeOperation);
+
+            static void assertOperation(IAttributeOperation attributeOperation)
+            {
+                var creation = (IObjectCreationOperation)attributeOperation.Operation;
+                AssertEx.Equal(@"AAttribute..ctor([System.String name = ""fallback""])", creation.Constructor.ToTestDisplayString());
+                IArgumentOperation argument = creation.Arguments.Single();
+                Assert.True(argument.IsImplicit);
+                Assert.Equal(ArgumentKind.DefaultValue, argument.ArgumentKind);
+                Assert.True(argument.Value.ConstantValue.HasValue);
+                Assert.Equal(".ctor", argument.Value.ConstantValue.Value);
+            }
+        }
+
+        [Fact]
+        public void CaseTypeAttributes_21_SemanticModel_AttributeTarget()
+        {
+            var source = """
+                union U([A] int, [A] string);
+
+                class AAttribute : System.Attribute;
+                """;
+            var comp = CreateCompilation([source, UnionAttributeSource, IUnionSource]);
+            CompileAndVerify(comp).VerifyDiagnostics();
+
+            var tree = comp.SyntaxTrees.First();
+            var model = (CSharpSemanticModel)comp.GetSemanticModel(tree);
+            var parameterList = tree.GetRoot().DescendantNodes().OfType<UnionDeclarationSyntax>().Single().ParameterList;
+
+            foreach (var parameterSyntax in parameterList.Parameters)
+            {
+                var attribute = parameterSyntax.AttributeLists.Single().Attributes.Single();
+                ContextualAttributeBinder binder = Binder.TryGetContextualAttributeBinder(model.GetEnclosingBinder(attribute.SpanStart));
+                var parameter = (SourceParameterSymbol)binder.AttributeTarget;
+                Assert.Same(parameterSyntax, parameter.SyntaxReference.GetSyntax());
+            }
+        }
+
+        [Fact]
+        public void CaseTypeAttributes_22_AnalyzerOperationActions()
+        {
+            var source = @"
+using System;
+
+union U([A(1)] int, [A(2)] string);
+
+class C
+{
+    void M([A(3)] int value) { }
+}
+
+class AAttribute : Attribute
+{
+    public AAttribute(int value) { }
+}
+";
+            var comp = CreateCompilation([source, UnionAttributeSource, IUnionSource]);
+            comp.VerifyDiagnostics();
+            comp.GetAnalyzerDiagnostics([new CaseTypeAttributeOperationAnalyzer()], null).Verify(
+                Diagnostic("CaseAttributeOperation", "A(1)").WithArguments("Attribute").WithLocation(4, 10),
+                Diagnostic("CaseAttributeOperation", "1").WithArguments("Literal").WithLocation(4, 12),
+                Diagnostic("CaseAttributeOperation", "A(2)").WithArguments("Attribute").WithLocation(4, 22),
+                Diagnostic("CaseAttributeOperation", "2").WithArguments("Literal").WithLocation(4, 24),
+                Diagnostic("CaseAttributeOperation", "A(3)").WithArguments("Attribute").WithLocation(8, 13),
+                Diagnostic("CaseAttributeOperation", "3").WithArguments("Literal").WithLocation(8, 15));
+        }
+
+        private class CaseTypeAttributeOperationAnalyzer : DiagnosticAnalyzer
+        {
+            private static readonly DiagnosticDescriptor Descriptor = new(
+                "CaseAttributeOperation", "Test", "{0}", "Test", DiagnosticSeverity.Warning, isEnabledByDefault: true);
+
+            public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => [Descriptor];
+
+            public override void Initialize(AnalysisContext context)
+            {
+                context.RegisterOperationAction(context =>
+                {
+                    if (context.Operation.Syntax.AncestorsAndSelf().OfType<AttributeSyntax>().FirstOrDefault()?.Name.ToString() == "A")
+                    {
+                        context.ReportDiagnostic(CodeAnalysis.Diagnostic.Create(Descriptor, context.Operation.Syntax.GetLocation(), context.Operation.Kind.ToString()));
+                    }
+                }, OperationKind.Attribute, OperationKind.Literal);
+            }
+        }
+
+        [Theory]
+        [InlineData("SyntaxNode")]
+        [InlineData("SymbolStartSyntaxNode")]
+        [InlineData("SymbolStartOperation")]
+        [InlineData("CodeBlock")]
+        [InlineData("CodeBlockStart")]
+        [InlineData("CodeBlockEnd")]
+        [InlineData("CodeBlockStartSyntaxNode")]
+        [InlineData("OperationBlock")]
+        [InlineData("OperationBlockStart")]
+        [InlineData("OperationBlockEnd")]
+        [InlineData("OperationBlockStartOperation")]
+        public void CaseTypeAttributes_23_AnalyzerCallbacks(string callback)
+        {
+            var source = @"
+using System;
+
+union U([A(1)] int, [A(2)] string);
+
+interface C
+{
+    void M([A(3)] int value);
+}
+
+class AAttribute : Attribute
+{
+    public AAttribute(int value) { }
+}
+";
+            var comp = CreateCompilation([source, UnionAttributeSource, IUnionSource]);
+            comp.VerifyDiagnostics();
+
+            var analyzer = new CaseTypeAttributeCallbacksAnalyzer(callback);
+            comp.GetAnalyzerDiagnostics([analyzer], null).Verify();
+            Assert.Equal(1, analyzer.OrdinaryParameterCount);
+            Assert.Equal(2, analyzer.UnionCaseCount);
+        }
+
+        private class CaseTypeAttributeCallbacksAnalyzer(string callback) : DiagnosticAnalyzer
+        {
+            public int OrdinaryParameterCount;
+            public int UnionCaseCount;
+            public string Callback = callback;
+
+            private static readonly DiagnosticDescriptor Descriptor = new(
+                "CaseAttributeCallback", "Test", "Test", "Test",
+                DiagnosticSeverity.Warning, isEnabledByDefault: true);
+
+            public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => [Descriptor];
+
+            public override void Initialize(AnalysisContext context)
+            {
+                switch (Callback)
+                {
+                    case "SyntaxNode":
+                        context.RegisterSyntaxNodeAction(c => Record(c.Node), SyntaxKind.Attribute);
+                        break;
+                    case "SymbolStartSyntaxNode":
+                        context.RegisterSymbolStartAction(c =>
+                            c.RegisterSyntaxNodeAction(c => Record(c.Node), SyntaxKind.Attribute), SymbolKind.NamedType);
+                        break;
+                    case "SymbolStartOperation":
+                        context.RegisterSymbolStartAction(c =>
+                            c.RegisterOperationAction(c => Record(c.Operation.Syntax), OperationKind.Attribute), SymbolKind.NamedType);
+                        break;
+                    case "CodeBlock":
+                        context.RegisterCodeBlockAction(c => RecordCodeBlock(c.CodeBlock));
+                        break;
+                    case "CodeBlockStart":
+                        context.RegisterCodeBlockStartAction<SyntaxKind>(c => RecordCodeBlock(c.CodeBlock));
+                        break;
+                    case "CodeBlockEnd":
+                        context.RegisterCodeBlockStartAction<SyntaxKind>(c =>
+                            c.RegisterCodeBlockEndAction(c => RecordCodeBlock(c.CodeBlock)));
+                        break;
+                    case "CodeBlockStartSyntaxNode":
+                        context.RegisterCodeBlockStartAction<SyntaxKind>(c =>
+                            c.RegisterSyntaxNodeAction(c => Record(c.Node), SyntaxKind.Attribute));
+                        break;
+                    case "OperationBlock":
+                        context.RegisterOperationBlockAction(c => RecordOperationBlocks(c.OperationBlocks));
+                        break;
+                    case "OperationBlockStart":
+                        context.RegisterOperationBlockStartAction(c => RecordOperationBlocks(c.OperationBlocks));
+                        break;
+                    case "OperationBlockEnd":
+                        context.RegisterOperationBlockStartAction(c =>
+                            c.RegisterOperationBlockEndAction(c => RecordOperationBlocks(c.OperationBlocks)));
+                        break;
+                    case "OperationBlockStartOperation":
+                        context.RegisterOperationBlockStartAction(c =>
+                            c.RegisterOperationAction(c => Record(c.Operation.Syntax), OperationKind.Attribute));
+                        break;
+                    default:
+                        throw new InvalidOperationException(Callback);
+                }
+            }
+
+            private void RecordCodeBlock(SyntaxNode node)
+            {
+                foreach (var attribute in node.DescendantNodesAndSelf().OfType<AttributeSyntax>())
+                {
+                    Record(attribute);
+                }
+            }
+
+            private void RecordOperationBlocks(ImmutableArray<IOperation> blocks)
+            {
+                foreach (var block in blocks)
+                {
+                    if (block is IAttributeOperation)
+                    {
+                        Record(block.Syntax);
+                    }
+                }
+            }
+
+            private void Record(SyntaxNode node)
+            {
+                if (node is AttributeSyntax { Name: IdentifierNameSyntax { Identifier.ValueText: "A" } } &&
+                    node.Parent?.Parent is ParameterSyntax parameter)
+                {
+                    if (parameter.Parent?.Parent is UnionDeclarationSyntax)
+                    {
+                        Interlocked.Increment(ref UnionCaseCount);
+                    }
+                    else
+                    {
+                        Interlocked.Increment(ref OrdinaryParameterCount);
+                    }
+                }
+            }
+        }
+
+        [Fact]
+        public void CaseTypeAttributes_24_AnalyzerOperationActions()
+        {
+            var source = @"
+using System;
+
+union U([A(null)] __arglist, [A(2)] string);
+
+class AAttribute : Attribute
+{
+    public AAttribute(int value) { }
+}
+";
+            var comp = CreateCompilation([source, UnionAttributeSource, IUnionSource]);
+            comp.VerifyDiagnostics(
+                // (4,19): error CS1669: __arglist is not valid in this context
+                // union U([A(null)] __arglist, [A(2)] string);
+                Diagnostic(ErrorCode.ERR_IllegalVarArgs, "__arglist").WithLocation(4, 19)
+                );
+
+            comp.GetAnalyzerDiagnostics([new CaseTypeAttributeOperationAnalyzer()], null).Verify(
+                Diagnostic("CaseAttributeOperation", "A(2)").WithArguments("Attribute").WithLocation(4, 31),
+                Diagnostic("CaseAttributeOperation", "2").WithArguments("Literal").WithLocation(4, 33));
         }
     }
 }
