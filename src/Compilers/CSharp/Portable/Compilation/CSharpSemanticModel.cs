@@ -2080,7 +2080,16 @@ namespace Microsoft.CodeAnalysis.CSharp
                                 }
                                 break;
                             }
-                        case BoundConvertedTupleLiteral { SourceTuple: BoundTupleLiteral original }:
+                        case BoundTypeExpression typeExpression:
+                    {
+                        // Type expressions are not visited by nullable flow analysis, so their
+                        // nullability comes from the declared type itself. This matters when
+                        // there is no conversion to carry it, e.g. a foreach iteration variable
+                        // whose collection expression is an error.
+                        nullability = typeExpression.TypeWithAnnotations.NullableAnnotation.ToNullabilityInfo(type);
+                        break;
+                    }
+                case BoundConvertedTupleLiteral { SourceTuple: BoundTupleLiteral original }:
                             {
                                 // The bound tree fully binds tuple literals. From the language point of
                                 // view, however, converted tuple literals represent tuple conversions
