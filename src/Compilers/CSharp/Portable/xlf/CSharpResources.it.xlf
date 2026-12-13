@@ -6053,7 +6053,7 @@ target:module               Compila un modulo che può essere aggiunto ad altro
       </trans-unit>
       <trans-unit id="WRN_UninitializedNonNullableEvent_Title">
         <source>Non-nullable event must contain a non-null value when exiting constructor. Consider declaring the event as nullable.</source>
-        <target state="new">Non-nullable event must contain a non-null value when exiting constructor. Consider declaring the event as nullable.</target>
+        <target state="translated">Un evento non che non ammette i valori Null deve contenere un valore non Null all'uscita dal costruttore. Provare a dichiararlo come evento che ammette i valori Null.</target>
         <note />
       </trans-unit>
       <trans-unit id="WRN_UninitializedNonNullableField">

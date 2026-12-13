@@ -6053,7 +6053,7 @@
       </trans-unit>
       <trans-unit id="WRN_UninitializedNonNullableEvent_Title">
         <source>Non-nullable event must contain a non-null value when exiting constructor. Consider declaring the event as nullable.</source>
-        <target state="new">Non-nullable event must contain a non-null value when exiting constructor. Consider declaring the event as nullable.</target>
+        <target state="translated">null 非許容のイベントでは、コンストラクターの終了時に null 値でない値を含んでいる必要があります。イベントを null 許容として宣言することを検討してください。</target>
         <note />
       </trans-unit>
       <trans-unit id="WRN_UninitializedNonNullableField">
