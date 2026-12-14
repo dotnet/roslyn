@@ -10,37 +10,33 @@
 -->
 <Project>
 
-  <PropertyGroup>
-    <!-- Core MSBuild can run these tasks in-process. Desktop MSBuild needs a .NET TaskHost. -->
-    <_ProjectDataTaskRuntime Condition="'$(MSBuildRuntimeType)' != 'Core'">NET</_ProjectDataTaskRuntime>
-  </PropertyGroup>
-
+  <!-- The tasks target .NET. Desktop MSBuild runs them in the .NET TaskHost; .NET MSBuild treats Runtime="NET" as the current runtime and runs them in-process. -->
   <UsingTask TaskName="Microsoft.NET.ProjectData.Tasks.WriteProjectDataSliceTask"
-             Runtime="$(_ProjectDataTaskRuntime)"
+             Runtime="NET"
              AssemblyFile="$(MSBuildThisFileDirectory)Microsoft.NET.ProjectData.Tasks.dll" />
 
   <UsingTask TaskName="Microsoft.NET.ProjectData.Tasks.MergeProjectDataSlicesTask"
-             Runtime="$(_ProjectDataTaskRuntime)"
+             Runtime="NET"
              AssemblyFile="$(MSBuildThisFileDirectory)Microsoft.NET.ProjectData.Tasks.dll" />
 
   <UsingTask TaskName="Microsoft.NET.ProjectData.Tasks.WriteUnsupportedProjectDataMarkerTask"
-             Runtime="$(_ProjectDataTaskRuntime)"
+             Runtime="NET"
              AssemblyFile="$(MSBuildThisFileDirectory)Microsoft.NET.ProjectData.Tasks.dll" />
 
   <UsingTask TaskName="Microsoft.NET.ProjectData.Tasks.ValidateProjectDataPackagesTask"
-             Runtime="$(_ProjectDataTaskRuntime)"
+             Runtime="NET"
              AssemblyFile="$(MSBuildThisFileDirectory)Microsoft.NET.ProjectData.Tasks.dll" />
 
   <UsingTask TaskName="Microsoft.NET.ProjectData.Tasks.WriteProjectDataBuildReceiptTask"
-             Runtime="$(_ProjectDataTaskRuntime)"
+             Runtime="NET"
              AssemblyFile="$(MSBuildThisFileDirectory)Microsoft.NET.ProjectData.Tasks.dll" />
 
   <UsingTask TaskName="Microsoft.NET.ProjectData.Tasks.GetProjectDataBuildProjectIdTask"
-             Runtime="$(_ProjectDataTaskRuntime)"
+             Runtime="NET"
              AssemblyFile="$(MSBuildThisFileDirectory)Microsoft.NET.ProjectData.Tasks.dll" />
 
   <UsingTask TaskName="Microsoft.NET.ProjectData.Tasks.GetProjectDataCachePathTask"
-             Runtime="$(_ProjectDataTaskRuntime)"
+             Runtime="NET"
              AssemblyFile="$(MSBuildThisFileDirectory)Microsoft.NET.ProjectData.Tasks.dll" />
 
   <!-- Track the task DLL as a property so it can be included in Inputs for incremental build. -->
