@@ -2080,12 +2080,12 @@ namespace Microsoft.CodeAnalysis.CSharp
                                 }
                                 break;
                             }
-                        case BoundTypeExpression typeExpression:
+                        case BoundTypeExpression typeExpression when typeExpression.Syntax.Parent is ForEachStatementSyntax forEachStatement && forEachStatement.Type == typeExpression.Syntax && !forEachStatement.Type.IsVar:
                             {
-                                // Type expressions are not visited by nullable flow analysis, so their
-                                // nullability comes from the declared type itself. This matters when
-                                // there is no conversion to carry it, e.g. a foreach iteration variable
-                                // whose collection expression is an error.
+                                // The type of an explicit foreach iteration variable is not visited
+                                // by nullable flow analysis, so its nullability comes from the
+                                // declared type itself. This matters when there is no conversion to
+                                // carry it, e.g. when the collection expression is an error.
                                 nullability = typeExpression.TypeWithAnnotations.NullableAnnotation.ToNullabilityInfo(type);
                                 break;
                             }
