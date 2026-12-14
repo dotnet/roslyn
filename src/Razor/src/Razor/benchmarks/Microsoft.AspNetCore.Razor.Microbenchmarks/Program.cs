@@ -15,7 +15,7 @@ using BenchmarkDotNet.Loggers;
 using BenchmarkDotNet.Reports;
 using BenchmarkDotNet.Running;
 using BenchmarkDotNet.Toolchains;
-using BenchmarkDotNet.Toolchains.CsProj;
+using BenchmarkDotNet.Toolchains.Framework;
 using BenchmarkDotNet.Toolchains.InProcess.NoEmit;
 
 namespace Microsoft.AspNetCore.Razor.Microbenchmarks;
@@ -73,7 +73,7 @@ internal class Program
 
         config = config
             .AddJob(Job.Default.DontEnforcePowerPlan()) // use the current runtime with Roslyn's shared BenchmarkDotNet defaults
-            .AddJob(GetJob(CsProjClassicNetToolchain.Net472));
+            .AddJob(GetJob(CsProjFrameworkToolchain.Net472));
 
         if (getDiffableDisasm)
         {
