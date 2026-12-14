@@ -48,7 +48,7 @@ public sealed class RazorSourceGeneratorComponentTests : RazorSourceGeneratorTes
     [InlineData("true", """type="checkbox" """, false)]
     [InlineData("true", """type="@InputType" """, false)]
     [InlineData("true", """@attributes="AdditionalAttributes" """, false)]
-    public async Task ManualInputBinding_EmitsValueUpdateMetadataOnlyForOptedInTextInputs(string? option, string additionalAttributes, bool emitsMetadata)
+    public async Task ManualInputBinding_EmitsValueUpdateMetadataOnlyForOptedInTextInputs(string option, string additionalAttributes, bool emitsMetadata)
     {
         var project = CreateTestProject(new()
         {
@@ -120,18 +120,24 @@ public sealed class RazorSourceGeneratorComponentTests : RazorSourceGeneratorTes
         var result = RunGenerator(compilation!, ref driver);
 
         Assert.Empty(result.Diagnostics);
-        var source = result.ImplGeneratedSources().Single().SourceText.ToString();
-        var metadataCallIndex = source.IndexOf("""SetUpdatesAttributeName("value");""", StringComparison.Ordinal);
-        Assert.True(metadataCallIndex >= 0);
-        Assert.Contains("if (__eventCallback_", source);
-        Assert.True(source.LastIndexOf(".HasDelegate)", metadataCallIndex, StringComparison.Ordinal) >= 0);
+        var root = result.ImplGeneratedSources().Single().SyntaxTree.GetRoot();
+        Assert.Contains(root.DescendantNodes().OfType<IfStatementSyntax>(), ifStatement =>
+            ifStatement.Condition is MemberAccessExpressionSyntax condition &&
+            condition.Name.Identifier.ValueText == "HasDelegate" &&
+            condition.Expression is IdentifierNameSyntax callback &&
+            callback.Identifier.ValueText.StartsWith("__eventCallback_", StringComparison.Ordinal) &&
+            ifStatement.Statement.DescendantNodesAndSelf().OfType<InvocationExpressionSyntax>().Any(invocation =>
+                invocation.Expression is MemberAccessExpressionSyntax memberAccess &&
+                memberAccess.Name.Identifier.ValueText == "SetUpdatesAttributeName" &&
+                invocation.ArgumentList.Arguments.Any(argument =>
+                    argument.Expression is LiteralExpressionSyntax literal && literal.Token.ValueText == "value")));
     }
 
     [Theory, WorkItem("https://github.com/dotnet/roslyn/pull/86730")]
     [InlineData(null)]
     [InlineData("false")]
     [InlineData("true")]
-    public async Task ManualInputBinding_DynamicBindEventPreservesAttributeName(string? option)
+    public async Task ManualInputBinding_DynamicBindEventPreservesAttributeName(string option)
     {
         var project = CreateTestProject(new()
         {
