@@ -541,6 +541,81 @@ public class CohostHoverEndpointTest(ITestOutputHelper testOutputHelper) : Cohos
     }
 #endif
 
+    private const string ExceptionsCode = """
+        <div></div>
+
+        @code
+        {
+            /// <exception cref="System.ArgumentNullException">value is null.</exception>
+            public void M(string value)
+            {
+            }
+
+            public void N()
+            {
+                [|M$$|]("Hello");
+            }
+        }
+        """;
+
+    [ConditionalFact(typeof(IsEnglishLocal))]
+    public async Task CSharp_Exceptions()
+    {
+        TestCode code = ExceptionsCode;
+
+        await VerifyHoverAsync(code, async (hover, document) =>
+        {
+            await VerifyRangeAsync(hover, code.Span, document);
+
+#if VSCODE
+            var text = hover.Contents.Fourth.Value;
+#else
+            var text = "";
+            hover.VerifyContents(o => text = GetText(o));
+#endif
+            Assert.Contains("Exceptions:", text);
+            Assert.Contains("ArgumentNullException: value is null.", text);
+        });
+    }
+
+#if VSCODE
+    [ConditionalFact(typeof(IsEnglishLocal))]
+    public async Task CSharp_Exceptions_Collapsible()
+    {
+        UpdateClientLSPInitializationOptions(options =>
+        {
+            options.ClientCapabilities.TextDocument!.Hover = new Microsoft.CodeAnalysis.LanguageServer.Handler.RoslynHoverSetting
+            {
+                ContentFormat = [MarkupKind.Markdown],
+                SupportsCollapsibleExceptions = true,
+            };
+            return options;
+        });
+
+        TestCode code = ExceptionsCode;
+
+        await VerifyHoverAsync(code, async (hover, document) =>
+        {
+            await VerifyRangeAsync(hover, code.Span, document);
+
+            var markdown = hover.Contents.Fourth.Value;
+            var start = markdown.IndexOf('‌');
+            var end = markdown.LastIndexOf('‌');
+            Assert.Equal(3, markdown.Split('‌').Length);
+            Assert.StartsWith("Exceptions:", markdown.Substring(start + 1));
+            Assert.Contains("ArgumentNullException", markdown.Substring(start, end - start));
+        });
+    }
+#else
+    private static string GetText(object? element)
+        => element switch
+        {
+            Roslyn.Text.Adornments.ContainerElement container => string.Concat(container.Elements.Select(GetText)),
+            Roslyn.Text.Adornments.ClassifiedTextElement text => string.Concat(text.Runs.Select(static run => run.Text)),
+            _ => "",
+        };
+#endif
+
     private Task VerifyHoverAsync(TestCode input, Func<Hover, TextDocument, Task> verifyHover)
         => VerifyHoverAsync(input, fileKind: null, htmlResponse: null, verifyHover);
 
