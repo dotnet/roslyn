@@ -253,6 +253,64 @@ namespace Microsoft.CodeAnalysis.CSharp.UnitTests
                 );
         }
 
+        [Fact]
+        [WorkItem("https://github.com/dotnet/roslyn/issues/86684")]
+        public void ExtensionMethodsNotGenericReceiverAndLambda()
+        {
+            const int n = 100;
+            var pooledBuilder = PooledObjects.PooledStringBuilder.GetInstance();
+            var builder = pooledBuilder.Builder;
+            builder.Append(@"
+#nullable disable
+
+using System;
+using System.Linq;
+using System.Linq.Expressions;
+using System.Threading;
+using System.Threading.Tasks;
+");
+            builder.Append(@"
+static class Test
+{
+    static object A() => M0.Query((q, ct) =>
+        Task.FromResult(q.Where(s => s.Id > 0).GroupBy(s => s.Id).Select(g => g.Count()).ToList()));
+}
+");
+
+            for (int i = 0; i < n; i++)
+            {
+                builder.Append($$$"""
+public sealed class M{{{i}}} { }
+public sealed class M{{{i}}}Read { public int Id { get; set; } }
+
+public static class M{{{i}}}Access
+{
+    extension(M{{{i}}})
+    {
+        public static IQueryable<TResult> Select<TResult>(Expression<Func<M{{{i}}}Read, TResult>> selector) => throw null;
+        public static Task<T> Query<T>(Func<IQueryable<M{{{i}}}Read>, CancellationToken, Task<T>> query, CancellationToken ct = default) => throw null;
+    }
+}
+""");
+            }
+
+            var comp = CreateCompilation(pooledBuilder.ToStringAndFree());
+
+            // Verify we are not getting the following diagnostics:
+            // (13,35): info CS9236: Compiling requires binding the lambda expression at least 400 times. Consider declaring the lambda expression with explicit parameter types, or if the containing method call is generic, consider using explicit type arguments.
+            //         Task.FromResult(q.Where(s => s.Id > 0).GroupBy(s => s.Id).Select(g => g.Count()).ToList()));
+            //Diagnostic(ErrorCode.INF_TooManyBoundLambdas, "=>").WithArguments("400").WithLocation(13, 35),
+            // (13,58): info CS9236: Compiling requires binding the lambda expression at least 300 times. Consider declaring the lambda expression with explicit parameter types, or if the containing method call is generic, consider using explicit type arguments.
+            //         Task.FromResult(q.Where(s => s.Id > 0).GroupBy(s => s.Id).Select(g => g.Count()).ToList()));
+            //Diagnostic(ErrorCode.INF_TooManyBoundLambdas, "=>").WithArguments("300").WithLocation(13, 58),
+
+            comp.VerifyDiagnostics(
+                // (13,76): info CS9236: Compiling requires binding the lambda expression at least 100 times. Consider declaring the lambda expression with explicit parameter types, or if the containing method call is generic, consider using explicit type arguments.
+                //         Task.FromResult(q.Where(s => s.Id > 0).GroupBy(s => s.Id).Select(g => g.Count()).ToList()));
+                Diagnostic(ErrorCode.INF_TooManyBoundLambdas, "=>").WithArguments("100").WithLocation(13, 76)
+                );
+        }
+
         [Fact, WorkItem(29360, "https://github.com/dotnet/roslyn/pull/29360")]
         public void RaceConditionOnImproperlyCapturedAnalyzedArguments()
         {
