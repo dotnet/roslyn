@@ -58,7 +58,7 @@ public sealed class LanguageServerProjectCacheTests(ITestOutputHelper testOutput
         Assert.NotNull(projectInfo.AnalyzerReferences);
         var analyzerPath = Assert.Single(projectInfo.AnalyzerReferences);
         Assert.Equal(
-            Path.Combine(sdk.MSBuildPath, "Sdks", "Microsoft.NET.Sdk", "analyzers", "Microsoft.CodeAnalysis.NetAnalyzers.dll"),
+            Path.GetFullPath(Path.Combine(sdk.MSBuildPath, "Sdks", "Microsoft.NET.Sdk", "analyzers", "Microsoft.CodeAnalysis.NetAnalyzers.dll")),
             analyzerPath);
 
         // This analyzer is present in all recent SDKs, so asserting the file exists is a good way to assert sdk.MSBuildPath was the
