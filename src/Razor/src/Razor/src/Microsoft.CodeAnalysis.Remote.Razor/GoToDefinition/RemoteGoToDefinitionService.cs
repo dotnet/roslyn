@@ -122,9 +122,10 @@ internal sealed class RemoteGoToDefinitionService(in ServiceArgs args) : RazorDo
             .GetGeneratedDocumentAsync(positionInfo.InDeclDocument, cancellationToken)
             .ConfigureAwait(false);
 
+        var workspace = await _workspaceProvider.GetWorkspaceAsync(cancellationToken).ConfigureAwait(false);
         var projectedPosition = positionInfo.Position.ToLinePosition();
         var locations = await GetSourceDefinitionsAsync(
-            _workspaceProvider.GetWorkspace(),
+            workspace,
             generatedDocument,
             typeOnly: false,
             projectedPosition,

@@ -2515,6 +2515,8 @@ namespace Microsoft.CodeAnalysis.CSharp
         WRN_DeprecatedFeatureFlag = 9402,
         ERR_UnsafeUnassignedAddressOf = 9403,
 
+        WRN_UninitializedNonNullableEvent = 9404,
+
         ERR_UnionCaseOptionalOrDefaultValueAttributes = 9405,
         ERR_UnionCaseForbiddenAttribute = 9406,
 

@@ -56,7 +56,7 @@ public sealed class MSBuildManagedToolTests
         const string sdkRootDataName = "Microsoft.DotNet.Sdk.Root";
         Assert.Null(AppContext.GetData(sdkRootDataName));
 
-        var sdkDirectory = Path.Combine(Path.GetTempPath(), nameof(GetBuildTaskDirectory_UsesSdkRootAppContextData));
+        var sdkDirectory = Path.Combine(TempPathUtilities.GetTempPath(), nameof(GetBuildTaskDirectory_UsesSdkRootAppContextData));
         AppContext.SetData(sdkRootDataName, sdkDirectory);
         try
         {

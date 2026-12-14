@@ -23,19 +23,11 @@ internal sealed class RemoteAsynchronousOperationListenerService : BrokeredServi
     {
     }
 
-    public ValueTask EnableAsync(bool enable, bool diagnostics, CancellationToken cancellationToken)
-    {
-        return RunServiceAsync(async cancellationToken =>
-        {
-            AsynchronousOperationListenerProvider.Enable(enable, diagnostics);
-        }, cancellationToken);
-    }
-
     public ValueTask<bool> IsCompletedAsync(ImmutableArray<string> featureNames, CancellationToken cancellationToken)
     {
         return RunServiceAsync(async cancellationToken =>
         {
-            var workspace = GetWorkspace();
+            var workspace = await GetWorkspaceAsync(cancellationToken).ConfigureAwait(false);
             var exportProvider = workspace.Services.SolutionServices.ExportProvider;
             var listenerProvider = exportProvider.GetExports<AsynchronousOperationListenerProvider>().Single().Value;
 
@@ -47,7 +39,7 @@ internal sealed class RemoteAsynchronousOperationListenerService : BrokeredServi
     {
         return RunServiceAsync(async cancellationToken =>
         {
-            var workspace = GetWorkspace();
+            var workspace = await GetWorkspaceAsync(cancellationToken).ConfigureAwait(false);
             var exportProvider = workspace.Services.SolutionServices.ExportProvider;
             var listenerProvider = exportProvider.GetExports<AsynchronousOperationListenerProvider>().Single().Value;
 

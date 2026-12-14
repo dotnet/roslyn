@@ -24,7 +24,7 @@
     <!--
       This extension is deployed on-demand by the integration test harness.
     -->
-    <DeployExtension>False</DeployExtension>
+    <VsixDeployOnDebug>false</VsixDeployOnDebug>
     <IsPackable>false</IsPackable>
   </PropertyGroup>
 

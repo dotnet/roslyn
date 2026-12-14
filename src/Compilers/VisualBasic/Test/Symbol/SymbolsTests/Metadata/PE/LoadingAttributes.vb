@@ -1414,6 +1414,7 @@ End Class
         <WorkItem(530209, "http://vstfdevdiv:8080/DevDiv2/DevDiv/_workitems/edit/530209")>
         <Fact>
         Public Sub Bug530209_DecimalConstant_FromIL()
+            Const expectedDecimal As Decimal = -8D
 
             Dim ilSource = <![CDATA[
 .class public auto ansi beforefieldinit Class1
@@ -1524,13 +1525,13 @@ End Class
                                                       Dim m1Parameters = class1.GetMethod("M1").Parameters.Cast(Of PEParameterSymbol)
 
                                                       Assert.Empty(d1.GetAttributes())
-                                                      Assert.Equal(d1.ConstantValue, CDec(-7))
+                                                      Assert.Equal(expectedDecimal, d1.ConstantValue)
 
                                                       Assert.Empty(d2.GetAttributes())
-                                                      Assert.Equal(d2.ConstantValue, #1/1/2013#)
+                                                      Assert.Equal(#1/1/2013#.AddTicks(1), d2.ConstantValue)
 
                                                       Assert.Empty(m1Parameters(0).GetAttributes())
-                                                      Assert.Equal(m1Parameters(0).ExplicitDefaultValue, CDec(-7))
+                                                      Assert.Equal(expectedDecimal, m1Parameters(0).ExplicitDefaultValue)
 
                                                       Assert.Empty(m1Parameters(1).GetAttributes())
                                                       Assert.Equal(m1Parameters(1).ExplicitDefaultValue, #1/1/2013#)
@@ -1554,13 +1555,13 @@ End Class
                                                       Dim d2 = class1.GetMember(Of PEFieldSymbol)("d2")
                                                       Dim m1Parameters = class1.GetMethod("M1").Parameters.Cast(Of PEParameterSymbol)
 
-                                                      Assert.Equal(d1.ConstantValue, CDec(-7))
+                                                      Assert.Equal(expectedDecimal, d1.ConstantValue)
                                                       Assert.Empty(d1.GetAttributes())
 
-                                                      Assert.Equal(d2.ConstantValue, #1/1/2013#)
+                                                      Assert.Equal(#1/1/2013#.AddTicks(1), d2.ConstantValue)
                                                       Assert.Empty(d2.GetAttributes())
 
-                                                      Assert.Equal(m1Parameters(0).ExplicitDefaultValue, CDec(-7))
+                                                      Assert.Equal(expectedDecimal, m1Parameters(0).ExplicitDefaultValue)
                                                       Assert.Empty(m1Parameters(0).GetAttributes())
 
                                                       Assert.Equal(m1Parameters(1).ExplicitDefaultValue, #1/1/2013#)

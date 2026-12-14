@@ -1,4 +1,9 @@
 <Solution>
+  <Configurations>
+    <!-- We use .msbuildproj for packaging projects; the solution parser needs an explicit project type for these, so point to the generic CPS
+         project type. -->
+    <ProjectType Extension=".msbuildproj" TypeId="13B669BE-BB05-4DDF-9536-439F39A36129" />
+  </Configurations>
   <Folder Name="/Analyzers/" />
   <Folder Name="/Analyzers/BannedApiAnalyzers/">
     <Project Path="src/RoslynAnalyzers/Microsoft.CodeAnalysis.BannedApiAnalyzers/Core/Microsoft.CodeAnalysis.BannedApiAnalyzers.csproj" />
@@ -114,13 +119,15 @@
     <Project Path="src/Compilers/Test/Utilities/CSharp/Microsoft.CodeAnalysis.CSharp.Test.Utilities.csproj" />
   </Folder>
   <Folder Name="/Compilers/Packages/">
-    <Project Path="src/Compilers/Extension/Roslyn.Compilers.Extension.csproj" />
+    <Project Path="src/Compilers/Extension/Roslyn.Compilers.Extension.csproj">
+      <Deploy />
+    </Project>
     <Project Path="src/NuGet/Microsoft.CodeAnalysis.BuildClient.Package/Microsoft.CodeAnalysis.BuildClient.Package.csproj" />
-    <Project Path="src/NuGet/Microsoft.CodeAnalysis.Compilers.Package/Microsoft.CodeAnalysis.Compilers.Package.csproj" />
-    <Project Path="src/NuGet/Microsoft.CodeAnalysis.Package/Microsoft.CodeAnalysis.Package.csproj" />
-    <Project Path="src/NuGet/Microsoft.Net.Compilers.Toolset/AnyCpu/Microsoft.Net.Compilers.Toolset.Package.csproj" />
-    <Project Path="src/NuGet/Microsoft.Net.Compilers.Toolset/arm64/Microsoft.Net.Compilers.Toolset.Arm64.Package.csproj" />
-    <Project Path="src/NuGet/Microsoft.Net.Compilers.Toolset/Framework/Microsoft.Net.Compilers.Toolset.Framework.Package.csproj" />
+    <Project Path="src/NuGet/Microsoft.CodeAnalysis.Compilers.Package/Microsoft.CodeAnalysis.Compilers.Package.msbuildproj" />
+    <Project Path="src/NuGet/Microsoft.CodeAnalysis.Package/Microsoft.CodeAnalysis.Package.msbuildproj" />
+    <Project Path="src/NuGet/Microsoft.Net.Compilers.Toolset/AnyCpu/Microsoft.Net.Compilers.Toolset.Package.msbuildproj" />
+    <Project Path="src/NuGet/Microsoft.Net.Compilers.Toolset/arm64/Microsoft.Net.Compilers.Toolset.Arm64.Package.msbuildproj" />
+    <Project Path="src/NuGet/Microsoft.Net.Compilers.Toolset/Framework/Microsoft.Net.Compilers.Toolset.Framework.Package.msbuildproj" />
   </Folder>
   <Folder Name="/Compilers/Server/">
     <Project Path="src/Compilers/Server/VBCSCompiler/AnyCpu/VBCSCompiler.csproj" />
@@ -168,7 +175,7 @@
     <Project Path="src/EditorFeatures/VisualBasic/Microsoft.CodeAnalysis.VisualBasic.EditorFeatures.vbproj" />
     <Project Path="src/EditorFeatures/VisualBasicTest/Microsoft.CodeAnalysis.VisualBasic.EditorFeatures.UnitTests.vbproj" />
     <Project Path="src/EditorFeatures/XunitHook/Microsoft.CodeAnalysis.XunitHook.csproj" />
-    <Project Path="src/NuGet/Microsoft.CodeAnalysis.EditorFeatures.Package/Microsoft.CodeAnalysis.EditorFeatures.Package.csproj" />
+    <Project Path="src/NuGet/Microsoft.CodeAnalysis.EditorFeatures.Package/Microsoft.CodeAnalysis.EditorFeatures.Package.msbuildproj" />
   </Folder>
   <Folder Name="/EditorFeatures/ExternalAccess/">
     <Project Path="src/EditorFeatures/ExternalAccess/Core/Microsoft.CodeAnalysis.EditorFeatures.ExternalAccess.csproj" />
@@ -191,7 +198,9 @@
     <Project Path="src/ExpressionEvaluator/CSharp/Test/ResultProvider/Microsoft.CodeAnalysis.CSharp.ResultProvider.UnitTests.csproj" />
   </Folder>
   <Folder Name="/ExpressionEvaluator/Setup/">
-    <Project Path="src/ExpressionEvaluator/Package/ExpressionEvaluatorPackage.csproj" />
+    <Project Path="src/ExpressionEvaluator/Package/ExpressionEvaluatorPackage.csproj">
+      <Deploy />
+    </Project>
   </Folder>
   <Folder Name="/ExpressionEvaluator/VisualBasic/">
     <Project Path="src/ExpressionEvaluator/VisualBasic/Source/ExpressionCompiler/Microsoft.CodeAnalysis.VisualBasic.ExpressionCompiler.vbproj" />
@@ -379,7 +388,7 @@
     <Project Path="src/RoslynSdk/VisualStudio.Roslyn.SDK/Test/Roslyn.SDK.UnitTests/Roslyn.SDK.UnitTests.csproj" />
   </Folder>
   <Folder Name="/Scripting/">
-    <Project Path="src/NuGet/Microsoft.CodeAnalysis.Scripting.Package/Microsoft.CodeAnalysis.Scripting.Package.csproj" />
+    <Project Path="src/NuGet/Microsoft.CodeAnalysis.Scripting.Package/Microsoft.CodeAnalysis.Scripting.Package.msbuildproj" />
     <Project Path="src/Scripting/Core/Microsoft.CodeAnalysis.Scripting.csproj" />
     <Project Path="src/Scripting/CoreTest.Desktop/Microsoft.CodeAnalysis.Scripting.Desktop.UnitTests.csproj" />
     <Project Path="src/Scripting/CoreTest/Microsoft.CodeAnalysis.Scripting.UnitTests.csproj" />
@@ -449,10 +458,16 @@
     <Project Path="src/VisualStudio/DevKit/Impl/Microsoft.VisualStudio.LanguageServices.DevKit.csproj" />
     <Project Path="src/VisualStudio/LiveShare/Impl/Microsoft.VisualStudio.LanguageServices.LiveShare.csproj" />
     <Project Path="src/VisualStudio/LiveShare/Test/Microsoft.VisualStudio.LanguageServices.LiveShare.UnitTests.csproj" />
-    <Project Path="src/VisualStudio/Setup.Dependencies/Roslyn.VisualStudio.Setup.Dependencies.csproj" />
+    <Project Path="src/VisualStudio/Setup.Dependencies/Roslyn.VisualStudio.Setup.Dependencies.csproj">
+      <Deploy />
+    </Project>
     <Project Path="src/VisualStudio/Setup.ServiceHub/arm64/Roslyn.VisualStudio.ServiceHub.Setup.arm64.csproj" />
-    <Project Path="src/VisualStudio/Setup.ServiceHub/x64/Roslyn.VisualStudio.ServiceHub.Setup.x64.csproj" />
-    <Project Path="src/VisualStudio/Setup/Roslyn.VisualStudio.Setup.csproj" />
+    <Project Path="src/VisualStudio/Setup.ServiceHub/x64/Roslyn.VisualStudio.ServiceHub.Setup.x64.csproj">
+      <Deploy />
+    </Project>
+    <Project Path="src/VisualStudio/Setup/Roslyn.VisualStudio.Setup.csproj">
+      <Deploy />
+    </Project>
     <Project Path="src/VisualStudio/TestUtilities2/Microsoft.VisualStudio.LanguageServices.Test.Utilities2.vbproj" />
     <Project Path="src/VisualStudio/VisualBasic/Impl/Microsoft.VisualStudio.LanguageServices.VisualBasic.vbproj" />
     <Project Path="src/VisualStudio/Xaml/Impl/Microsoft.VisualStudio.LanguageServices.Xaml.csproj" />
@@ -469,7 +484,7 @@
     <Project Path="src/VisualStudio/ExternalAccess/Test/Microsoft.VisualStudio.LanguageServices.ExternalAccess.UnitTests.csproj" />
   </Folder>
   <Folder Name="/VisualStudio/Insertion/">
-    <Project Path="src/Setup/DevDivInsertionFiles/DevDivInsertionFiles.csproj" />
+    <Project Path="src/Setup/DevDivInsertionFiles/DevDivInsertionFiles.msbuildproj" />
   </Folder>
   <Folder Name="/VisualStudio/IntegrationTest/">
     <Project Path="src/VisualStudio/IntegrationTest/Harness/SourceGeneratorUnitTests/Microsoft.VisualStudio.Extensibility.Testing.SourceGenerator.UnitTests.csproj" />
@@ -485,14 +500,15 @@
     </Project>
     <Project Path="src/VisualStudio/IntegrationTest/TestSetup/Microsoft.VisualStudio.IntegrationTest.Setup.csproj">
       <BuildDependency Project="src/Deployment/RoslynDeployment.csproj" />
+      <Deploy />
     </Project>
   </Folder>
   <Folder Name="/VisualStudio/Packages/">
-    <Project Path="src/NuGet/VS.ExternalAPIs.Roslyn.Package/VS.ExternalAPIs.Roslyn.Package.csproj" />
-    <Project Path="src/NuGet/VS.Tools.Roslyn.Package/VS.Tools.Roslyn.Package.csproj" />
-    <Project Path="src/Setup/DevDivVsix/CompilersPackage/arm64/Microsoft.CodeAnalysis.Compilers.Setup.arm64.csproj" />
-    <Project Path="src/Setup/DevDivVsix/CompilersPackage/x64/Microsoft.CodeAnalysis.Compilers.Setup.x64.csproj" />
-    <Project Path="src/Setup/DevDivVsix/CompilersPackage/x86/Microsoft.CodeAnalysis.Compilers.Setup.x86.csproj" />
+    <Project Path="src/NuGet/VS.ExternalAPIs.Roslyn.Package/VS.ExternalAPIs.Roslyn.Package.msbuildproj" />
+    <Project Path="src/NuGet/VS.Tools.Roslyn.Package/VS.Tools.Roslyn.Package.msbuildproj" />
+    <Project Path="src/Setup/DevDivVsix/CompilersPackage/arm64/Microsoft.CodeAnalysis.Compilers.Setup.arm64.msbuildproj" />
+    <Project Path="src/Setup/DevDivVsix/CompilersPackage/x64/Microsoft.CodeAnalysis.Compilers.Setup.x64.msbuildproj" />
+    <Project Path="src/Setup/DevDivVsix/CompilersPackage/x86/Microsoft.CodeAnalysis.Compilers.Setup.x86.msbuildproj" />
   </Folder>
   <Folder Name="/Workspaces/">
     <Project Path="src/Workspaces/Core/Desktop/Microsoft.CodeAnalysis.Workspaces.Desktop.csproj" />
@@ -578,7 +594,7 @@
   </Folder>
   <Folder Name="/Razor/Compiler/sdk/">
     <Project Path="src/Razor/src/Compiler/Microsoft.Net.Compilers.Razor.Toolset/Microsoft.Net.Compilers.Razor.Toolset.csproj" />
-    <Project Path="src/Razor/src/Compiler/Microsoft.NET.Sdk.Razor.SourceGenerators.Transport/Microsoft.NET.Sdk.Razor.SourceGenerators.Transport.csproj" />
+    <Project Path="src/Razor/src/Compiler/Microsoft.NET.Sdk.Razor.SourceGenerators.Transport/Microsoft.NET.Sdk.Razor.SourceGenerators.Transport.msbuildproj" />
     <Project Path="src/Razor/src/Compiler/test/Microsoft.NET.Sdk.Razor.SourceGenerators.UnitTests/Microsoft.NET.Sdk.Razor.SourceGenerators.UnitTests.csproj" />
   </Folder>
   <Folder Name="/Razor/Compiler/tools/">
@@ -613,12 +629,18 @@
     <Project Path="src/Razor/src/Razor/src/Microsoft.CodeAnalysis.Razor.Workspaces.Shared/Microsoft.CodeAnalysis.Razor.Workspaces.Shared.shproj" />
     <Project Path="src/Razor/src/Razor/src/Microsoft.CodeAnalysis.Razor.Workspaces/Microsoft.CodeAnalysis.Razor.Workspaces.csproj" />
     <Project Path="src/Razor/src/Razor/src/Microsoft.CodeAnalysis.Remote.Razor.CoreComponents/arm64/Microsoft.CodeAnalysis.Remote.Razor.CoreComponents.arm64.csproj" />
-    <Project Path="src/Razor/src/Razor/src/Microsoft.CodeAnalysis.Remote.Razor.CoreComponents/x64/Microsoft.CodeAnalysis.Remote.Razor.CoreComponents.x64.csproj" />
+    <Project Path="src/Razor/src/Razor/src/Microsoft.CodeAnalysis.Remote.Razor.CoreComponents/x64/Microsoft.CodeAnalysis.Remote.Razor.CoreComponents.x64.csproj">
+      <Deploy />
+    </Project>
     <Project Path="src/Razor/src/Razor/src/Microsoft.CodeAnalysis.Remote.Razor/Microsoft.CodeAnalysis.Remote.Razor.csproj" />
     <Project Path="src/Razor/src/Razor/src/Microsoft.VisualStudio.LanguageServer.ContainedLanguage/Microsoft.VisualStudio.LanguageServer.ContainedLanguage.csproj" />
     <Project Path="src/Razor/src/Razor/src/Microsoft.VisualStudio.LanguageServices.Razor/Microsoft.VisualStudio.LanguageServices.Razor.csproj" />
-    <Project Path="src/Razor/src/Razor/src/Microsoft.VisualStudio.RazorExtension.Dependencies/Microsoft.VisualStudio.RazorExtension.Dependencies.csproj" />
-    <Project Path="src/Razor/src/Razor/src/Microsoft.VisualStudio.RazorExtension/Microsoft.VisualStudio.RazorExtension.csproj" />
+    <Project Path="src/Razor/src/Razor/src/Microsoft.VisualStudio.RazorExtension.Dependencies/Microsoft.VisualStudio.RazorExtension.Dependencies.csproj">
+      <Deploy />
+    </Project>
+    <Project Path="src/Razor/src/Razor/src/Microsoft.VisualStudio.RazorExtension/Microsoft.VisualStudio.RazorExtension.csproj">
+      <Deploy />
+    </Project>
     <Project Path="src/Razor/src/Razor/src/Microsoft.VisualStudioCode.RazorExtension/Microsoft.VisualStudioCode.RazorExtension.csproj" />
     <Project Path="src/Razor/src/Razor/src/RazorDeployment/RazorDeployment.csproj" />
   </Folder>

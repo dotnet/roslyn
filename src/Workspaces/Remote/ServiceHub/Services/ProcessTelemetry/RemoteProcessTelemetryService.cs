@@ -40,7 +40,8 @@ internal sealed partial class RemoteProcessTelemetryService(
     {
         return RunServiceAsync(async cancellationToken =>
         {
-            var services = GetWorkspace().Services;
+            var workspace = await GetWorkspaceAsync(cancellationToken).ConfigureAwait(false);
+            var services = workspace.Services;
 
             var telemetryService = (RemoteWorkspaceTelemetryService)services.GetRequiredService<IWorkspaceTelemetryService>();
             var telemetrySession = new TelemetrySession(serializedSession);

@@ -13,6 +13,7 @@ using Microsoft.CodeAnalysis.ErrorReporting;
 using Microsoft.CodeAnalysis.Internal.Log;
 using Microsoft.CodeAnalysis.Remote;
 using Microsoft.VisualStudio.Telemetry;
+using Roslyn.Utilities;
 
 namespace Microsoft.CodeAnalysis.Telemetry;
 
@@ -209,7 +210,7 @@ internal abstract partial class TelemetryEventSink
     {
         try
         {
-            var logPath = Path.Combine(Path.GetTempPath(), "VSLogs");
+            var logPath = Path.Combine(TempPathUtilities.GetTempPath(), "VSLogs");
             var logs = CollectFilePaths(logPath, "*.svclog", shouldExcludeLogFile: (name) => !name.Contains("Roslyn") && !name.Contains("LSPClient"));
             return logs;
         }
@@ -225,7 +226,7 @@ internal abstract partial class TelemetryEventSink
     {
         try
         {
-            var logPath = Path.Combine(Path.GetTempPath(), "servicehub", "logs");
+            var logPath = Path.Combine(TempPathUtilities.GetTempPath(), "servicehub", "logs");
 
             // Name our services more consistently to simplify filtering: https://github.com/dotnet/roslyn/issues/42582
             var logs = CollectFilePaths(logPath, "*.log", shouldExcludeLogFile: (name) => !name.Contains("-" + ServiceDescriptor.ServiceNameTopLevelPrefix) &&

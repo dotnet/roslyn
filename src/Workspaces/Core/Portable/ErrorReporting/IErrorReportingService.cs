@@ -11,11 +11,6 @@ namespace Microsoft.CodeAnalysis.ErrorReporting;
 internal interface IErrorReportingService : IWorkspaceService
 {
     /// <summary>
-    /// Name of the host to be used in error messages (e.g. "Visual Studio").
-    /// </summary>
-    string HostDisplayName { get; }
-
-    /// <summary>
     /// Show global error info.
     ///
     /// this kind error info should be something that affects whole roslyn such as
