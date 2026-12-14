@@ -50636,7 +50636,7 @@ union U7(
             Assert.Equal(ScopedKind.None, comp.SourceModule.GlobalNamespace.GetTypeMember("U6").InstanceConstructors.Where(c => c.ParameterCount == 1).Single().Parameters[0].DeclaredScope);
 
             comp.VerifyDiagnostics(
-                // (100,6): error CS9404: Cannot use an attribute that would make a union case value parameter optional or have a default value.
+                // (100,6): error CS9405: Cannot use an attribute that would make a union case value parameter optional or have a default value.
                 //     [Optional] byte,
                 Diagnostic(ErrorCode.ERR_UnionCaseOptionalOrDefaultValueAttributes, "Optional").WithLocation(100, 6),
                 // (200,5): error CS1073: Unexpected token 'out'
@@ -61815,7 +61815,7 @@ union U1(
 
             var comp = CreateCompilation([unionSrc, UnionAttributeSource, IUnionSource]);
             comp.VerifyDiagnostics(
-                // (400,6): error CS9404: Cannot use an attribute that would make a union case value parameter optional or have a default value.
+                // (400,6): error CS9405: Cannot use an attribute that would make a union case value parameter optional or have a default value.
                 //     [Optional] ushort
                 Diagnostic(ErrorCode.ERR_UnionCaseOptionalOrDefaultValueAttributes, "Optional").WithLocation(400, 6)
                 );
@@ -61846,7 +61846,7 @@ union U1(
 
             var comp = CreateCompilation([unionSrc, UnionAttributeSource, IUnionSource]);
             comp.VerifyDiagnostics(
-                // (400,6): error CS9404: Cannot use an attribute that would make a union case value parameter optional or have a default value.
+                // (400,6): error CS9405: Cannot use an attribute that would make a union case value parameter optional or have a default value.
                 //     [DefaultParameterValue((ushort)15)] ushort
                 Diagnostic(ErrorCode.ERR_UnionCaseOptionalOrDefaultValueAttributes, "DefaultParameterValue").WithLocation(400, 6)
                 );
@@ -61877,7 +61877,7 @@ union U1(
 
             var comp = CreateCompilation([unionSrc, UnionAttributeSource, IUnionSource]);
             comp.VerifyEmitDiagnostics(
-                // (400,6): error CS9404: Cannot use an attribute that would make a union case value parameter optional or have a default value.
+                // (400,6): error CS9405: Cannot use an attribute that would make a union case value parameter optional or have a default value.
                 //     [DecimalConstant(1, 0, 0, 0, 15)] decimal
                 Diagnostic(ErrorCode.ERR_UnionCaseOptionalOrDefaultValueAttributes, "DecimalConstant").WithLocation(400, 6)
                 );
@@ -61909,7 +61909,7 @@ union U1(
 
             var comp = CreateCompilation([unionSrc, UnionAttributeSource, IUnionSource]);
             comp.VerifyEmitDiagnostics(
-                // (400,6): error CS9404: Cannot use an attribute that would make a union case value parameter optional or have a default value.
+                // (400,6): error CS9405: Cannot use an attribute that would make a union case value parameter optional or have a default value.
                 //     [DateTimeConstant(123)] DateTime
                 Diagnostic(ErrorCode.ERR_UnionCaseOptionalOrDefaultValueAttributes, "DateTimeConstant").WithLocation(400, 6)
                 );
@@ -62348,10 +62348,10 @@ class Program
 ";
             var comp = CreateCompilation([src, UnionAttributeSource, IUnionSource, NotNullAttributeDefinition]);
             comp.VerifyDiagnostics(
-                // (10,10): error CS9405: Cannot use this attribute on a union case value parameter.
+                // (10,10): error CS9406: Cannot use this attribute on a union case value parameter.
                 //         [System.Diagnostics.CodeAnalysis.NotNull] string?,
                 Diagnostic(ErrorCode.ERR_UnionCaseForbiddenAttribute, "System.Diagnostics.CodeAnalysis.NotNull").WithLocation(10, 10),
-                // (20,10): error CS9405: Cannot use this attribute on a union case value parameter.
+                // (20,10): error CS9406: Cannot use this attribute on a union case value parameter.
                 //         [System.Diagnostics.CodeAnalysis.NotNull] bool?);
                 Diagnostic(ErrorCode.ERR_UnionCaseForbiddenAttribute, "System.Diagnostics.CodeAnalysis.NotNull").WithLocation(20, 10)
                 );
