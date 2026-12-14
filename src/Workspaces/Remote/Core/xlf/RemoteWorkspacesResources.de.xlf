@@ -34,7 +34,7 @@
       </trans-unit>
       <trans-unit id="FeatureName_CopilotProposalAdjuster">
         <source>Copilot proposal adjuster</source>
-        <target state="translated">Copilot-Vorschlagsanpassung</target>
+        <target state="new">Copilot proposal adjuster</target>
         <note />
       </trans-unit>
       <trans-unit id="FeatureName_DependentTypeFinder">
@@ -99,7 +99,7 @@
       </trans-unit>
       <trans-unit id="FeatureName_Initialization">
         <source>Initialization</source>
-        <target state="translated">Initialisierung</target>
+        <target state="new">Initialization</target>
         <note />
       </trans-unit>
       <trans-unit id="FeatureName_KeepAlive">
@@ -214,7 +214,7 @@
       </trans-unit>
       <trans-unit id="Feature_0_is_currently_unavailable_host_shutting_down">
         <source>Feature '{0}' is currently unavailable since {1} is shutting down.</source>
-        <target state="translated">Das Feature "{0}" ist momentan nicht verfügbar, weil "{1}" heruntergefahren wird.</target>
+        <target state="new">Feature '{0}' is currently unavailable since {1} is shutting down.</target>
         <note />
       </trans-unit>
     </body>
