@@ -316,6 +316,7 @@ namespace Microsoft.CodeAnalysis.CSharp
         IDS_FeatureLabeledBreakContinue = MessageBase + 12864,
 
         IDS_FeatureTypeParameterInferenceFromConstraints = MessageBase + 12865,
+        IDS_FeatureUnionCaseAttributes = MessageBase + 12866,
     }
 
     // Message IDs may refer to strings that need to be localized.
@@ -498,6 +499,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                 // C# preview features.
                 case MessageID.IDS_FeatureUnsafeEvolution:
                 case MessageID.IDS_FeatureTypeParameterInferenceFromConstraints:
+                case MessageID.IDS_FeatureUnionCaseAttributes:
                     return LanguageVersion.Preview;
 
                 // C# 15.0 features.
