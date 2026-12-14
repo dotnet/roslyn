@@ -300,7 +300,7 @@ public class TaskExecutionTests
 		try
 		{
 			string projectDirectory = Path.Combine(root, "project");
-			string cacheDirectory = "project-cache";
+			string cacheDirectory = Path.Combine(root, "task-cache");
 			Directory.CreateDirectory(projectDirectory);
 			TaskEnvironment taskEnvironment = TaskEnvironment.CreateWithProjectDirectoryAndEnvironment(
 				projectDirectory,
@@ -308,22 +308,71 @@ public class TaskExecutionTests
 				{
 					["DOTNET_PROJECTDATA_CACHE_DIR"] = cacheDirectory,
 				});
+			var engine = new BuildEngineStub();
 			var task = new GetProjectDataCachePathTask
 			{
-				BuildEngine = new BuildEngineStub(),
+				BuildEngine = engine,
 				TaskEnvironment = taskEnvironment,
 				ProjectFilePath = "App.csproj",
 			};
 
 			Assert.True(task.Execute());
-			string expectedCacheDirectory = Path.Combine(projectDirectory, cacheDirectory);
-			Assert.StartsWith(expectedCacheDirectory + Path.DirectorySeparatorChar, task.CachePath, StringComparison.OrdinalIgnoreCase);
-			Assert.StartsWith(expectedCacheDirectory + Path.DirectorySeparatorChar, task.UnsupportedMarkerPath, StringComparison.OrdinalIgnoreCase);
+			Assert.Empty(engine.Warnings);
+			Assert.StartsWith(cacheDirectory + Path.DirectorySeparatorChar, task.CachePath, StringComparison.OrdinalIgnoreCase);
+			Assert.StartsWith(cacheDirectory + Path.DirectorySeparatorChar, task.UnsupportedMarkerPath, StringComparison.OrdinalIgnoreCase);
 		}
 		finally
 		{
 			DeleteTempRoot(root);
 		}
+	}
+
+	[Theory]
+	[InlineData("project-cache")]
+	[InlineData("./project-cache")]
+	public void CachePathTask_IgnoresRelativeCacheDirectoryOverrideWithOneWarning(string relativeCacheDirectory)
+	{
+		string root = CreateTempRoot();
+		try
+		{
+			string projectDirectory = Path.Combine(root, "project");
+			Directory.CreateDirectory(projectDirectory);
+			Dictionary<string, string> environment = GetProcessEnvironment();
+			environment.Remove("DOTNET_PROJECTDATA_CACHE_DIR");
+			string expectedCachePath = UserFolderCachePath.Compute(
+				Path.Combine(projectDirectory, "App.csproj"),
+				new ProjectDataEnvironment(name => environment.TryGetValue(name, out string? value) ? value : null));
+			environment["DOTNET_PROJECTDATA_CACHE_DIR"] = relativeCacheDirectory;
+			var engine = new BuildEngineStub();
+			var task = new GetProjectDataCachePathTask
+			{
+				BuildEngine = engine,
+				TaskEnvironment = TaskEnvironment.CreateWithProjectDirectoryAndEnvironment(projectDirectory, environment),
+				ProjectFilePath = "App.csproj",
+			};
+
+			Assert.True(task.Execute());
+			Assert.Equal(expectedCachePath, task.CachePath);
+			Assert.DoesNotContain(projectDirectory, task.CachePath, StringComparison.OrdinalIgnoreCase);
+			BuildWarningEventArgs warning = Assert.Single(engine.Warnings);
+			Assert.Contains("DOTNET_PROJECTDATA_CACHE_DIR", warning.Message);
+			Assert.Contains("not a fully qualified path", warning.Message);
+		}
+		finally
+		{
+			DeleteTempRoot(root);
+		}
+	}
+
+	private static Dictionary<string, string> GetProcessEnvironment()
+	{
+		Dictionary<string, string> environment = new(StringComparer.OrdinalIgnoreCase);
+		foreach (System.Collections.DictionaryEntry entry in Environment.GetEnvironmentVariables())
+		{
+			environment[(string)entry.Key] = (string?)entry.Value ?? string.Empty;
+		}
+
+		return environment;
 	}
 
 	[Fact]

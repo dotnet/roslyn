@@ -4,6 +4,7 @@
 
 using System.Diagnostics.CodeAnalysis;
 using Microsoft.Build.Framework;
+using Microsoft.Build.Utilities;
 
 namespace Microsoft.NET.ProjectData.Tasks;
 
@@ -44,6 +45,6 @@ internal static class TaskEnvironmentExtensions
 		}
 	}
 
-	public static ProjectDataEnvironment ToProjectDataEnvironment(this TaskEnvironment taskEnvironment)
-		=> new(taskEnvironment.GetEnvironmentVariable, taskEnvironment.GetFullPath);
+	public static ProjectDataEnvironment ToProjectDataEnvironment(this TaskEnvironment taskEnvironment, TaskLoggingHelper log)
+		=> new(taskEnvironment.GetEnvironmentVariable, taskEnvironment.GetFullPath, message => log.LogWarning("ProjectData: {0}", message));
 }

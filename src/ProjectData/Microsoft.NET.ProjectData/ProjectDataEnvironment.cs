@@ -19,16 +19,39 @@ internal sealed class ProjectDataEnvironment
 
 	private readonly Func<string, string?> getEnvironmentVariable;
 	private readonly Func<string, string> getFullPath;
+	private readonly Action<string> reportWarning;
+	private readonly HashSet<string> reportedWarnings = new(StringComparer.Ordinal);
 
-	public ProjectDataEnvironment(Func<string, string?> getEnvironmentVariable, Func<string, string>? getFullPath = null)
+	public ProjectDataEnvironment(
+		Func<string, string?> getEnvironmentVariable,
+		Func<string, string>? getFullPath = null,
+		Action<string>? reportWarning = null)
 	{
 		this.getEnvironmentVariable = getEnvironmentVariable ?? throw new ArgumentNullException(nameof(getEnvironmentVariable));
 		this.getFullPath = getFullPath ?? GetProcessFullPath;
+		this.reportWarning = reportWarning ?? (message => System.Diagnostics.Trace.TraceWarning("[ProjectData] {0}", message));
 	}
 
 	public string? GetEnvironmentVariable(string name) => this.getEnvironmentVariable(name);
 
 	public string GetFullPath(string path) => this.getFullPath(path);
+
+	/// <summary>
+	/// Reports a configuration problem once per environment, so callers that resolve the same
+	/// paths repeatedly do not repeat the diagnostic.
+	/// </summary>
+	public void ReportWarning(string message)
+	{
+		lock (this.reportedWarnings)
+		{
+			if (!this.reportedWarnings.Add(message))
+			{
+				return;
+			}
+		}
+
+		this.reportWarning(message);
+	}
 
 	/// <summary>
 	/// Returns the path of <paramref name="folder"/>. Only task callers on Unix resolve the user

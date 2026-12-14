@@ -30,7 +30,7 @@ public sealed class WriteUnsupportedProjectDataMarkerTask : Microsoft.Build.Util
 		try
 		{
 			string projectFilePath = this.TaskEnvironment.GetFullPath(this.ProjectFilePath);
-			ProjectDataEnvironment environment = this.TaskEnvironment.ToProjectDataEnvironment();
+			ProjectDataEnvironment environment = this.TaskEnvironment.ToProjectDataEnvironment(this.Log);
 			string cachePath = this.TaskEnvironment.GetAbsolutePath(UserFolderCachePath.Compute(projectFilePath, environment));
 			if (File.Exists(cachePath))
 			{

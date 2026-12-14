@@ -31,7 +31,7 @@ public sealed class GetProjectDataCachePathTask : Microsoft.Build.Utilities.Task
 		try
 		{
 			string projectFilePath = this.TaskEnvironment.GetFullPath(this.ProjectFilePath);
-			ProjectDataEnvironment environment = this.TaskEnvironment.ToProjectDataEnvironment();
+			ProjectDataEnvironment environment = this.TaskEnvironment.ToProjectDataEnvironment(this.Log);
 			this.CachePath = UserFolderCachePath.Compute(projectFilePath, environment);
 			this.UnsupportedMarkerPath = UnsupportedProjectDataMarker.GetMarkerFilePath(projectFilePath, environment);
 		}

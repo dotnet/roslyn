@@ -96,7 +96,7 @@ public sealed class MergeProjectDataSlicesTask : Microsoft.Build.Utilities.Task,
 			this.Succeeded = false;
 			this.FoundSlices = false;
 			this.projectFilePath = this.TaskEnvironment.GetFullPath(this.ProjectFilePath);
-			this.environment = this.TaskEnvironment.ToProjectDataEnvironment();
+			this.environment = this.TaskEnvironment.ToProjectDataEnvironment(this.Log);
 			this.ResolvedOutputPath = this.ResolveOutputPath();
 			string? intermediateOutputPath = this.TaskEnvironment.TryGetFullPath(this.IntermediateOutputPath);
 

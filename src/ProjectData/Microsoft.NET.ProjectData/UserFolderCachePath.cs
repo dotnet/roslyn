@@ -2,6 +2,7 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for more information.
 
+using System.Diagnostics.CodeAnalysis;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
@@ -76,19 +77,21 @@ public static class UserFolderCachePath
 	/// <summary>
 	/// Returns the cache root directory used by <see cref="Compute(string)"/>.
 	///
-	/// <para>Set <c>DOTNET_PROJECTDATA_CACHE_DIR</c> to override the cache root
-	/// exactly. Otherwise the cache is stored under the platform's user-local
-	/// cache directory.</para>
+	/// <para>Set <c>DOTNET_PROJECTDATA_CACHE_DIR</c> to a fully qualified path to
+	/// override the cache root exactly. Otherwise the cache is stored under the
+	/// platform's user-local cache directory. Relative values of the override (and
+	/// of <c>XDG_CACHE_HOME</c>) are ignored with a warning: build tasks and readers
+	/// run with different working directories, so a relative root would not resolve
+	/// to the same location for both.</para>
 	/// </summary>
 	public static string GetCacheBaseDirectory()
 		=> GetCacheBaseDirectory(ProjectDataEnvironment.Process);
 
 	internal static string GetCacheBaseDirectory(ProjectDataEnvironment environment)
 	{
-		string? envOverride = environment.GetEnvironmentVariable(CacheBaseDirectoryEnvVar);
-		if (!string.IsNullOrWhiteSpace(envOverride))
+		if (TryGetFullyQualifiedEnvironmentPath(environment, CacheBaseDirectoryEnvVar, out string? envOverride))
 		{
-			return environment.GetFullPath(envOverride!);
+			return envOverride;
 		}
 
 		if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
@@ -109,10 +112,9 @@ public static class UserFolderCachePath
 		}
 		else
 		{
-			string? xdgCacheHome = environment.GetEnvironmentVariable(XdgCacheHomeEnvVar);
-			if (!string.IsNullOrWhiteSpace(xdgCacheHome))
+			if (TryGetFullyQualifiedEnvironmentPath(environment, XdgCacheHomeEnvVar, out string? xdgCacheHome))
 			{
-				return Path.Combine(environment.GetFullPath(xdgCacheHome!), CacheDirectoryName);
+				return Path.Combine(xdgCacheHome, CacheDirectoryName);
 			}
 
 			string home = environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
@@ -123,6 +125,29 @@ public static class UserFolderCachePath
 		}
 
 		throw new InvalidOperationException($"Unable to determine the ProjectData cache root. Set {CacheBaseDirectoryEnvVar}.");
+	}
+
+	private static bool TryGetFullyQualifiedEnvironmentPath(
+		ProjectDataEnvironment environment,
+		string variableName,
+		[NotNullWhen(true)] out string? path)
+	{
+		path = null;
+		string? value = environment.GetEnvironmentVariable(variableName);
+		if (string.IsNullOrWhiteSpace(value))
+		{
+			return false;
+		}
+
+		if (!Path.IsPathFullyQualified(value))
+		{
+			environment.ReportWarning(
+				$"Ignoring {variableName}='{value}' because it is not a fully qualified path; using the default ProjectData cache location.");
+			return false;
+		}
+
+		path = environment.GetFullPath(value);
+		return true;
 	}
 
 	/// <summary>The cache file extension (currently <c>.lscache</c>).</summary>

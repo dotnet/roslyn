@@ -74,6 +74,47 @@ public sealed class UserFolderCachePathTests
 		}
 	}
 
+	[Theory]
+	[InlineData("cache")]
+	[InlineData("./cache")]
+	[InlineData("../cache")]
+	public void GetCacheBaseDirectory_IgnoresRelativeProjectDataOverride(string relativeOverride)
+	{
+		List<string> warnings = [];
+		ProjectDataEnvironment defaults = new(name => name == "DOTNET_PROJECTDATA_CACHE_DIR" ? null : Environment.GetEnvironmentVariable(name));
+		ProjectDataEnvironment withOverride = new(
+			name => name == "DOTNET_PROJECTDATA_CACHE_DIR" ? relativeOverride : Environment.GetEnvironmentVariable(name),
+			reportWarning: warnings.Add);
+
+		Assert.Equal(UserFolderCachePath.GetCacheBaseDirectory(defaults), UserFolderCachePath.GetCacheBaseDirectory(withOverride));
+		Assert.Equal(UserFolderCachePath.GetCacheBaseDirectory(defaults), UserFolderCachePath.GetCacheBaseDirectory(withOverride));
+		string warning = Assert.Single(warnings);
+		Assert.Contains("DOTNET_PROJECTDATA_CACHE_DIR", warning);
+	}
+
+	[Fact]
+	public void GetCacheBaseDirectory_IgnoresRelativeXdgCacheHomeOnLinux()
+	{
+		if (!RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
+		{
+			return;
+		}
+
+		string home = Path.Combine(TempPathUtilities.GetTempPath(), "projectdata-home-" + Guid.NewGuid().ToString("N"));
+		List<string> warnings = [];
+		ProjectDataEnvironment environment = new(
+			name => name switch
+			{
+				"XDG_CACHE_HOME" => "relative-cache",
+				"HOME" => home,
+				_ => null,
+			},
+			reportWarning: warnings.Add);
+
+		Assert.Equal(Path.Combine(home, ".cache", "dotnet-projectdata"), UserFolderCachePath.GetCacheBaseDirectory(environment));
+		Assert.Contains("XDG_CACHE_HOME", Assert.Single(warnings));
+	}
+
 	[Fact]
 	public void GetCacheBaseDirectory_DefaultsUnderWindowsLocalAppData()
 	{
