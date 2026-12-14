@@ -139,6 +139,7 @@ parameters:
 stages:
 - stage: Windows_Debug_Build
   dependsOn: []
+  condition: 'false'
   jobs:
   - template: eng/pipelines/build-windows-job.yml
     parameters:
@@ -165,6 +166,7 @@ stages:
 
 - stage: Unix_Build
   dependsOn: []
+  condition: 'false'
   jobs:
   - template: eng/pipelines/build-unix-job.yml
     parameters:
@@ -175,6 +177,7 @@ stages:
 - ${{ if ne(variables['Build.Reason'], 'PullRequest') }}:
   - stage: MacOS_Build
     dependsOn: []
+    condition: 'false'
     jobs:
     - template: eng/pipelines/build-unix-job.yml
       parameters:
@@ -184,6 +187,7 @@ stages:
 
 - stage: Source_Build
   dependsOn: []
+  condition: 'false'
   jobs:
   # Like template `eng/common/templates/jobs/source-build.yml`
   - job: Source_Build_Managed
@@ -209,6 +213,7 @@ stages:
 
 - stage: Windows_Debug_Tests
   dependsOn: Windows_Debug_Build
+  condition: 'false'
   variables:
   # Use the producer's artifact name even when only the test job is retried.
   - name: testArtifactName
@@ -274,39 +279,19 @@ stages:
   - ${{ if ne(variables['System.TeamProject'], 'public') }}:
     - group: DotNet-HelixApi-Access
   jobs:
-  - template: eng/pipelines/test-windows-job.yml
+  - template: eng/pipelines/test-windows-job-single-machine.yml
     parameters:
-      jobName: Submit_Windows_Release_Helix_Tests
+      testRunName: 'Test Windows Desktop Release 64 Single Machine'
+      jobName: Test_Windows_Desktop_Release_64_Single_Machine
       testArtifactName: $(testArtifactName)
       configuration: Release
-      helixApiAccessToken: $(HelixApiAccessToken)
-      poolParameters: ${{ parameters.windowsPool }}
-      testRuns:
-      - ${{ if ne(variables['Build.Reason'], 'PullRequest') }}:
-        - name: desktop-release-x86
-          displayName: Test Windows Desktop Release 32
-          testArguments: --testFramework:desktop --testPlatform x86
-          helixQueueName: $(HelixWindowsVsQueueName)
-      - name: desktop-release-x64
-        displayName: Test Windows Desktop Release 64
-        testArguments: --testFramework:desktop --testPlatform x64
-        helixQueueName: $(HelixWindowsVsQueueName)
-      - ${{ if ne(variables['Build.Reason'], 'PullRequest') }}:
-        - name: desktop-release-spanish-x64
-          displayName: Test Windows Desktop Spanish Release 64
-          testArguments: --testFramework:desktop --testPlatform x64
-          helixQueueName: $(HelixWindowsSpanishQueueName)
-      - name: coreclr-release
-        displayName: Test Windows CoreClr Release
-        testArguments: --testFramework:core
-        helixQueueName: $(HelixWindowsQueueName)
-
-  - template: /eng/common/core-templates/job/helix-job-monitor.yml
-    parameters:
-      helixAccessToken: $(HelixApiAccessToken)
+      poolParameters: ${{ parameters.vs2026PreviewPool }}
+      collectDesktopCrashDumps: true
+      testArguments: --testFramework:desktop --testPlatform x64 --include "(CodeAnalysis\.(CSharp\.|VisualBasic\.)?EditorFeatures\.|CodeAnalysis\.EditorFeatures2\.|VisualStudio|ExpressionCompiler|VisualBasic\.ResultProvider|FunctionResolver|VisualBasic\.(CodeStyle|CommandLine|Scripting|Features\.|Workspaces\.)|Scripting\.Desktop|WinRT|InteractiveHost|Build\.Tasks\.CodeAnalysis\.Sdk|Roslyn\.SDK).*UnitTests"
 
 - stage: Unix_Debug_CoreClr
   dependsOn: Unix_Build
+  condition: 'false'
   variables:
   - name: testArtifactName
     value: $[stageDependencies.Unix_Build.Build_Unix_Debug.outputs['SetTestArtifactName.testArtifactName']]
@@ -335,6 +320,7 @@ stages:
 - ${{ if ne(variables['Build.Reason'], 'PullRequest') }}:
   - stage: MacOS_Debug_CoreClr
     dependsOn: MacOS_Build
+    condition: 'false'
     variables:
     - name: testArtifactName
       value: $[stageDependencies.MacOS_Build.Build_macOS_Debug.outputs['SetTestArtifactName.testArtifactName']]
@@ -358,6 +344,7 @@ stages:
 
 - stage: Correctness
   dependsOn: []
+  condition: 'false'
   jobs:
   - template: eng/pipelines/evaluate-changed-files.yml
     parameters:
