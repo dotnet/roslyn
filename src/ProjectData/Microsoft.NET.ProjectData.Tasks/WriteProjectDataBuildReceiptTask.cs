@@ -67,9 +67,8 @@ public sealed class GetProjectDataBuildProjectIdTask : Microsoft.Build.Utilities
 	{
 		try
 		{
-			// The receipt directory only contributes to the path we discard; the identity is the file name.
-			string receiptPath = ProjectDataBuildReceipt.GetReceiptFilePath(this.TaskEnvironment.ProjectDirectory, this.TaskEnvironment.GetFullPath(this.ProjectFilePath));
-			this.ProjectId = Path.GetFileNameWithoutExtension(receiptPath);
+			string receiptFileName = ProjectDataBuildReceipt.GetReceiptFileName(this.TaskEnvironment.GetFullPath(this.ProjectFilePath));
+			this.ProjectId = Path.GetFileNameWithoutExtension(receiptFileName);
 			return true;
 		}
 		catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException)

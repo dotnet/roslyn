@@ -20,6 +20,7 @@ using Roslyn.Test.Utilities;
 using Xunit;
 using Xunit.Abstractions;
 using RoslynSnippets = Microsoft.CodeAnalysis.Snippets;
+using WorkItem = Roslyn.Test.Utilities.WorkItemAttribute;
 
 namespace Microsoft.VisualStudio.Razor.LanguageClient.Cohost;
 
@@ -163,6 +164,80 @@ public class CohostInlineCompletionEndpointTest(ITestOutputHelper testOutputHelp
                 }
                 """,
             fileKind: RazorFileKind.Legacy);
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/85444")]
+    public Task ForLoopAtEndOfFile()
+        => VerifyInlineCompletionAsync(
+            input: """
+                @code
+                {
+                }
+
+                @for$$
+                """,
+            output: """
+                @code
+                {
+                }
+
+                @for (int ${1:i} = 0; ${1:i} < ${2:length}; ${1:i}++)
+                {
+                    $0
+                }
+                """);
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/85444")]
+    public Task ForLoopAtEndOfFile_Legacy()
+        => VerifyInlineCompletionAsync(
+            input: """
+                @functions
+                {
+                }
+
+                @for$$
+                """,
+            output: """
+                @functions
+                {
+                }
+
+                @for (int ${1:i} = 0; ${1:i} < ${2:length}; ${1:i}++)
+                {
+                    $0
+                }
+                """,
+            fileKind: RazorFileKind.Legacy);
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/85444")]
+    public Task ForLoopBeforeTrailingNewline()
+        => VerifyInlineCompletionAsync(
+            input: """
+                @code
+                {
+                }
+
+                @for$$
+
+                """,
+            output: """
+                @code
+                {
+                }
+
+                @for (int ${1:i} = 0; ${1:i} < ${2:length}; ${1:i}++)
+                {
+                    $0
+                }
+
+                """);
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/85444")]
+    public Task InHtmlAtEndOfFile_DoesNothing()
+        => VerifyInlineCompletionAsync(
+            input: """
+                <div></div>
+                for$$
+                """);
 
     [Fact]
     public Task InHtml_DoesNothing()

@@ -45,9 +45,10 @@ namespace Microsoft.CodeAnalysis.Emit
         protected readonly IReadOnlyDictionary<IMethodSymbolInternal, EncMappedMethod> mappedMethods;
 
         /// <summary>
-        /// Caches <see cref="MetadataLambdasAndClosures"/> for named PE types.
+        /// Caches <see cref="MetadataLambdasAndClosures"/> emitted for a method defined in the metadata baseline.
+        /// The key is the containing PE type and the <see cref="DebugId"/> of the PE method.
         /// </summary>
-        private ImmutableDictionary<INamedTypeSymbolInternal, MetadataLambdasAndClosures> _metadataLambdasAndClosures = [];
+        private ImmutableDictionary<(INamedTypeSymbolInternal containingType, DebugId methodId), MetadataLambdasAndClosures> _metadataLambdasAndClosures = [];
 
         /// <summary>
         /// Matchers from source assemblies of compilations other than <see cref="EmitBaseline.Compilation"/> to <see cref="BaselineSourceAssembly"/>.
@@ -641,12 +642,12 @@ namespace Microsoft.CodeAnalysis.Emit
             out bool isDisplayClassParentField,
             out bool hasDebugIds);
 
-        private MetadataLambdasAndClosures GetMetadataLambdaAndClosureMap(INamedTypeSymbolInternal peType, DebugId methodId)
+        private MetadataLambdasAndClosures GetMetadataLambdaAndClosureMap(INamedTypeSymbolInternal containingType, DebugId methodId)
             => ImmutableInterlocked.GetOrAdd(
                 ref _metadataLambdasAndClosures,
-                peType,
-                static (type, arg) => arg.self.CreateLambdaAndClosureMap(type.GetMembers(), synthesizedMemberMap: null, arg.methodId),
-                (self: this, methodId));
+                (containingType, methodId),
+                static (key, self) => self.CreateLambdaAndClosureMap(key.containingType.GetMembers(), synthesizedMemberMap: null, key.methodId),
+                this);
 
         private MetadataLambdasAndClosures CreateLambdaAndClosureMap(
             ImmutableArray<ISymbolInternal> members,

@@ -239,7 +239,7 @@ public partial class MSBuildProjectLoader
                     .WithSourceReferenceResolver(new SourceFileResolver([], projectDirectory))
                     // TODO: https://github.com/dotnet/roslyn/issues/4967
                     .WithMetadataReferenceResolver(new WorkspaceMetadataFileReferenceResolver(metadataService, new RelativePathResolver([], projectDirectory)))
-                    .WithStrongNameProvider(new DesktopStrongNameProvider(commandLineArgs.KeyFileSearchPaths, Path.GetTempPath()))
+                    .WithStrongNameProvider(new DesktopStrongNameProvider(commandLineArgs.KeyFileSearchPaths, TempPathUtilities.GetTempPath()))
                     .WithAssemblyIdentityComparer(DesktopAssemblyIdentityComparer.Default);
 
                 encoding = commandLineArgs.Encoding;

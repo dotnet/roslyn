@@ -511,6 +511,11 @@
         <target state="translated">Le modificateur « unsafe » est inutile</target>
         <note />
       </trans-unit>
+      <trans-unit id="unsafe_modifier_is_unnecessary_add_safety_documentation_to_keep_it">
+        <source>'unsafe' modifier is unnecessary; add a &lt;safety&gt; documentation comment to inform callers about safety requirements or remove the modifier if the member is safe to call</source>
+        <target state="new">'unsafe' modifier is unnecessary; add a &lt;safety&gt; documentation comment to inform callers about safety requirements or remove the modifier if the member is safe to call</target>
+        <note />
+      </trans-unit>
     </body>
   </file>
 </xliff>

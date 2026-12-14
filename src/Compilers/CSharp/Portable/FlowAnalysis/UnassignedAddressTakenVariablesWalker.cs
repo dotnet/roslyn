@@ -67,7 +67,19 @@ namespace Microsoft.CodeAnalysis.CSharp
         {
             // Pretend address-of is a pure read (i.e. no write) - would we see an 
             // unassigned diagnostic?
-            VisitRvalue(node.Operand);
+
+            if (node.Operand is BoundInlineArrayAccess { GetItemOrSliceHelper: WellKnownMember.System_Span_T__get_Item or WellKnownMember.System_ReadOnlySpan_T__get_Item })
+            {
+                // Check the inline array after visiting the index, which can assign it (e.g., `&b[Initialize(out b)]`),
+                // and report it with the syntax of the whole operand, so that `ReportUnassigned` associates it with this address-of.
+                VisitLvalue(node.Operand);
+                CheckAssigned(node.Operand, node.Operand.Syntax);
+            }
+            else
+            {
+                VisitRvalue(node.Operand);
+            }
+
             return null;
         }
     }

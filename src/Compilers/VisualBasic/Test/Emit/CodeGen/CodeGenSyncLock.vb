@@ -1445,5 +1445,102 @@ BC35000: Requested operation is not available because the runtime library functi
                                                     </expected>)
         End Sub
 
+        <Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86658")>
+        Public Sub LockTakenNotReusedInExceptionFilter()
+            Dim source =
+<compilation>
+    <file name="a.vb">
+Imports System
+Imports System.Threading
+
+Module Program
+    Sub Main()
+        Dim gate As New Object()
+        Try
+            Check(gate)
+        Catch e As FormatException
+        End Try
+        Console.Write(Monitor.IsEntered(gate))
+    End Sub
+
+    Sub Check(gate As Object)
+        Try
+            SyncLock gate
+                Throw New FormatException()
+            End SyncLock
+        Catch e As Exception When Pass(False)
+        End Try
+    End Sub
+
+    Function Pass(ByRef value As Boolean) As Boolean
+        Return value
+    End Function
+End Module
+    </file>
+</compilation>
+
+            Dim compilation = CreateCompilationWithMscorlib461AndVBRuntime(source, options:=TestOptions.ReleaseExe)
+            CompileAndVerify(compilation, expectedOutput:="False").VerifyDiagnostics().VerifyIL("Program.Check", <![CDATA[
+{
+  // Code size       76 (0x4c)
+  .maxstack  2
+  .locals init (Object V_0,
+                Boolean V_1,
+                System.Exception V_2, //e
+                Boolean V_3)
+  .try
+  {
+    IL_0000:  ldarg.0
+    IL_0001:  stloc.0
+    IL_0002:  ldloc.0
+    IL_0003:  call       "Sub Microsoft.VisualBasic.CompilerServices.ObjectFlowControl.CheckForSyncLockOnValueType(Object)"
+    IL_0008:  ldc.i4.0
+    IL_0009:  stloc.1
+    .try
+    {
+      IL_000a:  ldloc.0
+      IL_000b:  ldloca.s   V_1
+      IL_000d:  call       "Sub System.Threading.Monitor.Enter(Object, ByRef Boolean)"
+      IL_0012:  newobj     "Sub System.FormatException..ctor()"
+      IL_0017:  throw
+    }
+    finally
+    {
+      IL_0018:  ldloc.1
+      IL_0019:  brfalse.s  IL_0021
+      IL_001b:  ldloc.0
+      IL_001c:  call       "Sub System.Threading.Monitor.Exit(Object)"
+      IL_0021:  endfinally
+    }
+  }
+  filter
+  {
+    IL_0022:  isinst     "System.Exception"
+    IL_0027:  dup
+    IL_0028:  brtrue.s   IL_002e
+    IL_002a:  pop
+    IL_002b:  ldc.i4.0
+    IL_002c:  br.s       IL_0041
+    IL_002e:  dup
+    IL_002f:  call       "Sub Microsoft.VisualBasic.CompilerServices.ProjectData.SetProjectError(System.Exception)"
+    IL_0034:  stloc.2
+    IL_0035:  ldc.i4.0
+    IL_0036:  stloc.3
+    IL_0037:  ldloca.s   V_3
+    IL_0039:  call       "Function Program.Pass(ByRef Boolean) As Boolean"
+    IL_003e:  ldc.i4.0
+    IL_003f:  cgt.un
+    IL_0041:  endfilter
+  }  // end filter
+  {  // handler
+    IL_0043:  pop
+    IL_0044:  call       "Sub Microsoft.VisualBasic.CompilerServices.ProjectData.ClearProjectError()"
+    IL_0049:  leave.s    IL_004b
+  }
+  IL_004b:  ret
+}
+]]>)
+        End Sub
+
     End Class
 End Namespace
