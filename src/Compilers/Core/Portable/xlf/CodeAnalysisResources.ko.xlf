@@ -615,7 +615,7 @@
       </trans-unit>
       <trans-unit id="EmbeddingPdbUnexpectedWhenEmittingMetadata">
         <source>Embedding PDB is not allowed when emitting metadata.</source>
-        <target state="translated">메타데이터를 내보낼 때 PDB를 포함할 수 없습니다.</target>
+        <target state="new">Embedding PDB is not allowed when emitting metadata.</target>
         <note />
       </trans-unit>
       <trans-unit id="CannotTargetNetModuleWhenEmittingRefAssembly">

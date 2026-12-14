@@ -615,7 +615,7 @@
       </trans-unit>
       <trans-unit id="EmbeddingPdbUnexpectedWhenEmittingMetadata">
         <source>Embedding PDB is not allowed when emitting metadata.</source>
-        <target state="translated">Osadzanie pliku PDB nie jest dozwolone podczas emitowania metadanych.</target>
+        <target state="new">Embedding PDB is not allowed when emitting metadata.</target>
         <note />
       </trans-unit>
       <trans-unit id="CannotTargetNetModuleWhenEmittingRefAssembly">
