@@ -42,6 +42,11 @@
         <target state="translated">调试过程中不允许更改程序集引用的版本:“{0}”版本改为“{1}”。</target>
         <note />
       </trans-unit>
+      <trans-unit id="CompilationCacheHitMessage">
+        <source>Compilation result restored from cache.</source>
+        <target state="new">Compilation result restored from cache.</target>
+        <note />
+      </trans-unit>
       <trans-unit id="CompilationNotAvailableInPreCompilationPhase">
         <source>The compilation is not available during the pre-compilation phase, so {0} cannot be used as an input to a pre-compilation source output.</source>
         <target state="translated">编译在预编译阶段不可用，因此 {0} 不能用作预编译源输出的输入。</target>

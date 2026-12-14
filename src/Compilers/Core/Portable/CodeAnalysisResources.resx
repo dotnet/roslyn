@@ -489,6 +489,9 @@
   <data name="MismatchedVersion" xml:space="preserve">
     <value>Roslyn compiler server reports different protocol version than build task.</value>
   </data>
+  <data name="CompilationCacheHitMessage" xml:space="preserve">
+    <value>Compilation result restored from cache.</value>
+  </data>
   <data name="MissingKeepAlive" xml:space="preserve">
     <value>Missing argument for '/keepalive' option.</value>
   </data>

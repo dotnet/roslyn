@@ -92,11 +92,6 @@
         <target state="translated">Míra dědičnosti</target>
         <note />
       </trans-unit>
-      <trans-unit id="FeatureName_Initialization">
-        <source>Initialization</source>
-        <target state="translated">Inicializace</target>
-        <note />
-      </trans-unit>
       <trans-unit id="FeatureName_KeepAlive">
         <source>Keep alive service</source>
         <target state="translated">Služba responzivity</target>
@@ -135,6 +130,11 @@
       <trans-unit id="FeatureName_RelatedDocuments">
         <source>Related documents</source>
         <target state="translated">Související dokumenty</target>
+        <note />
+      </trans-unit>
+      <trans-unit id="FeatureName_RemoteHostSettingsProvider">
+        <source>Remote host settings provider</source>
+        <target state="new">Remote host settings provider</target>
         <note />
       </trans-unit>
       <trans-unit id="FeatureName_Renamer">
@@ -205,11 +205,6 @@
       <trans-unit id="Feature_0_is_currently_unavailable_due_to_an_internal_error">
         <source>Feature '{0}' is currently unavailable due to an internal error.</source>
         <target state="translated">Kvůli vnitřní chybě není funkce {0} momentálně k dispozici.</target>
-        <note />
-      </trans-unit>
-      <trans-unit id="Feature_0_is_currently_unavailable_host_shutting_down">
-        <source>Feature '{0}' is currently unavailable since {1} is shutting down.</source>
-        <target state="translated">Funkce {0} není momentálně k dispozici, protože {1} se vypíná.</target>
         <note />
       </trans-unit>
     </body>

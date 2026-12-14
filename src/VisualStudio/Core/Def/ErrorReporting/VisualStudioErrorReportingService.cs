@@ -41,8 +41,6 @@ internal sealed partial class VisualStudioErrorReportingService : IErrorReportin
         _infoBar = new VisualStudioInfoBar(threadingContext, vsInfoBarUIFactory, vsShell, listenerProvider, windowFrame: null);
     }
 
-    public string HostDisplayName => "Visual Studio";
-
     public void ShowGlobalErrorInfo(string message, TelemetryFeatureName featureName, Exception? exception, params InfoBarUI[] items)
     {
         var stackTrace = exception is null ? "" : GetFormattedExceptionStack(exception);

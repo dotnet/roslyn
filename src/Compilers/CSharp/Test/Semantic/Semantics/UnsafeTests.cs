@@ -6518,14 +6518,7 @@ public unsafe class C
 ";
             var libComp = CreateCompilation(libSrc, options: TestOptions.UnsafeDebugDll);
             Assert.True(libComp.GetSpecialType(SpecialType.System_TypedReference).IsManagedTypeNoUseSiteDiagnostics);
-            libComp.VerifyEmitDiagnostics(
-                // (4,42): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('TypedReference')
-                //     public static System.TypedReference* M(System.TypedReference* r)
-                Diagnostic(ErrorCode.WRN_ManagedAddr, "M").WithArguments("System.TypedReference").WithLocation(4, 42),
-                // (4,67): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('TypedReference')
-                //     public static System.TypedReference* M(System.TypedReference* r)
-                Diagnostic(ErrorCode.WRN_ManagedAddr, "r").WithArguments("System.TypedReference").WithLocation(4, 67)
-                );
+            libComp.VerifyEmitDiagnostics();
 
             var src = """
 unsafe class D
@@ -6537,14 +6530,7 @@ unsafe class D
 }
 """;
             var comp = CreateCompilation(src, options: TestOptions.UnsafeDebugDll, references: new[] { libComp.EmitToImageReference() });
-            comp.VerifyDiagnostics(
-                // (3,28): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('TypedReference')
-                //     System.TypedReference* M(System.TypedReference* r)
-                Diagnostic(ErrorCode.WRN_ManagedAddr, "M").WithArguments("System.TypedReference").WithLocation(3, 28),
-                // (3,53): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('TypedReference')
-                //     System.TypedReference* M(System.TypedReference* r)
-                Diagnostic(ErrorCode.WRN_ManagedAddr, "r").WithArguments("System.TypedReference").WithLocation(3, 53)
-                );
+            comp.VerifyDiagnostics();
 
             var method = comp.GetMember<MethodSymbol>("C.M");
             var returnType = method.ReturnType;
@@ -6596,11 +6582,7 @@ public unsafe class C
 }
 ";
             var comp = CreateCompilation(src, options: TestOptions.UnsafeDebugDll);
-            comp.VerifyEmitDiagnostics(
-                // (6,9): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('TypedReference')
-                //         System.TypedReference* trp = null;
-                Diagnostic(ErrorCode.WRN_ManagedAddr, "System.TypedReference*").WithArguments("System.TypedReference").WithLocation(6, 9)
-                );
+            comp.VerifyEmitDiagnostics();
             var verifier = CompileAndVerify(comp, verify: Verification.Skipped);
             verifier.VerifyIL("C.M", """
 {
@@ -6746,10 +6728,13 @@ public unsafe struct S2
     public int i;
 }
 ";
-            CreateCompilation(text, options: TestOptions.UnsafeReleaseDll).VerifyDiagnostics(
+            CreateCompilation(text, parseOptions: TestOptions.Regular15, options: TestOptions.UnsafeReleaseDll).VerifyDiagnostics(
                 // (4,16): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('S1')
                 //     public S1* s; //CS0208
                 Diagnostic(ErrorCode.WRN_ManagedAddr, "s").WithArguments("S1").WithLocation(4, 16));
+
+            CreateCompilation(text, parseOptions: TestOptions.RegularNext, options: TestOptions.UnsafeReleaseDll).VerifyDiagnostics();
+            CreateCompilation(text, parseOptions: TestOptions.RegularPreview, options: TestOptions.UnsafeReleaseDll).VerifyDiagnostics();
         }
 
         [Fact]
@@ -6772,7 +6757,7 @@ public unsafe struct A
     }
 }
 ";
-            CreateCompilation(text, options: TestOptions.UnsafeReleaseDll).VerifyDiagnostics(
+            CreateCompilation(text, parseOptions: TestOptions.Regular15, options: TestOptions.UnsafeReleaseDll).VerifyDiagnostics(
                 // (4,16): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('A.B')
                 //     public B** bb; //CS0208
                 Diagnostic(ErrorCode.WRN_ManagedAddr, "bb").WithArguments("A.B").WithLocation(4, 16),
@@ -6782,6 +6767,9 @@ public unsafe struct A
                 // (13,28): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('A')
                 //             public A*[,][] aa; //CS0208
                 Diagnostic(ErrorCode.WRN_ManagedAddr, "aa").WithArguments("A").WithLocation(13, 28));
+
+            CreateCompilation(text, parseOptions: TestOptions.RegularNext, options: TestOptions.UnsafeReleaseDll).VerifyDiagnostics();
+            CreateCompilation(text, parseOptions: TestOptions.RegularPreview, options: TestOptions.UnsafeReleaseDll).VerifyDiagnostics();
         }
 
         [Fact]
@@ -6796,10 +6784,13 @@ public unsafe struct S
     public object o;
 }
 ";
-            CreateCompilation(text, options: TestOptions.UnsafeReleaseDll).VerifyDiagnostics(
+            CreateCompilation(text, parseOptions: TestOptions.Regular15, options: TestOptions.UnsafeReleaseDll).VerifyDiagnostics(
                 // (6,19): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('S')
                 //     public Alias* s; //CS0208
                 Diagnostic(ErrorCode.WRN_ManagedAddr, "s").WithArguments("S").WithLocation(6, 19));
+
+            CreateCompilation(text, parseOptions: TestOptions.RegularNext, options: TestOptions.UnsafeReleaseDll).VerifyDiagnostics();
+            CreateCompilation(text, parseOptions: TestOptions.RegularPreview, options: TestOptions.UnsafeReleaseDll).VerifyDiagnostics();
         }
 
         [Fact()]
@@ -6820,7 +6811,7 @@ public unsafe struct S
     public object o;
 }
 ";
-            CreateCompilation(text, options: TestOptions.UnsafeReleaseDll).VerifyDiagnostics(
+            CreateCompilation(text, parseOptions: TestOptions.Regular15, options: TestOptions.UnsafeReleaseDll).VerifyDiagnostics(
                 // (5,15): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('S')
                 //     void M(S* p) { }
                 Diagnostic(ErrorCode.WRN_ManagedAddr, "p").WithArguments("S").WithLocation(5, 15),
@@ -6839,6 +6830,9 @@ public unsafe struct S
                 // (10,17): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('S')
                 //     int this[S* p] { get { return 0; } set { } }
                 Diagnostic(ErrorCode.WRN_ManagedAddr, "p").WithArguments("S").WithLocation(10, 17));
+
+            CreateCompilation(text, parseOptions: TestOptions.RegularNext, options: TestOptions.UnsafeReleaseDll).VerifyDiagnostics();
+            CreateCompilation(text, parseOptions: TestOptions.RegularPreview, options: TestOptions.UnsafeReleaseDll).VerifyDiagnostics();
         }
 
         [Fact]
@@ -6850,10 +6844,13 @@ public unsafe struct S
     public int[]* s;
 }
 ";
-            CreateCompilation(text, options: TestOptions.UnsafeReleaseDll).VerifyDiagnostics(
+            CreateCompilation(text, parseOptions: TestOptions.Regular15, options: TestOptions.UnsafeReleaseDll).VerifyDiagnostics(
                 // (4,19): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('int[]')
                 //     public int[]* s;
                 Diagnostic(ErrorCode.WRN_ManagedAddr, "s").WithArguments("int[]").WithLocation(4, 19));
+
+            CreateCompilation(text, parseOptions: TestOptions.RegularNext, options: TestOptions.UnsafeReleaseDll).VerifyDiagnostics();
+            CreateCompilation(text, parseOptions: TestOptions.RegularPreview, options: TestOptions.UnsafeReleaseDll).VerifyDiagnostics();
         }
 
         [WorkItem(10195, "https://github.com/dotnet/roslyn/issues/10195")]
@@ -7330,9 +7327,6 @@ enum Color
                 // (53,19): error CS0211: Cannot take the address of the given expression
                 //         var s = &(array as object); //CS0208, CS0211 (managed)
                 Diagnostic(ErrorCode.ERR_InvalidAddrOp, "array as object").WithLocation(53, 19),
-                // (54,17): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('Action')
-                //         var t = &E; //CS0208
-                Diagnostic(ErrorCode.WRN_ManagedAddr, "&E").WithArguments("System.Action").WithLocation(54, 17),
                 // (54,17): error CS0212: You can only take the address of an unfixed expression inside of a fixed statement initializer
                 //         var t = &E; //CS0208
                 Diagnostic(ErrorCode.ERR_FixedNeeded, "&E").WithLocation(54, 17),
@@ -7393,7 +7387,7 @@ public struct S
     public string s;
 }
 ";
-            CreateCompilation(text, options: TestOptions.UnsafeReleaseDll).VerifyDiagnostics(
+            CreateCompilation(text, parseOptions: TestOptions.Regular15, options: TestOptions.UnsafeReleaseDll).VerifyDiagnostics(
                 // (6,18): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('T')
                 //         var p0 = &t; // 1
                 Diagnostic(ErrorCode.WRN_ManagedAddr, "&t").WithArguments("T").WithLocation(6, 18),
@@ -7406,6 +7400,9 @@ public struct S
                 // (15,18): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('<empty anonymous type>')
                 //         var p3 = &anon; // 4
                 Diagnostic(ErrorCode.WRN_ManagedAddr, "&anon").WithArguments("<empty anonymous type>").WithLocation(15, 18));
+
+            CreateCompilation(text, parseOptions: TestOptions.RegularNext, options: TestOptions.UnsafeReleaseDll).VerifyDiagnostics();
+            CreateCompilation(text, parseOptions: TestOptions.RegularPreview, options: TestOptions.UnsafeReleaseDll).VerifyDiagnostics();
         }
 
         [Fact]
@@ -7427,13 +7424,23 @@ public struct S
     public object o;
 }
 ";
-            CreateCompilation(text, options: TestOptions.UnsafeReleaseDll).VerifyDiagnostics(
+            var expectedDiagnostics = new[]
+            {
                 // (13,14): error CS0523: Struct member 'S.s' of type 'S' causes a cycle in the struct layout
                 //     public S s; //CS0523
                 Diagnostic(ErrorCode.ERR_StructLayoutCycle, "s").WithArguments("S.s", "S").WithLocation(13, 14),
-                // (7,17): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('S')
-                //         var p = &s; //CS0208
-                Diagnostic(ErrorCode.WRN_ManagedAddr, "&s").WithArguments("S").WithLocation(7, 17));
+            };
+
+            CreateCompilation(text, parseOptions: TestOptions.Regular15, options: TestOptions.UnsafeReleaseDll).VerifyDiagnostics(
+                [
+                    .. expectedDiagnostics,
+                    // (7,17): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('S')
+                    //         var p = &s; //CS0208
+                    Diagnostic(ErrorCode.WRN_ManagedAddr, "&s").WithArguments("S").WithLocation(7, 17),
+                ]);
+
+            CreateCompilation(text, parseOptions: TestOptions.RegularNext, options: TestOptions.UnsafeReleaseDll).VerifyDiagnostics(expectedDiagnostics);
+            CreateCompilation(text, parseOptions: TestOptions.RegularPreview, options: TestOptions.UnsafeReleaseDll).VerifyDiagnostics(expectedDiagnostics);
         }
 
         [Fact]
@@ -8398,12 +8405,6 @@ unsafe struct S
 }
 ";
             CreateCompilation(text, options: TestOptions.UnsafeReleaseDll).VerifyDiagnostics(
-                // (13,9): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('S')
-                //         S* p = &s; //CS0208
-                Diagnostic(ErrorCode.WRN_ManagedAddr, "S*").WithArguments("S").WithLocation(13, 9),
-                // (13,16): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('S')
-                //         S* p = &s; //CS0208
-                Diagnostic(ErrorCode.WRN_ManagedAddr, "&s").WithArguments("S").WithLocation(13, 16),
                 // (16,9): error CS0176: Member 'S.StaticFieldLikeEvent' cannot be accessed with an instance reference; qualify it with a type name instead
                 //         p->StaticFieldLikeEvent += null; //CS0176
                 Diagnostic(ErrorCode.ERR_ObjectProhibited, "p->StaticFieldLikeEvent").WithArguments("S.StaticFieldLikeEvent").WithLocation(16, 9),
@@ -10610,10 +10611,13 @@ class Program
     }
 }
 ";
-            CreateCompilation(text, options: TestOptions.UnsafeReleaseDll).VerifyDiagnostics(
+            CreateCompilation(text, parseOptions: TestOptions.Regular15, options: TestOptions.UnsafeReleaseDll).VerifyDiagnostics(
                 // (8,26): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('string')
                 //         fixed (void* p = a) //string* is not a valid type
                 Diagnostic(ErrorCode.WRN_ManagedAddr, "a").WithArguments("string").WithLocation(8, 26));
+
+            CreateCompilation(text, parseOptions: TestOptions.RegularNext, options: TestOptions.UnsafeReleaseDll).VerifyDiagnostics();
+            CreateCompilation(text, parseOptions: TestOptions.RegularPreview, options: TestOptions.UnsafeReleaseDll).VerifyDiagnostics();
         }
 
         [Fact]
@@ -10745,10 +10749,13 @@ class Program
     }
 }
 ";
-            CreateCompilation(text, options: TestOptions.UnsafeReleaseDll).VerifyDiagnostics(
+            CreateCompilation(text, parseOptions: TestOptions.Regular15, options: TestOptions.UnsafeReleaseDll).VerifyDiagnostics(
                 // (8,26): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('char[]')
                 //         fixed (void* p = a) //char[]* is not a valid type
                 Diagnostic(ErrorCode.WRN_ManagedAddr, "a").WithArguments("char[]").WithLocation(8, 26));
+
+            CreateCompilation(text, parseOptions: TestOptions.RegularNext, options: TestOptions.UnsafeReleaseDll).VerifyDiagnostics();
+            CreateCompilation(text, parseOptions: TestOptions.RegularPreview, options: TestOptions.UnsafeReleaseDll).VerifyDiagnostics();
         }
 
         #endregion Fixed statement diagnostics
@@ -10955,7 +10962,7 @@ public struct S
     public string s;
 }
 ";
-            CreateCompilation(text, options: TestOptions.UnsafeReleaseDll).VerifyDiagnostics(
+            CreateCompilation(text, parseOptions: TestOptions.Regular15, options: TestOptions.UnsafeReleaseDll).VerifyDiagnostics(
                 // (7,13): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('T')
                 //         x = sizeof(T); //CS0208
                 Diagnostic(ErrorCode.WRN_ManagedAddr, "sizeof(T)").WithArguments("T").WithLocation(7, 13),
@@ -10965,6 +10972,9 @@ public struct S
                 // (9,13): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('S')
                 //         x = sizeof(S); //CS0208
                 Diagnostic(ErrorCode.WRN_ManagedAddr, "sizeof(S)").WithArguments("S").WithLocation(9, 13));
+
+            CreateCompilation(text, parseOptions: TestOptions.RegularNext, options: TestOptions.UnsafeReleaseDll).VerifyDiagnostics();
+            CreateCompilation(text, parseOptions: TestOptions.RegularPreview, options: TestOptions.UnsafeReleaseDll).VerifyDiagnostics();
         }
 
         [Fact]
@@ -15334,10 +15344,7 @@ class PointerImpl : IPointerTest
             CreateCompilation(source, options: TestOptions.UnsafeReleaseDll).VerifyDiagnostics(
                 // (5,33): error CS0122: 'X.Y' is inaccessible due to its protection level
                 //     static unsafe void Method(X.Y* y)
-                Diagnostic(ErrorCode.ERR_BadAccess, "Y").WithArguments("X.Y").WithLocation(5, 33),
-                // (5,36): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('X.Y')
-                //     static unsafe void Method(X.Y* y)
-                Diagnostic(ErrorCode.WRN_ManagedAddr, "y").WithArguments("X.Y").WithLocation(5, 36));
+                Diagnostic(ErrorCode.ERR_BadAccess, "Y").WithArguments("X.Y").WithLocation(5, 33));
         }
 
         [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/38378")]
@@ -15356,10 +15363,7 @@ class PointerImpl : IPointerTest
             CreateCompilation(source, options: TestOptions.UnsafeReleaseDll).VerifyDiagnostics(
                 // (5,31): error CS0308: The non-generic type 'X' cannot be used with type arguments
                 //     static unsafe void Method(X<int>* y)
-                Diagnostic(ErrorCode.ERR_HasNoTypeVars, "X<int>").WithArguments("X", "type").WithLocation(5, 31),
-                // (5,39): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('X<int>')
-                //     static unsafe void Method(X<int>* y)
-                Diagnostic(ErrorCode.WRN_ManagedAddr, "y").WithArguments("X<int>").WithLocation(5, 39));
+                Diagnostic(ErrorCode.ERR_HasNoTypeVars, "X<int>").WithArguments("X", "type").WithLocation(5, 31));
         }
 
         [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/38378")]
@@ -15414,10 +15418,13 @@ class PointerImpl : IPointerTest
                     }
                 }
                 """;
-            CreateCompilation(source, options: TestOptions.UnsafeReleaseDll).VerifyDiagnostics(
+            CreateCompilation(source, parseOptions: TestOptions.Regular15, options: TestOptions.UnsafeReleaseDll).VerifyDiagnostics(
                 // (3,32): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('string')
                 //     static void Method(string* str)
                 Diagnostic(ErrorCode.WRN_ManagedAddr, "str").WithArguments("string").WithLocation(3, 32));
+
+            CreateCompilation(source, parseOptions: TestOptions.RegularNext, options: TestOptions.UnsafeReleaseDll).VerifyDiagnostics();
+            CreateCompilation(source, parseOptions: TestOptions.RegularPreview, options: TestOptions.UnsafeReleaseDll).VerifyDiagnostics();
         }
 
         [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/44088")]

@@ -42,6 +42,11 @@
         <target state="translated">Изменение версии ссылки на сборку недопустимо во время отладки: "{0}" изменил версию на "{1}".</target>
         <note />
       </trans-unit>
+      <trans-unit id="CompilationCacheHitMessage">
+        <source>Compilation result restored from cache.</source>
+        <target state="new">Compilation result restored from cache.</target>
+        <note />
+      </trans-unit>
       <trans-unit id="CompilationNotAvailableInPreCompilationPhase">
         <source>The compilation is not available during the pre-compilation phase, so {0} cannot be used as an input to a pre-compilation source output.</source>
         <target state="translated">Компиляция недоступна на этапе предварительной компиляции, поэтому {0} не может быть использован в качестве входных данных для выходных данных исходного кода предварительной компиляции.</target>

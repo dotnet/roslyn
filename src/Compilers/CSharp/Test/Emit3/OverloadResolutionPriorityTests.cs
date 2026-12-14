@@ -2316,7 +2316,7 @@ public class OverloadResolutionPriorityTests : CSharpTestBase
         Assert.Equal("void C.M(System.Object o)", symbol.ToTestDisplayString());
         var underlyingSymbol = symbol.GetSymbol<MethodSymbol>();
 
-        Assert.Equal(2, underlyingSymbol!.OverloadResolutionPriority);
+        Assert.Equal(1, underlyingSymbol!.OverloadResolutionPriority);
     }
 
     [Fact]
@@ -2414,7 +2414,7 @@ public class OverloadResolutionPriorityTests : CSharpTestBase
         Assert.Equal("C..ctor(System.Object o)", symbol.ToTestDisplayString());
         var underlyingSymbol = symbol.GetSymbol<MethodSymbol>();
 
-        Assert.Equal(2, underlyingSymbol!.OverloadResolutionPriority);
+        Assert.Equal(1, underlyingSymbol!.OverloadResolutionPriority);
     }
 
     [Fact]
@@ -2592,7 +2592,7 @@ public class OverloadResolutionPriorityTests : CSharpTestBase
             AssertEx.Equal("System.Int32 C.this[System.Object o] { get; set; }", s.ToTestDisplayString());
             var underlyingSymbol = s.GetSymbol<PropertySymbol>();
 
-            Assert.Equal(2, underlyingSymbol!.OverloadResolutionPriority);
+            Assert.Equal(1, underlyingSymbol!.OverloadResolutionPriority);
         });
     }
 

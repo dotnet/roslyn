@@ -17,6 +17,7 @@ using Microsoft.VisualStudio.ProjectSystem.VS.Debug;
 using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Shell.Interop;
 using Microsoft.VisualStudio.Threading;
+using Roslyn.Utilities;
 using Task = System.Threading.Tasks.Task;
 
 namespace Roslyn.ComponentDebugger
@@ -88,7 +89,7 @@ namespace Roslyn.ComponentDebugger
         {
             // prefix with the VS PID so we don't stomp on another instance
             var pid = Process.GetCurrentProcess().Id;
-            return Path.Combine(Path.GetTempPath(), $"{Constants.CommandName}_{pid}.txt");
+            return Path.Combine(TempPathUtilities.GetTempPath(), $"{Constants.CommandName}_{pid}.txt");
         }
 
         private async Task<string?> GetCompilerRootAsync(SVsServiceProvider? serviceProvider)
