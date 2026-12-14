@@ -21,9 +21,9 @@ actual performance runs; a successful trigger alone is not a performance result.
 - Do not post comments, reviews, or edit PR descriptions without explicit
   permission for the proposed content.
 - VS source changes are optional, not part of the default workflow. Obtain
-  explicit permission for any cherry-pick, commit, push, or signing override.
-  Honor advance authorization already given; do not repeatedly seek approval
-  for the same operation. Never force-push or rewrite history.
+  explicit permission for any cherry-pick, commit, or push. Honor advance
+  authorization already given; do not repeatedly seek approval for the same
+  operation. Never force-push or rewrite history.
 - Use authenticated tooling and configured Git remotes unchanged. Do not print
   tokens or persist credentials in monitoring state.
 - Keep run-specific state and reports in the session workspace, not this skill
@@ -96,10 +96,6 @@ an explicitly requested override. Determine the actual target from the insertion
 output or the created PR, not by guessing it in advance. Pass `InsertToolset` or
 `SkipApplyOptimizationData` only when the user requests non-default settings.
 
-On Windows, omit `VisualStudioCherryPickSHA` to use its default. Passing the
-literal `(default)` through `az.cmd` can break command parsing. Do not supply
-a cherry-pick unless the user requested it.
-
 Save the returned build ID and URL immediately. If the user agreed to wait,
 monitor Build, Publish, and Insert to VS. A successful build without a completed
 insertion is not enough. Record the BAR build ID when available. Verify the
@@ -154,11 +150,9 @@ checkout before creating a worktree or switching branches. Respect existing work
 and avoid disturbing other users of the checkout; if no safe option is approved,
 report the blocker. Verify the patch is not already present, preserve the requested
 content and message, push normally through the configured remote, and verify the
-PR's new source and regenerated merge commits before proceeding. Use
-`git -c commit.gpgsign=false cherry-pick --no-edit <sha>` only when that signing
-override is authorized. Base any authorized patch on the fetched ref above. If
-the configured remote rejects the push, report the blocker; do not substitute a
-remote URL or force-push.
+PR's new source and regenerated merge commits before proceeding. Base any authorized
+patch on the fetched ref above. If the configured remote rejects the push, report
+the blocker; do not substitute a remote URL or force-push.
 Require a local VS checkout only for source-based diagnosis or an authorized source
 change.
 
