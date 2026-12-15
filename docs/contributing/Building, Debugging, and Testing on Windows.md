@@ -61,6 +61,8 @@ pwsh -NoProfile -File eng\buildxl\run-unit-tests.ps1 -Configuration Debug
 
 The test runner requires a successful full `Roslyn.slnx` build; a partial `-Project` build cannot certify test binaries left from an earlier build. It accepts RunTests options after its named parameters; for example, pass `--include <regex>` to select test assemblies. Build outputs, logs, and test results are written under `artifacts\buildxl`. The `EnableBuildXL` pipeline parameter adds a stage that runs alongside the existing stages, with independent Debug and Release Windows BuildXL build-and-test jobs, and is disabled by default.
 
+To measure the cost of downloading NuGet packages on the Windows CI pool, queue `roslyn-CI` with `MeasureWindowsRestore` enabled. The experiment restores `Roslyn.slnx` in Release twice on the same agent, first with an empty package cache and then with those packages already present. Both samples use fresh restore outputs and HTTP caches. Read the timings and binlogs in the `restore-experiment-*` artifact; SDK setup and any pipeline cache transfer are not included in the restore timings.
+
 ### Test Explorer
 
 Tests can be run and debugged from the Test Explorer window. For best performance, we recommend the following:
