@@ -1,4 +1,4 @@
-// Licensed to the .NET Foundation under one or more agreements.
+﻿// Licensed to the .NET Foundation under one or more agreements.
 // The .NET Foundation licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for more information.
 
@@ -102,9 +102,6 @@ public sealed class AccessorDeclarationParsingTests(ITestOutputHelper output) : 
             // (3,13): error CS0267: The 'partial' modifier can only appear immediately before 'class', 'record', 'struct', 'interface', 'event', an instance constructor name, or a method or property return type.
             //     int P { partial ref get; }
             Diagnostic(ErrorCode.ERR_PartialMisplaced, "partial").WithLocation(3, 13),
-            // (3,13): error CS0267: The 'partial' modifier can only appear immediately before 'class', 'record', 'struct', 'interface', 'event', an instance constructor name, or a method or property return type.
-            //     int P { partial ref get; }
-            Diagnostic(ErrorCode.ERR_PartialMisplaced, "partial").WithLocation(3, 13),
             // (3,25): error CS0106: The modifier 'ref' is not valid for this item
             //     int P { partial ref get; }
             Diagnostic(ErrorCode.ERR_BadMemberFlag, "get").WithArguments("ref").WithLocation(3, 25),
@@ -120,6 +117,39 @@ public sealed class AccessorDeclarationParsingTests(ITestOutputHelper output) : 
             // (5,24): error CS0106: The modifier 'scoped' is not valid for this item
             //     int R { ref scoped get; }
             Diagnostic(ErrorCode.ERR_BadMemberFlag, "get").WithArguments("scoped").WithLocation(5, 24));
+    }
+
+    [Fact]
+    public void PartialRefAccessorModifiers_BindingDiagnostics()
+    {
+        const string source = """
+            class C
+            {
+                int P { partial ref get; set; }
+                int Q { get; partial ref set; }
+                int R { get; partial ref init; }
+            }
+            """;
+
+        CreateCompilation(source, targetFramework: TargetFramework.NetCoreApp).VerifyDiagnostics(
+            // (3,13): error CS0267: The 'partial' modifier can only appear immediately before 'class', 'record', 'struct', 'interface', 'event', an instance constructor name, or a method or property return type.
+            //     int P { partial ref get; set; }
+            Diagnostic(ErrorCode.ERR_PartialMisplaced, "partial").WithLocation(3, 13),
+            // (3,25): error CS0106: The modifier 'ref' is not valid for this item
+            //     int P { partial ref get; set; }
+            Diagnostic(ErrorCode.ERR_BadMemberFlag, "get").WithArguments("ref").WithLocation(3, 25),
+            // (4,18): error CS0267: The 'partial' modifier can only appear immediately before 'class', 'record', 'struct', 'interface', 'event', an instance constructor name, or a method or property return type.
+            //     int Q { get; partial ref set; }
+            Diagnostic(ErrorCode.ERR_PartialMisplaced, "partial").WithLocation(4, 18),
+            // (4,30): error CS0106: The modifier 'ref' is not valid for this item
+            //     int Q { get; partial ref set; }
+            Diagnostic(ErrorCode.ERR_BadMemberFlag, "set").WithArguments("ref").WithLocation(4, 30),
+            // (5,18): error CS0267: The 'partial' modifier can only appear immediately before 'class', 'record', 'struct', 'interface', 'event', an instance constructor name, or a method or property return type.
+            //     int R { get; partial ref init; }
+            Diagnostic(ErrorCode.ERR_PartialMisplaced, "partial").WithLocation(5, 18),
+            // (5,30): error CS0106: The modifier 'ref' is not valid for this item
+            //     int R { get; partial ref init; }
+            Diagnostic(ErrorCode.ERR_BadMemberFlag, "init").WithArguments("ref").WithLocation(5, 30));
     }
 
     [Fact]
@@ -1083,7 +1113,7 @@ public sealed class AccessorDeclarationParsingTests(ITestOutputHelper output) : 
         }
         EOF();
 
-        CreateCompilation(source, parseOptions: TestOptions.RegularPreview).VerifyDiagnostics(
+        CreateCompilation(source, parseOptions: TestOptions.RegularPreview, options: TestOptions.UnsafeReleaseDll).VerifyDiagnostics(
             // (5,17): error CS1014: A get or set accessor expected
             //     int R { safe; get => 0; set { } }
             Diagnostic(ErrorCode.ERR_GetOrSetExpected, ";").WithLocation(5, 17));
@@ -1588,7 +1618,7 @@ public sealed class AccessorDeclarationParsingTests(ITestOutputHelper output) : 
             }
             """;
 
-        UsingDeclaration(declaration, TestOptions.Regular14);
+        UsingDeclaration(declaration, TestOptions.Regular15);
         N(SyntaxKind.PropertyDeclaration);
         {
             N(SyntaxKind.PublicKeyword);
@@ -1629,10 +1659,13 @@ public sealed class AccessorDeclarationParsingTests(ITestOutputHelper output) : 
         }
         EOF();
 
-        CreateCompilation(source, parseOptions: TestOptions.Regular14).VerifyDiagnostics(
+        CreateCompilation(source, parseOptions: TestOptions.Regular15, options: TestOptions.UnsafeReleaseDll).VerifyDiagnostics(
             // (3,28): error CS8652: The feature 'updated memory safety rules' is currently in Preview and *unsupported*. To use Preview features, use the 'preview' language version.
             //     public int P { private safe get => 0; set { } }
             Diagnostic(ErrorCode.ERR_FeatureInPreview, "safe").WithArguments("updated memory safety rules").WithLocation(3, 28));
+
+        CreateCompilation(source, parseOptions: TestOptions.RegularNext, options: TestOptions.UnsafeReleaseDll).VerifyDiagnostics();
+        CreateCompilation(source, parseOptions: TestOptions.RegularPreview, options: TestOptions.UnsafeReleaseDll).VerifyDiagnostics();
     }
 
     [Fact]

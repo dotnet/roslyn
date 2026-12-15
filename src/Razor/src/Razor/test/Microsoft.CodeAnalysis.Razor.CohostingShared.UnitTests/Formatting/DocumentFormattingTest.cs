@@ -1566,12 +1566,622 @@ public class DocumentFormattingTest(ITestOutputHelper testOutput) : DocumentForm
                     @if (showGrid)
                     {
                         <text>
-                              const ids = grid.getIds();
+                            const ids = grid.getIds();
                         </text>
                     }
                 </script>
                 """,
             fileKind: RazorFileKind.Legacy,
+            validateHtmlFormattedMatchesWebTools: false);
+    }
+
+    [Fact]
+    [WorkItem("https://github.com/dotnet/razor/issues/13262")]
+    public Task ScriptBlock_RootLevel_PreservesHtmlFormatterIndentation()
+    {
+        const string expected = """
+            <script>
+                function initialize() {
+                    if (ready) {
+                        start();
+                    }
+                }
+            </script>
+            """;
+
+        return RunFormattingTestAsync(
+            input: expected,
+            htmlFormatted: expected,
+            expected: expected,
+            fileKind: RazorFileKind.Legacy);
+    }
+
+    [Fact]
+    [WorkItem("https://github.com/dotnet/razor/issues/13262")]
+    public Task ScriptBlock_RootLevel_FormatsIncorrectJavaScriptIndentation()
+    {
+        return RunFormattingTestAsync(
+            input: """
+                <script>
+                function initialize() {
+                if (ready) {
+                start();
+                }
+                }
+                </script>
+                """,
+            htmlFormatted: """
+                <script>
+                    function initialize() {
+                        if (ready) {
+                            start();
+                        }
+                    }
+                </script>
+                """,
+            expected: """
+                <script>
+                    function initialize() {
+                        if (ready) {
+                            start();
+                        }
+                    }
+                </script>
+                """,
+            fileKind: RazorFileKind.Legacy,
+            // The test WebTools host does not run the JavaScript formatter needed to produce these edits.
+            validateHtmlFormattedMatchesWebTools: false);
+    }
+
+    [Fact]
+    [WorkItem("https://github.com/dotnet/razor/issues/13262")]
+    public Task ScriptBlock_InsideElement_PreservesHtmlFormatterIndentation()
+    {
+        const string expected = """
+            <div>
+                <script>
+                    function initialize() {
+                        if (ready) {
+                            start();
+                        }
+                    }
+                </script>
+            </div>
+            """;
+
+        return RunFormattingTestAsync(
+            input: expected,
+            htmlFormatted: expected,
+            expected: expected,
+            fileKind: RazorFileKind.Legacy);
+    }
+
+    [Fact]
+    [WorkItem("https://github.com/dotnet/razor/issues/13262")]
+    public Task ScriptBlock_InsideElement_FormatsIncorrectJavaScriptIndentation()
+    {
+        return RunFormattingTestAsync(
+            input: """
+                <div>
+                    <script>
+                function initialize() {
+                if (ready) {
+                start();
+                }
+                }
+                    </script>
+                </div>
+                """,
+            htmlFormatted: """
+                <div>
+                    <script>
+                        function initialize() {
+                            if (ready) {
+                                start();
+                            }
+                        }
+                    </script>
+                </div>
+                """,
+            expected: """
+                <div>
+                    <script>
+                        function initialize() {
+                            if (ready) {
+                                start();
+                            }
+                        }
+                    </script>
+                </div>
+                """,
+            fileKind: RazorFileKind.Legacy,
+            // The test WebTools host does not run the JavaScript formatter needed to produce these edits.
+            validateHtmlFormattedMatchesWebTools: false);
+    }
+
+    [Fact]
+    [WorkItem("https://github.com/dotnet/razor/issues/13262")]
+    public Task ScriptBlock_InsideMultipleElements_PreservesHtmlFormatterIndentation()
+    {
+        const string expected = """
+            <main>
+                <section>
+                    <div>
+                        <script>
+                            function initialize() {
+                                if (ready) {
+                                    start();
+                                }
+                            }
+                        </script>
+                    </div>
+                </section>
+            </main>
+            """;
+
+        return RunFormattingTestAsync(
+            input: expected,
+            htmlFormatted: expected,
+            expected: expected,
+            fileKind: RazorFileKind.Legacy);
+    }
+
+    [Fact]
+    [WorkItem("https://github.com/dotnet/razor/issues/13262")]
+    public Task ScriptBlock_InsideTwoElements_FormatsIncorrectJavaScriptIndentation()
+    {
+        return RunFormattingTestAsync(
+            input: """
+                <main>
+                    <section>
+                        <script>
+                function initialize() {
+                if (ready) {
+                start();
+                }
+                }
+                        </script>
+                    </section>
+                </main>
+                """,
+            htmlFormatted: """
+                <main>
+                    <section>
+                        <script>
+                            function initialize() {
+                                if (ready) {
+                                    start();
+                                }
+                            }
+                        </script>
+                    </section>
+                </main>
+                """,
+            expected: """
+                <main>
+                    <section>
+                        <script>
+                            function initialize() {
+                                if (ready) {
+                                    start();
+                                }
+                            }
+                        </script>
+                    </section>
+                </main>
+                """,
+            fileKind: RazorFileKind.Legacy,
+            // The test WebTools host does not run the JavaScript formatter needed to produce these edits.
+            validateHtmlFormattedMatchesWebTools: false);
+    }
+
+    [Fact]
+    [WorkItem("https://github.com/dotnet/razor/issues/13262")]
+    public Task ScriptBlocks_AtDifferentNestingLevels_PreservesHtmlFormatterIndentation()
+    {
+        const string expected = """
+            <script>
+                root();
+            </script>
+
+            <div>
+                <script>
+                    nested();
+                </script>
+            </div>
+
+            <script>
+                rootAgain();
+            </script>
+            """;
+
+        return RunFormattingTestAsync(
+            input: expected,
+            htmlFormatted: expected,
+            expected: expected,
+            fileKind: RazorFileKind.Legacy);
+    }
+
+    [Fact]
+    [WorkItem("https://github.com/dotnet/razor/issues/13262")]
+    public Task Section_ScriptBlock_PreservesHtmlFormatterIndentation()
+    {
+        return RunFormattingTestAsync(
+            input: """
+                @section Scripts {
+                    <script>
+                        function initialize() {
+                            if (ready) {
+                                start();
+                            }
+                        }
+                    </script>
+                }
+                """,
+            htmlFormatted: """
+                @section Scripts {
+                <script>
+                    function initialize() {
+                        if (ready) {
+                            start();
+                        }
+                    }
+                </script>
+                }
+                """,
+            expected: """
+                @section Scripts {
+                    <script>
+                        function initialize() {
+                            if (ready) {
+                                start();
+                            }
+                        }
+                    </script>
+                }
+                """,
+            fileKind: RazorFileKind.Legacy);
+    }
+
+    [Fact]
+    [WorkItem("https://github.com/dotnet/razor/issues/13262")]
+    public Task Section_ScriptBlock_FormatsIncorrectJavaScriptIndentation()
+    {
+        return RunFormattingTestAsync(
+            input: """
+                @section Scripts {
+                    <script>
+                function initialize() {
+                if (ready) {
+                start();
+                }
+                }
+                    </script>
+                }
+                """,
+            htmlFormatted: """
+                @section Scripts {
+                <script>
+                    function initialize() {
+                        if (ready) {
+                            start();
+                        }
+                    }
+                </script>
+                }
+                """,
+            expected: """
+                @section Scripts {
+                    <script>
+                        function initialize() {
+                            if (ready) {
+                                start();
+                            }
+                        }
+                    </script>
+                }
+                """,
+            fileKind: RazorFileKind.Legacy,
+            // The test WebTools host does not run the JavaScript formatter needed to produce these edits.
+            validateHtmlFormattedMatchesWebTools: false);
+    }
+
+    [Fact]
+    [WorkItem("https://github.com/dotnet/razor/issues/13262")]
+    public Task Section_ScriptBlockInsideElement_PreservesHtmlFormatterIndentation()
+    {
+        return RunFormattingTestAsync(
+            input: """
+                @section Scripts {
+                    <div>
+                        <script>
+                            function initialize() {
+                                if (ready) {
+                                    start();
+                                }
+                            }
+                        </script>
+                    </div>
+                }
+                """,
+            htmlFormatted: """
+                @section Scripts {
+                <div>
+                    <script>
+                        function initialize() {
+                            if (ready) {
+                                start();
+                            }
+                        }
+                    </script>
+                </div>
+                }
+                """,
+            expected: """
+                @section Scripts {
+                    <div>
+                        <script>
+                            function initialize() {
+                                if (ready) {
+                                    start();
+                                }
+                            }
+                        </script>
+                    </div>
+                }
+                """,
+            fileKind: RazorFileKind.Legacy);
+    }
+
+    [Fact]
+    [WorkItem("https://github.com/dotnet/razor/issues/13262")]
+    public Task Section_ScriptBlockInsideElement_FormatsIncorrectJavaScriptIndentation()
+    {
+        return RunFormattingTestAsync(
+            input: """
+                @section Scripts {
+                    <div>
+                        <script>
+                function initialize() {
+                if (ready) {
+                start();
+                }
+                }
+                        </script>
+                    </div>
+                }
+                """,
+            htmlFormatted: """
+                @section Scripts {
+                <div>
+                    <script>
+                        function initialize() {
+                            if (ready) {
+                                start();
+                            }
+                        }
+                    </script>
+                </div>
+                }
+                """,
+            expected: """
+                @section Scripts {
+                    <div>
+                        <script>
+                            function initialize() {
+                                if (ready) {
+                                    start();
+                                }
+                            }
+                        </script>
+                    </div>
+                }
+                """,
+            fileKind: RazorFileKind.Legacy,
+            // The test WebTools host does not run the JavaScript formatter needed to produce these edits.
+            validateHtmlFormattedMatchesWebTools: false);
+    }
+
+    [Fact]
+    [WorkItem("https://github.com/dotnet/razor/issues/13262")]
+    public Task Section_ScriptBlockInsideMultipleElements_PreservesHtmlFormatterIndentation()
+    {
+        return RunFormattingTestAsync(
+            input: """
+                @section Scripts {
+                    <main>
+                        <section>
+                            <script>
+                                function initialize() {
+                                    if (ready) {
+                                        start();
+                                    }
+                                }
+                            </script>
+                        </section>
+                    </main>
+                }
+                """,
+            htmlFormatted: """
+                @section Scripts {
+                <main>
+                    <section>
+                        <script>
+                            function initialize() {
+                                if (ready) {
+                                    start();
+                                }
+                            }
+                        </script>
+                    </section>
+                </main>
+                }
+                """,
+            expected: """
+                @section Scripts {
+                    <main>
+                        <section>
+                            <script>
+                                function initialize() {
+                                    if (ready) {
+                                        start();
+                                    }
+                                }
+                            </script>
+                        </section>
+                    </main>
+                }
+                """,
+            fileKind: RazorFileKind.Legacy);
+    }
+
+    [Fact]
+    [WorkItem("https://github.com/dotnet/razor/issues/13262")]
+    public Task StyleBlock_InsideMultipleElements_PreservesHtmlFormatterIndentation()
+    {
+        const string expected = """
+            <main>
+                <section>
+                    <style>
+                        .card {
+                            color: red;
+                        }
+                    </style>
+                </section>
+            </main>
+            """;
+
+        return RunFormattingTestAsync(
+            input: expected,
+            htmlFormatted: expected,
+            expected: expected,
+            fileKind: RazorFileKind.Legacy);
+    }
+
+    [Fact]
+    [WorkItem("https://github.com/dotnet/razor/issues/13262")]
+    public Task StyleBlock_InsideMultipleElements_FormatsIncorrectCssIndentation()
+    {
+        return RunFormattingTestAsync(
+            input: """
+                <main>
+                    <section>
+                        <style>
+                .card {
+                color: red;
+                }
+                        </style>
+                    </section>
+                </main>
+                """,
+            htmlFormatted: """
+                <main>
+                    <section>
+                        <style>
+                            .card {
+                                color: red;
+                            }
+                        </style>
+                    </section>
+                </main>
+                """,
+            expected: """
+                <main>
+                    <section>
+                        <style>
+                            .card {
+                                color: red;
+                            }
+                        </style>
+                    </section>
+                </main>
+                """,
+            fileKind: RazorFileKind.Legacy,
+            // The test WebTools host does not run the CSS formatter needed to produce these edits.
+            validateHtmlFormattedMatchesWebTools: false);
+    }
+
+    [Fact]
+    [WorkItem("https://github.com/dotnet/razor/issues/13262")]
+    public Task Section_StyleBlockInsideElement_PreservesHtmlFormatterIndentation()
+    {
+        return RunFormattingTestAsync(
+            input: """
+                @section Styles {
+                    <div>
+                        <style>
+                            .card {
+                                color: red;
+                            }
+                        </style>
+                    </div>
+                }
+                """,
+            htmlFormatted: """
+                @section Styles {
+                <div>
+                    <style>
+                        .card {
+                            color: red;
+                        }
+                    </style>
+                </div>
+                }
+                """,
+            expected: """
+                @section Styles {
+                    <div>
+                        <style>
+                            .card {
+                                color: red;
+                            }
+                        </style>
+                    </div>
+                }
+                """,
+            fileKind: RazorFileKind.Legacy);
+    }
+
+    [Fact]
+    [WorkItem("https://github.com/dotnet/razor/issues/13262")]
+    public Task Section_StyleBlockInsideElement_FormatsIncorrectCssIndentation()
+    {
+        return RunFormattingTestAsync(
+            input: """
+                @section Styles {
+                    <div>
+                        <style>
+                .card {
+                color: red;
+                }
+                        </style>
+                    </div>
+                }
+                """,
+            htmlFormatted: """
+                @section Styles {
+                <div>
+                    <style>
+                        .card {
+                            color: red;
+                        }
+                    </style>
+                </div>
+                }
+                """,
+            expected: """
+                @section Styles {
+                    <div>
+                        <style>
+                            .card {
+                                color: red;
+                            }
+                        </style>
+                    </div>
+                }
+                """,
+            fileKind: RazorFileKind.Legacy,
+            // The test WebTools host does not run the CSS formatter needed to produce these edits.
             validateHtmlFormattedMatchesWebTools: false);
     }
 
@@ -2977,6 +3587,69 @@ public class DocumentFormattingTest(ITestOutputHelper testOutput) : DocumentForm
                 @attribute [Obsolete("asdf", error: false)]
                 <div></div>
                 """);
+    }
+
+    [Fact]
+    [WorkItem("https://github.com/dotnet/roslyn/issues/86027")]
+    public async Task MultilineAttributeDirective()
+    {
+        await RunFormattingTestAsync(
+            input: """
+                @attribute [Obsolete("message",
+                    error:false)]
+
+                @code {
+                void M( ) { }
+                }
+                """,
+            htmlFormatted: """
+                @attribute [Obsolete("message",
+                    error:false)]
+
+                @code {
+                void M( ) { }
+                }
+                """,
+            expected: """
+                @attribute [Obsolete("message",
+                    error: false)]
+
+                @code {
+                    void M() { }
+                }
+                """);
+    }
+
+    [Fact]
+    [WorkItem("https://github.com/dotnet/roslyn/issues/86027")]
+    public async Task MultilineAttributeDirective_Tabs()
+    {
+        await RunFormattingTestAsync(
+            input: """
+                @attribute [Obsolete("message",
+                	error:false)]
+
+                @code {
+                void M( ) { }
+                }
+                """,
+            htmlFormatted: """
+                @attribute [Obsolete("message",
+                	error:false)]
+
+                @code {
+                void M( ) { }
+                }
+                """,
+            expected: """
+                @attribute [Obsolete("message",
+                	error: false)]
+
+                @code {
+                	void M() { }
+                }
+                """,
+            insertSpaces: false);
     }
 
     [Fact]
@@ -15849,6 +16522,423 @@ public class DocumentFormattingTest(ITestOutputHelper testOutput) : DocumentForm
                         </thead>
                     </table>
                 </div>
+                """);
+    }
+
+    [Fact]
+    [WorkItem("https://github.com/dotnet/roslyn/issues/84601")]
+    public Task RazorCommentWithInternalBlankLine()
+    {
+        return RunFormattingTestAsync(
+            input: """
+                @if (true)
+                {
+                    @* Comment
+
+                    More comment *@
+                }
+                <div></div>
+                """,
+            htmlFormatted: """
+                @if (true)
+                {
+                    @* Comment
+
+                    More comment *@
+                }
+                <div></div>
+                """,
+            expected: """
+                @if (true)
+                {
+                    @* Comment
+
+                    More comment *@
+                }
+                <div></div>
+                """,
+            fileKind: RazorFileKind.Legacy,
+            validateHtmlFormattedMatchesWebTools: true);
+    }
+
+    [Fact]
+    [WorkItem("https://github.com/dotnet/roslyn/issues/84601")]
+    public Task RazorCommentWithInternalBlankLine_NestedInHtml()
+    {
+        return RunFormattingTestAsync(
+            input: """
+                <div>
+                @* Comment
+
+                More comment *@
+                @if (true)
+                {
+                <span></span>
+                }
+                </div>
+                """,
+            htmlFormatted: """
+                <div>
+                    @* Comment
+
+                    More comment *@
+                    @if (true)
+                    {
+                    <span></span>
+                    }
+                </div>
+                """,
+            expected: """
+                <div>
+                    @* Comment
+
+                More comment *@
+                    @if (true)
+                    {
+                        <span></span>
+                    }
+                </div>
+                """,
+            fileKind: RazorFileKind.Legacy);
+    }
+
+    [Fact]
+    [WorkItem("https://github.com/dotnet/roslyn/issues/84601")]
+    public Task WhitespaceOnlyLineBeforeCodeBlockClose()
+    {
+        return RunFormattingTestAsync(
+            input: """
+                @{
+                    Method();
+                  
+                }
+                <div></div>
+                """,
+            htmlFormatted: """
+                @{
+                    Method();
+
+                }
+                <div></div>
+                """,
+            expected: """
+                @{
+                    Method();
+                  
+                }
+                <div></div>
+                """,
+            fileKind: RazorFileKind.Legacy,
+            validateHtmlFormattedMatchesWebTools: true);
+    }
+
+    [Fact]
+    public Task LegacyDocumentWithJavaScriptFormattingChanges()
+    {
+        return RunFormattingTestAsync(
+            input: """
+                @page
+                @using System.Globalization
+                @model IndexModel
+                @{
+                    ViewData["Title"] = "Home page";
+                }
+
+                <div class="col col-2">
+                    <partial name="_StatCounterCard" model='@new StatCounterCardModel
+                    {
+                    Title = "Last Date",
+                    Subtitle = "Last date subtitle",
+                    IsPlaceholderLoading = false,
+                    StaticValue = (Model.LatestDate == null || Model.LatestDate == DateTime.MinValue)
+                    ? null
+                    : Model.LatestDate?. ToString("d", CultureInfo.CurrentCulture)
+                    }' />
+                </div>
+
+                @section scripts {
+                    <script>
+                        $(document).ready(function() {
+                            const config = {
+                                numbers: [],
+                                strings: []
+                            };
+
+                                @foreach (var num in Model.Q.Numbers)
+                                {
+                                    @:config.numbers.push(@num);
+                            }
+
+                                @foreach (var str in Model.Q.Strings)
+                                {
+                                    @:config.strings.push("@str");
+                            }
+                                        })
+                    </script>
+                }
+                """,
+            htmlFormatted: """
+                @page
+                @using System.Globalization
+                @model IndexModel
+                @{
+                    ViewData["Title"] = "Home page";
+                }
+
+                <div class="col col-2">
+                    <partial name="_StatCounterCard" model='@new StatCounterCardModel
+                    {
+                    Title = "Last Date",
+                    Subtitle = "Last date subtitle",
+                    IsPlaceholderLoading = false,
+                    StaticValue = (Model.LatestDate == null || Model.LatestDate == DateTime.MinValue)
+                    ? null
+                    : Model.LatestDate?. ToString("d", CultureInfo.CurrentCulture)
+                    }' />
+                </div>
+
+                @section scripts {
+                <script>
+                    $(document).ready(function() {
+                        const config = {
+                            numbers: [],
+                            strings: []
+                        };
+
+                            @foreach (var num in Model.Q.Numbers)
+                            {
+                                @:config.numbers.push(@num);
+                        }
+
+                            @foreach (var str in Model.Q.Strings)
+                            {
+                                @:config.strings.push("@str");
+                        }
+                                    })
+                </script>
+                }
+                """,
+            expected: """
+                @page
+                @using System.Globalization
+                @model IndexModel
+                @{
+                    ViewData["Title"] = "Home page";
+                }
+
+                <div class="col col-2">
+                    <partial name="_StatCounterCard" model='@new StatCounterCardModel
+                             {
+                                 Title = "Last Date",
+                                 Subtitle = "Last date subtitle",
+                                 IsPlaceholderLoading = false,
+                                 StaticValue = (Model.LatestDate == null || Model.LatestDate == DateTime.MinValue)
+                             ? null
+                             : Model.LatestDate?.ToString("d", CultureInfo.CurrentCulture)
+                             }' />
+                </div>
+
+                @section scripts {
+                    <script>
+                        $(document).ready(function() {
+                            const config = {
+                                numbers: [],
+                                strings: []
+                            };
+
+                                @foreach (var num in Model.Q.Numbers)
+                                {
+                                    @:config.numbers.push(@num);
+                            }
+
+                                @foreach (var str in Model.Q.Strings)
+                                {
+                                    @:config.strings.push("@str");
+                            }
+                                        })
+                    </script>
+                }
+                """,
+            fileKind: RazorFileKind.Legacy,
+            codeBlockBraceOnNextLine: true);
+    }
+
+    [Fact]
+    public Task ComplexScriptPreservesSourceIndentationWithTabs()
+    {
+        return RunFormattingTestAsync(
+            input: """
+                <div>
+                <script>
+                		const config = {
+                			value: 1
+                		};
+                		@if (condition)
+                		{
+                			@:config.value++;
+                		}
+                </script>
+                </div>
+                """,
+            htmlFormatted: """
+                <div>
+                	<script>
+                		const config = {
+                			value: 1
+                		};
+                		@if (condition)
+                		{
+                			@:config.value++;
+                		}
+                	</script>
+                </div>
+                """,
+            expected: """
+                <div>
+                	<script>
+                		const config = {
+                			value: 1
+                		};
+                		@if (condition)
+                		{
+                			@:config.value++;
+                		}
+                	</script>
+                </div>
+                """,
+            insertSpaces: false,
+            tabSize: 4);
+    }
+
+    [Fact]
+    public Task ComplexScriptPreservesSourceIndentation()
+    {
+        return RunFormattingTestAsync(
+            input: """
+                <script>
+                    value=1;
+                    @* Keep this comment. *@
+                </script>
+                """,
+            htmlFormatted: """
+                <script>
+                    value=1;
+                    @* Keep this comment. *@
+                </script>
+                """,
+            expected: """
+                <script>
+                    value=1;
+                    @* Keep this comment. *@
+                </script>
+                """);
+    }
+
+    [Fact]
+    public Task ComplexScriptFormatsIndentationWhenOptionDisabled()
+    {
+        return RunFormattingTestAsync(
+            input: """
+                <script>
+                    value=1;
+                    @* Keep this comment. *@
+                </script>
+                """,
+            htmlFormatted: """
+                <script>
+                    value=1;
+                    @* Keep this comment. *@
+                </script>
+                """,
+            expected: """
+                <script>
+                    value=1;
+                    @* Keep this comment. *@
+                </script>
+                """,
+            ignoreIndentationInScriptOrStyleBlocksWithComplexRazor: false);
+    }
+
+    [Fact]
+    public Task ComplexScriptWithMultilineStartTagPreservesOnlyBodyIndentation()
+    {
+        return RunFormattingTestAsync(
+            input: """
+                <script
+                type="text/javascript">
+                        @foreach (var item in items)
+                        {
+                            @:use(item);
+                        }
+                </script>
+                """,
+            htmlFormatted: """
+                <script type="text/javascript">
+                    @foreach (var item in items)
+                    {
+                        @:use(item);
+                    }
+                </script>
+                """,
+            expected: """
+                <script type="text/javascript">
+                        @foreach (var item in items)
+                        {
+                            @:use(item);
+                        }
+                </script>
+                """);
+    }
+
+    [Fact]
+    public Task ComplexScriptWithMultilineStartTagDoesNotAffectFollowingContent()
+    {
+        return RunFormattingTestAsync(
+            input: """
+                <script
+                type="application/json">@Model.Value</script>
+                @{
+                var value=1;
+                }
+                """,
+            htmlFormatted: """
+                <script type="application/json">@Model.Value</script>
+                @{
+                var value=1;
+                }
+                """,
+            expected: """
+                <script type="application/json">@Model.Value</script>
+                @{
+                    var value = 1;
+                }
+                """);
+    }
+
+    [Fact]
+    public Task ComplexScriptPreservesIndentationWhenEndTagSharesBodyLine()
+    {
+        return RunFormattingTestAsync(
+            input: """
+                <script>
+                        @if (condition)
+                        {
+                            value++;
+                        }</script>
+                """,
+            htmlFormatted: """
+                <script>
+                    @if (condition)
+                    {
+                        value++;
+                    }</script>
+                """,
+            expected: """
+                <script>
+                        @if (condition)
+                        {
+                            value++;
+                        }</script>
                 """);
     }
 
