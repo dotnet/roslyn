@@ -110,21 +110,16 @@ public sealed class HoverTests(ITestOutputHelper testOutputHelper) : AbstractLan
             markup, mutatingLspWorkspace, new InitializationOptions { ClientCapabilities = clientCapabilities });
         var result = await RunGetHoverAsync(testLspServer, testLspServer.GetLocations("caret").Single());
 
-        var markdown = result.Contents.Fourth.Value;
-        if (clientSupport)
-        {
-            var start = markdown.IndexOf('\u200C');
-            var end = markdown.LastIndexOf('\u200C');
-            Assert.Equal(2, markdown.Count(c => c == '\u200C'));
-            Assert.StartsWith(WorkspacesResources.Exceptions_colon, markdown.Substring(start + 1));
-            Assert.Contains("ArgumentNullException", markdown.Substring(start, end - start));
-            Assert.Contains("InvalidOperationException", markdown.Substring(start, end - start));
-            Assert.DoesNotContain("A great method", markdown.Substring(start, end - start));
-        }
-        else
-        {
-            Assert.DoesNotContain("\u200C", markdown, StringComparison.Ordinal);
-        }
+        var marker = clientSupport ? "\u200C" : "";
+        var expected =
+            "```csharp\nvoid C.M(string value)\n```\n  \n" +
+            "A great method  \n  \n" +
+            $"{marker}{WorkspacesResources.Exceptions_colon}  \n" +
+            "&nbsp;&nbsp;**System\\.ArgumentNullException**:&nbsp;value is null\\.  \n" +
+            $"&nbsp;&nbsp;**System\\.InvalidOperationException**:&nbsp;The state is wrong\\.{marker}  \n";
+
+        Assert.Equal(LSP.MarkupKind.Markdown, result.Contents.Fourth.Kind);
+        Assert.Equal(expected, result.Contents.Fourth.Value.ReplaceLineEndings("\n"));
     }
 
     [Theory, CombinatorialData]
@@ -145,8 +140,17 @@ public sealed class HoverTests(ITestOutputHelper testOutputHelper) : AbstractLan
             markup, mutatingLspWorkspace, new InitializationOptions { ClientCapabilities = clientCapabilities });
         var result = await RunGetHoverAsync(testLspServer, testLspServer.GetLocations("caret").Single());
 
-        Assert.Contains("ArgumentNullException", result.Contents.Fourth.Value);
-        Assert.DoesNotContain("\u200C", result.Contents.Fourth.Value, StringComparison.Ordinal);
+        var expected = $"""
+            void C.M(string value)
+
+            {WorkspacesResources.Exceptions_colon}
+              System.ArgumentNullException: value is null.
+
+            """;
+
+        var content = result.Contents.Fourth;
+        Assert.Equal(LSP.MarkupKind.PlainText, content.Kind);
+        Assert.Equal(expected.ReplaceLineEndings("\n"), content.Value.ReplaceLineEndings("\n"));
     }
 
     [Theory, CombinatorialData]
