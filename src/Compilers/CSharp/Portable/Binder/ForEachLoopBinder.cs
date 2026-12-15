@@ -566,6 +566,13 @@ namespace Microsoft.CodeAnalysis.CSharp
 
             BoundExpression convertedCollectionExpression = ConvertForEachCollection(collectionExpr, collectionConversionClassification, builder.CollectionType, diagnostics);
 
+            if (builder.InlineArraySpanType == WellKnownType.Unknown &&
+                !getEnumeratorMethod.IsExtensionMethod &&
+                !getEnumeratorMethod.IsExtensionBlockMember())
+            {
+                builder.GetEnumeratorReceiverIsSubjectToCloning = originalBinder.ReceiverIsSubjectToCloning(collectionExpr, getEnumeratorMethod);
+            }
+
             if (currentConversionClassification.IsValid)
             {
                 builder.CurrentPlaceholder = new BoundValuePlaceholder(_syntax, isInUnsafeRegion: originalBinder.InUnsafeRegion, builder.CurrentPropertyGetter.ReturnType).MakeCompilerGenerated();
