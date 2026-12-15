@@ -21,7 +21,7 @@
     <ProjectReference Include="..\..\..\..\Test\PdbUtilities\Roslyn.Test.PdbUtilities.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="..\..\..\Test\Utilities\CSharp\StringSyntaxAttribute.cs" Link="Utilities\StringSyntaxAttribute.cs" />
+    <Compile Include="..\..\..\Test\Core\StringSyntaxAttribute.cs" Link="Utilities\StringSyntaxAttribute.cs" />
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Update="Resources.resx" GenerateSource="true" />
