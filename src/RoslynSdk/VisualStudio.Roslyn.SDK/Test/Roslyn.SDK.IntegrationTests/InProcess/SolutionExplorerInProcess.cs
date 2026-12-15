@@ -16,6 +16,7 @@ using Microsoft.VisualStudio.Shell.Interop;
 using Microsoft.VisualStudio.TextManager.Interop;
 using Microsoft.VisualStudio.Threading;
 using NuGet.SolutionRestoreManager;
+using Roslyn.Utilities;
 using Task = System.Threading.Tasks.Task;
 
 namespace Microsoft.VisualStudio.Extensibility.Testing
@@ -260,7 +261,7 @@ namespace Microsoft.VisualStudio.Extensibility.Testing
 
         private string CreateTemporaryPath()
         {
-            return Path.Combine(Path.GetTempPath(), "roslyn-sdk-test", Path.GetRandomFileName());
+            return Path.Combine(TempPathUtilities.GetTempPath(), "roslyn-sdk-test", Path.GetRandomFileName());
         }
 
         private async Task<EnvDTE.Project> GetProjectAsync(string nameOrFileName, CancellationToken cancellationToken)

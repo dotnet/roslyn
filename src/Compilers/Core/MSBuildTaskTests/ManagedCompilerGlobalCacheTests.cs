@@ -36,7 +36,7 @@ public sealed class ManagedCompilerGlobalCacheTests : TestBase
     [InlineData(true)]
     public void PrependFeatureFlagFromEnvironment_PrependsWhenFeatureFlagMissing(bool visualBasic)
     {
-        var expectedPath = Path.Combine(Path.GetTempPath(), $"{(visualBasic ? "vb" : "cs")}-cache-path");
+        var expectedPath = Path.Combine(TempPathUtilities.GetTempPath(), $"{(visualBasic ? "vb" : "cs")}-cache-path");
         var sourceFileName = visualBasic ? "test.vb" : "test.cs";
         var arguments = new List<string> { sourceFileName };
 
@@ -55,7 +55,7 @@ public sealed class ManagedCompilerGlobalCacheTests : TestBase
     [InlineData(true)]
     public void PrependFeatureFlagFromEnvironment_QuotesPathWithSpaces(bool visualBasic)
     {
-        var expectedPath = Path.Combine(Path.GetTempPath(), $"{(visualBasic ? "vb" : "cs")} cache path");
+        var expectedPath = Path.Combine(TempPathUtilities.GetTempPath(), $"{(visualBasic ? "vb" : "cs")} cache path");
         var arguments = new List<string> { visualBasic ? "test.vb" : "test.cs" };
         string? message = null;
 
@@ -76,7 +76,7 @@ public sealed class ManagedCompilerGlobalCacheTests : TestBase
     [InlineData(true)]
     public void PrependFeatureFlagFromEnvironment_KeepsAlreadyQuotedPath(bool visualBasic)
     {
-        var path = Path.Combine(Path.GetTempPath(), $"{(visualBasic ? "vb" : "cs")} cache path");
+        var path = Path.Combine(TempPathUtilities.GetTempPath(), $"{(visualBasic ? "vb" : "cs")} cache path");
         var quotedPath = $"\"{path}\"";
         var arguments = new List<string> { visualBasic ? "test.vb" : "test.cs" };
         string? message = null;
@@ -98,7 +98,7 @@ public sealed class ManagedCompilerGlobalCacheTests : TestBase
     [InlineData(true)]
     public void UseGlobalCacheEnvironmentVariable_IsNormalizedToFeatureFlag(bool visualBasic)
     {
-        var expectedPath = Path.Combine(Path.GetTempPath(), "custom-cache-path");
+        var expectedPath = Path.Combine(TempPathUtilities.GetTempPath(), "custom-cache-path");
         var features = ParseFeatures(
             visualBasic,
             expectedPath);
@@ -111,10 +111,10 @@ public sealed class ManagedCompilerGlobalCacheTests : TestBase
     [InlineData(true)]
     public void ExplicitUseGlobalCacheFeatureFlag_WinsOverEnvironmentVariable(bool visualBasic)
     {
-        var explicitPath = Path.Combine(Path.GetTempPath(), "explicit-cache-path");
+        var explicitPath = Path.Combine(TempPathUtilities.GetTempPath(), "explicit-cache-path");
         var features = ParseFeatures(
             visualBasic,
-            Path.Combine(Path.GetTempPath(), "environment-cache-path"),
+            Path.Combine(TempPathUtilities.GetTempPath(), "environment-cache-path"),
             $"/features:{CompilerOptionParseUtilities.UseGlobalCacheFeatureFlag}={explicitPath}");
 
         Assert.Equal(explicitPath, features[CompilerOptionParseUtilities.UseGlobalCacheFeatureFlag]);
@@ -125,7 +125,7 @@ public sealed class ManagedCompilerGlobalCacheTests : TestBase
     [InlineData(true)]
     public void UnrelatedFeaturesSwitch_DoesNotBlockEnvironmentNormalization(bool visualBasic)
     {
-        var expectedPath = Path.Combine(Path.GetTempPath(), $"{(visualBasic ? "vb" : "cs")}-cache-path");
+        var expectedPath = Path.Combine(TempPathUtilities.GetTempPath(), $"{(visualBasic ? "vb" : "cs")}-cache-path");
         var features = ParseFeatures(
             visualBasic,
             expectedPath,
@@ -140,7 +140,7 @@ public sealed class ManagedCompilerGlobalCacheTests : TestBase
     [InlineData(true)]
     public void BlankFeaturesColonSwitch_DoesNotBlockEnvironmentNormalization(bool visualBasic)
     {
-        var expectedPath = Path.Combine(Path.GetTempPath(), $"{(visualBasic ? "vb" : "cs")}-cache-path");
+        var expectedPath = Path.Combine(TempPathUtilities.GetTempPath(), $"{(visualBasic ? "vb" : "cs")}-cache-path");
         var features = ParseFeatures(
             visualBasic,
             expectedPath,
@@ -154,7 +154,7 @@ public sealed class ManagedCompilerGlobalCacheTests : TestBase
     [InlineData(true)]
     public void BlankFeaturesSwitch_ClearsNormalizedFeature(bool visualBasic)
     {
-        var expectedPath = Path.Combine(Path.GetTempPath(), $"{(visualBasic ? "vb" : "cs")}-cache-path");
+        var expectedPath = Path.Combine(TempPathUtilities.GetTempPath(), $"{(visualBasic ? "vb" : "cs")}-cache-path");
         var features = ParseFeatures(
             visualBasic,
             expectedPath,

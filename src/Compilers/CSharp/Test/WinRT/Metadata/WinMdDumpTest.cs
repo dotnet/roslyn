@@ -454,8 +454,8 @@ namespace Microsoft.CodeAnalysis.CSharp.UnitTests.Symbols.Metadata
         {
             if (expected != actual)
             {
-                string fileExpected = Path.Combine(Path.GetTempPath(), "roslyn_winmd_dump.expected.txt");
-                string fileActual = Path.Combine(Path.GetTempPath(), "roslyn_winmd_dump.actual.txt");
+                string fileExpected = Path.Combine(TempPathUtilities.GetTempPath(), "roslyn_winmd_dump.expected.txt");
+                string fileActual = Path.Combine(TempPathUtilities.GetTempPath(), "roslyn_winmd_dump.actual.txt");
                 File.WriteAllText(fileExpected, expected);
                 File.WriteAllText(fileActual, actual);
                 Assert.Fail("Dump is different. To investigate compare files:\r\n\"" + fileExpected + "\" \"" + fileActual + "\"");

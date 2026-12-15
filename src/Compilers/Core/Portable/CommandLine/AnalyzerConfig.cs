@@ -54,6 +54,11 @@ namespace Microsoft.CodeAnalysis
         internal const string GlobalLevelKey = "global_level";
 
         /// <summary>
+        /// Key prefix that provides analyzer config options relative to the analyzer config file.
+        /// </summary>
+        internal const string ConfigRelativePathKeyPrefix = "config_relative_path.";
+
+        /// <summary>
         /// Filename that indicates this file is a user provided global config
         /// </summary>
         internal const string UserGlobalConfigName = ".globalconfig";
@@ -323,8 +328,8 @@ namespace Microsoft.CodeAnalysis
             }
 
             /// <summary>
-            /// For regular files, the name as present directly in the section specification of the editorconfig file. For sections in
-            /// global configs, this is the unescaped full file path.
+            /// For parsed configs, the name as present directly in the section specification of the editorconfig file. For sections in
+            /// merged global configs, this is the unescaped full file path.
             /// </summary>
             public string Name { get; }
 

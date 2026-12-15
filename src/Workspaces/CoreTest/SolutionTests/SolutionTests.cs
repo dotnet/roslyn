@@ -2820,14 +2820,14 @@ public sealed class SolutionTests : TestBase
         await ValidateSolutionAndCompilationsAsync(solution);
     }
 
-    [Fact]
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/71384")]
     public async Task AddTwoDocumentsForTwoProjects()
     {
         var projectId1 = ProjectId.CreateNewId();
         var projectId2 = ProjectId.CreateNewId();
 
-        var documentInfo1 = DocumentInfo.Create(DocumentId.CreateNewId(projectId1), "file1.cs");
-        var documentInfo2 = DocumentInfo.Create(DocumentId.CreateNewId(projectId2), "file2.cs");
+        var documentInfo1 = DocumentInfo.Create(DocumentId.CreateNewId(projectId1), "file1.cs", filePath: "file1.cs");
+        var documentInfo2 = DocumentInfo.Create(DocumentId.CreateNewId(projectId2), "file2.cs", filePath: "file2.cs");
 
         using var workspace = CreateWorkspace();
         var solution = workspace.CurrentSolution
@@ -2843,6 +2843,9 @@ public sealed class SolutionTests : TestBase
 
         Assert.NotSame(document1, document2);
         Assert.NotSame(document1.Project, document2.Project);
+
+        AssertEx.Equal([documentInfo1.Id], solution.GetDocumentIdsWithFilePath(documentInfo1.FilePath));
+        AssertEx.Equal([documentInfo2.Id], solution.GetDocumentIdsWithFilePath(documentInfo2.FilePath));
 
         await ValidateSolutionAndCompilationsAsync(solution);
     }
@@ -2998,26 +3001,31 @@ public sealed class SolutionTests : TestBase
         }
     }
 
-    [Fact]
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/71384")]
     public void RemoveTwoDocumentsFromDifferentProjects()
     {
         var projectId1 = ProjectId.CreateNewId();
         var projectId2 = ProjectId.CreateNewId();
 
-        var documentInfo1 = DocumentInfo.Create(DocumentId.CreateNewId(projectId1), "file1.cs");
-        var documentInfo2 = DocumentInfo.Create(DocumentId.CreateNewId(projectId2), "file2.cs");
+        var documentInfo1 = DocumentInfo.Create(DocumentId.CreateNewId(projectId1), "file1.cs", filePath: "file1.cs");
+        var documentInfo2 = DocumentInfo.Create(DocumentId.CreateNewId(projectId2), "file2.cs", filePath: "file2.cs");
 
         using var workspace = CreateWorkspace();
         var solution = workspace.CurrentSolution
                         .AddProject(projectId1, "project1", "project1.dll", LanguageNames.CSharp)
                         .AddProject(projectId2, "project2", "project2.dll", LanguageNames.CSharp)
-                        .AddDocuments(ImmutableArray.Create(documentInfo1, documentInfo2));
+                        .AddDocument(documentInfo1)
+                        .AddDocument(documentInfo2);
 
         Assert.All(solution.Projects, p => Assert.Single(p.Documents));
+        AssertEx.Equal([documentInfo1.Id], solution.GetDocumentIdsWithFilePath(documentInfo1.FilePath));
+        AssertEx.Equal([documentInfo2.Id], solution.GetDocumentIdsWithFilePath(documentInfo2.FilePath));
 
         solution = solution.RemoveDocuments(ImmutableArray.Create(documentInfo1.Id, documentInfo2.Id));
 
         Assert.All(solution.Projects, p => Assert.Empty(p.Documents));
+        Assert.Empty(solution.GetDocumentIdsWithFilePath(documentInfo1.FilePath));
+        Assert.Empty(solution.GetDocumentIdsWithFilePath(documentInfo2.FilePath));
     }
 
     [Fact]
@@ -5849,6 +5857,78 @@ public sealed class SolutionTests : TestBase
         var projectOptions = document.Project.GetAnalyzerConfigOptions();
         Assert.Equal(appliedToEntireProject, projectOptions?.ConfigOptionsWithoutFallback.TryGetValue("indent_style", out value) == true && value == "tab");
         Assert.Equal(appliedToEntireProject, projectOptions?.ConfigOptionsWithFallback.TryGetValue("indent_style", out value) == true && value == "tab");
+    }
+
+    [Fact]
+    public void ConfigRelativePathsUseAnalyzerConfigFilePath()
+    {
+        using var workspace = CreateWorkspace();
+        var projectId = ProjectId.CreateNewId();
+        var firstProjectFilePath = Path.Combine(TempRoot.Root, "first", "TestProject.csproj");
+        var secondProjectFilePath = Path.Combine(TempRoot.Root, "second", "TestProject.csproj");
+        var configFilePath = Path.Combine(TempRoot.Root, "config", ".globalconfig");
+        var movedConfigFilePath = Path.Combine(TempRoot.Root, "moved-config", ".globalconfig");
+        var configDocumentId = DocumentId.CreateNewId(projectId);
+        var analyzerConfigText = """
+            is_global = true
+            config_relative_path.build_property.ProjectDir = ./
+            config_relative_path.build_property.MSBuildProjectDirectory = .
+            config_relative_path.build_property.IntermediateOutputPath = obj/Debug/
+            config_relative_path.build_property.OutDir = bin/Debug/
+            config_relative_path.build_property.ApplicationManifest = obj/app.manifest
+            """;
+        var solution = workspace.CurrentSolution
+            .AddProject(ProjectInfo.Create(
+                projectId,
+                VersionStamp.Default,
+                "TestProject",
+                "TestProject",
+                LanguageNames.CSharp,
+                filePath: firstProjectFilePath))
+            .AddAnalyzerConfigDocument(
+                configDocumentId,
+                ".globalconfig",
+                SourceText.From(analyzerConfigText),
+                filePath: configFilePath);
+
+        AssertConfigRelativePaths(
+            solution.GetRequiredProject(projectId),
+            configFilePath);
+
+        var updatedSolution = solution.WithProjectFilePath(projectId, secondProjectFilePath);
+        AssertConfigRelativePaths(
+            updatedSolution.GetRequiredProject(projectId),
+            configFilePath);
+
+        var movedConfigSolution = solution
+            .RemoveAnalyzerConfigDocuments([configDocumentId])
+            .AddAnalyzerConfigDocument(
+                configDocumentId,
+                ".globalconfig",
+                SourceText.From(analyzerConfigText),
+                filePath: movedConfigFilePath);
+        AssertConfigRelativePaths(
+            movedConfigSolution.GetRequiredProject(projectId),
+            movedConfigFilePath);
+
+        static void AssertConfigRelativePaths(Project project, string configFilePath)
+        {
+            var configDirectory = PathUtilities.GetDirectoryName(configFilePath);
+            Assert.NotNull(configDirectory);
+            var options = project.GetAnalyzerConfigOptions()!.Value.ConfigOptionsWithoutFallback;
+
+            Assert.Empty(options.Keys.Where(key => key.StartsWith("config_relative_path", StringComparison.Ordinal)));
+            Assert.True(options.TryGetValue("build_property.ProjectDir", out var projectDir));
+            Assert.Equal(PathUtilities.EnsureTrailingSeparator(configDirectory), projectDir);
+            Assert.True(options.TryGetValue("build_property.MSBuildProjectDirectory", out var msbuildProjectDirectory));
+            Assert.Equal(PathUtilities.TrimTrailingSeparators(configDirectory), msbuildProjectDirectory);
+            Assert.True(options.TryGetValue("build_property.IntermediateOutputPath", out var intermediateOutputPath));
+            Assert.Equal(PathUtilities.EnsureTrailingSeparator(Path.Combine(configDirectory, "obj", "Debug")), intermediateOutputPath);
+            Assert.True(options.TryGetValue("build_property.OutDir", out var outDir));
+            Assert.Equal(PathUtilities.EnsureTrailingSeparator(Path.Combine(configDirectory, "bin", "Debug")), outDir);
+            Assert.True(options.TryGetValue("build_property.ApplicationManifest", out var applicationManifest));
+            Assert.Equal(Path.Combine(configDirectory, "obj", "app.manifest"), applicationManifest);
+        }
     }
 
     [Fact]

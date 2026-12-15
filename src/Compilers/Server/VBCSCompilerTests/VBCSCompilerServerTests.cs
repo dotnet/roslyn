@@ -97,7 +97,7 @@ namespace Microsoft.CodeAnalysis.CompilerServer.UnitTests
             [WorkItem(217709, "https://devdiv.visualstudio.com/DevDiv/_workitems/edit/217709")]
             public async Task ShadowCopyAnalyzerAssemblyLoaderMissingDirectory()
             {
-                var baseDirectory = Path.Combine(Path.GetTempPath(), TestBase.GetUniqueName());
+                var baseDirectory = Path.Combine(TempPathUtilities.GetTempPath(), TestBase.GetUniqueName());
                 Debug.Assert(PlatformInformation.IsWindows);
                 var shadowResolver = new ShadowCopyAnalyzerPathResolver(baseDirectory);
                 var task = shadowResolver.DeleteLeftoverDirectoriesTask;

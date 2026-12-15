@@ -355,6 +355,7 @@ try {
   if ($ci) {
     List-Processes
     EnablePreviewSdks
+    Initialize-IsolatedStorage
 
     $dotnet = (InitializeDotNetCli -install:$true)
   }

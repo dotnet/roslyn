@@ -11,6 +11,7 @@ using System.Runtime.Loader;
 using System.Threading.Tasks;
 using Microsoft.CodeAnalysis.Remote.Razor;
 using Nerdbank.Streams;
+using Roslyn.Utilities;
 using Xunit;
 
 namespace Microsoft.CodeAnalysis.Razor.Remote;
@@ -26,7 +27,7 @@ public sealed class RazorAssemblyLoadContextTest
     [InlineData(RazorAssemblyLoadContext.StreamJsonRpcAssemblyName)]
     public void SharedRemoteAssemblyUsesParentLoadContext(string assemblyName)
     {
-        var baseDirectory = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
+        var baseDirectory = Path.Combine(TempPathUtilities.GetTempPath(), Path.GetRandomFileName());
         Directory.CreateDirectory(baseDirectory);
         var sourceAssemblyPath = Path.Combine(AppContext.BaseDirectory, $"{assemblyName}.dll");
         var copiedAssemblyPath = Path.Combine(baseDirectory, $"{assemblyName}.dll");

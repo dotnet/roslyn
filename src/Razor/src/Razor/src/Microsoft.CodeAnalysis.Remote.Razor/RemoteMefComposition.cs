@@ -155,8 +155,8 @@ internal sealed class RemoteMefComposition
     {
         try
         {
-            // Delete any existing cached files.
-            foreach (var fileInfo in directoryInfo.EnumerateFiles())
+            // Make sure we only clean up files we likely created.
+            foreach (var fileInfo in directoryInfo.EnumerateFiles("razor.mef.*.cache"))
             {
                 // Failing to delete any file is fine, we'll just try again the next VS session in which we attempt
                 // to write a new cache
