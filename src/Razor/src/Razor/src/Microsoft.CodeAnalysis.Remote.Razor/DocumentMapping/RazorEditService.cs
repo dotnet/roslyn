@@ -390,7 +390,8 @@ internal sealed partial class RazorEditService(
                 var isIdentifierEditInUsingAlias =
                     node.FirstAncestorOrSelf<CSharpStatementLiteralSyntax>()?.ChunkGenerator is AddImportChunkGenerator import &&
                     import.ParsedNamespace.Contains('=') &&
-                    IsValidIdentifierOrEscaped(mappedEdit.NewText) &&
+                    mappedEdit.NewText is { } newText &&
+                    IsValidIdentifierOrEscaped(newText) &&
                     IsValidIdentifierOrEscaped(codeDocument.Source.Text.ToString(mappedSpan));
                 if (!isIdentifierEditInUsingAlias)
                 {
