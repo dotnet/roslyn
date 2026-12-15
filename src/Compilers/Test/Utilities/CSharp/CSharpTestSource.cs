@@ -33,7 +33,7 @@ namespace Microsoft.CodeAnalysis.CSharp.Test.Utilities
         }
 
         public static SyntaxTree Parse(
-            [StringSyntax("C#")] string text,
+            [StringSyntax(LanguageNames.CSharp)] string text,
             string path = "",
             CSharpParseOptions options = null,
             Encoding encoding = null,
