@@ -675,7 +675,7 @@
       </trans-unit>
       <trans-unit id="WRN_InvalidGlobalSectionName_Title">
         <source>Global analyzer config section name is invalid as it is not a literal file path. Section will be ignored.</source>
-        <target state="new">Global analyzer config section name is invalid as it is not a literal file path. Section will be ignored.</target>
+        <target state="translated">전역 분석기 구성 섹션 이름이 리터럴 파일 경로가 아니므로 잘못되었습니다. 섹션이 무시됩니다.</target>
         <note />
       </trans-unit>
       <trans-unit id="WRN_InvalidSeverityInAnalyzerConfig">

@@ -675,7 +675,7 @@
       </trans-unit>
       <trans-unit id="WRN_InvalidGlobalSectionName_Title">
         <source>Global analyzer config section name is invalid as it is not a literal file path. Section will be ignored.</source>
-        <target state="new">Global analyzer config section name is invalid as it is not a literal file path. Section will be ignored.</target>
+        <target state="translated">El nombre de la sección de configuración del analizador global no es válido porque no es una ruta de acceso literal a un archivo. La sección se ignorará.</target>
         <note />
       </trans-unit>
       <trans-unit id="WRN_InvalidSeverityInAnalyzerConfig">
