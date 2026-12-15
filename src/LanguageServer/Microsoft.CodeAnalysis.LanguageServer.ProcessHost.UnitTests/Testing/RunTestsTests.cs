@@ -5,6 +5,7 @@
 using System.Text.Json;
 using Microsoft.CodeAnalysis.LanguageServer.Handler.CodeLens;
 using Microsoft.CodeAnalysis.LanguageServer.Handler.Testing;
+using Microsoft.Extensions.Logging;
 using Roslyn.Test.Utilities;
 using Xunit.Abstractions;
 using LSP = Roslyn.LanguageServer.Protocol;
@@ -69,9 +70,10 @@ public sealed class RunTestsTests(ITestOutputHelper testOutputHelper) : Abstract
             CancellationToken.None);
 
         Assert.NotNull(results);
+        var logger = LoggerFactory.CreateLogger<RunTestsTests>();
         foreach (var result in results)
         {
-            testOutputHelper.WriteLine($"[runTests] [{result.Stage}] {result.Message}");
+            logger.LogInformation($"[runTests] [{result.Stage}] {result.Message}");
         }
 
         var finalProgress = results
