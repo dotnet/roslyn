@@ -34,10 +34,10 @@ internal sealed class XunitDisposeHook : MarshalByRefObject
         if (!AppDomain.CurrentDomain.IsDefaultAppDomain())
             throw new InvalidOperationException();
 
-        var xunitUtilities = AppDomain.CurrentDomain.GetAssemblies().Where(static assembly => assembly.GetName().Name.StartsWith("xunit.runner.utility")).ToArray();
-        foreach (var xunitUtility in xunitUtilities)
+        var xunitAdapters = AppDomain.CurrentDomain.GetAssemblies().Where(static assembly => assembly.GetName().Name == "xunit.runner.visualstudio.testadapter").ToArray();
+        foreach (var xunitAdapter in xunitAdapters)
         {
-            var appDomainManagerType = xunitUtility.GetType("Xunit.AppDomainManager_AppDomain");
+            var appDomainManagerType = xunitAdapter.GetType("Xunit.AppDomainManager_AppDomain");
             if (appDomainManagerType is null)
                 continue;
 
