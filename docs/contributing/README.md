@@ -19,3 +19,4 @@ Guides for contributing to this project
 - [Testing for Interactive readiness](Testing%20for%20Interactive%20readiness.md)
 - [Compiler Test Plan](Compiler%20Test%20Plan.md)
 - [IDE Test Plan](IDE%20Test%20Plan.md)
+- [Publishing packages to nuget.org](publishing-packages-to-nuget-org.md)
