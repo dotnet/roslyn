@@ -87,6 +87,8 @@ internal sealed class CodeGenerationPropertySymbol(
 
     public bool IsPartialDefinition => false;
 
+    public ISymbol AssociatedSymbol => null;
+
     public IPropertySymbol ReduceExtensionMember(ITypeSymbol receiverType)
         => throw new System.NotImplementedException();
 }

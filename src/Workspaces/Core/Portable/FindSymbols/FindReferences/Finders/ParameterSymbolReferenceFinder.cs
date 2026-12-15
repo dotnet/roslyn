@@ -64,7 +64,7 @@ internal sealed class ParameterSymbolReferenceFinder : AbstractReferenceFinder<I
         await CascadeBetweenAnonymousFunctionParametersAsync(solution, parameter, symbols, cancellationToken).ConfigureAwait(false);
         CascadeBetweenPropertyAndAccessorParameters(parameter, symbols);
         CascadeBetweenDelegateMethodParameters(parameter, symbols);
-        CascadeBetweenPrimaryConstructorParameterAndProperties(parameter, symbols, cancellationToken);
+        CascadeBetweenPrimaryConstructorParameterAndProperties(parameter, symbols);
         CascadeBetweenAnonymousDelegateParameters(parameter, symbols);
 
         return symbols.ToImmutableAndClear();
@@ -80,9 +80,16 @@ internal sealed class ParameterSymbolReferenceFinder : AbstractReferenceFinder<I
     }
 
     private static void CascadeBetweenPrimaryConstructorParameterAndProperties(
-        IParameterSymbol parameter, ArrayBuilder<ISymbol> symbols, CancellationToken cancellationToken)
+        IParameterSymbol parameter, ArrayBuilder<ISymbol> symbols)
     {
-        symbols.AddIfNotNull(parameter.GetAssociatedSynthesizedRecordProperty(cancellationToken));
+        if (parameter.ContainingSymbol is not IMethodSymbol { MethodKind: MethodKind.Constructor } constructor)
+            return;
+
+        foreach (var member in constructor.ContainingType.GetMembers(parameter.Name))
+        {
+            if (member is IPropertySymbol property && parameter.Equals(property.AssociatedSymbol))
+                symbols.Add(property);
+        }
     }
 
     private static async ValueTask CascadeBetweenAnonymousFunctionParametersAsync(

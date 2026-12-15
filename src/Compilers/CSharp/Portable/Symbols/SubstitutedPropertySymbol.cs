@@ -66,6 +66,19 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
             return OriginalDefinition.GetAttributes();
         }
 
+        internal override Symbol AssociatedSymbol
+        {
+            get
+            {
+                if (OriginalDefinition.AssociatedSymbol is ParameterSymbol { ContainingSymbol: MethodSymbol constructor } parameter)
+                {
+                    return constructor.AsMember(_containingType).Parameters[parameter.Ordinal];
+                }
+
+                return null;
+            }
+        }
+
         public override ImmutableArray<CustomModifier> RefCustomModifiers
         {
             get { return _containingType.TypeSubstitution.SubstituteCustomModifiers(OriginalDefinition.RefCustomModifiers); }

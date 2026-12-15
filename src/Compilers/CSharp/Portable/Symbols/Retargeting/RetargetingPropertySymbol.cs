@@ -141,6 +141,19 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols.Retargeting
             }
         }
 
+        internal override Symbol AssociatedSymbol
+        {
+            get
+            {
+                if (_underlyingProperty.AssociatedSymbol is ParameterSymbol { ContainingSymbol: MethodSymbol constructor } parameter)
+                {
+                    return this.RetargetingTranslator.Retarget(constructor).Parameters[parameter.Ordinal];
+                }
+
+                return null;
+            }
+        }
+
         internal override bool IsExplicitInterfaceImplementation
         {
             get

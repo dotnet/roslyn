@@ -112,8 +112,8 @@ internal sealed partial class SymbolicRenameLocations
             }
 
             // When a parameter in primary constructor get renamed, we also want to rename its generated property. And vice versa.
-            if (IsPropertyGeneratedFromPrimaryConstructorParameter(originalSymbol, referencedSymbol, cancellationToken)
-                || IsPropertyGeneratedFromPrimaryConstructorParameter(referencedSymbol, originalSymbol, cancellationToken))
+            if (IsPropertyGeneratedFromPrimaryConstructorParameter(originalSymbol, referencedSymbol)
+                || IsPropertyGeneratedFromPrimaryConstructorParameter(referencedSymbol, originalSymbol))
             {
                 return true;
             }
@@ -130,8 +130,8 @@ internal sealed partial class SymbolicRenameLocations
         }
 
         private static bool IsPropertyGeneratedFromPrimaryConstructorParameter(
-            ISymbol propertySymbol, ISymbol parameterSymbol, CancellationToken cancellationToken)
-            => parameterSymbol is IParameterSymbol parameter && propertySymbol.Equals(parameter.GetAssociatedSynthesizedRecordProperty(cancellationToken));
+            ISymbol propertySymbol, ISymbol parameterSymbol)
+            => propertySymbol is IPropertySymbol property && parameterSymbol.Equals(property.AssociatedSymbol);
 
         private static async Task<bool> IsPropertyAccessorOrAnOverrideAsync(
             ISymbol symbol, Solution solution, CancellationToken cancellationToken)
