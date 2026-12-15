@@ -4,16 +4,17 @@
 polls for PRs merged into `main` and dispatches
 [PR Documentation Check](../../.github/workflows/pr-docs-check.md).
 Both use pinned assets from
-[`dotnet/arcade-skills`](https://github.com/dotnet/arcade-skills/tree/66ff5af3284b44201c0771e77352f6fb0db81ab5/workflows/pr-docs-check):
+[`dotnet/arcade-skills`](https://github.com/dotnet/arcade-skills/tree/d2cfe91126aa9d766e6c019c5371873ec6cd4217/workflows/pr-docs-check):
 the reusable orchestrator discovers work, and the imported worker owns
-preparation, analysis, draft publication, and source notifications. Roslyn's
+preparation, analysis, publication, and source notifications. Roslyn's
 wrapper adds product-specific documentation guidance.
 
-The worker proposes **draft** PRs in `dotnet/docs`, with branches hosted in
+The worker proposes **ready-for-review** PRs in `dotnet/docs`, with branches hosted in
 `dotnet/docs.Automation`. It can edit only `docs/**`. It neither reviews nor
 merges PRs. Trusted post-processing mentions the human source PR author in a
-managed section of the docs PR description; it does not assign people or request
-reviews. Humans mark drafts ready, choose reviewers, review, and merge.
+managed section of the docs PR description and requests their review when
+eligible. It does not configure a separate documentation-owner reviewer.
+Humans review and merge; the workflow neither approves nor merges proposals.
 
 ## Configuration
 
@@ -23,7 +24,7 @@ Before enabling the workflows, configure these Actions repository variables:
 |---|---|
 | `PR_DOCS_SOURCE_REPO` | Exact repository running the workflow, such as `dotnet/roslyn` or a testing fork. |
 | `PR_DOCS_MAIN_VERSION` | Product release-train version developed on `main`, as `major.0`, one major above the highest matching release branch. |
-| `PR_DOCS_RELEASE_BRANCH_PATTERN` | Python regex identifying source release branches, with a named `version` group containing a `major.minor` version. |
+| `PR_DOCS_RELEASE_BRANCH_PATTERN` | .NET regex identifying source release branches, with a named `version` group containing a `major.minor` version. |
 | `PR_DOCS_ENABLED` | `true` only after repository, App, inference, and version-policy setup is complete. |
 
 Repository identities are compile-time import inputs in the worker: owner
@@ -35,7 +36,7 @@ those expressions where the shared prompt embeds repository identities.
 
 Choose the version policy explicitly rather than accepting ASP.NET Core's
 defaults. For an SDK-based release train, a pattern such as
-`^release/(?P<version>[0-9]+\.0)\.[0-9]+xx$` recognizes branches such as
+`^release/(?<version>[0-9]+\.0)\.[0-9]+xx$` recognizes branches such as
 `release/11.0.1xx`. Verify the observed highest version and configure
 `PR_DOCS_MAIN_VERSION` accordingly. The resolver fails when no release branches
 match or the configured main version disagrees. This is release-train evidence,
@@ -45,16 +46,21 @@ availability. No ASP.NET Core monikers or directory templates are configured.
 Only main-branch PRs are analyzed; release branches are read to verify the
 version policy, not processed as source PRs.
 
-Configure one GitHub App installed on **both** documentation repositories:
+If migrating an existing Python-style pattern, replace `(?P<version>...)`
+with .NET's `(?<version>...)` before enabling the updated worker.
 
-| Secrets | App repository permissions |
-|---|---|
-| `PR_DOCS_APP_ID`, `PR_DOCS_APP_PRIVATE_KEY` | Contents: write, Issues: write, Pull requests: write. |
+Configure two GitHub Apps with separate installations:
 
-These are the permissions requested by the shared worker's native publishing
-token; they apply to both repositories. The App does not need an installation
-on Roslyn. Also configure `COPILOT_GITHUB_TOKEN` for inference. The agent's
-GitHub tools use Roslyn's read-only job token, not the publishing token.
+| Secrets | Installation | App repository permissions |
+|---|---|---|
+| `PR_DOCS_APP_ID`, `PR_DOCS_APP_PRIVATE_KEY` | `dotnet/docs` only | Contents: read, Pull requests: write. |
+| `PR_DOCS_FORK_APP_ID`, `PR_DOCS_FORK_APP_PRIVATE_KEY` | `dotnet/docs.Automation` only | Contents: write. |
+
+The destination App creates PRs and requests reviews without write access to
+destination contents. Only the fork App can push documentation branches.
+Neither App needs an installation on Roslyn. Also configure
+`COPILOT_GITHUB_TOKEN` for inference. The agent's GitHub tools use Roslyn's
+read-only job token, not the publishing tokens.
 
 The orchestrator uses only `GITHUB_TOKEN`, with Actions: write for dispatch and
 Contents, Issues, and Pull requests: read for discovery. The worker's source
@@ -62,7 +68,9 @@ notification job has Issues and Pull requests: write for managing outcome
 comments. Other worker job tokens cannot write source repository contents or
 PR metadata: the local compilation guard removes gh-aw's inferred publishing
 grants from `safe_outputs` and `conclusion` and disables optional shared-token
-fallbacks. App tokens retain the permissions required by the shared worker.
+fallbacks. The guard also limits generated docs checkout App tokens to
+Contents: read; gh-aw otherwise derives unnecessary scopes from the source
+job permissions. Explicit split-App publishing grants remain unchanged.
 
 ## Operation and recovery
 
@@ -82,10 +90,12 @@ prior outcomes; in-flight runs are still skipped. Raise `lookback_hours` above
 
 Alternatively, dispatch **PR Documentation Check** directly from `main` with
 `pr_number`. `existing_draft: skip` is the default, including for orchestrator
-dispatches. `refresh` permits the shared worker to update a matching, open,
-bot-owned draft or report that it already contains sufficient documentation.
-Closed PRs and human-controlled or ready-for-review PRs are not refresh targets.
-The worker independently verifies the source PR and docs PR identities.
+dispatches. Despite the input's historical name, `refresh` permits the shared
+worker to update a matching, open, bot-owned PR whose draft state matches
+`create-as-drafts` (currently `false`), or report that it already contains
+sufficient documentation. Closed PRs, other authors, and mismatched draft
+states are not refresh targets. The worker independently verifies the source
+PR and docs PR identities.
 
 Docs branches use `docs/roslyn-pr-<number>` with optional shared-worker suffixes.
 The shared worker reports drafted, skipped, drafting-failed, or restricted
@@ -102,22 +112,19 @@ and its `marker-id` aligned with the orchestrator. gh-aw supplies the
 Keep the import `@ref`, `helpers-ref`, and orchestrator `uses:` pinned to the same
 arcade-skills commit. gh-aw caches the imported component automatically under
 `.github/aw/imports/`; do not hand-edit that cache or the generated lock.
-Shared helper implementations and their Python/Node tests are maintained in
-arcade-skills, not copied into Roslyn's helper directory.
+Shared helper implementations and tests are C# file-based apps maintained in
+arcade-skills, not copied into Roslyn's helper directory. Their SDK selection is
+owned by the pinned shared assets (currently .NET 10); Roslyn's local guard and
+tests continue to use .NET 11.
 
-This pinned shared component requires **gh-aw v0.92.0**, matching its upstream
-compile fixture. v1.4.8 rejects its nested secret-name expressions. Download the
-appropriate standalone executable from the
-[v0.92.0 release](https://github.com/github/gh-aw/releases/tag/v0.92.0);
-the Windows amd64 asset has SHA-256
-`4b487bf7e62a4e3b3cc843dad9e6a4fea3dbd19ab897660b044b2342a2dba9ed`.
-Using the standalone binary leaves the installed gh-aw extension unchanged.
+Use the installed **gh-aw v1.4.8** extension. Pass GitHub App credentials as
+secret expressions in the import inputs.
 
 From the repository root, compile through the guard, then run its focused tests:
 
 ```powershell
 Push-Location .github\workflows\pr-docs-check
-dotnet run --file compile.cs -- C:\tools\gh-aw-v0.92.0.exe
+dotnet run --file compile.cs
 dotnet run --file tests.cs
 Pop-Location
 ```
@@ -125,8 +132,7 @@ Pop-Location
 The guard and its tests are .NET 11 file-based apps, isolated from Roslyn's
 Arcade build by their local `global.json` and `Directory.Build.props`. The guard
 rejects an unsupported compiler or unexpected job/permission layout and restores
-the prior lock on failure. It also removes a publisher-only token reference
-copied into the agent's schema configuration by this compiler. Do not use bare
+the prior lock on failure. Do not use bare
 `gh aw compile`: it does not apply the source-token restrictions. Reassess the
 guard when updating the shared assets or compiler.
 

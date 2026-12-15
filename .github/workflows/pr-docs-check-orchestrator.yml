@@ -38,7 +38,7 @@ jobs:
       contents: read
       issues: read
       pull-requests: read
-    uses: dotnet/arcade-skills/.github/workflows/pr-docs-check-orchestrator.yml@66ff5af3284b44201c0771e77352f6fb0db81ab5
+    uses: dotnet/arcade-skills/.github/workflows/pr-docs-check-orchestrator.yml@d2cfe91126aa9d766e6c019c5371873ec6cd4217
     with:
       worker-workflow: pr-docs-check.lock.yml
       source-base-branch: main

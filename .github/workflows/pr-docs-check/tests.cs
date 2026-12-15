@@ -11,11 +11,21 @@
 
 var tests = new (string Name, Func<Task> Run)[]
 {
-    ("Agent schema config omits publisher-only tokens while publication retains them", () =>
+    ("Checkout App tokens request only contents read while split publication grants remain unchanged", () =>
     {
         var narrowed = DocsWorkflowCompiler.ApplyPolicy(CompiledWorkflow());
-        Equal(true, narrowed.Contains("SCHEMA_TOKEN: ${{ '' }}", StringComparison.Ordinal));
-        Equal(true, narrowed.Contains("token: ${{ steps.safe-outputs-head-app-token.outputs.token }}", StringComparison.Ordinal));
+        Equal(true, narrowed.Contains("""
+                  - name: Generate GitHub App token for checkout (0)
+                    with:
+                      permission-contents: read
+                  - name: Mint docs destination token
+                    with:
+                      permission-contents: read
+                      permission-pull-requests: write
+                  - name: Mint docs fork token
+                    with:
+                      permission-contents: write
+            """.Replace("\r\n", "\n"), StringComparison.Ordinal));
         return Task.CompletedTask;
     }),
     ("Compilation narrows source permissions without changing shared App grants", () =>
@@ -31,6 +41,7 @@ var tests = new (string Name, Func<Task> Run)[]
               conclusion:
                 permissions:
                   actions: read
+                  id-token: write
             """.Replace("\r\n", "\n"), StringComparison.Ordinal));
         Equal(true, narrowed.Contains("github-token: ${{ github.token }}", StringComparison.Ordinal));
         Equal(false, narrowed.Contains("secrets.GH_AW_GITHUB_TOKEN", StringComparison.Ordinal));
@@ -44,7 +55,7 @@ var tests = new (string Name, Func<Task> Run)[]
         var compiled = CompiledWorkflow();
         foreach (var changed in new[]
         {
-            compiled.Replace("v0.92.0", "v1.4.8", StringComparison.Ordinal),
+            compiled.Replace("v1.4.8", "v0.92.0", StringComparison.Ordinal),
             compiled.Replace("permissions: {}", "permissions: write-all", StringComparison.Ordinal),
             compiled.Replace("jobs:", "jobs: {}", StringComparison.Ordinal),
             compiled.Replace("  agent:", "  unrecognized:", StringComparison.Ordinal),
@@ -74,7 +85,7 @@ foreach (var (name, run) in tests)
 Console.WriteLine($"{tests.Length} tests passed.");
 
 static string CompiledWorkflow() => """
-    # gh-aw-metadata: {"compiler_version":"v0.92.0"}
+    # gh-aw-metadata: {"compiler_version":"v1.4.8"}
     permissions: {}
     jobs:
       agent:
@@ -84,7 +95,6 @@ static string CompiledWorkflow() => """
           - uses: actions/github-script@pinned
             env:
               GH_TOKEN: ${{ secrets.GH_AW_GITHUB_TOKEN || github.token }}
-              SCHEMA_TOKEN: ${{ steps.safe-outputs-head-app-token.outputs.token }}
             with:
               github-token: ${{ secrets.GH_AW_GITHUB_TOKEN || secrets.GITHUB_TOKEN }}
       notify_source_pr:
@@ -98,13 +108,22 @@ static string CompiledWorkflow() => """
           issues: write
           pull-requests: write
         steps:
-          - uses: actions/create-github-app-token@pinned
+          - name: Generate GitHub App token for checkout (0)
+            with:
+              permission-contents: read
+              permission-issues: read
+              permission-pull-requests: read
+          - name: Mint docs destination token
+            with:
+              permission-contents: read
+              permission-pull-requests: write
+          - name: Mint docs fork token
             with:
               permission-contents: write
-              token: ${{ steps.safe-outputs-head-app-token.outputs.token }}
       conclusion:
         permissions:
           actions: read
+          id-token: write
           contents: write
           issues: write
           pull-requests: write

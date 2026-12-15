@@ -1,7 +1,7 @@
 ---
 name: PR Documentation Check
 run-name: "PR Documentation Check #${{ inputs.pr_number }}"
-description: Analyze merged Roslyn PRs and propose fork-backed draft documentation updates.
+description: Analyze merged Roslyn PRs and propose fork-backed documentation updates for review.
 
 on:
   workflow_dispatch:
@@ -11,7 +11,7 @@ on:
         required: true
         type: string
       existing_draft:
-        description: "Skip an existing PR, or refresh an eligible bot-owned draft"
+        description: "Skip an existing PR, or refresh an eligible bot-owned PR"
         required: true
         default: skip
         type: choice
@@ -47,9 +47,8 @@ env:
   COPILOT_PROVIDER_WIRE_API: responses
 
 imports:
-  # This component's nested secret inputs require its upstream-tested gh-aw v0.92.0 compiler.
   # Keep the import, helpers-ref, and orchestrator pins at the same commit.
-  - uses: dotnet/arcade-skills/workflows/pr-docs-check/pr-docs-check.md@66ff5af3284b44201c0771e77352f6fb0db81ab5
+  - uses: dotnet/arcade-skills/workflows/pr-docs-check/pr-docs-check.md@d2cfe91126aa9d766e6c019c5371873ec6cd4217
     with:
       source-repository: "${{ github.repository }}"
       source-base-branch: main
@@ -60,12 +59,15 @@ imports:
       docs-base-branch: main
       docs-content-root: docs
       docs-branch-prefix: docs/roslyn-pr-
+      create-as-drafts: false
       marker-id: roslyn-pr-docs-check
-      docs-app-client-id-secret: PR_DOCS_APP_ID
-      docs-app-private-key-secret: PR_DOCS_APP_PRIVATE_KEY
+      docs-app-client-id: ${{ secrets.PR_DOCS_APP_ID }}
+      docs-app-private-key: ${{ secrets.PR_DOCS_APP_PRIVATE_KEY }}
+      docs-fork-app-client-id: ${{ secrets.PR_DOCS_FORK_APP_ID }}
+      docs-fork-app-private-key: ${{ secrets.PR_DOCS_FORK_APP_PRIVATE_KEY }}
       main-version: "${{ vars.PR_DOCS_MAIN_VERSION }}"
       release-branch-pattern: "${{ vars.PR_DOCS_RELEASE_BRANCH_PATTERN }}"
-      helpers-ref: "66ff5af3284b44201c0771e77352f6fb0db81ab5"
+      helpers-ref: "d2cfe91126aa9d766e6c019c5371873ec6cd4217"
 ---
 
 ## Roslyn guidance
