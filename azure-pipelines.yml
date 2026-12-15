@@ -117,6 +117,9 @@ parameters:
   - name: diagnosticPayloadBuildId
     type: number
     default: 0
+  - name: diagnosticUseWer
+    type: boolean
+    default: false
 
   # These pools allow us to configure the pools once for multiple jobs.
   # We have to use parameters here as these are object typed.
@@ -299,6 +302,7 @@ stages:
       configuration: Release
       poolParameters: ${{ parameters.vs2026PreviewPool }}
       collectDesktopCrashDumps: true
+      useWerCrashDumps: ${{ parameters.diagnosticUseWer }}
       testArguments: --testFramework:desktop --testPlatform x64 --include "(CodeAnalysis\.(CSharp\.|VisualBasic\.)?EditorFeatures\.|CodeAnalysis\.EditorFeatures2\.|VisualStudio|ExpressionCompiler|VisualBasic\.ResultProvider|FunctionResolver|VisualBasic\.(CodeStyle|CommandLine|Scripting|Features\.|Workspaces\.)|Scripting\.Desktop|WinRT|InteractiveHost|Build\.Tasks\.CodeAnalysis\.Sdk|Roslyn\.SDK).*UnitTests"
 
 - stage: Unix_Debug_CoreClr
