@@ -23,9 +23,6 @@ parameters:
 - name: collectDesktopCrashDumps
   type: boolean
   default: false
-- name: useWerCrashDumps
-  type: boolean
-  default: false
 
 jobs:
 - job: ${{ parameters.jobName }}
@@ -53,7 +50,7 @@ jobs:
 
     - template: install-dotnet.yml
 
-    - ${{ if and(parameters.collectDesktopCrashDumps, not(parameters.useWerCrashDumps)) }}:
+    - ${{ if parameters.collectDesktopCrashDumps }}:
       - task: PowerShell@2
         displayName: Install ProcDump for VSTest
         inputs:
@@ -76,47 +73,7 @@ jobs:
       inputs:
         targetType: inline
         script: |
-          $logPath = "$(Build.SourcesDirectory)/artifacts/log/${{ parameters.configuration }}"
-          $dumpArguments = @("--collectdumps")
-          $werKey = 'HKLM:\SOFTWARE\Microsoft\Windows\Windows Error Reporting\LocalDumps\testhost.net472.exe'
-          $removeWerKey = $false
-          try {
-            if ("${{ parameters.useWerCrashDumps }}" -eq "true") {
-              $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
-              try {
-                $principal = [Security.Principal.WindowsPrincipal]::new($identity)
-                if (-not [Environment]::Is64BitProcess -or -not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
-                  throw "The WER probe requires an elevated 64-bit PowerShell process."
-                }
-              } finally {
-                $identity.Dispose()
-              }
-
-              if (Test-Path -LiteralPath $werKey) {
-                throw "Refusing to overwrite an existing WER configuration: $werKey"
-              }
-
-              if ($env:PROCDUMP_PATH -or (Get-Command procdump64.exe -ErrorAction SilentlyContinue)) {
-                throw "The WER-only probe requires ProcDump not to be configured."
-              }
-
-              $dumpPath = [IO.Path]::GetFullPath((Join-Path $logPath "wer-dumps"))
-              New-Item -ItemType Directory -Path $dumpPath -Force | Out-Null
-              New-Item -Path $werKey -Force | Out-Null
-              $removeWerKey = $true
-              New-ItemProperty -LiteralPath $werKey -Name DumpFolder -Value $dumpPath -PropertyType ExpandString | Out-Null
-              New-ItemProperty -LiteralPath $werKey -Name DumpType -Value 2 -PropertyType DWord | Out-Null
-              New-ItemProperty -LiteralPath $werKey -Name DumpCount -Value 2 -PropertyType DWord | Out-Null
-              Write-Host "WER configured for testhost.net472.exe: $dumpPath"
-              $dumpArguments = @()
-            }
-
-            & dotnet exec "$(Build.SourcesDirectory)/artifacts/bin/RunTests/${{ parameters.configuration }}/net10.0/RunTests.dll" --ci --testConfiguration ${{ parameters.configuration }} --logs $logPath @dumpArguments ${{ parameters.testArguments }}
-          } finally {
-            if ($removeWerKey) {
-              Remove-Item -LiteralPath $werKey
-            }
-          }
+          & dotnet exec "$(Build.SourcesDirectory)/artifacts/bin/RunTests/${{ parameters.configuration }}/net10.0/RunTests.dll" --ci --testConfiguration ${{ parameters.configuration }} --logs "$(Build.SourcesDirectory)/artifacts/log/${{ parameters.configuration }}" --collectdumps ${{ parameters.testArguments }}
 
     - template: publish-logs.yml
       parameters:
