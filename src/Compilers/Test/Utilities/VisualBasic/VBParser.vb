@@ -2,6 +2,7 @@
 ' The .NET Foundation licenses this file to you under the MIT license.
 ' See the LICENSE file in the project root for more information.
 
+Imports System.Diagnostics.CodeAnalysis
 Imports System.Reflection
 Imports System.Text
 Imports Microsoft.CodeAnalysis.Test.Utilities
@@ -14,7 +15,7 @@ Public Class VBParser
         _options = options
     End Sub
 
-    Public Function Parse(code As String) As SyntaxTree
+    Public Function Parse(<StringSyntax(LanguageNames.VisualBasic)> code As String) As SyntaxTree
         Dim tree = VisualBasicSyntaxTree.ParseText(SourceText.From(code, Encoding.UTF8, SourceHashAlgorithms.Default), _options, path:="")
         Return tree
     End Function
