@@ -312,7 +312,7 @@ internal abstract partial class AbstractSymbolDisplayService
                 foreach (var exceptionString in documentationComment.ExceptionTypes)
                 {
                     var exceptionParts = AbstractDocumentationCommentFormattingService.CrefToSymbolDisplayParts(
-                        exceptionString, _position, _semanticModel, typeDisplayInfo: typeDisplayInfo).ToTaggedText(TaggedTextStyle.None, _getNavigationHint, includeNavigationHints);
+                        exceptionString, _position, _semanticModel, typeDisplayInfo: typeDisplayInfo).ToTaggedText(TaggedTextStyle.Strong, _getNavigationHint, includeNavigationHints);
 
                     var addedText = false;
                     foreach (var exceptionText in documentationComment.GetExceptionTexts(exceptionString))

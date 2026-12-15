@@ -390,7 +390,7 @@ Remarks are cool too\.
 &nbsp;&nbsp;a string  
   
 {WorkspacesResources.Exceptions_colon}  
-&nbsp;&nbsp;System\.NullReferenceException:&nbsp;Oh no\!  
+&nbsp;&nbsp;**System\.NullReferenceException**:&nbsp;Oh no\!  
 "), results.Contents.Fourth.Value);
     }
 

@@ -388,7 +388,7 @@ Namespace Microsoft.CodeAnalysis.Editor.UnitTests.IntelliSense
                     New ContainerElement(
                         ContainerElementStyle.Stacked,
                         New ClassifiedTextElement(
-                            New ClassifiedTextRun(ClassificationTypeNames.ClassName, "IOException", navigationAction:=Sub() Return, "IOException"),
+                            New ClassifiedTextRun(ClassificationTypeNames.ClassName, "IOException", navigationAction:=Sub() Return, "IOException", ClassifiedTextRunStyle.Bold),
                             New ClassifiedTextRun(ClassificationTypeNames.Punctuation, ":"),
                             New ClassifiedTextRun(ClassificationTypeNames.WhiteSpace, " "),
                             New ClassifiedTextRun(ClassificationTypeNames.Text, "If something fails")))))
