@@ -171,8 +171,8 @@
     <!--
       Project System
     -->
-    <PackageVersion Include="Microsoft.VisualStudio.HotReload.Components" Version="18.13.31-g5af10c5225" />
-    <PackageVersion Include="Microsoft.VisualStudio.HotReload.RemoteContracts" Version="18.13.31-g5af10c5225" />
+    <PackageVersion Include="Microsoft.VisualStudio.HotReload.Components" Version="18.15.17-g22e394c704" />
+    <PackageVersion Include="Microsoft.VisualStudio.HotReload.RemoteContracts" Version="18.15.17-g22e394c704" />
 
     <!--
       VS .NET Runtime
