@@ -1,0 +1,332 @@
+trigger: none
+pr: none
+
+resources:
+  repositories:
+  - repository: 1ESPipelineTemplates
+    type: git
+    name: 1ESPipelineTemplates/1ESPipelineTemplates
+    ref: refs/tags/release
+  pipelines:
+  - pipeline: officialBuild
+    source: dotnet-roslyn-official
+    trigger: none
+
+parameters:
+- name: PackageKind
+  displayName: Package version kind
+  type: string
+  default: release
+  values:
+  - release
+  - prerelease
+  - build
+- name: PackageIdsOverride
+  displayName: Package IDs to publish, one per line (leave [] to use the default list)
+  type: object
+  default: []
+- name: DryRun
+  displayName: Dry run (select and validate packages, skip ESRP)
+  type: boolean
+  default: false
+
+variables:
+  # Replace every value in this block during ESRP onboarding and Azure DevOps setup.
+  # EsrpOwners and EsrpApprovers must contain comma-separated individual email aliases, not groups.
+  - name: NuGetPublishEnvironment
+    value: PLACEHOLDER-nuget-publish-environment
+  - name: EsrpServiceConnection
+    value: PLACEHOLDER-esrp-service-connection
+  - name: EsrpClientId
+    value: PLACEHOLDER-esrp-client-id
+  - name: EsrpDomainTenantId
+    value: PLACEHOLDER-esrp-domain-tenant-id
+  - name: EsrpKeyVaultName
+    value: PLACEHOLDER-esrp-key-vault-name
+  - name: EsrpSignCertName
+    value: PLACEHOLDER-esrp-signing-certificate-name
+  - name: EsrpOrganizationName
+    value: PLACEHOLDER-nuget-org-organization
+  - name: EsrpOwners
+    value: PLACEHOLDER-owner@microsoft.com
+  - name: EsrpApprovers
+    value: PLACEHOLDER-approver@microsoft.com
+  - name: ManualValidationApprovers
+    value: PLACEHOLDER-Roslyn-NuGet-Publishers
+
+  - template: /eng/common/templates-official/variables/pool-providers.yml@self
+
+  - name: PackageFolder
+    ${{ if eq(parameters.PackageKind, 'release') }}:
+      value: Release
+    ${{ elseif eq(parameters.PackageKind, 'prerelease') }}:
+      value: PreRelease
+    ${{ else }}:
+      value: Shipping
+
+# Azure DevOps resource checks enforce the Roslyn-team-only gate. Configure approvals,
+# branch control, and pipeline permissions on the ESRP service connection, and configure
+# approvals on the environment. YAML cannot protect a service connection from edited YAML.
+extends:
+  template: v1/1ES.Official.PipelineTemplate.yml@1ESPipelineTemplates
+  parameters:
+    settings:
+      networkIsolationPolicy: Permissive, CFSClean, CFSClean2
+    sdl:
+      sourceAnalysisPool:
+        name: $(DncEngInternalBuildPool)
+        image: 1es-windows-2022
+        os: windows
+      sbom:
+        enabled: false
+      suppression:
+        suppressionFile: $(Build.SourcesDirectory)\eng\config\guardian\.gdnsuppress
+      policheck:
+        enabled: true
+      tsa:
+        enabled: true
+        configFile: $(Build.SourcesDirectory)\eng\TSAConfig.gdntsa
+    pool:
+      name: $(DncEngInternalBuildPool)
+      image: windows.vs2026.amd64
+      os: windows
+    stages:
+    - stage: prepare
+      displayName: Prepare packages
+      jobs:
+      - job: PreparePackages
+        displayName: Prepare packages
+        templateContext:
+          outputs:
+          - output: pipelineArtifact
+            displayName: Publish selected packages
+            condition: succeeded()
+            targetPath: $(Build.ArtifactStagingDirectory)\PackagesToPublish
+            artifactName: PackagesToPublish
+        steps:
+        - checkout: none
+
+        - task: DownloadBuildArtifacts@1
+          displayName: Download ${{ variables.PackageFolder }} packages
+          inputs:
+            buildType: specific
+            project: $(resources.pipeline.officialBuild.projectID)
+            definition: $(resources.pipeline.officialBuild.pipelineID)
+            buildVersionToDownload: specific
+            buildId: $(resources.pipeline.officialBuild.runID)
+            downloadType: specific
+            artifactName: PackageArtifacts
+            itemPattern: PackageArtifacts/${{ variables.PackageFolder }}/*.nupkg
+            downloadPath: $(Pipeline.Workspace)\officialBuild
+
+        - task: PowerShell@2
+          displayName: Validate official build
+          inputs:
+            targetType: inline
+            script: |
+              $ErrorActionPreference = 'Stop'
+              $buildId = '$(resources.pipeline.officialBuild.runID)'
+              $buildUri = "$(System.CollectionUri)$(System.TeamProject)/_apis/build/builds/$buildId?api-version=7.1"
+              $headers = @{ Authorization = "Bearer $Env:SYSTEM_ACCESSTOKEN" }
+              $build = Invoke-RestMethod -Uri $buildUri -Headers $headers
+
+              if ($build.result -ne 'succeeded') {
+                throw "Official build $buildId did not succeed. Its result is '$($build.result)'."
+              }
+
+              if ($build.sourceBranch -ne 'refs/heads/main' -and
+                  -not $build.sourceBranch.StartsWith('refs/heads/release/', [StringComparison]::Ordinal)) {
+                throw "Official build $buildId uses unsupported source branch '$($build.sourceBranch)'."
+              }
+
+              $signType = $build.templateParameters.SignType
+              if ([string]::IsNullOrWhiteSpace($signType) -and -not [string]::IsNullOrWhiteSpace($build.parameters)) {
+                $signType = ($build.parameters | ConvertFrom-Json).SignType
+              }
+
+              if ($signType -eq 'test') {
+                throw "Official build $buildId is test-signed."
+              }
+
+              $packagesDirectory = "$(Pipeline.Workspace)\officialBuild\PackageArtifacts\${{ variables.PackageFolder }}"
+              $packages = @(Get-ChildItem -Path $packagesDirectory -Filter *.nupkg -File)
+              if ($packages.Count -eq 0) {
+                throw "No packages were downloaded to '$packagesDirectory'."
+              }
+          env:
+            SYSTEM_ACCESSTOKEN: $(System.AccessToken)
+
+        - task: UseDotNet@2
+          displayName: Install .NET 10 SDK
+          inputs:
+            packageType: sdk
+            version: 10.0.x
+
+        - pwsh: |
+            dotnet tool install Microsoft.RoslynTools `
+              --tool-path "$(Agent.TempDirectory)\roslyn-tools" `
+              --prerelease `
+              --add-source https://pkgs.dev.azure.com/dnceng/public/_packaging/dotnet-eng/nuget/v3/index.json
+          displayName: Install roslyn-tools
+
+        - task: PowerShell@2
+          name: RunNuGetPrepare
+          displayName: Select packages
+          inputs:
+            targetType: inline
+            script: |
+              $ErrorActionPreference = 'Stop'
+              $packagesDirectory = "$(Pipeline.Workspace)\officialBuild\PackageArtifacts\${{ variables.PackageFolder }}"
+              $stagingDirectory = "$(Build.ArtifactStagingDirectory)\PackagesToPublish"
+              Remove-Item -Path $stagingDirectory -Recurse -Force -ErrorAction SilentlyContinue
+
+              $rawPackageIds = $Env:PACKAGE_IDS.Trim()
+              $packageIds = @()
+              if (-not [string]::IsNullOrWhiteSpace($rawPackageIds) -and $rawPackageIds -ne '[]') {
+                try {
+                  $parsedPackageIds = $rawPackageIds | ConvertFrom-Json
+                }
+                catch {
+                  throw "PackageIdsOverride is not valid JSON: $($_.Exception.Message)"
+                }
+
+                if ($parsedPackageIds -is [string]) {
+                  $packageIds = @($parsedPackageIds -split '\s+' | Where-Object { $_ -ne '' })
+                }
+                elseif ($parsedPackageIds -is [System.Collections.IEnumerable]) {
+                  $packageIds = @($parsedPackageIds)
+                }
+                else {
+                  throw 'PackageIdsOverride must be a JSON array or a string.'
+                }
+              }
+
+              foreach ($packageId in $packageIds) {
+                if ($packageId -isnot [string] -or $packageId -notmatch '^[A-Za-z0-9._-]+$') {
+                  throw "Invalid package ID '$packageId'. Use letters, numbers, periods, underscores, or hyphens."
+                }
+              }
+
+              $arguments = @(
+                'nuget-prepare'
+                '--packages-dir', $packagesDirectory
+                '--output', $stagingDirectory
+              )
+              foreach ($packageId in $packageIds) {
+                $arguments += '--package-id', $packageId
+              }
+
+              Write-Host '##vso[task.setvariable variable=MissingDependencies;isOutput=true]false'
+              & "$(Agent.TempDirectory)\roslyn-tools\roslyn-tools.exe" @arguments
+              $prepareExitCode = $LASTEXITCODE
+
+              if ($prepareExitCode -eq 2) {
+                Write-Warning 'One or more selected packages have dependencies that are not on nuget.org.'
+                Write-Host '##vso[task.setvariable variable=MissingDependencies;isOutput=true]true'
+                exit 0
+              }
+
+              if ($prepareExitCode -ne 0) {
+                exit $prepareExitCode
+              }
+          env:
+            PACKAGE_IDS: ${{ convertToJson(parameters.PackageIdsOverride) }}
+
+        - task: PowerShell@2
+          displayName: Verify package signatures
+          inputs:
+            targetType: inline
+            script: |
+              $ErrorActionPreference = 'Stop'
+              $packages = @(Get-ChildItem -Path "$(Build.ArtifactStagingDirectory)\PackagesToPublish" -Filter *.nupkg -File)
+              if ($packages.Count -eq 0) {
+                throw 'No packages were selected.'
+              }
+
+              $packagePaths = @($packages.FullName)
+              & dotnet nuget verify --all @packagePaths
+              if ($LASTEXITCODE -ne 0) {
+                exit $LASTEXITCODE
+              }
+
+        - task: PowerShell@2
+          displayName: Add selected packages to run summary
+          inputs:
+            targetType: inline
+            script: |
+              $summaryPath = "$(Build.ArtifactStagingDirectory)\nuget-publish-summary.md"
+              $packages = Get-ChildItem -Path "$(Build.ArtifactStagingDirectory)\PackagesToPublish" -Filter *.nupkg -File |
+                Sort-Object Name
+              $lines = @(
+                '# Packages selected for nuget.org'
+                ''
+                "Official build: $(resources.pipeline.officialBuild.runName) (ID $(resources.pipeline.officialBuild.runID))"
+                ''
+                "Package kind: ${{ parameters.PackageKind }}"
+                ''
+              )
+              $lines += $packages | ForEach-Object { "- ``$($_.Name)``" }
+              Set-Content -Path $summaryPath -Value $lines -Encoding utf8
+              Write-Host "##vso[task.uploadsummary]$summaryPath"
+
+      - job: MissingDependencyReview
+        displayName: Review missing dependencies
+        dependsOn: PreparePackages
+        pool: server
+        condition: and(succeeded(), eq(dependencies.PreparePackages.outputs['RunNuGetPrepare.MissingDependencies'], 'true'))
+        timeoutInMinutes: 4320
+        steps:
+        - task: ManualValidation@1
+          timeoutInMinutes: 1440
+          inputs:
+            notifyUsers: ${{ variables.ManualValidationApprovers }}
+            approvers: ${{ variables.ManualValidationApprovers }}
+            allowApproversToApproveTheirOwnRuns: true
+            instructions: |
+              Review the missing dependencies in the Prepare packages job log:
+              $(System.CollectionUri)$(System.TeamProject)/_build/results?buildId=$(Build.BuildId)&view=logs
+
+              Resume to continue with the selected packages. Reject to stop the publish.
+            onTimeout: reject
+
+    - ${{ if eq(parameters.DryRun, false) }}:
+      - stage: publish
+        displayName: Publish packages
+        dependsOn: prepare
+        condition: succeeded()
+        jobs:
+        - deployment: PublishPackages
+          displayName: Publish packages through ESRP
+          environment: ${{ variables.NuGetPublishEnvironment }}
+          templateContext:
+            type: releaseJob
+            isProduction: true
+            inputs:
+            - input: pipelineArtifact
+              artifactName: PackagesToPublish
+              targetPath: $(Pipeline.Workspace)\PackagesToPublish
+          strategy:
+            runOnce:
+              deploy:
+                steps:
+                - checkout: none
+
+                - task: EsrpRelease@14
+                  displayName: Publish packages to nuget.org
+                  inputs:
+                    connectedservicename: ${{ variables.EsrpServiceConnection }}
+                    usemanagedidentity: true
+                    keyvaultname: ${{ variables.EsrpKeyVaultName }}
+                    signcertname: ${{ variables.EsrpSignCertName }}
+                    clientid: ${{ variables.EsrpClientId }}
+                    intent: PackageDistribution
+                    contenttype: NuGet
+                    organizationname: ${{ variables.EsrpOrganizationName }}
+                    contentsource: Folder
+                    folderlocation: $(Pipeline.Workspace)\PackagesToPublish
+                    waitforreleasecompletion: true
+                    owners: ${{ variables.EsrpOwners }}
+                    approvers: ${{ variables.EsrpApprovers }}
+                    serviceendpointurl: https://api.esrp.microsoft.com
+                    mainpublisher: ESRPRELPACMAN
+                    domaintenantid: ${{ variables.EsrpDomainTenantId }}
