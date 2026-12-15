@@ -924,7 +924,12 @@ namespace Microsoft.CodeAnalysis.BuildTasks.UnitTests
 
         private static ProjectInstance CreateProjectInstance(XmlReader reader)
         {
-            Project proj = new Project(reader);
+            // Load the build tasks next to the test assembly, not the ones in the installed Visual Studio toolset.
+            var globalProperties = new Dictionary<string, string>
+            {
+                ["RoslynTargetsPath"] = Path.GetDirectoryName(typeof(TargetTests).Assembly.Location)!
+            };
+            Project proj = new Project(reader, globalProperties, toolsVersion: null);
 
             // add a dummy prepare for build target
             proj.Xml.AddTarget("PrepareForBuild");
