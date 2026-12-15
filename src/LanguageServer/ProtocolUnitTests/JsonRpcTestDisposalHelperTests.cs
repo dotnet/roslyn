@@ -25,10 +25,17 @@ public sealed class JsonRpcTestDisposalHelperTests
         await target.Started.Task;
 
         var disposeTask = JsonRpcTestDisposalHelper.DisposeAndWaitForCompletionAsync(serverRpc);
-        var completedTask = await Task.WhenAny(disposeTask, Task.Delay(TimeSpan.FromSeconds(1)));
-        Assert.NotSame(disposeTask, completedTask);
+        try
+        {
+            var completedTask = await Task.WhenAny(disposeTask, Task.Delay(TimeSpan.FromSeconds(1)));
+            Assert.NotSame(disposeTask, completedTask);
+        }
+        finally
+        {
+            target.Release.SetResult(true);
+            await serverRpc.DispatchCompletion;
+        }
 
-        target.Release.SetResult(true);
         await disposeTask;
         Assert.True(target.Finished);
     }
