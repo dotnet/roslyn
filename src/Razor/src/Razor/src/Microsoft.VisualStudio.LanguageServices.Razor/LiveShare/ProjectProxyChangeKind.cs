@@ -1,10 +1,11 @@
 ﻿// Licensed to the .NET Foundation under one or more agreements.
 // The .NET Foundation licenses this file to you under the MIT license.
 
+using System;
+
 namespace Microsoft.VisualStudio.Razor.LiveShare;
 
-// This type must be public because it is exposed by a public interface that is implemented as
-// an RPC proxy by live share.
+[Obsolete("Razor no longer supports Live Share project change notifications.")]
 public enum ProjectProxyChangeKind
 {
     ProjectAdded,

@@ -64,7 +64,7 @@ public abstract class AbstractLiveShareRequestHandlerTests(ITestOutputHelper tes
     protected static ILspRequestHandler<RequestType, ResponseType, Solution> GetHandler<RequestType, ResponseType>(Solution solution, string methodName)
     {
         var workspace = (LspTestWorkspace)solution.Workspace;
-        var handlers = workspace.ExportProvider.GetExportedValues<ILspRequestHandler>(LiveShareConstants.RoslynContractName);
+        var handlers = workspace.ExportProvider.GetExportedValues<ILspRequestHandler>(LiveShareConstants.CSharpContractName);
         return (ILspRequestHandler<RequestType, ResponseType, Solution>)handlers.Single(handler => handler is ILspRequestHandler<RequestType, ResponseType, Solution> && IsMatchingMethod(handler, methodName));
 
         // Since request handlers can have the same input and output types (especially with object), we need to also

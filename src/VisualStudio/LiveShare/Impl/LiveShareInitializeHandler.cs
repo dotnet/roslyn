@@ -29,17 +29,6 @@ internal class LiveShareInitializeHandler : ILspRequestHandler<InitializeParams,
         => Task.FromResult(s_initializeResult);
 }
 
-[ExportLspRequestHandler(LiveShareConstants.RoslynContractName, Methods.InitializeName)]
-[Obsolete("Used for backwards compatibility with old liveshare clients.")]
-internal sealed class RoslynInitializeHandlerShim : LiveShareInitializeHandler
-{
-    [ImportingConstructor]
-    [Obsolete(MefConstruction.ImportingConstructorMessage, error: true)]
-    public RoslynInitializeHandlerShim()
-    {
-    }
-}
-
 [ExportLspRequestHandler(LiveShareConstants.CSharpContractName, Methods.InitializeName)]
 internal sealed class CSharpInitializeHandlerShim : LiveShareInitializeHandler
 {

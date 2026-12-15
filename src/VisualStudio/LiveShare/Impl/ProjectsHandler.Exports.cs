@@ -12,17 +12,6 @@ using Microsoft.VisualStudio.LiveShare.LanguageServices;
 
 namespace Microsoft.VisualStudio.LanguageServices.LiveShare;
 
-[ExportLspRequestHandler(LiveShareConstants.RoslynContractName, RoslynMethods.ProjectsName)]
-[Obsolete("Used for backwards compatibility with old liveshare clients.")]
-internal sealed class RoslynProjectsHandler : ProjectsHandler
-{
-    [ImportingConstructor]
-    [Obsolete(MefConstruction.ImportingConstructorMessage, error: true)]
-    public RoslynProjectsHandler()
-    {
-    }
-}
-
 [ExportLspRequestHandler(LiveShareConstants.CSharpContractName, RoslynMethods.ProjectsName)]
 internal sealed class CSharpProjectsHandler : ProjectsHandler
 {
