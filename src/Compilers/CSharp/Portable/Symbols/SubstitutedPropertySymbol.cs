@@ -5,6 +5,7 @@
 #nullable disable
 
 using System.Collections.Immutable;
+using System.Diagnostics;
 using System.Threading;
 using Roslyn.Utilities;
 
@@ -70,11 +71,13 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
         {
             get
             {
-                if (OriginalDefinition.AssociatedSymbol is ParameterSymbol { ContainingSymbol: MethodSymbol constructor } parameter)
+                var associatedSymbol = OriginalDefinition.AssociatedSymbol;
+                if (associatedSymbol is ParameterSymbol { ContainingSymbol: MethodSymbol constructor } parameter)
                 {
                     return constructor.AsMember(_containingType).Parameters[parameter.Ordinal];
                 }
 
+                Debug.Assert(associatedSymbol is null);
                 return null;
             }
         }

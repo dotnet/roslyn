@@ -133,6 +133,7 @@ namespace Microsoft.CodeAnalysis
         /// </summary>
         /// <remarks>
         /// The set of possible associated symbols might be expanded in the future to reflect changes in the languages.
+        /// The association is not stored in metadata, so a property loaded from metadata returns null.
         /// </remarks>
         ISymbol? AssociatedSymbol { get; }
 

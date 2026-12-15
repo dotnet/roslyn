@@ -1837,9 +1837,14 @@ record struct S(int X, int Y)
         public void AssociatedSymbol_04()
         {
             var lib = CreateCompilation("public record C(int X);");
-            var comp = CSharpTestBase.CreateCompilation("", references: new[] { lib.EmitToImageReference() }, parseOptions: TestOptions.Regular9);
+            var comp = CreateCompilation("", references: new[] { lib.EmitToImageReference() });
 
             Assert.Null(comp.GetMember<PropertySymbol>("C.X").GetPublicSymbol().AssociatedSymbol);
+
+            comp = CreateCompilation("", references: new[] { lib.ToMetadataReference() });
+
+            var x = comp.GetMember<PropertySymbol>("C.X");
+            Assert.Same(lib.GetMember<NamedTypeSymbol>("C").InstanceConstructors.OfType<SynthesizedPrimaryConstructor>().Single().Parameters[0], x.AssociatedSymbol);
         }
 
         [Fact]
@@ -1955,10 +1960,10 @@ record C(int X, int X);
             var c = comp.GetMember<NamedTypeSymbol>("C");
             var parameters = c.InstanceConstructors.OfType<SynthesizedPrimaryConstructor>().Single().Parameters;
 
-            foreach (var property in c.GetMembers("X").OfType<PropertySymbol>())
-            {
-                Assert.Contains(property.AssociatedSymbol, parameters);
-            }
+            var properties = c.GetMembers("X").OfType<PropertySymbol>().ToArray();
+            Assert.Equal(2, properties.Length);
+            Assert.Same(parameters[0], properties[0].AssociatedSymbol);
+            Assert.Same(parameters[1], properties[1].AssociatedSymbol);
         }
 
         [Fact]
@@ -1974,6 +1979,7 @@ record C(int X)
             comp.VerifyDiagnostics();
 
             Assert.Empty(comp.GetMember<NamedTypeSymbol>("C").GetMembers("X").OfType<PropertySymbol>());
+            Assert.Null(comp.GetMember<FieldSymbol>("C.X").AssociatedSymbol);
         }
 
         [Fact]
@@ -1988,6 +1994,20 @@ End Class
 
             var x = (IPropertySymbol)comp.GetTypeByMetadataName("C")!.GetMembers("X").Single();
             Assert.Null(x.AssociatedSymbol);
+        }
+
+        [Fact]
+        public void AssociatedSymbol_13()
+        {
+            var comp = CreateCompilation(@"
+class C
+{
+    public int X { get; set; }
+}
+");
+            comp.VerifyDiagnostics();
+
+            Assert.Null(comp.GetMember<PropertySymbol>("C.X").GetPublicSymbol().AssociatedSymbol);
         }
     }
 }

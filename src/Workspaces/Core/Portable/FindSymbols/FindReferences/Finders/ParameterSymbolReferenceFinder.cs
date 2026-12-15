@@ -82,14 +82,7 @@ internal sealed class ParameterSymbolReferenceFinder : AbstractReferenceFinder<I
     private static void CascadeBetweenPrimaryConstructorParameterAndProperties(
         IParameterSymbol parameter, ArrayBuilder<ISymbol> symbols)
     {
-        if (parameter.ContainingSymbol is not IMethodSymbol { MethodKind: MethodKind.Constructor } constructor)
-            return;
-
-        foreach (var member in constructor.ContainingType.GetMembers(parameter.Name))
-        {
-            if (member is IPropertySymbol property && parameter.Equals(property.AssociatedSymbol))
-                symbols.Add(property);
-        }
+        symbols.AddIfNotNull(parameter.GetAssociatedSynthesizedRecordProperty());
     }
 
     private static async ValueTask CascadeBetweenAnonymousFunctionParametersAsync(
