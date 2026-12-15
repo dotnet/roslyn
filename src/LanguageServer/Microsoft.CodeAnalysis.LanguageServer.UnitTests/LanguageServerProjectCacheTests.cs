@@ -27,7 +27,9 @@ public sealed class LanguageServerProjectCacheTests(ITestOutputHelper testOutput
         }).OrderBy(instance => instance.Version).ToArray();
         var sdk = rollForward ? sdks.Last() : sdks.First();
 
-        var sdkVersion = Path.GetFileName(Path.TrimEndingDirectorySeparator(sdk.MSBuildPath));
+        // MSBuild Locator can return paths with mixed directory separators on Windows.
+        var sdkPath = Path.GetFullPath(sdk.MSBuildPath);
+        var sdkVersion = Path.GetFileName(Path.TrimEndingDirectorySeparator(sdkPath));
         directory.CreateFile("global.json").WriteAllText($$"""
             {
               "sdk": {
@@ -58,7 +60,7 @@ public sealed class LanguageServerProjectCacheTests(ITestOutputHelper testOutput
         Assert.NotNull(projectInfo.AnalyzerReferences);
         var analyzerPath = Assert.Single(projectInfo.AnalyzerReferences);
         Assert.Equal(
-            Path.Combine(sdk.MSBuildPath, "Sdks", "Microsoft.NET.Sdk", "analyzers", "Microsoft.CodeAnalysis.NetAnalyzers.dll"),
+            Path.Combine(sdkPath, "Sdks", "Microsoft.NET.Sdk", "analyzers", "Microsoft.CodeAnalysis.NetAnalyzers.dll"),
             analyzerPath);
 
         // This analyzer is present in all recent SDKs, so asserting the file exists is a good way to assert sdk.MSBuildPath was the
