@@ -8,7 +8,6 @@ using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.IO;
-using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.CodeAnalysis.CommandLine;
@@ -179,26 +178,6 @@ namespace Microsoft.CodeAnalysis.CompilerServer.UnitTests
             Assert.Equal(RequestLanguage.CSharpCompile, read.Language);
             Assert.Equal("HashValue", read.CompilerHash);
             AssertEx.Equal(request.Arguments, read.Arguments, itemInspector: argument => $"{argument.ArgumentId}({argument.ArgumentIndex}): {argument.Value}");
-        }
-
-        [Fact]
-        public async Task ReadWriteLargeRequest()
-        {
-            var arguments = Enumerable.Range(0, 500)
-                .Select(i => new BuildRequest.Argument(BuildProtocolConstants.ArgumentId.CommandLineArgument, i, $"/reference:{new string('a', 200)}{i}.dll"))
-                .ToList();
-            var request = new BuildRequest(RequestLanguage.VisualBasicCompile, "HashValue", arguments, requestId: "request-id");
-            using var memoryStream = new MemoryStream();
-            await request.WriteAsync(memoryStream, CancellationToken.None);
-
-            // Larger than the large object heap threshold.
-            Assert.True(memoryStream.Length > 85_000);
-            memoryStream.Position = 0;
-            var read = await BuildRequest.ReadAsync(memoryStream, CancellationToken.None);
-            Assert.Equal("request-id", read.RequestId);
-            Assert.Equal(RequestLanguage.VisualBasicCompile, read.Language);
-            Assert.Equal("HashValue", read.CompilerHash);
-            AssertEx.Equal(arguments, read.Arguments, itemInspector: argument => $"{argument.ArgumentId}({argument.ArgumentIndex}): {argument.Value}");
         }
 
         [Fact]

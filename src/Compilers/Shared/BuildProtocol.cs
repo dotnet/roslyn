@@ -133,11 +133,7 @@ namespace Microsoft.CodeAnalysis.CommandLine
                 throw new ArgumentException($"Request is over {MaximumRequestSize >> 20}MB in length");
             }
 
-            // Parse the request into the Request data structure.
-            // Read the whole request before parsing it, as BuildResponse.ReadAsync does. Parsing directly from the
-            // pipe issues a synchronous read per field, and on Windows each one is sync-over-async (the pipe is
-            // opened for asynchronous I/O) and waits for a free thread pool thread. The buffer is pooled because
-            // requests are often larger than the large object heap threshold.
+            // Buffer the request asynchronously before parsing to avoid sync-over-async reads from inStream.
             var requestBuffer = ArrayPool<byte>.Shared.Rent(length);
             try
             {
@@ -337,7 +333,7 @@ namespace Microsoft.CodeAnalysis.CommandLine
             await ReadAllAsync(stream, lengthBuffer, 4, cancellationToken).ConfigureAwait(false);
             var length = BitConverter.ToUInt32(lengthBuffer, 0);
 
-            // Read the response
+            // Buffer the response asynchronously before parsing to avoid sync-over-async reads from stream.
             var responseBuffer = new byte[length];
             await ReadAllAsync(stream,
                                responseBuffer,
