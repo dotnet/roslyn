@@ -17,9 +17,6 @@ parameters:
   default: ''
 - name: poolParameters
   type: object
-- name: collectDesktopCrashDumps
-  type: boolean
-  default: false
 
 jobs:
 - job: ${{ parameters.jobName }}
@@ -41,24 +38,6 @@ jobs:
 
     - template: install-dotnet.yml
 
-    - ${{ if parameters.collectDesktopCrashDumps }}:
-      - task: PowerShell@2
-        displayName: Install ProcDump for VSTest
-        inputs:
-          targetType: inline
-          script: |
-            $archive = Join-Path "$(Agent.TempDirectory)" "Procdump.zip"
-            $toolPath = Join-Path "$(Agent.TempDirectory)" "ProcDump"
-            Invoke-WebRequest -UseBasicParsing -Uri "https://download.sysinternals.com/files/Procdump.zip" -OutFile $archive
-            Expand-Archive -LiteralPath $archive -DestinationPath $toolPath -Force
-            foreach ($exe in @("procdump.exe", "procdump64.exe")) {
-              $signature = Get-AuthenticodeSignature -FilePath (Join-Path $toolPath $exe)
-              if ($signature.Status -ne "Valid" -or $signature.SignerCertificate.Subject -notmatch '(^|,\s*)O=Microsoft Corporation(,|$)') {
-                throw "Invalid Microsoft signature for ${exe}: $($signature.StatusMessage)"
-              }
-            }
-            Write-Host "##vso[task.setvariable variable=PROCDUMP_PATH]$toolPath"
-
     - task: PowerShell@2
       displayName: Run Unit Tests
       inputs:
@@ -71,41 +50,3 @@ jobs:
         configuration: ${{ parameters.configuration }}
         jobName: ${{ parameters.jobName }}
         testRunName: ${{ parameters.testRunName }}
-
-    - ${{ if parameters.collectDesktopCrashDumps }}:
-      - task: PowerShell@2
-        displayName: Link published crash dumps
-        condition: succeededOrFailed()
-        inputs:
-          targetType: inline
-          script: |
-            $logPath = "$(Build.SourcesDirectory)/artifacts/log/${{ parameters.configuration }}"
-            $dumps = @(Get-ChildItem -LiteralPath $logPath -Recurse -Filter "*.dmp" -File | Where-Object Length -gt 0)
-            if ($dumps.Count -eq 0) {
-              Write-Host "No nonempty dump files were staged for publication."
-              return
-            }
-
-            $dumps | ForEach-Object { Write-Host "Staged dump: $($_.FullName) ($($_.Length) bytes)" }
-            $artifactName = [uri]::EscapeDataString("${{ parameters.jobName }} Attempt $(System.JobAttempt) Logs")
-            $buildUri = "$(System.CollectionUri)$(System.TeamProjectId)/_build/results?buildId=$(Build.BuildId)"
-            $artifactApi = "$(System.CollectionUri)$(System.TeamProjectId)/_apis/build/builds/$(Build.BuildId)/artifacts?artifactName=$artifactName&api-version=7.1"
-            $artifact = Invoke-RestMethod -Uri $artifactApi -Headers @{ Authorization = "Bearer $env:SYSTEM_ACCESSTOKEN" }
-            if (-not $artifact.id) {
-              throw "AzDO did not return the published attempt logs artifact."
-            }
-
-            $artifactUri = "$buildUri&view=artifacts&type=publishedArtifacts"
-            $downloadUri = "$(System.CollectionUri)$(System.TeamProjectId)/_apis/build/builds/$(Build.BuildId)/artifacts?artifactName=$artifactName&`$format=zip&api-version=7.1"
-            $summaryPath = Join-Path "$(Agent.TempDirectory)" "crash-dumps.md"
-            @(
-              "### Crash diagnostics (attempt $(System.JobAttempt))"
-              ""
-              "[$($artifact.name)]($artifactUri) ([download this attempt's logs]($downloadUri))"
-              ""
-              $dumps | ForEach-Object { "- $($_.Name) ($($_.Length) bytes)" }
-            ) | Set-Content -LiteralPath $summaryPath -Encoding UTF8
-            Write-Host "AzDO crash dump artifact: $downloadUri"
-            Write-Host "##vso[task.uploadsummary]$summaryPath"
-        env:
-          SYSTEM_ACCESSTOKEN: $(System.AccessToken)
