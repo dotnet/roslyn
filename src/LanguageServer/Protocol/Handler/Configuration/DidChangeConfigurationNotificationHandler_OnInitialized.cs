@@ -13,6 +13,14 @@ internal sealed partial class DidChangeConfigurationNotificationHandler
 {
     public async Task OnInitializedAsync(ClientCapabilities clientCapabilities, RequestContext context, CancellationToken cancellationToken)
     {
+        // Visual Studio supplies these options through existing settings services. Registering here can
+        // add duplicate change notifications, and workspace/configuration support would add duplicate
+        // pulls until those services migrate to the LSP configuration flow.
+        if (clientCapabilities.HasVisualStudioLspCapability())
+        {
+            return;
+        }
+
         if (clientCapabilities?.Workspace?.DidChangeConfiguration?.DynamicRegistration is true)
         {
             await _clientLanguageServerManager.SendRequestAsync<RegistrationParams, JsonElement>(
