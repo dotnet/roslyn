@@ -36,5 +36,10 @@ internal static class JsonRpcTestDisposalHelper
         catch (IOException exception) when (exception.InnerException is SocketException { SocketErrorCode: SocketError.ConnectionReset })
         {
         }
+
+        // Completion can finish while local RPC target methods are still running. On .NET Framework, xUnit
+        // unloads the test AppDomain after the tests finish, and aborting a still-running dispatch makes
+        // the StreamJsonRpc scheduler call Environment.FailFast, crashing the test host.
+        await jsonRpc.DispatchCompletion.ConfigureAwait(false);
     }
 }
