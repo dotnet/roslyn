@@ -2812,6 +2812,16 @@
         <target state="translated">予期しないパラメーター リストです。</target>
         <note />
       </trans-unit>
+      <trans-unit id="ERR_UnionCaseForbiddenAttribute">
+        <source>Cannot use this attribute on a union case value parameter.</source>
+        <target state="new">Cannot use this attribute on a union case value parameter.</target>
+        <note />
+      </trans-unit>
+      <trans-unit id="ERR_UnionCaseOptionalOrDefaultValueAttributes">
+        <source>Cannot use an attribute that would make a union case value parameter optional or have a default value.</source>
+        <target state="new">Cannot use an attribute that would make a union case value parameter optional or have a default value.</target>
+        <note />
+      </trans-unit>
       <trans-unit id="ERR_UnionConstructorCallsDefaultConstructor">
         <source>A constructor declared in a 'union' declaration must have a 'this' initializer that calls a synthesized constructor or an explicitly declared constructor.</source>
         <target state="translated">'union' 宣言で宣言されたコンストラクターには、合成コンストラクターまたは明示的に宣言されたコンストラクターを呼び出す 'this' 初期化子が必要です。</target>
@@ -3270,6 +3280,11 @@
       <trans-unit id="IDS_FeatureUnboundGenericTypesInNameof">
         <source>unbound generic types in nameof operator</source>
         <target state="translated">nameof 演算子でバインドされていないジェネリック型</target>
+        <note />
+      </trans-unit>
+      <trans-unit id="IDS_FeatureUnionCaseAttributes">
+        <source>attributes on union case types</source>
+        <target state="new">attributes on union case types</target>
         <note />
       </trans-unit>
       <trans-unit id="IDS_FeatureUnions">
