@@ -114,10 +114,6 @@ variables:
       value: OSX.15.Amd64
 
 parameters:
-  - name: diagnosticPayloadBuildId
-    type: number
-    default: 0
-
   # These pools allow us to configure the pools once for multiple jobs.
   # We have to use parameters here as these are object typed.
   - name: ubuntuPool
@@ -157,7 +153,6 @@ stages:
 
 - stage: Windows_Release_Build
   dependsOn: []
-  condition: eq(${{ parameters.diagnosticPayloadBuildId }}, 0)
   jobs:
   - template: eng/pipelines/build-windows-job.yml
     parameters:
@@ -277,16 +272,10 @@ stages:
       helixAccessToken: $(HelixApiAccessToken)
 
 - stage: Windows_Release_Tests
-  ${{ if eq(parameters.diagnosticPayloadBuildId, 0) }}:
-    dependsOn: Windows_Release_Build
-  ${{ else }}:
-    dependsOn: []
+  dependsOn: Windows_Release_Build
   variables:
   - name: testArtifactName
-    ${{ if eq(parameters.diagnosticPayloadBuildId, 0) }}:
-      value: $[stageDependencies.Windows_Release_Build.Build_Windows_Release.outputs['SetTestArtifactName.testArtifactName']]
-    ${{ else }}:
-      value: Transport_Artifacts_Windows_Release-Attempt1
+    value: $[stageDependencies.Windows_Release_Build.Build_Windows_Release.outputs['SetTestArtifactName.testArtifactName']]
   - ${{ if ne(variables['System.TeamProject'], 'public') }}:
     - group: DotNet-HelixApi-Access
   jobs:
@@ -295,7 +284,6 @@ stages:
       testRunName: 'Test Windows Desktop Release 64 Single Machine'
       jobName: Test_Windows_Desktop_Release_64_Single_Machine
       testArtifactName: $(testArtifactName)
-      testArtifactBuildId: ${{ parameters.diagnosticPayloadBuildId }}
       configuration: Release
       poolParameters: ${{ parameters.vs2026PreviewPool }}
       collectDesktopCrashDumps: true

@@ -9,9 +9,6 @@ parameters:
 - name: testArtifactName
   type: string
   default: ''
-- name: testArtifactBuildId
-  type: number
-  default: 0
 - name: configuration
   type: string
   default: 'Debug'
@@ -34,12 +31,6 @@ jobs:
     - task: DownloadPipelineArtifact@2
       displayName: Download Test Payload
       inputs:
-        ${{ if ne(parameters.testArtifactBuildId, 0) }}:
-          buildType: specific
-          project: $(System.TeamProjectId)
-          definition: $(System.DefinitionId)
-          buildVersionToDownload: specific
-          pipelineId: ${{ parameters.testArtifactBuildId }}
         artifact: ${{ parameters.testArtifactName }}
         path: '$(Build.SourcesDirectory)'
 
