@@ -69,6 +69,9 @@ public sealed class RunTestsTests(ITestOutputHelper testOutputHelper) : Abstract
             CancellationToken.None);
 
         Assert.NotNull(results);
+        foreach (var result in results)
+            testOutputHelper.WriteLine($"[runTests] [{result.Stage}] {result.Message}");
+
         var finalProgress = results
             .Select(static result => result.Progress)
             .Where(static progress => progress.HasValue)
