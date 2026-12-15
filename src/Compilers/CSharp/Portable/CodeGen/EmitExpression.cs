@@ -11,6 +11,7 @@ using System.Reflection.Metadata;
 using System.Runtime.CompilerServices;
 using Microsoft.CodeAnalysis.CodeGen;
 using Microsoft.CodeAnalysis.CSharp.Symbols;
+using Microsoft.CodeAnalysis.CSharp.Symbols.Metadata.PE;
 using Microsoft.CodeAnalysis.Emit;
 using Microsoft.CodeAnalysis.PooledObjects;
 using Roslyn.Utilities;
@@ -2082,7 +2083,14 @@ namespace Microsoft.CodeAnalysis.CSharp.CodeGen
                     bool hasMethodImplementation = false;
                     foreach (var member in receiverType.GetMembers())
                     {
-                        if (member is MethodSymbol { OverriddenMethod: { } overriddenMethod } &&
+                        MethodSymbol overriddenMethod = member switch
+                        {
+                            MethodSymbol { OverriddenMethod: { } sourceOverriddenMethod } => sourceOverriddenMethod,
+                            PEMethodSymbol { ExplicitlyOverriddenClassMethod: { } peOverriddenMethod } => peOverriddenMethod,
+                            _ => null
+                        };
+
+                        if (overriddenMethod is not null &&
                             overriddenMethod.GetLeastOverriddenMethod(receiverType) == (object)leastOverriddenMethod)
                         {
                             hasMethodImplementation = true;

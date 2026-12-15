@@ -7,6 +7,8 @@ using System.Collections.Immutable;
 using System.Diagnostics;
 using System.Linq;
 using Microsoft.CodeAnalysis.PooledObjects;
+using Microsoft.CodeAnalysis.CSharp.Symbols.Metadata.PE;
+using Microsoft.CodeAnalysis.CSharp.Symbols.Retargeting;
 using Roslyn.Utilities;
 
 namespace Microsoft.CodeAnalysis.CSharp.Symbols
@@ -295,7 +297,24 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
 
                 foreach (var member in namedType.GetMembers())
                 {
-                    if (member is MethodSymbol { OverriddenMethod: { } overriddenMethod } &&
+                    if (member is not MethodSymbol method)
+                    {
+                        continue;
+                    }
+
+                    Debug.Assert(member is not RetargetingMethodSymbol
+                    {
+                        ExplicitlyOverriddenClassMethod: { } retargetedOverriddenMethod
+                    } || retargetedOverriddenMethod.GetLeastOverriddenMethod(namedType) != (object)objectToString, "This shouldn't be reachable with the current implementation. If it becomes reachable, add an explicit test.");
+
+                    var overriddenMethod = method switch
+                    {
+                        { OverriddenMethod: { } o } => o,
+                        PEMethodSymbol { ExplicitlyOverriddenClassMethod: { } e } => e,
+                        _ => null
+                    };
+
+                    if (overriddenMethod is not null &&
                         overriddenMethod.GetLeastOverriddenMethod(namedType) == (object)objectToString)
                     {
                         return true;

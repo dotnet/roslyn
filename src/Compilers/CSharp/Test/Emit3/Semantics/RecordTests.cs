@@ -1640,15 +1640,19 @@ public unsafe record C
         [WorkItem("https://github.com/dotnet/roslyn/issues/86722")]
         public void PrintMembers_RefStructComputedProperty_ToStringOverriddenWithDifferentName()
         {
-            var vbSource = """
-                Imports System.Runtime.CompilerServices
+            var ilSource = """
+                .class public sequential ansi sealed beforefieldinit RefLike extends [mscorlib]System.ValueType
+                {
+                    .custom instance void [mscorlib]System.Runtime.CompilerServices.IsByRefLikeAttribute::.ctor() = (01 00 00 00)
 
-                <IsByRefLike>
-                Public Structure RefLike
-                    Public Overrides Function tostring() As String
-                        Return "ok"
-                    End Function
-                End Structure
+                    .method public hidebysig virtual instance string Display() cil managed
+                    {
+                        .override method instance string [mscorlib]System.ValueType::ToString()
+                        .maxstack 1
+                        ldstr "ok"
+                        ret
+                    }
+                }
                 """;
             var src = """
                 public record C
@@ -1662,9 +1666,7 @@ public unsafe record C
                 }
                 """;
 
-            var vbComp = CreateVisualBasicCompilation(vbSource, referencedAssemblies: TargetFrameworkUtil.GetReferences(TargetFramework.Net100));
-            vbComp.VerifyEmitDiagnostics();
-            var comp = CreateCompilation(src, references: [vbComp.EmitToImageReference()], options: TestOptions.ReleaseExe);
+            var comp = CreateCompilationWithIL(src, ilSource, targetFramework: TargetFramework.Net100, options: TestOptions.ReleaseExe);
             CompileAndVerify(comp, expectedOutput: ExecutionConditionUtil.IsCoreClr ? "C { P = ok }" : null, verify: Verification.Fails with
             {
                 ILVerifyMessage = """
