@@ -19,6 +19,7 @@ using System.Xml.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Test.Utilities;
 using Microsoft.CodeAnalysis.Text;
+using Roslyn.Utilities;
 
 namespace Roslyn.Test.Utilities
 {
@@ -204,7 +205,7 @@ namespace Roslyn.Test.Utilities
         /// NOTE: the path is not appropriate for actually writing files during tests, use TempRoot instead for that.
         /// </summary>
         public static string CreateAbsolutePath(string suffix)
-            => Path.Combine(Path.GetTempPath(), suffix);
+            => Path.Combine(TempPathUtilities.GetTempPath(), suffix);
 
         public const string WindowsRoot = @"Q:\";
         public const string UnixRoot = @"/q/";

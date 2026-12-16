@@ -7,6 +7,7 @@
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Diagnostics;
+using System.Linq;
 using Microsoft.CodeAnalysis.CSharp.Symbols;
 using Roslyn.Utilities;
 
@@ -25,6 +26,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             : base(next)
         {
             Debug.Assert(!parameters.IsDefaultOrEmpty);
+            Debug.Assert(!parameters.Any(static p => p.ContainingSymbol is SynthesizedUnionCtor));
             _parameters = parameters;
         }
 

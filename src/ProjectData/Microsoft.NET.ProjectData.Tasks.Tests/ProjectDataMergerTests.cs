@@ -2,13 +2,14 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for more information.
 
+using Roslyn.Utilities;
 using Xunit;
 
 namespace Microsoft.NET.ProjectData.Tasks.Tests;
 
 public class ProjectDataMergerTests
 {
-	private const string CurrentVersion = "version=2.5";
+	private const string CurrentVersion = "version=2.6";
 
 	private const string SliceNet8 = "[project]\nlanguage=C#\n[sliceDimensions]\nTargetFramework=net8.0\n";
 	private const string SliceNet9 = "[project]\nlanguage=C#\n[sliceDimensions]\nTargetFramework=net9.0\n";
@@ -16,7 +17,7 @@ public class ProjectDataMergerTests
 
 	private static string MakeTempDir()
 	{
-		string dir = Path.Combine(Path.GetTempPath(), "lscache-" + Guid.NewGuid().ToString("N"));
+		string dir = Path.Combine(TempPathUtilities.GetTempPath(), "lscache-" + Guid.NewGuid().ToString("N"));
 		Directory.CreateDirectory(dir);
 		return dir;
 	}

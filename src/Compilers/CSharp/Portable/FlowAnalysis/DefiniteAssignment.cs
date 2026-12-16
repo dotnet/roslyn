@@ -1455,6 +1455,17 @@ namespace Microsoft.CodeAnalysis.CSharp
                             expression = fieldAccess.ReceiverOpt;
                             continue;
                         }
+                    case BoundKind.InlineArrayAccess:
+                        {
+                            var elementAccess = (BoundInlineArrayAccess)expression;
+                            if (elementAccess.GetItemOrSliceHelper is WellKnownMember.System_Span_T__get_Item or WellKnownMember.System_ReadOnlySpan_T__get_Item)
+                            {
+                                expression = elementAccess.Expression;
+                                continue;
+                            }
+                            Debug.Assert(elementAccess.GetItemOrSliceHelper is WellKnownMember.System_Span_T__Slice_Int_Int or WellKnownMember.System_ReadOnlySpan_T__Slice_Int_Int);
+                            goto default;
+                        }
                     case BoundKind.Local:
                         var result = ((BoundLocal)expression).LocalSymbol;
                         _usedVariables.Add(result);
@@ -2568,7 +2579,40 @@ namespace Microsoft.CodeAnalysis.CSharp
         {
             if (shouldReadOperand)
             {
-                VisitRvalue(operand);
+                if (operand is BoundInlineArrayAccess)
+                {
+                    // Check the inline array after visiting the index, which can assign it (e.g., `&b[Initialize(out b)]`).
+                    VisitLvalue(operand);
+
+                    // As in an ordinary read of `b[i]`, check the inline array `b` with its own syntax rather than that of `b[i]`;
+                    // region analysis uses the syntax of a read to determine whether the read is inside the region.
+                    BoundExpression readExpression = operand;
+                    while (readExpression is BoundInlineArrayAccess elementAccess)
+                    {
+                        // `UseNonFieldSymbolUnsafely` doesn't look through slices, so `shouldReadOperand` is false for them.
+                        Debug.Assert(elementAccess.GetItemOrSliceHelper is WellKnownMember.System_Span_T__get_Item or WellKnownMember.System_ReadOnlySpan_T__get_Item);
+                        readExpression = elementAccess.Expression;
+                    }
+
+                    // The traversal might have already left a region containing the read expression (e.g., `b` in `&b[i]`).
+                    var savedRegionPlace = this.regionPlace;
+                    if (RegionContains(readExpression.Syntax.Span))
+                    {
+                        this.regionPlace = RegionPlace.Inside;
+                    }
+                    else
+                    {
+                        // The traversal can be inside the region here only if the region contains the whole operand, including the read expression.
+                        Debug.Assert(this.regionPlace != RegionPlace.Inside);
+                    }
+
+                    CheckAssigned(readExpression, readExpression.Syntax);
+                    this.regionPlace = savedRegionPlace;
+                }
+                else
+                {
+                    VisitRvalue(operand);
+                }
             }
             else
             {

@@ -15,7 +15,6 @@ namespace Microsoft.CodeAnalysis;
 internal interface IBuildEnvironment
 {
     public string CurrentDirectory { get; }
-    public string? GetTempPath();
     public string GetFullyQualifiedPath(string path);
     public string? GetEnvironmentVariable(string name);
     public IReadOnlyDictionary<string, string> GetEnvironmentVariables();
