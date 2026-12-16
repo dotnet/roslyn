@@ -660,7 +660,7 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols.Metadata.PE
             }
         }
 
-        internal override Symbol AssociatedSymbol => null;
+        internal sealed override Symbol AssociatedSymbol => null;
 
         private bool RequiresUnsafe
         {
