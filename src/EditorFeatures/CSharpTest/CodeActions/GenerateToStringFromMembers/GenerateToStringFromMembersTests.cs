@@ -435,12 +435,10 @@ public sealed class GenerateToStringFromMembersTests
         }.RunAsync();
 
     [Fact]
-    public Task TestRecord_PrintMembersOnly()
+    public Task TestRecord_NoActionWhenToStringExists()
         => new VerifyCS.Test
         {
             TestCode = """
-            using System.Text;
-
             record Program
             {
                 [|int a;|]
@@ -451,31 +449,7 @@ public sealed class GenerateToStringFromMembersTests
                 }
             }
             """,
-            FixedCode = """
-            using System.Runtime.CompilerServices;
-            using System.Text;
-
-            record Program
-            {
-                int a;
-
-                public override string ToString()
-                {
-                    return "Program";
-                }
-
-                protected virtual bool PrintMembers(StringBuilder builder)
-                {
-                    RuntimeHelpers.EnsureSufficientExecutionStack();
-                    builder.Append(nameof(a));
-                    builder.Append(" = ");
-                    builder.Append(a);
-                    return true;
-                }
-            }
-            """,
             LanguageVersion = LanguageVersion.Preview,
-            CodeActionEquivalenceKey = FeaturesResources.Generate_PrintMembers,
         }.RunAsync();
 
     [Fact]
@@ -694,7 +668,7 @@ public sealed class GenerateToStringFromMembersTests
         }.RunAsync();
 
     [Fact]
-    public Task TestDerivedRecord_PrintMembersOverride()
+    public Task TestDerivedRecord_ToStringAndPrintMembersOverride()
         => new VerifyCS.Test
         {
             TestCode = """
@@ -711,11 +685,6 @@ public sealed class GenerateToStringFromMembersTests
             record Program : Base
             {
                 [|int a;|]
-
-                public override string ToString()
-                {
-                    return "Program";
-                }
             }
             """,
             FixedCode = """
@@ -735,7 +704,16 @@ public sealed class GenerateToStringFromMembersTests
 
                 public override string ToString()
                 {
-                    return "Program";
+                    StringBuilder builder = new StringBuilder();
+                    builder.Append(nameof(Program));
+                    builder.Append(" { ");
+                    if (PrintMembers(builder))
+                    {
+                        builder.Append(' ');
+                    }
+
+                    builder.Append('}');
+                    return builder.ToString();
                 }
 
                 protected override bool PrintMembers(StringBuilder builder)
@@ -753,6 +731,7 @@ public sealed class GenerateToStringFromMembersTests
             }
             """,
             LanguageVersion = LanguageVersion.Preview,
-            CodeActionEquivalenceKey = FeaturesResources.Generate_PrintMembers,
+            CodeActionIndex = 1,
+            CodeActionEquivalenceKey = FeaturesResources.Generate_ToString_and_PrintMembers,
         }.RunAsync();
 }

@@ -895,11 +895,6 @@ Pamiętaj, aby nie używać specyfikatora „tt” dla wszystkich języków, w k
         <target state="translated">Generuj metodę równa się(...)</target>
         <note />
       </trans-unit>
-      <trans-unit id="Generate_PrintMembers">
-        <source>Generate PrintMembers(...)</source>
-        <target state="new">Generate PrintMembers(...)</target>
-        <note />
-      </trans-unit>
       <trans-unit id="Generate_ToString">
         <source>Generate ToString()</source>
         <target state="new">Generate ToString()</target>

@@ -895,11 +895,6 @@ Assicurarsi di usare l'identificatore "tt" per le lingue per le quali è necessa
         <target state="translated">Genera Equals(...)</target>
         <note />
       </trans-unit>
-      <trans-unit id="Generate_PrintMembers">
-        <source>Generate PrintMembers(...)</source>
-        <target state="new">Generate PrintMembers(...)</target>
-        <note />
-      </trans-unit>
       <trans-unit id="Generate_ToString">
         <source>Generate ToString()</source>
         <target state="new">Generate ToString()</target>

@@ -895,11 +895,6 @@ Stellen Sie sicher, dass Sie den Bezeichner "tt" für Sprachen verwenden, für d
         <target state="translated">Gleich(...) generieren</target>
         <note />
       </trans-unit>
-      <trans-unit id="Generate_PrintMembers">
-        <source>Generate PrintMembers(...)</source>
-        <target state="new">Generate PrintMembers(...)</target>
-        <note />
-      </trans-unit>
       <trans-unit id="Generate_ToString">
         <source>Generate ToString()</source>
         <target state="new">Generate ToString()</target>

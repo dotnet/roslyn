@@ -210,9 +210,6 @@
   <data name="Generate_GetHashCode" xml:space="preserve">
     <value>Generate GetHashCode()</value>
   </data>
-  <data name="Generate_PrintMembers" xml:space="preserve">
-    <value>Generate PrintMembers(...)</value>
-  </data>
   <data name="Generate_ToString" xml:space="preserve">
     <value>Generate ToString()</value>
   </data>

@@ -15,7 +15,6 @@ using Microsoft.CodeAnalysis.LanguageService;
 using Microsoft.CodeAnalysis.PooledObjects;
 using Microsoft.CodeAnalysis.Shared.Extensions;
 using Microsoft.CodeAnalysis.Text;
-using Roslyn.Utilities;
 
 namespace Microsoft.CodeAnalysis.GenerateToStringFromMembers;
 
@@ -24,8 +23,8 @@ using static GenerateFromMembersHelpers;
 /// <summary>
 /// Offers to generate an explicit <see cref="object.ToString"/> from the selected
 /// members of a class, struct, or record, so its logic can be customized instead of
-/// written from scratch. For records, <c>PrintMembers</c> can be generated as well,
-/// either on its own or together with a <c>ToString</c> that delegates to it.
+/// written from scratch. For records, the <c>ToString</c> can instead delegate to a
+/// generated <c>PrintMembers</c>, like the synthesized one does.
 /// </summary>
 [ExportCodeRefactoringProvider(LanguageNames.CSharp, LanguageNames.VisualBasic,
     Name = PredefinedCodeRefactoringProviderNames.GenerateToStringFromMembers), Shared]
@@ -37,18 +36,6 @@ internal sealed partial class GenerateToStringFromMembersCodeRefactoringProvider
     private const string ToStringName = nameof(object.ToString);
     private const string PrintMembersName = WellKnownMemberNames.PrintMembersMethodName;
 
-    /// <summary>
-    /// How the generated <c>ToString</c> prints the members: directly in its own body,
-    /// or by delegating to <c>PrintMembers</c> like the synthesized record
-    /// <c>ToString</c> does.
-    /// </summary>
-    private enum ToStringKind
-    {
-        None,
-        InlinedMembers,
-        DelegatingToPrintMembers,
-    }
-
     public override async Task ComputeRefactoringsAsync(CodeRefactoringContext context)
     {
         var (document, textSpan, cancellationToken) = context;
@@ -58,7 +45,7 @@ internal sealed partial class GenerateToStringFromMembersCodeRefactoringProvider
         var actions = await GetSelectedMembersRefactoringsAsync(document, textSpan, cancellationToken).ConfigureAwait(false);
         if (!actions.IsDefaultOrEmpty)
         {
-            context.RegisterRefactorings(actions);
+            context.RegisterRefactorings(actions, textSpan);
             return;
         }
 
@@ -84,12 +71,7 @@ internal sealed partial class GenerateToStringFromMembersCodeRefactoringProvider
         if (!IsStringBuilderAvailable(semanticModel))
             return default;
 
-        var syntaxFacts = document.GetRequiredLanguageService<ISyntaxFactsService>();
-        var root = await document.GetRequiredSyntaxRootAsync(cancellationToken).ConfigureAwait(false);
-        var typeDeclaration = syntaxFacts.GetContainingTypeDeclaration(root, textSpan.Start);
-        RoslynDebug.AssertNotNull(typeDeclaration);
-
-        return CreateActions(document, typeDeclaration, info.ContainingType, info.SelectedMembers);
+        return CreateActions(document, info.ContainingType, info.SelectedMembers);
     }
 
     private static async Task<ImmutableArray<CodeAction>> GetTypeHeaderRefactoringsAsync(
@@ -126,45 +108,41 @@ internal sealed partial class GenerateToStringFromMembersCodeRefactoringProvider
         if (members.IsEmpty)
             return default;
 
-        return CreateActions(document, typeDeclaration, containingType, members);
+        return CreateActions(document, containingType, members);
     }
 
     private static bool IsStringBuilderAvailable(SemanticModel semanticModel)
         => semanticModel.Compilation.GetTypeByMetadataName("System.Text.StringBuilder") != null;
 
     private static ImmutableArray<CodeAction> CreateActions(
-        Document document, SyntaxNode typeDeclaration, INamedTypeSymbol containingType, ImmutableArray<ISymbol> members)
+        Document document, INamedTypeSymbol containingType, ImmutableArray<ISymbol> members)
     {
         GetExistingMemberInfo(containingType, out var hasToString, out var hasPrintMembers);
 
+        // This feature is "make me a ToString". If the type already has one, there
+        // is nothing to offer (in particular, no PrintMembers-only offering).
+        if (hasToString)
+            return default;
+
         using var _ = ArrayBuilder<CodeAction>.GetInstance(out var actions);
 
-        if (!hasToString)
-        {
-            // One click should give a viable ToString. If the record already has a
-            // PrintMembers, delegate to it like the synthesized ToString does.
-            // Otherwise print the members directly in the ToString body, so the
-            // generated member works on its own without also needing PrintMembers.
-            var toStringKind = containingType.IsRecord && hasPrintMembers
-                ? ToStringKind.DelegatingToPrintMembers
-                : ToStringKind.InlinedMembers;
-            actions.Add(new GenerateToStringAction(
-                document, typeDeclaration, containingType, members,
-                toStringKind, generatePrintMembers: false));
-        }
+        // One click should give a viable ToString. If the record already has a
+        // PrintMembers, delegate to it like the synthesized ToString does.
+        // Otherwise print the members directly in the ToString body, so the
+        // generated member works on its own without also needing PrintMembers.
+        actions.Add(new GenerateToStringAction(
+            document, containingType, members,
+            delegateToPrintMembers: containingType.IsRecord && hasPrintMembers,
+            generatePrintMembers: false));
 
         if (containingType.IsRecord && !hasPrintMembers)
         {
-            // Records also get the option to generate PrintMembers: on its own when
-            // a ToString already exists, or together with a ToString that delegates
-            // to it when it does not.
-            actions.Add(hasToString
-                ? new GenerateToStringAction(
-                    document, typeDeclaration, containingType, members,
-                    ToStringKind.None, generatePrintMembers: true)
-                : new GenerateToStringAction(
-                    document, typeDeclaration, containingType, members,
-                    ToStringKind.DelegatingToPrintMembers, generatePrintMembers: true));
+            // Records also get the option to generate PrintMembers together with a
+            // ToString that delegates to it.
+            actions.Add(new GenerateToStringAction(
+                document, containingType, members,
+                delegateToPrintMembers: true,
+                generatePrintMembers: true));
         }
 
         return actions.ToImmutableAndClear();

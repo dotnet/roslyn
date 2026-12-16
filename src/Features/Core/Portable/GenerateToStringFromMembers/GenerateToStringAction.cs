@@ -12,7 +12,6 @@ using Microsoft.CodeAnalysis.CodeGeneration;
 using Microsoft.CodeAnalysis.Editing;
 using Microsoft.CodeAnalysis.PooledObjects;
 using Microsoft.CodeAnalysis.Shared.Extensions;
-using Roslyn.Utilities;
 
 namespace Microsoft.CodeAnalysis.GenerateToStringFromMembers;
 
@@ -20,23 +19,17 @@ internal sealed partial class GenerateToStringFromMembersCodeRefactoringProvider
 {
     private sealed partial class GenerateToStringAction(
         Document document,
-        SyntaxNode typeDeclaration,
         INamedTypeSymbol containingType,
         ImmutableArray<ISymbol> selectedMembers,
-        ToStringKind toStringKind,
+        bool delegateToPrintMembers,
         bool generatePrintMembers) : CodeAction
     {
         public override string EquivalenceKey => Title;
 
         public override string Title
-            => (toStringKind, generatePrintMembers) switch
-            {
-                (ToStringKind.InlinedMembers, false) => FeaturesResources.Generate_ToString,
-                (ToStringKind.DelegatingToPrintMembers, false) => FeaturesResources.Generate_ToString,
-                (ToStringKind.DelegatingToPrintMembers, true) => FeaturesResources.Generate_ToString_and_PrintMembers,
-                (ToStringKind.None, true) => FeaturesResources.Generate_PrintMembers,
-                _ => throw ExceptionUtilities.Unreachable(),
-            };
+            => generatePrintMembers
+                ? FeaturesResources.Generate_ToString_and_PrintMembers
+                : FeaturesResources.Generate_ToString;
 
         protected override async Task<Document> GetChangedDocumentAsync(CancellationToken cancellationToken)
         {
@@ -51,12 +44,12 @@ internal sealed partial class GenerateToStringFromMembersCodeRefactoringProvider
             // the readonly-ness of the PrintMembers the record currently has.
             var isReadOnly = IsPrintMembersReadOnly(containingType);
 
-            if (toStringKind == ToStringKind.DelegatingToPrintMembers)
+            if (delegateToPrintMembers)
             {
                 methods.Add(generator.CreateRecordToStringMethod(
                     generatorInternal, compilation, containingType, isReadOnly));
             }
-            else if (toStringKind == ToStringKind.InlinedMembers)
+            else
             {
                 methods.Add(generator.CreateInlinedMembersToStringMethod(
                     generatorInternal, compilation, containingType, selectedMembers, isReadOnly));
@@ -68,11 +61,24 @@ internal sealed partial class GenerateToStringFromMembersCodeRefactoringProvider
                     compilation, containingType, selectedMembers, isReadOnly));
             }
 
+            var typeDeclaration = await GetTypeDeclarationAsync(cancellationToken).ConfigureAwait(false);
+
             var info = await document.GetCodeGenerationInfoAsync(CodeGenerationContext.Default, cancellationToken).ConfigureAwait(false);
             var newTypeDeclaration = info.Service.AddMembers(typeDeclaration, methods, info, cancellationToken);
 
             return await UpdateDocumentAndAddImportsAsync(
                 typeDeclaration, newTypeDeclaration, cancellationToken).ConfigureAwait(false);
+        }
+
+        private async Task<SyntaxNode> GetTypeDeclarationAsync(CancellationToken cancellationToken)
+        {
+            // The containing type is declared in this document (the refactoring was
+            // offered on its header or on members selected within it), so add the
+            // generated members to that declaration.
+            var root = await document.GetRequiredSyntaxRootAsync(cancellationToken).ConfigureAwait(false);
+            var declarationReference = containingType.DeclaringSyntaxReferences
+                .First(r => r.SyntaxTree == root.SyntaxTree);
+            return await declarationReference.GetSyntaxAsync(cancellationToken).ConfigureAwait(false);
         }
 
         private static bool IsPrintMembersReadOnly(INamedTypeSymbol containingType)
