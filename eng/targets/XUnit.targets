@@ -43,6 +43,14 @@
     </ItemGroup>
   </Target>
 
+  <!--
+    xUnit passes the project's full path to the compiler for use by it's AOT source generator. This has the side effect of breaking our
+    determinism validation since the path then gets included in the checking. Since we don't use AOT support, remove it.
+  -->
+  <ItemGroup Condition="'$(XunitTestProjectAOT)' != 'true'">
+    <CompilerVisibleProperty Remove="MSBuildProjectFullPath" />
+  </ItemGroup>
+
   <ItemGroup>
     <!-- Include BannedSymbols covering all test projects -->
     <AdditionalFiles Include="$(MSBuildThisFileDirectory)..\config\test\BannedSymbols.txt" />
