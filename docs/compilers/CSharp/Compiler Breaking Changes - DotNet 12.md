@@ -231,7 +231,7 @@ See also https://github.com/dotnet/roslyn/issues/86179.
 
 ***Introduced in Visual Studio 2026 version 18.15***
 
-A record whose synthesized `PrintMembers` would print a public instance property of a ref struct type now reports an error, unless the ref struct overrides `ToString`.
+A record whose synthesized `PrintMembers` would print a public instance property of a ref struct type now reports an error, unless the ref struct declares a public override named `ToString`.
 The same applies to a property whose type is a type parameter with the `allows ref struct` anti-constraint.
 Previously, concrete ref struct properties compiled but printing the value required boxing the ref struct, so the generated `PrintMembers` method was invalid and failed at runtime with `InvalidProgramException`.
 For a type parameter with only the `allows ref struct` anti-constraint, the generated method omitted the property value.

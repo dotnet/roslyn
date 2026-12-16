@@ -7,8 +7,6 @@ using System.Collections.Immutable;
 using System.Diagnostics;
 using System.Linq;
 using Microsoft.CodeAnalysis.PooledObjects;
-using Microsoft.CodeAnalysis.CSharp.Symbols.Metadata.PE;
-using Microsoft.CodeAnalysis.CSharp.Symbols.Retargeting;
 using Roslyn.Utilities;
 
 namespace Microsoft.CodeAnalysis.CSharp.Symbols
@@ -257,7 +255,6 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
                 return F.ExpressionStatement(F.Call(receiver: builder, F.WellKnownMethod(WellKnownMember.System_Text_StringBuilder__AppendString), F.StringLiteral(value)));
             }
 
-            // Printing a ref struct value that doesn't override ToString would require boxing it, which the runtime rejects.
             bool reportUnprintableRefStructProperties(ImmutableArray<Symbol> printableMembers)
             {
                 bool reported = false;
@@ -295,26 +292,11 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
                     return true;
                 }
 
-                foreach (var member in namedType.GetMembers())
+                // As in Binder.CheckRestrictedTypeReceiver, the ref struct must supply the implementation to avoid boxing.
+                foreach (var member in namedType.GetMembers(objectToString.Name))
                 {
-                    if (member is not MethodSymbol method)
-                    {
-                        continue;
-                    }
-
-                    Debug.Assert(member is not RetargetingMethodSymbol
-                    {
-                        ExplicitlyOverriddenClassMethod: { } retargetedOverriddenMethod
-                    } || retargetedOverriddenMethod.GetLeastOverriddenMethod(namedType) != (object)objectToString, "This shouldn't be reachable with the current implementation. If it becomes reachable, add an explicit test.");
-
-                    var overriddenMethod = method switch
-                    {
-                        { OverriddenMethod: { } o } => o,
-                        PEMethodSymbol { ExplicitlyOverriddenClassMethod: { } e } => e,
-                        _ => null
-                    };
-
-                    if (overriddenMethod is not null &&
+                    if (member is MethodSymbol { OverriddenMethod: { } overriddenMethod } &&
+                        IsPublicInstanceMember(member) &&
                         overriddenMethod.GetLeastOverriddenMethod(namedType) == (object)objectToString)
                     {
                         return true;

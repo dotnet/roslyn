@@ -1636,16 +1636,18 @@ public unsafe record C
                 );
         }
 
-        [Fact]
+        [Theory]
+        [InlineData("public", "Display")]
+        [InlineData("family", "ToString")]
         [WorkItem("https://github.com/dotnet/roslyn/issues/86722")]
-        public void PrintMembers_RefStructComputedProperty_ToStringOverriddenWithDifferentName()
+        public void PrintMembers_RefStructComputedProperty_ToStringOverrideRenamedOrNonPublic(string accessibility, string methodName)
         {
-            var ilSource = """
+            var ilSource = $$"""
                 .class public sequential ansi sealed beforefieldinit RefLike extends [mscorlib]System.ValueType
                 {
                     .custom instance void [mscorlib]System.Runtime.CompilerServices.IsByRefLikeAttribute::.ctor() = (01 00 00 00)
 
-                    .method public hidebysig virtual instance string Display() cil managed
+                    .method {{accessibility}} hidebysig virtual instance string {{methodName}}() cil managed
                     {
                         .override method instance string [mscorlib]System.ValueType::ToString()
                         .maxstack 1
@@ -1659,20 +1661,13 @@ public unsafe record C
                 {
                     public RefLike P => default;
                 }
-
-                public class Program
-                {
-                    public static void Main() => System.Console.Write(new C().ToString());
-                }
                 """;
 
-            var comp = CreateCompilationWithIL(src, ilSource, targetFramework: TargetFramework.Net100, options: TestOptions.ReleaseExe);
-            CompileAndVerify(comp, expectedOutput: ExecutionConditionUtil.IsCoreClr ? "C { P = ok }" : null, verify: Verification.Fails with
-            {
-                ILVerifyMessage = """
-                    [get_P]: Return type is ByRef, TypedReference, ArgHandle, or ArgIterator. { Offset = 0x9 }
-                    """
-            }).VerifyDiagnostics();
+            var comp = CreateCompilationWithIL(src, ilSource, targetFramework: TargetFramework.Net100);
+            comp.VerifyEmitDiagnostics(
+                // (3,20): error CS9405: Record member 'C.PrintMembers(StringBuilder)' must be declared explicitly because property 'C.P' has type 'RefLike', which is a ref struct or a type parameter allowing ref structs that cannot be printed automatically unless it overrides ToString.
+                //     public RefLike P => default;
+                Diagnostic(ErrorCode.ERR_RecordPrintMembersRefStructProperty, "P").WithArguments("C.PrintMembers(System.Text.StringBuilder)", "C.P", "RefLike").WithLocation(3, 20));
         }
 
         [Fact]
