@@ -5,6 +5,7 @@
 using System.Collections.Immutable;
 using System.Diagnostics;
 using System.Text;
+using Roslyn.Test.Utilities;
 using Roslyn.Utilities;
 
 namespace Microsoft.NET.ProjectData.Tests;
@@ -30,6 +31,28 @@ public class CacheFileReaderTests : IDisposable
 		=> Trace.Listeners.Remove(this.listener);
 
 	#region Header and Structure
+
+	[Fact, WorkItem("https://github.com/microsoft/vscode-dotnettools/issues/3979")]
+	public async Task LegacyCache_WithoutLaunchProperties_StillProvidesTargetPath()
+	{
+		string content = """
+			version=2.5
+
+			[project]
+			language=C#
+
+			[properties]
+			TargetPath=<PATH>bin/App.dll
+			""";
+
+		ImmutableArray<CachedSliceData> slices = await ParseAsync(content);
+		var properties = Assert.Single(ProjectDataSnapshotFactory.CreateSnapshots(slices)).Typed();
+
+		Assert.Equal(Path.Combine(TestProjectDirectory, "bin", "App.dll"), properties.TargetPath);
+		Assert.Null(properties.RunCommand);
+		Assert.Null(properties.RunArguments);
+		Assert.Null(properties.RunWorkingDirectory);
+	}
 
 	[Theory]
 	[InlineData("2.3", null)]
@@ -3229,6 +3252,46 @@ public class CacheFileReaderTests : IDisposable
 		Assert.Equal(2, sdk11Slices[0].AnalyzerConfigFiles.Length);
 		Assert.Contains(sdk11Slices[0].AnalyzerConfigFiles, path => path.EndsWith(Path.Combine("config", "analysislevel_11_default.globalconfig"), StringComparison.OrdinalIgnoreCase));
 		Assert.Contains(sdk11Slices[0].AnalyzerConfigFiles, path => path.EndsWith(Path.Combine("config", "analysislevelstyle_default.globalconfig"), StringComparison.OrdinalIgnoreCase));
+	}
+
+	[Fact]
+	public async Task AnalyzerReferences_NoSdkBinding_SkipsEntireCompressedSdkTrees()
+	{
+		string content = """
+			version=2
+
+			[project]
+			language=C#
+
+			[analyzerReferences]
+			local/
+			 Before.dll
+			<NETSDK>/Sdks/Microsoft.NET.Sdk/
+			 analyzers/
+			  Microsoft.CodeAnalysis.CSharp.NetAnalyzers.dll
+			  Microsoft.CodeAnalysis.NetAnalyzers.dll
+			 codestyle/cs/
+			  Microsoft.CodeAnalysis.CodeStyle.dll
+			  Microsoft.CodeAnalysis.CodeStyle.Fixes.dll
+			local/
+			 nested/
+			  After.dll
+			<NETSDK>/Other/
+			 Nested/
+			  Other.dll
+			<NETSDK>/Standalone.dll
+			Last.dll
+			""";
+
+		CachedSliceData slice = Assert.Single(await ParseAsync(content));
+
+		Assert.Collection(
+			slice.AnalyzerReferences,
+			path => Assert.Equal(Path.Combine(TestProjectDirectory, "local", "Before.dll"), path),
+			path => Assert.Equal(Path.Combine(TestProjectDirectory, "local", "nested", "After.dll"), path),
+			path => Assert.Equal(Path.Combine(TestProjectDirectory, "Last.dll"), path));
+		string warning = Assert.Single(this.listener.Warnings.Split('\n', StringSplitOptions.RemoveEmptyEntries));
+		Assert.Contains("Skipping <NETSDK> path(s)", warning);
 	}
 
 	[Fact]

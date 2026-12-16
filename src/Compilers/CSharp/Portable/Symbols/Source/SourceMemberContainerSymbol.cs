@@ -5021,7 +5021,21 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
                         Debug.Assert(typeSyntax != null);
                         parametersBuilder.Add(parameterSyntax);
 
-                        SyntaxToken syntaxToken = parameterSyntax.GetFirstToken();
+                        SyntaxToken syntaxToken;
+                        if (parameterSyntax.AttributeLists.Count != 0)
+                        {
+                            MessageID.IDS_FeatureUnionCaseAttributes.CheckFeatureAvailability(
+                                diagnostics,
+                                compilation,
+                                parameterSyntax.AttributeLists.First().GetLocation());
+
+                            syntaxToken = parameterSyntax.AttributeLists.Last().GetLastToken().GetNextToken();
+                        }
+                        else
+                        {
+                            syntaxToken = parameterSyntax.GetFirstToken();
+                        }
+
                         if (syntaxToken != typeSyntax.GetFirstToken())
                         {
                             diagnostics.Add(ErrorCode.ERR_UnexpectedToken, syntaxToken.GetLocation(), syntaxToken.Text);

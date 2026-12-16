@@ -867,8 +867,33 @@ public static class CacheFileReader
 			int eq = line.IndexOf('=');
 			if (eq > 0)
 			{
-				this.Properties[this.Pool(line[..eq])] = this.Pool(this.resolver.MakeAbsolute(line[(eq + 1)..], this.projectDirectory));
+				string name = this.Pool(line[..eq]);
+				string value = line[(eq + 1)..];
+				this.Properties[name] = this.Pool(name switch
+				{
+					ProjectProperties.RunCommand or ProjectProperties.RunWorkingDirectory => value.StartsWith("path:", StringComparison.Ordinal)
+						? this.resolver.ToAbsolute(Uri.UnescapeDataString(value["path:".Length..]), this.projectDirectory)
+						: Uri.UnescapeDataString(value),
+					ProjectProperties.RunArguments => this.DecodeRunArguments(value),
+					_ => this.resolver.MakeAbsolute(value, this.projectDirectory),
+				});
 			}
+		}
+
+		private string DecodeRunArguments(string value)
+		{
+			const string ExecPrefix = "exec \"";
+			if (value.StartsWith(ExecPrefix, StringComparison.Ordinal))
+			{
+				int end = value.IndexOf('"', ExecPrefix.Length);
+				if (end >= 0)
+				{
+					string path = this.resolver.ToAbsolute(Uri.UnescapeDataString(value[ExecPrefix.Length..end]), this.projectDirectory);
+					return $"exec \"{path}\"{Uri.UnescapeDataString(value[(end + 1)..])}";
+				}
+			}
+
+			return Uri.UnescapeDataString(value);
 		}
 
 		public void AddCommandLineArgument(string value) => this.CommandLineArguments.Add(this.Pool(value));
@@ -1120,23 +1145,7 @@ public static class CacheFileReader
 
 		private ImmutableArray<string> BuildAnalyzerReferences(ImmutableArray<string> packAnalyzerRefs)
 		{
-			List<string> analyzerLines = this.AnalyzerReferenceLines;
-			if (!this.resolver.IsNetSdkBound)
-			{
-				analyzerLines = this.FilterUnresolvableNetSdkLines(analyzerLines);
-			}
-
-			ImmutableArray<string> explicitRefs = [];
-			if (analyzerLines.Count > 0)
-			{
-				List<(string Path, Dictionary<string, string>? Metadata)> expanded = ExpandCompressedPaths(analyzerLines, this.cancellationToken);
-				ImmutableArray<string>.Builder explicitBuilder = ImmutableArray.CreateBuilder<string>(expanded.Count);
-				foreach ((string path, Dictionary<string, string>? _) in expanded)
-				{
-					explicitBuilder.Add(this.Pool(this.resolver.ToAbsolute(path, this.projectDirectory)));
-				}
-				explicitRefs = explicitBuilder.ToImmutable();
-			}
+			ImmutableArray<string> explicitRefs = this.BuildSimplePaths(this.AnalyzerReferenceLines);
 
 			HashSet<string> explicitBasenames = BuildBasenameSet(explicitRefs);
 			this.ExplicitAnalyzerReferenceNames = explicitBasenames;
@@ -1164,38 +1173,6 @@ public static class CacheFileReader
 				result.Add(this.Pool(packRef));
 			}
 			return result.ToImmutable();
-		}
-
-		/// <summary>
-		/// Filters out lines whose compressed-path prefix starts with the <c>&lt;NETSDK&gt;</c>
-		/// sentinel, logging a single warning when any are dropped. Used when the resolver
-		/// is unbound (no SDK info supplied by the caller) so we skip rather than fabricate
-		/// a phantom path.
-		/// </summary>
-		private List<string> FilterUnresolvableNetSdkLines(List<string> lines)
-		{
-			List<string> filtered = [];
-			bool warned = false;
-			foreach (string line in lines)
-			{
-				string trimmed = line.TrimStart();
-				if (trimmed.StartsWith(PathSentinels.NetSdk, StringComparison.Ordinal))
-				{
-					if (!warned)
-					{
-						System.Diagnostics.Trace.TraceWarning(
-							"[lscache] Skipping <NETSDK> path(s) in {0} — no SDK binding supplied. " +
-							"SDK-shipped analyzers and configs will be missing until SDK info is available.",
-							this.projectDirectory);
-						warned = true;
-					}
-				}
-				else
-				{
-					filtered.Add(line);
-				}
-			}
-			return filtered;
 		}
 
 		private List<(string Path, Dictionary<string, string>? Metadata)> FilterUnresolvableNetSdkPaths(

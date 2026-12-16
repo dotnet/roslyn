@@ -309,7 +309,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                 {
                     SourcePropertyAccessorSymbol { MethodKind: MethodKind.PropertySet } setter => getSetterParameters(setter),
                     MethodSymbol methodSymbol => methodSymbol.Parameters,
-                    ParameterSymbol parameter when parameter.ContainingSymbol is not NamedTypeSymbol => getAllParameters(parameter),
+                    ParameterSymbol parameter when parameter.ContainingSymbol is not NamedTypeSymbol and not SynthesizedUnionCtor => getAllParameters(parameter),
                     TypeParameterSymbol typeParameter => getMethodParametersFromTypeParameter(typeParameter),
                     PropertySymbol property => property.Parameters,
                     NamedTypeSymbol namedType when namedType.IsDelegateType() => getDelegateParameters(namedType),
@@ -343,6 +343,8 @@ namespace Microsoft.CodeAnalysis.CSharp
                         return method.Parameters;
                     case NamedTypeSymbol namedType when namedType.IsDelegateType():
                         return getDelegateParameters(namedType);
+                    case NamedTypeSymbol { IsUnionType: true }:
+                        return [];
                     default:
                         Debug.Assert(false);
                         return default;

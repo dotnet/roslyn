@@ -241,7 +241,7 @@ For example:
 ```cs
 record R
 {
-    public View Value => new View(); // error CS9405: Record member 'R.PrintMembers(StringBuilder)' must be declared explicitly because property 'R.Value' has type 'View'...
+    public View Value => new View(); // error CS9407: Record member 'R.PrintMembers(StringBuilder)' must be declared explicitly because property 'R.Value' has type 'View'...
 }
 
 ref struct View { }

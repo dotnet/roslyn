@@ -9,7 +9,7 @@ namespace Microsoft.NET.ProjectData.Tasks.Tests;
 
 public class ProjectDataMergerTests
 {
-	private const string CurrentVersion = "version=2.5";
+	private const string CurrentVersion = "version=2.6";
 
 	private const string SliceNet8 = "[project]\nlanguage=C#\n[sliceDimensions]\nTargetFramework=net8.0\n";
 	private const string SliceNet9 = "[project]\nlanguage=C#\n[sliceDimensions]\nTargetFramework=net9.0\n";

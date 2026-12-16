@@ -279,6 +279,11 @@ namespace Microsoft.CodeAnalysis.UnitTests
         [InlineData(@"x:\a\b\..\c\", "x:/a/c/")]
         [InlineData(@"x:\a\.\.\b\..\c\", "x:/a/c/")]
         [InlineData(@"x:\..\..\a\.\.\b\..\c\", "x:/a/c/")]
+        [InlineData(@"x:\a:b\file.cs", "x:/a:b/file.cs")]
+        [InlineData(@"x:\a:b\..\file.cs", "x:/file.cs")]
+        [InlineData(@"\\server\share\a\b\..\c\", "//server/share/a/c/")]
+        [InlineData(@"\\server\\share\\a\\.\b\..\c", "//server/share/a/c")]
+        [InlineData(@"\\server\share\project\obj\..\..\..\file.cs", "//server/share/file.cs")]
         [InlineData(@"\\server\a\b\", @"\\server\a\b\")]
         [InlineData(@"\\server\..\a\.\.\b\..\c\", @"\\server\..\a\.\.\b\..\c\")]
         [InlineData(@"x:a.cs", "x:a.cs")]
@@ -296,6 +301,11 @@ namespace Microsoft.CodeAnalysis.UnitTests
         [InlineData(@"x:", "x:")]
         [InlineData(@"x:\", @"x:/")]
         public void TestExpandAbsolutePathWithRelativeParts_Windows(string input, string expected) => TestExpandAbsolutePathWithRelativeParts(input, expected);
+
+        [ConditionalTheory(typeof(UnixLikeOnly))]
+        [InlineData("/a:b/file.cs", "/a:b/file.cs")]
+        [InlineData("/a:b/../file.cs", "/file.cs")]
+        public void TestExpandAbsolutePathWithRelativeParts_Unix(string input, string expected) => TestExpandAbsolutePathWithRelativeParts(input, expected);
 
         [Theory]
         [InlineData("/", "/")]
