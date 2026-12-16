@@ -2,7 +2,40 @@
 
 ## High Level Overview
 
-The compiler, workspace services and editor projects are described below.
+![Layers](./overview.svg)
+
+<details>
+Created with https://www.sankeymatic.com/build/
+
+Input:
+```
+OmniSharp [1] MS.AspNetCore.Razor.LanguageServer.Common
+RoslynWorkspace [1] ProjectEngineHost
+MS.AspNetCore.Razor.LanguageServer [1] MS.AspNetCore.Razor.LanguageServer.Common
+MS.AspNetCore.Razor.LanguageServer.Common [1] Compiler
+MS.AspNetCore.Razor.LanguageServer.Common [1] Workspaces
+ProjectEngineHost [1] Compiler
+Workspaces [1] Compiler
+Workspaces [1] ProjectEngineHost
+OOP Tag Helper Discovery [1] Workspaces
+MS.VS.Editor.Razor [1] Workspaces
+MS.VS.LanguageServerClient.Razor [1] MS.AspNetCore.Razor.LanguageServer
+MS.VS.LanguageServerClient.Razor [1] MS.AspNetCore.Razor.LanguageServer.Common
+MS.VS.LanguageServerClient.Razor [1] Workspaces
+MS.VS.LanguageServerClient.Razor [1] MS.VS.Editor.Razor
+MS.VS.LanguageServerClient.Razor [1] ContainedLanguage
+LanguageServices.VS [1] MS.VS.Editor.Razor
+VS [1] MS.AspNetCore.Razor.LanguageServer
+VS [1] MS.AspNetCore.Razor.LanguageServer.Common
+VS [1] Workspaces
+VS [1] OOP Tag Helper Discovery
+VS [1] MS.VS.Editor.Razor
+VS [1] ContainedLanguage
+VS [1] MS.VS.LanguageServerClient.Razor
+VS [1] LanguageServices.VS
+rzls [1] MS.AspNetCore.Razor.LanguageServer
+```
+</details>
 
 ## Details
 
