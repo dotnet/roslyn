@@ -447,13 +447,15 @@ namespace BuildValidator
                 if (originalEntry.DataSize != rebuildEntry.DataSize)
                 {
                     bool identical;
-                    // SAFETY: Each reader supplies its span's buffer length; reader liveness through the comparison still needs an explicit guarantee.
-                    // PROTOTYPE: Keep both PDB readers reachable until their pointer-backed spans have finished comparing.
+                    // SAFETY: Each reader supplies its span's buffer length, and GC.KeepAlive retains both readers and their backing memory through the comparison.
                     unsafe
                     {
                         var originalPdbSpan = new ReadOnlySpan<byte>(originalInfo.PdbMetadataReader.MetadataPointer, originalInfo.PdbMetadataReader.MetadataLength);
                         var rebuildPdbSpan = new ReadOnlySpan<byte>(rebuildInfo.PdbMetadataReader.MetadataPointer, rebuildInfo.PdbMetadataReader.MetadataLength);
                         identical = originalPdbSpan.SequenceEqual(rebuildPdbSpan);
+
+                        GC.KeepAlive(originalInfo.PdbMetadataReader);
+                        GC.KeepAlive(rebuildInfo.PdbMetadataReader);
                     }
 
                     if (identical)
