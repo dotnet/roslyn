@@ -5,7 +5,6 @@
     "rollForward": "patch"
   },
   "tools": {
-    "dotnet": "11.0.100",
     "runtimes": {
       "dotnet": [
         "10.0.10"
