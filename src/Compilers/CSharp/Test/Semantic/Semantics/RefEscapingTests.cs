@@ -14264,6 +14264,158 @@ public struct Vec4
         }
 
         [Fact]
+        public void ForEach_ScopedRefIteration_ValidatesValueEscape()
+        {
+            var source = """
+                using System;
+                using System.Diagnostics.CodeAnalysis;
+
+                ref struct Collection
+                {
+                    Span<int> _span;
+                    public Collection(Span<int> span) => _span = span;
+                    public Enumerator GetEnumerator() => new Enumerator(_span);
+                }
+
+                ref struct Enumerator
+                {
+                    Span<int> _span;
+                    public Enumerator(Span<int> span) => _span = span;
+                    [UnscopedRef] public ref Span<int> Current => ref _span;
+                    public bool MoveNext() => false;
+                }
+
+                class C
+                {
+                    static Span<int> PlainValue()
+                    {
+                        Span<int> span = stackalloc int[1];
+                        Collection collection = new(span);
+                        foreach (Span<int> item in collection)
+                            return item; // 1: PlainValue
+                        return default;
+                    }
+
+                    static Span<int> PlainValue_Explicit()
+                    {
+                        Span<int> span = stackalloc int[1];
+                        Collection collection = new(span);
+                        var e = collection.GetEnumerator();
+                        if (e.MoveNext())
+                        {
+                            Span<int> item = e.Current;
+                            return item; // 2: PlainValue_Explicit
+                        }
+                        return default;
+                    }
+
+                    static Span<int> ScopedValue()
+                    {
+                        Span<int> span = stackalloc int[1];
+                        Collection collection = new(span);
+                        foreach (scoped Span<int> item in collection)
+                            return item; // 3: ScopedValue
+                        return default;
+                    }
+
+                    static Span<int> ScopedValue_Explicit()
+                    {
+                        Span<int> span = stackalloc int[1];
+                        Collection collection = new(span);
+                        var e = collection.GetEnumerator();
+                        if (e.MoveNext())
+                        {
+                            scoped Span<int> item = e.Current;
+                            return item; // 4: ScopedValue_Explicit
+                        }
+                        return default;
+                    }
+
+                    static Span<int> PlainRef()
+                    {
+                        Span<int> span = stackalloc int[1];
+                        Collection collection = new(span);
+                        foreach (ref Span<int> item in collection)
+                            return item; // 5: PlainRef
+                        return default;
+                    }
+
+                    static Span<int> PlainRef_Explicit()
+                    {
+                        Span<int> span = stackalloc int[1];
+                        Collection collection = new(span);
+                        var e = collection.GetEnumerator();
+                        if (e.MoveNext())
+                        {
+                            ref Span<int> item = ref e.Current;
+                            return item; // 6: PlainRef_Explicit
+                        }
+                        return default;
+                    }
+
+                    static Span<int> ScopedRef()
+                    {
+                        Span<int> span = stackalloc int[1];
+                        Collection collection = new(span);
+                        foreach (scoped ref Span<int> item in collection) // 7: ScopedRef
+                            return item;
+                        return default;
+                    }
+
+                    static Span<int> ScopedRef_Explicit()
+                    {
+                        Span<int> span = stackalloc int[1];
+                        Collection collection = new(span);
+                        var e = collection.GetEnumerator();
+                        if (e.MoveNext())
+                        {
+                            scoped ref Span<int> item = ref e.Current; // 8: ScopedRef_Explicit
+                            return item;
+                        }
+                        return default;
+                    }
+
+                    static Span<int> ScopedRefReadonly()
+                    {
+                        Span<int> span = stackalloc int[1];
+                        Collection collection = new(span);
+                        foreach (scoped ref readonly Span<int> item in collection) // 9: ScopedRefReadonly
+                            return item;
+                        return default;
+                    }
+                }
+                """;
+            CreateCompilation(source, targetFramework: TargetFramework.Net100).VerifyDiagnostics(
+                // (26,20): error CS8352: Cannot use variable 'item' in this context because it may expose referenced variables outside of their declaration scope
+                //             return item; // 1: PlainValue
+                Diagnostic(ErrorCode.ERR_EscapeVariable, "item").WithArguments("item").WithLocation(26, 20),
+                // (38,20): error CS8352: Cannot use variable 'item' in this context because it may expose referenced variables outside of their declaration scope
+                //             return item; // 2: PlainValue_Explicit
+                Diagnostic(ErrorCode.ERR_EscapeVariable, "item").WithArguments("item").WithLocation(38, 20),
+                // (48,20): error CS8352: Cannot use variable 'item' in this context because it may expose referenced variables outside of their declaration scope
+                //             return item; // 3: ScopedValue
+                Diagnostic(ErrorCode.ERR_EscapeVariable, "item").WithArguments("item").WithLocation(48, 20),
+                // (60,20): error CS8352: Cannot use variable 'item' in this context because it may expose referenced variables outside of their declaration scope
+                //             return item; // 4: ScopedValue_Explicit
+                Diagnostic(ErrorCode.ERR_EscapeVariable, "item").WithArguments("item").WithLocation(60, 20),
+                // (70,20): error CS8352: Cannot use variable 'item' in this context because it may expose referenced variables outside of their declaration scope
+                //             return item; // 5: PlainRef
+                Diagnostic(ErrorCode.ERR_EscapeVariable, "item").WithArguments("item").WithLocation(70, 20),
+                // (82,20): error CS8352: Cannot use variable 'item' in this context because it may expose referenced variables outside of their declaration scope
+                //             return item; // 6: PlainRef_Explicit
+                Diagnostic(ErrorCode.ERR_EscapeVariable, "item").WithArguments("item").WithLocation(82, 20),
+                // (91,39): error CS8352: Cannot use variable 'item' in this context because it may expose referenced variables outside of their declaration scope
+                //         foreach (scoped ref Span<int> item in collection) // 7: ScopedRef
+                Diagnostic(ErrorCode.ERR_EscapeVariable, "item").WithArguments("item").WithLocation(91, 39),
+                // (103,45): error CS8352: Cannot use variable 'e' in this context because it may expose referenced variables outside of their declaration scope
+                //             scoped ref Span<int> item = ref e.Current; // 8: ScopedRef_Explicit
+                Diagnostic(ErrorCode.ERR_EscapeVariable, "e").WithArguments("e").WithLocation(103, 45),
+                // (113,48): error CS8352: Cannot use variable 'item' in this context because it may expose referenced variables outside of their declaration scope
+                //         foreach (scoped ref readonly Span<int> item in collection) // 9: ScopedRefReadonly
+                Diagnostic(ErrorCode.ERR_EscapeVariable, "item").WithArguments("item").WithLocation(113, 48));
+        }
+
+        [Fact]
         public void ForEach_Current_IndependentOfScopedCollection()
         {
             var source = """

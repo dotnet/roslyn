@@ -1395,6 +1395,18 @@ namespace Microsoft.CodeAnalysis.CSharp
             foreach (var local in node.IterationVariables)
             {
                 AddLocalScopes(local, refEscapeScope: local.RefKind == RefKind.None ? _localScopeDepth : refEscape, valEscapeScope: valEscape);
+
+                if (_useUpdatedEscapeRules &&
+                    local.Scope == ScopedKind.ScopedRef &&
+                    local.Type.IsRefLikeOrAllowsRefLikeType() &&
+                    !valEscape.IsConvertibleTo(GetLocalScopes(local).ValEscapeScope))
+                {
+                    Error(
+                        _diagnostics,
+                        _inUnsafeRegion ? ErrorCode.WRN_EscapeVariable : ErrorCode.ERR_EscapeVariable,
+                        local.IdentifierToken,
+                        local);
+                }
             }
 
             var placeholders = ArrayBuilder<(BoundValuePlaceholderBase, SafeContextAndLocation)>.GetInstance();
