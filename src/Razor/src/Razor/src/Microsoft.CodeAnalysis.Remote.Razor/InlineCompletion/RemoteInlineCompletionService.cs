@@ -74,7 +74,9 @@ internal sealed class RemoteInlineCompletionService(in ServiceArgs args) : Razor
             return null;
         }
 
-        var hostDocumentIndex = codeDocument.Source.Text.GetRequiredAbsoluteIndex(razorRange.End);
+        // Use the snippet keyword's indentation context. Its end can be at EOF, where there is no formatting span,
+        // or in the following span, which may have different indentation.
+        var hostDocumentIndex = codeDocument.Source.Text.GetRequiredAbsoluteIndex(razorRange.Start);
 
         var formattingContext = FormattingContext.Create(snapshot, codeDocument, options, logger: null);
         if (!SnippetFormatter.TryGetSnippetWithAdjustedIndentation(formattingContext, text, hostDocumentIndex, out var newSnippetText))

@@ -86,6 +86,7 @@ public class RazorLSPTextViewConnectionListenerTest(ITestOutputHelper testOutput
                 languagePreferences[0].uTabSize = 8;
                 languagePreferences[0].fAutoListMembers = 1;
                 languagePreferences[0].fAutoListParams = 1;
+                languagePreferences[0].IndentStyle = vsIndentStyle.vsIndentStyleSmart;
             })
             .Returns(VSConstants.S_OK);
 
@@ -134,6 +135,8 @@ public class RazorLSPTextViewConnectionListenerTest(ITestOutputHelper testOutput
         viewOptions.Verify(o => o.SetOptionValue(DefaultOptions.ConvertTabsToSpacesOptionId, false), updates);
         bufferOptions.Verify(o => o.SetOptionValue(DefaultOptions.TabSizeOptionId, 8), updates);
         bufferOptions.Verify(o => o.SetOptionValue(DefaultOptions.ConvertTabsToSpacesOptionId, false), updates);
+        viewOptions.Verify(o => o.SetOptionValue(DefaultOptions.IndentStyleId, IndentingStyle.Smart), updates);
+        bufferOptions.Verify(o => o.SetOptionValue(DefaultOptions.IndentStyleId, IndentingStyle.Smart), updates);
     }
 
     private static StrictMock<IEditorOptions> CreateEditorOptions()
@@ -144,6 +147,7 @@ public class RazorLSPTextViewConnectionListenerTest(ITestOutputHelper testOutput
         options.Setup(o => o.SetOptionValue(It.IsAny<string>(), It.IsAny<WordWrapStyles>()));
         options.Setup(o => o.SetOptionValue(It.IsAny<EditorOptionKey<bool>>(), It.IsAny<bool>()));
         options.Setup(o => o.SetOptionValue(It.IsAny<EditorOptionKey<int>>(), It.IsAny<int>()));
+        options.Setup(o => o.SetOptionValue(It.IsAny<EditorOptionKey<IndentingStyle>>(), It.IsAny<IndentingStyle>()));
         return options;
     }
 }

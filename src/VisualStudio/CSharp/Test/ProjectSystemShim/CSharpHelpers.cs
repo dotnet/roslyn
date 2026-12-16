@@ -21,6 +21,7 @@ using Microsoft.VisualStudio.LanguageServices.Implementation.ProjectSystem.CPS;
 using Microsoft.VisualStudio.LanguageServices.ProjectSystem;
 using Microsoft.VisualStudio.LanguageServices.UnitTests.ProjectSystemShim.Framework;
 using Microsoft.VisualStudio.Shell.Interop;
+using Roslyn.Utilities;
 using Xunit;
 
 namespace Roslyn.VisualStudio.CSharp.UnitTests.ProjectSystemShim;
@@ -40,7 +41,7 @@ internal static class CSharpHelpers
 
     public static Task<CPSProject> CreateCSharpCPSProjectAsync(TestEnvironment environment, string projectName, Guid projectGuid, params string[] commandLineArguments)
     {
-        var projectFilePath = Path.GetTempPath();
+        var projectFilePath = TempPathUtilities.GetTempPath();
         var binOutputPath = GetOutputPathFromArguments(commandLineArguments) ?? Path.Combine(projectFilePath, projectName + ".dll");
 
         return CreateCSharpCPSProjectAsync(environment, projectName, projectFilePath, binOutputPath, projectGuid, commandLineArguments);
@@ -48,7 +49,7 @@ internal static class CSharpHelpers
 
     public static Task<CPSProject> CreateCSharpCPSProjectAsync(TestEnvironment environment, string projectName, string binOutputPath, params string[] commandLineArguments)
     {
-        var projectFilePath = Path.GetTempPath();
+        var projectFilePath = TempPathUtilities.GetTempPath();
         return CreateCSharpCPSProjectAsync(environment, projectName, projectFilePath, binOutputPath, projectGuid: Guid.NewGuid(), commandLineArguments: commandLineArguments);
     }
 
@@ -120,7 +121,7 @@ internal static class CSharpHelpers
         {
             if (baseDirectory == null || !Directory.Exists(baseDirectory))
             {
-                baseDirectory = Path.GetTempPath();
+                baseDirectory = TempPathUtilities.GetTempPath();
             }
 
             return CSharpCommandLineParser.Default.Parse(arguments, baseDirectory, sdkDirectory);

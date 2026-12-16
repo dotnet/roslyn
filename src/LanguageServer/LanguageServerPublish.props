@@ -1,5 +1,7 @@
 <Project>
   <PropertyGroup>
+    <ApplicationIcon>$(MSBuildThisFileDirectory)Resources/roslyn.ico</ApplicationIcon>
+
     <!-- Publishing settings shared by the thin client and bundled language server so their outputs land side-by-side. -->
     <SelfContained>false</SelfContained>
     <PublishDir Condition="'$(RuntimeIdentifier)' != ''">$(ArtifactsDir)/LanguageServer/$(Configuration)/$(TargetFramework)/$(RuntimeIdentifier)</PublishDir>

@@ -56,8 +56,8 @@ public sealed class GetProjectDataBuildProjectIdTask : Microsoft.Build.Utilities
 	{
 		try
 		{
-			string receiptPath = ProjectDataBuildReceipt.GetReceiptFilePath(Path.GetTempPath(), this.ProjectFilePath);
-			this.ProjectId = Path.GetFileNameWithoutExtension(receiptPath);
+			string receiptFileName = ProjectDataBuildReceipt.GetReceiptFileName(this.ProjectFilePath);
+			this.ProjectId = Path.GetFileNameWithoutExtension(receiptFileName);
 			return true;
 		}
 		catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException)

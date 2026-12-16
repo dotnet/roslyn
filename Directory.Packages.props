@@ -10,8 +10,8 @@
     <!-- CodeStyleAnalyzerVersion should be updated together with version of SDK in global.json -->
     <CodeStyleAnalyzerVersion>5.9.0</CodeStyleAnalyzerVersion>
     <VisualStudioEditorPackagesVersion>18.13.5</VisualStudioEditorPackagesVersion>
-    <ILAsmPackageVersion>9.0.0-rc.2.24462.10</ILAsmPackageVersion>
-    <ILDAsmPackageVersion>6.0.0-rtm.21518.12</ILDAsmPackageVersion>
+    <ILAssemblerPackageVersion>12.0.0-alpha.1.26569.107</ILAssemblerPackageVersion>
+    <ILDAsmPackageVersion>11.0.0</ILDAsmPackageVersion>
     <MicrosoftILVerificationVersion>7.0.0-alpha.1.22060.1</MicrosoftILVerificationVersion>
     <!--
       VS .NET Runtime
@@ -118,10 +118,10 @@
     -->
     <PackageVersion Include="envdte" Version="18.12.772" />
     <PackageVersion Include="envdte80" Version="18.12.772" />
-    <PackageVersion Include="MessagePack" Version="2.5.303" />
-    <PackageVersion Include="Microsoft.ServiceHub.Framework" Version="4.11.156" />
-    <PackageVersion Include="Microsoft.VisualStudio.Composition" Version="18.9.89" />
-    <PackageVersion Include="Microsoft.VisualStudio.Composition.Analyzers" Version="18.9.89" />
+    <PackageVersion Include="MessagePack" Version="2.5.307" />
+    <PackageVersion Include="Microsoft.ServiceHub.Framework" Version="4.11.240" />
+    <PackageVersion Include="Microsoft.VisualStudio.Composition" Version="18.9.108" />
+    <PackageVersion Include="Microsoft.VisualStudio.Composition.Analyzers" Version="18.9.108" />
     <PackageVersion Include="Microsoft.VisualStudio.CoreUtility" Version="$(VisualStudioEditorPackagesVersion)" />
     <PackageVersion Include="Microsoft.VisualStudio.Editor" Version="$(VisualStudioEditorPackagesVersion)" />
     <PackageVersion Include="Microsoft.VisualStudio.Language" Version="$(VisualStudioEditorPackagesVersion)" />
@@ -135,7 +135,7 @@
     <PackageVersion Include="Microsoft.VisualStudio.OLE.Interop" Version="18.12.772" />
     <PackageVersion Include="Microsoft.VisualStudio.RemoteControl" Version="16.3.52" />
     <PackageVersion Include="Microsoft.VisualStudio.RpcContracts" Version="18.12.772" />
-    <PackageVersion Include="Microsoft.VisualStudio.SDK.Analyzers" Version="17.7.175" />
+    <PackageVersion Include="Microsoft.VisualStudio.SDK.Analyzers" Version="17.7.197" />
     <PackageVersion Include="Microsoft.VisualStudio.Shell.15.0" Version="18.12.772" />
     <PackageVersion Include="Microsoft.VisualStudio.Shell.Framework" Version="18.12.772" />
     <PackageVersion Include="Microsoft.VisualStudio.Shell.Interop" Version="18.12.772" />
@@ -150,15 +150,15 @@
     <PackageVersion Include="Microsoft.VisualStudio.Text.UI.Wpf" Version="$(VisualStudioEditorPackagesVersion)" />
     <PackageVersion Include="Microsoft.VisualStudio.TextManager.Interop" Version="18.12.772" />
     <PackageVersion Include="Microsoft.VisualStudio.TextManager.Interop.8.0" Version="18.12.772" />
-    <PackageVersion Include="Microsoft.VisualStudio.Threading" Version="18.7.131" />
-    <PackageVersion Include="Microsoft.VisualStudio.Threading.Analyzers" Version="18.7.131" />
+    <PackageVersion Include="Microsoft.VisualStudio.Threading" Version="18.13.4" />
+    <PackageVersion Include="Microsoft.VisualStudio.Threading.Analyzers" Version="18.13.4" />
     <PackageVersion Include="Microsoft.VisualStudio.Utilities" Version="18.12.772" />
     <PackageVersion Include="Microsoft.VisualStudio.Utilities.Internal" Version="16.3.170" />
     <PackageVersion Include="Microsoft.VisualStudio.Validation" Version="18.7.19" />
     <PackageVersion Include="Nerdbank.Streams" Version="2.13.16" />
-    <PackageVersion Include="Nerdbank.MessagePack" Version="1.2.34" />
+    <PackageVersion Include="Nerdbank.MessagePack" Version="1.4.95" />
     <PackageVersion Include="Newtonsoft.Json" Version="13.0.4" />
-    <PackageVersion Include="StreamJsonRpc" Version="2.26.114" />
+    <PackageVersion Include="StreamJsonRpc" Version="2.26.164" />
     <PackageVersion Include="VSLangProj" Version="18.12.772" />
 
     <!--
@@ -171,8 +171,8 @@
     <!--
       Project System
     -->
-    <PackageVersion Include="Microsoft.VisualStudio.HotReload.Components" Version="18.13.31-g5af10c5225" />
-    <PackageVersion Include="Microsoft.VisualStudio.HotReload.RemoteContracts" Version="18.13.31-g5af10c5225" />
+    <PackageVersion Include="Microsoft.VisualStudio.HotReload.Components" Version="18.15.17-g22e394c704" />
+    <PackageVersion Include="Microsoft.VisualStudio.HotReload.RemoteContracts" Version="18.15.17-g22e394c704" />
 
     <!--
       VS .NET Runtime
@@ -334,10 +334,7 @@
     <PackageVersion Include="runtime.linux-arm64.Microsoft.NETCore.ILDAsm" Version="$(ILDAsmPackageVersion)" />
     <PackageVersion Include="runtime.linux-x64.Microsoft.NETCore.ILDAsm" Version="$(ILDAsmPackageVersion)" />
     <PackageVersion Include="runtime.osx-x64.Microsoft.NETCore.ILDAsm" Version="$(ILDAsmPackageVersion)" />
-    <PackageVersion Include="runtime.win-x64.Microsoft.NETCore.ILAsm" Version="$(ILAsmPackageVersion)" />
-    <PackageVersion Include="runtime.linux-arm64.Microsoft.NETCore.ILAsm" Version="$(ILAsmPackageVersion)" />
-    <PackageVersion Include="runtime.linux-x64.Microsoft.NETCore.ILAsm" Version="$(ILAsmPackageVersion)" />
-    <PackageVersion Include="runtime.osx-x64.Microsoft.NETCore.ILAsm" Version="$(ILAsmPackageVersion)" />
+    <PackageVersion Include="Microsoft.DotNet.ILAssembler" Version="$(ILAssemblerPackageVersion)" />
     <PackageVersion Include="Basic.CompilerLog.Util" Version="0.9.19" />
     <!-- Update Microsoft.Bcl.Memory used by Basic.CompilerLog.Util & BenchmarkDotNet to a non-vulnerable version. -->
     <PackageVersion Include="Microsoft.Bcl.Memory" Version="10.0.10" />

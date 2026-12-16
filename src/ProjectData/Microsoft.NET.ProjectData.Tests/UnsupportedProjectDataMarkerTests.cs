@@ -2,6 +2,8 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for more information.
 
+using Roslyn.Utilities;
+
 namespace Microsoft.NET.ProjectData.Tests;
 
 [Collection(DotnetRootEnvCollection.Name)]
@@ -12,7 +14,7 @@ public sealed class UnsupportedProjectDataMarkerTests : IDisposable
 
 	public UnsupportedProjectDataMarkerTests()
 	{
-		this.workDir = Path.Combine(Path.GetTempPath(), "unsupported-projectdata-marker-" + Guid.NewGuid().ToString("N"));
+		this.workDir = Path.Combine(TempPathUtilities.GetTempPath(), "unsupported-projectdata-marker-" + Guid.NewGuid().ToString("N"));
 		Directory.CreateDirectory(this.workDir);
 		this.previousCacheRoot = Environment.GetEnvironmentVariable("DOTNET_PROJECTDATA_CACHE_DIR") ?? string.Empty;
 		Environment.SetEnvironmentVariable("DOTNET_PROJECTDATA_CACHE_DIR", Path.Combine(this.workDir, "cache"));

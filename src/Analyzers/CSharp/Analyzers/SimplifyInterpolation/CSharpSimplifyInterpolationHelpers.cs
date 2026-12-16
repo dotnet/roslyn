@@ -24,4 +24,17 @@ internal sealed class CSharpSimplifyInterpolationHelpers
             var syntax => syntax,
         };
     }
+
+    protected override bool CanRepresentFormatString(SyntaxNode interpolation, string formatString)
+    {
+        if (!base.CanRepresentFormatString(interpolation, formatString))
+            return false;
+
+        // Raw strings have no escape sequences, so a quote can't be written in the format clause (it would end it).
+        return !IsRawInterpolatedString(interpolation.Parent) || formatString.IndexOf('"') < 0;
+    }
+
+    public static bool IsRawInterpolatedString(SyntaxNode? node)
+        => node is InterpolatedStringExpressionSyntax interpolatedString &&
+           interpolatedString.StringStartToken.Kind() is SyntaxKind.InterpolatedSingleLineRawStringStartToken or SyntaxKind.InterpolatedMultiLineRawStringStartToken;
 }

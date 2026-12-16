@@ -64,12 +64,12 @@ Other entry points: `dotnet run --file eng/generate-compiler-code.cs` (regenerat
 
 ## Code Style
 
-- 4-space indent for code; 2-space for project/XML/JSON. Never tabs. UTF-8-BOM, final newline for `*.cs`/`*.vb`.
-- **Blank lines must be completely empty** (no spaces/tabs); no trailing whitespace — both are hard lint failures.
+- 4-space indent for code; 2-space for project/XML/JSON. No tabs outside intentional formatting-test literals. UTF-8-BOM, final newline for `*.cs`/`*.vb`.
+- **Blank lines must be completely empty** (no spaces/tabs); no trailing whitespace — both are hard lint failures. Intentional whitespace in formatting-test literals is an exception; see the [Razor formatting-test rules](instructions/Razor.instructions.md#formatting-tests).
 - Private fields `_camelCase`; namespaces `Microsoft.CodeAnalysis.[Language].[Area]`.
 - Always thread `CancellationToken` through async operations. (Null-checking style is layer-specific — see the area's instruction file: `Contract.ThrowIfNull` in IDE, `Debug.Assert` in the compiler.)
 - Language services are exported **per-language** (`[ExportLanguageService(..., LanguageNames.CSharp), Shared]`), never shared across C#/VB.
-- No `TODO`/`TODO2` comments — track follow-ups as linked GitHub issues in code; existing `TODO2`s are only a frozen enforcement baseline. No `PROTOTYPE` comments in PRs to `main`.
+- No `TODO`/`TODO2` comments — track follow-ups as linked GitHub issues in code. The CI correctness check rejects `TODO2` in checked-in files, subject to its exclusions. No `PROTOTYPE` comments in PRs to `main`.
 - Update `PublicAPI.Unshipped.txt` for public API changes. Never hand-edit generated code or `eng/common`.
 - It is acceptable to have async methods with no awaits. CS1998 is not active for this repository.
 
@@ -146,4 +146,4 @@ Work is done only when every applicable step below is complete:
 5. **Generated/resource/API updates:** Regenerate Syntax/BoundNodes outputs when their XML changes, run `/t:UpdateXlf` after `.resx` edits, and update `PublicAPI.Unshipped.txt` for public API changes.
 6. **Diff review:** Review the final diff and confirm it matches the task, contains no unrelated edits, and follows nearby patterns.
 7. **Docs:** Run the `update-agent-docs` skill and apply the Doc Update Obligation above.
-8. **Final evidence:** Inspect repository status and the final diff, then report the exact validation performed in the session. Follow **Pull Request Descriptions** above when writing the PR body. Do not claim completion while required validation is failing or was silently skipped.
+8. **Final evidence:** Inspect repository status and the final diff. Do not list routine hygiene checks such as `git diff --check` in the final response; mention validation only when explicitly requested or needed to explain an incomplete or blocked result. Follow **Pull Request Descriptions** above when writing the PR body. Do not claim completion while required validation is failing or was silently skipped.

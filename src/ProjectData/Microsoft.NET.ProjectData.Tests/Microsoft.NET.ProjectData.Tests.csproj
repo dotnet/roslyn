@@ -18,4 +18,8 @@
     <ProjectReference Include="..\Microsoft.NET.ProjectData\Microsoft.NET.ProjectData.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Include="..\..\Compilers\Core\Portable\FileSystem\TempPathUtilities.cs" Link="Utilities\TempPathUtilities.cs" />
+  </ItemGroup>
+
 </Project>

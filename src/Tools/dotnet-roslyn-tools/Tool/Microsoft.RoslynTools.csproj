@@ -51,6 +51,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="..\..\..\Compilers\Core\Portable\FileSystem\TempPathUtilities.cs" Link="Utilities\TempPathUtilities.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <InternalsVisibleTo Include="Microsoft.RoslynTools.UnitTests" />
     <None Include="README.md" Pack="true" PackagePath="" />
   </ItemGroup>

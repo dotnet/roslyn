@@ -27,8 +27,9 @@ internal sealed class RemoteWorkspaceConfigurationService : IWorkspaceConfigurat
 
     public void InitializeOptions(WorkspaceConfigurationOptions options)
     {
-        // can only be set once:
-        Contract.ThrowIfFalse(_options == null);
+        // Can only be set once, but tests may share this service between remote workspaces and initialize it again
+        // with the same options.
+        Contract.ThrowIfFalse(_options == null || _options == options);
 
         _options = options;
     }

@@ -231,6 +231,9 @@ public abstract class AbstractLanguageServerHostTests : IDisposable
         internal T GetRequiredLspService<T>() where T : class
             => GetServerForLspServices().GetLspServices().GetRequiredService<T>();
 
+        internal TraceSource GetJsonRpcTraceSource()
+            => GetServerForLspServices().JsonRpcTraceSource;
+
         internal async Task OpenProjectsAsync(ImmutableArray<string> projectFilePaths, CancellationToken cancellationToken)
         {
             Contract.ThrowIfTrue(projectFilePaths.IsEmpty);

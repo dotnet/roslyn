@@ -19,10 +19,11 @@ Authoritative formatting lives in `.editorconfig`; path-scoped rules live in `.g
 ## Code Style
 
 From `.editorconfig`:
-- Indentation: 4 spaces for `*.cs`/`*.vb`; 2 spaces for project/XML/JSON/PS1/SH files. Never tabs.
+- Indentation: 4 spaces for `*.cs`/`*.vb`; 2 spaces for project/XML/JSON/PS1/SH files. No tabs outside intentional formatting-test literals.
 - `*.cs`/`*.vb`: `insert_final_newline = true`, `charset = utf-8-bom`.
 - **Blank lines must contain no whitespace** (no spaces/tabs) — this is a hard lint failure.
 - **No trailing whitespace.**
+- Intentional whitespace in formatting-test literals is an exception to these whitespace rules; see the [Razor formatting-test rules](../instructions/Razor.instructions.md#formatting-tests).
 - File-scoped namespaces and `var`/expression-body preferences are enforced via editorconfig analyzers — follow the file you are editing.
 
 Running the formatter:
@@ -59,7 +60,7 @@ var symbolInfo = semanticModel.GetSymbolInfo(expression, cancellationToken);
 
 ## Patterns Explicitly Avoided
 
-- **No `TODO` or `TODO2` comments** — CI correctness leg flags `TODO`. Track follow-up work as a GitHub issue and link it in code (e.g. `// https://github.com/dotnet/roslyn/issues/NNNN`). Existing `TODO2` markers are a frozen baseline from when enforcement started, not a pattern to follow.
+- **No `TODO` or `TODO2` comments** — track follow-up work as a GitHub issue and link it in code (e.g. `// https://github.com/dotnet/roslyn/issues/NNNN`). The CI correctness leg runs `eng/todo-check.ps1`, which rejects `TODO2` in checked-in files, subject to its exclusions.
 - **No `PROTOTYPE` comments in PRs targeting `main`** — CI enforces removal (they are allowed only on feature branches).
 - **Do not hand-edit generated code** (`Syntax.xml`/`BoundNodes.xml`-derived `.cs`, `eng/common`, `*.xlf` content beyond the regen tool).
 - **Do not break layering** — lower layers (Compilers) must not reference higher layers (Workspaces/Features/IDE). See `docs/Layering.md`.

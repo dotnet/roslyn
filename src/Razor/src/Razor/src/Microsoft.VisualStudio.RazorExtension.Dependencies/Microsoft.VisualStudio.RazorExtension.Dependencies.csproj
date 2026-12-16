@@ -23,7 +23,7 @@
 
     <CreateVsixContainer Condition="'$(BuildDependencyVsix)' == 'true'">true</CreateVsixContainer>
     <GeneratePkgDefFile>false</GeneratePkgDefFile>
-    <DeployExtension Condition="'$(BuildDependencyVsix)' == 'true' OR '$(BuildDependencyVsix)' == ''">true</DeployExtension>
+    <VsixDeployOnDebug Condition="'$(BuildDependencyVsix)' == 'true' OR '$(BuildDependencyVsix)' == ''">true</VsixDeployOnDebug>
     <IncludeAssemblyInVSIXContainer>false</IncludeAssemblyInVSIXContainer>
     <IncludeDebugSymbolsInVSIXContainer>false</IncludeDebugSymbolsInVSIXContainer>
     <IncludeDebugSymbolsInLocalVSIXDeployment>false</IncludeDebugSymbolsInLocalVSIXDeployment>

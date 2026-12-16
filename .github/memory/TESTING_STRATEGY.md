@@ -39,6 +39,18 @@ Frameworks: xUnit with Roslyn test utilities.
   cannot be adequately tested through existing observable behavior.
 - Prefer raw string literals (`"""..."""`) over verbatim strings for test source code.
 - Keep tests focused: use `.Single()` rather than asserting a count then indexing.
+- Use `[Theory]` only for inputs that test the same narrowly named invariant.
+  Split a theory when its rows represent distinct behaviors or failure reasons,
+  require scenario-specific comments, or exercise different branches of the
+  product behavior. A failure's test name should identify the scenario without
+  requiring the reader to inspect the data row.
+- Prefer separate positive and negative tests over a theory with an expected
+  result parameter. For example, use `OfferedOnSelectedType` and
+  `NotOfferedOnSelectedMembers` rather than a single `SelectedType(markup,
+  expected)` theory. Do not reuse one broad data set across providers unless
+  every provider has exactly the same behavioral contract.
+- Small theories remain appropriate for equivalent input variations within one
+  scenario, such as language syntax variants or equivalent selection shapes.
 - Analyzer testing-library tests should use `ReferenceAssemblies.Default` for
   the stable .NET Core 3.1 reference surface. Use an explicit
   `ReferenceAssemblies` value, such as `ReferenceAssemblies.Net.Net100`, when

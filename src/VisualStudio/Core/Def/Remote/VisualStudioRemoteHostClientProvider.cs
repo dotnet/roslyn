@@ -6,6 +6,7 @@ using System;
 using System.Collections.Generic;
 using System.Composition;
 using System.Diagnostics;
+using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.CodeAnalysis;
@@ -126,14 +127,14 @@ internal sealed class VisualStudioRemoteHostClientProvider : IRemoteHostClientPr
             var serviceBroker = brokeredServiceContainer.GetFullAccessServiceBroker();
 
             var localSettingsDirectory = new ShellSettingsManager(_serviceProvider).GetApplicationDataFolder(ApplicationDataFolder.LocalSettings);
+            var mefCacheDirectory = Path.Combine(localSettingsDirectory, "Roslyn", "RemoteHost", "Cache");
 
-            // VS AsyncLazy does not currently support cancellation:
-            var client = await ServiceHubRemoteHostClient.CreateAsync(Services, localSettingsDirectory, _listenerProvider, serviceBroker, _callbackDispatchers, _threadingContext.DisposalToken).ConfigureAwait(false);
-
-            // proffer in-proc brokered services:
+            // Proffer in-proc brokered services before we create the ServiceHub client, since our ServiceHub services will call
+            // back into these.
             _ = brokeredServiceContainer.Proffer(SolutionAssetProvider.ServiceDescriptor, (_, _, _, _) => ValueTask.FromResult<object?>(new SolutionAssetProvider(Services)));
+            _ = brokeredServiceContainer.Proffer(RemoteHostSettingsProvider.ServiceDescriptor, (_, _, _, _) => ValueTask.FromResult<object?>(new RemoteHostSettingsProvider(Services, mefCacheDirectory, _listenerProvider)));
 
-            return client;
+            return ServiceHubRemoteHostClient.Create(Services, serviceBroker, _callbackDispatchers);
         }
         catch (Exception e) when (FatalError.ReportAndCatchUnlessCanceled(e))
         {

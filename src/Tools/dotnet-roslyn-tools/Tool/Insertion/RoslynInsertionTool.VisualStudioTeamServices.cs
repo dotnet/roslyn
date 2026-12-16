@@ -13,6 +13,7 @@ using Microsoft.RoslynTools.PRFinder.Hosts;
 using Microsoft.RoslynTools.Utilities;
 using Microsoft.VisualStudio.Services.WebApi;
 using Newtonsoft.Json;
+using Roslyn.Utilities;
 using Task = System.Threading.Tasks.Task;
 using GitCommit = Microsoft.RoslynTools.PRFinder.GitCommit;
 
@@ -434,7 +435,7 @@ internal static partial class RoslynInsertionTool
 
     private static async Task<string> DownloadBuildArtifactsAsync(BuildHttpClient buildClient, Build build, BuildArtifact artifact, CancellationToken cancellationToken)
     {
-        var tempDirectory = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+        var tempDirectory = Path.Combine(TempPathUtilities.GetTempPath(), Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempDirectory);
 
         var archiveDownloadPath = Path.Combine(tempDirectory, artifact.Name);

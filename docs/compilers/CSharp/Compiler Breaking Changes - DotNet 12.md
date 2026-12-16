@@ -52,7 +52,7 @@ if (condition)
 
 ## Type parameter inference uses generic constraints
 
-***Introduced in Visual Studio 2026 version 18.14***
+***Introduced in Visual Studio 2026 version 18.15***
 
 In C# 16, method type inference can infer type parameters that occur only in the constraints of other inferred type parameters.
 As a result, a generic method that was previously excluded from overload resolution may become applicable.
@@ -134,3 +134,95 @@ Console.WriteLine(M<Holder, B, int>(new Holder(), 0, x => new B()).Name); // "B"
 ```
 
 See [the type parameter inference from constraints proposal](https://github.com/dotnet/csharplang/issues/9453).
+
+## Method type inference follows specification dependency rules
+
+***Introduced in Visual Studio 2026 version 18.15***
+
+This change aligns method type inference with the dependency and output-type inference rules in the C# language specification.
+This can change inferred type arguments even when compiling with an earlier language version.
+For example:
+
+```cs
+using System;
+
+M(t: 0, u: new B(), f: x => x, g: x => (I<A>)null, h: y => y);
+
+static void M<T, U>(T t, U u, Func<T, T> f, Func<T, I<U>> g, Func<U, U> h)
+{
+    Console.WriteLine(typeof(U)); // Previously: B; now: A
+}
+
+interface I<in T> { }
+class A { }
+class B : A { }
+```
+
+Previously, `U` was inferred as `B` from the `u` argument.
+The dependency of `U` on `T` through `g` requires `T` to be fixed before output-type inference is performed for that lambda.
+Its return type then contributes an upper bound of `A` for `U` through the contravariant `I<T>` interface, so `U` is inferred as `A`.
+To preserve the previous behavior, specify the type arguments explicitly:
+
+```cs
+M<int, B>(t: 0, u: new B(), f: x => x, g: x => (I<A>)null, h: y => y);
+```
+
+## Uninitialized non-nullable events now report CS9404 instead of CS8618
+
+***Introduced in Visual Studio 2026 version 18.15***
+
+The compiler now reports CS9404 for an uninitialized non-nullable event instead of
+CS8618.
+
+This change can cause a warning to appear in existing code that suppresses CS8618,
+for example:
+
+```cs
+#nullable enable
+
+class C
+{
+#pragma warning disable CS8618
+    public event System.Action E; // warning CS9404
+#pragma warning restore CS8618
+}
+```
+
+If the event is intentionally left uninitialized, update the suppression to include
+CS9404. Otherwise, make the event nullable or initialize it as appropriate for the
+application.
+
+See also https://github.com/dotnet/roslyn/issues/81679.
+
+## Taking the address of an element of a captured inline array is disallowed
+
+***Introduced in Visual Studio 2026 version 18.15***
+
+The compiler now reports CS1686 when the address of an inline-array element is taken
+and the containing local or parameter is captured by a lambda expression, anonymous method, or local function.
+Previously, such code was accepted even though the same restriction already applied
+to taking the address of the captured variable itself or one of its struct fields.
+
+For example, the following code previously compiled but now reports an error:
+
+```cs
+unsafe
+{
+    Buffer b = default;
+    void F()
+    {
+        _ = &b[0]; // CS1686: Local 'b' or its members cannot have their address taken and be used inside an anonymous method or lambda expression
+    }
+    F();
+}
+
+[System.Runtime.CompilerServices.InlineArray(2)]
+struct Buffer
+{
+    private int _element;
+}
+```
+
+If affected, restructure the code so that the inline-array storage whose address is taken is not captured.
+
+See also https://github.com/dotnet/roslyn/issues/86179.
