@@ -14416,6 +14416,88 @@ public struct Vec4
         }
 
         [Fact]
+        public void ForEach_InConversion_TreatsCurrentAsValue()
+        {
+            var source = """
+                using System.Diagnostics.CodeAnalysis;
+
+                class C
+                {
+                    public static int Value;
+
+                    struct Collection
+                    {
+                        public Enumerator GetEnumerator() => default;
+                    }
+
+                    struct Enumerator
+                    {
+                        public bool MoveNext() => false;
+                        public ref int Current => ref Value;
+                    }
+
+                    ref struct LocalCollection
+                    {
+                        private int _value;
+                        public LocalCollection(int value) => _value = value;
+                        [UnscopedRef] public LocalEnumerator GetEnumerator() => new(ref _value);
+                    }
+
+                    ref struct LocalEnumerator
+                    {
+                        private ref int _value;
+                        public LocalEnumerator(ref int value) => _value = ref value;
+                        public bool MoveNext() => false;
+                        public ref int Current => ref _value;
+                    }
+
+                    ref struct Result
+                    {
+                        public static implicit operator Result(in int value) => default;
+                    }
+
+                    static Result ForEach(Collection source)
+                    {
+                        foreach (Result item in source)
+                            return item; // 1: ForEach
+                        return default;
+                    }
+
+                    static Result Explicit(Collection source)
+                    {
+                        var e = source.GetEnumerator();
+                        if (e.MoveNext())
+                        {
+                            Result item = (Result)(int)e.Current;
+                            return item; // 2: Explicit
+                        }
+                        return default;
+                    }
+
+                    static Result Local()
+                    {
+                        LocalCollection source = new(0);
+                        foreach (Result item in source)
+                            return item; // 3: Local
+                        return default;
+                    }
+                }
+                """;
+            // The foreach expansion uses (V)(T)e.Current per the language spec,
+            // hence the `in` parameter of the user-defined conversion doesn't make a difference.
+            CreateCompilation(source, targetFramework: TargetFramework.Net100).VerifyDiagnostics(
+                // (41,20): error CS8352: Cannot use variable 'item' in this context because it may expose referenced variables outside of their declaration scope
+                //             return item; // 1: ForEach
+                Diagnostic(ErrorCode.ERR_EscapeVariable, "item").WithArguments("item").WithLocation(41, 20),
+                // (51,20): error CS8352: Cannot use variable 'item' in this context because it may expose referenced variables outside of their declaration scope
+                //             return item; // 2: Explicit
+                Diagnostic(ErrorCode.ERR_EscapeVariable, "item").WithArguments("item").WithLocation(51, 20),
+                // (60,20): error CS8352: Cannot use variable 'item' in this context because it may expose referenced variables outside of their declaration scope
+                //             return item; // 3: Local
+                Diagnostic(ErrorCode.ERR_EscapeVariable, "item").WithArguments("item").WithLocation(60, 20));
+        }
+
+        [Fact]
         public void ForEach_Current_IndependentOfScopedCollection()
         {
             var source = """
