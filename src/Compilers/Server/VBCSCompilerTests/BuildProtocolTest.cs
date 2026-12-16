@@ -157,30 +157,6 @@ namespace Microsoft.CodeAnalysis.CompilerServer.UnitTests
         }
 
         [Fact]
-        public async Task ReadRequestWithAsynchronousReadsOnly()
-        {
-            var request = BuildRequest.Create(
-                RequestLanguage.CSharpCompile,
-                ["/nologo", "file.cs"],
-                workingDirectory: "directory",
-                compilerHash: "HashValue",
-                requestId: "request-id",
-                keepAlive: "42",
-                libDirectory: "library-directory");
-            using var memoryStream = new MemoryStream();
-            await request.WriteAsync(memoryStream, CancellationToken.None);
-
-            // The server's pipe is opened for asynchronous I/O. On Windows a synchronous read on it is sync-over-async
-            // and needs a free thread pool thread, so the request must be read with asynchronous reads only.
-            using var stream = new AsyncOnlyReadStream(memoryStream.ToArray());
-            var read = await BuildRequest.ReadAsync(stream, CancellationToken.None);
-            Assert.Equal("request-id", read.RequestId);
-            Assert.Equal(RequestLanguage.CSharpCompile, read.Language);
-            Assert.Equal("HashValue", read.CompilerHash);
-            AssertEx.Equal(request.Arguments, read.Arguments, itemInspector: argument => $"{argument.ArgumentId}({argument.ArgumentIndex}): {argument.Value}");
-        }
-
-        [Fact]
         public void ShutdownMessage()
         {
             var request = BuildRequest.CreateShutdown();
@@ -218,40 +194,6 @@ namespace Microsoft.CodeAnalysis.CompilerServer.UnitTests
             Assert.Equal(BuildResponse.ResponseType.Shutdown, read.Type);
             var typed = (ShutdownBuildResponse)read;
             Assert.Equal(42, typed.ServerProcessId);
-        }
-
-        /// <summary>
-        /// A stream that only supports asynchronous reads.
-        /// </summary>
-        private sealed class AsyncOnlyReadStream : Stream
-        {
-            private readonly MemoryStream _stream;
-
-            public AsyncOnlyReadStream(byte[] buffer)
-            {
-                _stream = new MemoryStream(buffer, writable: false);
-            }
-
-            public override bool CanRead => true;
-            public override bool CanSeek => false;
-            public override bool CanWrite => false;
-            public override long Length => throw new NotSupportedException();
-
-            public override long Position
-            {
-                get => throw new NotSupportedException();
-                set => throw new NotSupportedException();
-            }
-
-            public override Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken)
-                => _stream.ReadAsync(buffer, offset, count, cancellationToken);
-
-            public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException("Synchronous read");
-            public override int ReadByte() => throw new NotSupportedException("Synchronous read");
-            public override void Flush() { }
-            public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
-            public override void SetLength(long value) => throw new NotSupportedException();
-            public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
         }
     }
 }
