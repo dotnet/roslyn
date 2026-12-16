@@ -598,7 +598,9 @@ internal partial class CSharpRecommendationService
 
             if (name.ShouldNameExpressionBeTreatedAsExpressionInsteadOfType(_context.SemanticModel, out var nameBinding, out var container) ||
                 TryBindScriptMemberAccess(name, out nameBinding, out container))
+            {
                 return GetSymbolsOffOfBoundExpression(name, name, nameBinding, container, unwrapNullable: false, isForDereference: false, allowColorColor: true);
+            }
 
             // We're in a name-only context, since if we were an expression we'd be a
             // MemberAccessExpressionSyntax. Thus, let's do other namespaces and types.
