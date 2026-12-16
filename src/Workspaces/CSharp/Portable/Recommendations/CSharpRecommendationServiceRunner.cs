@@ -596,7 +596,8 @@ internal partial class CSharpRecommendationService
             if (_context.IsEnumTypeMemberAccessContext)
                 return GetSymbolsOffOfExpression(name);
 
-            if (name.ShouldNameExpressionBeTreatedAsExpressionInsteadOfType(_context.SemanticModel, out var nameBinding, out var container))
+            if (name.ShouldNameExpressionBeTreatedAsExpressionInsteadOfType(_context.SemanticModel, out var nameBinding, out var container) ||
+                TryBindScriptMemberAccess(name, out nameBinding, out container))
                 return GetSymbolsOffOfBoundExpression(name, name, nameBinding, container, unwrapNullable: false, isForDereference: false, allowColorColor: true);
 
             // We're in a name-only context, since if we were an expression we'd be a
@@ -637,6 +638,38 @@ internal partial class CSharpRecommendationService
             }
 
             return new RecommendedSymbols(symbols);
+        }
+
+        private bool TryBindScriptMemberAccess(NameSyntax name, out SymbolInfo binding, out ITypeSymbol? container)
+        {
+            binding = default;
+            container = null;
+
+            // In a script, "text.T" followed by "text.Trim();" can parse as a method returning "text.T".
+            // Only reinterpret the return type when the next line looks like an invocation.
+            if (name.Parent is not QualifiedNameSyntax { Parent: MethodDeclarationSyntax method } ||
+                method is not { Parent: CompilationUnitSyntax, AttributeLists.Count: 0, Modifiers.Count: 0, Body: null, ExpressionBody: null } ||
+                !name.SyntaxTree.IsScript() ||
+                method.ParameterList.OpenParenToken.IsMissing ||
+                method.ConstraintClauses.Count != 0)
+            {
+                return false;
+            }
+
+            var invocationStart = method.ExplicitInterfaceSpecifier?.SpanStart ?? method.Identifier.SpanStart;
+            if (name.SyntaxTree.GetText(_cancellationToken).AreOnSameLine(method.ReturnType.Span.End, invocationStart))
+                return false;
+
+            foreach (var parameter in method.ParameterList.Parameters)
+            {
+                if (parameter.Type is not null && !parameter.Identifier.IsMissing)
+                    return false;
+            }
+
+            var semanticModel = _context.SemanticModel;
+            binding = semanticModel.GetSpeculativeSymbolInfo(name.SpanStart, name, SpeculativeBindingOption.BindAsExpression);
+            container = semanticModel.GetSpeculativeTypeInfo(name.SpanStart, name, SpeculativeBindingOption.BindAsExpression).Type;
+            return container is not null and not IErrorTypeSymbol;
         }
 
         private RecommendedSymbols GetSymbolsOffOfExpressionInConstantPattern(ExpressionSyntax? originalExpression)
