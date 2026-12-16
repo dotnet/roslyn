@@ -32,11 +32,11 @@ Projects in our repository should include the following values in `<TargetFramew
 9. `$(NetRoslynNext)`: code that needs to run on the next .NET Core version. This is used during the transition to a new .NET Core version where we need to move forward but don't want to hard code a .NET Core TFM into the build files.
 10. `$(NetRoslynTools)`: the target used by the `Microsoft.RoslynTools` infrastructure tool. This may lag behind `$(NetRoslyn)` so build and insertion automation can run the tool on older supported machines.
 
-This properties `$(NetCurrent)`, `$(NetPrevious)` and `$(NetMinimum)` are not used in our project files because they change in ways that make it hard for us to maintain correct product deployments. Our product ships on VS and VS Code which are not captured by arcade `$(Net...)` macros. Further as the arcade properties change it's very easy for us to end up with duplicate entries in a `<TargetFrameworks>` setting. Instead our repo uses the above values. In source build, including the VMR, these properties are set to `$(BundledNETCoreAppTargetFramework)`, the TFM of the .NET SDK doing the build. Roslyn can take Arcade from its main branch while building with an older SDK, so `$(NetCurrent)` can name a TFM that SDK can't target.
+This properties `$(NetCurrent)`, `$(NetPrevious)` and `$(NetMinimum)` are not used in our project files because they change in ways that make it hard for us to maintain correct product deployments. Our product ships on VS and VS Code which are not captured by arcade `$(Net...)` macros. Further as the arcade properties change it's very easy for us to end up with duplicate entries in a `<TargetFrameworks>` setting. Instead our repo uses the above values and when inside source build or VMR our properties are initialized with arcade properties.
 
 **DO NOT** hard code .NET Core TFMs in project files. Instead use the properties above as that lets us centrally manage them and structure the properties to avoid duplication. It is fine to hard code other TFMs like `netstandard2.0` or `net472` as those are not expected to change.
 
-**DO NOT** use `$(NetCurrent)` or `$(NetPrevious)` in project files.
+**DO NOT** use `$(NetCurrent)` or `$(NetPrevious)` in project files. These should only be used inside of `TargetFrameworks.props` to initialize the above values in certain configurations.
 
 ## Require consistent API across Target Frameworks
 

@@ -93,8 +93,8 @@
     we calculate them
   -->
   <PropertyGroup Condition="'$(DotNetBuildSourceOnly)' == 'true'">
-    <NetVS>$(BundledNETCoreAppTargetFramework)</NetVS>
-    <NetVSCode>$(BundledNETCoreAppTargetFramework)</NetVSCode>
+    <NetVS>$(NetCurrent)</NetVS>
+    <NetVSCode>$(NetCurrent)</NetVSCode>
     <NetVSAndVSCode>$(NetVS);$(NetVSCode)</NetVSAndVSCode>
   </PropertyGroup>
 
