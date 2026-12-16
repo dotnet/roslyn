@@ -125,13 +125,13 @@
       <Uri>https://github.com/dotnet/dotnet</Uri>
       <Sha>792e16ea572fb19f93724575fcb1ccc9cd0f6a84</Sha>
     </Dependency>
-    <Dependency Name="System.Security.Cryptography.Pkcs" Version="10.0.10">
+    <Dependency Name="System.Security.Cryptography.Pkcs" Version="10.0.13">
       <Uri>https://github.com/dotnet/dotnet</Uri>
-      <Sha>fad253f51b461736dfd3cd9c15977bb7493becef</Sha>
+      <Sha>4099f83977f4d29604a9aeb971fb0a7bc1d5f699</Sha>
     </Dependency>
-    <Dependency Name="System.Security.Cryptography.Xml" Version="10.0.10">
+    <Dependency Name="System.Security.Cryptography.Xml" Version="10.0.13">
       <Uri>https://github.com/dotnet/dotnet</Uri>
-      <Sha>fad253f51b461736dfd3cd9c15977bb7493becef</Sha>
+      <Sha>4099f83977f4d29604a9aeb971fb0a7bc1d5f699</Sha>
     </Dependency>
   </ProductDependencies>
   <ToolsetDependencies>

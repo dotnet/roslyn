@@ -8,7 +8,7 @@
       ],
       "rollForward": false
     },
-    "microsoft.dotnet.helix.jobmonitor": {
+    "Microsoft.DotNet.Helix.JobMonitor": {
       "version": "11.0.0-beta.26614.3",
       "commands": [
         "dotnet-helix-job-monitor"
