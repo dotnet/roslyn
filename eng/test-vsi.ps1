@@ -230,7 +230,7 @@ function Initialize-IntegrationTestDotNet() {
 
   if ($testPlatform -eq "x86") {
     $x86Dotnet = Join-Path $dotnet "x86"
-    $sdkVersion = $GlobalJson.tools.dotnet
+    $sdkVersion = GetDotNetSdkVersion
     if (-not (Test-Path (Join-Path $x86Dotnet "sdk\$sdkVersion"))) {
       InstallDotNetSdk $x86Dotnet $sdkVersion -architecture "x86"
     }

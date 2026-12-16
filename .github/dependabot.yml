@@ -1,0 +1,14 @@
+version: 2
+updates:
+  # Maestro does not update the SDK because global.json has no tools.dotnet entry.
+  # Dependabot updates sdk.version instead. It ignores major and minor updates so the repo stays on .NET 11.
+  - package-ecosystem: "dotnet-sdk"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "wednesday"
+    ignore:
+      - dependency-name: "*"
+        update-types:
+          - "version-update:semver-major"
+          - "version-update:semver-minor"
