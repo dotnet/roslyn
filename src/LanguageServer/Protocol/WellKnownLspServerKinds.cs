@@ -9,7 +9,7 @@ internal enum WellKnownLspServerKinds
     /// <summary>
     /// Roslyn LSP server always activated in VS.
     /// </summary>
-    AlwaysActiveVSLspServer,
+    AlwaysActiveVSLspServer = 1, // Preserve the values embedded in precompiled LSP export attributes.
 
     /// <summary>
     /// Roslyn LSP server for non-VS use cases.
