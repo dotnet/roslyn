@@ -360,9 +360,9 @@ internal static class MethodGenerator
                 if (method.IsSealed)
                     tokens.Add(SealedKeyword);
 
-                // Emit 'override' before 'readonly', matching the order the compiler uses for
-                // synthesized record members (e.g. 'public override readonly string ToString()')
-                // and the order in CSharpSyntaxGenerator.AsModifierList.
+                // Emit 'override' before 'readonly' so generated members read like
+                // 'public override readonly string ToString()', matching the order
+                // in CSharpSyntaxGenerator.AsModifierList.
                 if (method.IsOverride)
                     tokens.Add(OverrideKeyword);
 

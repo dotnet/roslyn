@@ -3,7 +3,9 @@
 // See the LICENSE file in the project root for more information.
 
 using System.Threading.Tasks;
+using Microsoft.CodeAnalysis.CodeStyle;
 using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.CodeStyle;
 using Microsoft.CodeAnalysis.Editor.UnitTests.CodeActions;
 using Microsoft.CodeAnalysis.GenerateToStringFromMembers;
 using Microsoft.CodeAnalysis.Test.Utilities;
@@ -18,6 +20,23 @@ using VerifyCS = CSharpCodeRefactoringVerifier<
 [Trait(Traits.Feature, Traits.Features.CodeActionsGenerateToString)]
 public sealed class GenerateToStringFromMembersTests
 {
+    private static OptionsCollection PreferVar()
+        => new(LanguageNames.CSharp)
+        {
+            { CSharpCodeStyleOptions.VarElsewhere, true, NotificationOption2.Suggestion },
+            { CSharpCodeStyleOptions.VarWhenTypeIsApparent, true, NotificationOption2.Suggestion },
+            { CSharpCodeStyleOptions.VarForBuiltInTypes, true, NotificationOption2.Suggestion },
+        };
+
+    private static OptionsCollection PreferExplicitTypeAndTargetTypedNew()
+        => new(LanguageNames.CSharp)
+        {
+            { CSharpCodeStyleOptions.VarElsewhere, false, NotificationOption2.Suggestion },
+            { CSharpCodeStyleOptions.VarWhenTypeIsApparent, false, NotificationOption2.Suggestion },
+            { CSharpCodeStyleOptions.VarForBuiltInTypes, false, NotificationOption2.Suggestion },
+            { CSharpCodeStyleOptions.ImplicitObjectCreationWhenTypeIsApparent, true, NotificationOption2.Suggestion },
+        };
+
     [Fact]
     public Task TestRecord_ToString()
         => new VerifyCS.Test
@@ -38,20 +57,88 @@ public sealed class GenerateToStringFromMembersTests
                 public override string ToString()
                 {
                     StringBuilder builder = new StringBuilder();
-                    builder.Append("Program");
+                    builder.Append(nameof(Program));
                     builder.Append(" { ");
-                    if (PrintMembers(builder))
-                    {
-                        builder.Append(' ');
-                    }
-
-                    builder.Append('}');
+                    builder.Append(nameof(a));
+                    builder.Append(" = ");
+                    builder.Append(a);
+                    builder.Append(" }");
                     return builder.ToString();
                 }
             }
             """,
             LanguageVersion = LanguageVersion.Preview,
             CodeActionEquivalenceKey = FeaturesResources.Generate_ToString,
+        }.RunAsync();
+
+    [Fact]
+    public Task TestRecord_ToString_PreferVar()
+        => new VerifyCS.Test
+        {
+            TestCode = """
+            record Program
+            {
+                [|int a;|]
+            }
+            """,
+            FixedCode = """
+            using System.Text;
+
+            record Program
+            {
+                int a;
+
+                public override string ToString()
+                {
+                    var builder = new StringBuilder();
+                    builder.Append(nameof(Program));
+                    builder.Append(" { ");
+                    builder.Append(nameof(a));
+                    builder.Append(" = ");
+                    builder.Append(a);
+                    builder.Append(" }");
+                    return builder.ToString();
+                }
+            }
+            """,
+            LanguageVersion = LanguageVersion.Preview,
+            CodeActionEquivalenceKey = FeaturesResources.Generate_ToString,
+            Options = { PreferVar() },
+        }.RunAsync();
+
+    [Fact]
+    public Task TestRecord_ToString_PreferTargetTypedNew()
+        => new VerifyCS.Test
+        {
+            TestCode = """
+            record Program
+            {
+                [|int a;|]
+            }
+            """,
+            FixedCode = """
+            using System.Text;
+
+            record Program
+            {
+                int a;
+
+                public override string ToString()
+                {
+                    StringBuilder builder = new();
+                    builder.Append(nameof(Program));
+                    builder.Append(" { ");
+                    builder.Append(nameof(a));
+                    builder.Append(" = ");
+                    builder.Append(a);
+                    builder.Append(" }");
+                    return builder.ToString();
+                }
+            }
+            """,
+            LanguageVersion = LanguageVersion.Preview,
+            CodeActionEquivalenceKey = FeaturesResources.Generate_ToString,
+            Options = { PreferExplicitTypeAndTargetTypedNew() },
         }.RunAsync();
 
     [Fact]
@@ -75,7 +162,7 @@ public sealed class GenerateToStringFromMembersTests
                 public override string ToString()
                 {
                     StringBuilder builder = new StringBuilder();
-                    builder.Append("Program");
+                    builder.Append(nameof(Program));
                     builder.Append(" { ");
                     if (PrintMembers(builder))
                     {
@@ -89,8 +176,9 @@ public sealed class GenerateToStringFromMembersTests
                 protected virtual bool PrintMembers(StringBuilder builder)
                 {
                     RuntimeHelpers.EnsureSufficientExecutionStack();
-                    builder.Append("a = ");
-                    builder.Append(a.ToString());
+                    builder.Append(nameof(a));
+                    builder.Append(" = ");
+                    builder.Append(a);
                     return true;
                 }
             }
@@ -123,7 +211,7 @@ public sealed class GenerateToStringFromMembersTests
                 public override string ToString()
                 {
                     StringBuilder builder = new StringBuilder();
-                    builder.Append("Program");
+                    builder.Append(nameof(Program));
                     builder.Append(" { ");
                     if (PrintMembers(builder))
                     {
@@ -137,10 +225,13 @@ public sealed class GenerateToStringFromMembersTests
                 protected virtual bool PrintMembers(StringBuilder builder)
                 {
                     RuntimeHelpers.EnsureSufficientExecutionStack();
-                    builder.Append("a = ");
-                    builder.Append(a.ToString());
-                    builder.Append(", b = ");
-                    builder.Append((object)b);
+                    builder.Append(nameof(a));
+                    builder.Append(" = ");
+                    builder.Append(a);
+                    builder.Append(", ");
+                    builder.Append(nameof(b));
+                    builder.Append(" = ");
+                    builder.Append(b);
                     return true;
                 }
             }
@@ -171,7 +262,7 @@ public sealed class GenerateToStringFromMembersTests
                 public override string ToString()
                 {
                     StringBuilder builder = new StringBuilder();
-                    builder.Append("Program");
+                    builder.Append(nameof(Program));
                     builder.Append(" { ");
                     if (PrintMembers(builder))
                     {
@@ -185,8 +276,9 @@ public sealed class GenerateToStringFromMembersTests
                 private bool PrintMembers(StringBuilder builder)
                 {
                     RuntimeHelpers.EnsureSufficientExecutionStack();
-                    builder.Append("a = ");
-                    builder.Append(a.ToString());
+                    builder.Append(nameof(a));
+                    builder.Append(" = ");
+                    builder.Append(a);
                     return true;
                 }
             }
@@ -216,7 +308,7 @@ public sealed class GenerateToStringFromMembersTests
                 public override readonly string ToString()
                 {
                     StringBuilder builder = new StringBuilder();
-                    builder.Append("Program");
+                    builder.Append(nameof(Program));
                     builder.Append(" { ");
                     if (PrintMembers(builder))
                     {
@@ -229,8 +321,9 @@ public sealed class GenerateToStringFromMembersTests
 
                 private readonly bool PrintMembers(StringBuilder builder)
                 {
-                    builder.Append("a = ");
-                    builder.Append(a.ToString());
+                    builder.Append(nameof(a));
+                    builder.Append(" = ");
+                    builder.Append(a);
                     return true;
                 }
             }
@@ -264,7 +357,7 @@ public sealed class GenerateToStringFromMembersTests
                 public override string ToString()
                 {
                     StringBuilder builder = new StringBuilder();
-                    builder.Append("Program");
+                    builder.Append(nameof(Program));
                     builder.Append(" { ");
                     if (PrintMembers(builder))
                     {
@@ -282,8 +375,9 @@ public sealed class GenerateToStringFromMembersTests
                         builder.Append(", ");
                     }
 
-                    builder.Append("a = ");
-                    builder.Append(a.ToString());
+                    builder.Append(nameof(a));
+                    builder.Append(" = ");
+                    builder.Append(a);
                     return true;
                 }
             }
@@ -304,7 +398,6 @@ public sealed class GenerateToStringFromMembersTests
             }
             """,
             FixedCode = """
-            using System.Runtime.CompilerServices;
             using System.Text;
 
             record Program
@@ -314,33 +407,22 @@ public sealed class GenerateToStringFromMembersTests
                 public override string ToString()
                 {
                     StringBuilder builder = new StringBuilder();
-                    builder.Append("Program");
+                    builder.Append(nameof(Program));
                     builder.Append(" { ");
-                    if (PrintMembers(builder))
-                    {
-                        builder.Append(' ');
-                    }
-
-                    builder.Append('}');
+                    builder.Append(nameof(a));
+                    builder.Append(" = ");
+                    builder.Append(a);
+                    builder.Append(" }");
                     return builder.ToString();
-                }
-
-                protected virtual bool PrintMembers(StringBuilder builder)
-                {
-                    RuntimeHelpers.EnsureSufficientExecutionStack();
-                    builder.Append("a = ");
-                    builder.Append(a.ToString());
-                    return true;
                 }
             }
             """,
             LanguageVersion = LanguageVersion.Preview,
-            CodeActionIndex = 1,
-            CodeActionEquivalenceKey = FeaturesResources.Generate_ToString_and_PrintMembers,
+            CodeActionEquivalenceKey = FeaturesResources.Generate_ToString,
         }.RunAsync();
 
     [Fact]
-    public Task TestRecord_NoPrintableMembers()
+    public Task TestRecord_NoActionWhenNoPrintableMembers()
         => new VerifyCS.Test
         {
             TestCode = """
@@ -349,36 +431,7 @@ public sealed class GenerateToStringFromMembersTests
                 private int a;
             }
             """,
-            FixedCode = """
-            using System.Text;
-
-            record Program
-            {
-                private int a;
-
-                public override string ToString()
-                {
-                    StringBuilder builder = new StringBuilder();
-                    builder.Append("Program");
-                    builder.Append(" { ");
-                    if (PrintMembers(builder))
-                    {
-                        builder.Append(' ');
-                    }
-
-                    builder.Append('}');
-                    return builder.ToString();
-                }
-
-                protected virtual bool PrintMembers(StringBuilder builder)
-                {
-                    return false;
-                }
-            }
-            """,
             LanguageVersion = LanguageVersion.Preview,
-            CodeActionIndex = 1,
-            CodeActionEquivalenceKey = FeaturesResources.Generate_ToString_and_PrintMembers,
         }.RunAsync();
 
     [Fact]
@@ -414,8 +467,9 @@ public sealed class GenerateToStringFromMembersTests
                 protected virtual bool PrintMembers(StringBuilder builder)
                 {
                     RuntimeHelpers.EnsureSufficientExecutionStack();
-                    builder.Append("a = ");
-                    builder.Append(a.ToString());
+                    builder.Append(nameof(a));
+                    builder.Append(" = ");
+                    builder.Append(a);
                     return true;
                 }
             }
@@ -451,7 +505,7 @@ public sealed class GenerateToStringFromMembersTests
                 public override string ToString()
                 {
                     StringBuilder builder = new StringBuilder();
-                    builder.Append("Program");
+                    builder.Append(nameof(Program));
                     builder.Append(" { ");
                     if (PrintMembers(builder))
                     {
@@ -497,30 +551,33 @@ public sealed class GenerateToStringFromMembersTests
             LanguageVersion = LanguageVersion.Preview,
         }.RunAsync();
 
-    [Fact]
-    public Task TestClass_ToString()
+    [Theory]
+    [InlineData("class")]
+    [InlineData("struct")]
+    public Task TestClassOrStruct_ToString(string typeKind)
         => new VerifyCS.Test
         {
-            TestCode = """
-            class Program
+            TestCode = $$"""
+            {{typeKind}} Program
             {
                 [|int a;|]
             }
             """,
-            FixedCode = """
+            FixedCode = $$"""
             using System.Text;
 
-            class Program
+            {{typeKind}} Program
             {
                 int a;
 
                 public override string ToString()
                 {
                     StringBuilder builder = new StringBuilder();
-                    builder.Append("Program");
+                    builder.Append(nameof(Program));
                     builder.Append(" { ");
-                    builder.Append("a = ");
-                    builder.Append(a.ToString());
+                    builder.Append(nameof(a));
+                    builder.Append(" = ");
+                    builder.Append(a);
                     builder.Append('}');
                     return builder.ToString();
                 }
@@ -550,10 +607,11 @@ public sealed class GenerateToStringFromMembersTests
                 public override string ToString()
                 {
                     StringBuilder builder = new StringBuilder();
-                    builder.Append("Program");
+                    builder.Append(nameof(Program));
                     builder.Append(" { ");
-                    builder.Append("a = ");
-                    builder.Append(a.ToString());
+                    builder.Append(nameof(a));
+                    builder.Append(" = ");
+                    builder.Append(a);
                     builder.Append('}');
                     return builder.ToString();
                 }
@@ -585,45 +643,15 @@ public sealed class GenerateToStringFromMembersTests
                 public override string ToString()
                 {
                     StringBuilder builder = new StringBuilder();
-                    builder.Append("Program");
+                    builder.Append(nameof(Program));
                     builder.Append(" { ");
-                    builder.Append("a = ");
-                    builder.Append(a.ToString());
-                    builder.Append(", b = ");
-                    builder.Append((object)b);
-                    builder.Append('}');
-                    return builder.ToString();
-                }
-            }
-            """,
-            LanguageVersion = LanguageVersion.Preview,
-            CodeActionEquivalenceKey = FeaturesResources.Generate_ToString,
-        }.RunAsync();
-
-    [Fact]
-    public Task TestStruct_ToString()
-        => new VerifyCS.Test
-        {
-            TestCode = """
-            struct Program
-            {
-                [|int a;|]
-            }
-            """,
-            FixedCode = """
-            using System.Text;
-
-            struct Program
-            {
-                int a;
-
-                public override string ToString()
-                {
-                    StringBuilder builder = new StringBuilder();
-                    builder.Append("Program");
-                    builder.Append(" { ");
-                    builder.Append("a = ");
-                    builder.Append(a.ToString());
+                    builder.Append(nameof(a));
+                    builder.Append(" = ");
+                    builder.Append(a);
+                    builder.Append(", ");
+                    builder.Append(nameof(b));
+                    builder.Append(" = ");
+                    builder.Append(b);
                     builder.Append('}');
                     return builder.ToString();
                 }
@@ -717,8 +745,9 @@ public sealed class GenerateToStringFromMembersTests
                         builder.Append(", ");
                     }
 
-                    builder.Append("a = ");
-                    builder.Append(a.ToString());
+                    builder.Append(nameof(a));
+                    builder.Append(" = ");
+                    builder.Append(a);
                     return true;
                 }
             }

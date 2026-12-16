@@ -6,34 +6,40 @@ Imports System.Threading.Tasks
 Imports Microsoft.CodeAnalysis.Editor.UnitTests.CodeActions
 
 Imports VerifyVB = Microsoft.CodeAnalysis.Editor.UnitTests.CodeActions.VisualBasicCodeRefactoringVerifier(Of
-    Microsoft.CodeAnalysis.VisualBasic.GenerateToStringFromMembers.GenerateToStringFromMembersCodeRefactoringProvider)
+    Microsoft.CodeAnalysis.GenerateToStringFromMembers.GenerateToStringFromMembersCodeRefactoringProvider)
 
 Namespace Microsoft.CodeAnalysis.Editor.VisualBasic.UnitTests.GenerateToStringFromMembers
     <UseExportProvider>
     <Trait(Traits.Feature, Traits.Features.CodeActionsGenerateToString)>
     Public Class GenerateToStringFromMembersTests
 
-        <Fact>
-        Public Function TestClass_ToString() As Task
-            Return New VerifyVB.Test With {
-                .TestCode = "Class Program
+        <Theory>
+        <InlineData("Class")>
+        <InlineData("Structure")>
+        Public Function TestClassOrStructure_ToString(typeKind As String) As Task
+            Dim testCode = "TYPE Program
     [|Dim a As Integer|]
-End Class",
-                .FixedCode = "Imports System.Text
+End TYPE".Replace("TYPE", typeKind)
+            Dim fixedCode = "Imports System.Text
 
-Class Program
+TYPE Program
     Dim a As Integer
 
     Public Overrides Function ToString() As String
         Dim builder = New StringBuilder()
-        builder.Append(""Program"")
+        builder.Append(NameOf(Program))
         builder.Append("" { "")
-        builder.Append(""a = "")
-        builder.Append(a.ToString())
+        builder.Append(NameOf(a))
+        builder.Append("" = "")
+        builder.Append(a)
         builder.Append(""}""c)
         Return builder.ToString()
     End Function
-End Class",
+End TYPE".Replace("TYPE", typeKind)
+
+            Return New VerifyVB.Test With {
+                .TestCode = testCode,
+                .FixedCode = fixedCode,
                 .CodeActionEquivalenceKey = FeaturesResources.Generate_ToString
             }.RunAsync()
         End Function
@@ -53,41 +59,19 @@ Class Program
 
     Public Overrides Function ToString() As String
         Dim builder = New StringBuilder()
-        builder.Append(""Program"")
+        builder.Append(NameOf(Program))
         builder.Append("" { "")
-        builder.Append(""a = "")
-        builder.Append(a.ToString())
-        builder.Append("", b = "")
-        builder.Append(DirectCast(b, Object))
+        builder.Append(NameOf(a))
+        builder.Append("" = "")
+        builder.Append(a)
+        builder.Append("", "")
+        builder.Append(NameOf(b))
+        builder.Append("" = "")
+        builder.Append(b)
         builder.Append(""}""c)
         Return builder.ToString()
     End Function
 End Class",
-                .CodeActionEquivalenceKey = FeaturesResources.Generate_ToString
-            }.RunAsync()
-        End Function
-
-        <Fact>
-        Public Function TestStructure_ToString() As Task
-            Return New VerifyVB.Test With {
-                .TestCode = "Structure Program
-    [|Dim a As Integer|]
-End Structure",
-                .FixedCode = "Imports System.Text
-
-Structure Program
-    Dim a As Integer
-
-    Public Overrides Function ToString() As String
-        Dim builder = New StringBuilder()
-        builder.Append(""Program"")
-        builder.Append("" { "")
-        builder.Append(""a = "")
-        builder.Append(a.ToString())
-        builder.Append(""}""c)
-        Return builder.ToString()
-    End Function
-End Structure",
                 .CodeActionEquivalenceKey = FeaturesResources.Generate_ToString
             }.RunAsync()
         End Function
@@ -105,10 +89,11 @@ Class Program
 
     Public Overrides Function ToString() As String
         Dim builder = New StringBuilder()
-        builder.Append(""Program"")
+        builder.Append(NameOf(Program))
         builder.Append("" { "")
-        builder.Append(""a = "")
-        builder.Append(a.ToString())
+        builder.Append(NameOf(a))
+        builder.Append("" = "")
+        builder.Append(a)
         builder.Append(""}""c)
         Return builder.ToString()
     End Function
