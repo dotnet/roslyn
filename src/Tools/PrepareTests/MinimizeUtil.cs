@@ -318,7 +318,8 @@ scriptroot=""$( cd -P ""$( dirname ""$source"" )"" && pwd )""
     {
         if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
         {
-            var success = CreateHardLink(fileName, existingFileName, IntPtr.Zero);
+            // SAFETY: The reserved security-attributes pointer is null and both paths are marshalled strings.
+            bool success = unsafe (CreateHardLink(fileName, existingFileName, IntPtr.Zero));
             if (!success)
             {
                 // for debugging: https://docs.microsoft.com/en-us/windows/win32/debug/system-error-codes
@@ -335,12 +336,14 @@ scriptroot=""$( cd -P ""$( dirname ""$source"" )"" && pwd )""
         }
 
         // https://docs.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-createhardlinkw
+        // SAFETY: lpSecurityAttributes must be null or point to a live initialized SECURITY_ATTRIBUTES structure during the call.
         [DllImport("Kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
-        static extern bool CreateHardLink(string lpFileName, string lpExistingFileName, IntPtr lpSecurityAttributes);
+        static extern unsafe bool CreateHardLink(string lpFileName, string lpExistingFileName, IntPtr lpSecurityAttributes);
 
         // https://man7.org/linux/man-pages/man2/link.2.html
         [DllImport("libc", SetLastError = true)]
-        static extern int link(string oldpath, string newpath);
+        // SAFETY: Both paths are marshalled terminated strings; no raw buffers or independent lengths are passed.
+        static extern safe int link(string oldpath, string newpath);
     }
 
     private static bool TryGetMvid(string filePath, out Guid mvid)

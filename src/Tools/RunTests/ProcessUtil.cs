@@ -123,24 +123,30 @@ namespace RunTests
                 const uint TH32CS_SNAPPROCESS = 0x00000002;
                 const int ERROR_NO_MORE_FILES = 18;
 
-                using var snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
-                if (snapshot.IsInvalid)
-                    throw new Win32Exception(Marshal.GetLastWin32Error());
-
-                var result = new Dictionary<int, int>();
-                var entry = new ProcessEntry32 { Size = (uint)Marshal.SizeOf<ProcessEntry32>() };
-                var hasEntry = Process32FirstW(snapshot, ref entry);
-                while (hasEntry)
+                // SAFETY: The entry size matches the marshalled layout, and the snapshot handle remains owned throughout enumeration and is disposed afterward.
+                unsafe
                 {
-                    result[checked((int)entry.ProcessId)] = checked((int)entry.ParentProcessId);
-                    hasEntry = Process32NextW(snapshot, ref entry);
+                    using var snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+                    if (snapshot.IsInvalid)
+                        throw new Win32Exception(Marshal.GetLastWin32Error());
+
+                    var result = new Dictionary<int, int>();
+                    var entry = new ProcessEntry32 { Size = (uint)Marshal.SizeOf<ProcessEntry32>() };
+                    var hasEntry = Process32FirstW(snapshot, ref entry);
+
+                    while (hasEntry)
+                    {
+                        result[checked((int)entry.ProcessId)] = checked((int)entry.ParentProcessId);
+
+                        hasEntry = Process32NextW(snapshot, ref entry);
+                    }
+
+                    var error = Marshal.GetLastWin32Error();
+                    if (error != ERROR_NO_MORE_FILES)
+                        throw new Win32Exception(error);
+
+                    return result;
                 }
-
-                var error = Marshal.GetLastWin32Error();
-                if (error != ERROR_NO_MORE_FILES)
-                    throw new Win32Exception(error);
-
-                return result;
             }
 
             static async Task<Dictionary<int, int>> GetParentProcessIdsMacAsync()
@@ -200,15 +206,18 @@ namespace RunTests
             public string ExeFile;
         }
 
+        /// <safety>The inputs are scalar <paramref name="flags"/> and a process identifier; the result's lifetime is protected by SafeFileHandle.</safety>
         [DllImport("kernel32.dll", ExactSpelling = true, SetLastError = true)]
-        private static extern SafeFileHandle CreateToolhelp32Snapshot(uint flags, uint processId);
+        private static extern safe SafeFileHandle CreateToolhelp32Snapshot(uint flags, uint processId);
 
+        /// <safety>The <paramref name="entry"/> Size must equal the marshalled PROCESSENTRY32W size.</safety>
         [DllImport("kernel32.dll", ExactSpelling = true, SetLastError = true)]
         [return: MarshalAs(UnmanagedType.Bool)]
-        private static extern bool Process32FirstW(SafeFileHandle snapshot, ref ProcessEntry32 entry);
+        private static extern unsafe bool Process32FirstW(SafeFileHandle snapshot, ref ProcessEntry32 entry);
 
+        /// <safety>The <paramref name="entry"/> Size must equal the marshalled PROCESSENTRY32W size.</safety>
         [DllImport("kernel32.dll", ExactSpelling = true, SetLastError = true)]
         [return: MarshalAs(UnmanagedType.Bool)]
-        private static extern bool Process32NextW(SafeFileHandle snapshot, ref ProcessEntry32 entry);
+        private static extern unsafe bool Process32NextW(SafeFileHandle snapshot, ref ProcessEntry32 entry);
     }
 }

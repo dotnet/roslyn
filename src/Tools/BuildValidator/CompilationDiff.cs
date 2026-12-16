@@ -113,7 +113,7 @@ namespace BuildValidator
                 RebuildResult.MiscError,
                 message: message);
 
-        public static unsafe CompilationDiff CreateMissingReferences(
+        public static CompilationDiff CreateMissingReferences(
             AssemblyInfo assemblyInfo,
             LocalReferenceResolver resolver,
             ImmutableArray<MetadataReferenceInfo> references)
@@ -123,7 +123,7 @@ namespace BuildValidator
                 localReferenceResolver: resolver,
                 references: references);
 
-        public static unsafe CompilationDiff Create(
+        public static CompilationDiff Create(
             AssemblyInfo assemblyInfo,
             CompilationFactory compilationFactory,
             RebuildArtifactResolver artifactResolver,
@@ -196,7 +196,7 @@ namespace BuildValidator
             }
         }
 
-        public unsafe void WriteArtifacts(string debugPath, ILogger logger)
+        public void WriteArtifacts(string debugPath, ILogger logger)
         {
             if (Result == RebuildResult.Success)
             {
@@ -325,10 +325,15 @@ namespace BuildValidator
                 File.WriteAllBytes(assemblyFilePath, buildInfo.AssemblyBytes);
 
                 // This is deliberately named .extracted.pdb instead of .pdb. A number of tools will look
-                // for a PDB with the name assemblyName.pdb. Want to make explicitly sure that does not 
-                // happen and such tools always correctly fall back to the embedded PDB. 
+                // for a PDB with the name assemblyName.pdb. Want to make explicitly sure that does not
+                // happen and such tools always correctly fall back to the embedded PDB.
                 var pdbFilePath = Path.Combine(outputPath, assemblyName + ".extracted.pdb");
-                writeAllBytes(pdbFilePath, new Span<byte>(buildInfo.PdbMetadataReader.MetadataPointer, buildInfo.PdbMetadataReader.MetadataLength));
+
+                // SAFETY: BuildInfo retains the metadata reader and its backing provider through this length-bounded copy; neither is disposed during artifact generation.
+                unsafe
+                {
+                    writeAllBytes(pdbFilePath, new Span<byte>(buildInfo.PdbMetadataReader.MetadataPointer, buildInfo.PdbMetadataReader.MetadataLength));
+                }
 
                 createMetadataVisualization(buildDataFiles.AssemblyMdvFilePath, buildInfo.AssemblyMetadataReader);
                 createMetadataVisualization(buildDataFiles.PdbMdvFilePath, buildInfo.PdbMetadataReader);
@@ -343,12 +348,17 @@ namespace BuildValidator
                     | PdbToXmlOptions.IncludeMethodSpans;
 
                 using var pdbXmlStream = File.Create(buildDataFiles.PdbXmlFilePath);
-                PdbToXmlConverter.ToXml(
-                    new StreamWriter(pdbXmlStream),
-                    pdbStream: new UnmanagedMemoryStream(buildInfo.PdbMetadataReader.MetadataPointer, buildInfo.PdbMetadataReader.MetadataLength),
-                    peStream: new MemoryStream(buildInfo.AssemblyBytes),
-                    options: pdbToXmlOptions,
-                    methodName: null);
+
+                // SAFETY: BuildInfo retains the metadata reader and its backing provider through this length-bounded conversion; neither is disposed during artifact generation.
+                unsafe
+                {
+                    PdbToXmlConverter.ToXml(
+                        new StreamWriter(pdbXmlStream),
+                        pdbStream: new UnmanagedMemoryStream(buildInfo.PdbMetadataReader.MetadataPointer, buildInfo.PdbMetadataReader.MetadataLength),
+                        peStream: new MemoryStream(buildInfo.AssemblyBytes),
+                        options: pdbToXmlOptions,
+                        methodName: null);
+                }
 
                 Process.Start(new ProcessStartInfo
                 {
@@ -413,7 +423,7 @@ namespace BuildValidator
         /// Given two builds which are not identical this will look for known issues that could be 
         /// causing the difference.
         /// </summary>
-        private static unsafe bool SearchForKnownIssues(ILogger logger, BuildInfo originalInfo, BuildInfo rebuildInfo)
+        private static bool SearchForKnownIssues(ILogger logger, BuildInfo originalInfo, BuildInfo rebuildInfo)
         {
             return hasPdbCompressionDifferences();
 
@@ -436,9 +446,17 @@ namespace BuildValidator
 
                 if (originalEntry.DataSize != rebuildEntry.DataSize)
                 {
-                    var originalPdbSpan = new Span<byte>(originalInfo.PdbMetadataReader.MetadataPointer, originalInfo.PdbMetadataReader.MetadataLength);
-                    var rebuildPdbSpan = new Span<byte>(rebuildInfo.PdbMetadataReader.MetadataPointer, rebuildInfo.PdbMetadataReader.MetadataLength);
-                    if (originalPdbSpan.SequenceEqual(rebuildPdbSpan))
+                    bool identical;
+                    // SAFETY: Each reader supplies its span's buffer length; reader liveness through the comparison still needs an explicit guarantee.
+                    // PROTOTYPE: Keep both PDB readers reachable until their pointer-backed spans have finished comparing.
+                    unsafe
+                    {
+                        var originalPdbSpan = new ReadOnlySpan<byte>(originalInfo.PdbMetadataReader.MetadataPointer, originalInfo.PdbMetadataReader.MetadataLength);
+                        var rebuildPdbSpan = new ReadOnlySpan<byte>(rebuildInfo.PdbMetadataReader.MetadataPointer, rebuildInfo.PdbMetadataReader.MetadataLength);
+                        identical = originalPdbSpan.SequenceEqual(rebuildPdbSpan);
+                    }
+
+                    if (identical)
                     {
                         logger.LogError($"Known issue: different compression used for embedded portable pdb debug directory entry");
                         return true;
