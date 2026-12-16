@@ -67,7 +67,7 @@ steps:
     continueOnError: true
     condition: not(succeeded())
   
-  - template: /eng/common/core-templates/steps/redact-logs.yml@self
+  - template: /eng/common/core-templates/steps/redact-logs.yml
     parameters:
       logsPath: '$(Build.SourcesDirectory)\artifacts\log\${{ parameters.configuration }}'
 
