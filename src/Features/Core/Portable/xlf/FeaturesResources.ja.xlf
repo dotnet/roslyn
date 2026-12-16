@@ -912,7 +912,7 @@ Make sure to use the "tt" specifier for languages for which it's necessary to ma
       </trans-unit>
       <trans-unit id="Hot_Reload_has_been_disabled">
         <source>Hot Reload has been disabled.</source>
-        <target state="new">Hot Reload has been disabled.</target>
+        <target state="translated">ホット リロードが無効になっています。</target>
         <note />
       </trans-unit>
       <trans-unit id="Illegal_backslash_at_end_of_pattern">
@@ -1022,7 +1022,7 @@ Make sure to use the "tt" specifier for languages for which it's necessary to ma
       </trans-unit>
       <trans-unit id="Internal_error_Failed_to_start_a_debugging_session">
         <source>Internal error: Failed to start a debugging session.</source>
-        <target state="new">Internal error: Failed to start a debugging session.</target>
+        <target state="translated">内部エラー: デバッグ セッションを開始できませんでした。</target>
         <note />
       </trans-unit>
       <trans-unit id="Introduce_constant">
