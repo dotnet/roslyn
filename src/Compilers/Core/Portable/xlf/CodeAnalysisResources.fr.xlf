@@ -42,6 +42,11 @@
         <target state="translated">Aucun changement de la version d'une référence d'assembly n'est autorisé durant le débogage : '{0}' a changé la version en '{1}'.</target>
         <note />
       </trans-unit>
+      <trans-unit id="CompilationCacheHitMessage">
+        <source>Compilation result restored from cache.</source>
+        <target state="translated">Résultat de compilation restauré depuis le cache.</target>
+        <note />
+      </trans-unit>
       <trans-unit id="CompilationNotAvailableInPreCompilationPhase">
         <source>The compilation is not available during the pre-compilation phase, so {0} cannot be used as an input to a pre-compilation source output.</source>
         <target state="translated">La compilation n’est pas disponible pendant la phase de précompilation. {0} ne peut donc pas être utilisé comme entrée d’une sortie source de précompilation.</target>
@@ -613,11 +618,6 @@
         <target state="translated">Les membres privés ne doivent pas être inclus durant l'émission vers la sortie de l'assembly secondaire.</target>
         <note />
       </trans-unit>
-      <trans-unit id="EmbeddingPdbUnexpectedWhenEmittingMetadata">
-        <source>Embedding PDB is not allowed when emitting metadata.</source>
-        <target state="translated">L'incorporation d'un fichier PDB n'est pas autorisée quand des métadonnées sont émises.</target>
-        <note />
-      </trans-unit>
       <trans-unit id="CannotTargetNetModuleWhenEmittingRefAssembly">
         <source>Cannot target net module when emitting ref assembly.</source>
         <target state="translated">Impossible de cibler le module net quand un assembly de référence est émis.</target>
@@ -669,13 +669,13 @@
         <note />
       </trans-unit>
       <trans-unit id="WRN_InvalidGlobalSectionName">
-        <source>Global analyzer config section name '{0}' is invalid as it is not an absolute path. Section will be ignored. Section was declared in file: '{1}'</source>
-        <target state="translated">Le nom de section de configuration '{0}' de l'analyseur global est non valide, car il ne s'agit pas d'un chemin absolu. La section va être ignorée. La section a été déclarée dans le fichier '{1}'</target>
+        <source>Global analyzer config section name '{0}' is invalid as it is not a literal file path. Section will be ignored. Section was declared in file: '{1}'</source>
+        <target state="translated">Le nom de la section de configuration de l’analyseur global '{0}' n’est pas valide, car il ne s’agit pas d’un chemin de fichier littéral. La section sera ignorée. La section a été déclarée dans le fichier : '{1}'</target>
         <note>{0}: invalid section name, {1} path to global config</note>
       </trans-unit>
       <trans-unit id="WRN_InvalidGlobalSectionName_Title">
-        <source>Global analyzer config section name is invalid as it is not an absolute path. Section will be ignored.</source>
-        <target state="translated">Le nom de section de configuration de l'analyseur global est non valide, car il ne s'agit pas d'un chemin absolu. La section va être ignorée.</target>
+        <source>Global analyzer config section name is invalid as it is not a literal file path. Section will be ignored.</source>
+        <target state="translated">Le nom de la section de configuration de l’analyseur global est non valide, car il ne s’agit pas d’un chemin d’accès à un fichier littéral. La section sera ignorée.</target>
         <note />
       </trans-unit>
       <trans-unit id="WRN_InvalidSeverityInAnalyzerConfig">

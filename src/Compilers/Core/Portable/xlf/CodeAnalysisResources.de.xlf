@@ -42,6 +42,11 @@
         <target state="translated">Das Ändern der Version eines Assemblyverweises ist während des Debuggens nicht zulässig: "{0}" hat die Version in "{1}" geändert.</target>
         <note />
       </trans-unit>
+      <trans-unit id="CompilationCacheHitMessage">
+        <source>Compilation result restored from cache.</source>
+        <target state="translated">Kompilierungsergebnis aus dem Cache wiederhergestellt.</target>
+        <note />
+      </trans-unit>
       <trans-unit id="CompilationNotAvailableInPreCompilationPhase">
         <source>The compilation is not available during the pre-compilation phase, so {0} cannot be used as an input to a pre-compilation source output.</source>
         <target state="translated">Die Kompilierung ist während der Vorkompilierungsphase nicht verfügbar, daher kann „{0}“ nicht als Eingabe für eine Quellausgabe vor der Kompilierung verwendet werden.</target>
@@ -613,11 +618,6 @@
         <target state="translated">Private Members sollten beim Ausgeben an die sekundäre Assemblyausgabe nicht einbezogen werden.</target>
         <note />
       </trans-unit>
-      <trans-unit id="EmbeddingPdbUnexpectedWhenEmittingMetadata">
-        <source>Embedding PDB is not allowed when emitting metadata.</source>
-        <target state="translated">Einbetten von PDB ist beim Ausgeben von Metadaten nicht zulässig.</target>
-        <note />
-      </trans-unit>
       <trans-unit id="CannotTargetNetModuleWhenEmittingRefAssembly">
         <source>Cannot target net module when emitting ref assembly.</source>
         <target state="translated">Verweisen auf Netzmodul beim Ausgeben der Referenzassembly nicht möglich.</target>
@@ -669,13 +669,13 @@
         <note />
       </trans-unit>
       <trans-unit id="WRN_InvalidGlobalSectionName">
-        <source>Global analyzer config section name '{0}' is invalid as it is not an absolute path. Section will be ignored. Section was declared in file: '{1}'</source>
-        <target state="translated">Der Name des Konfigurationsabschnitts "{0}" des globalen Analysemoduls ist ungültig, weil es sich nicht um einen absoluten Pfad handelt. Der Abschnitt wird ignoriert. Der Abschnitt wurde in der Datei "{1}" deklariert.</target>
+        <source>Global analyzer config section name '{0}' is invalid as it is not a literal file path. Section will be ignored. Section was declared in file: '{1}'</source>
+        <target state="translated">Der Name '{0}' Konfigurationsabschnitts des globalen Analysetools ist ungültig, da es sich nicht um einen literalen Dateipfad handelt. Abschnitt wird ignoriert. Der Abschnitt wurde in der Datei deklariert: '{1}'</target>
         <note>{0}: invalid section name, {1} path to global config</note>
       </trans-unit>
       <trans-unit id="WRN_InvalidGlobalSectionName_Title">
-        <source>Global analyzer config section name is invalid as it is not an absolute path. Section will be ignored.</source>
-        <target state="translated">Der Name des Konfigurationsabschnitts des globalen Analysemoduls ist ungültig, weil es sich nicht um einen absoluten Pfad handelt. Der Abschnitt wird ignoriert.</target>
+        <source>Global analyzer config section name is invalid as it is not a literal file path. Section will be ignored.</source>
+        <target state="translated">Der Name des Konfigurationsabschnitts des globalen Analysemoduls ist ungültig, weil er kein literaler Dateipfad ist. Der Abschnitt wird ignoriert.</target>
         <note />
       </trans-unit>
       <trans-unit id="WRN_InvalidSeverityInAnalyzerConfig">

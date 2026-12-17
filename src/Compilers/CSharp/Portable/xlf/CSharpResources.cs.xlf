@@ -222,6 +222,11 @@
         <target state="translated">Argument {0} nelze předat s klíčovým slovem ref v jazykové verzi {1}. Pokud chcete argumenty ref předat parametrům in, upgradujte na verzi jazyka {2} nebo vyšší.</target>
         <note />
       </trans-unit>
+      <trans-unit id="ERR_BadAwaitInFixed">
+        <source>Cannot await in context of a 'fixed' statement</source>
+        <target state="translated">V kontextu příkazu fixed nelze použít await</target>
+        <note />
+      </trans-unit>
       <trans-unit id="ERR_BadBinaryReadOnlySpanConcatenation">
         <source>Operator '{0}' cannot be applied to operands of type '{1}' and '{2}' that are not UTF-8 byte representations</source>
         <target state="translated">Operátor {0} nejde použít pro operandy typu {1} a {2}, které nejsou bajtovým vyjádřením UTF-8.</target>
@@ -241,6 +246,11 @@
         <source>No overload for method '{0}' takes {1} 'with(...)' element arguments</source>
         <target state="translated">Žádné přetížení pro metodu {0} nepřijímá argumenty elementu with(...) {1}</target>
         <note />
+      </trans-unit>
+      <trans-unit id="ERR_BadCompilationOptionValueAccepted">
+        <source>Invalid '{0}' value: '{1}'. Accepted values are: {2}</source>
+        <target state="translated">Neplatná hodnota {0}: {1}. Přijímané hodnoty jsou: {2}</target>
+        <note>{2} is a comma-separated list.</note>
       </trans-unit>
       <trans-unit id="ERR_BadCompoundAssignmentOpArgs">
         <source>Overloaded compound assignment operator '{0}' takes one parameter</source>
@@ -392,17 +402,17 @@
         <target state="translated">Atribut AsyncMethodBuilder je u anonymních metod bez explicitního návratového typu zakázaný.</target>
         <note />
       </trans-unit>
-      <trans-unit id="ERR_CallerUnsafeExplicitlyImplementingSafe">
+      <trans-unit id="ERR_RequiresUnsafeExplicitlyImplementingSafe">
         <source>Unsafe member '{0}' cannot implement safe member '{1}'</source>
         <target state="translated">Nebezpečný člen {0} nemůže implementovat bezpečný člen {1}.</target>
         <note />
       </trans-unit>
-      <trans-unit id="ERR_CallerUnsafeImplicitlyImplementingSafe">
+      <trans-unit id="ERR_RequiresUnsafeImplicitlyImplementingSafe">
         <source>Unsafe member '{0}' cannot implicitly implement safe member '{1}'</source>
         <target state="translated">Nebezpečný člen {0} nemůže implicitně implementovat bezpečný člen {1}.</target>
         <note />
       </trans-unit>
-      <trans-unit id="ERR_CallerUnsafeOverridingSafe">
+      <trans-unit id="ERR_RequiresUnsafeOverridingSafe">
         <source>Unsafe member '{0}' cannot override safe member '{1}'</source>
         <target state="translated">Nebezpečný člen {0} nemůže přepsat bezpečný člen {1}.</target>
         <note />
@@ -530,6 +540,11 @@
       <trans-unit id="ERR_CloseUnimplementedInterfaceMemberWrongInitOnly">
         <source>'{0}' does not implement interface member '{1}'. '{2}' cannot implement '{1}'.</source>
         <target state="translated">{0} neimplementuje člen rozhraní {1}. {2} nemůže implementovat {1}.</target>
+        <note />
+      </trans-unit>
+      <trans-unit id="ERR_ClosedBadDerivedTypesProperty">
+        <source>'System.Runtime.CompilerServices.IsClosedTypeAttribute.DerivedTypes' must be an instance property with public get and set accessors, no parameters, and type 'System.Type[]'.</source>
+        <target state="translated">System.Runtime.CompilerServices.IsClosedTypeAttribute.DerivedTypes musí být vlastnost instance s veřejnými přístupovými metodami get a set, bez parametrů a typu System.Type[].</target>
         <note />
       </trans-unit>
       <trans-unit id="ERR_ClosedBaseTypeBaseFromOtherAssembly">
@@ -837,11 +852,6 @@
         <target state="translated">Explicitní použití System.Runtime.CompilerServices.NullableAttribute není povolené.</target>
         <note />
       </trans-unit>
-      <trans-unit id="ERR_ExplicitOrExtendedLayoutFieldRequiresUnsafeOrSafe">
-        <source>Field in an explicit or extended layout type must be marked 'unsafe' or 'safe'.</source>
-        <target state="translated">Pole v explicitním nebo rozšířeném typu rozložení musí být označené jako „unsafe“ nebo „safe“.</target>
-        <note>'unsafe' and 'safe' should not be localized.</note>
-      </trans-unit>
       <trans-unit id="ERR_ExplicitParamArrayOrCollection">
         <source>Do not use 'System.ParamArrayAttribute'/'System.Runtime.CompilerServices.ParamCollectionAttribute'. Use the 'params' keyword instead.</source>
         <target state="translated">Nepoužívejte System.ParamArrayAttribute/System.Runtime.CompilerServices.ParamCollectionAttribute. Použijte místo něj klíčové slovo params.</target>
@@ -1027,6 +1037,11 @@
         <target state="translated">Funkce {0} není v jazyce C# 14.0 dostupná. Použijte prosím verzi jazyka {1} nebo vyšší.</target>
         <note />
       </trans-unit>
+      <trans-unit id="ERR_FeatureNotAvailableInVersion15">
+        <source>Feature '{0}' is not available in C# 15.0. Please use language version {1} or greater.</source>
+        <target state="translated">Funkce {0} není v jazyce C# 15.0 dostupná. Použijte prosím verzi jazyka {1} nebo vyšší.</target>
+        <note />
+      </trans-unit>
       <trans-unit id="ERR_FeatureNotAvailableInVersion8">
         <source>Feature '{0}' is not available in C# 8.0. Please use language version {1} or greater.</source>
         <target state="translated">Funkce {0} není v C# 8.0 dostupná. Použijte prosím jazykovou verzi {1} nebo větší.</target>
@@ -1166,6 +1181,11 @@
         <source>The suppression operator is not allowed in this context</source>
         <target state="translated">Operátor potlačení není v tomto kontextu povolený.</target>
         <note />
+      </trans-unit>
+      <trans-unit id="ERR_IllegalUnsafeModifier">
+        <source>Unsafe or safe declaration modifiers may only appear if compiling with /unsafe.</source>
+        <target state="translated">Modifikátory deklarace „unsafe“ nebo „safe“ lze použít pouze při kompilaci s možností /unsafe.</target>
+        <note>'Unsafe', 'safe', and '/unsafe' refer to C# keywords and a compiler option.</note>
       </trans-unit>
       <trans-unit id="ERR_ImplicitConversionOperatorCantBeChecked">
         <source>An 'implicit' user-defined conversion operator cannot be declared checked</source>
@@ -1516,6 +1536,16 @@
         <source>The diagnosticId argument to the 'Experimental' attribute must be a valid identifier</source>
         <target state="translated">Argument diagnosticId atributu Experimental musí být platný identifikátor</target>
         <note />
+      </trans-unit>
+      <trans-unit id="ERR_InvalidPropertyUnsafeMods">
+        <source>Cannot specify 'unsafe' or 'safe' modifiers on both property or indexer '{0}' and its accessor. Remove one of them.</source>
+        <target state="translated">Nelze zadat modifikátory unsafe nebo safe pro vlastnost nebo indexer {0} a jeho přístupový objekt. Odeberte jeden z nich.</target>
+        <note />
+      </trans-unit>
+      <trans-unit id="ERR_LayoutFieldRequiresUnsafeOrSafe">
+        <source>Field in a type with explicit or extended layout, nonzero packing size, or nonzero size must be marked 'unsafe' or 'safe'.</source>
+        <target state="translated">Pole v typu s explicitním nebo rozšířeným rozložením, nenulovou velikostí balení nebo nenulovou velikostí musí být označeno jako „unsafe“ nebo „safe“.</target>
+        <note>'unsafe' and 'safe' should not be localized.</note>
       </trans-unit>
       <trans-unit id="ERR_MemberProviderInUnionDeclaration">
         <source>A 'union' declaration cannot use a union member provider interface.</source>
@@ -2512,10 +2542,15 @@
         <target state="translated">Cílový modul runtime nepodporuje rozšiřitelné konvence volání ani konvence volání výchozí pro prostředí modulu runtime.</target>
         <note />
       </trans-unit>
-      <trans-unit id="ERR_SafeModifierUnsupportedTarget">
-        <source>The 'safe' modifier may only be used on members that are not marked 'unsafe' and are either 'extern', or field-like in types with explicit or extended layout.</source>
-        <target state="translated">Modifikátor „safe“ lze použít pouze u členů, které nejsou označeny jako „unsafe“ a jsou buď „extern“, nebo mají podobu pole v typech s explicitním či rozšířeným rozložením.</target>
-        <note>'safe', 'extern', and 'unsafe' should not be localized.</note>
+      <trans-unit id="ERR_SafeModifierCannotBeUsedWithUnsafe">
+        <source>The 'safe' and 'unsafe' modifiers cannot be used together.</source>
+        <target state="translated">Modifikátory safe a unsafe nelze použít společně.</target>
+        <note>'safe' and 'unsafe' should not be localized.</note>
+      </trans-unit>
+      <trans-unit id="ERR_SamePropertyUnsafeAccessorMods">
+        <source>Cannot specify the same 'unsafe' or 'safe' modifier on all accessors of property or indexer '{0}'. Instead, put that modifier on the property itself.</source>
+        <target state="translated">Nelze zadat stejný modifikátor unsafe nebo safe pro všechny přístupové objekty vlastnosti nebo indexeru {0}. Místo toho tento modifikátor umístěte do samotné vlastnosti.</target>
+        <note />
       </trans-unit>
       <trans-unit id="ERR_ScopedAfterInOutRefReadonly">
         <source>The 'scoped' modifier cannot come after an 'in', 'out', 'ref' or 'readonly' modifier.</source>
@@ -2777,6 +2812,16 @@
         <target state="translated">Neočekávaný seznam parametrů.</target>
         <note />
       </trans-unit>
+      <trans-unit id="ERR_UnionCaseForbiddenAttribute">
+        <source>Cannot use this attribute on a union case value parameter.</source>
+        <target state="new">Cannot use this attribute on a union case value parameter.</target>
+        <note />
+      </trans-unit>
+      <trans-unit id="ERR_UnionCaseOptionalOrDefaultValueAttributes">
+        <source>Cannot use an attribute that would make a union case value parameter optional or have a default value.</source>
+        <target state="new">Cannot use an attribute that would make a union case value parameter optional or have a default value.</target>
+        <note />
+      </trans-unit>
       <trans-unit id="ERR_UnionConstructorCallsDefaultConstructor">
         <source>A constructor declared in a 'union' declaration must have a 'this' initializer that calls a synthesized constructor or an explicitly declared constructor.</source>
         <target state="translated">Konstruktor deklarovaný v deklaraci union musí obsahovat inicializátor this, který volá syntetizovaný nebo explicitně deklarovaný konstruktor.</target>
@@ -2827,10 +2872,10 @@
         <target state="translated">Tuto operaci lze použít pouze v nebezpečném kontextu.</target>
         <note />
       </trans-unit>
-      <trans-unit id="ERR_UnsafeUninitializedStackAlloc">
-        <source>stackalloc expression without an initializer inside SkipLocalsInit may only be used in an unsafe context</source>
-        <target state="translated">Výraz stackalloc bez inicializátoru uvnitř SkipLocalsInit se dá použít jenom v nebezpečném kontextu.</target>
-        <note>'stackalloc' and 'SkipLocalsInit' are identifiers, should not be localized.</note>
+      <trans-unit id="ERR_UnsafeUnassignedAddressOf">
+        <source>The operand of an address-of expression is not definitely assigned. Ensure the operand is assigned or use an unsafe context.</source>
+        <target state="translated">Operand výrazu address-of není jednoznačně přiřazen. Ujistěte se, že je operand přiřazený, nebo použijte nebezpečný kontext.</target>
+        <note />
       </trans-unit>
       <trans-unit id="ERR_UnscopedRefAttributeInterfaceImplementation">
         <source>UnscopedRefAttribute cannot be applied to an interface implementation because implemented member '{0}' doesn't have this attribute.</source>
@@ -2937,11 +2982,6 @@
         <target state="translated">Direktiva using se dříve zobrazovala jako globální direktiva using</target>
         <note />
       </trans-unit>
-      <trans-unit id="HDN_RedundantPattern">
-        <source>The pattern is redundant.</source>
-        <target state="translated">Vzor je redundantní.</target>
-        <note />
-      </trans-unit>
       <trans-unit id="HDN_RedundantPatternStackGuard">
         <source>The pattern is too complex to analyze for redundancy.</source>
         <target state="translated">Vzor je příliš složitý na analýzu redundance.</target>
@@ -2952,9 +2992,9 @@
         <target state="translated">Vzor je příliš složitý na analýzu redundance.</target>
         <note />
       </trans-unit>
-      <trans-unit id="HDN_RedundantPattern_Title">
-        <source>The pattern is redundant.</source>
-        <target state="translated">Vzor je redundantní.</target>
+      <trans-unit id="ICoalesceOperationIsNotCSharpCoalesceOperation">
+        <source>{0} is not a valid C# coalesce operation</source>
+        <target state="translated">{0} není platná operace slučování v jazyce C#.</target>
         <note />
       </trans-unit>
       <trans-unit id="IDS_ArrayAccess">
@@ -3232,9 +3272,19 @@
         <target state="translated">Inicializátory polí struktury</target>
         <note />
       </trans-unit>
+      <trans-unit id="IDS_FeatureTypeParameterInferenceFromConstraints">
+        <source>type parameter inference from constraints</source>
+        <target state="translated">odvozování typových parametrů z omezení</target>
+        <note />
+      </trans-unit>
       <trans-unit id="IDS_FeatureUnboundGenericTypesInNameof">
         <source>unbound generic types in nameof operator</source>
         <target state="translated">nevázané obecné typy v operátoru nameof</target>
+        <note />
+      </trans-unit>
+      <trans-unit id="IDS_FeatureUnionCaseAttributes">
+        <source>attributes on union case types</source>
+        <target state="new">attributes on union case types</target>
         <note />
       </trans-unit>
       <trans-unit id="IDS_FeatureUnions">
@@ -3545,6 +3595,16 @@
       <trans-unit id="WRN_ConvertingLock_Title">
         <source>A value of type 'System.Threading.Lock' converted to a different type will use likely unintended monitor-based locking in 'lock' statement.</source>
         <target state="translated">Hodnota typu System.Threading.Lock převedená na jiný typ použije pravděpodobně nezamýšlené zamykání na základě monitorování v příkazu lock.</target>
+        <note />
+      </trans-unit>
+      <trans-unit id="WRN_DeprecatedFeatureFlag">
+        <source>Feature flag '{0}' is deprecated and will be removed in a future version. Use MSBuild property '{1}' or compiler option '{2}' instead.</source>
+        <target state="translated">Příznak funkce {0} je zastaralý a v některé budoucí verzi bude odebrán. Místo něj použijte vlastnost MSBuild {1} nebo možnost kompilátoru {2}.</target>
+        <note />
+      </trans-unit>
+      <trans-unit id="WRN_DeprecatedFeatureFlag_Title">
+        <source>Feature flag is deprecated</source>
+        <target state="translated">Příznak funkce je zastaralý</target>
         <note />
       </trans-unit>
       <trans-unit id="WRN_DoNotCompareFunctionPointers">
@@ -4250,7 +4310,7 @@
 
                        - LANGUAGE -
 -checked[+|-]                 Generate overflow checks
--unsafe[+|-]                  Allow 'unsafe' code
+-unsafe[+|-]                  Allow 'unsafe' code and 'safe' modifiers
 -define:&lt;symbol list&gt;         Define conditional compilation symbol(s) (Short
                               form: -d)
 -langversion:?                Display the allowed values for language version
@@ -4263,6 +4323,9 @@
 -nullable[+|-]                Specify nullable context option enable|disable.
 -nullable:{enable|disable|warnings|annotations}
                               Specify nullable context option enable|disable|warnings|annotations.
+-memorysafetyrulesversion:&lt;n&gt;  Set memory safety rules version as
+                              `1` (legacy),
+                              `2` (updated: unsafe members require unsafe context at use site)
 
                        - SECURITY -
 -delaysign[+|-]               Delay-sign the assembly using only the public
@@ -4324,7 +4387,7 @@
                               accessibility errors with what assembly they came from.
 </source>
         <target state="translated">
-                             Možností kompilátoru Visual C#
+                             Možností Kompilátoru Visual C#
 
                        - VÝSTUPNÍ SOUBORY -
 -out:&lt;file&gt;                   Zadejte název výstupního souboru (výchozí: základní název
@@ -4333,34 +4396,34 @@
                               tvar: -t:exe)
 -target:winexe                Sestavení spustitelného souboru Windows (Krátký tvar:
                               -t:winexe)
--target:library               Sestavení knihovny (Krátký tvar: -t:knihovna)
+-target:library               Sestavení knihovny (Krátký tvar: -t:library)
 -target:module                Vytvoří modul, který se dá přidat do jiného
                               sestavení (Krátký tvar: -t:module)
 -target:appcontainerexe       Sestavení spustitelného souboru kontejneru Appcontainer (Krátký tvar:
                               -t:appcontainerexe)
--target:winmdobj              Sestavení prostředí Windows Runtime zprostředkujícího souboru, který
+-target:winmdobj              Vytvoří mezilehlý soubor prostředí Windows Runtime, který
                               používá WinMDExp (Krátký tvar: -t:winmdobj)
--doc:&lt;file&gt;                       Soubor dokumentace XML do souboru generuje
+-doc:&lt;file&gt;                   Soubor dokumentace XML, který se má vygenerovat
 -refout:&lt;file&gt;                    Výstup referenčního sestavení, který se má vygenerovat
 -platform:&lt;string&gt;                Omezuje platformy, na kterých se může tento kód spouštět: x86,
                               Itanium, x64, arm, arm64, anycpu32bitpreferred nebo
                               anycpu. Výchozí hodnota je anycpu.
 
                        - VSTUPNÍ SOUBORY -
--recurse:&lt;wildcard&gt;               Zahrne všechny soubory v aktuálním adresáři a
-                              podadresáře podle zástupného znaku
-                              specifikace
+-recurse:&lt;wildcard&gt;               Zahrne všechny soubory v aktuálním adresáři a
+                              podadresářích podle specifikací
+                              zástupných znaků
 -reference:&lt;alias&gt;=&lt;file&gt;     Odkazuje na metadata z určeného sestavení
                               pomocí daného aliasu (Krátký tvar: -r)
 -reference:&lt;file list&gt;        Odkazuje na metadata ze zadaných souborů
                               sestavení(Krátký tvar: -r)
 -addmodule:&lt;file list&gt;        Propojte zadané moduly s tímto sestavením
--link:&lt;file list&gt;             Vloží metadata ze zadaných definičních
-                              souborů sestavení(Krátký tvar: -I)
--analyzer:&lt;file list&gt;         Spustí analyzátory z tohoto sestavení
+-link:&lt;file list&gt;             Vloží metadata ze zadaných souborů sestavení
+                              pro interoperabilitu (Krátký tvar: -l)
+-analyzer:&lt;file list&gt;         Spustí analyzátory z tohoto sestavení
                               (Krátký tvar: -a)
 -additionalfile:&lt;file list&gt;   Další soubory, které nemají přímý vliv na generování
-                              kódu, ale můžou je používat analyzátory k vytváření
+                              kódu, ale můžou je používat analyzátory k vytváření
                               chyb nebo upozornění.
 -embed                        Vložte všechny zdrojové soubory do PDB.
 -embed:&lt;file list&gt;            Vložte konkrétní soubory do PDB.
@@ -4373,7 +4436,7 @@
 -resource:&lt;resinfo&gt;           Vložte zadaný prostředek (Krátký tvar: -res)
 -linkresource:&lt;resinfo&gt;       Propojte zadaný prostředek s tímto sestavením
                               (Krátký tvar: -linkres) Kde formát resinfo
-                              je &lt;file&gt;[,&lt;string name[,veřejný|soukromý]]
+                              je &lt;file&gt;[,&lt;string name&gt;[,public|private]]
 
                        - GENEROVÁNÍ KÓDU -
 -debug[+|-]                       Generuje ladicí informace
@@ -4384,33 +4447,33 @@
                               cílového souboru .dll nebo .exe)
 -optimize[+|-]                Povolit optimalizace (Krátký tvar: -o)
 -deterministic                    Vytvoří deterministické sestavení
-                              (včetně verze modulu GUID a časového razítka)
+                              (včetně verze modulu GUID a časového razítka)
 -refonly                          Vytvoří referenční sestavení místo hlavního výstupu
 -instrument:TestCoverage          Vytvoří sestavení instrumentované ke shromažďování
-                              informací o pokrytí
--sourcelink:&lt;file&gt;                Informace o odkazu na zdroj, který se má vložit do souboru PDB.
+                              informací o pokrytí
+-sourcelink:&lt;file&gt;                Informace o odkazu na zdroj, který se má vložit do souboru PDB.
 
-                       – CHYBY A UPOZORNĚNÍ -
+                       – CHYBY A UPOZORNĚNÍ -
 -warnaserror[+|-]                 Nahlašuje všechna upozornění za chyby
 -warnaserror[+|-]:&lt;warn list&gt; Oznamovat konkrétní upozornění jako chyby
-                              (pro všechna upozornění na možnou hodnotu null použít hodnotu null)
+                              (pro všechna upozornění na možnou hodnotu null použijte nullable)
 -warn:&lt;n&gt;                     Nastavit úroveň upozornění (0 nebo vyšší) (Krátký tvar: -w)
 -nowarn:&lt;warn list&gt;           Zakázat specifická upozornění
-                              (pro všechna upozornění na možnou hodnotu null použít hodnotu null)
+                              (pro všechna upozornění na možnou hodnotu null použijte nullable)
 -ruleset:&lt;file&gt;                   Určuje soubor sady pravidel, který zakáže konkrétní
                               diagnostiku.
--errorlog:&lt;file&gt;[,verze=&lt;sarif_version&gt;]
-                              Určuje soubor k protokolování veškeré diagnostiky kompilátorů
-                              diagnostiku.
-                              sarif_version:{1|2|2.1} Výchozí hodnota je 1. 2 a 2.1
+-errorlog:&lt;file&gt;[,version=&lt;sarif_version&gt;]
+                              Určuje soubor pro protokolování všech diagnostických zpráv
+                              kompilátoru a analyzátoru.
+                              sarif_version:{1|2|2.1} Výchozí hodnota je 1. 2 a 2.1
                               obě znamenají SARIF verze 2.1.0.
--reportanalyzer                   Oznámí další informace o analyzátoru, například
-                              čas spuštění.
+-reportanalyzer                   Oznámí další informace o analyzátoru, například
+                              dobu provádění.
 -skipanalyzers[+|-]               Přeskočí spuštění diagnostických analyzátorů.
 
                        - JAZYK -
 -checked[+|-]                 Generovat kontroly přetečení
--unsafe[+|-]                  Povolit nezabezpečený kód
+-unsafe[+|-]                  Povolit kód „unsafe“ a modifikátory „safe“
 -define:&lt;symbol list&gt;             Definuje symboly podmíněné kompilace (Krátký
                               tvar: -d)
 -langversion:?                Zobrazí povolené hodnoty pro verzi jazyka
@@ -4423,15 +4486,18 @@
 -nullable[+|-]                Zadejte možnost kontextu s možnou hodnotou null enable|disable.
 -nullable:{enable|disable|warnings|annotations}
                               Zadejte možnost kontextu s možnou hodnotou null enable|disable|warnings|annotations.
+-memorysafetyrulesversion:&lt;n&gt;  Nastaví verzi pravidel bezpečnosti paměti na
+                              `1` (starší verze),
+                              `2` (aktualizovaná verze: členy označené unsafe vyžadují v místě použití kontext unsafe)
 
                        - ZABEZPEČENÍ –
 -delaysign[+|-]                   Zpožděné podepsání sestavení pouze pomocí veřejné
                               část klíče silného názvu
--delaysign[+|-]                   Veřejné podepsání sestavení pouze pomocí veřejné
-                              část klíče silného názvu
+-publicsign[+|-]              Veřejně podepíše sestavení pouze pomocí veřejné
+                              části klíče silného názvu
 -keyfile:&lt;file&gt;                   Určuje soubor klíče se silným názvem
 -keycontainer:&lt;string&gt;            Určuje kontejner klíče se silným názvem
--highentropyva[+|-]               Povolí technologii ASLR s vysokou entropií
+-highentropyva[+|-]               Povolí technologii ASLR s vysokou entropií
 
                        - RŮZNÉ -
 @&lt;file&gt;                       Načte další možnosti ze souboru odpovědí
@@ -4439,13 +4505,13 @@
 -nologo                       Potlačí zprávu o autorských právech kompilátoru
 -noconfig                         Nezahrne automaticky soubor CSC.RSP
 -parallel[+|-]                    Souběžné sestavení.
--version                          Zobrazí číslo verze kompilátoru a ukončí se.
+-version                          Zobrazí číslo verze kompilátoru a ukončí se.
 
                        - ROZŠÍŘENÉ -
 -baseaddress:&lt;address&gt;        Základní adresa knihovny, která se má vytvořit
 -checksumalgorithm:&lt;alg&gt;          Určuje algoritmus pro výpočet kontrolního součtu
-                              zdrojového souboru uloženého v souboru PDB. Podporované hodnoty:
-                              SHA1, SHA256 (predvolené), SHA384 alebo SHA512.
+                              zdrojového souboru uloženého v souboru PDB. Podporované hodnoty:
+                              SHA1, SHA256 (výchozí), SHA384 nebo SHA512.
 -codepage:&lt;n&gt;                 Určuje znakovou stránku, která má být použita při otevírání zdrojových
                               souborů
 -utf8output                   Výstupní zprávy kompilátoru v kódování UTF-8
@@ -4456,32 +4522,32 @@
 -filealign:&lt;n&gt;               Určuje zarovnání použité pro oddíly výstupního
                               souboru
 -pathmap:&lt;K1&gt;=&lt;V1&gt;,&lt;K2&gt;=&lt;V2&gt;,...
-                              Určuje mapování pro výstup názvů zdrojových cest podle
-                              kompilátoru.
+                              Určuje mapování názvů zdrojových cest, které vypisuje
+                              kompilátor.
 -pdb:&lt;file&gt;                   Zadejte název souboru informací o ladění (výchozí:
                               název výstupního souboru s příponou .pdb)
 -errorendlocation             Výstupní řádek a sloupec koncového umístění
                               každé chyby
 -preferreduilang                  Určuje preferovaný název výstupního jazyka.
 -nosdkpath                        Zakáže vyhledávání výchozí cesty sady SDK pro standardní sestavení knihovny.
--sdkpath:&lt;cesta&gt;         Cesta použitá k vyhledání standardních sestavení knihovny.
+-sdkpath:&lt;path&gt;         Cesta použitá k vyhledání sestavení standardní knihovny.
 -nostdlib[+|-]                Neodkazuje na standardní knihovnu (mscorlib.dll)
 -subsystemversion:&lt;string&gt;       Určuje verzi subsystému tohoto sestavení
 -lib:&lt;file list&gt;              Zadejte další adresáře, ve kterém chcete hledat
                               odkazy
 -errorreport:&lt;string&gt;             Určuje, jak zpracovávat interní chyby kompilátoru:
-                              výzva, odeslání, fronta nebo žádná. Výchozí hodnota je
-                              fronta.
+                              prompt, send, queue nebo none. Výchozí hodnota je
+                              queue.
 -appconfig:&lt;file&gt;             Zadejte konfigurační soubor aplikace
                               obsahující nastavení vazby sestavení
 -moduleassemblyname:&lt;string&gt;  Název sestavení, jehož součástí bude
-                              částí 
+                              tento modul
 -modulename:&lt;string&gt;          Zadejte název zdrojového modulu
 -generatedfilesout:&lt;dir&gt;          Umístí soubory vygenerované během kompilace
                               do zadaného adresáře.
--reportivts[+|-]                    Výstupní informace o všech IVT udělených tomuto
-                              sestavení podle všech závislostí a opatřit poznámkami cizí sestavení
-                              chyby přístupnosti s tím, z jakého sestavení pocházejí.
+-reportivts[+|-]                    Vypíše informace o všech oprávněních IVT udělených tomuto
+                              sestavení všemi závislostmi a k chybám přístupnosti z cizích sestavení
+                              připojí informaci o tom, ze kterého sestavení pocházejí.
 </target>
         <note>Visual C# Compiler Options</note>
       </trans-unit>
@@ -5995,6 +6061,16 @@
         <target state="translated">Při ukončovacím konstruktoru musí vlastnost, která nemůže mít hodnotu null, obsahovat hodnotu, která není null. Zvažte přidání modifikátoru required, deklarování vlastnosti jako vlastnosti s možnou hodnotou null nebo bezpečné ošetření případu, kdy má field v přístupovém objektu get hodnotu null.</target>
         <note />
       </trans-unit>
+      <trans-unit id="WRN_UninitializedNonNullableEvent">
+        <source>Non-nullable {0} '{1}' must contain a non-null value when exiting constructor. Consider declaring the {0} as nullable.</source>
+        <target state="translated">Proměnná {0} {1}, která nemůže být null, musí při ukončování konstruktoru obsahovat hodnotu, která není null. Zvažte možnost deklarovat {0} jako proměnnou s možnou hodnotou null.</target>
+        <note />
+      </trans-unit>
+      <trans-unit id="WRN_UninitializedNonNullableEvent_Title">
+        <source>Non-nullable event must contain a non-null value when exiting constructor. Consider declaring the event as nullable.</source>
+        <target state="translated">Událost, která nemůže mít hodnotu null, musí při ukončení konstruktoru obsahovat hodnotu, která není null. Zvažte možnost deklarovat událost jako proměnnou s možnou hodnotou null.</target>
+        <note />
+      </trans-unit>
       <trans-unit id="WRN_UninitializedNonNullableField">
         <source>Non-nullable {0} '{1}' must contain a non-null value when exiting constructor. Consider adding the 'required' modifier or declaring the {0} as nullable.</source>
         <target state="translated">Proměnná {0} {1}, která nemůže být null, musí při ukončování konstruktoru obsahovat hodnotu, která není null. Zvažte přidání modifikátoru required nebo deklaraci {0} s možnou hodnotou null.</target>
@@ -6025,12 +6101,7 @@
         <target state="translated">Parametr se nepřečetl. Nezapomněli jste ho použít k inicializaci vlastnosti s daným názvem?</target>
         <note />
       </trans-unit>
-      <trans-unit id="WRN_UnsafeMeaningless">
-        <source>The 'unsafe' modifier does not have any effect here under the current memory safety rules.</source>
-        <target state="translated">Modifikátor „unsafe“ nemá v rámci aktuálních pravidel zabezpečení paměti žádný vliv.</target>
-        <note>'unsafe' is a keyword, should not be localized.</note>
-      </trans-unit>
-      <trans-unit id="WRN_UnsafeMeaningless_Title">
+      <trans-unit id="ERR_UnsafeMeaningless">
         <source>The 'unsafe' modifier does not have any effect here under the current memory safety rules.</source>
         <target state="translated">Modifikátor „unsafe“ nemá v rámci aktuálních pravidel zabezpečení paměti žádný vliv.</target>
         <note>'unsafe' is a keyword, should not be localized.</note>
@@ -11434,11 +11505,6 @@ Poskytněte kompilátoru nějaký způsob, jak metody rozlišit. Můžete např�
       <trans-unit id="ERR_BadAwaitInStaticVariableInitializer">
         <source>The 'await' operator cannot be used in a static script variable initializer.</source>
         <target state="translated">Operátor await nejde použít v inicializátoru proměnné statického skriptu.</target>
-        <note />
-      </trans-unit>
-      <trans-unit id="ERR_AwaitInUnsafeContext">
-        <source>Cannot await in an unsafe context</source>
-        <target state="translated">Operátor await nejde použít v nezabezpečeném kontextu.</target>
         <note />
       </trans-unit>
       <trans-unit id="ERR_BadAsyncLacksBody">

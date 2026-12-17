@@ -5,6 +5,7 @@
 using System.Linq;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.CSharp.Test.Utilities;
+using Microsoft.CodeAnalysis.Test.Utilities;
 using Roslyn.Test.Utilities;
 using Xunit;
 using Xunit.Abstractions;
@@ -53,9 +54,9 @@ public sealed class IgnoredDirectiveParsingTests(ITestOutputHelper output) : Par
                 {
                     N(SyntaxKind.HashToken);
                     N(SyntaxKind.ExclamationToken);
+                    N(SyntaxKind.StringLiteralToken, "xyz");
                     N(SyntaxKind.EndOfDirectiveToken);
                     {
-                        L(SyntaxKind.PreprocessingMessageTrivia, "xyz");
                         T(SyntaxKind.EndOfLineTrivia, "\n");
                     }
                 }
@@ -80,9 +81,9 @@ public sealed class IgnoredDirectiveParsingTests(ITestOutputHelper output) : Par
                 {
                     N(SyntaxKind.HashToken);
                     N(SyntaxKind.ExclamationToken);
+                    N(SyntaxKind.StringLiteralToken, "xyz");
                     N(SyntaxKind.EndOfDirectiveToken);
                     {
-                        L(SyntaxKind.PreprocessingMessageTrivia, "xyz");
                         T(SyntaxKind.EndOfLineTrivia, "\n");
                     }
                 }
@@ -156,6 +157,7 @@ public sealed class IgnoredDirectiveParsingTests(ITestOutputHelper output) : Par
             Diagnostic(ErrorCode.ERR_PPIgnoredFollowsIf, ":").WithLocation(3, 2));
     }
 
+#pragma warning disable CS0618 // Testing obsolete compatibility overloads
     [Fact]
     public void Api_Shebang()
     {
@@ -167,7 +169,72 @@ public sealed class IgnoredDirectiveParsingTests(ITestOutputHelper output) : Par
         var ijk = SyntaxFactory.Token(default, SyntaxKind.StringLiteralToken, "ijk", "ijk", default);
         AssertEx.Equal("#!xyz", structure.WithContent(xyz).ToFullString());
         AssertEx.Equal("#!ijk", structure.WithContent(xyz).WithContent(ijk).ToFullString());
+
+        var legacy = SyntaxFactory.ShebangDirectiveTrivia(
+            SyntaxFactory.Token(SyntaxKind.HashToken),
+            SyntaxFactory.Token(SyntaxKind.ExclamationToken),
+            SyntaxFactory.Token(SyntaxKind.EndOfDirectiveToken).WithLeadingTrivia(SyntaxFactory.PreprocessingMessage("legacy")),
+            isActive: true);
+        AssertEx.Equal("#!legacy", legacy.ToFullString());
+        AssertEx.Equal("legacy", legacy.Content.ToString());
+        Assert.Empty(legacy.EndOfDirectiveToken.LeadingTrivia);
+        Assert.Same(legacy, legacy.Update(legacy.HashToken, legacy.ExclamationToken, legacy.EndOfDirectiveToken, legacy.IsActive));
+
+        var annotation = new SyntaxAnnotation();
+        var annotatedLegacy = legacy.WithAdditionalAnnotations(annotation);
+        var updatedLegacy = annotatedLegacy.Update(
+            annotatedLegacy.HashToken,
+            annotatedLegacy.ExclamationToken,
+            SyntaxFactory.Token(SyntaxKind.EndOfDirectiveToken).WithLeadingTrivia(SyntaxFactory.PreprocessingMessage("updated")),
+            annotatedLegacy.IsActive);
+        AssertEx.Equal("#!updated", updatedLegacy.ToFullString());
+        AssertEx.Equal("updated", updatedLegacy.Content.ToString());
+        Assert.True(updatedLegacy.HasAnnotation(annotation));
+
+        var withRealLeadingTrivia = SyntaxFactory.ShebangDirectiveTrivia(
+            SyntaxFactory.Token(SyntaxKind.HashToken),
+            SyntaxFactory.Token(SyntaxKind.ExclamationToken),
+            SyntaxFactory.Token(default, SyntaxKind.StringLiteralToken, "content", "content", default),
+            SyntaxFactory.Token(SyntaxKind.EndOfDirectiveToken).WithLeadingTrivia(SyntaxFactory.Whitespace(" ")),
+            isActive: true);
+        Assert.Same(
+            withRealLeadingTrivia,
+            withRealLeadingTrivia.Update(
+                withRealLeadingTrivia.HashToken,
+                withRealLeadingTrivia.ExclamationToken,
+                withRealLeadingTrivia.EndOfDirectiveToken,
+                withRealLeadingTrivia.IsActive));
+
+        var exclamationAnnotation = new SyntaxAnnotation();
+        var updatedExclamation = withRealLeadingTrivia.ExclamationToken.WithAdditionalAnnotations(exclamationAnnotation);
+        var updatedWithRealLeadingTrivia = withRealLeadingTrivia.Update(
+            withRealLeadingTrivia.HashToken,
+            updatedExclamation,
+            withRealLeadingTrivia.EndOfDirectiveToken,
+            withRealLeadingTrivia.IsActive);
+        AssertEx.Equal("content", updatedWithRealLeadingTrivia.Content.ToString());
+        Assert.True(updatedWithRealLeadingTrivia.ExclamationToken.HasAnnotation(exclamationAnnotation));
+
+        var endOfDirectiveAnnotation = new SyntaxAnnotation();
+        var annotatedEndOfDirective = withRealLeadingTrivia.EndOfDirectiveToken.WithAdditionalAnnotations(endOfDirectiveAnnotation);
+        var updatedEndOfDirective = withRealLeadingTrivia.Update(
+            withRealLeadingTrivia.HashToken,
+            withRealLeadingTrivia.ExclamationToken,
+            annotatedEndOfDirective,
+            withRealLeadingTrivia.IsActive);
+        AssertEx.Equal("content", updatedEndOfDirective.Content.ToString());
+        Assert.True(updatedEndOfDirective.EndOfDirectiveToken.HasAnnotation(endOfDirectiveAnnotation));
+
+        var endOfDirectiveWithNewLine = withRealLeadingTrivia.EndOfDirectiveToken.WithTrailingTrivia(SyntaxFactory.EndOfLine("\r\n"));
+        var updatedEndOfDirectiveTrivia = withRealLeadingTrivia.Update(
+            withRealLeadingTrivia.HashToken,
+            withRealLeadingTrivia.ExclamationToken,
+            endOfDirectiveWithNewLine,
+            withRealLeadingTrivia.IsActive);
+        AssertEx.Equal("content", updatedEndOfDirectiveTrivia.Content.ToString());
+        AssertEx.Equal("\r\n", updatedEndOfDirectiveTrivia.EndOfDirectiveToken.TrailingTrivia.ToString());
     }
+#pragma warning restore CS0618
 
     [Theory, CombinatorialData]
     public void ShebangNotFirst(bool script, bool featureFlag)
@@ -212,13 +279,88 @@ public sealed class IgnoredDirectiveParsingTests(ITestOutputHelper output) : Par
                 {
                     N(SyntaxKind.HashToken);
                     N(SyntaxKind.ExclamationToken);
+                    N(SyntaxKind.StringLiteralToken, "xyz");
                     N(SyntaxKind.EndOfDirectiveToken);
-                    {
-                        L(SyntaxKind.PreprocessingMessageTrivia, "xyz");
-                    }
                 }
             }
         }
+        EOF();
+    }
+
+    [Theory, CombinatorialData]
+    public void ShebangInDisabledRegion(bool script, bool featureFlag)
+    {
+        var options = script ? TestOptions.Script : TestOptions.Regular;
+
+        if (featureFlag)
+        {
+            options = options.WithFeature(FeatureName);
+        }
+
+        var source = """
+            #if false
+            #!xyz
+             # !abc
+            #if true
+            #!nested
+            #endif
+            #endif
+            #if true
+            #else
+            #!else
+            #endif
+            """;
+
+        var root = SyntaxFactory.ParseCompilationUnit(source, options: options);
+        root.GetDiagnostics().Verify();
+        Assert.Equal(source, root.ToFullString());
+
+        var shebangs = root.DescendantTrivia()
+            .Select(trivia => trivia.GetStructure())
+            .OfType<ShebangDirectiveTriviaSyntax>()
+            .ToArray();
+        AssertEx.Equal(["xyz", "abc", "nested", "else"], shebangs.Select(shebang => shebang.Content.ValueText));
+        Assert.All(shebangs, shebang => Assert.False(shebang.IsActive));
+    }
+
+    [Theory, CombinatorialData]
+    public void ShebangAfterDisabledRegion(bool script, bool featureFlag)
+    {
+        var options = script ? TestOptions.Script : TestOptions.Regular;
+
+        if (featureFlag)
+        {
+            options = options.WithFeature(FeatureName);
+        }
+
+        var source = """
+            #if false
+            #!ignored
+            #endif
+            #!active
+            """;
+
+        DiagnosticDescription[] expectedDiagnostics = script || featureFlag
+            ?
+            [
+                // (4,1): error CS9378: '#!' must be the first characters on the first line of the file
+                // #!active
+                Diagnostic(ErrorCode.ERR_PPShebangNotOnFirstLine, "#").WithLocation(4, 1),
+            ]
+            :
+            [
+                // (4,1): error CS9378: '#!' must be the first characters on the first line of the file
+                // #!active
+                Diagnostic(ErrorCode.ERR_PPShebangNotOnFirstLine, "#").WithLocation(4, 1),
+                // (4,2): error CS9314: '#!' directives can be only used in scripts or file-based programs
+                // #!active
+                Diagnostic(ErrorCode.ERR_PPShebangInProjectBasedProgram, "!").WithLocation(4, 2),
+            ];
+
+        UsingTree(source, options, expectedDiagnostics);
+
+        N(SyntaxKind.CompilationUnit);
+        N(SyntaxKind.EndOfFileToken);
         EOF();
     }
 
@@ -675,9 +817,9 @@ public sealed class IgnoredDirectiveParsingTests(ITestOutputHelper output) : Par
                                     {
                                         N(SyntaxKind.HashToken);
                                         N(SyntaxKind.ExclamationToken);
+                                        N(SyntaxKind.StringLiteralToken, "/usr/bin/env dotnet");
                                         N(SyntaxKind.EndOfDirectiveToken);
                                         {
-                                            L(SyntaxKind.PreprocessingMessageTrivia, "/usr/bin/env dotnet");
                                             T(SyntaxKind.EndOfLineTrivia, "\n");
                                         }
                                     }
@@ -734,10 +876,8 @@ public sealed class IgnoredDirectiveParsingTests(ITestOutputHelper output) : Par
                         T(SyntaxKind.WhitespaceTrivia, " ");
                     }
                     N(SyntaxKind.ExclamationToken);
+                    N(SyntaxKind.StringLiteralToken, "xyz");
                     N(SyntaxKind.EndOfDirectiveToken);
-                    {
-                        L(SyntaxKind.PreprocessingMessageTrivia, "xyz");
-                    }
                 }
             }
         }
@@ -768,10 +908,8 @@ public sealed class IgnoredDirectiveParsingTests(ITestOutputHelper output) : Par
                 {
                     N(SyntaxKind.HashToken);
                     N(SyntaxKind.ExclamationToken);
+                    N(SyntaxKind.StringLiteralToken, "xyz");
                     N(SyntaxKind.EndOfDirectiveToken);
-                    {
-                        L(SyntaxKind.PreprocessingMessageTrivia, "xyz");
-                    }
                 }
             }
         }
@@ -804,10 +942,8 @@ public sealed class IgnoredDirectiveParsingTests(ITestOutputHelper output) : Par
                 {
                     N(SyntaxKind.HashToken);
                     N(SyntaxKind.ExclamationToken);
+                    N(SyntaxKind.StringLiteralToken, "/usr/bin/env dotnet");
                     N(SyntaxKind.EndOfDirectiveToken);
-                    {
-                        L(SyntaxKind.PreprocessingMessageTrivia, "/usr/bin/env dotnet");
-                    }
                 }
             }
         }

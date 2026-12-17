@@ -4,10 +4,12 @@
 
 using System.Collections.Immutable;
 using System.Composition;
+using System.Diagnostics;
 using Microsoft.CodeAnalysis.BrokeredServices;
 using Microsoft.CodeAnalysis.Host.Mef;
 using Microsoft.CodeAnalysis.LanguageServer.BrokeredServices.Services.BrokeredServiceBridgeManifest;
 using Microsoft.CodeAnalysis.LanguageServer.Handler;
+using Microsoft.CodeAnalysis.LanguageServer.Logging;
 using Microsoft.Extensions.Logging;
 using Microsoft.ServiceHub.Framework;
 using Microsoft.VisualStudio.Shell.ServiceBroker;
@@ -16,72 +18,70 @@ using ExportProvider = Microsoft.VisualStudio.Composition.ExportProvider;
 
 namespace Microsoft.CodeAnalysis.LanguageServer.BrokeredServices;
 
-internal sealed class ServiceBrokerFactory : ILspService
+internal sealed class ServiceBrokerFactory(
+    IEnumerable<IServiceBrokerInitializer> initializers,
+    ExportProvider exportProvider,
+    ILoggerFactory loggerFactory,
+    LspLoggerFactory lspLoggerFactory) : ILspService
 {
     [ExportCSharpVisualBasicLspServiceFactory(typeof(ServiceBrokerFactory)), Shared]
     [method: ImportingConstructor]
     [method: Obsolete(MefConstruction.ImportingConstructorMessage, error: true)]
-    private class ServiceBrokerFactoryFactory(ExportProvider exportProvider) : ILspServiceFactory
+    private sealed class ServiceBrokerFactoryFactory(ExportProvider exportProvider) : ILspServiceFactory
     {
         public ILspService CreateILspService(LspServices lspServices, WellKnownLspServerKinds serverKind)
-            => new ServiceBrokerFactory(lspServices.GetRequiredServices<IServiceBrokerInitializer>(), exportProvider, lspServices.GetRequiredService<ILoggerFactory>());
+            => new ServiceBrokerFactory(lspServices.GetRequiredServices<IServiceBrokerInitializer>(), exportProvider, lspServices.GetRequiredService<ILoggerFactory>(), lspServices.GetRequiredService<LspLoggerFactory>());
     }
 
-    private readonly ExportProvider _exportProvider;
-    private Task _bridgeCompletionTask;
+    private Task _bridgeCompletionTask = Task.CompletedTask;
     private readonly CancellationTokenSource _cancellationTokenSource = new();
-    private readonly ImmutableArray<IServiceBrokerInitializer> _serviceBrokerInitializers;
-    private readonly ILoggerFactory _loggerFactory;
+    private readonly ImmutableArray<IServiceBrokerInitializer> _initializers = [.. initializers];
+    private readonly ILogger _logger = loggerFactory.CreateLogger<ServiceBrokerFactory>();
+    private readonly TraceSource _traceSource = BrokeredServiceTraceListener.CreateTraceSource(lspLoggerFactory, lspLoggerFactory.LogConfiguration);
 
-    public ServiceBrokerFactory(
-        IEnumerable<IServiceBrokerInitializer> onServiceBrokerInitialized,
-        ExportProvider exportProvider,
-        ILoggerFactory loggerFactory)
-    {
-        _exportProvider = exportProvider;
-        _loggerFactory = loggerFactory;
-        _bridgeCompletionTask = Task.CompletedTask;
-        _serviceBrokerInitializers = [.. onServiceBrokerInitialized];
-    }
+    internal TraceSource TraceSource => _traceSource;
 
     /// <summary>
     /// Creates a service broker instance without connecting via a pipe to another process.
     /// </summary>
-    public async Task<BrokeredServiceContainer> CreateAsync(Workspace workspace)
+    internal async Task<BrokeredServiceContainer> CreateAsync(Workspace workspace)
     {
-        var container = await BrokeredServiceContainer.CreateAsync(_exportProvider, _serviceBrokerInitializers, _loggerFactory, _cancellationTokenSource.Token);
+        var cancellationToken = _cancellationTokenSource.Token;
+
+        var container = await BrokeredServiceContainer.CreateAsync(exportProvider, _traceSource, cancellationToken);
+
+        // Register and proffer all services that come from service broker manual initialization
+        var servicesToRegister = _initializers.SelectMany(s => s.ServicesToRegister).ToDictionary(a => a.Key, a => a.Value);
+        container.RegisterServices(servicesToRegister);
 
         // Proffer the manifest service that describes the services proffered by this process across the bridge, so the other side can know what services to expect.
-        ProfferBridgeManifest(container, _loggerFactory);
+        ProfferBridgeManifest(container, _logger);
 
         // Make the container available to workspace services.
         var provider = (ServiceBrokerProvider)workspace.Services.GetRequiredService<IServiceBrokerProvider>();
         provider.SetContainer(container);
 
-        foreach (var onInitialized in _serviceBrokerInitializers)
+        // Proffer might request dependent remote services from the container,
+        // so we need to proffer after the container is set up and services registered.
+        foreach (var initializer in _initializers)
         {
-            try
-            {
-                onInitialized.OnServiceBrokerInitialized(container.GetFullAccessServiceBroker(), _cancellationTokenSource.Token);
-            }
-            catch (Exception)
-            {
-            }
+            initializer.Proffer(container);
         }
 
         return container;
 
-        static void ProfferBridgeManifest(BrokeredServiceContainer container, ILoggerFactory loggerFactory)
+        static void ProfferBridgeManifest(BrokeredServiceContainer container, ILogger logger)
         {
             container.RegisterServices(new Dictionary<ServiceMoniker, ServiceRegistration>
             {
                 { BrokeredServiceBridgeManifest.ServiceDescriptor.Moniker, new ServiceRegistration(ServiceAudience.Local, null, allowGuestClients: false) }
             });
+
             container.Proffer(
                 BrokeredServiceBridgeManifest.ServiceDescriptor,
                 (moniker, options, innerServiceBroker, cancellationToken) =>
                 {
-                    var bridgeManifestService = new BrokeredServiceBridgeManifest(container, loggerFactory);
+                    var bridgeManifestService = new BrokeredServiceBridgeManifest(container, logger);
                     return new ValueTask<object?>(bridgeManifestService);
                 });
         }
@@ -90,9 +90,29 @@ internal sealed class ServiceBrokerFactory : ILspService
     public async Task CreateAndConnectAsync(string brokeredServicePipeName, Workspace workspace)
     {
         var container = await CreateAsync(workspace);
+        var serviceBroker = container.GetFullAccessServiceBroker();
+        var bridgeProvider = exportProvider.GetExportedValue<BrokeredServiceBridgeProvider>();
 
-        var bridgeProvider = _exportProvider.GetExportedValue<BrokeredServiceBridgeProvider>();
-        _bridgeCompletionTask = bridgeProvider.SetupBrokeredServicesBridgeAsync(brokeredServicePipeName, container, _loggerFactory, _cancellationTokenSource.Token);
+        _bridgeCompletionTask = bridgeProvider.SetupBrokeredServicesBridgeAsync(
+            brokeredServicePipeName,
+            container,
+            _logger,
+            _traceSource,
+            onServicesAvailable: async cancellationToken =>
+            {
+                foreach (var initializer in _initializers)
+                {
+                    try
+                    {
+                        await initializer.OnServiceBrokerInitializedAsync(serviceBroker, cancellationToken);
+                    }
+                    catch (Exception e)
+                    {
+                        _logger.LogError($"Unexpected exception while initializing brokered services: {e}");
+                    }
+                }
+            },
+            _cancellationTokenSource.Token);
     }
 
     public async Task ShutdownAndWaitForCompletionAsync()
@@ -109,5 +129,7 @@ internal sealed class ServiceBrokerFactory : ILspService
         {
             // Expected during shutdown, swallow.
         }
+
+        _cancellationTokenSource.Dispose();
     }
 }

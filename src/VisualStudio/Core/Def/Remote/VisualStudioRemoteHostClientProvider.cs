@@ -6,6 +6,7 @@ using System;
 using System.Collections.Generic;
 using System.Composition;
 using System.Diagnostics;
+using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.CodeAnalysis;
@@ -68,13 +69,10 @@ internal sealed class VisualStudioRemoteHostClientProvider : IRemoteHostClientPr
         {
             Debug.Assert(workspaceServices.Workspace is VisualStudioWorkspace or PreviewWorkspace);
 
-            // We don't want to bring up the OOP process in a VS cloud environment client instance
-            // Avoids proffering brokered services on the client instance.
+            // If OOP is disabled, or the host services are different, then we can't use the cached VS instance; fall back to in-proc.
+            // This can happen for preview workspace in Tools|Options.
             if (!_globalOptions.GetOption(RemoteHostOptionsStorage.OOP64Bit) ||
-                // If the host services are different, then we can't use the cached VS instance, fall back to in-proc.
-                // This can happen for preview workspace in Tools|Options.
-                workspaceServices.SolutionServices.WorkspaceServices.HostServices != _vsWorkspace.Services.HostServices ||
-                workspaceServices.GetRequiredService<IWorkspaceContextService>().IsCloudEnvironmentClient())
+                workspaceServices.SolutionServices.WorkspaceServices.HostServices != _vsWorkspace.Services.HostServices)
             {
                 // Run code in the current process
                 return new DefaultRemoteHostClientProvider();
@@ -129,14 +127,14 @@ internal sealed class VisualStudioRemoteHostClientProvider : IRemoteHostClientPr
             var serviceBroker = brokeredServiceContainer.GetFullAccessServiceBroker();
 
             var localSettingsDirectory = new ShellSettingsManager(_serviceProvider).GetApplicationDataFolder(ApplicationDataFolder.LocalSettings);
+            var mefCacheDirectory = Path.Combine(localSettingsDirectory, "Roslyn", "RemoteHost", "Cache");
 
-            // VS AsyncLazy does not currently support cancellation:
-            var client = await ServiceHubRemoteHostClient.CreateAsync(Services, localSettingsDirectory, _listenerProvider, serviceBroker, _callbackDispatchers, _threadingContext.DisposalToken).ConfigureAwait(false);
-
-            // proffer in-proc brokered services:
+            // Proffer in-proc brokered services before we create the ServiceHub client, since our ServiceHub services will call
+            // back into these.
             _ = brokeredServiceContainer.Proffer(SolutionAssetProvider.ServiceDescriptor, (_, _, _, _) => ValueTask.FromResult<object?>(new SolutionAssetProvider(Services)));
+            _ = brokeredServiceContainer.Proffer(RemoteHostSettingsProvider.ServiceDescriptor, (_, _, _, _) => ValueTask.FromResult<object?>(new RemoteHostSettingsProvider(Services, mefCacheDirectory, _listenerProvider)));
 
-            return client;
+            return ServiceHubRemoteHostClient.Create(Services, serviceBroker, _callbackDispatchers);
         }
         catch (Exception e) when (FatalError.ReportAndCatchUnlessCanceled(e))
         {

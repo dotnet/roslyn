@@ -59,11 +59,10 @@
         <target state="translated">MSBuild プロジェクト ファイルに次の PropertyGroup を追加して、ビルドで IDE0005 (不要な usings/imports を削除する) を有効にします。
   &lt;PropertyGroup&gt;
     &lt;!--
-      コードにドキュメント コメントが含まれている場合には、ビルド中に構文チェックが行われるようにしますが、
-。
-      抜けているコメントに関する警告は報告しません。
-      CS1573: パラメーター 'parameter' には、'parameter' の XML コメントに一致するパラメーター タグがありません (ただし、他のパラメーターにはあります)。
-      CS1591: 公開されている型またはメンバー 'Type_or_Member'
+      コードにドキュメント コメントが含まれている場合には、ビルド中に構文チェックが行われるようにしてください。
+      ただし、抜けているコメントに関する警告は報告してください。
+      CS1573: パラメーター 'parameter' には、'parameter' の XML コメントに一致するパラメーター タグがありません (ただし、他のパラメーターにはあります)
+      CS1591: 公開されている型またはメンバー 'Type_or_Member' が欠落しています
       CS1712: 型パラメーター 'type_parameter' には、'type_or_member' の XML コメントに一致する typeparam タグがありません (ただし、他の型パラメーターにはあります)
     --&gt;
     &lt;GenerateDocumentationFile&gt;True&lt;/GenerateDocumentationFile&gt;
@@ -510,6 +509,11 @@
       <trans-unit id="unsafe_modifier_is_unnecessary">
         <source>'unsafe' modifier is unnecessary</source>
         <target state="translated">'unsafe' 修飾子は不要です</target>
+        <note />
+      </trans-unit>
+      <trans-unit id="unsafe_modifier_is_unnecessary_add_safety_documentation_to_keep_it">
+        <source>'unsafe' modifier is unnecessary; add a &lt;safety&gt; documentation comment to inform callers about safety requirements or remove the modifier if the member is safe to call</source>
+        <target state="translated">'unsafe' 修飾子は不要です。呼び出し元に安全性の要件を知らせるための &lt;safety&gt; ドキュメント コメントを追加するか、メンバーを安全に呼び出せる場合は修飾子を削除してください</target>
         <note />
       </trans-unit>
     </body>

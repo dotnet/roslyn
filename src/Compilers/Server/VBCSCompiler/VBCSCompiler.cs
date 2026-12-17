@@ -19,7 +19,10 @@ namespace Microsoft.CodeAnalysis.CompilerServer
                 return CommonCompiler.Failed;
             }
 
-            using var logger = new CompilerServerLogger($"VBCSCompiler {Process.GetCurrentProcess().Id}", options.LogFilePath);
+            var identifier = $"VBCSCompiler {Process.GetCurrentProcess().Id}";
+            using var logger = options.LogFilePath is null
+                ? new CompilerServerLogger(identifier, StandardBuildEnvironment.Instance)
+                : new CompilerServerLogger(identifier, options.LogFilePath);
 
 #if BOOTSTRAP
             ExitingTraceListener.Install(logger);
@@ -33,7 +36,7 @@ namespace Microsoft.CodeAnalysis.CompilerServer
             catch (Exception e)
             {
                 // Assume the exception was the result of a missing compiler assembly.
-                logger.LogException(e, "Cannot start server");
+                logger.LogTraceException(e, "Cannot start server");
             }
 
             return CommonCompiler.Failed;

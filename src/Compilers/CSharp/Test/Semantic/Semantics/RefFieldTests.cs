@@ -749,7 +749,7 @@ class C
     }
 }
 ";
-            var comp = CreateCompilation(source, options: TestOptions.UnsafeReleaseDll, targetFramework: TargetFramework.Net70, parseOptions: TestOptions.Regular14);
+            var comp = CreateCompilation(source, options: TestOptions.UnsafeReleaseDll, targetFramework: TargetFramework.Net70, parseOptions: TestOptions.Regular15);
             comp.VerifyEmitDiagnostics(
                 // (14,9): error CS0214: Pointers and fixed size buffers may only be used in an unsafe context
                 //         S* s, // 1
@@ -774,27 +774,11 @@ class C
                 Diagnostic(ErrorCode.WRN_ManagedAddr, "c").WithArguments("C").WithLocation(23, 12)
                 );
 
-            var expectedPreviewDiagnostics = new[]
-            {
-                // (15,13): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('S2')
-                //         S2* s2, // 2, 3
-                Diagnostic(ErrorCode.WRN_ManagedAddr, "s2").WithArguments("S2").WithLocation(15, 13),
-                // (16,12): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('C')
-                //         C* c) // 4, 5
-                Diagnostic(ErrorCode.WRN_ManagedAddr, "c").WithArguments("C").WithLocation(16, 12),
-                // (22,13): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('S2')
-                //         S2* s2, // 6
-                Diagnostic(ErrorCode.WRN_ManagedAddr, "s2").WithArguments("S2").WithLocation(22, 13),
-                // (23,12): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('C')
-                //         C* c) // 7
-                Diagnostic(ErrorCode.WRN_ManagedAddr, "c").WithArguments("C").WithLocation(23, 12)
-            };
-
             comp = CreateCompilation(source, options: TestOptions.UnsafeReleaseDll, targetFramework: TargetFramework.Net70);
-            comp.VerifyEmitDiagnostics(expectedPreviewDiagnostics);
+            comp.VerifyEmitDiagnostics();
 
             comp = CreateCompilation(source, options: TestOptions.UnsafeReleaseDll, targetFramework: TargetFramework.Net70, parseOptions: TestOptions.RegularNext);
-            comp.VerifyEmitDiagnostics(expectedPreviewDiagnostics);
+            comp.VerifyEmitDiagnostics();
         }
 
         [Fact]
@@ -818,20 +802,7 @@ unsafe class C
 }
 ";
             var comp = CreateCompilation(source, options: TestOptions.UnsafeReleaseDll, targetFramework: TargetFramework.Net70);
-            comp.VerifyEmitDiagnostics(
-                // (14,9): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('S2')
-                //     S2* M2() => (S2*)null; // 1
-                Diagnostic(ErrorCode.WRN_ManagedAddr, "M2").WithArguments("S2").WithLocation(14, 9),
-                // (14,18): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('S2')
-                //     S2* M2() => (S2*)null; // 1
-                Diagnostic(ErrorCode.WRN_ManagedAddr, "S2*").WithArguments("S2").WithLocation(14, 18),
-                // (15,8): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('C')
-                //     C* M3() => (C*)null; // 2
-                Diagnostic(ErrorCode.WRN_ManagedAddr, "M3").WithArguments("C").WithLocation(15, 8),
-                // (15,17): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('C')
-                //     C* M3() => (C*)null; // 2
-                Diagnostic(ErrorCode.WRN_ManagedAddr, "C*").WithArguments("C").WithLocation(15, 17)
-                );
+            comp.VerifyEmitDiagnostics();
         }
 
         [Fact]
@@ -867,14 +838,7 @@ class C
 }
 ";
             var comp = CreateCompilation(source, options: TestOptions.UnsafeReleaseDll, targetFramework: TargetFramework.Net70);
-            comp.VerifyEmitDiagnostics(
-                // (20,9): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('S2')
-                //         S2* s2 = null; // 1
-                Diagnostic(ErrorCode.WRN_ManagedAddr, "S2*").WithArguments("S2").WithLocation(20, 9),
-                // (25,9): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('C')
-                //         C* c = null; // 2
-                Diagnostic(ErrorCode.WRN_ManagedAddr, "C*").WithArguments("C").WithLocation(25, 9)
-                );
+            comp.VerifyEmitDiagnostics();
             var verifier = CompileAndVerify(comp, verify: Verification.Skipped);
             verifier.VerifyIL("C.M3", @"
 {
@@ -950,69 +914,34 @@ class C
             // The token “&” followed by a variable_reference to a moveable variable of type T,
             // provided the type T* is implicitly convertible to the pointer type given in the fixed statement.
             var comp = CreateCompilation(source, options: TestOptions.UnsafeReleaseDll, targetFramework: TargetFramework.Net70);
-            comp.VerifyEmitDiagnostics(
-                // (23,16): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('S2')
-                //         fixed (S2* x2 = &Prop2) { } // 1
-                Diagnostic(ErrorCode.WRN_ManagedAddr, "S2*").WithArguments("S2").WithLocation(23, 16),
-                // (23,25): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('S2')
-                //         fixed (S2* x2 = &Prop2) { } // 1
-                Diagnostic(ErrorCode.WRN_ManagedAddr, "&Prop2").WithArguments("S2").WithLocation(23, 25),
-                // (23,25): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('S2')
-                //         fixed (S2* x2 = &Prop2) { } // 1
-                Diagnostic(ErrorCode.WRN_ManagedAddr, "&Prop2").WithArguments("S2").WithLocation(23, 25),
-                // (27,27): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('S2')
-                //         fixed (void* y2 = &Prop2) { } // 2
-                Diagnostic(ErrorCode.WRN_ManagedAddr, "&Prop2").WithArguments("S2").WithLocation(27, 27),
-                // (27,27): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('S2')
-                //         fixed (void* y2 = &Prop2) { } // 2
-                Diagnostic(ErrorCode.WRN_ManagedAddr, "&Prop2").WithArguments("S2").WithLocation(27, 27),
-                // (31,16): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('C')
-                //         fixed (C* x3 = &Prop3) { } // 3
-                Diagnostic(ErrorCode.WRN_ManagedAddr, "C*").WithArguments("C").WithLocation(31, 16),
-                // (31,24): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('C')
-                //         fixed (C* x3 = &Prop3) { } // 3
-                Diagnostic(ErrorCode.WRN_ManagedAddr, "&Prop3").WithArguments("C").WithLocation(31, 24),
-                // (31,24): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('C')
-                //         fixed (C* x3 = &Prop3) { } // 3
-                Diagnostic(ErrorCode.WRN_ManagedAddr, "&Prop3").WithArguments("C").WithLocation(31, 24),
-                // (35,27): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('C')
-                //         fixed (void* y3 = &Prop3) { } // 4
-                Diagnostic(ErrorCode.WRN_ManagedAddr, "&Prop3").WithArguments("C").WithLocation(35, 27),
-                // (35,27): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('C')
-                //         fixed (void* y3 = &Prop3) { } // 4
-                Diagnostic(ErrorCode.WRN_ManagedAddr, "&Prop3").WithArguments("C").WithLocation(35, 27)
-                );
+            comp.VerifyEmitDiagnostics();
             var verifier = CompileAndVerify(comp, verify: Verification.Skipped);
             verifier.VerifyIL("C.M2", @"
 {
-  // Code size       13 (0xd)
+  // Code size       11 (0xb)
   .maxstack  1
   .locals init (pinned S2& V_0)
   IL_0000:  ldarg.0
   IL_0001:  call       ""ref S2 C.Prop2.get""
   IL_0006:  stloc.0
-  IL_0007:  ldloc.0
-  IL_0008:  pop
-  IL_0009:  ldc.i4.0
-  IL_000a:  conv.u
-  IL_000b:  stloc.0
-  IL_000c:  ret
+  IL_0007:  ldc.i4.0
+  IL_0008:  conv.u
+  IL_0009:  stloc.0
+  IL_000a:  ret
 }
 ");
             verifier.VerifyIL("C.M4", @"
 {
-  // Code size       13 (0xd)
+  // Code size       11 (0xb)
   .maxstack  1
   .locals init (pinned C& V_0)
   IL_0000:  ldarg.0
   IL_0001:  call       ""ref C C.Prop3.get""
   IL_0006:  stloc.0
-  IL_0007:  ldloc.0
-  IL_0008:  pop
-  IL_0009:  ldc.i4.0
-  IL_000a:  conv.u
-  IL_000b:  stloc.0
-  IL_000c:  ret
+  IL_0007:  ldc.i4.0
+  IL_0008:  conv.u
+  IL_0009:  stloc.0
+  IL_000a:  ret
 }
 ");
         }
@@ -1047,7 +976,7 @@ class C
     }
 }
 ";
-            var comp = CreateCompilation(source, options: TestOptions.UnsafeReleaseDll, targetFramework: TargetFramework.Net70, parseOptions: TestOptions.Regular14);
+            var comp = CreateCompilation(source, options: TestOptions.UnsafeReleaseDll, targetFramework: TargetFramework.Net70, parseOptions: TestOptions.Regular15);
             comp.VerifyEmitDiagnostics(
                 // (13,12): error CS0214: Pointers and fixed size buffers may only be used in an unsafe context
                 //     void M(void* p)
@@ -1102,27 +1031,11 @@ class C
                 Diagnostic(ErrorCode.WRN_ManagedAddr, "C*").WithArguments("C").WithLocation(24, 14)
                 );
 
-            var expectedPreviewDiagnostics = new[]
-            {
-                // (16,14): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('S2')
-                //         _ = (S2*)p; // 2
-                Diagnostic(ErrorCode.WRN_ManagedAddr, "S2*").WithArguments("S2").WithLocation(16, 14),
-                // (17,14): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('C')
-                //         _ = (C*)p; // 3
-                Diagnostic(ErrorCode.WRN_ManagedAddr, "C*").WithArguments("C").WithLocation(17, 14),
-                // (23,14): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('S2')
-                //         _ = (S2*)p; // 4
-                Diagnostic(ErrorCode.WRN_ManagedAddr, "S2*").WithArguments("S2").WithLocation(23, 14),
-                // (24,14): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('C')
-                //         _ = (C*)p; // 5
-                Diagnostic(ErrorCode.WRN_ManagedAddr, "C*").WithArguments("C").WithLocation(24, 14)
-            };
-
             comp = CreateCompilation(source, options: TestOptions.UnsafeReleaseDll, targetFramework: TargetFramework.Net70);
-            comp.VerifyEmitDiagnostics(expectedPreviewDiagnostics);
+            comp.VerifyEmitDiagnostics();
 
             comp = CreateCompilation(source, options: TestOptions.UnsafeReleaseDll, targetFramework: TargetFramework.Net70, parseOptions: TestOptions.RegularNext);
-            comp.VerifyEmitDiagnostics(expectedPreviewDiagnostics);
+            comp.VerifyEmitDiagnostics();
         }
 
         [Fact]
@@ -1163,20 +1076,7 @@ class C
 }
 ";
             var comp = CreateCompilation(source, options: TestOptions.UnsafeReleaseDll, targetFramework: TargetFramework.Net70);
-            comp.VerifyEmitDiagnostics(
-                // (19,23): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('S2')
-                //         return sizeof(S2*); // 1
-                Diagnostic(ErrorCode.WRN_ManagedAddr, "S2*").WithArguments("S2").WithLocation(19, 23),
-                // (23,23): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('C')
-                //         return sizeof(C*); // 2
-                Diagnostic(ErrorCode.WRN_ManagedAddr, "C*").WithArguments("C").WithLocation(23, 23),
-                // (27,16): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('S2')
-                //         return sizeof(S2); // 3
-                Diagnostic(ErrorCode.WRN_ManagedAddr, "sizeof(S2)").WithArguments("S2").WithLocation(27, 16),
-                // (31,16): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('C')
-                //         return sizeof(C); // 4
-                Diagnostic(ErrorCode.WRN_ManagedAddr, "sizeof(C)").WithArguments("C").WithLocation(31, 16)
-                );
+            comp.VerifyEmitDiagnostics();
 
             var verifier = CompileAndVerify(comp, verify: Verification.Skipped);
             verifier.VerifyIL("C.M2", @"
@@ -1228,14 +1128,7 @@ class C
 }
 ";
             var comp = CreateCompilation(source, options: TestOptions.UnsafeReleaseDll, targetFramework: TargetFramework.Net70);
-            comp.VerifyEmitDiagnostics(
-                // (19,23): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('S2')
-                //         return typeof(S2*); // 1
-                Diagnostic(ErrorCode.WRN_ManagedAddr, "S2*").WithArguments("S2").WithLocation(19, 23),
-                // (23,23): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('C')
-                //         return typeof(C*); // 2
-                Diagnostic(ErrorCode.WRN_ManagedAddr, "C*").WithArguments("C").WithLocation(23, 23)
-                );
+            comp.VerifyEmitDiagnostics();
             var verifier = CompileAndVerify(comp, verify: Verification.Skipped);
             verifier.VerifyIL("C.M2", @"
 {
@@ -1303,7 +1196,7 @@ unsafe class C2
     }
 }
 ";
-            var comp = CreateCompilation(source, options: TestOptions.UnsafeReleaseDll, targetFramework: TargetFramework.Net70, parseOptions: TestOptions.Regular14);
+            var comp = CreateCompilation(source, options: TestOptions.UnsafeReleaseDll, targetFramework: TargetFramework.Net70, parseOptions: TestOptions.Regular15);
             comp.VerifyEmitDiagnostics(
                 // (15,17): error CS0214: Pointers and fixed size buffers may only be used in an unsafe context
                 //         var x = &s; // 1
@@ -1333,21 +1226,9 @@ unsafe class C2
 
             var expectedPreviewDiagnostics = new[]
             {
-                // (19,17): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('S2')
-                //         var x = &s; // 2
-                Diagnostic(ErrorCode.WRN_ManagedAddr, "&s").WithArguments("S2").WithLocation(19, 17),
-                // (23,17): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('S2')
-                //         var x = &s; // 3
-                Diagnostic(ErrorCode.WRN_ManagedAddr, "&s").WithArguments("S2").WithLocation(23, 17),
                 // (23,17): error CS0212: You can only take the address of an unfixed expression inside of a fixed statement initializer
                 //         var x = &s; // 3
                 Diagnostic(ErrorCode.ERR_FixedNeeded, "&s").WithLocation(23, 17),
-                // (35,17): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('S2')
-                //         var x = &s; // 4
-                Diagnostic(ErrorCode.WRN_ManagedAddr, "&s").WithArguments("S2").WithLocation(35, 17),
-                // (39,17): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('S2')
-                //         var x = &s; // 5
-                Diagnostic(ErrorCode.WRN_ManagedAddr, "&s").WithArguments("S2").WithLocation(39, 17),
                 // (39,17): error CS0212: You can only take the address of an unfixed expression inside of a fixed statement initializer
                 //         var x = &s; // 5
                 Diagnostic(ErrorCode.ERR_FixedNeeded, "&s").WithLocation(39, 17)
@@ -1375,11 +1256,7 @@ unsafe class C2
 }
 ";
             comp = CreateCompilation(source, options: TestOptions.UnsafeReleaseDll, targetFramework: TargetFramework.Net70);
-            comp.VerifyEmitDiagnostics(
-                // (11,17): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('S2')
-                //         var x = &s; // 1
-                Diagnostic(ErrorCode.WRN_ManagedAddr, "&s").WithArguments("S2").WithLocation(11, 17)
-                );
+            comp.VerifyEmitDiagnostics();
             var verifier = CompileAndVerify(comp, verify: Verification.Skipped);
             verifier.VerifyIL("C2.M2", @"
 {
@@ -1412,11 +1289,7 @@ unsafe class C2
 }
 ";
             var comp = CreateCompilation(source, options: TestOptions.UnsafeReleaseDll, targetFramework: TargetFramework.Net70);
-            comp.VerifyEmitDiagnostics(
-                // (13,25): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('S2')
-                //         return (IntPtr*)&s; // 1
-                Diagnostic(ErrorCode.WRN_ManagedAddr, "&s").WithArguments("S2").WithLocation(13, 25)
-                );
+            comp.VerifyEmitDiagnostics();
             var verifier = CompileAndVerify(comp, verify: Verification.Skipped);
             verifier.VerifyIL("C2.M2", @"
 {
@@ -1446,11 +1319,7 @@ public ref struct S2
 }
 ";
             var comp = CreateCompilation(source, options: TestOptions.UnsafeReleaseDll, targetFramework: TargetFramework.Net70);
-            comp.VerifyEmitDiagnostics(
-                // (10,11): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('S2')
-                //         *(S2*)p = r;
-                Diagnostic(ErrorCode.WRN_ManagedAddr, "S2*").WithArguments("S2").WithLocation(10, 11)
-                );
+            comp.VerifyEmitDiagnostics();
             var verifier = CompileAndVerify(comp, verify: Verification.Skipped);
             verifier.VerifyIL("S2.Assign", @"
 {
@@ -1491,11 +1360,7 @@ unsafe class C
 }
 ";
             var comp = CreateCompilation(source, options: TestOptions.UnsafeReleaseDll, targetFramework: TargetFramework.Net70);
-            comp.VerifyEmitDiagnostics(
-                // (19,17): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('S2')
-                //         return (&s)->F1; // 2
-                Diagnostic(ErrorCode.WRN_ManagedAddr, "&s").WithArguments("S2").WithLocation(19, 17)
-                );
+            comp.VerifyEmitDiagnostics();
             var verifier = CompileAndVerify(comp, verify: Verification.Skipped);
             verifier.VerifyIL("C.M2", @"
 {
@@ -1536,11 +1401,7 @@ unsafe class C
 }
 ";
             var comp = CreateCompilation(source, options: TestOptions.UnsafeReleaseDll, targetFramework: TargetFramework.Net70);
-            comp.VerifyEmitDiagnostics(
-                // (19,17): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('S2')
-                //         return (&s)[0]; // 1
-                Diagnostic(ErrorCode.WRN_ManagedAddr, "&s").WithArguments("S2").WithLocation(19, 17)
-                );
+            comp.VerifyEmitDiagnostics();
             var verifier = CompileAndVerify(comp, verify: Verification.Skipped);
             verifier.VerifyIL("C.M2", @"
 {
@@ -1591,15 +1452,9 @@ class C
                 // (17,29): error CS0208: Cannot take the address of, get the size of, or declare a pointer to a managed type ('C')
                 //         var x3 = stackalloc C[0]; // 2
                 Diagnostic(ErrorCode.ERR_ManagedAddr, "C").WithArguments("C").WithLocation(17, 29),
-                // (20,9): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('S2')
-                //         S2* y2 = stackalloc S2[0]; // 3
-                Diagnostic(ErrorCode.WRN_ManagedAddr, "S2*").WithArguments("S2").WithLocation(20, 9),
                 // (20,29): error CS0208: Cannot take the address of, get the size of, or declare a pointer to a managed type ('S2')
                 //         S2* y2 = stackalloc S2[0]; // 3
                 Diagnostic(ErrorCode.ERR_ManagedAddr, "S2").WithArguments("S2").WithLocation(20, 29),
-                // (21,9): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('C')
-                //         C* y3 = stackalloc C[0]; // 4
-                Diagnostic(ErrorCode.WRN_ManagedAddr, "C*").WithArguments("C").WithLocation(21, 9),
                 // (21,28): error CS0208: Cannot take the address of, get the size of, or declare a pointer to a managed type ('C')
                 //         C* y3 = stackalloc C[0]; // 4
                 Diagnostic(ErrorCode.ERR_ManagedAddr, "C").WithArguments("C").WithLocation(21, 28)
@@ -1647,15 +1502,9 @@ class C
                 // (17,18): error CS0208: Cannot take the address of, get the size of, or declare a pointer to a managed type ('C')
                 //         var x3 = stackalloc[] { new C() }; // 2
                 Diagnostic(ErrorCode.ERR_ManagedAddr, "stackalloc[] { new C() }").WithArguments("C").WithLocation(17, 18),
-                // (20,9): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('S2')
-                //         S2* y2 = stackalloc[] { new S2() }; // 3
-                Diagnostic(ErrorCode.WRN_ManagedAddr, "S2*").WithArguments("S2").WithLocation(20, 9),
                 // (20,18): error CS0208: Cannot take the address of, get the size of, or declare a pointer to a managed type ('S2')
                 //         S2* y2 = stackalloc[] { new S2() }; // 3
                 Diagnostic(ErrorCode.ERR_ManagedAddr, "stackalloc[] { new S2() }").WithArguments("S2").WithLocation(20, 18),
-                // (24,9): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('C')
-                //         C* y3 = stackalloc[] { new C() }; // 4
-                Diagnostic(ErrorCode.WRN_ManagedAddr, "C*").WithArguments("C").WithLocation(24, 9),
                 // (24,17): error CS0208: Cannot take the address of, get the size of, or declare a pointer to a managed type ('C')
                 //         C* y3 = stackalloc[] { new C() }; // 4
                 Diagnostic(ErrorCode.ERR_ManagedAddr, "stackalloc[] { new C() }").WithArguments("C").WithLocation(24, 17)
@@ -1692,26 +1541,7 @@ class C
 
             var spanReference = CreateCompilation(TestSources.Span, options: TestOptions.UnsafeReleaseDll);
             var comp = CreateCompilation(source, references: new[] { spanReference.EmitToImageReference() }, options: TestOptions.UnsafeReleaseDll, targetFramework: TargetFramework.Net70);
-            comp.VerifyEmitDiagnostics(
-                // (16,29): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('S2')
-                //         var x2 = stackalloc S2*[0]; // 1
-                Diagnostic(ErrorCode.WRN_ManagedAddr, "S2*").WithArguments("S2").WithLocation(16, 29),
-                // (17,29): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('C')
-                //         var x3 = stackalloc C*[0]; // 2
-                Diagnostic(ErrorCode.WRN_ManagedAddr, "C*").WithArguments("C").WithLocation(17, 29),
-                // (20,9): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('S2')
-                //         S2** y2 = stackalloc S2*[0]; // 3
-                Diagnostic(ErrorCode.WRN_ManagedAddr, "S2*").WithArguments("S2").WithLocation(20, 9),
-                // (20,30): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('S2')
-                //         S2** y2 = stackalloc S2*[0]; // 3
-                Diagnostic(ErrorCode.WRN_ManagedAddr, "S2*").WithArguments("S2").WithLocation(20, 30),
-                // (21,9): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('C')
-                //         C** y3 = stackalloc C*[0]; // 4
-                Diagnostic(ErrorCode.WRN_ManagedAddr, "C*").WithArguments("C").WithLocation(21, 9),
-                // (21,29): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('C')
-                //         C** y3 = stackalloc C*[0]; // 4
-                Diagnostic(ErrorCode.WRN_ManagedAddr, "C*").WithArguments("C").WithLocation(21, 29)
-                );
+            comp.VerifyEmitDiagnostics();
         }
 
         [Fact]
@@ -1748,20 +1578,7 @@ class C
 
             var spanReference = CreateCompilation(TestSources.Span, options: TestOptions.UnsafeReleaseDll);
             var comp = CreateCompilation(source, references: new[] { spanReference.EmitToImageReference() }, options: TestOptions.UnsafeReleaseDll, targetFramework: TargetFramework.Net70);
-            comp.VerifyEmitDiagnostics(
-                // (16,19): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('S2')
-                //         var s2 = (S2*)null; // 1
-                Diagnostic(ErrorCode.WRN_ManagedAddr, "S2*").WithArguments("S2").WithLocation(16, 19),
-                // (17,19): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('C')
-                //         var s3 = (C*)null; // 2
-                Diagnostic(ErrorCode.WRN_ManagedAddr, "C*").WithArguments("C").WithLocation(17, 19),
-                // (24,9): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('S2')
-                //         S2** y2 = stackalloc[] { s2 }; // 3
-                Diagnostic(ErrorCode.WRN_ManagedAddr, "S2*").WithArguments("S2").WithLocation(24, 9),
-                // (25,9): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('C')
-                //         C** y3 = stackalloc[] { s3 }; // 4
-                Diagnostic(ErrorCode.WRN_ManagedAddr, "C*").WithArguments("C").WithLocation(25, 9)
-                );
+            comp.VerifyEmitDiagnostics();
         }
 
         [Fact, WorkItem(63018, "https://github.com/dotnet/roslyn/issues/63018")]
@@ -10334,9 +10151,6 @@ class C
 }";
             var comp = CreateCompilation(source, options: TestOptions.UnsafeDebugExe, targetFramework: TargetFramework.Net70);
             comp.VerifyDiagnostics(
-                // (4,5): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('StructWithRefField')
-                //     StructWithRefField* p = stackalloc StructWithRefField[10]; // 1, 2
-                Diagnostic(ErrorCode.WRN_ManagedAddr, "StructWithRefField*").WithArguments("StructWithRefField").WithLocation(4, 5),
                 // (4,40): error CS0208: Cannot take the address of, get the size of, or declare a pointer to a managed type ('StructWithRefField')
                 //     StructWithRefField* p = stackalloc StructWithRefField[10]; // 1, 2
                 Diagnostic(ErrorCode.ERR_ManagedAddr, "StructWithRefField").WithArguments("StructWithRefField").WithLocation(4, 40),
@@ -10373,9 +10187,6 @@ class C
 }";
             var comp = CreateCompilation(source, options: TestOptions.UnsafeDebugExe, targetFramework: TargetFramework.Net70);
             comp.VerifyDiagnostics(
-                // (4,5): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('StructWithIndirectRefField')
-                //     StructWithIndirectRefField* p = stackalloc StructWithIndirectRefField[10]; // 1, 2
-                Diagnostic(ErrorCode.WRN_ManagedAddr, "StructWithIndirectRefField*").WithArguments("StructWithIndirectRefField").WithLocation(4, 5),
                 // (4,48): error CS0208: Cannot take the address of, get the size of, or declare a pointer to a managed type ('StructWithIndirectRefField')
                 //     StructWithIndirectRefField* p = stackalloc StructWithIndirectRefField[10]; // 1, 2
                 Diagnostic(ErrorCode.ERR_ManagedAddr, "StructWithIndirectRefField").WithArguments("StructWithIndirectRefField").WithLocation(4, 48),
@@ -10413,9 +10224,6 @@ public ref struct StructWithRefField
 }";
             var comp = CreateCompilation(source, options: TestOptions.UnsafeDebugExe, targetFramework: TargetFramework.Net70);
             comp.VerifyDiagnostics(
-                // (4,5): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('StructWithIndirectRefField')
-                //     StructWithIndirectRefField* p = stackalloc StructWithIndirectRefField[10]; // 1, 2
-                Diagnostic(ErrorCode.WRN_ManagedAddr, "StructWithIndirectRefField*").WithArguments("StructWithIndirectRefField").WithLocation(4, 5),
                 // (4,48): error CS0208: Cannot take the address of, get the size of, or declare a pointer to a managed type ('StructWithIndirectRefField')
                 //     StructWithIndirectRefField* p = stackalloc StructWithIndirectRefField[10]; // 1, 2
                 Diagnostic(ErrorCode.ERR_ManagedAddr, "StructWithIndirectRefField").WithArguments("StructWithIndirectRefField").WithLocation(4, 48)

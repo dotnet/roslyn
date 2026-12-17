@@ -551,7 +551,7 @@ oneMoreTime:
 
                             EmitCondBranch(receiver, ref fallThrough, sense: false);
                             // receiver is a reference type, and we only intend to read it
-                            EmitReceiverRef(receiver, AddressKind.ReadOnly);
+                            EmitReceiverRef(receiver, AddressKind.ReadOnly, used: true);
                             EmitCondBranch(ca.WhenNotNull, ref dest, sense: true);
 
                             if (fallThrough != null)
@@ -565,7 +565,7 @@ oneMoreTime:
                             // gotoif(!receiver.Access) labDest
                             EmitCondBranch(receiver, ref dest, sense: false);
                             // receiver is a reference type, and we only intend to read it
-                            EmitReceiverRef(receiver, AddressKind.ReadOnly);
+                            EmitReceiverRef(receiver, AddressKind.ReadOnly, used: true);
                             condition = ca.WhenNotNull;
                             goto oneMoreTime;
                         }
@@ -880,7 +880,7 @@ oneMoreTime:
             {
                 // NOTE: passing "ReadOnlyStrict" here.
                 //       we should never return an address of a copy
-                var unexpectedTemp = this.EmitAddress(expressionOpt, this._method.RefKind == RefKind.RefReadOnly ? AddressKind.ReadOnlyStrict : AddressKind.Writeable);
+                var unexpectedTemp = this.EmitAddress(expressionOpt, this._method.RefKind == RefKind.RefReadOnly ? AddressKind.ReadOnlyStrict : AddressKind.Writeable, used: true);
                 Debug.Assert(unexpectedTemp == null, "ref-returning a temp?");
             }
 
@@ -952,6 +952,17 @@ oneMoreTime:
                 (statement.CatchBlocks.Length > 0) &&
                 (statement.FinallyBlockOpt != null));
 
+            // Slots freed in the try block must not be reused by exception filters
+            // because filters run before the nested finally handlers of the try block.
+            ArrayBuilder<LocalDefinition> deferredFreeSlots = null;
+            if (!emitNestedScopes &&
+                statement.CatchBlocks.Any(static c => c.ExceptionFilterOpt != null) &&
+                _builder.LocalSlotManager.DeferredFreeSlots == null)
+            {
+                deferredFreeSlots = ArrayBuilder<LocalDefinition>.GetInstance();
+                _builder.LocalSlotManager.DeferredFreeSlots = deferredFreeSlots;
+            }
+
             _builder.OpenLocalScope(ScopeType.TryCatchFinally);
 
             _builder.OpenLocalScope(ScopeType.Try);
@@ -973,12 +984,28 @@ oneMoreTime:
             // Close the Try scope
             _builder.CloseLocalScope();
 
+            if (deferredFreeSlots != null)
+            {
+                Debug.Assert(_builder.LocalSlotManager.DeferredFreeSlots == deferredFreeSlots);
+                _builder.LocalSlotManager.DeferredFreeSlots = null;
+            }
+
             if (!emitNestedScopes)
             {
                 foreach (var catchBlock in statement.CatchBlocks)
                 {
                     EmitCatchBlock(catchBlock);
                 }
+            }
+
+            if (deferredFreeSlots != null)
+            {
+                foreach (var slot in deferredFreeSlots)
+                {
+                    _builder.LocalSlotManager.FreeSlot(slot);
+                }
+
+                deferredFreeSlots.Free();
             }
 
             if (!emitCatchesOnly && (statement.FinallyBlockOpt != null))
@@ -1192,7 +1219,7 @@ oneMoreTime:
                         var temp = AllocateTemp(exceptionSource.Type, exceptionSource.Syntax);
                         _builder.EmitLocalStore(temp);
 
-                        var receiverTemp = EmitReceiverRef(left.ReceiverOpt, AddressKind.Writeable);
+                        var receiverTemp = EmitReceiverRef(left.ReceiverOpt, AddressKind.Writeable, used: true);
                         Debug.Assert(receiverTemp == null);
 
                         _builder.EmitLocalLoad(temp);

@@ -26,11 +26,6 @@ internal sealed class ExtractToComponentCodeActionProvider() : IRazorCodeActionP
 {
     public Task<ImmutableArray<RazorVSInternalCodeAction>> ProvideAsync(RazorCodeActionContext context, CancellationToken cancellationToken)
     {
-        if (!context.SupportsFileCreation)
-        {
-            return SpecializedTasks.EmptyImmutableArray<RazorVSInternalCodeAction>();
-        }
-
         if (context.ContainsDiagnostic(ComponentDiagnosticFactory.UnexpectedMarkupElement.Id) &&
             !context.HasSelection)
         {
@@ -193,9 +188,10 @@ internal sealed class ExtractToComponentCodeActionProvider() : IRazorCodeActionP
         // IsBlockOrMarkupBlockNode because the common ancestor could be a MarkupBlock
         // even if that's an invalid start/end node.
         commonAncestor = commonAncestor.FirstAncestorOrSelf<SyntaxNode>(IsBlockOrMarkupBlockNode);
-        while (commonAncestor is not null && IsBlockOrMarkupBlockNode(commonAncestor))
+        while (commonAncestor is not null)
         {
-            if (commonAncestor.Span.Contains(startNode.Span) &&
+            if (IsBlockOrMarkupBlockNode(commonAncestor) &&
+                commonAncestor.Span.Contains(startNode.Span) &&
                 commonAncestor.Span.Contains(endNode.Span))
             {
                 break;

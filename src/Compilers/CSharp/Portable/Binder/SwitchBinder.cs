@@ -225,7 +225,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                         var matchLabel = (CasePatternSwitchLabelSyntax)labelSyntax;
                         NamedTypeSymbol unionType = null;
                         _ = sectionBinder.BindPattern(
-                            matchLabel.Pattern, ref unionType, SwitchGoverningType, permitDesignations: true, labelSyntax.HasErrors, tempDiagnosticBag, hasUnionMatching: out _);
+                            matchLabel.Pattern, ref unionType, SwitchGoverningType, permitDesignations: true, labelSyntax.HasErrors, tempDiagnosticBag, hasUnionMatching: out _, underIsPattern: false);
                         break;
 
                     default:
@@ -465,7 +465,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                 diagnostics.Add(ErrorCode.ERR_SwitchExpressionValueExpected, node.Location, switchGoverningExpression.Display);
             }
 
-            return new BoundBadExpression(node, LookupResultKind.Empty, ImmutableArray<Symbol>.Empty, ImmutableArray.Create(switchGoverningExpression), switchGoverningType ?? CreateErrorType());
+            return new BoundBadExpression(node, isInUnsafeRegion: switchGoverningExpression.IsInUnsafeRegion, LookupResultKind.Empty, ImmutableArray<Symbol>.Empty, ImmutableArray.Create(switchGoverningExpression), switchGoverningType ?? CreateErrorType());
         }
 
         private Dictionary<SyntaxNode, LabelSymbol> _labelsByNode;

@@ -42,6 +42,11 @@
         <target state="translated">在偵錯期間不允許變更組件參考的版本: '{0}' 已將版本變更為 '{1}'。</target>
         <note />
       </trans-unit>
+      <trans-unit id="CompilationCacheHitMessage">
+        <source>Compilation result restored from cache.</source>
+        <target state="translated">已從快取還原編譯結果。</target>
+        <note />
+      </trans-unit>
       <trans-unit id="CompilationNotAvailableInPreCompilationPhase">
         <source>The compilation is not available during the pre-compilation phase, so {0} cannot be used as an input to a pre-compilation source output.</source>
         <target state="translated">編譯無法在預先編譯階段使用，所以 {0} 無法做為預先編譯來源輸出的輸入。</target>
@@ -613,11 +618,6 @@
         <target state="translated">發出至次要組件輸出時，應使用包含私人成員。</target>
         <note />
       </trans-unit>
-      <trans-unit id="EmbeddingPdbUnexpectedWhenEmittingMetadata">
-        <source>Embedding PDB is not allowed when emitting metadata.</source>
-        <target state="translated">發出中繼資料時，不得內嵌 PDB。</target>
-        <note />
-      </trans-unit>
       <trans-unit id="CannotTargetNetModuleWhenEmittingRefAssembly">
         <source>Cannot target net module when emitting ref assembly.</source>
         <target state="translated">發出參考組件時，目標不可以是網路模組。</target>
@@ -669,13 +669,13 @@
         <note />
       </trans-unit>
       <trans-unit id="WRN_InvalidGlobalSectionName">
-        <source>Global analyzer config section name '{0}' is invalid as it is not an absolute path. Section will be ignored. Section was declared in file: '{1}'</source>
-        <target state="translated">因為全域分析器組態區段名稱 '{0}' 不是絕對路徑，所以無效。將忽略區段。區段已在以下檔案中宣告: '{1}'</target>
+        <source>Global analyzer config section name '{0}' is invalid as it is not a literal file path. Section will be ignored. Section was declared in file: '{1}'</source>
+        <target state="translated">全域分析器設定區段名稱 '{0}' 無效，因為它不是文字檔案路徑。將忽略區段。區段已在以下檔案中宣告: '{1}'</target>
         <note>{0}: invalid section name, {1} path to global config</note>
       </trans-unit>
       <trans-unit id="WRN_InvalidGlobalSectionName_Title">
-        <source>Global analyzer config section name is invalid as it is not an absolute path. Section will be ignored.</source>
-        <target state="translated">因為全域分析器組態區段名稱不是絕對路徑，所以無效。將忽略區段。</target>
+        <source>Global analyzer config section name is invalid as it is not a literal file path. Section will be ignored.</source>
+        <target state="translated">全域分析器設定區段名稱無效，因為它不是文字檔案路徑。將忽略區段。</target>
         <note />
       </trans-unit>
       <trans-unit id="WRN_InvalidSeverityInAnalyzerConfig">

@@ -10,6 +10,7 @@ using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using Microsoft.AspNetCore.Razor.Language.Intermediate;
+using Microsoft.AspNetCore.Razor.Utilities;
 
 namespace Microsoft.AspNetCore.Razor.Language.CodeGeneration;
 
@@ -337,11 +338,21 @@ internal static class CodeWriterExtensions
             .WriteLine("\"");
     }
 
-    private static CodeWriter WriteFilePath(this CodeWriter writer, string filePath, bool ensurePathBackslashes)
+    public static CodeWriter WriteFilePath(this CodeWriter writer, string filePath, bool ensurePathBackslashes)
     {
+        var filePathMemory = filePath.AsMemory();
+        if (FileUtilities.IsUriShapedFilePath(filePathMemory.Span))
+        {
+            // Backslash normalization applies to file-system paths, not URIs.
+            return writer.WriteEscapedFilePath(filePathMemory);
+        }
+
+        // Even plain file paths go through escaping, because characters like U+2028 are valid in Windows
+        // file names, and '"' and '\n' are valid on Linux. Writing them raw would let a file name end the
+        // directive early and inject code into the generated document.
         if (!ensurePathBackslashes)
         {
-            return writer.Write(filePath);
+            return writer.WriteEscapedFilePath(filePathMemory);
         }
 
         // ISSUE: https://github.com/dotnet/razor/issues/9108
@@ -349,20 +360,43 @@ internal static class CodeWriterExtensions
         // If you try and use the line pragma in the design time docs to map back to the original file it will fail,
         // as the path isn't actually valid on windows. As a workaround we apply a simple heuristic to switch the
         // paths back when writing out the design time paths.
-        var filePathMemory = filePath.AsMemory();
         var forwardSlashIndex = filePathMemory.Span.IndexOf('/');
         while (forwardSlashIndex >= 0)
         {
-            writer.Write(filePathMemory[..forwardSlashIndex]);
+            writer.WriteEscapedFilePath(filePathMemory[..forwardSlashIndex]);
             writer.Write("\\");
 
             filePathMemory = filePathMemory[(forwardSlashIndex + 1)..];
             forwardSlashIndex = filePathMemory.Span.IndexOf('/');
         }
 
-        writer.Write(filePathMemory);
+        return writer.WriteEscapedFilePath(filePathMemory);
+    }
 
-        return writer;
+    private static CodeWriter WriteEscapedFilePath(this CodeWriter writer, ReadOnlyMemory<char> filePathMemory)
+    {
+        // Directive filenames don't support C# string escapes, and end at a quote or any C# line break. Percent-encode
+        // those characters without parsing or changing the rest of the path, including a URI's query and forward slashes.
+        // A path containing them can't be represented exactly anyway, so this only affects paths that were already broken.
+        int index;
+        while ((index = filePathMemory.Span.IndexOfAny(['"', '\r', '\n', '\u0085', '\u2028', '\u2029'])) >= 0)
+        {
+            writer.Write(filePathMemory[..index]);
+            writer.Write(filePathMemory.Span[index] switch
+            {
+                '"' => "%22",
+                '\r' => "%0D",
+                '\n' => "%0A",
+                '\u0085' => "%C2%85",
+                '\u2028' => "%E2%80%A8",
+                '\u2029' => "%E2%80%A9",
+                _ => throw new InvalidOperationException(),
+            });
+
+            filePathMemory = filePathMemory[(index + 1)..];
+        }
+
+        return writer.Write(filePathMemory);
     }
 
     public static CodeWriter WriteStartMethodInvocation(this CodeWriter writer, string methodName)
@@ -889,7 +923,7 @@ internal static class CodeWriterExtensions
         return writer;
     }
 
-    private static void WriteVerbatimStringLiteral(CodeWriter writer, ReadOnlyMemory<char> literal, bool utf8 = false)
+    public static void WriteVerbatimStringLiteral(this CodeWriter writer, ReadOnlyMemory<char> literal, bool utf8 = false)
     {
         writer.Write("@\"");
 

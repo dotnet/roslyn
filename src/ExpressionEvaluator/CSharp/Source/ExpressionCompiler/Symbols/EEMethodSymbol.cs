@@ -471,7 +471,7 @@ namespace Microsoft.CodeAnalysis.CSharp.ExpressionEvaluator
 
         internal override bool UseUpdatedEscapeRules => false;
 
-        internal override CallerUnsafeMode GetCallerUnsafeMode(ConsList<FieldSymbol> fieldsBeingBound) => CallerUnsafeMode.None;
+        internal override RequiresUnsafeMode GetRequiresUnsafeMode(ConsList<FieldSymbol> fieldsBeingBound) => RequiresUnsafeMode.None;
 
         internal ResultProperties ResultProperties
         {
@@ -745,7 +745,7 @@ namespace Microsoft.CodeAnalysis.CSharp.ExpressionEvaluator
                         $"Unexpected typeNameKind '{typeNameKind}'");
                     return null;
                 }
-                return new BoundParameter(syntax, _thisParameter);
+                return new BoundParameter(syntax, isInUnsafeRegion: false, _thisParameter);
             }
             return null;
         }

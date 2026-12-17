@@ -42,6 +42,11 @@
         <target state="translated">Změna verze odkazu na sestavení není povolená při ladění: {0} změnil(a) verzi na {1}.</target>
         <note />
       </trans-unit>
+      <trans-unit id="CompilationCacheHitMessage">
+        <source>Compilation result restored from cache.</source>
+        <target state="translated">Výsledek kompilace byl obnoven z mezipaměti.</target>
+        <note />
+      </trans-unit>
       <trans-unit id="CompilationNotAvailableInPreCompilationPhase">
         <source>The compilation is not available during the pre-compilation phase, so {0} cannot be used as an input to a pre-compilation source output.</source>
         <target state="translated">Kompilace není během fáze předkompilace k dispozici, takže {0} se nedá použít jako vstup do zdrojového výstupu předkompilace.</target>
@@ -613,11 +618,6 @@
         <target state="translated">Při generování do sekundárního výstupu sestavení by se neměly zahrnovat privátní členy.</target>
         <note />
       </trans-unit>
-      <trans-unit id="EmbeddingPdbUnexpectedWhenEmittingMetadata">
-        <source>Embedding PDB is not allowed when emitting metadata.</source>
-        <target state="translated">Při generování metadat se vkládání PDB nepovoluje.</target>
-        <note />
-      </trans-unit>
       <trans-unit id="CannotTargetNetModuleWhenEmittingRefAssembly">
         <source>Cannot target net module when emitting ref assembly.</source>
         <target state="translated">Když se generuje referenční sestavení, nejde cílit na síťový modul.</target>
@@ -669,13 +669,13 @@
         <note />
       </trans-unit>
       <trans-unit id="WRN_InvalidGlobalSectionName">
-        <source>Global analyzer config section name '{0}' is invalid as it is not an absolute path. Section will be ignored. Section was declared in file: '{1}'</source>
-        <target state="translated">Název oddílu konfigurace globálního analyzátoru {0} není platný, protože to není absolutní cesta. Oddíl se bude ignorovat. Deklaroval se v souboru: {1}</target>
+        <source>Global analyzer config section name '{0}' is invalid as it is not a literal file path. Section will be ignored. Section was declared in file: '{1}'</source>
+        <target state="translated">Název oddílu „{0}“ v globální konfiguraci analyzátoru není platný, protože nejde o doslovně zadanou cestu k souboru. Oddíl se bude ignorovat. Oddíl je deklarovaný v souboru {1}</target>
         <note>{0}: invalid section name, {1} path to global config</note>
       </trans-unit>
       <trans-unit id="WRN_InvalidGlobalSectionName_Title">
-        <source>Global analyzer config section name is invalid as it is not an absolute path. Section will be ignored.</source>
-        <target state="translated">Název oddílu konfigurace globálního analyzátoru není platný, protože to není absolutní cesta. Oddíl se bude ignorovat</target>
+        <source>Global analyzer config section name is invalid as it is not a literal file path. Section will be ignored.</source>
+        <target state="translated">Název oddílu globální konfigurace analyzátoru není platný, protože nejde o doslovně zadanou cestu k souboru. Oddíl se bude ignorovat.</target>
         <note />
       </trans-unit>
       <trans-unit id="WRN_InvalidSeverityInAnalyzerConfig">

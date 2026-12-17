@@ -75,7 +75,7 @@ namespace Microsoft.CodeAnalysis.Rebuild.UnitTests
         public void Simple()
         {
             var compilation = CSharpTestBase.CreateCompilation(
-                CSharpTestSource.Parse(@"System.Console.WriteLine(""Hello World"");", checksumAlgorithm: SourceHashAlgorithm.Sha1),
+                CSharpTestSource.Parse(@"System.Console.WriteLine(""Hello World"");", checksumAlgorithm: SourceHashAlgorithm.Sha1, options: TestOptions.RegularPreview.WithFeatures(null)),
                 targetFramework: TargetFramework.NetCoreApp,
                 options: Options);
 
@@ -108,7 +108,7 @@ namespace Microsoft.CodeAnalysis.Rebuild.UnitTests
       ""specificDiagnosticOptions"": [],
       ""localtime"": null,
       ""unsafe"": false,
-      ""memorySafetyRules"": 0,
+      ""memorySafetyRulesVersion"": 1,
       ""topLevelBinderFlags"": ""None"",
       ""usings"": []
     },
@@ -137,6 +137,7 @@ namespace Microsoft.CodeAnalysis.Rebuild.UnitTests
     ]
   },
   ""additionalTexts"": [],
+  ""analyzerConfigs"": [],
   ""analyzers"": [],
   ""generators"": [],
   ""emitOptions"": null,
@@ -256,12 +257,13 @@ namespace Microsoft.CodeAnalysis.Rebuild.UnitTests
       ""specificDiagnosticOptions"": [],
       ""localtime"": null,
       ""unsafe"": false,
-      ""memorySafetyRules"": 0,
+      ""memorySafetyRulesVersion"": 1,
       ""topLevelBinderFlags"": ""None"",
       ""usings"": []
     }}
   }},
   ""additionalTexts"": [],
+  ""analyzerConfigs"": [],
   ""analyzers"": [],
   ""generators"": [],
   ""emitOptions"": null,
@@ -274,20 +276,20 @@ namespace Microsoft.CodeAnalysis.Rebuild.UnitTests
         [CombinatorialData]
         public void CSharpCompilationOptionsCombination(
             bool @unsafe,
-            [CombinatorialValues(0, 2)] int memorySafetyRules,
+            MemorySafetyRulesVersion memorySafetyRulesVersion,
             NullableContextOptions nullableContextOptions)
         {
             foreach (BinderFlags binderFlags in Enum.GetValues(typeof(BinderFlags)))
             {
                 var options = Options
                     .WithAllowUnsafe(@unsafe)
-                    .WithMemorySafetyRules(memorySafetyRules)
+                    .WithMemorySafetyRulesVersion(memorySafetyRulesVersion)
                     .WithTopLevelBinderFlags(binderFlags)
                     .WithNullableContextOptions(nullableContextOptions);
 
                 var value = GetCompilationOptionsValue(options);
                 Assert.Equal(@unsafe, value.Value<bool>("unsafe"));
-                Assert.Equal(memorySafetyRules, value.Value<int>("memorySafetyRules"));
+                Assert.Equal((int)memorySafetyRulesVersion, value.Value<int>("memorySafetyRulesVersion"));
                 Assert.Equal(binderFlags.ToString(), value.Value<string>("topLevelBinderFlags"));
                 Assert.Equal(nullableContextOptions.ToString(), value.Value<string>("nullableContextOptions"));
             }
@@ -480,7 +482,7 @@ namespace Microsoft.CodeAnalysis.Rebuild.UnitTests
       ""specificDiagnosticOptions"": [],
       ""localtime"": null,
       ""unsafe"": false,
-      ""memorySafetyRules"": 0,
+      ""memorySafetyRulesVersion"": 1,
       ""topLevelBinderFlags"": ""None"",
       ""usings"": []
     },
@@ -518,8 +520,9 @@ namespace Microsoft.CodeAnalysis.Rebuild.UnitTests
         public void FeatureFlag()
         {
             Assert.Equal("debug-determinism", CodeAnalysis.Feature.DebugDeterminism);
-            var compiler = TestableCompiler.CreateCSharpNetCoreApp("test.cs", @"-t:library", "-nologo", "-features:debug-determinism", "-deterministic", "-debug:portable", "-checksumalgorithm:sha256");
+            var compiler = TestableCompiler.CreateCSharpNetCoreApp("test.cs", @"-t:library", "-nologo", "-features:debug-determinism", "-deterministic", "-debug:portable", "-checksumalgorithm:sha256", "-analyzerconfig:.globalconfig");
             var sourceFile = compiler.AddSourceFile("test.cs", @"// this is a test file");
+            var analyzerConfigFile = compiler.AddSourceFile(".globalconfig", "is_global = true");
             compiler.AddOutputFile("test.dll");
             var pdbFile = compiler.AddOutputFile("test.pdb");
             var keyFile = compiler.AddOutputFile("test.dll.key");
@@ -556,7 +559,7 @@ namespace Microsoft.CodeAnalysis.Rebuild.UnitTests
       "specificDiagnosticOptions": [],
       "localtime": null,
       "unsafe": false,
-      "memorySafetyRules": 0,
+      "memorySafetyRulesVersion": 1,
       "topLevelBinderFlags": "None",
       "usings": []
     },
@@ -587,6 +590,18 @@ namespace Microsoft.CodeAnalysis.Rebuild.UnitTests
     ]
   },
   "additionalTexts": [],
+  "analyzerConfigs": [
+    {
+      "fileName": "{{Roslyn.Utilities.JsonWriter.EscapeString(Roslyn.Utilities.PathUtilities.NormalizeDriveLetter(analyzerConfigFile.FilePath))}}",
+      "isGlobal": true,
+      "globalLevel": 100,
+      "properties": {
+        "is_global": "true"
+      },
+      "sections": [],
+      "generatedSourceDirectory": null
+    }
+  ],
   "analyzers": [],
   "generators": [],
   "emitOptions": {

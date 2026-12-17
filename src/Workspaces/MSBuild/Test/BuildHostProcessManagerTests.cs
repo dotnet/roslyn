@@ -2,14 +2,176 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for more information.
 
+using System;
+using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using System.Text.Json;
+using System.Threading;
+using System.Threading.Tasks;
+using Microsoft.CodeAnalysis.Test.Utilities;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Roslyn.Test.Utilities;
+using Roslyn.Utilities;
 using Xunit;
 
 namespace Microsoft.CodeAnalysis.MSBuild.UnitTests;
 
 public sealed class BuildHostProcessManagerTests
 {
+    [Fact]
+    public void MSBuildLocation_DeserializesResponseWithoutProcessPath()
+    {
+        var location = JsonSerializer.Deserialize<MSBuildLocation>(
+            """{"path":"sdk","version":"1.0"}""", JsonSettings.SingleLineSerializerOptions);
+
+        Assert.NotNull(location);
+        Assert.Equal("sdk", location.Path);
+        Assert.Equal("1.0", location.Version);
+        Assert.Null(location.BuildHostProcessPath);
+    }
+
+    [Theory]
+    [InlineData("DOTNET_ROOT")]
+    [InlineData("DOTNET_ROOT(x86)")]
+    [InlineData("DOTNET_ROOT_X64")]
+    [InlineData("DOTNET_ROOT_X86")]
+    [InlineData("DOTNET_ROOT_ARM64")]
+    [InlineData("DOTNET_HOST_PATH")]
+    public void ConflictingDotNetEnvironmentPreventsBuildHostReuse(string variableName)
+    {
+        var dotnetDirectory = Path.GetFullPath("selected-dotnet");
+        var dotnetPath = Path.Combine(dotnetDirectory, "dotnet");
+        var environment = new Dictionary<string, string?>
+        {
+            [variableName] = Path.GetFullPath("other-dotnet"),
+        };
+
+        Assert.False(BuildHostProcessManager.HasCompatibleDotNetEnvironment(environment, dotnetPath));
+    }
+
+    [Fact]
+    public void CompatibleDotNetEnvironmentAllowsBuildHostReuse()
+    {
+        var dotnetDirectory = Path.GetFullPath("selected-dotnet");
+        var dotnetPath = Path.Combine(dotnetDirectory, "dotnet");
+        var environment = new Dictionary<string, string?>
+        {
+            ["DOTNET_ROOT"] = dotnetDirectory,
+            ["DOTNET_ROOT_X64"] = dotnetDirectory,
+            ["DOTNET_HOST_PATH"] = dotnetPath,
+        };
+
+        Assert.True(BuildHostProcessManager.HasCompatibleDotNetEnvironment(environment, dotnetPath));
+        environment.Clear();
+        Assert.True(BuildHostProcessManager.HasCompatibleDotNetEnvironment(environment, dotnetPath));
+    }
+
+    [ConditionalFact(typeof(DotNetSdkMSBuildInstalled), typeof(Bitness64))]
+    public async Task BuildHostIsReusedWhenStartedFromSelectedDotNet()
+    {
+        var (buildHostCount, buildHostProcessPath, selectedDotnetPath) = await StartBuildHostFromSelectedDotNetAsync(conflictingHostPath: false);
+
+        Assert.Equal(1, buildHostCount);
+        Assert.True(
+            PathUtilities.Comparer.Equals(selectedDotnetPath, buildHostProcessPath),
+            $"Build host reported '{buildHostProcessPath}', expected '{selectedDotnetPath}'.");
+    }
+
+    [ConditionalFact(typeof(DotNetSdkMSBuildInstalled), typeof(Bitness64))]
+    public async Task BuildHostRestartsWithConflictingDotNetHostPath()
+    {
+        var (buildHostCount, buildHostProcessPath, selectedDotnetPath) = await StartBuildHostFromSelectedDotNetAsync(conflictingHostPath: true);
+
+        Assert.Equal(2, buildHostCount);
+        Assert.True(
+            PathUtilities.Comparer.Equals(selectedDotnetPath, buildHostProcessPath),
+            $"Build host reported '{buildHostProcessPath}', expected '{selectedDotnetPath}'.");
+    }
+
+    /// <summary>
+    /// Starts a .NET build host with the selected SDK's <c>dotnet</c> first on <c>PATH</c> and no inherited .NET root or host path,
+    /// optionally adding a conflicting <c>DOTNET_HOST_PATH</c>.
+    /// </summary>
+    private static async Task<(int BuildHostCount, string? BuildHostProcessPath, string SelectedDotnetPath)> StartBuildHostFromSelectedDotNetAsync(bool conflictingHostPath)
+    {
+        using var tempRoot = new TempRoot();
+        var projectPath = tempRoot.CreateDirectory().CreateFile("test.csproj").Path;
+
+        string selectedDotnetPath;
+        await using (var discoveryManager = new BuildHostProcessManager([]))
+        {
+            var discoveryHost = await discoveryManager.GetBuildHostAsync(BuildHostProcessKind.NetCore, projectPath, dotnetPath: null, CancellationToken.None);
+            var selectedLocation = await discoveryHost.FindBestMSBuildAsync(projectPath, CancellationToken.None);
+            Assert.NotNull(selectedLocation);
+
+            var dotnetName = Path.DirectorySeparatorChar == '\\' ? "dotnet.exe" : "dotnet";
+            selectedDotnetPath = Path.GetFullPath(Path.Combine(selectedLocation.Path, "..", "..", dotnetName));
+        }
+
+        Assert.True(File.Exists(selectedDotnetPath), $"Could not find '{selectedDotnetPath}'.");
+
+        var variableNames = Environment.GetEnvironmentVariables().Keys.Cast<string>()
+            .Where(static name => name.StartsWith("DOTNET_ROOT", StringComparison.OrdinalIgnoreCase))
+            .Append("DOTNET_HOST_PATH")
+            .Append("PATH")
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+        var originalValues = variableNames.ToDictionary(static name => name, Environment.GetEnvironmentVariable);
+
+        try
+        {
+            foreach (var name in variableNames)
+            {
+                Environment.SetEnvironmentVariable(name, null);
+            }
+
+            Environment.SetEnvironmentVariable("PATH", Path.GetDirectoryName(selectedDotnetPath) + Path.PathSeparator + originalValues["PATH"]);
+            if (conflictingHostPath)
+            {
+                Environment.SetEnvironmentVariable("DOTNET_HOST_PATH", Path.GetFullPath("other-dotnet"));
+            }
+
+            var loggerProvider = new BuildHostLoggerProvider();
+            using var loggerFactory = new LoggerFactory();
+            loggerFactory.AddProvider(loggerProvider);
+            await using var manager = new BuildHostProcessManager([], loggerFactory: loggerFactory);
+
+            var host = await manager.GetBuildHostAsync(BuildHostProcessKind.NetCore, projectPath, dotnetPath: null, CancellationToken.None);
+            var msbuildLocation = await host.FindBestMSBuildAsync(projectPath, CancellationToken.None);
+            Assert.NotNull(msbuildLocation);
+
+            return (loggerProvider.BuildHostCount, msbuildLocation.BuildHostProcessPath, selectedDotnetPath);
+        }
+        finally
+        {
+            foreach (var (name, value) in originalValues)
+            {
+                Environment.SetEnvironmentVariable(name, value);
+            }
+        }
+    }
+
+    private sealed class BuildHostLoggerProvider : ILoggerProvider
+    {
+        public int BuildHostCount { get; private set; }
+
+        public ILogger CreateLogger(string categoryName)
+        {
+            if (categoryName.StartsWith("BuildHost PID ", StringComparison.Ordinal))
+            {
+                BuildHostCount++;
+            }
+
+            return NullLogger.Instance;
+        }
+
+        public void Dispose()
+        {
+        }
+    }
+
     [Fact]
     public void ProcessStartInfo_ForNetCore_RollsForwardToLatestPreview()
     {
@@ -32,6 +194,99 @@ public sealed class BuildHostProcessManagerTests
         var processStartInfo = BuildHostProcessManager.CreateBuildHostStartInfo(BuildHostProcessKind.NetCore, pipeName: "", dotnetPath: null);
 
         Assert.StartsWith("dotnet", processStartInfo.FileName);
+    }
+
+    [Theory, WorkItem("https://github.com/dotnet/roslyn/issues/85194")]
+    [InlineData("DOTNET_ROOT")]
+    [InlineData("DOTNET_ROOT(x86)")]
+    [InlineData("DOTNET_ROOT_X64")]
+    [InlineData("DOTNET_ROOT_X86")]
+    [InlineData("DOTNET_ROOT_ARM64")]
+    public void ProcessStartInfo_ForNetCore_ExplicitDotNetPathOverridesInheritedRoots(string variableName)
+    {
+        var originalValue = Environment.GetEnvironmentVariable(variableName);
+        try
+        {
+            Environment.SetEnvironmentVariable(variableName, Path.GetFullPath("inherited-dotnet"));
+
+            var dotnetDirectory = Path.GetFullPath("custom-dotnet");
+            var dotnetPath = Path.Combine(dotnetDirectory, "dotnet");
+            var processStartInfo = BuildHostProcessManager.CreateBuildHostStartInfo(BuildHostProcessKind.NetCore, pipeName: "", dotnetPath);
+
+            Assert.Equal(dotnetPath, processStartInfo.FileName);
+            Assert.Equal(dotnetDirectory, processStartInfo.Environment["DOTNET_ROOT"]);
+            if (variableName != "DOTNET_ROOT")
+                Assert.DoesNotContain(variableName, processStartInfo.Environment.Keys);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(variableName, originalValue);
+        }
+    }
+
+    [Theory, WorkItem("https://github.com/dotnet/roslyn/issues/85194")]
+    [InlineData("DOTNET_ROOT")]
+    [InlineData("DOTNET_ROOT(x86)")]
+    [InlineData("DOTNET_ROOT_X64")]
+    [InlineData("DOTNET_ROOT_X86")]
+    [InlineData("DOTNET_ROOT_ARM64")]
+    public void ProcessStartInfo_ForNetCore_DefaultDotNetPathPreservesRoot(string variableName)
+    {
+        var originalValue = Environment.GetEnvironmentVariable(variableName);
+        try
+        {
+            var inheritedRoot = Path.GetFullPath("inherited-dotnet");
+            Environment.SetEnvironmentVariable(variableName, inheritedRoot);
+
+            var processStartInfo = BuildHostProcessManager.CreateBuildHostStartInfo(BuildHostProcessKind.NetCore, pipeName: "", dotnetPath: null);
+
+            Assert.Equal(inheritedRoot, processStartInfo.Environment[variableName]);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(variableName, originalValue);
+        }
+    }
+
+    [Theory, CombinatorialData, WorkItem("https://github.com/dotnet/roslyn/issues/71019")]
+    public void ProcessStartInfo_ForNetCore_ExplicitDotNetPathSetsHostPath(bool hasInheritedHostPath)
+    {
+        var originalValue = Environment.GetEnvironmentVariable("DOTNET_HOST_PATH");
+        try
+        {
+            var inheritedHostPath = hasInheritedHostPath ? Path.Combine(Path.GetFullPath("inherited-dotnet"), "dotnet") : null;
+            Environment.SetEnvironmentVariable("DOTNET_HOST_PATH", inheritedHostPath);
+
+            var dotnetPath = Path.Combine(Path.GetFullPath("custom-dotnet"), "dotnet");
+            var processStartInfo = BuildHostProcessManager.CreateBuildHostStartInfo(BuildHostProcessKind.NetCore, pipeName: "", dotnetPath);
+
+            Assert.Equal(dotnetPath, processStartInfo.FileName);
+            Assert.Equal(dotnetPath, processStartInfo.Environment["DOTNET_HOST_PATH"]);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("DOTNET_HOST_PATH", originalValue);
+        }
+    }
+
+    [Theory, CombinatorialData, WorkItem("https://github.com/dotnet/roslyn/issues/71019")]
+    public void ProcessStartInfo_ForNetCore_DefaultDotNetPathPreservesHostPath(bool hasInheritedHostPath)
+    {
+        var originalValue = Environment.GetEnvironmentVariable("DOTNET_HOST_PATH");
+        try
+        {
+            var inheritedHostPath = hasInheritedHostPath ? Path.Combine(Path.GetFullPath("inherited-dotnet"), "dotnet") : null;
+            Environment.SetEnvironmentVariable("DOTNET_HOST_PATH", inheritedHostPath);
+
+            var processStartInfo = BuildHostProcessManager.CreateBuildHostStartInfo(BuildHostProcessKind.NetCore, pipeName: "", dotnetPath: null);
+
+            Assert.Equal(hasInheritedHostPath, processStartInfo.Environment.TryGetValue("DOTNET_HOST_PATH", out var hostPath));
+            Assert.Equal(inheritedHostPath, hostPath);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("DOTNET_HOST_PATH", originalValue);
+        }
     }
 
     [Fact]

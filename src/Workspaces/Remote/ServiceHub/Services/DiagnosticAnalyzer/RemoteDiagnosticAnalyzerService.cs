@@ -127,7 +127,8 @@ internal sealed class RemoteDiagnosticAnalyzerService(in BrokeredServiceBase.Ser
             {
                 cancellationToken.ThrowIfCancellationRequested();
 
-                var service = GetWorkspace().Services.GetService<IPerformanceTrackerService>();
+                var workspace = await GetWorkspaceAsync(cancellationToken).ConfigureAwait(false);
+                var service = workspace.Services.GetService<IPerformanceTrackerService>();
                 if (service == null)
                 {
                     return;

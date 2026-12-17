@@ -234,28 +234,65 @@ public class CompletionListMergerTest : ToolingTestBase
     }
 
     [Fact]
-    public void Merge_EditRange_OnlyOneListHasEditRange_Preserved()
+    public void Merge_EditRange_OnlyOneListHasEditRange_AppliedToItemsWithoutDefault()
     {
-        // Arrange — only listA has an EditRange
+        // Arrange — only listA has an EditRange, and listB's item relies on InsertText
         var editRange = new LspRange { Start = new Position(1, 0), End = new Position(1, 10) };
         var listA = new RazorVSInternalCompletionList
         {
             ItemDefaults = new CompletionListItemDefaults { EditRange = editRange },
-            Items = [new VSInternalCompletionItem { Label = "item1", TextEditText = "item1" }]
+            Items =
+            [
+                new VSInternalCompletionItem { Label = "item1", TextEditText = "replaced1" },
+                new VSInternalCompletionItem { Label = "deferred", VsResolveTextEditOnCommit = true }
+            ]
         };
         var listB = new RazorVSInternalCompletionList
         {
-            Items = [new VSInternalCompletionItem { Label = "item2", TextEdit = new TextEdit { Range = new LspRange { Start = new Position(2, 0), End = new Position(2, 5) }, NewText = "item2" } }]
+            Items =
+            [
+                new VSInternalCompletionItem { Label = "item2 - with extra info", InsertText = "item2" },
+                new VSInternalCompletionItem { Label = "item3", InsertText = "item3" },
+                new VSInternalCompletionItem { Label = "item4", TextEdit = new TextEdit { Range = new LspRange { Start = new Position(2, 0), End = new Position(2, 5) }, NewText = "item4" } },
+                new VSInternalCompletionItem { Label = "item5 - with extra info", TextEditText = "item5" }
+            ]
         };
 
         // Act
         var merged = CompletionListMerger.Merge(listA, listB);
 
-        // Assert — listA's item still uses TextEditText (EditRange not dematerialized)
+        // Assert — listA keeps its shared range, while only listB's items whose insertion text differs from their label need explicit TextEdits.
         Assert.NotNull(merged);
+        Assert.Equal(editRange, Assert.IsType<LspRange>(merged.ItemDefaults!.EditRange!.Value.Value));
+
         var item1 = Assert.Single(merged.Items, i => i.Label == "item1");
-        Assert.Equal("item1", ((VSInternalCompletionItem)item1).TextEditText);
         Assert.Null(item1.TextEdit);
+        Assert.Equal("replaced1", ((VSInternalCompletionItem)item1).TextEditText);
+
+        var deferredItem = Assert.Single(merged.Items, i => i.Label == "deferred");
+        Assert.Null(deferredItem.TextEdit);
+        Assert.True(((VSInternalCompletionItem)deferredItem).VsResolveTextEditOnCommit);
+
+        var item2 = Assert.Single(merged.Items, i => i.Label == "item2 - with extra info");
+        Assert.NotNull(item2.TextEdit);
+        var textEdit2 = (TextEdit)item2.TextEdit.Value;
+        Assert.Equal("item2", textEdit2.NewText);
+        Assert.Equal(editRange, textEdit2.Range);
+        Assert.Null(item2.InsertText);
+
+        var item3 = Assert.Single(merged.Items, i => i.Label == "item3");
+        Assert.Null(item3.TextEdit);
+        Assert.Equal("item3", item3.InsertText);
+
+        var item4 = Assert.Single(merged.Items, i => i.Label == "item4");
+        Assert.NotNull(item4.TextEdit);
+        Assert.Equal("item4", ((TextEdit)item4.TextEdit.Value).NewText);
+        Assert.NotEqual(editRange, ((TextEdit)item4.TextEdit.Value).Range);
+
+        var item5 = Assert.Single(merged.Items, i => i.Label == "item5 - with extra info");
+        Assert.NotNull(item5.TextEdit);
+        Assert.Equal("item5 - with extra info", ((TextEdit)item5.TextEdit.Value).NewText);
+        Assert.Equal(editRange, ((TextEdit)item5.TextEdit.Value).Range);
     }
 
     [Fact]
@@ -296,12 +333,20 @@ public class CompletionListMergerTest : ToolingTestBase
         var listA = new RazorVSInternalCompletionList
         {
             ItemDefaults = new CompletionListItemDefaults { EditRange = editRangeA },
-            Items = [new VSInternalCompletionItem { Label = "item1", TextEditText = "replaced1" }]
+            Items =
+            [
+                new VSInternalCompletionItem { Label = "item1", TextEditText = "replaced1" },
+                new VSInternalCompletionItem { Label = "deferred1", VsResolveTextEditOnCommit = true }
+            ]
         };
         var listB = new RazorVSInternalCompletionList
         {
             ItemDefaults = new CompletionListItemDefaults { EditRange = editRangeB },
-            Items = [new VSInternalCompletionItem { Label = "item2", TextEditText = "replaced2" }]
+            Items =
+            [
+                new VSInternalCompletionItem { Label = "item2", TextEditText = "replaced2" },
+                new VSInternalCompletionItem { Label = "deferred2", VsResolveTextEditOnCommit = true }
+            ]
         };
 
         // Act
@@ -323,6 +368,15 @@ public class CompletionListMergerTest : ToolingTestBase
         Assert.Equal("replaced2", textEdit2.NewText);
         Assert.Equal(editRangeB, textEdit2.Range);
         Assert.Null(((VSInternalCompletionItem)item2).TextEditText);
+
+        var deferredItem1 = Assert.Single(merged.Items, i => i.Label == "deferred1");
+        Assert.Null(deferredItem1.TextEdit);
+        Assert.True(((VSInternalCompletionItem)deferredItem1).VsResolveTextEditOnCommit);
+
+        var deferredItem2 = Assert.Single(merged.Items, i => i.Label == "deferred2");
+        Assert.Null(deferredItem2.TextEdit);
+        Assert.True(((VSInternalCompletionItem)deferredItem2).VsResolveTextEditOnCommit);
+        Assert.Null(merged.ItemDefaults?.EditRange);
     }
 
     [Fact]

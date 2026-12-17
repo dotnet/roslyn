@@ -38,100 +38,12 @@ public class LspEditorFeatureDetectorTest(ITestOutputHelper testOutput) : Toolin
         Assert.Equal(expectedResult, result);
     }
 
-    public static TheoryData<bool, bool, bool, bool> IsRemoteClientTestData { get; } = new()
-    {
-        // isLiveShareHostActive, isLiveShareGuestActive, cloudEnvironmentConnectedActive, expectedResult
-        { false, false, false, false },
-        { true, false, false, false },
-        { false, true, false, true },
-        { false, false, true, true },
-        { true, false, true, true },
-        { true, true, true, true }
-    };
-
-    [UITheory]
-    [MemberData(nameof(IsRemoteClientTestData))]
-    public void IsRemoteClient(bool liveShareHostActive, bool liveShareGuestActive, bool cloudEnvironmentConnectedActive, bool expectedResult)
-    {
-        // Arrange
-        var uiContextService = CreateUIContextService(liveShareHostActive, liveShareGuestActive, cloudEnvironmentConnectedActive);
-        var featureDetector = CreateLspEditorFeatureDetector(uiContextService);
-
-        // Act
-        var result = featureDetector.IsRemoteClient();
-
-        // Assert
-        Assert.Equal(expectedResult, result);
-    }
-
-    public static TheoryData<bool, bool, bool, bool> IsLiveShareHostTestData { get; } = new()
-    {
-        // isLiveShareHostActive, isLiveShareGuestActive, cloudEnvironmentConnectedActive, expectedResult
-        { false, false, false, false },
-        { true, false, false, true },
-        { false, true, false, false },
-        { false, false, true, false },
-        { true, false, true, true },
-        { true, true, true, true }
-    };
-
-    [UITheory]
-    [MemberData(nameof(IsLiveShareHostTestData))]
-    public void IsLiveShareHost(bool liveShareHostActive, bool liveShareGuestActive, bool cloudEnvironmentConnectedActive, bool expectedResult)
-    {
-        // Arrange
-        var uiContextService = CreateUIContextService(liveShareHostActive, liveShareGuestActive, cloudEnvironmentConnectedActive);
-        var featureDetector = CreateLspEditorFeatureDetector(uiContextService);
-
-        // Act
-        var result = featureDetector.IsLiveShareHost();
-
-        // Assert
-        Assert.Equal(expectedResult, result);
-    }
-
-    private ILspEditorFeatureDetector CreateLspEditorFeatureDetector(IUIContextService uiContextService)
-        => CreateLspEditorFeatureDetector(uiContextService, hasDotNetCoreCSharpCapability: true);
-
     private ILspEditorFeatureDetector CreateLspEditorFeatureDetector(
         bool hasDotNetCoreCSharpCapability = true)
     {
-        return CreateLspEditorFeatureDetector(CreateUIContextService(), hasDotNetCoreCSharpCapability);
-    }
-
-    private ILspEditorFeatureDetector CreateLspEditorFeatureDetector(
-        IUIContextService uiContextService,
-        bool hasDotNetCoreCSharpCapability)
-    {
-        uiContextService ??= CreateUIContextService();
-
-        var featureDetector = new LspEditorFeatureDetector(
-            uiContextService,
+        return new LspEditorFeatureDetector(
             CreateProjectCapabilityResolver(hasDotNetCoreCSharpCapability),
             CreateRazorActivityLog());
-
-        AddDisposable(featureDetector);
-
-        return featureDetector;
-    }
-
-    private static IUIContextService CreateUIContextService(
-        bool liveShareHostActive = false,
-        bool liveShareGuestActive = false,
-        bool cloudEnvironmentConnectedActive = false)
-    {
-        var mock = new StrictMock<IUIContextService>();
-
-        mock.Setup(x => x.IsActive(Guids.LiveShareHostUIContextGuid))
-            .Returns(liveShareHostActive);
-
-        mock.Setup(x => x.IsActive(Guids.LiveShareGuestUIContextGuid))
-            .Returns(liveShareGuestActive);
-
-        mock.Setup(x => x.IsActive(VSConstants.UICONTEXT.CloudEnvironmentConnected_guid))
-            .Returns(cloudEnvironmentConnectedActive);
-
-        return mock.Object;
     }
 
     private static IProjectCapabilityResolver CreateProjectCapabilityResolver(bool hasDotNetCoreCSharpCapability)

@@ -11,12 +11,16 @@ using System.IO;
 using System.IO.Pipes;
 using System.Linq;
 using System.Runtime.InteropServices;
+#if NETFRAMEWORK
+using System.Security.AccessControl;
+#endif
 using System.Security.Cryptography;
 using System.Security.Principal;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Roslyn.Utilities;
+using Microsoft.CodeAnalysis.CommandLine;
 using static Microsoft.CodeAnalysis.CommandLine.NativeMethods;
 
 namespace Microsoft.CodeAnalysis.CommandLine
@@ -71,7 +75,6 @@ namespace Microsoft.CodeAnalysis.CommandLine
             RequestLanguage language,
             List<string> arguments,
             string workingDirectory,
-            string? tempDirectory,
             string? keepAlive,
             string? libDirectory,
             string? compilerHash = null)
@@ -82,7 +85,6 @@ namespace Microsoft.CodeAnalysis.CommandLine
                 language,
                 arguments,
                 workingDirectory: workingDirectory,
-                tempDirectory: tempDirectory,
                 compilerHash: compilerHash ?? BuildProtocolConstants.GetCommitHash() ?? "",
                 requestId: requestId,
                 keepAlive: keepAlive,
@@ -178,13 +180,19 @@ namespace Microsoft.CodeAnalysis.CommandLine
             BuildRequest buildRequest,
             string pipeName,
             string clientDirectory,
+            IBuildEnvironment buildEnvironment,
             ICompilerServerLogger logger,
-            CancellationToken cancellationToken)
-                => RunServerBuildRequestAsync(
+            CancellationToken cancellationToken) =>
+                RunServerBuildRequestAsync(
                     buildRequest,
                     pipeName,
                     timeoutOverride: null,
-                    tryCreateServerFunc: (pipeName, logger) => TryCreateServer(clientDirectory, pipeName, logger, out int _),
+                    tryCreateServerFunc: (pipeName, logger) => TryCreateServer(
+                        clientDirectory,
+                        pipeName,
+                        buildEnvironment,
+                        logger,
+                        out int _),
                     logger,
                     cancellationToken);
 
@@ -228,7 +236,7 @@ namespace Microsoft.CodeAnalysis.CommandLine
                     try
                     {
                         var clientMutexName = GetClientMutexName(pipeName);
-                        clientMutex = OpenOrCreateMutex(clientMutexName, out holdsMutex);
+                        clientMutex = OpenOrCreateClientMutex(clientMutexName, out holdsMutex);
                     }
                     catch
                     {
@@ -244,16 +252,14 @@ namespace Microsoft.CodeAnalysis.CommandLine
                     {
                         try
                         {
-                            holdsMutex = clientMutex.TryLock(timeoutNewProcess);
-
-                            if (!holdsMutex)
+                            if (!clientMutex.TryLock(timeoutNewProcess))
                             {
                                 return Task.FromResult<NamedPipeClientStream?>(null);
                             }
                         }
                         catch (AbandonedMutexException)
                         {
-                            holdsMutex = true;
+                            // WaitOne grants ownership when reporting abandonment.
                         }
                     }
 
@@ -277,7 +283,7 @@ namespace Microsoft.CodeAnalysis.CommandLine
                     {
                         clientMutex?.Dispose();
                     }
-                    catch (ApplicationException e)
+                    catch (Exception e) when (e is ApplicationException or InvalidOperationException)
                     {
                         var releaseThreadId = Environment.CurrentManagedThreadId;
                         var message = $"ReleaseMutex failed. WaitOne Id: {originalThreadId} Release Id: {releaseThreadId}";
@@ -296,26 +302,26 @@ namespace Microsoft.CodeAnalysis.CommandLine
             {
                 try
                 {
-                    logger.Log($"Begin writing request for {request.RequestId}");
+                    logger.LogOperational($"Begin writing request for {request.RequestId}");
                     await request.WriteAsync(pipeStream, cancellationToken).ConfigureAwait(false);
-                    logger.Log($"End writing request for {request.RequestId}");
+                    logger.LogOperational($"End writing request for {request.RequestId}");
                 }
                 catch (Exception e)
                 {
-                    logger.LogException(e, $"Error writing build request for {request.RequestId}");
+                    logger.LogOperationalException(e, $"Error writing build request for {request.RequestId}");
                     return new RejectedBuildResponse($"Error writing build request: {e.Message}");
                 }
 
                 // Wait for the compilation and a monitor to detect if the server disconnects
                 var serverCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
 
-                logger.Log($"Begin reading response for {request.RequestId}");
+                logger.LogOperational($"Begin reading response for {request.RequestId}");
 
                 var responseTask = BuildResponse.ReadAsync(pipeStream, serverCts.Token);
                 var monitorTask = MonitorDisconnectAsync(pipeStream, request.RequestId, logger, serverCts.Token);
                 await Task.WhenAny(responseTask, monitorTask).ConfigureAwait(false);
 
-                logger.Log($"End reading response for {request.RequestId}");
+                logger.LogOperational($"End reading response for {request.RequestId}");
 
                 BuildResponse response;
                 if (responseTask.IsCompleted)
@@ -327,13 +333,13 @@ namespace Microsoft.CodeAnalysis.CommandLine
                     }
                     catch (Exception e)
                     {
-                        logger.LogException(e, $"Reading response for {request.RequestId}");
+                        logger.LogOperationalException(e, $"Reading response for {request.RequestId}");
                         response = new RejectedBuildResponse($"Error reading response: {e.Message}");
                     }
                 }
                 else
                 {
-                    logger.Log($"Client disconnect for {request.RequestId}");
+                    logger.LogOperational($"Client disconnect for {request.RequestId}");
                     response = new RejectedBuildResponse($"Client disconnected");
                 }
 
@@ -373,7 +379,7 @@ namespace Microsoft.CodeAnalysis.CommandLine
                 {
                     // It is okay for this call to fail.  Errors will be reflected in the
                     // IsConnected property which will be read on the next iteration of the
-                    logger.LogException(e, $"Error poking pipe {requestId}.");
+                    logger.LogOperationalException(e, $"Error poking pipe {requestId}.");
                 }
             }
         }
@@ -394,12 +400,12 @@ namespace Microsoft.CodeAnalysis.CommandLine
                 // Machine-local named pipes are named "\\.\pipe\<pipename>".
                 // We use the SHA1 of the directory the compiler exes live in as the pipe name.
                 // The NamedPipeClientStream class handles the "\\.\pipe\" part for us.
-                logger.Log("Attempt to open named pipe '{0}'", pipeName);
+                logger.LogOperational("Attempt to open named pipe '{0}'", pipeName);
 
                 pipeStream = NamedPipeUtil.CreateClient(".", pipeName, PipeDirection.InOut, PipeOptions.Asynchronous);
                 cancellationToken.ThrowIfCancellationRequested();
 
-                logger.Log("Attempt to connect named pipe '{0}'", pipeName);
+                logger.LogOperational("Attempt to connect named pipe '{0}'", pipeName);
                 try
                 {
                     // NamedPipeClientStream.ConnectAsync on the "full" framework has a bug where it
@@ -421,11 +427,11 @@ namespace Microsoft.CodeAnalysis.CommandLine
                     // IOException: The server is connected to another client and the
                     //              time-out period has expired.
 
-                    logger.LogException(e, $"Connecting to server timed out after {timeoutMs} ms");
+                    logger.LogOperationalException(e, $"Connecting to server timed out after {timeoutMs} ms");
                     pipeStream.Dispose();
                     return null;
                 }
-                logger.Log("Named pipe '{0}' connected", pipeName);
+                logger.LogOperational("Named pipe '{0}' connected", pipeName);
 
                 cancellationToken.ThrowIfCancellationRequested();
 
@@ -433,7 +439,7 @@ namespace Microsoft.CodeAnalysis.CommandLine
                 if (!NamedPipeUtil.CheckPipeConnectionOwnership(pipeStream))
                 {
                     pipeStream.Dispose();
-                    logger.Log("Owner of named pipe is incorrect");
+                    logger.LogOperational("Owner of named pipe is incorrect");
                     return null;
                 }
 
@@ -441,22 +447,28 @@ namespace Microsoft.CodeAnalysis.CommandLine
             }
             catch (Exception e) when (!(e is TaskCanceledException || e is OperationCanceledException))
             {
-                logger.LogException(e, "Exception while connecting to process");
+                logger.LogOperationalException(e, "Exception while connecting to process");
                 pipeStream?.Dispose();
                 return null;
             }
         }
 
-        internal static (string processFilePath, string commandLineArguments) GetServerProcessInfo(string clientDir, string pipeName)
+        static (string processFilePath, string commandLineArguments) GetServerProcessInfo(
+            string clientDir,
+            string pipeName,
+            IBuildEnvironment buildEnvironment)
         {
+            Debug.Assert(Path.IsPathFullyQualified(clientDir));
             var processFilePath = Path.Combine(clientDir, $"VBCSCompiler{PlatformInformation.ExeExtension}");
             var commandLineArgs = $@"""-pipename:{pipeName}""";
 
+#pragma warning disable RS0030 // MSBuild Task path guarantees full path
             if (!File.Exists(processFilePath))
+#pragma warning restore RS0030
             {
                 // Fallback to not use the apphost if it is not present (can happen in compiler toolset scenarios for example).
                 commandLineArgs = RuntimeHostInfo.GetDotNetExecCommandLine(Path.ChangeExtension(processFilePath, ".dll"), commandLineArgs);
-                processFilePath = RuntimeHostInfo.GetDotNetPathOrDefault();
+                processFilePath = RuntimeHostInfo.GetDotNetHostPath(buildEnvironment);
             }
 
             return (processFilePath, commandLineArgs);
@@ -467,7 +479,7 @@ namespace Microsoft.CodeAnalysis.CommandLine
         /// </summary>
         /// <param name="environmentVariables">Dictionary of environment variables to include</param>
         /// <returns>Pointer to environment block that must be freed with <see cref="Marshal.FreeHGlobal"/></returns>
-        private static IntPtr CreateEnvironmentBlock(Dictionary<string, string> environmentVariables)
+        private static IntPtr CreateEnvironmentBlock(IReadOnlyDictionary<string, string> environmentVariables)
         {
             if (environmentVariables.Count == 0)
             {
@@ -494,48 +506,53 @@ namespace Microsoft.CodeAnalysis.CommandLine
         /// <summary>
         /// Gets the environment variables that should be passed to the server process.
         /// </summary>
-        /// <param name="currentEnvironment">Current environment variables to use as a base</param>
+        /// <param name="buildEnvironment">Current build environment</param>
         /// <param name="logger">Optional logger for logging environment variable setup</param>
-        /// <returns>Dictionary of environment variables to set, or null if no custom environment is needed</returns>
-        internal static Dictionary<string, string>? GetServerEnvironmentVariables(System.Collections.IDictionary currentEnvironment, ICompilerServerLogger? logger = null)
+        /// <returns>Dictionary of environment variables to set</returns>
+        internal static IReadOnlyDictionary<string, string> GetServerEnvironmentVariables(
+            IBuildEnvironment buildEnvironment,
+            ICompilerServerLogger? logger = null)
         {
-            string? dotNetRoot = IsBuiltinToolRunningOnCoreClr ? RuntimeHostInfo.GetToolDotNetRoot(logger is null ? null : logger.Log) : null;
-
+            var dotNetRoot = IsBuiltinToolRunningOnCoreClr
+                ? RuntimeHostInfo.GetToolDotNetRoot(
+                    buildEnvironment,
+                    logger is null ? null : (format, arguments) => logger.LogOperational(format, arguments))
+                : null;
             if (dotNetRoot == null && !RuntimeHostInfo.ShouldDisableTieredCompilation)
             {
-                return null;
+                return buildEnvironment.GetEnvironmentVariables();
             }
 
             // Start with current environment
-            var environmentVariables = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-            foreach (System.Collections.DictionaryEntry entry in currentEnvironment)
+            var environmentVariables = new Dictionary<string, string>(Environment.EnvironmentVariableComparer);
+            foreach (var entry in buildEnvironment.GetEnvironmentVariables())
             {
-                var key = (string)entry.Key;
-                var value = (string?)entry.Value;
+                var key = entry.Key;
+                var value = entry.Value;
 
                 // Clear DOTNET_ROOT* variables such as DOTNET_ROOT_X64 by setting them to empty,
                 // as we want to set our own DOTNET_ROOT and avoid conflicts
-                if (dotNetRoot != null && key.StartsWith(RuntimeHostInfo.DotNetRootEnvironmentName, StringComparison.OrdinalIgnoreCase))
+                if (dotNetRoot != null && key.StartsWith(RuntimeHostInfo.DotNetRootEnvironmentName, Environment.EnvironmentVariableComparison))
                 {
                     environmentVariables[key] = string.Empty;
                 }
                 else
                 {
-                    environmentVariables[key] = value ?? string.Empty;
+                    environmentVariables[key] = value;
                 }
             }
 
             // Set our DOTNET_ROOT
             if (dotNetRoot != null)
             {
-                logger?.Log("Setting {0} to '{1}'", RuntimeHostInfo.DotNetRootEnvironmentName, dotNetRoot);
+                logger?.LogOperational("Setting {0} to '{1}'", RuntimeHostInfo.DotNetRootEnvironmentName, dotNetRoot);
                 environmentVariables[RuntimeHostInfo.DotNetRootEnvironmentName] = dotNetRoot;
             }
 
             if (RuntimeHostInfo.ShouldDisableTieredCompilation && !environmentVariables.ContainsKey(RuntimeHostInfo.DotNetTieredCompilationEnvironmentName))
             {
                 var value = "0";
-                logger?.Log("Setting {0} to '{1}'", RuntimeHostInfo.DotNetTieredCompilationEnvironmentName, value);
+                logger?.LogOperational("Setting {0} to '{1}'", RuntimeHostInfo.DotNetTieredCompilationEnvironmentName, value);
                 environmentVariables[RuntimeHostInfo.DotNetTieredCompilationEnvironmentName] = value;
             }
 
@@ -548,21 +565,29 @@ namespace Microsoft.CodeAnalysis.CommandLine
         /// compiler server process was successful, it does not state whether the server successfully
         /// started or not (it could crash on startup).
         /// </summary>
-        internal static bool TryCreateServer(string clientDirectory, string pipeName, ICompilerServerLogger logger, out int processId)
+        internal static bool TryCreateServer(
+            string clientDirectory,
+            string pipeName,
+            IBuildEnvironment buildEnvironment,
+            ICompilerServerLogger logger,
+            out int processId)
         {
-            processId = 0;
-            var serverInfo = GetServerProcessInfo(clientDirectory, pipeName);
+            Debug.Assert(Path.IsPathFullyQualified(clientDirectory));
 
-            if (!File.Exists(serverInfo.processFilePath))
+            processId = 0;
+            var serverInfo = GetServerProcessInfo(clientDirectory, pipeName, buildEnvironment);
+
+#pragma warning disable RS0030 // Path is fully qualified here
+            if (Path.IsPathFullyQualified(serverInfo.processFilePath) && !File.Exists(serverInfo.processFilePath))
             {
+#pragma warning restore RS0030
                 return false;
             }
 
-            logger.Log("Attempting to create process '{0}' {1}", serverInfo.processFilePath, serverInfo.commandLineArguments);
+            logger.LogOperational("Attempting to create process '{0}' {1}", serverInfo.processFilePath, serverInfo.commandLineArguments);
 
-            var environmentVariables = GetServerEnvironmentVariables(Environment.GetEnvironmentVariables(), logger);
-
-            if (PlatformInformation.IsWindows)
+            var environmentVariables = GetServerEnvironmentVariables(buildEnvironment, logger);
+            if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
             {
                 // As far as I can tell, there isn't a way to use the Process class to
                 // create a process with no stdin/stdout/stderr, so we use P/Invoke.
@@ -583,12 +608,9 @@ namespace Microsoft.CodeAnalysis.CommandLine
                 IntPtr environmentBlockPtr = IntPtr.Zero;
                 try
                 {
-                    if (environmentVariables != null)
-                    {
-                        environmentBlockPtr = CreateEnvironmentBlock(environmentVariables);
-                        // When passing a Unicode environment block, we must set the CREATE_UNICODE_ENVIRONMENT flag
-                        dwCreationFlags |= CREATE_UNICODE_ENVIRONMENT;
-                    }
+                    environmentBlockPtr = CreateEnvironmentBlock(environmentVariables);
+                    // When passing a Unicode environment block, we must set the CREATE_UNICODE_ENVIRONMENT flag
+                    dwCreationFlags |= CREATE_UNICODE_ENVIRONMENT;
 
                     bool success = CreateProcess(
                         lpApplicationName: null,
@@ -604,14 +626,14 @@ namespace Microsoft.CodeAnalysis.CommandLine
 
                     if (success)
                     {
-                        logger.Log("Successfully created process with process id {0}", processInfo.dwProcessId);
+                        logger.LogOperational("Successfully created process with process id {0}", processInfo.dwProcessId);
                         CloseHandle(processInfo.hProcess);
                         CloseHandle(processInfo.hThread);
                         processId = processInfo.dwProcessId;
                     }
                     else
                     {
-                        logger.LogError("Failed to create process. GetLastError={0}", Marshal.GetLastWin32Error());
+                        logger.LogOperational("Error: Failed to create process. GetLastError={0}", Marshal.GetLastWin32Error());
                     }
                     return success;
                 }
@@ -639,19 +661,17 @@ namespace Microsoft.CodeAnalysis.CommandLine
                         CreateNoWindow = true
                     };
 
-                    // Set environment variables directly on ProcessStartInfo
-                    if (environmentVariables != null)
+                    // Replace the inherited process environment with the caller-provided snapshot.
+                    startInfo.EnvironmentVariables.Clear();
+                    foreach (var kvp in environmentVariables)
                     {
-                        foreach (var kvp in environmentVariables)
-                        {
-                            startInfo.EnvironmentVariables[kvp.Key] = kvp.Value;
-                        }
+                        startInfo.EnvironmentVariables[kvp.Key] = kvp.Value;
                     }
 
                     if (Process.Start(startInfo) is { } process)
                     {
                         processId = process.Id;
-                        logger.Log("Successfully created process with process id {0}", processId);
+                        logger.LogOperational("Successfully created process with process id {0}", processId);
                         return true;
                     }
                     else
@@ -729,6 +749,20 @@ namespace Microsoft.CodeAnalysis.CommandLine
             }
         }
 
+        internal static IServerMutex OpenOrCreateClientMutex(string name, out bool holdsMutex)
+        {
+            if (PlatformInformation.IsUsingMonoRuntime)
+            {
+                return OpenOrCreateMutex(name, out holdsMutex);
+            }
+            else
+            {
+                // Avoid the constructor-time ownership race in https://github.com/dotnet/runtime/issues/134043.
+                holdsMutex = false;
+                return new ServerNamedMutex(name, initiallyOwned: false, out _);
+            }
+        }
+
         internal static IServerMutex OpenOrCreateMutex(string name, out bool createdNew)
         {
             if (PlatformInformation.IsUsingMonoRuntime)
@@ -760,6 +794,7 @@ namespace Microsoft.CodeAnalysis.CommandLine
         bool IsDisposed { get; }
     }
 
+#pragma warning disable RS0030 // This will all be deleted when we move to the .NET 12 tree
     /// <summary>
     /// An interprocess mutex abstraction based on file sharing permission (FileShare.None).
     /// If multiple processes running as the same user create FileMutex instances with the same name,
@@ -780,7 +815,7 @@ namespace Microsoft.CodeAnalysis.CommandLine
 
         internal static string GetMutexDirectory()
         {
-            var tempPath = Path.GetTempPath();
+            var tempPath = TempPathUtilities.GetTempPath();
             var result = Path.Combine(tempPath, ".roslyn");
             Directory.CreateDirectory(result);
             return result;
@@ -958,6 +993,7 @@ namespace Microsoft.CodeAnalysis.CommandLine
             }
         }
     }
+#pragma warning restore RS0030 // Do not use banned APIs
 
     internal sealed class ServerNamedMutex : IServerMutex
     {
@@ -967,13 +1003,38 @@ namespace Microsoft.CodeAnalysis.CommandLine
         public bool IsLocked { get; private set; }
 
         public ServerNamedMutex(string mutexName, out bool createdNew)
+            : this(mutexName, initiallyOwned: true, out createdNew)
         {
+        }
+
+        internal ServerNamedMutex(string mutexName, bool initiallyOwned, out bool createdNew)
+        {
+#if NET
             Mutex = new Mutex(
-                initiallyOwned: true,
+                initiallyOwned: initiallyOwned,
                 name: mutexName,
+                options: GetOptions(),
                 createdNew: out createdNew
             );
-            if (createdNew)
+#else
+            Mutex = new Mutex(initiallyOwned, mutexName, out createdNew, CreateMutexSecurity());
+            if (!createdNew)
+            {
+                try
+                {
+                    if (!IsCurrentUserOnly(Mutex))
+                    {
+                        throw new WaitHandleCannotBeOpenedException($"Mutex '{mutexName}' is not restricted to the current user.");
+                    }
+                }
+                catch
+                {
+                    Mutex.Dispose();
+                    throw;
+                }
+            }
+#endif
+            if (initiallyOwned && createdNew)
                 IsLocked = true;
         }
 
@@ -982,7 +1043,12 @@ namespace Microsoft.CodeAnalysis.CommandLine
             Mutex? m = null;
             try
             {
-                return Mutex.TryOpenExisting(mutexName, out m);
+#if NET
+                return Mutex.TryOpenExisting(mutexName, GetOptions(), out m);
+#else
+                const MutexRights rights = MutexRights.Synchronize | MutexRights.Modify | MutexRights.ReadPermissions;
+                return Mutex.TryOpenExisting(mutexName, rights, out m) && IsCurrentUserOnly(m);
+#endif
             }
             catch
             {
@@ -996,13 +1062,69 @@ namespace Microsoft.CodeAnalysis.CommandLine
             }
         }
 
+#if NET
+        private static NamedWaitHandleOptions GetOptions() => new()
+        {
+            CurrentUserOnly = true,
+            CurrentSessionOnly = false,
+        };
+#else
+        private static MutexSecurity CreateMutexSecurity()
+        {
+            using var identity = WindowsIdentity.GetCurrent();
+            var security = new MutexSecurity();
+            security.SetOwner(identity.User);
+            security.AddAccessRule(new MutexAccessRule(identity.User, MutexRights.FullControl, AccessControlType.Allow));
+            return security;
+        }
+
+        private static bool IsCurrentUserOnly(Mutex mutex)
+        {
+            using var identity = WindowsIdentity.GetCurrent();
+            var security = mutex.GetAccessControl();
+            if (!identity.User.Equals(security.GetOwner(typeof(SecurityIdentifier))))
+            {
+                return false;
+            }
+
+            // A null DACL permits everyone, even though GetAccessRules returns no rules.
+            var descriptor = new RawSecurityDescriptor(security.GetSecurityDescriptorBinaryForm(), 0);
+            if (descriptor.DiscretionaryAcl is null)
+            {
+                return false;
+            }
+
+            // Match the access checks made by NamedWaitHandleOptions.CurrentUserOnly on modern .NET.
+            const MutexRights restrictedRights = MutexRights.ChangePermissions | MutexRights.TakeOwnership | MutexRights.Synchronize | MutexRights.Modify;
+            foreach (MutexAccessRule rule in security.GetAccessRules(includeExplicit: true, includeInherited: true, typeof(SecurityIdentifier)))
+            {
+                if (rule.AccessControlType == AccessControlType.Allow &&
+                    (rule.MutexRights & restrictedRights) != 0 &&
+                    !identity.User.Equals(rule.IdentityReference))
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+#endif
+
         public bool TryLock(int timeoutMs)
         {
             if (IsDisposed)
                 throw new ObjectDisposedException("Mutex");
             if (IsLocked)
                 throw new InvalidOperationException("Lock already held");
-            return IsLocked = Mutex.WaitOne(timeoutMs);
+            try
+            {
+                return IsLocked = Mutex.WaitOne(timeoutMs);
+            }
+            catch (AbandonedMutexException)
+            {
+                IsLocked = true;
+                throw;
+            }
         }
 
         public void Dispose()

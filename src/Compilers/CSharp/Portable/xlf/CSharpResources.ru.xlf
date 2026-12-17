@@ -222,6 +222,11 @@
         <target state="translated">Аргумент {0} не может передаваться с ключевым словом "ref" в языке версии {1}. Чтобы передать аргументы "ref" в параметры "in", повысьте статус до языка версии {2} или более поздней.</target>
         <note />
       </trans-unit>
+      <trans-unit id="ERR_BadAwaitInFixed">
+        <source>Cannot await in context of a 'fixed' statement</source>
+        <target state="translated">Нельзя использовать await в контексте оператора "fixed"</target>
+        <note />
+      </trans-unit>
       <trans-unit id="ERR_BadBinaryReadOnlySpanConcatenation">
         <source>Operator '{0}' cannot be applied to operands of type '{1}' and '{2}' that are not UTF-8 byte representations</source>
         <target state="translated">Невозможно применить оператор "{0}" к операндам типа "{1}" и "{2}", которые не являются байтовыми представлениями UTF-8</target>
@@ -241,6 +246,11 @@
         <source>No overload for method '{0}' takes {1} 'with(...)' element arguments</source>
         <target state="translated">Ни одна из перегрузок метода "{0}" не принимает аргументы элемента "with(...)" ({1})</target>
         <note />
+      </trans-unit>
+      <trans-unit id="ERR_BadCompilationOptionValueAccepted">
+        <source>Invalid '{0}' value: '{1}'. Accepted values are: {2}</source>
+        <target state="translated">Недопустимое значение '{0}': '{1}'. Допустимые значения: {2}</target>
+        <note>{2} is a comma-separated list.</note>
       </trans-unit>
       <trans-unit id="ERR_BadCompoundAssignmentOpArgs">
         <source>Overloaded compound assignment operator '{0}' takes one parameter</source>
@@ -392,17 +402,17 @@
         <target state="translated">Атрибут AsyncMethodBuilder запрещен для анонимных методов без явного типа возвращаемого значения.</target>
         <note />
       </trans-unit>
-      <trans-unit id="ERR_CallerUnsafeExplicitlyImplementingSafe">
+      <trans-unit id="ERR_RequiresUnsafeExplicitlyImplementingSafe">
         <source>Unsafe member '{0}' cannot implement safe member '{1}'</source>
         <target state="translated">Небезопасный элемент "{0}" не может реализовывать безопасный элемент "{1}"</target>
         <note />
       </trans-unit>
-      <trans-unit id="ERR_CallerUnsafeImplicitlyImplementingSafe">
+      <trans-unit id="ERR_RequiresUnsafeImplicitlyImplementingSafe">
         <source>Unsafe member '{0}' cannot implicitly implement safe member '{1}'</source>
         <target state="translated">Небезопасный элемент "{0}" не может неявно реализовывать безопасный элемент "{1}"</target>
         <note />
       </trans-unit>
-      <trans-unit id="ERR_CallerUnsafeOverridingSafe">
+      <trans-unit id="ERR_RequiresUnsafeOverridingSafe">
         <source>Unsafe member '{0}' cannot override safe member '{1}'</source>
         <target state="translated">Небезопасный элемент "{0}" не может переопределять безопасный элемент "{1}"</target>
         <note />
@@ -530,6 +540,11 @@
       <trans-unit id="ERR_CloseUnimplementedInterfaceMemberWrongInitOnly">
         <source>'{0}' does not implement interface member '{1}'. '{2}' cannot implement '{1}'.</source>
         <target state="translated">"{0}" не реализует элемент интерфейса "{1}". "{2}" не может реализовывать "{1}".</target>
+        <note />
+      </trans-unit>
+      <trans-unit id="ERR_ClosedBadDerivedTypesProperty">
+        <source>'System.Runtime.CompilerServices.IsClosedTypeAttribute.DerivedTypes' must be an instance property with public get and set accessors, no parameters, and type 'System.Type[]'.</source>
+        <target state="translated">"System.Runtime.CompilerServices.IsClosedTypeAttribute.DerivedTypes" должно быть свойством экземпляра с общедоступными методами доступа get и set, без параметров и с типом "System.Type[]".</target>
         <note />
       </trans-unit>
       <trans-unit id="ERR_ClosedBaseTypeBaseFromOtherAssembly">
@@ -837,11 +852,6 @@
         <target state="translated">Явное применение атрибута "System.Runtime.CompilerServices.NullableAttribute" не допускается.</target>
         <note />
       </trans-unit>
-      <trans-unit id="ERR_ExplicitOrExtendedLayoutFieldRequiresUnsafeOrSafe">
-        <source>Field in an explicit or extended layout type must be marked 'unsafe' or 'safe'.</source>
-        <target state="translated">Поле в типе с явной или расширенной структурой должно быть помечено как "unsafe" или "safe".</target>
-        <note>'unsafe' and 'safe' should not be localized.</note>
-      </trans-unit>
       <trans-unit id="ERR_ExplicitParamArrayOrCollection">
         <source>Do not use 'System.ParamArrayAttribute'/'System.Runtime.CompilerServices.ParamCollectionAttribute'. Use the 'params' keyword instead.</source>
         <target state="translated">Не используйте System.ParamArrayAttribute/System.Runtime.CompilerServices.ParamCollectionAttribute. Используйте ключевое слово "params".</target>
@@ -1027,6 +1037,11 @@
         <target state="translated">Функция "{0}" недоступна в C# 14.0. Используйте язык версии {1} или более поздней.</target>
         <note />
       </trans-unit>
+      <trans-unit id="ERR_FeatureNotAvailableInVersion15">
+        <source>Feature '{0}' is not available in C# 15.0. Please use language version {1} or greater.</source>
+        <target state="translated">Функция "{0}" недоступна в C# 15.0. Используйте язык версии {1} или более поздней.</target>
+        <note />
+      </trans-unit>
       <trans-unit id="ERR_FeatureNotAvailableInVersion8">
         <source>Feature '{0}' is not available in C# 8.0. Please use language version {1} or greater.</source>
         <target state="translated">Функция "{0}" недоступна в C# 8.0. Используйте версию языка {1} или более позднюю.</target>
@@ -1166,6 +1181,11 @@
         <source>The suppression operator is not allowed in this context</source>
         <target state="translated">Оператор подавления недопустим в данном контексте.</target>
         <note />
+      </trans-unit>
+      <trans-unit id="ERR_IllegalUnsafeModifier">
+        <source>Unsafe or safe declaration modifiers may only appear if compiling with /unsafe.</source>
+        <target state="translated">Модификаторы объявления опасности или безопасности можно использовать только при компиляции с параметром "/unsafe".</target>
+        <note>'Unsafe', 'safe', and '/unsafe' refer to C# keywords and a compiler option.</note>
       </trans-unit>
       <trans-unit id="ERR_ImplicitConversionOperatorCantBeChecked">
         <source>An 'implicit' user-defined conversion operator cannot be declared checked</source>
@@ -1516,6 +1536,16 @@
         <source>The diagnosticId argument to the 'Experimental' attribute must be a valid identifier</source>
         <target state="translated">Аргумент diagnosticId атрибута "Experimental" должен быть допустимым идентификатором</target>
         <note />
+      </trans-unit>
+      <trans-unit id="ERR_InvalidPropertyUnsafeMods">
+        <source>Cannot specify 'unsafe' or 'safe' modifiers on both property or indexer '{0}' and its accessor. Remove one of them.</source>
+        <target state="translated">Нельзя указывать модификаторы "безопасный" и "небезопасный" одновременно для свойства или индексатора "{0}" и его метода доступа. Удалите один из них.</target>
+        <note />
+      </trans-unit>
+      <trans-unit id="ERR_LayoutFieldRequiresUnsafeOrSafe">
+        <source>Field in a type with explicit or extended layout, nonzero packing size, or nonzero size must be marked 'unsafe' or 'safe'.</source>
+        <target state="translated">Поле в типе с явной или расширенной компоновкой, ненулевым размером упаковки или ненулевым размером должно быть помечено как "unsafe" или "safe".</target>
+        <note>'unsafe' and 'safe' should not be localized.</note>
       </trans-unit>
       <trans-unit id="ERR_MemberProviderInUnionDeclaration">
         <source>A 'union' declaration cannot use a union member provider interface.</source>
@@ -2512,10 +2542,15 @@
         <target state="translated">Целевая среда выполнения не поддерживает расширяемые или принадлежащие среде выполнения соглашения о вызовах по умолчанию.</target>
         <note />
       </trans-unit>
-      <trans-unit id="ERR_SafeModifierUnsupportedTarget">
-        <source>The 'safe' modifier may only be used on members that are not marked 'unsafe' and are either 'extern', or field-like in types with explicit or extended layout.</source>
-        <target state="translated">Модификатор "safe" можно использовать только для членов, которые не помечены как "unsafe" и либо являются "extern", либо являются полями в типах с явной или расширенной структурой.</target>
-        <note>'safe', 'extern', and 'unsafe' should not be localized.</note>
+      <trans-unit id="ERR_SafeModifierCannotBeUsedWithUnsafe">
+        <source>The 'safe' and 'unsafe' modifiers cannot be used together.</source>
+        <target state="translated">Модификаторы "безопасный" и "небезопасный" не могут использоваться вместе.</target>
+        <note>'safe' and 'unsafe' should not be localized.</note>
+      </trans-unit>
+      <trans-unit id="ERR_SamePropertyUnsafeAccessorMods">
+        <source>Cannot specify the same 'unsafe' or 'safe' modifier on all accessors of property or indexer '{0}'. Instead, put that modifier on the property itself.</source>
+        <target state="translated">Невозможно указать один и тот же модификатор "небезопасный" или "безопасный" для всех аксессуаров свойства или индексатора "{0}". Вместо этого поместите этот модификатор в само свойство.</target>
+        <note />
       </trans-unit>
       <trans-unit id="ERR_ScopedAfterInOutRefReadonly">
         <source>The 'scoped' modifier cannot come after an 'in', 'out', 'ref' or 'readonly' modifier.</source>
@@ -2777,6 +2812,16 @@
         <target state="translated">Неожиданный список параметров.</target>
         <note />
       </trans-unit>
+      <trans-unit id="ERR_UnionCaseForbiddenAttribute">
+        <source>Cannot use this attribute on a union case value parameter.</source>
+        <target state="new">Cannot use this attribute on a union case value parameter.</target>
+        <note />
+      </trans-unit>
+      <trans-unit id="ERR_UnionCaseOptionalOrDefaultValueAttributes">
+        <source>Cannot use an attribute that would make a union case value parameter optional or have a default value.</source>
+        <target state="new">Cannot use an attribute that would make a union case value parameter optional or have a default value.</target>
+        <note />
+      </trans-unit>
       <trans-unit id="ERR_UnionConstructorCallsDefaultConstructor">
         <source>A constructor declared in a 'union' declaration must have a 'this' initializer that calls a synthesized constructor or an explicitly declared constructor.</source>
         <target state="translated">Конструктор, объявленный в объявлении "union", должен содержать инициализатор "this", который вызывает синтезированный или явно объявленный конструктор.</target>
@@ -2827,10 +2872,10 @@
         <target state="translated">Эту операцию можно использовать только в небезопасном контексте</target>
         <note />
       </trans-unit>
-      <trans-unit id="ERR_UnsafeUninitializedStackAlloc">
-        <source>stackalloc expression without an initializer inside SkipLocalsInit may only be used in an unsafe context</source>
-        <target state="translated">Выражение stackalloc без инициализатора внутри SkipLocalsInit можно использовать только в небезопасном контексте</target>
-        <note>'stackalloc' and 'SkipLocalsInit' are identifiers, should not be localized.</note>
+      <trans-unit id="ERR_UnsafeUnassignedAddressOf">
+        <source>The operand of an address-of expression is not definitely assigned. Ensure the operand is assigned or use an unsafe context.</source>
+        <target state="translated">Операнду выражения взятия адреса значение не было гарантированно присвоено. Убедитесь, что операнду присвоено значение, или используйте небезопасный контекст.</target>
+        <note />
       </trans-unit>
       <trans-unit id="ERR_UnscopedRefAttributeInterfaceImplementation">
         <source>UnscopedRefAttribute cannot be applied to an interface implementation because implemented member '{0}' doesn't have this attribute.</source>
@@ -2937,11 +2982,6 @@
         <target state="translated">Директива using ранее использовалась в качестве глобальной</target>
         <note />
       </trans-unit>
-      <trans-unit id="HDN_RedundantPattern">
-        <source>The pattern is redundant.</source>
-        <target state="translated">Избыточный шаблон.</target>
-        <note />
-      </trans-unit>
       <trans-unit id="HDN_RedundantPatternStackGuard">
         <source>The pattern is too complex to analyze for redundancy.</source>
         <target state="translated">Слишком сложный шаблон для анализа на избыточность.</target>
@@ -2952,9 +2992,9 @@
         <target state="translated">Слишком сложный шаблон для анализа на избыточность.</target>
         <note />
       </trans-unit>
-      <trans-unit id="HDN_RedundantPattern_Title">
-        <source>The pattern is redundant.</source>
-        <target state="translated">Избыточный шаблон.</target>
+      <trans-unit id="ICoalesceOperationIsNotCSharpCoalesceOperation">
+        <source>{0} is not a valid C# coalesce operation</source>
+        <target state="translated">{0} не является допустимой операцией объединения в C#</target>
         <note />
       </trans-unit>
       <trans-unit id="IDS_ArrayAccess">
@@ -3232,9 +3272,19 @@
         <target state="translated">инициализаторы полей структуры</target>
         <note />
       </trans-unit>
+      <trans-unit id="IDS_FeatureTypeParameterInferenceFromConstraints">
+        <source>type parameter inference from constraints</source>
+        <target state="translated">вывод параметра типа на основе ограничений</target>
+        <note />
+      </trans-unit>
       <trans-unit id="IDS_FeatureUnboundGenericTypesInNameof">
         <source>unbound generic types in nameof operator</source>
         <target state="translated">не привязанные универсальные типы в операторе nameof</target>
+        <note />
+      </trans-unit>
+      <trans-unit id="IDS_FeatureUnionCaseAttributes">
+        <source>attributes on union case types</source>
+        <target state="new">attributes on union case types</target>
         <note />
       </trans-unit>
       <trans-unit id="IDS_FeatureUnions">
@@ -3545,6 +3595,16 @@
       <trans-unit id="WRN_ConvertingLock_Title">
         <source>A value of type 'System.Threading.Lock' converted to a different type will use likely unintended monitor-based locking in 'lock' statement.</source>
         <target state="translated">Значение типа "System.Threading.Lock", преобразованное в другой тип, будет использовать (скорее всего, непреднамеренную) блокировку на основе монитора в инструкции "lock".</target>
+        <note />
+      </trans-unit>
+      <trans-unit id="WRN_DeprecatedFeatureFlag">
+        <source>Feature flag '{0}' is deprecated and will be removed in a future version. Use MSBuild property '{1}' or compiler option '{2}' instead.</source>
+        <target state="translated">Флаг компонента '{0}' является нерекомендуемым и будет удален в будущей версии. Используйте свойство MSBuild '{1}' или параметр компилятора '{2}'.</target>
+        <note />
+      </trans-unit>
+      <trans-unit id="WRN_DeprecatedFeatureFlag_Title">
+        <source>Feature flag is deprecated</source>
+        <target state="translated">Флаг функциональности является нерекомендуемым</target>
         <note />
       </trans-unit>
       <trans-unit id="WRN_DoNotCompareFunctionPointers">
@@ -4250,7 +4310,7 @@
 
                        - LANGUAGE -
 -checked[+|-]                 Generate overflow checks
--unsafe[+|-]                  Allow 'unsafe' code
+-unsafe[+|-]                  Allow 'unsafe' code and 'safe' modifiers
 -define:&lt;symbol list&gt;         Define conditional compilation symbol(s) (Short
                               form: -d)
 -langversion:?                Display the allowed values for language version
@@ -4263,6 +4323,9 @@
 -nullable[+|-]                Specify nullable context option enable|disable.
 -nullable:{enable|disable|warnings|annotations}
                               Specify nullable context option enable|disable|warnings|annotations.
+-memorysafetyrulesversion:&lt;n&gt;  Set memory safety rules version as
+                              `1` (legacy),
+                              `2` (updated: unsafe members require unsafe context at use site)
 
                        - SECURITY -
 -delaysign[+|-]               Delay-sign the assembly using only the public
@@ -4328,14 +4391,14 @@
 
                        - ВЫХОДНЫЕ ФАЙЛЫ - 
 -out:&lt;файл&gt;                   Указать имя выходного файла (по умолчанию: базовое имя
-                              файл с основным классом или первый файл)
+                              файла с основным классом или первый файл)
 -target:exe                   Создать исполняемый файл консоли (по умолчанию) (краткая
                               форма: -t:exe) 
 -target:winexe                Создать исполняемый файл Windows (краткая форма:
                               -t:winexe)
 -target:library               Создать библиотеку (краткая форма: -t:library)
 -target:module                Создать модуль, который можно добавить к другой
-                              сборке (краткая форма: -t:модуль)
+                              сборке (краткая форма: -t:module)
 -target:appcontainerexe       Создать исполняемый файл Appcontainer (краткая форма:
                               -t:appcontainerexe)
 -target:winmdobj              Создать промежуточный файл среды выполнения Windows, который
@@ -4358,7 +4421,7 @@
 -link:&lt;список файлов&gt;             Внедрить метаданные из указанных файлов
                               сборки взаимодействия (краткая форма: -l)
 -analyzer:&lt;список файлов&gt;         Запустить анализаторы из этой сборки
-                              (Краткая форма: -а)
+                              (краткая форма: -а)
 -additionalfile:&lt;список файлов&gt;   Дополнительные файлы, которые не влияют непосредственно на создание
                               кода, но которые могут использоваться анализаторами для создания
                               ошибок и предупреждений.
@@ -4399,7 +4462,7 @@
                               (используйте "nullable" для всех предупреждений о допустимости значений NULL)
 -ruleset:&lt;файл&gt;               Указать файл набора правил, который отключает определенную
                               диагностику.
--errorlog:&lt;файл&gt;[,version=&lt;версия_sarif&gt;]
+-errorlog:&lt;файл&gt;[,version=&lt;sarif_version&gt;]
                               Указать файл для записи в журнал всех данных диагностики компилятора
                               и анализатора.
                               sarif_version:{1|2|2.1} По умолчанию 1. 2 и 2.1
@@ -4410,77 +4473,80 @@
 
                        - ЯЗЫК - 
 -checked[+|-]                 Создавать проверки переполнения
--unsafe[+|-]                  Разрешить "небезопасный" код
+-unsafe[+|-]                  Разрешить код "unsafe" и модификаторы "safe"
 -define:&lt;список символов&gt;         Определить символы условной компиляции (краткая
                               форма: -d)
 -langversion:?                Показать допустимые значения версии языка
 -langversion:&lt;строка&gt;         Указать версию языка, например
-                              "latest" (последняя версия, включая дополнительные версии),
-                              "default" (то же, что и "latest"),
-                              "latestmajor" (последняя версия, исключая дополнительные версии),
-                              "preview" (последняя версия, включая функции неподдерживаемой предварительной версии),
-                              или конкретные версии, например "6" или "7.1"
+                              `latest` (последняя версия, включая дополнительные версии),
+                              `default` (то же, что и `latest`),
+                              `latestmajor` (последняя версия, исключая дополнительные версии),
+                              `preview` (последняя версия, включая функции неподдерживаемой предварительной версии),
+                              или конкретные версии, например `6` или `7.1`
 -nullable[+|-]                Указать параметр контекста, допускающий значение NULL, enable|disable.
 -nullable:{enable|disable|warnings|annotations}
                               Указать параметр контекста, допускающий значение NULL, enable|disable|warnings|annotations.
+-memorysafetyrulesversion:&lt;n&gt;  Установить версию правил безопасности памяти как
+                              `1` (устаревший),
+                              `2` (обновлено: небезопасные члены требуют небезопасного контекста в месте использования)
 
                        - БЕЗОПАСНОСТЬ - 
--delaysign[+|-]               Отложить подписание сборки, используя только открытую
-                              часть ключа строгого имени 
--publicsign[+|-]              Общедоступная подпись сборки с использованием только открытой
-                              части ключа строгого имени
--keyfile:&lt;файл&gt;               Указать файл ключа со строгим именем
--keycontainer:&lt;строка&gt;        Указать контейнер ключа строгого имени
--highentropyva[+|-]           Включить ASLR с высокой энтропией
+-delaysign[+|-]               Отложить подписание сборки, используя только открытый 
+                              части ключа строгого имени 
+-publicsign[+|-]              Общедоступная подпись сборки с использованием только общедоступной 
+                              части ключа строгого имени 
+-keyfile:&lt;file&gt;               Укажите файл ключа со строгим именем 
+-keycontainer:&lt;string&gt;        Укажите контейнер ключей строгого имени 
+-highentropyva[+|-]           Включить высокоэнтропийный ASLR 
 
-                       - РАЗНОЕ - 
-@&lt;файл&gt;                       Прочесть файл ответов для получения дополнительных параметров
--help                         Показать это сообщение об использовании (краткая форма: -?)
--nologo                       Подавить сообщение об авторских правах на компилятор
--nologo                       Не включать файл CSC.RSP автоматически
+                       - РАЗНОЕ -
+@&lt;file&gt;                       Прочтите файл ответов, чтобы узнать о дополнительных параметрах 
+-help                         Показать это сообщение об использовании (краткая форма: -?) 
+-nologo                       Подавить сообщение об авторских правах компилятора 
+-nologo                       Не включать автоматически файл CSC.RSP 
 -parallel[+|-]                Параллельная сборка.
 -version                      Показать номер версии компилятора и выйти.
 
-                       - РАСШИРЕННЫЕ ПАРАМЕТРЫ - 
--baseaddress:&lt;адрес&gt;        Базовый адрес для создаваемой библиотеки
--checksumalgorithm:&lt;алгоритм&gt;      Указать алгоритм вычисления контрольной суммы исходного файла,
-                              исходного файла, хранящегося в PDB. Поддерживаемые значения:
+                       - РАСШИРЕННЫЙ - 
+-baseaddress:&lt;address&gt;        Базовый адрес для создаваемой библиотеки 
+-checksumalgorithm:&lt;alg&gt;      Указать алгоритм вычисления контрольной суммы исходного файла,
+                              файла, хранящегося в PDB. Поддерживаемые значения: 
                               SHA1, SHA256 (по умолчанию), SHA384 или SHA512.
--codepage:&lt;n&gt;                 Указать кодовую страницу для использования при открытии исходных
-                              файлов
--utf8output                   Выводить сообщения компилятора в кодировке UTF-8
--main:&lt;тип&gt;                  Укажите тип, который содержит точку входа
-                              (игнорировать все прочие возможные точки входа) (краткая
-                              форма: -m)
--fullpaths                    Компилятор создает полные пути
--filealign:&lt;n&gt;                Указать выравнивание, используемое для разделов
+-codepage:&lt;n&gt;                 Укажите кодовую страницу для использования при открытии исходных 
+                              файлов 
+-utf8output                   Выводить сообщения компилятора в кодировке UTF-8 
+-main:&lt;type&gt;                  Укажите тип, который содержит точку входа 
+                              (игнорировать все другие возможные точки входа) (короткая 
+                              форма: -m) 
+-fullpaths                    Компилятор создает полные пути 
+-filealign:&lt;n&gt;                Укажите выравнивание, используемое для разделов 
                               выходного файла 
 -pathmap:&lt;K1&gt;=&lt;V1&gt;,&lt;K2&gt;=&lt;V2&gt;,... 
-                              Указать сопоставление для имен исходных путей, выводимых с помощью 
+                              Укажите сопоставление для имен исходных путей, выводимых с помощью
                               компилятора.
--pdb:&lt;файл&gt;                   Указать имя информационного файла отладки (по умолчанию:
-                              имя выходного файла с расширением .pdb)
--errorendlocation             Строка вывода и столбец конечного расположения
+-pdb:&lt;file&gt;                   Указать имя файла отладочной информации (по умолчанию: 
+                              имя выходного файла с расширением .pdb) 
+-errorendlocation             Строка вывода и столбец конечного местоположения 
                               каждой ошибки
--preferreduilang              Указать предпочитаемое имя языка вывода.
--nosdkpath                    Отключить поиск стандартных библиотечных сборок по пути SDK по умолчанию. 
--sdkpath:&lt;путь&gt;         Путь, используемый для поиска стандартных сборок библиотек.
--nostdlib[+|-]                Не ссылаться на стандартную библиотеку (mscorlib.dll)
--subsystemversion:&lt;строка&gt;    Указать версию подсистемы этой сборки 
--lib:&lt;список файлов&gt;              Указать дополнительные каталоги для поиска
+-preferreduilang              Укажите предпочтительное имя языка вывода.
+-nosdkpath                    Отключить поиск стандартных библиотечных сборок по пути SDK по умолчанию.
+-sdkpath:&lt;path&gt;        Путь для поиска сборок стандартной библиотеки.
+-nostdlib[+|-]                Не ссылаться на стандартную библиотеку (mscorlib.dll) 
+-subsystemversion:&lt;string&gt;    Укажите версию подсистемы этой сборки 
+-lib:&lt;file list&gt;              Указать дополнительные каталоги для поиска 
                               ссылок 
--errorreport:&lt;строка&gt;         Указать, как обрабатывать внутренние ошибки компилятора:
-                              prompt, send, queue или none. Значение по умолчанию:
-                              queue.
--appconfig:&lt;файл&gt;             Указать файл конфигурации приложения,
+-errorreport:&lt;string&gt;         Укажите, как обрабатывать внутренние ошибки компилятора: 
+                              prompt, send, queue или none. Значение по умолчанию
+                              очередь.
+-appconfig:&lt;file&gt;             Указать файл конфигурации приложения 
                               содержащий параметры привязки сборки 
--moduleassemblyname:&lt;строка&gt;  Имя сборки, частью которой будет
-                              этот модуль
--modulename:&lt;строка&gt;          Указать имя исходного модуля 
--generatedfilesout:&lt;каталог&gt;      Поместить файлы, созданные во время компиляции, в 
+-moduleassemblyname:&lt;string&gt; Название сборки, частью которой будет 
+                              этот модуль 
+-modulename:&lt;string&gt;          Укажите имя исходного модуля 
+-generatedfilesout:&lt;dir&gt;      Поместить файлы, сгенерированные во время компиляции, в 
                               указанный каталог.
--reportivts[+|-]                    Вывести информацию обо всех IVT, предоставленных этой
-                              сборке по всем зависимостям, и аннотировать ошибки доступности 
+-reportivts[+|-]                    Вывести информацию обо всех IVT, предоставленных этой 
+                              сборке по всем зависимостям и аннотировать ошибки доступности 
                               сторонних сборок с указанием того, из какой сборки они произошли.
 </target>
         <note>Visual C# Compiler Options</note>
@@ -5995,6 +6061,16 @@
         <target state="translated">Свойство, не допускающее значения NULL, должно содержать значение, отличное от NULL, при выходе из конструктора. Попробуйте добавить модификатор "required", объявить свойство как допускающее значение NULL или безопасно обрабатывать случай, свойство "field" равно NULL в методе доступа "get".</target>
         <note />
       </trans-unit>
+      <trans-unit id="WRN_UninitializedNonNullableEvent">
+        <source>Non-nullable {0} '{1}' must contain a non-null value when exiting constructor. Consider declaring the {0} as nullable.</source>
+        <target state="translated">{0} "{1}", не допускающий значения NULL, должен содержать значение, отличное от NULL, при выходе из конструктора. Возможно, стоит объявить {0} как допускающий значения NULL.</target>
+        <note />
+      </trans-unit>
+      <trans-unit id="WRN_UninitializedNonNullableEvent_Title">
+        <source>Non-nullable event must contain a non-null value when exiting constructor. Consider declaring the event as nullable.</source>
+        <target state="translated">Событие, не допускающее значения NULL, должно содержать значение, отличное от NULL, при выходе из конструктора. Возможно, стоит объявить событие допускающим значения NULL.</target>
+        <note />
+      </trans-unit>
       <trans-unit id="WRN_UninitializedNonNullableField">
         <source>Non-nullable {0} '{1}' must contain a non-null value when exiting constructor. Consider adding the 'required' modifier or declaring the {0} as nullable.</source>
         <target state="translated">{0} "{1}", не допускающий значения NULL, должен содержать значение, отличное от NULL, при выходе из конструктора. Рассмотрите возможность добавления модификатора "required" или объявления значения {0}, допускающего значение NULL.</target>
@@ -6025,12 +6101,7 @@
         <target state="translated">Параметр не читается. Возможно, вы забыли использовать его для инициализации свойства с таким же именем?</target>
         <note />
       </trans-unit>
-      <trans-unit id="WRN_UnsafeMeaningless">
-        <source>The 'unsafe' modifier does not have any effect here under the current memory safety rules.</source>
-        <target state="translated">Модификатор "unsafe" в данном случае не оказывает влияния в соответствии с действующими правилами безопасности памяти.</target>
-        <note>'unsafe' is a keyword, should not be localized.</note>
-      </trans-unit>
-      <trans-unit id="WRN_UnsafeMeaningless_Title">
+      <trans-unit id="ERR_UnsafeMeaningless">
         <source>The 'unsafe' modifier does not have any effect here under the current memory safety rules.</source>
         <target state="translated">Модификатор "unsafe" в данном случае не оказывает влияния в соответствии с действующими правилами безопасности памяти.</target>
         <note>'unsafe' is a keyword, should not be localized.</note>
@@ -11434,11 +11505,6 @@ Give the compiler some way to differentiate the methods. For example, you can gi
       <trans-unit id="ERR_BadAwaitInStaticVariableInitializer">
         <source>The 'await' operator cannot be used in a static script variable initializer.</source>
         <target state="translated">Оператор "await" невозможно использовать в инициализаторе статической переменной скрипта.</target>
-        <note />
-      </trans-unit>
-      <trans-unit id="ERR_AwaitInUnsafeContext">
-        <source>Cannot await in an unsafe context</source>
-        <target state="translated">Невозможно ожидание в небезопасном контексте.</target>
         <note />
       </trans-unit>
       <trans-unit id="ERR_BadAsyncLacksBody">

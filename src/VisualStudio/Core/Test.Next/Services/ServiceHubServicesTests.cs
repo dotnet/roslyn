@@ -726,12 +726,6 @@ public sealed partial class ServiceHubServicesTests
 
         using var client = await InProcRemoteHostClient.GetTestClientAsync(workspace).ConfigureAwait(false);
 
-        var workspaceConfigurationService = workspace.Services.GetRequiredService<IWorkspaceConfigurationService>();
-
-        _ = await client.TryInvokeAsync<IRemoteInitializationService, (int, string)>(
-            (service, cancellationToken) => service.InitializeAsync(workspaceConfigurationService.Options, TempRoot.Root, cancellationToken),
-            CancellationToken.None).ConfigureAwait(false);
-
         var solution = workspace.CurrentSolution;
         await UpdatePrimaryWorkspace(client, solution);
 
@@ -810,12 +804,6 @@ public sealed partial class ServiceHubServicesTests
 
         using var client = await InProcRemoteHostClient.GetTestClientAsync(workspace).ConfigureAwait(false);
 
-        var workspaceConfigurationService = workspace.Services.GetRequiredService<IWorkspaceConfigurationService>();
-
-        _ = await client.TryInvokeAsync<IRemoteInitializationService, (int, string)>(
-            (service, cancellationToken) => service.InitializeAsync(workspaceConfigurationService.Options, TempRoot.Root, cancellationToken),
-            CancellationToken.None).ConfigureAwait(false);
-
         var solution = workspace.CurrentSolution;
         await UpdatePrimaryWorkspace(client, solution);
 
@@ -864,12 +852,6 @@ public sealed partial class ServiceHubServicesTests
         var tempDocId = AddSimpleDocument(workspace, generator);
 
         using var client = await InProcRemoteHostClient.GetTestClientAsync(workspace).ConfigureAwait(false);
-
-        var workspaceConfigurationService = workspace.Services.GetRequiredService<IWorkspaceConfigurationService>();
-
-        _ = await client.TryInvokeAsync<IRemoteInitializationService, (int, string)>(
-            (service, cancellationToken) => service.InitializeAsync(workspaceConfigurationService.Options, TempRoot.Root, cancellationToken),
-            CancellationToken.None).ConfigureAwait(false);
 
         var solution = workspace.CurrentSolution;
         await UpdatePrimaryWorkspace(client, solution);
@@ -1420,12 +1402,6 @@ public sealed partial class ServiceHubServicesTests
         var normalDocId = AddSimpleDocument(workspace, new CallbackGenerator(() => ("hintName.cs", "// callCount: " + callCount++)));
 
         using var client = await InProcRemoteHostClient.GetTestClientAsync(workspace).ConfigureAwait(false);
-        var workspaceConfigurationService = workspace.Services.GetRequiredService<IWorkspaceConfigurationService>();
-
-        // synchronize the remote workspace with the inproc one
-        _ = await client.TryInvokeAsync<IRemoteInitializationService, (int, string)>(
-            (service, cancellationToken) => service.InitializeAsync(workspaceConfigurationService.Options, TempRoot.Root, cancellationToken),
-            CancellationToken.None).ConfigureAwait(false);
 
         var solution = workspace.CurrentSolution;
         await UpdatePrimaryWorkspace(client, solution);
@@ -1492,10 +1468,6 @@ public sealed partial class ServiceHubServicesTests
         globalOptionService.SetGlobalOption(WorkspaceConfigurationOptionsStorage.SourceGeneratorExecution, executionPreference);
 
         using var client = await InProcRemoteHostClient.GetTestClientAsync(workspace).ConfigureAwait(false);
-        var workspaceConfigurationService = workspace.Services.GetRequiredService<IWorkspaceConfigurationService>();
-        _ = await client.TryInvokeAsync<IRemoteInitializationService, (int, string)>(
-            (service, cancellationToken) => service.InitializeAsync(workspaceConfigurationService.Options, TempRoot.Root, cancellationToken),
-            CancellationToken.None).ConfigureAwait(false);
 
         var callBackCallCount = 0;
         var generator1 = new CallbackGenerator(() => ("hintName.cs", "// callCount: " + ++callBackCallCount));
@@ -1576,10 +1548,6 @@ public sealed partial class ServiceHubServicesTests
         globalOptionService.SetGlobalOption(WorkspaceConfigurationOptionsStorage.SourceGeneratorExecution, SourceGeneratorExecutionPreference.Balanced);
 
         using var client = await InProcRemoteHostClient.GetTestClientAsync(workspace).ConfigureAwait(false);
-        var workspaceConfigurationService = workspace.Services.GetRequiredService<IWorkspaceConfigurationService>();
-        _ = await client.TryInvokeAsync<IRemoteInitializationService, (int, string)>(
-            (service, cancellationToken) => service.InitializeAsync(workspaceConfigurationService.Options, TempRoot.Root, cancellationToken),
-            CancellationToken.None).ConfigureAwait(false);
 
         var callBackCallCount1 = 0;
         var generator1 = new CallbackGenerator(() => ("hintName.cs", "// callCount: " + callBackCallCount1++));
@@ -1655,10 +1623,6 @@ public sealed partial class ServiceHubServicesTests
         globalOptionService.SetGlobalOption(WorkspaceConfigurationOptionsStorage.SourceGeneratorExecution, SourceGeneratorExecutionPreference.Balanced);
 
         using var client = await InProcRemoteHostClient.GetTestClientAsync(workspace).ConfigureAwait(false);
-        var workspaceConfigurationService = workspace.Services.GetRequiredService<IWorkspaceConfigurationService>();
-        _ = await client.TryInvokeAsync<IRemoteInitializationService, (int, string)>(
-            (service, cancellationToken) => service.InitializeAsync(workspaceConfigurationService.Options, TempRoot.Root, cancellationToken),
-            CancellationToken.None).ConfigureAwait(false);
 
         var callBackCallCount = 0;
         var generator1 = new CallbackGenerator(() => ("hintName.cs", "// callCount: " + callBackCallCount++));
@@ -1741,10 +1705,6 @@ public sealed partial class ServiceHubServicesTests
         globalOptionService.SetGlobalOption(WorkspaceConfigurationOptionsStorage.SourceGeneratorExecution, SourceGeneratorExecutionPreference.Balanced);
 
         using var client = await InProcRemoteHostClient.GetTestClientAsync(workspace).ConfigureAwait(false);
-        var workspaceConfigurationService = workspace.Services.GetRequiredService<IWorkspaceConfigurationService>();
-        _ = await client.TryInvokeAsync<IRemoteInitializationService, (int, string)>(
-            (service, cancellationToken) => service.InitializeAsync(workspaceConfigurationService.Options, TempRoot.Root, cancellationToken),
-            CancellationToken.None).ConfigureAwait(false);
 
         var callBackCallCount1 = 0;
         var generator1 = new CallbackGenerator(() => ("hintName.cs", "// callCount: " + callBackCallCount1++));
@@ -1948,14 +1908,13 @@ public sealed partial class ServiceHubServicesTests
         Assert.Equal(1, result.CodeFixAnalysis.DiagnosticIdToCount["CS8300"]);
         Assert.Equal("CSharp.ConflictMarkerResolution.CSharpResolveConflictMarkerCodeFixProvider", result.CodeFixAnalysis.DiagnosticIdToProviderName["CS8300"].Single());
 
-        var logger = new TestTelemetryLogger();
-        Logger.SetLogger(logger);
-        TestTelemetryLogger.TestScope scope;
+        var logger = new TestTelemetryEventSink();
+        using var _ = RoslynTelemetry.Current.AddEventSink(logger);
+        TestTelemetryEventSink.TestScope scope;
         using (CopilotChangeAnalysisUtilities.LogCopilotChangeAnalysis("TestCode", accepted: true, "TestProposalId", result, CancellationToken.None))
         {
             scope = logger.OpenedScopes.Single();
         }
-        Logger.SetLogger(null);
 
         var endEvent = scope.EndEvent;
         Assert.Equal("vs/ide/vbcs/copilot/analyzechange", endEvent.Name);

@@ -96,7 +96,7 @@ internal sealed class SourceGeneratedFileManager : IOpenTextBufferEventListener
         _vsShell = vsShell;
         _threadingContext = threadingContext;
         _textDocumentFactoryService = textDocumentFactoryService;
-        _temporaryDirectory = PathUtilities.EnsureTrailingSeparator(Path.Combine(Path.GetTempPath(), "VSGeneratedDocuments"));
+        _temporaryDirectory = PathUtilities.EnsureTrailingSeparator(Path.Combine(TempPathUtilities.GetTempPath(), "VSGeneratedDocuments"));
         _visualStudioWorkspace = visualStudioWorkspace;
         _visualStudioDocumentNavigationService = visualStudioDocumentNavigationService;
 
@@ -406,6 +406,7 @@ internal sealed class SourceGeneratedFileManager : IOpenTextBufferEventListener
                     // Ensure the encoding matches; this is necessary for debugger checksums to match what is in the PDB.
                     if (_fileManager._textDocumentFactoryService.TryGetTextDocument(_textBuffer, out var textDocument))
                     {
+                        Contract.ThrowIfNull(generatedSource.Encoding, "The generator driver requires an encoding for every added source.");
                         textDocument.Encoding = generatedSource.Encoding;
                     }
 

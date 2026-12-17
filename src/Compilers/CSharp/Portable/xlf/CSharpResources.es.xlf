@@ -222,6 +222,11 @@
         <target state="translated">No se puede pasar el argumento {0} con la palabra clave "ref" en la versión de idioma {1}. Para pasar argumentos "ref" a parámetros "in", actualice a la versión de idioma {2} o superior.</target>
         <note />
       </trans-unit>
+      <trans-unit id="ERR_BadAwaitInFixed">
+        <source>Cannot await in context of a 'fixed' statement</source>
+        <target state="translated">No se puede esperar en el contexto de una instrucción "fixed"</target>
+        <note />
+      </trans-unit>
       <trans-unit id="ERR_BadBinaryReadOnlySpanConcatenation">
         <source>Operator '{0}' cannot be applied to operands of type '{1}' and '{2}' that are not UTF-8 byte representations</source>
         <target state="translated">El operador '{0}' no se puede aplicar a operandos de tipo '{1}' y '{2}' que no sean representaciones de bytes UTF-8</target>
@@ -241,6 +246,11 @@
         <source>No overload for method '{0}' takes {1} 'with(...)' element arguments</source>
         <target state="translated">Ninguna sobrecarga del método '{0}' acepta argumentos del elemento 'with(...)' {1}</target>
         <note />
+      </trans-unit>
+      <trans-unit id="ERR_BadCompilationOptionValueAccepted">
+        <source>Invalid '{0}' value: '{1}'. Accepted values are: {2}</source>
+        <target state="translated">Valor de '{0}' no válido: '{1}'. Los valores aceptados son: {2}</target>
+        <note>{2} is a comma-separated list.</note>
       </trans-unit>
       <trans-unit id="ERR_BadCompoundAssignmentOpArgs">
         <source>Overloaded compound assignment operator '{0}' takes one parameter</source>
@@ -392,17 +402,17 @@
         <target state="translated">El atributo AsyncMethodBuilder no se permite en métodos anónimos sin un tipo de valor devuelto explícito.</target>
         <note />
       </trans-unit>
-      <trans-unit id="ERR_CallerUnsafeExplicitlyImplementingSafe">
+      <trans-unit id="ERR_RequiresUnsafeExplicitlyImplementingSafe">
         <source>Unsafe member '{0}' cannot implement safe member '{1}'</source>
         <target state="translated">El miembro no seguro ''{0}'' no puede implementar el miembro seguro '{1}'</target>
         <note />
       </trans-unit>
-      <trans-unit id="ERR_CallerUnsafeImplicitlyImplementingSafe">
+      <trans-unit id="ERR_RequiresUnsafeImplicitlyImplementingSafe">
         <source>Unsafe member '{0}' cannot implicitly implement safe member '{1}'</source>
         <target state="translated">El miembro no seguro ''{0}'' no puede implementar implícitamente el miembro seguro ''{1}''</target>
         <note />
       </trans-unit>
-      <trans-unit id="ERR_CallerUnsafeOverridingSafe">
+      <trans-unit id="ERR_RequiresUnsafeOverridingSafe">
         <source>Unsafe member '{0}' cannot override safe member '{1}'</source>
         <target state="translated">El miembro no seguro ''{0}'' no puede invalidar el miembro seguro ''{1}''</target>
         <note />
@@ -530,6 +540,11 @@
       <trans-unit id="ERR_CloseUnimplementedInterfaceMemberWrongInitOnly">
         <source>'{0}' does not implement interface member '{1}'. '{2}' cannot implement '{1}'.</source>
         <target state="translated">"{0}" no implementa el miembro de interfaz "{1}". "{2}" no puede implementar "{1}".</target>
+        <note />
+      </trans-unit>
+      <trans-unit id="ERR_ClosedBadDerivedTypesProperty">
+        <source>'System.Runtime.CompilerServices.IsClosedTypeAttribute.DerivedTypes' must be an instance property with public get and set accessors, no parameters, and type 'System.Type[]'.</source>
+        <target state="translated">"System.Runtime.CompilerServices.IsClosedTypeAttribute.DerivedTypes" debe ser una propiedad de instancia con accesores get y set públicos, sin parámetros y de tipo "System.Type[]".</target>
         <note />
       </trans-unit>
       <trans-unit id="ERR_ClosedBaseTypeBaseFromOtherAssembly">
@@ -837,11 +852,6 @@
         <target state="translated">No se permite la aplicación explícita de "System.Runtime.CompilerServices.NullableAttribute".</target>
         <note />
       </trans-unit>
-      <trans-unit id="ERR_ExplicitOrExtendedLayoutFieldRequiresUnsafeOrSafe">
-        <source>Field in an explicit or extended layout type must be marked 'unsafe' or 'safe'.</source>
-        <target state="translated">El campo de un tipo de diseño explícito o extendido debe marcarse como "no seguro" o "seguro".</target>
-        <note>'unsafe' and 'safe' should not be localized.</note>
-      </trans-unit>
       <trans-unit id="ERR_ExplicitParamArrayOrCollection">
         <source>Do not use 'System.ParamArrayAttribute'/'System.Runtime.CompilerServices.ParamCollectionAttribute'. Use the 'params' keyword instead.</source>
         <target state="translated">No use "System.ParamArrayAttribute'/'System.Runtime.CompilerServices.ParamCollectionAttribute". Use la palabra clave "params" en su lugar.</target>
@@ -1027,6 +1037,11 @@
         <target state="translated">La característica "{0}" no está disponible en C# 14.0. Use la versión de lenguaje {1} u otra superior.</target>
         <note />
       </trans-unit>
+      <trans-unit id="ERR_FeatureNotAvailableInVersion15">
+        <source>Feature '{0}' is not available in C# 15.0. Please use language version {1} or greater.</source>
+        <target state="translated">La característica "{0}" no está disponible en C# 15.0. Use la versión de idioma {1} o superior.</target>
+        <note />
+      </trans-unit>
       <trans-unit id="ERR_FeatureNotAvailableInVersion8">
         <source>Feature '{0}' is not available in C# 8.0. Please use language version {1} or greater.</source>
         <target state="translated">La característica "{0}" no está disponible en C# 8.0. Use la versión {1} del lenguaje o una posterior.</target>
@@ -1166,6 +1181,11 @@
         <source>The suppression operator is not allowed in this context</source>
         <target state="translated">No se permite el operador de supresión en este contexto.</target>
         <note />
+      </trans-unit>
+      <trans-unit id="ERR_IllegalUnsafeModifier">
+        <source>Unsafe or safe declaration modifiers may only appear if compiling with /unsafe.</source>
+        <target state="translated">Los modificadores de declaración no segura o segura solo pueden aparecer si se compilan con /unsafe.</target>
+        <note>'Unsafe', 'safe', and '/unsafe' refer to C# keywords and a compiler option.</note>
       </trans-unit>
       <trans-unit id="ERR_ImplicitConversionOperatorCantBeChecked">
         <source>An 'implicit' user-defined conversion operator cannot be declared checked</source>
@@ -1516,6 +1536,16 @@
         <source>The diagnosticId argument to the 'Experimental' attribute must be a valid identifier</source>
         <target state="translated">El argumento diagnosticId del atributo "Experimental" debe ser un identificador válido.</target>
         <note />
+      </trans-unit>
+      <trans-unit id="ERR_InvalidPropertyUnsafeMods">
+        <source>Cannot specify 'unsafe' or 'safe' modifiers on both property or indexer '{0}' and its accessor. Remove one of them.</source>
+        <target state="translated">No se pueden especificar modificadores "unsafe" o "safe" en la propiedad o el indizador "{0}" y su descriptor de acceso. Quite uno de ellos.</target>
+        <note />
+      </trans-unit>
+      <trans-unit id="ERR_LayoutFieldRequiresUnsafeOrSafe">
+        <source>Field in a type with explicit or extended layout, nonzero packing size, or nonzero size must be marked 'unsafe' or 'safe'.</source>
+        <target state="translated">El campo de un tipo con diseño explícito o extendido, tamaño de empaquetado distinto de cero o tamaño distinto de cero debe marcarse como "no seguro" o "seguro".</target>
+        <note>'unsafe' and 'safe' should not be localized.</note>
       </trans-unit>
       <trans-unit id="ERR_MemberProviderInUnionDeclaration">
         <source>A 'union' declaration cannot use a union member provider interface.</source>
@@ -2512,10 +2542,15 @@
         <target state="translated">El entorno de ejecución de destino no admite convenciones de llamada predeterminadas de entorno en tiempo de ejecución o extensible.</target>
         <note />
       </trans-unit>
-      <trans-unit id="ERR_SafeModifierUnsupportedTarget">
-        <source>The 'safe' modifier may only be used on members that are not marked 'unsafe' and are either 'extern', or field-like in types with explicit or extended layout.</source>
-        <target state="translated">El modificador "safe" solo se puede usar en miembros que no están marcados como "unsafe" y que son "extern" o de tipo campo en tipos con diseño explícito o extendido.</target>
-        <note>'safe', 'extern', and 'unsafe' should not be localized.</note>
+      <trans-unit id="ERR_SafeModifierCannotBeUsedWithUnsafe">
+        <source>The 'safe' and 'unsafe' modifiers cannot be used together.</source>
+        <target state="translated">Los modificadores "safe" y "unsafe" no se pueden usar juntos.</target>
+        <note>'safe' and 'unsafe' should not be localized.</note>
+      </trans-unit>
+      <trans-unit id="ERR_SamePropertyUnsafeAccessorMods">
+        <source>Cannot specify the same 'unsafe' or 'safe' modifier on all accessors of property or indexer '{0}'. Instead, put that modifier on the property itself.</source>
+        <target state="translated">No se puede especificar el mismo modificador "unsafe" o "safe" en todos los descriptores de acceso de la propiedad o el indizador "{0}". En su lugar, coloque ese modificador en la propia propiedad.</target>
+        <note />
       </trans-unit>
       <trans-unit id="ERR_ScopedAfterInOutRefReadonly">
         <source>The 'scoped' modifier cannot come after an 'in', 'out', 'ref' or 'readonly' modifier.</source>
@@ -2777,6 +2812,16 @@
         <target state="translated">Lista de parámetros inesperada.</target>
         <note />
       </trans-unit>
+      <trans-unit id="ERR_UnionCaseForbiddenAttribute">
+        <source>Cannot use this attribute on a union case value parameter.</source>
+        <target state="new">Cannot use this attribute on a union case value parameter.</target>
+        <note />
+      </trans-unit>
+      <trans-unit id="ERR_UnionCaseOptionalOrDefaultValueAttributes">
+        <source>Cannot use an attribute that would make a union case value parameter optional or have a default value.</source>
+        <target state="new">Cannot use an attribute that would make a union case value parameter optional or have a default value.</target>
+        <note />
+      </trans-unit>
       <trans-unit id="ERR_UnionConstructorCallsDefaultConstructor">
         <source>A constructor declared in a 'union' declaration must have a 'this' initializer that calls a synthesized constructor or an explicitly declared constructor.</source>
         <target state="translated">Un constructor declarado en una declaración de"unión" debe tener un inicializador "this" que llame a un constructor sintetizado o a un constructor declarado explícitamente.</target>
@@ -2827,10 +2872,10 @@
         <target state="translated">Esta operación solo se puede usar en un contexto no seguro</target>
         <note />
       </trans-unit>
-      <trans-unit id="ERR_UnsafeUninitializedStackAlloc">
-        <source>stackalloc expression without an initializer inside SkipLocalsInit may only be used in an unsafe context</source>
-        <target state="translated">La expresión stackalloc sin un inicializador dentro de SkipLocalsInit solo se puede usar en un contexto no seguro</target>
-        <note>'stackalloc' and 'SkipLocalsInit' are identifiers, should not be localized.</note>
+      <trans-unit id="ERR_UnsafeUnassignedAddressOf">
+        <source>The operand of an address-of expression is not definitely assigned. Ensure the operand is assigned or use an unsafe context.</source>
+        <target state="translated">El operando de una expresión address-of no está asignado definitivamente. Asegúrese de que el operando está asignado o use un contexto no seguro.</target>
+        <note />
       </trans-unit>
       <trans-unit id="ERR_UnscopedRefAttributeInterfaceImplementation">
         <source>UnscopedRefAttribute cannot be applied to an interface implementation because implemented member '{0}' doesn't have this attribute.</source>
@@ -2937,11 +2982,6 @@
         <target state="translated">La directiva using aparecía anteriormente como using global</target>
         <note />
       </trans-unit>
-      <trans-unit id="HDN_RedundantPattern">
-        <source>The pattern is redundant.</source>
-        <target state="translated">El patrón es redundante.</target>
-        <note />
-      </trans-unit>
       <trans-unit id="HDN_RedundantPatternStackGuard">
         <source>The pattern is too complex to analyze for redundancy.</source>
         <target state="translated">El patrón es demasiado complejo para analizar la redundancia.</target>
@@ -2952,9 +2992,9 @@
         <target state="translated">El patrón es demasiado complejo para analizar la redundancia.</target>
         <note />
       </trans-unit>
-      <trans-unit id="HDN_RedundantPattern_Title">
-        <source>The pattern is redundant.</source>
-        <target state="translated">El patrón es redundante.</target>
+      <trans-unit id="ICoalesceOperationIsNotCSharpCoalesceOperation">
+        <source>{0} is not a valid C# coalesce operation</source>
+        <target state="translated">{0} no es una operación de fusión de C# válida</target>
         <note />
       </trans-unit>
       <trans-unit id="IDS_ArrayAccess">
@@ -3232,9 +3272,19 @@
         <target state="translated">inicializadores de campo de estructura</target>
         <note />
       </trans-unit>
+      <trans-unit id="IDS_FeatureTypeParameterInferenceFromConstraints">
+        <source>type parameter inference from constraints</source>
+        <target state="translated">inferencia de parámetros de tipo a partir de restricciones</target>
+        <note />
+      </trans-unit>
       <trans-unit id="IDS_FeatureUnboundGenericTypesInNameof">
         <source>unbound generic types in nameof operator</source>
         <target state="translated">tipos genéricos no enlazados en el operador nameof</target>
+        <note />
+      </trans-unit>
+      <trans-unit id="IDS_FeatureUnionCaseAttributes">
+        <source>attributes on union case types</source>
+        <target state="new">attributes on union case types</target>
         <note />
       </trans-unit>
       <trans-unit id="IDS_FeatureUnions">
@@ -3545,6 +3595,16 @@
       <trans-unit id="WRN_ConvertingLock_Title">
         <source>A value of type 'System.Threading.Lock' converted to a different type will use likely unintended monitor-based locking in 'lock' statement.</source>
         <target state="translated">Un valor de tipo 'System.Threading.Lock' convertido a otro tipo probablemente usará un bloqueo basado en monitor no deseado en la instrucción 'lock' .</target>
+        <note />
+      </trans-unit>
+      <trans-unit id="WRN_DeprecatedFeatureFlag">
+        <source>Feature flag '{0}' is deprecated and will be removed in a future version. Use MSBuild property '{1}' or compiler option '{2}' instead.</source>
+        <target state="translated">La marca de característica '{0}' está en desuso y se quitará en una versión futura. Use la propiedad MSBuild '{1}' o la opción del compilador '{2}' en su lugar.</target>
+        <note />
+      </trans-unit>
+      <trans-unit id="WRN_DeprecatedFeatureFlag_Title">
+        <source>Feature flag is deprecated</source>
+        <target state="translated">La marca de característica está en desuso</target>
         <note />
       </trans-unit>
       <trans-unit id="WRN_DoNotCompareFunctionPointers">
@@ -4250,7 +4310,7 @@
 
                        - LANGUAGE -
 -checked[+|-]                 Generate overflow checks
--unsafe[+|-]                  Allow 'unsafe' code
+-unsafe[+|-]                  Allow 'unsafe' code and 'safe' modifiers
 -define:&lt;symbol list&gt;         Define conditional compilation symbol(s) (Short
                               form: -d)
 -langversion:?                Display the allowed values for language version
@@ -4263,6 +4323,9 @@
 -nullable[+|-]                Specify nullable context option enable|disable.
 -nullable:{enable|disable|warnings|annotations}
                               Specify nullable context option enable|disable|warnings|annotations.
+-memorysafetyrulesversion:&lt;n&gt;  Set memory safety rules version as
+                              `1` (legacy),
+                              `2` (updated: unsafe members require unsafe context at use site)
 
                        - SECURITY -
 -delaysign[+|-]               Delay-sign the assembly using only the public
@@ -4410,7 +4473,7 @@
 
                        - LENGUAJE -
 -checked[+|-]                 Generar comprobaciones de desbordamiento
--unsafe[+|-]                  Permitir código no seguro
+-unsafe[+|-] Permitir el código "unsafe" y los modificadores "safe"
 -define:&lt;lista de símbolos&gt;         Definir los símbolos de la compilación condicional (forma
                               corta: -d)
 -langversion:?                Muestra los valores permitidos para la versión del lenguaje
@@ -4423,18 +4486,21 @@
 -nullable[+|-]                Especificar la opción de contexto que acepta valores NULL: habilitar|deshabilitar.
 -nullable:{enable|disable|warnings|annotations}
                               Especifique la opción de contexto que acepta valores NULL: enable|disable|warnings|annotations.
+-memorysafetyrulesversion:&lt;n&gt; Establecer la versión de las reglas de seguridad de memoria como
+                              `1` (heredado),
+                              `2` (actualizado: los miembros no seguros requieren un contexto no seguros en el sitio de uso)
 
                        - SEGURIDAD -
 -delaysign[+|-]                   Retrasar la firma del ensamblado usando solo la parte pública
                               de la clave de nombre seguro
 -publicsign[+|-]                  Firmar públicamente el ensamblado usando solo la parte pública
                               de la clave de nombre seguro
--keyfile:&lt;archivo&gt;                   Especificar un archivo de clave de nombre seguro
--keycontainer:&lt;cadena&gt;            Especificar un contenedor de claves de nombre seguro
+-keyfile:&lt;file&gt;                   Especificar un archivo de clave de nombre seguro
+-keycontainer:&lt;string&gt;            Especificar un contenedor de claves de nombre seguro
 -highentropyva[+|-]               Habilitar ASLR de alta entropía
 
                        - VARIOS -
-@&lt;archivo&gt;                       Leer el archivo de respuesta para obtener más opciones
+@&lt;file&gt;                       Leer el archivo de respuesta para obtener más opciones
 -help                         Mostrar este mensaje de uso  (forma corta: -?)
 -nologo                       Suprimir el mensaje de copyright del compilador
 -noconfig                         No incluir automáticamente el archivo CSC.RSP
@@ -4442,14 +4508,14 @@
 -version                          Mostrar el número de versión del compilador y salir.
 
                        - AVANZADO -
--baseaddress:&lt;dirección&gt;        Dirección base para la biblioteca que se compilará
--checksumalgorithm:&lt;alg.&gt;      Especificar el algoritmo para calcular la suma de comprobación
+-baseaddress:&lt;address&gt;        Dirección base para la biblioteca que se compilará
+-checksumalgorithm:&lt;alg&gt;      Especificar el algoritmo para calcular el archivo de origen
                               del archivo de origen almacenada en PDB. Los valores admitidos son:
-                              SHA1, SHA256 (predeterminado), SHA384 o SHA512.
+                              SHA1, SHA256 (predeterminado), SHA384, or SHA512.
 -codepage:&lt;n&gt;                 Especificar la página de códigos que se va a utilizar cuando se abren los archivos de código
                               fuente
 -utf8output                   Salida de mensajes del compilador en codificación UTF-8
--main:&lt;tipo&gt;                  Especificar el tipo que contiene el punto de entrada
+-main:&lt;type&gt;                  Especificar el tipo que contiene el punto de entrada
                               (omitir todos los demás puntos de entrada posibles) (forma
                               corta: -m)
 -fullpaths                    El compilador genera rutas de acceso completas
@@ -4458,25 +4524,25 @@
 -pathmap:&lt;K1&gt;=&lt;V1&gt;,&lt;K2&gt;=&lt;V2&gt;,...
                               Especifique una asignación para los nombres de ruta de acceso de origen generados por
                               el compilador.
--pdb:&lt;archivo&gt;                   Especificar el nombre del archivo de información de depuración (predeterminado:
+-pdb:&lt;file&gt;                   Especificar el nombre del archivo de información de depuración (predeterminado:
                               nombre de archivo de salida con extensión .pdb)
 -errorendlocation             Línea de salida y columna de la ubicación final de
                               cada error
 -preferreduilang                  Especificar el nombre del idioma de salida preferido.
--nosdkpath                        Deshabilitar la búsqueda de rutas de acceso SDK predeterminadas para los ensamblados de biblioteca estándar.
--sdkpath:&lt;ruta&gt;             Ruta de acceso usada para buscar ensamblados de biblioteca estándar.
+-nosdkpath                        Deshabilitar la búsqueda de rutas de acceso SDK predeterminadas para la biblioteca estándar.
+-sdkpath:&lt;path&gt;             Ruta de acceso usada para buscar ensamblados de biblioteca estándar.
 -nostdlib                         No hacer referencia a bibliotecas estándar (mscorlib.dll)
--subsystemversion:&lt;cadena&gt;    Especificar versión del subsistema de este ensamblado
--lib:&lt;lista de archivos&gt;              Especificar directorios adicionales en los que buscar
+-subsystemversion:&lt;string&gt;    Especificar versión del subsistema de este ensamblado
+-lib:&lt;file list&gt;              Especificar directorios adicionales en los que buscar
                               referencias
--errorreport:&lt;cadena&gt;             Especificar cómo controlar los errores del compilador interno:
+-errorreport:&lt;string&gt;             Especificar cómo controlar los errores del compilador interno:
                               solicitar, enviar, poner en cola o ninguno. El valor predeterminado es 
-                              en cola.
--appconfig:&lt;archivo&gt;             Especificar un archivo de configuración de la aplicación
+                              cola.
+-appconfig:&lt;file&gt;             Especificar un archivo de configuración de la aplicación
                               que contiene la configuración de enlace del ensamblado
--moduleassemblyname:&lt;cadena&gt;  Nombre del ensamblado del que formará parte
+-moduleassemblyname:&lt;string&gt;  Nombre del ensamblado del que formará parte
                               este módulo
--modulename:&lt;cadena&gt;          Especificar el nombre del módulo de origen
+-modulename:&lt;string&gt;          Especificar el nombre del módulo de origen
 -generatedfilesout:&lt;dir&gt;      Colocar archivos generados durante la compilación en el
                               directorio especificado.
 -reportivts[+|-]                  Información de salida sobre todos los IVT concedidos a este
@@ -5995,6 +6061,16 @@
         <target state="translated">La propiedad que admite valores NULL debe contener un valor que no sea null al salir del constructor. Considere agregar el modificador “required”, declarar la propiedad como que no acepta valores null o manejar de forma segura el caso en que “field” sea null en el accesor “get”.</target>
         <note />
       </trans-unit>
+      <trans-unit id="WRN_UninitializedNonNullableEvent">
+        <source>Non-nullable {0} '{1}' must contain a non-null value when exiting constructor. Consider declaring the {0} as nullable.</source>
+        <target state="translated">El elemento {0} "{1}" que no acepta valores NULL debe contener un valor distinto de NULL al salir del constructor. Considere la posibilidad de declarar el elemento {0} como que admite un valor NULL.</target>
+        <note />
+      </trans-unit>
+      <trans-unit id="WRN_UninitializedNonNullableEvent_Title">
+        <source>Non-nullable event must contain a non-null value when exiting constructor. Consider declaring the event as nullable.</source>
+        <target state="translated">El evento que no acepta valores NULL debe contener un valor distinto de NULL al salir del constructor. Considere la posibilidad de declarar el evento como que admite un valor NULL.</target>
+        <note />
+      </trans-unit>
       <trans-unit id="WRN_UninitializedNonNullableField">
         <source>Non-nullable {0} '{1}' must contain a non-null value when exiting constructor. Consider adding the 'required' modifier or declaring the {0} as nullable.</source>
         <target state="translated">El elemento {0} "{1}" que no acepta valores NULL debe contener un valor distinto de NULL al salir del constructor. Considere la posibilidad de agregar el modificador "required'"o declarar el {0} como un valor que acepta valores NULL.</target>
@@ -6025,12 +6101,7 @@
         <target state="translated">El parámetro no se ha leído ¿Olvidó usarlo para inicializar la propiedad con ese nombre?</target>
         <note />
       </trans-unit>
-      <trans-unit id="WRN_UnsafeMeaningless">
-        <source>The 'unsafe' modifier does not have any effect here under the current memory safety rules.</source>
-        <target state="translated">El modificador "unsafe" no tiene ningún efecto aquí en las reglas de seguridad de memoria actuales.</target>
-        <note>'unsafe' is a keyword, should not be localized.</note>
-      </trans-unit>
-      <trans-unit id="WRN_UnsafeMeaningless_Title">
+      <trans-unit id="ERR_UnsafeMeaningless">
         <source>The 'unsafe' modifier does not have any effect here under the current memory safety rules.</source>
         <target state="translated">El modificador "unsafe" no tiene ningún efecto aquí en las reglas de seguridad de memoria actuales.</target>
         <note>'unsafe' is a keyword, should not be localized.</note>
@@ -11434,11 +11505,6 @@ Indique al compilador alguna forma de diferenciar los métodos. Por ejemplo, pue
       <trans-unit id="ERR_BadAwaitInStaticVariableInitializer">
         <source>The 'await' operator cannot be used in a static script variable initializer.</source>
         <target state="translated">El operador 'await' no se puede usar en un inicializador de variable de script estático.</target>
-        <note />
-      </trans-unit>
-      <trans-unit id="ERR_AwaitInUnsafeContext">
-        <source>Cannot await in an unsafe context</source>
-        <target state="translated">No se puede usar await en un contexto no seguro.</target>
         <note />
       </trans-unit>
       <trans-unit id="ERR_BadAsyncLacksBody">

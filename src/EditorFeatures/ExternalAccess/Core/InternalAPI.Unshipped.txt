@@ -1,0 +1,7 @@
+#nullable enable
+Microsoft.CodeAnalysis.ExternalAccess.Debugger.DebuggerFindReferencesService
+Microsoft.CodeAnalysis.ExternalAccess.Debugger.DebuggerFindReferencesService.DebuggerFindReferencesService(Microsoft.CodeAnalysis.Options.IGlobalOptionService! globalOptions, System.Lazy<Microsoft.CodeAnalysis.Editor.Host.IStreamingFindUsagesPresenter!>! streamingPresenter) -> void
+Microsoft.CodeAnalysis.ExternalAccess.Debugger.DebuggerFindReferencesService.FindSymbolReferencesAsync(Microsoft.CodeAnalysis.ISymbol! symbol, Microsoft.CodeAnalysis.Project! project, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Microsoft.VisualStudio.ExternalAccess.Debugger.DebuggerFindReferencesService
+Microsoft.VisualStudio.ExternalAccess.Debugger.DebuggerFindReferencesService.DebuggerFindReferencesService(Microsoft.CodeAnalysis.Options.IGlobalOptionService! globalOptions, System.Lazy<Microsoft.CodeAnalysis.Editor.Host.IStreamingFindUsagesPresenter!>! streamingPresenter) -> void
+Microsoft.VisualStudio.ExternalAccess.Debugger.DebuggerFindReferencesService.FindSymbolReferencesAsync(Microsoft.CodeAnalysis.ISymbol! symbol, Microsoft.CodeAnalysis.Project! project, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!

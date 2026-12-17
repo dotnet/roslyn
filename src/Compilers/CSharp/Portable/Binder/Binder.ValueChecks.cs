@@ -6,6 +6,7 @@ using System;
 using System.Collections.Immutable;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
 using System.Linq;
 using Microsoft.CodeAnalysis.CSharp.Symbols;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -822,22 +823,6 @@ namespace Microsoft.CodeAnalysis.CSharp
                         return expr;
                     }
                     break;
-
-                case BoundKind.PointerIndirectionOperator:
-                    if ((valueKind & BindValueKind.RefersToLocation) == BindValueKind.RefersToLocation)
-                    {
-                        var pointerIndirection = (BoundPointerIndirectionOperator)expr;
-                        expr = pointerIndirection.Update(pointerIndirection.Operand, refersToLocation: true, pointerIndirection.Type);
-                    }
-                    break;
-
-                case BoundKind.PointerElementAccess:
-                    if ((valueKind & BindValueKind.RefersToLocation) == BindValueKind.RefersToLocation)
-                    {
-                        var elementAccess = (BoundPointerElementAccess)expr;
-                        expr = elementAccess.Update(elementAccess.Expression, elementAccess.Index, elementAccess.Checked, refersToLocation: true, elementAccess.Type);
-                    }
-                    break;
             }
 
             bool hasResolutionErrors = false;
@@ -888,6 +873,7 @@ namespace Microsoft.CodeAnalysis.CSharp
 
                     return new BoundBadExpression(
                         expr.Syntax,
+                        isInUnsafeRegion: expr.IsInUnsafeRegion,
                         methodGroup.ResultKind,
                         (object)otherSymbol == null ? ImmutableArray<Symbol>.Empty : ImmutableArray.Create(otherSymbol),
                         receiver == null ? ImmutableArray<BoundExpression>.Empty : ImmutableArray.Create(AdjustBadExpressionChild(receiver)),
@@ -1865,7 +1851,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             else
             {
                 // Unsafe member access for compound assignment is checked against the accessors elsewhere.
-                ReportDiagnosticsIfUnsafeMemberAccess(diagnostics, eventSymbol, eventSyntax);
+                ReportDiagnosticsIfUnsafeMemberAccess(diagnostics, eventSymbol, eventSyntax, boundEvent.IsInUnsafeRegion);
 
                 if (!boundEvent.IsUsableAsField)
                 {
@@ -2080,7 +2066,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                     }
 
                     ReportDiagnosticsIfObsolete(diagnostics, setMethod, node, receiver?.Kind == BoundKind.BaseReference);
-                    ReportDiagnosticsIfUnsafeMemberAccess(diagnostics, setMethod, node);
+                    ReportDiagnosticsIfUnsafeMemberAccess(diagnostics, setMethod, node, expr.IsInUnsafeRegion);
 
                     var setValueKind = setMethod.IsEffectivelyReadOnly ? BindValueKind.RValue : BindValueKind.Assignable;
                     if (RequiresVariableReceiver(receiver, setMethod) && !CheckIsValidReceiverForVariable(node, receiver, setValueKind, diagnostics))
@@ -2131,7 +2117,7 @@ namespace Microsoft.CodeAnalysis.CSharp
 
                     CheckImplicitThisCopyInReadOnlyMember(receiver, getMethod, diagnostics);
                     ReportDiagnosticsIfObsolete(diagnostics, getMethod, node, receiver?.Kind == BoundKind.BaseReference);
-                    ReportDiagnosticsIfUnsafeMemberAccess(diagnostics, getMethod, node);
+                    ReportDiagnosticsIfUnsafeMemberAccess(diagnostics, getMethod, node, expr.IsInUnsafeRegion);
 
                     if (IsBadBaseAccess(node, receiver, getMethod, diagnostics, propertySymbol) ||
                         reportUseSite(getMethod))
@@ -2675,7 +2661,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                     AssertVisited(receiver);
 #endif
                     // Equivalent to a non-ref local with the underlying receiver as an initializer provided at declaration 
-                    receiver = new BoundCapturedReceiverPlaceholder(receiver.Syntax, receiver, receiver.Type).MakeCompilerGenerated();
+                    receiver = new BoundCapturedReceiverPlaceholder(receiver.Syntax, isInUnsafeRegion: receiver.IsInUnsafeRegion, receiver, receiver.Type).MakeCompilerGenerated();
                 }
 
                 var tuple = getReceiver(methodInvocationInfo.MethodInfo, receiver);
@@ -3105,7 +3091,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             string parameterName = parameter.Name;
             if (string.IsNullOrEmpty(parameterName))
             {
-                parameterName = parameter.Ordinal.ToString();
+                parameterName = parameter.Ordinal.ToString(CultureInfo.InvariantCulture);
             }
             return parameterName;
         }

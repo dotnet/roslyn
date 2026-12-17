@@ -7,11 +7,23 @@ public sealed class TagHelperHtmlAttributeIntermediateNode : IntermediateNode
 {
     public required string AttributeName { get; init; }
     public required AttributeStructure AttributeStructure { get; init; }
+    internal SourceSpan? AttributeNameSpan { get; init; }
+    internal bool IsDirectiveAttributeCandidate { get; init; }
 
     public override IntermediateNodeCollection Children { get => field ??= []; }
 
     public override void Accept(IntermediateNodeVisitor visitor)
         => visitor.VisitTagHelperHtmlAttribute(this);
+
+    protected override IntermediateNode CloneNode()
+        => new TagHelperHtmlAttributeIntermediateNode
+        {
+            AttributeName = AttributeName,
+            AttributeStructure = AttributeStructure,
+            AttributeNameSpan = AttributeNameSpan,
+            IsDirectiveAttributeCandidate = IsDirectiveAttributeCandidate,
+            IsSynthesizedHelper = IsSynthesizedHelper,
+        };
 
     public override void FormatNode(IntermediateNodeFormatter formatter)
     {

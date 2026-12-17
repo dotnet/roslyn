@@ -827,28 +827,26 @@ new partial partial Goo();
             }
 
             tree = UsingTree(src,
-                // (1,13): error CS1525: Invalid expression term 'partial'
+                // (1,21): error CS1520: Method must have a return type
                 // new partial partial Goo();
-                Diagnostic(ErrorCode.ERR_InvalidExprTerm, "partial").WithArguments("partial").WithLocation(1, 13),
-                // (1,13): error CS1003: Syntax error, ',' expected
-                // new partial partial Goo();
-                Diagnostic(ErrorCode.ERR_SyntaxError, "partial").WithArguments(",").WithLocation(1, 13));
+                Diagnostic(ErrorCode.ERR_MemberNeedsType, "Goo").WithLocation(1, 21));
 
             N(SyntaxKind.CompilationUnit);
             {
-                N(SyntaxKind.FieldDeclaration);
+                N(SyntaxKind.MethodDeclaration);
                 {
                     N(SyntaxKind.NewKeyword);
-                    N(SyntaxKind.VariableDeclaration);
+                    N(SyntaxKind.PartialKeyword);
+                    N(SyntaxKind.PartialKeyword);
+                    M(SyntaxKind.PredefinedType);
                     {
-                        N(SyntaxKind.IdentifierName);
-                        {
-                            N(SyntaxKind.IdentifierToken, "partial");
-                        }
-                        M(SyntaxKind.VariableDeclarator);
-                        {
-                            M(SyntaxKind.IdentifierToken);
-                        }
+                        M(SyntaxKind.VoidKeyword);
+                    }
+                    N(SyntaxKind.IdentifierToken, "Goo");
+                    N(SyntaxKind.ParameterList);
+                    {
+                        N(SyntaxKind.OpenParenToken);
+                        N(SyntaxKind.CloseParenToken);
                     }
                     N(SyntaxKind.SemicolonToken);
                 }
@@ -2185,9 +2183,9 @@ partial void Goo(){};
 partial enum @en {};
 ";
             CreateCompilation(test).VerifyDiagnostics(
-                // (2,14): error CS0267: The 'partial' modifier can only appear immediately before 'class', 'record', 'struct', 'interface', or a method return type.
+                // (2,1): error CS0267: The 'partial' modifier can only appear immediately before 'class', 'record', 'struct', 'interface', 'event', an instance constructor name, or a method or property return type.
                 // partial enum @en {};
-                Diagnostic(ErrorCode.ERR_PartialMisplaced, "@en").WithLocation(2, 14));
+                Diagnostic(ErrorCode.ERR_PartialMisplaced, "partial").WithLocation(2, 1));
         }
 
         [Fact]
@@ -2479,18 +2477,9 @@ partial partial<int> Goo() { }
                 // (11,9): error CS1520: Method must have a return type
                 // partial Goo() { } 
                 Diagnostic(ErrorCode.ERR_MemberNeedsType, "Goo").WithLocation(11, 9),
-                // (12,9): error CS1525: Invalid expression term 'partial'
+                // (12,17): error CS1520: Method must have a return type
                 // partial partial Goo() { } 
-                Diagnostic(ErrorCode.ERR_InvalidExprTerm, "partial").WithArguments("partial").WithLocation(12, 9),
-                // (12,9): error CS1003: Syntax error, ',' expected
-                // partial partial Goo() { } 
-                Diagnostic(ErrorCode.ERR_SyntaxError, "partial").WithArguments(",").WithLocation(12, 9),
-                // (12,17): error CS1002: ; expected
-                // partial partial Goo() { } 
-                Diagnostic(ErrorCode.ERR_SemicolonExpected, "Goo").WithLocation(12, 17),
-                // (12,23): error CS1002: ; expected
-                // partial partial Goo() { } 
-                Diagnostic(ErrorCode.ERR_SemicolonExpected, "{").WithLocation(12, 23));
+                Diagnostic(ErrorCode.ERR_MemberNeedsType, "Goo").WithLocation(12, 17));
 
             N(SyntaxKind.CompilationUnit);
             {
@@ -2666,42 +2655,20 @@ partial partial<int> Goo() { }
                         N(SyntaxKind.CloseBraceToken);
                     }
                 }
-                N(SyntaxKind.FieldDeclaration);
+                N(SyntaxKind.MethodDeclaration);
                 {
-                    N(SyntaxKind.VariableDeclaration);
+                    N(SyntaxKind.PartialKeyword);
+                    N(SyntaxKind.PartialKeyword);
+                    M(SyntaxKind.PredefinedType);
                     {
-                        N(SyntaxKind.IdentifierName);
-                        {
-                            N(SyntaxKind.IdentifierToken, "partial");
-                        }
-                        M(SyntaxKind.VariableDeclarator);
-                        {
-                            M(SyntaxKind.IdentifierToken);
-                        }
+                        M(SyntaxKind.VoidKeyword);
                     }
-                    M(SyntaxKind.SemicolonToken);
-                }
-                N(SyntaxKind.GlobalStatement);
-                {
-                    N(SyntaxKind.ExpressionStatement);
+                    N(SyntaxKind.IdentifierToken, "Goo");
+                    N(SyntaxKind.ParameterList);
                     {
-                        N(SyntaxKind.InvocationExpression);
-                        {
-                            N(SyntaxKind.IdentifierName);
-                            {
-                                N(SyntaxKind.IdentifierToken, "Goo");
-                            }
-                            N(SyntaxKind.ArgumentList);
-                            {
-                                N(SyntaxKind.OpenParenToken);
-                                N(SyntaxKind.CloseParenToken);
-                            }
-                        }
-                        M(SyntaxKind.SemicolonToken);
+                        N(SyntaxKind.OpenParenToken);
+                        N(SyntaxKind.CloseParenToken);
                     }
-                }
-                N(SyntaxKind.GlobalStatement);
-                {
                     N(SyntaxKind.Block);
                     {
                         N(SyntaxKind.OpenBraceToken);
@@ -10242,6 +10209,19 @@ Console.WriteLine(""Hi!"");", TestOptions.Script);
             TestShebang(root.GetDirectives().Single(), command);
         }
 
+        [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86561")]
+        public void ShebangContentIsStructural()
+        {
+            var tree = ParseAndValidate("#!/usr/bin/env dotnet", TestOptions.Script);
+            var shebang = Assert.IsType<ShebangDirectiveTriviaSyntax>(tree.GetCompilationUnitRoot().GetDirectives().Single());
+            var content = shebang.Content;
+
+            Assert.Same(shebang, content.Parent);
+            Assert.Equal(content, shebang.ChildNodesAndTokens()[2].AsToken());
+            Assert.Equal(shebang.ExclamationToken, content.GetPreviousToken(includeZeroWidth: true));
+            Assert.Equal(shebang.EndOfDirectiveToken, content.GetNextToken(includeZeroWidth: true));
+        }
+
         [Fact]
         public void ShebangNotFirstCharacter()
         {
@@ -10295,15 +10275,15 @@ Console.WriteLine(""Hi!"");", TestOptions.Script);
                 new ErrorDescription { Code = (int)ErrorCode.ERR_PPShebangInProjectBasedProgram, Line = 1, Column = 2 });
         }
 
-        private void TestShebang(SyntaxTrivia trivia, string expectedSkippedText)
+        private void TestShebang(SyntaxTrivia trivia, string expectedContent)
         {
             Assert.True(trivia.IsDirective);
             Assert.Equal(SyntaxKind.ShebangDirectiveTrivia, trivia.Kind());
             Assert.True(trivia.HasStructure);
-            TestShebang((ShebangDirectiveTriviaSyntax)trivia.GetStructure(), expectedSkippedText);
+            TestShebang((ShebangDirectiveTriviaSyntax)trivia.GetStructure(), expectedContent);
         }
 
-        private void TestShebang(DirectiveTriviaSyntax directive, string expectedSkippedText)
+        private void TestShebang(DirectiveTriviaSyntax directive, string expectedContent)
         {
             var shebang = (ShebangDirectiveTriviaSyntax)directive;
             Assert.False(shebang.HasStructuredTrivia);
@@ -10312,13 +10292,11 @@ Console.WriteLine(""Hi!"");", TestOptions.Script);
             var endOfDirective = shebang.EndOfDirectiveToken;
             Assert.Equal(SyntaxKind.EndOfDirectiveToken, endOfDirective.Kind());
             Assert.Equal(0, endOfDirective.Span.Length);
-            var skippedText = endOfDirective.LeadingTrivia.Single();
-            Assert.Equal(SyntaxKind.PreprocessingMessageTrivia, skippedText.Kind());
-            Assert.Equal(expectedSkippedText, skippedText.ToString());
+            Assert.Empty(endOfDirective.LeadingTrivia);
             var content = shebang.Content;
             Assert.False(content.HasLeadingTrivia || content.HasTrailingTrivia);
             Assert.Equal(SyntaxKind.StringLiteralToken, content.Kind());
-            Assert.Equal(expectedSkippedText, content.ToString());
+            Assert.Equal(expectedContent, content.ToString());
         }
 
         #endregion

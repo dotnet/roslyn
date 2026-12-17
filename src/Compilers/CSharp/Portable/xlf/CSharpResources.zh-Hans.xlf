@@ -222,6 +222,11 @@
         <target state="translated">不能在语言版本 {1} 中使用 “ref” 关键字传递参数 {0}。要将 “ref” 参数传递给 “in” 参数，请升级到语言版本 {2} 或更高版本。</target>
         <note />
       </trans-unit>
+      <trans-unit id="ERR_BadAwaitInFixed">
+        <source>Cannot await in context of a 'fixed' statement</source>
+        <target state="translated">无法在 "fixed" 语句的上下文中使用 await</target>
+        <note />
+      </trans-unit>
       <trans-unit id="ERR_BadBinaryReadOnlySpanConcatenation">
         <source>Operator '{0}' cannot be applied to operands of type '{1}' and '{2}' that are not UTF-8 byte representations</source>
         <target state="translated">运算符 "{0}" 不能应用于类型为 "{1}" 和 "{2}" 的非 UTF-8 字节表示形式的操作数</target>
@@ -241,6 +246,11 @@
         <source>No overload for method '{0}' takes {1} 'with(...)' element arguments</source>
         <target state="translated">“{0}”方法的重载未接受 {1} with(...) 元素参数</target>
         <note />
+      </trans-unit>
+      <trans-unit id="ERR_BadCompilationOptionValueAccepted">
+        <source>Invalid '{0}' value: '{1}'. Accepted values are: {2}</source>
+        <target state="translated">“{0}”值无效:“{1}”。接受的值为: {2}</target>
+        <note>{2} is a comma-separated list.</note>
       </trans-unit>
       <trans-unit id="ERR_BadCompoundAssignmentOpArgs">
         <source>Overloaded compound assignment operator '{0}' takes one parameter</source>
@@ -392,17 +402,17 @@
         <target state="translated">没有显式返回类型的匿名方法不允许使用 AsyncMethodBuilder 属性。</target>
         <note />
       </trans-unit>
-      <trans-unit id="ERR_CallerUnsafeExplicitlyImplementingSafe">
+      <trans-unit id="ERR_RequiresUnsafeExplicitlyImplementingSafe">
         <source>Unsafe member '{0}' cannot implement safe member '{1}'</source>
         <target state="translated">不安全的成员“{0}”无法实现安全成员“{1}”</target>
         <note />
       </trans-unit>
-      <trans-unit id="ERR_CallerUnsafeImplicitlyImplementingSafe">
+      <trans-unit id="ERR_RequiresUnsafeImplicitlyImplementingSafe">
         <source>Unsafe member '{0}' cannot implicitly implement safe member '{1}'</source>
         <target state="translated">不安全的成员“{0}”无法隐式实现安全成员“{1}”</target>
         <note />
       </trans-unit>
-      <trans-unit id="ERR_CallerUnsafeOverridingSafe">
+      <trans-unit id="ERR_RequiresUnsafeOverridingSafe">
         <source>Unsafe member '{0}' cannot override safe member '{1}'</source>
         <target state="translated">不安全的成员“{0}”无法覆盖安全成员“{1}”</target>
         <note />
@@ -530,6 +540,11 @@
       <trans-unit id="ERR_CloseUnimplementedInterfaceMemberWrongInitOnly">
         <source>'{0}' does not implement interface member '{1}'. '{2}' cannot implement '{1}'.</source>
         <target state="translated">“{0}”不实现接口成员“{1}”。“{2}”无法实现“{1}”。</target>
+        <note />
+      </trans-unit>
+      <trans-unit id="ERR_ClosedBadDerivedTypesProperty">
+        <source>'System.Runtime.CompilerServices.IsClosedTypeAttribute.DerivedTypes' must be an instance property with public get and set accessors, no parameters, and type 'System.Type[]'.</source>
+        <target state="translated">"‌System.Runtime.CompilerServices.IsClosedTypeAttribute.DerivedTypes"‌ 必须是一个实例属性，具备公共的 get 和 set 访问器，无参数，且类型为 "‌System.Type[]"‌。</target>
         <note />
       </trans-unit>
       <trans-unit id="ERR_ClosedBaseTypeBaseFromOtherAssembly">
@@ -837,11 +852,6 @@
         <target state="translated">不允许显示应用 “System.Runtime.CompilerServices.NullableAttribute”。</target>
         <note />
       </trans-unit>
-      <trans-unit id="ERR_ExplicitOrExtendedLayoutFieldRequiresUnsafeOrSafe">
-        <source>Field in an explicit or extended layout type must be marked 'unsafe' or 'safe'.</source>
-        <target state="translated">显式或扩展布局类型中的字段必须标记为 "unsafe" 或 "safe"。</target>
-        <note>'unsafe' and 'safe' should not be localized.</note>
-      </trans-unit>
       <trans-unit id="ERR_ExplicitParamArrayOrCollection">
         <source>Do not use 'System.ParamArrayAttribute'/'System.Runtime.CompilerServices.ParamCollectionAttribute'. Use the 'params' keyword instead.</source>
         <target state="translated">Do not use 'System.ParamArrayAttribute'/'System.Runtime.CompilerServices.ParamCollectionAttribute'.请改用关键字“params”。</target>
@@ -1027,6 +1037,11 @@
         <target state="translated">功能 '{0}' 在 C# 14.0 中不可用。请使用语言版本 {1} 或更高版本。</target>
         <note />
       </trans-unit>
+      <trans-unit id="ERR_FeatureNotAvailableInVersion15">
+        <source>Feature '{0}' is not available in C# 15.0. Please use language version {1} or greater.</source>
+        <target state="translated">功能“{0}”在 C# 15.0 中不可用。请使用语言版本 {1} 或更高版本。</target>
+        <note />
+      </trans-unit>
       <trans-unit id="ERR_FeatureNotAvailableInVersion8">
         <source>Feature '{0}' is not available in C# 8.0. Please use language version {1} or greater.</source>
         <target state="translated">功能“{0}”在 C# 8.0 中不可用。请使用语言版本 {1} 或更高版本。</target>
@@ -1166,6 +1181,11 @@
         <source>The suppression operator is not allowed in this context</source>
         <target state="translated">此上下文中不允许使用抑制运算符</target>
         <note />
+      </trans-unit>
+      <trans-unit id="ERR_IllegalUnsafeModifier">
+        <source>Unsafe or safe declaration modifiers may only appear if compiling with /unsafe.</source>
+        <target state="translated">只有在使用 /unsafe 编译时，才能使用 Unsafe 或 safe 声明修饰符。</target>
+        <note>'Unsafe', 'safe', and '/unsafe' refer to C# keywords and a compiler option.</note>
       </trans-unit>
       <trans-unit id="ERR_ImplicitConversionOperatorCantBeChecked">
         <source>An 'implicit' user-defined conversion operator cannot be declared checked</source>
@@ -1516,6 +1536,16 @@
         <source>The diagnosticId argument to the 'Experimental' attribute must be a valid identifier</source>
         <target state="translated">“Experimental” 属性的 diagnosticId 参数必须是有效的标识符</target>
         <note />
+      </trans-unit>
+      <trans-unit id="ERR_InvalidPropertyUnsafeMods">
+        <source>Cannot specify 'unsafe' or 'safe' modifiers on both property or indexer '{0}' and its accessor. Remove one of them.</source>
+        <target state="translated">不能在属性或索引器“{0}”及其访问器上指定 "unsafe" 或 "safe" 修饰符。请删除其中一个。</target>
+        <note />
+      </trans-unit>
+      <trans-unit id="ERR_LayoutFieldRequiresUnsafeOrSafe">
+        <source>Field in a type with explicit or extended layout, nonzero packing size, or nonzero size must be marked 'unsafe' or 'safe'.</source>
+        <target state="translated">显式布局或扩展布局的类型中，具有非零打包大小或非零大小的字段必须标记为 "unsafe" 或 "safe"。</target>
+        <note>'unsafe' and 'safe' should not be localized.</note>
       </trans-unit>
       <trans-unit id="ERR_MemberProviderInUnionDeclaration">
         <source>A 'union' declaration cannot use a union member provider interface.</source>
@@ -2512,10 +2542,15 @@
         <target state="translated">目标运行时不支持可扩展或运行时环境默认调用约定。</target>
         <note />
       </trans-unit>
-      <trans-unit id="ERR_SafeModifierUnsupportedTarget">
-        <source>The 'safe' modifier may only be used on members that are not marked 'unsafe' and are either 'extern', or field-like in types with explicit or extended layout.</source>
-        <target state="translated">"safe" 修饰符仅可用于未标记为 "unsafe"，且为 "extern" 或在具有显式或扩展布局的类型中类似字段的成员。</target>
-        <note>'safe', 'extern', and 'unsafe' should not be localized.</note>
+      <trans-unit id="ERR_SafeModifierCannotBeUsedWithUnsafe">
+        <source>The 'safe' and 'unsafe' modifiers cannot be used together.</source>
+        <target state="translated">"safe" 和 "unsafe" 修饰符不能一起使用。</target>
+        <note>'safe' and 'unsafe' should not be localized.</note>
+      </trans-unit>
+      <trans-unit id="ERR_SamePropertyUnsafeAccessorMods">
+        <source>Cannot specify the same 'unsafe' or 'safe' modifier on all accessors of property or indexer '{0}'. Instead, put that modifier on the property itself.</source>
+        <target state="translated">不能在属性或索引器“{0}”的所有访问器上指定相同的 "unsafe" 或 "safe" 修饰符。而应在属性本身上指定该修饰符。</target>
+        <note />
       </trans-unit>
       <trans-unit id="ERR_ScopedAfterInOutRefReadonly">
         <source>The 'scoped' modifier cannot come after an 'in', 'out', 'ref' or 'readonly' modifier.</source>
@@ -2777,6 +2812,16 @@
         <target state="translated">意外的参数列表。</target>
         <note />
       </trans-unit>
+      <trans-unit id="ERR_UnionCaseForbiddenAttribute">
+        <source>Cannot use this attribute on a union case value parameter.</source>
+        <target state="new">Cannot use this attribute on a union case value parameter.</target>
+        <note />
+      </trans-unit>
+      <trans-unit id="ERR_UnionCaseOptionalOrDefaultValueAttributes">
+        <source>Cannot use an attribute that would make a union case value parameter optional or have a default value.</source>
+        <target state="new">Cannot use an attribute that would make a union case value parameter optional or have a default value.</target>
+        <note />
+      </trans-unit>
       <trans-unit id="ERR_UnionConstructorCallsDefaultConstructor">
         <source>A constructor declared in a 'union' declaration must have a 'this' initializer that calls a synthesized constructor or an explicitly declared constructor.</source>
         <target state="translated">在 "union" 声明中声明的构造函数必须具有调用合成构造函数或显式声明构造函数的 "this" 初始化表达式。</target>
@@ -2827,10 +2872,10 @@
         <target state="translated">此操作只能在不安全的上下文中使用</target>
         <note />
       </trans-unit>
-      <trans-unit id="ERR_UnsafeUninitializedStackAlloc">
-        <source>stackalloc expression without an initializer inside SkipLocalsInit may only be used in an unsafe context</source>
-        <target state="translated">在 SkipLocalsInit 内没有初始值设定项的 stackalloc 表达式只能在不安全的上下文中使用</target>
-        <note>'stackalloc' and 'SkipLocalsInit' are identifiers, should not be localized.</note>
+      <trans-unit id="ERR_UnsafeUnassignedAddressOf">
+        <source>The operand of an address-of expression is not definitely assigned. Ensure the operand is assigned or use an unsafe context.</source>
+        <target state="translated">取地址表达式的操作数未明确赋值。请确保该操作数已赋值，或使用不安全上下文。</target>
+        <note />
       </trans-unit>
       <trans-unit id="ERR_UnscopedRefAttributeInterfaceImplementation">
         <source>UnscopedRefAttribute cannot be applied to an interface implementation because implemented member '{0}' doesn't have this attribute.</source>
@@ -2937,11 +2982,6 @@
         <target state="translated">Using 指令在以前显示为全局使用</target>
         <note />
       </trans-unit>
-      <trans-unit id="HDN_RedundantPattern">
-        <source>The pattern is redundant.</source>
-        <target state="translated">模式是冗余的。</target>
-        <note />
-      </trans-unit>
       <trans-unit id="HDN_RedundantPatternStackGuard">
         <source>The pattern is too complex to analyze for redundancy.</source>
         <target state="translated">模式太复杂，无法分析冗余。</target>
@@ -2952,9 +2992,9 @@
         <target state="translated">模式太复杂，无法分析冗余。</target>
         <note />
       </trans-unit>
-      <trans-unit id="HDN_RedundantPattern_Title">
-        <source>The pattern is redundant.</source>
-        <target state="translated">模式是冗余的。</target>
+      <trans-unit id="ICoalesceOperationIsNotCSharpCoalesceOperation">
+        <source>{0} is not a valid C# coalesce operation</source>
+        <target state="translated">{0} 不是有效的 C# 联合操作</target>
         <note />
       </trans-unit>
       <trans-unit id="IDS_ArrayAccess">
@@ -3232,9 +3272,19 @@
         <target state="translated">结构字段初始化表达式</target>
         <note />
       </trans-unit>
+      <trans-unit id="IDS_FeatureTypeParameterInferenceFromConstraints">
+        <source>type parameter inference from constraints</source>
+        <target state="translated">根据约束推断类型参数</target>
+        <note />
+      </trans-unit>
       <trans-unit id="IDS_FeatureUnboundGenericTypesInNameof">
         <source>unbound generic types in nameof operator</source>
         <target state="translated">nameof 运算符中的未绑定泛型类型</target>
+        <note />
+      </trans-unit>
+      <trans-unit id="IDS_FeatureUnionCaseAttributes">
+        <source>attributes on union case types</source>
+        <target state="new">attributes on union case types</target>
         <note />
       </trans-unit>
       <trans-unit id="IDS_FeatureUnions">
@@ -3545,6 +3595,16 @@
       <trans-unit id="WRN_ConvertingLock_Title">
         <source>A value of type 'System.Threading.Lock' converted to a different type will use likely unintended monitor-based locking in 'lock' statement.</source>
         <target state="translated">转换为不同类型的类型“System.Threading.Lock”的值将在“lock”语句中使用可能意外的基于监视器的锁定。</target>
+        <note />
+      </trans-unit>
+      <trans-unit id="WRN_DeprecatedFeatureFlag">
+        <source>Feature flag '{0}' is deprecated and will be removed in a future version. Use MSBuild property '{1}' or compiler option '{2}' instead.</source>
+        <target state="translated">功能标志 '{0}' 已弃用，并将在将来的版本中删除。请改用 MSBuild 属性 '{1}' 或编译器选项 '{2}'。</target>
+        <note />
+      </trans-unit>
+      <trans-unit id="WRN_DeprecatedFeatureFlag_Title">
+        <source>Feature flag is deprecated</source>
+        <target state="translated">功能标志已弃用</target>
         <note />
       </trans-unit>
       <trans-unit id="WRN_DoNotCompareFunctionPointers">
@@ -4250,7 +4310,7 @@
 
                        - LANGUAGE -
 -checked[+|-]                 Generate overflow checks
--unsafe[+|-]                  Allow 'unsafe' code
+-unsafe[+|-]                  Allow 'unsafe' code and 'safe' modifiers
 -define:&lt;symbol list&gt;         Define conditional compilation symbol(s) (Short
                               form: -d)
 -langversion:?                Display the allowed values for language version
@@ -4263,6 +4323,9 @@
 -nullable[+|-]                Specify nullable context option enable|disable.
 -nullable:{enable|disable|warnings|annotations}
                               Specify nullable context option enable|disable|warnings|annotations.
+-memorysafetyrulesversion:&lt;n&gt;  Set memory safety rules version as
+                              `1` (legacy),
+                              `2` (updated: unsafe members require unsafe context at use site)
 
                        - SECURITY -
 -delaysign[+|-]               Delay-sign the assembly using only the public
@@ -4343,7 +4406,7 @@
 -doc:&lt;file&gt;                   要生成的 XML 文档文件
 -refout:&lt;file&gt;                引用要生成的程序集输出
 -platform:&lt;string&gt;            限制此代码可以在哪些平台上运行: x86、
-                              Itanium、x64、arm、arm64、anycpu32bitpreferred 或
+                              Itanium、x64、arm、arm64、anycpu32bitpreferred 或 
                               anycpu。默认平台为 anycpu。
 
                        - 输入文件 -
@@ -4362,7 +4425,7 @@
 -additionalfile:&lt;file list&gt;   不直接影响代码生成，但可能
                               由分析器用于生成错误或警告的
                               其他文件。
--embed                        将所有源文件嵌入 PDB。
+-embed                        在 PDB 中嵌入所有源文件。
 -embed:&lt;file list&gt;            在 PDB 中嵌入特定文件。
 
                        - 资源 -
@@ -4378,10 +4441,10 @@
                        - 代码生成 -
 -debug[+|-]                   发出调试信息
 -debug:{full|pdbonly|portable|embedded}
-                              指定调试类型(默认类型为“完整”，
-                              “可移植”是一种跨平台格式，
-                              “已签入”是嵌入到目标 .dll 或 .exe 的
-                              一种跨平台格式。)
+                              指定调试类型(默认类型为 'full'，
+                              'portable' 是一种跨平台格式，
+                              'embedded' 是嵌入到目标 .dll 或 .exe 的
+                              一种跨平台格式)
 -optimize[+|-]                启用优化(缩写: -o)
 -deterministic                生成确定性程序集
                               (包括模块版本 GUID 和时间戳)
@@ -4391,8 +4454,8 @@
 -sourcelink:&lt;file&gt;            要嵌入 PDB 的源链接信息。
 
                        - 错误和警告 -
--warnaserror[+|-]             将所有警告报告为错误。
--warnaserror[+|-]:&lt;warn list&gt; 将特定警告报告为错误。
+-warnaserror[+|-]             将所有警告报告为错误
+-warnaserror[+|-]:&lt;warn list&gt; 将特定警告报告为错误
                               (对所有为 Null 性警告使用“可为空”)
 -warn:&lt;n&gt;                     设置警告级别(0 或更高级别) (缩写: -w)
 -nowarn:&lt;warn list&gt;           禁用特定的警告消息
@@ -4410,7 +4473,7 @@
 
                        - 语言 -
 -checked[+|-]                 生成溢出检查
--unsafe[+|-]                  允许“不安全”代码
+-unsafe[+|-]                  允许使用 'unsafe' 代码和 'safe' 修饰符
 -define:&lt;symbol list&gt;         定义条件编译符号(缩
                               写: -d)
 -langversion:?               显示语言版本的允许值
@@ -4423,10 +4486,13 @@
 -nullable[+|-]                指定可为空的上下文选项: 启用|禁用。
 -nullable:{enable|disable|warnings|annotations}
                               指定可为空的上下文选项: 启用|禁用|警告|注释。
+-memorysafetyrulesversion:&lt;n&gt;  将内存安全规则版本设置为
+                              `1` (旧版)、
+                              `2` (已更新: 不安全成员在使用位置需要不安全上下文)
 
                        - 安全性 -
 -delaysign[+|-]               仅使用强名称密钥的公共部分
-                              对程序集进行公共签名
+                              对程序集进行延迟签名
 -publicsign[+|-]              仅使用强名称密钥的公共部分
                               对程序集进行公共签名
 -keyfile:&lt;file&gt;               指定强名称密钥文件
@@ -4444,7 +4510,7 @@
                        - 高级 -
 -baseaddress:&lt;address&gt;        要生成的库的基址
 -checksumalgorithm:&lt;alg&gt;      指定用于计算存储在 PDB 中的源文件
-                              校验和的算法。支持的值为: 
+                              校验和的算法。支持的值为:
                               SHA1、SHA256(默认)、SHA384 或 SHA512。
 -codepage:&lt;n&gt;                 指定在打开源文件时使用的
                               代码页
@@ -4456,7 +4522,7 @@
 -filealign:&lt;n&gt;                指定用于输出文件部分的
                               对齐方式
 -pathmap:&lt;K1&gt;=&lt;V1&gt;,&lt;K2&gt;=&lt;V2&gt;,...
-                              通过编译器指定源路径名称输出的
+                              为编译器输出的源路径名称指定
                               映射。
 -pdb:&lt;file&gt;                   指定调试信息文件名(默认值:
                               扩展名为 .pdb 的输出文件名)
@@ -4474,7 +4540,7 @@
                               “排队”。
 -appconfig:&lt;file&gt;             指定包含程序集绑定设置的
                               应用程序配置文件
--moduleassemblyname:&lt;string&gt;  此模块将成为其一部分的程序集的
+-moduleassemblyname:&lt;string&gt;  此模块所属程序集的
                               名称
 -modulename:&lt;string&gt;          指定源模块的名称
 -generatedfilesout:&lt;dir&gt;      将编译期间生成的文件放在
@@ -5995,6 +6061,16 @@
         <target state="translated">退出构造函数时，不可为 null 的属性必须包含非 null 值。请考虑添加“required”修饰符，或将属性声明为可为 null，或安全地处理“get”访问器中“field”为 null 的情况。</target>
         <note />
       </trans-unit>
+      <trans-unit id="WRN_UninitializedNonNullableEvent">
+        <source>Non-nullable {0} '{1}' must contain a non-null value when exiting constructor. Consider declaring the {0} as nullable.</source>
+        <target state="translated">在退出构造函数时，不可为 null 的 {0}“{1}”必须包含非 null 值。请考虑将 {0} 声明为可以为 null。</target>
+        <note />
+      </trans-unit>
+      <trans-unit id="WRN_UninitializedNonNullableEvent_Title">
+        <source>Non-nullable event must contain a non-null value when exiting constructor. Consider declaring the event as nullable.</source>
+        <target state="translated">不可为 null 事件在退出构造函数时必须包含非 null 值。请考虑将事件声明为可以为 null。</target>
+        <note />
+      </trans-unit>
       <trans-unit id="WRN_UninitializedNonNullableField">
         <source>Non-nullable {0} '{1}' must contain a non-null value when exiting constructor. Consider adding the 'required' modifier or declaring the {0} as nullable.</source>
         <target state="translated">在退出构造函数时，不可为 null 的 {0} "{1}" 必须包含非 null 值。请考虑添加 "required" 修饰符或将该 {0} 声明为可为 null。</target>
@@ -6025,12 +6101,7 @@
         <target state="translated">参数未读。是否忘记通过它来使用该名称初始化属性?</target>
         <note />
       </trans-unit>
-      <trans-unit id="WRN_UnsafeMeaningless">
-        <source>The 'unsafe' modifier does not have any effect here under the current memory safety rules.</source>
-        <target state="translated">根据当前内存安全规则，"unsafe" 修饰符在此处没有任何效果。</target>
-        <note>'unsafe' is a keyword, should not be localized.</note>
-      </trans-unit>
-      <trans-unit id="WRN_UnsafeMeaningless_Title">
+      <trans-unit id="ERR_UnsafeMeaningless">
         <source>The 'unsafe' modifier does not have any effect here under the current memory safety rules.</source>
         <target state="translated">根据当前内存安全规则，"unsafe" 修饰符在此处没有任何效果。</target>
         <note>'unsafe' is a keyword, should not be localized.</note>
@@ -11434,11 +11505,6 @@ Give the compiler some way to differentiate the methods. For example, you can gi
       <trans-unit id="ERR_BadAwaitInStaticVariableInitializer">
         <source>The 'await' operator cannot be used in a static script variable initializer.</source>
         <target state="translated">静态脚本变量初始值设定项中不可使用 "await" 运算符。</target>
-        <note />
-      </trans-unit>
-      <trans-unit id="ERR_AwaitInUnsafeContext">
-        <source>Cannot await in an unsafe context</source>
-        <target state="translated">无法在不安全的上下文中等待</target>
         <note />
       </trans-unit>
       <trans-unit id="ERR_BadAsyncLacksBody">

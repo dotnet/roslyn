@@ -18,4 +18,11 @@
     <UseAppHost>false</UseAppHost>
   </PropertyGroup>
 
+  <PropertyGroup>
+    <!-- Only deploy VSIX projects that explicitly opt in via VsixDeployOnDebug. -->
+    <VsixDeployOnDebug Condition="'$(VsixDeployOnDebug)' == ''">false</VsixDeployOnDebug>
+    <!-- Enable MSBuild-time VSIX deployment when explicitly requested from the command line (e.g. Build.cmd -deployExtensions). -->
+    <DeployExtension Condition="'$(RoslynDeployExtensions)' == 'true' and '$(VsixDeployOnDebug)' == 'true'">true</DeployExtension>
+  </PropertyGroup>
+
 </Project>

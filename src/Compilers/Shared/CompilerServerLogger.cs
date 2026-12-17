@@ -15,6 +15,26 @@ using System.Text;
 namespace Microsoft.CodeAnalysis.CommandLine
 {
     /// <summary>
+    /// Classifies a compiler server log message by meaning. Each <see cref="ICompilerServerLogger"/>
+    /// implementation decides which sinks receive each kind.
+    /// </summary>
+    internal enum CompilerServerLogKind
+    {
+        /// <summary>
+        /// Detailed tracing intended for diagnosing compiler client and server implementation behavior.
+        /// The MSBuild task adapter routes these only to the optional compiler server log file.
+        /// </summary>
+        Trace,
+
+        /// <summary>
+        /// Client-side lifecycle and failure information useful for diagnosing compiler selection and fallback.
+        /// This classification indicates operational significance, not error severity. The MSBuild task
+        /// adapter routes these to the task log and to the optional compiler server log file.
+        /// </summary>
+        Operational,
+    }
+
+    /// <summary>
     /// Used to log information from within the compiler server
     /// </summary>
     /// <remarks>
@@ -23,42 +43,75 @@ namespace Microsoft.CodeAnalysis.CommandLine
     /// </remarks>
     internal interface ICompilerServerLogger
     {
-        bool IsLogging { get; }
-        void Log(string message);
+        /// <summary>
+        /// Returns whether messages of <paramref name="kind"/> are recorded by any sink.
+        /// </summary>
+        bool IsEnabled(CompilerServerLogKind kind);
+
+        /// <summary>
+        /// Logs <paramref name="message"/> if the implementation records messages of <paramref name="kind"/>.
+        /// Callers may check <see cref="IsEnabled"/> to avoid constructing expensive messages.
+        /// </summary>
+        void Log(CompilerServerLogKind kind, string message);
     }
 
     internal static class CompilerServerLoggerExtensions
     {
-        internal static void Log(this ICompilerServerLogger logger, string format, params object?[] arguments)
+        internal static void LogTrace(this ICompilerServerLogger logger, string message)
+            => logger.Log(CompilerServerLogKind.Trace, message);
+
+        internal static void LogTrace(this ICompilerServerLogger logger, string format, params object?[] arguments)
+            => LogFormat(logger, CompilerServerLogKind.Trace, format, arguments);
+
+        internal static void LogOperational(this ICompilerServerLogger logger, string message)
+            => logger.Log(CompilerServerLogKind.Operational, message);
+
+        internal static void LogOperational(this ICompilerServerLogger logger, string format, params object?[] arguments)
+            => LogFormat(logger, CompilerServerLogKind.Operational, format, arguments);
+
+        internal static void LogTraceError(this ICompilerServerLogger logger, string message)
         {
-            if (logger.IsLogging)
+            if (logger.IsEnabled(CompilerServerLogKind.Trace))
             {
-                logger.Log(string.Format(format, arguments));
+                logger.Log(CompilerServerLogKind.Trace, $"Error: {message}");
             }
         }
 
-        internal static void LogError(this ICompilerServerLogger logger, string message)
+        internal static void LogTraceError(this ICompilerServerLogger logger, string format, params object?[] arguments)
         {
-            if (logger.IsLogging)
+            if (logger.IsEnabled(CompilerServerLogKind.Trace))
             {
-                logger.Log($"Error: {message}");
+                logger.Log(CompilerServerLogKind.Trace, "Error: " + string.Format(format, arguments));
             }
         }
 
-        internal static void LogError(this ICompilerServerLogger logger, string format, params object?[] arguments)
+        private static void LogFormat(ICompilerServerLogger logger, CompilerServerLogKind kind, string format, object?[] arguments)
         {
-            if (logger.IsLogging)
+            if (logger.IsEnabled(kind))
             {
-                logger.Log($"Error: {format}", arguments);
+                logger.Log(kind, string.Format(format, arguments));
             }
         }
 
         /// <summary>
         /// Log an exception. Also logs information about inner exceptions.
         /// </summary>
-        internal static void LogException(this ICompilerServerLogger logger, Exception exception, string reason)
+        internal static void LogTraceException(this ICompilerServerLogger logger, Exception exception, string reason)
+            => LogException(logger, CompilerServerLogKind.Trace, exception, reason);
+
+        /// <summary>
+        /// Log an operational exception. Also logs information about inner exceptions.
+        /// </summary>
+        internal static void LogOperationalException(this ICompilerServerLogger logger, Exception exception, string reason)
+            => LogException(logger, CompilerServerLogKind.Operational, exception, reason);
+
+        private static void LogException(
+            ICompilerServerLogger logger,
+            CompilerServerLogKind kind,
+            Exception exception,
+            string reason)
         {
-            if (!logger.IsLogging)
+            if (!logger.IsEnabled(kind))
             {
                 return;
             }
@@ -76,7 +129,7 @@ namespace Microsoft.CodeAnalysis.CommandLine
                 innerExceptionLevel += 1;
             }
 
-            logger.Log(builder.ToString());
+            logger.Log(kind, builder.ToString());
 
             void AppendException(Exception exception)
             {
@@ -103,34 +156,28 @@ namespace Microsoft.CodeAnalysis.CommandLine
         private Stream? _loggingStream;
         private readonly string _identifier;
 
-        public bool IsLogging => _loggingStream is object;
+        public bool IsEnabled(CompilerServerLogKind kind) => _loggingStream is object;
+
+        public CompilerServerLogger(string identifier, IBuildEnvironment buildEnvironment)
+            : this(identifier, GetLoggingFilePath(buildEnvironment))
+        {
+        }
 
         /// <summary>
-        /// Static class initializer that initializes logging.
+        /// Initializes logging using the supplied environment variable lookup and path absolutization.
         /// </summary>
-        public CompilerServerLogger(string identifier, string? loggingFilePath = null)
+        public CompilerServerLogger(string identifier, string? loggingFilePath)
         {
+            Debug.Assert(loggingFilePath is null || Path.IsPathFullyQualified(loggingFilePath));
             _identifier = identifier;
-
             try
             {
-                if (loggingFilePath is null)
-                {
-                    loggingFilePath = Environment.GetEnvironmentVariable(EnvironmentVariableName);
-                    // If the environment variable contains the path of a currently existing directory,
-                    // then use a process-specific name for the log file and put it in that directory.
-                    // Otherwise, assume that the environment variable specifies the name of the log file.
-                    if (Directory.Exists(loggingFilePath))
-                    {
-                        var processId = Process.GetCurrentProcess().Id;
-                        loggingFilePath = Path.Combine(loggingFilePath, $"server.{processId}.log");
-                    }
-                }
-
                 if (loggingFilePath is not null)
                 {
                     // Open allowing sharing. We allow multiple processes to log to the same file, so we use share mode to allow that.
+#pragma warning disable RS0030 // getFullPath guarantees a full path
                     _loggingStream = new FileStream(loggingFilePath, FileMode.OpenOrCreate, FileAccess.Write, FileShare.ReadWrite);
+#pragma warning restore RS0030
                 }
             }
             catch (Exception e)
@@ -145,7 +192,7 @@ namespace Microsoft.CodeAnalysis.CommandLine
             _loggingStream = null;
         }
 
-        public void Log(string message)
+        public void Log(CompilerServerLogKind kind, string message)
         {
             if (_loggingStream is object)
             {
@@ -161,19 +208,54 @@ namespace Microsoft.CodeAnalysis.CommandLine
                 _loggingStream.Flush();
             }
         }
+
+        /// <summary>
+        /// Get the fully qualified file path for the log file to use for logging. Returns null if logging is not enabled.
+        /// </summary>
+        private static string? GetLoggingFilePath(IBuildEnvironment buildEnvironment)
+        {
+            try
+            {
+                var loggingFilePath = buildEnvironment.GetEnvironmentVariable(EnvironmentVariableName);
+                if (string.IsNullOrEmpty(loggingFilePath))
+                {
+                    return null;
+                }
+
+                loggingFilePath = buildEnvironment.GetFullyQualifiedPath(loggingFilePath);
+
+                // If the environment variable contains the path of a currently existing directory,
+                // then use a process-specific name for the log file and put it in that directory.
+                // Otherwise, assume that the environment variable specifies the name of the log file.
+#pragma warning disable RS0030 // getFullPath guarantees a full path
+                if (Directory.Exists(loggingFilePath))
+#pragma warning restore RS0030
+                {
+                    var processId = Process.GetCurrentProcess().Id;
+                    loggingFilePath = Path.Combine(loggingFilePath, $"server.{processId}.log");
+                }
+
+                return loggingFilePath;
+            }
+            catch (Exception e)
+            {
+                Debug.Assert(false, e.Message);
+                return null;
+            }
+        }
     }
 
     internal sealed class EmptyCompilerServerLogger : ICompilerServerLogger
     {
         public static EmptyCompilerServerLogger Instance { get; } = new EmptyCompilerServerLogger();
 
-        public bool IsLogging => false;
+        public bool IsEnabled(CompilerServerLogKind kind) => false;
 
         private EmptyCompilerServerLogger()
         {
         }
 
-        public void Log(string message)
+        public void Log(CompilerServerLogKind kind, string message)
         {
         }
     }

@@ -61,7 +61,14 @@ namespace Microsoft.CodeAnalysis.CSharp
 
                 if (attributedNode is not null)
                 {
-                    return model.GetDeclaredSymbolForNode(attributedNode).GetSymbol();
+                    Symbol? symbol = model.GetDeclaredSymbolForNode(attributedNode).GetSymbol();
+
+                    if (symbol is null && attributedNode is ParameterSyntax parameterSyntax)
+                    {
+                        return TryGetCorrespondingSynthesizedUnionCtorParameter(model, parameterSyntax);
+                    }
+
+                    return symbol;
                 }
 
                 return null;

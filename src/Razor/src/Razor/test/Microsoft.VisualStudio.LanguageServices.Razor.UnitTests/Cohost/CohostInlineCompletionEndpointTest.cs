@@ -8,16 +8,19 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Xml.Linq;
+using Microsoft.AspNetCore.Razor.Language;
 using Microsoft.AspNetCore.Razor.Test.Common;
 using Microsoft.AspNetCore.Razor.Test.Common.Mef;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Host.Mef;
+using Microsoft.CodeAnalysis.Razor.Formatting;
 using Microsoft.CodeAnalysis.Text;
 using Microsoft.VisualStudio.Razor.Snippets;
 using Roslyn.Test.Utilities;
 using Xunit;
 using Xunit.Abstractions;
 using RoslynSnippets = Microsoft.CodeAnalysis.Snippets;
+using WorkItem = Roslyn.Test.Utilities.WorkItemAttribute;
 
 namespace Microsoft.VisualStudio.Razor.LanguageClient.Cohost;
 
@@ -47,6 +50,30 @@ public class CohostInlineCompletionEndpointTest(ITestOutputHelper testOutputHelp
                 """);
 
     [Fact]
+    public Task Constructor_Legacy()
+        => VerifyInlineCompletionAsync(
+            input: """
+                <div></div>
+
+                @functions
+                {
+                    ctor$$
+                }
+                """,
+            output: """
+                <div></div>
+
+                @functions
+                {
+                    public File1()
+                    {
+                        $0
+                    }
+                }
+                """,
+            fileKind: RazorFileKind.Legacy);
+
+    [Fact]
     public Task Constructor_SmallIndent()
         => VerifyInlineCompletionAsync(
             input: """
@@ -71,22 +98,166 @@ public class CohostInlineCompletionEndpointTest(ITestOutputHelper testOutputHelp
             tabSize: 2);
 
     [Fact]
+    public Task Constructor_SmallIndent_Legacy()
+        => VerifyInlineCompletionAsync(
+            input: """
+                <div></div>
+
+                @functions
+                {
+                  ctor$$
+                }
+                """,
+            output: """
+                <div></div>
+
+                @functions
+                {
+                  public File1()
+                  {
+                    $0
+                  }
+                }
+                """,
+            tabSize: 2,
+            fileKind: RazorFileKind.Legacy);
+
+    [Fact]
+    public Task ForLoopInExplicitCodeBlock()
+        => VerifyInlineCompletionAsync(
+            input: """
+                <div></div>
+
+                @{
+                    for$$
+                }
+                """,
+            output: """
+                <div></div>
+
+                @{
+                    for (int ${1:i} = 0; ${1:i} < ${2:length}; ${1:i}++)
+                    {
+                        $0
+                    }
+                }
+                """);
+
+    [Fact]
+    public Task ForLoopInExplicitCodeBlock_Legacy()
+        => VerifyInlineCompletionAsync(
+            input: """
+                <div></div>
+
+                @{
+                    for$$
+                }
+                """,
+            output: """
+                <div></div>
+
+                @{
+                    for (int ${1:i} = 0; ${1:i} < ${2:length}; ${1:i}++)
+                    {
+                        $0
+                    }
+                }
+                """,
+            fileKind: RazorFileKind.Legacy);
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/85444")]
+    public Task ForLoopAtEndOfFile()
+        => VerifyInlineCompletionAsync(
+            input: """
+                @code
+                {
+                }
+
+                @for$$
+                """,
+            output: """
+                @code
+                {
+                }
+
+                @for (int ${1:i} = 0; ${1:i} < ${2:length}; ${1:i}++)
+                {
+                    $0
+                }
+                """);
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/85444")]
+    public Task ForLoopAtEndOfFile_Legacy()
+        => VerifyInlineCompletionAsync(
+            input: """
+                @functions
+                {
+                }
+
+                @for$$
+                """,
+            output: """
+                @functions
+                {
+                }
+
+                @for (int ${1:i} = 0; ${1:i} < ${2:length}; ${1:i}++)
+                {
+                    $0
+                }
+                """,
+            fileKind: RazorFileKind.Legacy);
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/85444")]
+    public Task ForLoopBeforeTrailingNewline()
+        => VerifyInlineCompletionAsync(
+            input: """
+                @code
+                {
+                }
+
+                @for$$
+
+                """,
+            output: """
+                @code
+                {
+                }
+
+                @for (int ${1:i} = 0; ${1:i} < ${2:length}; ${1:i}++)
+                {
+                    $0
+                }
+
+                """);
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/85444")]
+    public Task InHtmlAtEndOfFile_DoesNothing()
+        => VerifyInlineCompletionAsync(
+            input: """
+                <div></div>
+                for$$
+                """);
+
+    [Fact]
     public Task InHtml_DoesNothing()
         => VerifyInlineCompletionAsync(
             input: """
                 <div>ctor$$</div>
                 """);
 
-    private async Task VerifyInlineCompletionAsync(TestCode input, string? output = null, int tabSize = 4)
+    private async Task VerifyInlineCompletionAsync(TestCode input, string? output = null, int tabSize = 4, RazorFileKind fileKind = RazorFileKind.Component)
     {
-        var document = CreateProjectAndRazorDocument(input.Text);
+        var document = CreateProjectAndRazorDocument(input.Text, fileKind);
         var inputText = await document.GetTextAsync(DisposalToken);
         var position = inputText.GetLinePosition(input.Position);
 
         ClientSettingsManager.Update(ClientSettingsManager.GetClientSettings().ClientSpaceSettings with { IndentSize = tabSize });
         var endpoint = new CohostInlineCompletionEndpoint(IncompatibleProjectService, RemoteServiceInvoker, ClientSettingsManager);
 
-        var list = await endpoint.GetTestAccessor().HandleRequestAsync(document, position, ClientSettingsManager.GetClientSettings().ToRazorFormattingOptions().ToLspFormattingOptions(), DisposalToken);
+        var clientSettings = ClientSettingsManager.GetClientSettings();
+        var formattingOptions = document.GetRazorFormattingOptions(clientSettings, DisposalToken).ToLspFormattingOptions();
+        var list = await endpoint.GetTestAccessor().HandleRequestAsync(document, position, formattingOptions, DisposalToken);
 
         if (output is null)
         {

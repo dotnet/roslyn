@@ -24,8 +24,6 @@ internal sealed class RemoteAssetSynchronizationService(in BrokeredServiceBase.S
 {
     private const string SynchronizeTextChangesAsyncSucceededMetricName = "SucceededCount";
     private const string SynchronizeTextChangesAsyncFailedMetricName = "FailedCount";
-    private const string SynchronizeTextChangesAsyncSucceededKeyName = nameof(RemoteAssetSynchronizationService) + "." + SynchronizeTextChangesAsyncSucceededMetricName;
-    private const string SynchronizeTextChangesAsyncFailedKeyName = nameof(RemoteAssetSynchronizationService) + "." + SynchronizeTextChangesAsyncFailedMetricName;
 
     internal sealed class Factory : FactoryBase<IRemoteAssetSynchronizationService>
     {
@@ -39,8 +37,9 @@ internal sealed class RemoteAssetSynchronizationService(in BrokeredServiceBase.S
         {
             using (RoslynLogger.LogBlock(FunctionId.RemoteHostService_SynchronizePrimaryWorkspaceAsync, Checksum.GetChecksumLogInfo, solutionChecksum, cancellationToken))
             {
-                var workspace = GetWorkspace();
-                var assetProvider = workspace.CreateAssetProvider(solutionChecksum, WorkspaceManager.SolutionAssetCache, SolutionAssetSource);
+                var workspaceManager = await GetWorkspaceManagerAsync(cancellationToken).ConfigureAwait(false);
+                var workspace = workspaceManager.GetWorkspace();
+                var assetProvider = workspace.CreateAssetProvider(solutionChecksum, workspaceManager.SolutionAssetCache, SolutionAssetSource);
                 await workspace.UpdatePrimaryBranchSolutionAsync(assetProvider, solutionChecksum, cancellationToken).ConfigureAwait(false);
             }
         }, cancellationToken);
@@ -48,7 +47,8 @@ internal sealed class RemoteAssetSynchronizationService(in BrokeredServiceBase.S
 
     public async ValueTask SynchronizeActiveDocumentAsync(DocumentId? documentId, CancellationToken cancellationToken)
     {
-        var documentTrackingService = GetWorkspace().Services.GetRequiredService<IDocumentTrackingService>() as RemoteDocumentTrackingService;
+        var workspace = await GetWorkspaceAsync(cancellationToken).ConfigureAwait(false);
+        var documentTrackingService = workspace.Services.GetRequiredService<IDocumentTrackingService>() as RemoteDocumentTrackingService;
         documentTrackingService?.SetActiveDocument(documentId);
     }
 
@@ -64,25 +64,19 @@ internal sealed class RemoteAssetSynchronizationService(in BrokeredServiceBase.S
             var wasSynchronized = await SynchronizeTextChangesHelperAsync().ConfigureAwait(false);
 
             var metricName = wasSynchronized ? SynchronizeTextChangesAsyncSucceededMetricName : SynchronizeTextChangesAsyncFailedMetricName;
-            var keyName = wasSynchronized ? SynchronizeTextChangesAsyncSucceededKeyName : SynchronizeTextChangesAsyncFailedKeyName;
-            TelemetryLogging.LogAggregatedCounter(FunctionId.RemoteHostService_SynchronizeTextAsyncStatus, KeyValueLogMessage.Create(static (m, args) =>
-            {
-                var (keyName, metricName) = args;
-                m[TelemetryLogging.KeyName] = keyName;
-                m[TelemetryLogging.KeyValue] = 1L;
-                m[TelemetryLogging.KeyMetricName] = metricName;
-            }, (keyName, metricName)));
+            RoslynTelemetry.Current.Count(FunctionId.RemoteHostService_SynchronizeTextAsyncStatus, metricName, 1);
 
             return;
 
             async Task<bool> SynchronizeTextChangesHelperAsync()
             {
-                var workspace = GetWorkspace();
+                var workspaceManager = await GetWorkspaceManagerAsync(cancellationToken).ConfigureAwait(false);
+                var workspace = workspaceManager.GetWorkspace();
 
                 using (RoslynLogger.LogBlock(FunctionId.RemoteHostService_SynchronizeTextAsync, cancellationToken))
                 {
                     // Try to get the text associated with baseTextChecksum
-                    var text = await TryGetSourceTextAsync(WorkspaceManager, workspace, documentId, baseTextChecksum, cancellationToken).ConfigureAwait(false);
+                    var text = await TryGetSourceTextAsync(workspaceManager, workspace, documentId, baseTextChecksum, cancellationToken).ConfigureAwait(false);
                     if (text == null)
                     {
                         // it won't bring in base text if it is not there already.
@@ -96,7 +90,7 @@ internal sealed class RemoteAssetSynchronizationService(in BrokeredServiceBase.S
                     var newText = text.WithChanges(textChanges);
                     var newSerializableText = new SerializableSourceText(newText, newTextChecksum);
 
-                    WorkspaceManager.SolutionAssetCache.GetOrAdd(newSerializableText.ContentChecksum, newSerializableText);
+                    workspaceManager.SolutionAssetCache.GetOrAdd(newSerializableText.ContentChecksum, newSerializableText);
                 }
 
                 return true;

@@ -312,9 +312,6 @@
   <data name="IncludingPrivateMembersUnexpectedWhenEmittingToMetadataPeStream" xml:space="preserve">
     <value>Including private members should not be used when emitting to the secondary assembly output.</value>
   </data>
-  <data name="EmbeddingPdbUnexpectedWhenEmittingMetadata" xml:space="preserve">
-    <value>Embedding PDB is not allowed when emitting metadata.</value>
-  </data>
   <data name="CannotTargetNetModuleWhenEmittingRefAssembly" xml:space="preserve">
     <value>Cannot target net module when emitting ref assembly.</value>
   </data>
@@ -491,6 +488,9 @@
   </data>
   <data name="MismatchedVersion" xml:space="preserve">
     <value>Roslyn compiler server reports different protocol version than build task.</value>
+  </data>
+  <data name="CompilationCacheHitMessage" xml:space="preserve">
+    <value>Compilation result restored from cache.</value>
   </data>
   <data name="MissingKeepAlive" xml:space="preserve">
     <value>Missing argument for '/keepalive' option.</value>
@@ -674,11 +674,11 @@
     <value>The assembly containing type '{0}' references .NET Framework, which is not supported.</value>
   </data>
   <data name="WRN_InvalidGlobalSectionName" xml:space="preserve">
-    <value>Global analyzer config section name '{0}' is invalid as it is not an absolute path. Section will be ignored. Section was declared in file: '{1}'</value>
+    <value>Global analyzer config section name '{0}' is invalid as it is not a literal file path. Section will be ignored. Section was declared in file: '{1}'</value>
     <comment>{0}: invalid section name, {1} path to global config</comment>
   </data>
   <data name="WRN_InvalidGlobalSectionName_Title" xml:space="preserve">
-    <value>Global analyzer config section name is invalid as it is not an absolute path. Section will be ignored.</value>
+    <value>Global analyzer config section name is invalid as it is not a literal file path. Section will be ignored.</value>
   </data>
   <data name="ChangesMustBeWithinBoundsOfSourceText" xml:space="preserve">
     <value>Changes must be within bounds of SourceText</value>

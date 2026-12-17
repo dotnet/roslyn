@@ -14,6 +14,7 @@ using Microsoft.CodeAnalysis.Shared.TestHooks;
 using Microsoft.CodeAnalysis.SymbolSearch;
 using Microsoft.CodeAnalysis.Test.Utilities;
 using Microsoft.CodeAnalysis.Text;
+using Roslyn.Utilities;
 using Xunit;
 
 namespace Microsoft.CodeAnalysis.Remote.UnitTests;
@@ -63,7 +64,7 @@ public sealed class RemoteHostClientServiceFactoryTests
         // checksum should already exist
         Assert.True(workspace.CurrentSolution.CompilationState.TryGetStateChecksums(out _));
 
-        checksumUpdater.Shutdown();
+        checksumUpdater.Dispose();
     }
 
     [Fact]
@@ -77,7 +78,7 @@ public sealed class RemoteHostClientServiceFactoryTests
 
         using var connection = client.CreateConnection<IRemoteSymbolSearchUpdateService>(callbackTarget: null);
         Assert.True(await connection.TryInvokeAsync(
-            (service, cancellationToken) => service.UpdateContinuouslyAsync("emptySource", Path.GetTempPath(), cancellationToken),
+            (service, cancellationToken) => service.UpdateContinuouslyAsync("emptySource", TempPathUtilities.GetTempPath(), cancellationToken),
             CancellationToken.None));
     }
 
