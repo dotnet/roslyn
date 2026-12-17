@@ -65,11 +65,11 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
 
         internal sealed override bool HasUnscopedRefAttribute => false;
 
-        internal override Symbol AssociatedSymbol => null;
-
         #region Not used by PropertySignatureComparer
 
         internal override bool HasSpecialName { get { throw ExceptionUtilities.Unreachable(); } }
+
+        internal override Symbol AssociatedSymbol { get { throw ExceptionUtilities.Unreachable(); } }
 
         internal override Cci.CallingConvention CallingConvention { get { throw ExceptionUtilities.Unreachable(); } }
 
