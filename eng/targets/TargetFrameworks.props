@@ -31,14 +31,14 @@
   -->
   <Choose>
     <!--
-      The VMR builds against Arcade's NetCurrent. For standalone source builds, the SDK sets
-      BundledNETCoreAppTargetFramework to the TFM of its bundled reference assemblies. Using a newer
-      NetCurrent here can make NuGet select package assemblies that require a newer framework than
-      those reference assemblies provide.
+      Source build the product: the VMR builds against NetCurrent. In the repository's own source-build
+      leg, the SDK can be older than Arcade's NetCurrent, so use the framework bundled with that SDK.
     -->
     <When Condition="'$(DotNetBuildSourceOnly)' == 'true'">
       <PropertyGroup>
         <RoslynSourceBuildTargetFramework>$(NetCurrent)</RoslynSourceBuildTargetFramework>
+        <!-- The SDK sets BundledNETCoreAppTargetFramework to the TFM of its reference assemblies, so the
+             standalone source build follows SDK upgrades without pinning a separate TFM. -->
         <RoslynSourceBuildTargetFramework
           Condition="'$(DotNetBuildFromVMR)' != 'true'">$(BundledNETCoreAppTargetFramework)</RoslynSourceBuildTargetFramework>
         <NetRoslyn>$(RoslynSourceBuildTargetFramework)</NetRoslyn>
