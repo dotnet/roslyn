@@ -10330,42 +10330,60 @@ public class C
             comp.VerifyEmitDiagnostics();
         }
 
-        [Fact(Skip = "https://github.com/dotnet/roslyn/issues/86866"), WorkItem("https://github.com/dotnet/roslyn/issues/75666")]
+        [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/75666")]
         public void AddVariableCleanup_NestedStringLocal()
         {
             string src = """
+using System;
 using System.Reflection;
+using System.Threading.Tasks;
 
-var tcs = new System.Threading.Tasks.TaskCompletionSource();
-var task = C.ProduceAsync(true, tcs.Task);
+var resumeLoop = new TaskCompletionSource();
+var loopExited = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+var finish = new TaskCompletionSource();
+var task = C.ProduceAsync(true, resumeLoop.Task, loopExited, finish.Task);
 
-var callback = (System.Delegate)task.GetType().GetField("m_action", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(task);
-object stateMachineBox = callback.Target;
-object stateMachine = stateMachineBox.GetType().GetField("StateMachine", BindingFlags.Public | BindingFlags.Instance).GetValue(stateMachineBox);
+// On CoreCLR, the task returned by the first suspension is the state-machine box.
+var stateMachineField = task.GetType().GetField("StateMachine", BindingFlags.Public | BindingFlags.Instance);
+var values2Field = stateMachineField.FieldType.GetField("<values2>5__2", BindingFlags.NonPublic | BindingFlags.Instance);
 
-System.Console.Write((string)stateMachine.GetType().GetField("<values2>5__2", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(stateMachine) is null);
+Console.WriteLine(ReadValues2() == "value");
+resumeLoop.SetResult();
+if (await Task.WhenAny(loopExited.Task, task) == task)
+{
+    await task;
+    throw new InvalidOperationException("ProduceAsync completed before the finish gate opened.");
+}
+
+Console.WriteLine(ReadValues2() is null);
+finish.SetResult();
+await task;
+
+string ReadValues2() => (string)values2Field.GetValue(stateMachineField.GetValue(task));
 
 class C
 {
-    public static async System.Threading.Tasks.Task<int> ProduceAsync(bool b, System.Threading.Tasks.Task task)
+    public static async Task<int> ProduceAsync(bool b, Task resumeLoop, TaskCompletionSource loopExited, Task finish)
     {
         while (b)
         {
-            string values2 = "value ";
-            await System.Threading.Tasks.Task.CompletedTask;
-            System.Console.Write(values2);
+            string values2 = "value";
+            await resumeLoop.ConfigureAwait(false);
+            Console.WriteLine(values2);
             b = false;
         }
-        await task; // block execution here to check what's in the field for "values2"
+
+        loopExited.SetResult();
+        await finish.ConfigureAwait(false);
         return 42;
     }
 }
 """;
-            // Note: nested hoisted local gets cleared when exiting nested scope normally
-            CompileAndVerify(src, expectedOutput: ExecutionConditionUtil.IsCoreClr ? "value True" : null, targetFramework: TargetFramework.Net90, verify: Verification.Skipped).VerifyDiagnostics();
+            CompileAndVerify(src, expectedOutput: ExecutionConditionUtil.IsCoreClr ? string.Join(System.Environment.NewLine, "True", "value", "True") : null,
+                targetFramework: TargetFramework.Net90, verify: Verification.Skipped).VerifyDiagnostics();
         }
 
-        [Fact(Skip = "https://github.com/dotnet/roslyn/issues/86866"), WorkItem("https://github.com/dotnet/roslyn/issues/75666")]
+        [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/75666")]
         public void AddVariableCleanup_NestedLocalWithStructFromAnotherCompilation()
         {
             var libSrc = """
@@ -10377,56 +10395,76 @@ public struct S
 """;
             var libComp = CreateCompilation(libSrc, targetFramework: TargetFramework.Net90);
             string src = """
+using System;
 using System.Reflection;
+using System.Threading.Tasks;
 
-var tcs = new System.Threading.Tasks.TaskCompletionSource();
-var task = C.ProduceAsync(true, tcs.Task);
+var resumeLoop = new TaskCompletionSource();
+var loopExited = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+var finish = new TaskCompletionSource();
+var task = C.ProduceAsync(true, resumeLoop.Task, loopExited, finish.Task);
 
-var callback = (System.Delegate)task.GetType().GetField("m_action", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(task);
-object stateMachineBox = callback.Target;
-object stateMachine = stateMachineBox.GetType().GetField("StateMachine", BindingFlags.Public | BindingFlags.Instance).GetValue(stateMachineBox);
+// On CoreCLR, the task returned by the first suspension is the state-machine box.
+var stateMachineField = task.GetType().GetField("StateMachine", BindingFlags.Public | BindingFlags.Instance);
+var values2Field = stateMachineField.FieldType.GetField("<values2>5__2", BindingFlags.NonPublic | BindingFlags.Instance);
 
-System.Console.Write((S)stateMachine.GetType().GetField("<values2>5__2", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(stateMachine));
+Console.WriteLine(ReadValues2());
+resumeLoop.SetResult();
+if (await Task.WhenAny(loopExited.Task, task) == task)
+{
+    await task;
+    throw new InvalidOperationException("ProduceAsync completed before the finish gate opened.");
+}
+
+// The struct contains no references, so its hoisted field does not need clearing.
+Console.WriteLine(ReadValues2());
+finish.SetResult();
+await task;
+
+S ReadValues2() => (S)values2Field.GetValue(stateMachineField.GetValue(task));
 
 class C
 {
-    public static async System.Threading.Tasks.Task<int> ProduceAsync(bool b, System.Threading.Tasks.Task task)
+    public static async Task<int> ProduceAsync(bool b, Task resumeLoop, TaskCompletionSource loopExited, Task finish)
     {
         while (b)
         {
             S values2 = new S { field = 42 };
-            await System.Threading.Tasks.Task.CompletedTask;
-            System.Console.Write(values2);
+            await resumeLoop.ConfigureAwait(false);
+            Console.WriteLine(values2);
             b = false;
         }
-        await task; // block execution here to check what's in the field for "values2"
+
+        loopExited.SetResult();
+        await finish.ConfigureAwait(false);
         return 10;
     }
 }
 """;
-            var verifier = CompileAndVerify(src, expectedOutput: ExecutionConditionUtil.IsCoreClr ? "4242" : null, references: [libComp.EmitToImageReference()],
+            var verifier = CompileAndVerify(src, expectedOutput: ExecutionConditionUtil.IsCoreClr ? string.Join(System.Environment.NewLine, "42", "42", "42") : null, references: [libComp.EmitToImageReference()],
                 targetFramework: TargetFramework.Net90, verify: Verification.Skipped).VerifyDiagnostics();
 
             verifier.VerifyIL("C.<ProduceAsync>d__0.System.Runtime.CompilerServices.IAsyncStateMachine.MoveNext()", """
 {
-  // Code size      309 (0x135)
+  // Code size      341 (0x155)
   .maxstack  3
   .locals init (int V_0,
                 int V_1,
                 S V_2,
-                System.Runtime.CompilerServices.TaskAwaiter V_3,
-                System.Exception V_4)
+                System.Runtime.CompilerServices.ConfiguredTaskAwaitable.ConfiguredTaskAwaiter V_3,
+                System.Runtime.CompilerServices.ConfiguredTaskAwaitable V_4,
+                System.Exception V_5)
   IL_0000:  ldarg.0
   IL_0001:  ldfld      "int C.<ProduceAsync>d__0.<>1__state"
   IL_0006:  stloc.0
   .try
   {
     IL_0007:  ldloc.0
-    IL_0008:  brfalse.s  IL_0065
+    IL_0008:  brfalse.s  IL_0070
     IL_000a:  ldloc.0
     IL_000b:  ldc.i4.1
-    IL_000c:  beq        IL_00df
-    IL_0011:  br         IL_009f
+    IL_000c:  beq        IL_00ff
+    IL_0011:  br         IL_00aa
     IL_0016:  ldarg.0
     IL_0017:  ldloca.s   V_2
     IL_0019:  initobj    "S"
@@ -10435,107 +10473,119 @@ class C
     IL_0023:  stfld      "int S.field"
     IL_0028:  ldloc.2
     IL_0029:  stfld      "S C.<ProduceAsync>d__0.<values2>5__2"
-    IL_002e:  call       "System.Threading.Tasks.Task System.Threading.Tasks.Task.CompletedTask.get"
-    IL_0033:  callvirt   "System.Runtime.CompilerServices.TaskAwaiter System.Threading.Tasks.Task.GetAwaiter()"
-    IL_0038:  stloc.3
-    IL_0039:  ldloca.s   V_3
-    IL_003b:  call       "bool System.Runtime.CompilerServices.TaskAwaiter.IsCompleted.get"
-    IL_0040:  brtrue.s   IL_0081
-    IL_0042:  ldarg.0
-    IL_0043:  ldc.i4.0
-    IL_0044:  dup
-    IL_0045:  stloc.0
-    IL_0046:  stfld      "int C.<ProduceAsync>d__0.<>1__state"
-    IL_004b:  ldarg.0
-    IL_004c:  ldloc.3
-    IL_004d:  stfld      "System.Runtime.CompilerServices.TaskAwaiter C.<ProduceAsync>d__0.<>u__1"
-    IL_0052:  ldarg.0
-    IL_0053:  ldflda     "System.Runtime.CompilerServices.AsyncTaskMethodBuilder<int> C.<ProduceAsync>d__0.<>t__builder"
-    IL_0058:  ldloca.s   V_3
-    IL_005a:  ldarg.0
-    IL_005b:  call       "void System.Runtime.CompilerServices.AsyncTaskMethodBuilder<int>.AwaitUnsafeOnCompleted<System.Runtime.CompilerServices.TaskAwaiter, C.<ProduceAsync>d__0>(ref System.Runtime.CompilerServices.TaskAwaiter, ref C.<ProduceAsync>d__0)"
-    IL_0060:  leave      IL_0134
+    IL_002e:  ldarg.0
+    IL_002f:  ldfld      "System.Threading.Tasks.Task C.<ProduceAsync>d__0.resumeLoop"
+    IL_0034:  ldc.i4.0
+    IL_0035:  callvirt   "System.Runtime.CompilerServices.ConfiguredTaskAwaitable System.Threading.Tasks.Task.ConfigureAwait(bool)"
+    IL_003a:  stloc.s    V_4
+    IL_003c:  ldloca.s   V_4
+    IL_003e:  call       "System.Runtime.CompilerServices.ConfiguredTaskAwaitable.ConfiguredTaskAwaiter System.Runtime.CompilerServices.ConfiguredTaskAwaitable.GetAwaiter()"
+    IL_0043:  stloc.3
+    IL_0044:  ldloca.s   V_3
+    IL_0046:  call       "bool System.Runtime.CompilerServices.ConfiguredTaskAwaitable.ConfiguredTaskAwaiter.IsCompleted.get"
+    IL_004b:  brtrue.s   IL_008c
+    IL_004d:  ldarg.0
+    IL_004e:  ldc.i4.0
+    IL_004f:  dup
+    IL_0050:  stloc.0
+    IL_0051:  stfld      "int C.<ProduceAsync>d__0.<>1__state"
+    IL_0056:  ldarg.0
+    IL_0057:  ldloc.3
+    IL_0058:  stfld      "System.Runtime.CompilerServices.ConfiguredTaskAwaitable.ConfiguredTaskAwaiter C.<ProduceAsync>d__0.<>u__1"
+    IL_005d:  ldarg.0
+    IL_005e:  ldflda     "System.Runtime.CompilerServices.AsyncTaskMethodBuilder<int> C.<ProduceAsync>d__0.<>t__builder"
+    IL_0063:  ldloca.s   V_3
     IL_0065:  ldarg.0
-    IL_0066:  ldfld      "System.Runtime.CompilerServices.TaskAwaiter C.<ProduceAsync>d__0.<>u__1"
-    IL_006b:  stloc.3
-    IL_006c:  ldarg.0
-    IL_006d:  ldflda     "System.Runtime.CompilerServices.TaskAwaiter C.<ProduceAsync>d__0.<>u__1"
-    IL_0072:  initobj    "System.Runtime.CompilerServices.TaskAwaiter"
-    IL_0078:  ldarg.0
-    IL_0079:  ldc.i4.m1
-    IL_007a:  dup
-    IL_007b:  stloc.0
-    IL_007c:  stfld      "int C.<ProduceAsync>d__0.<>1__state"
-    IL_0081:  ldloca.s   V_3
-    IL_0083:  call       "void System.Runtime.CompilerServices.TaskAwaiter.GetResult()"
-    IL_0088:  ldarg.0
-    IL_0089:  ldfld      "S C.<ProduceAsync>d__0.<values2>5__2"
-    IL_008e:  box        "S"
-    IL_0093:  call       "void System.Console.Write(object)"
-    IL_0098:  ldarg.0
-    IL_0099:  ldc.i4.0
-    IL_009a:  stfld      "bool C.<ProduceAsync>d__0.b"
-    IL_009f:  ldarg.0
-    IL_00a0:  ldfld      "bool C.<ProduceAsync>d__0.b"
-    IL_00a5:  brtrue     IL_0016
+    IL_0066:  call       "void System.Runtime.CompilerServices.AsyncTaskMethodBuilder<int>.AwaitUnsafeOnCompleted<System.Runtime.CompilerServices.ConfiguredTaskAwaitable.ConfiguredTaskAwaiter, C.<ProduceAsync>d__0>(ref System.Runtime.CompilerServices.ConfiguredTaskAwaitable.ConfiguredTaskAwaiter, ref C.<ProduceAsync>d__0)"
+    IL_006b:  leave      IL_0154
+    IL_0070:  ldarg.0
+    IL_0071:  ldfld      "System.Runtime.CompilerServices.ConfiguredTaskAwaitable.ConfiguredTaskAwaiter C.<ProduceAsync>d__0.<>u__1"
+    IL_0076:  stloc.3
+    IL_0077:  ldarg.0
+    IL_0078:  ldflda     "System.Runtime.CompilerServices.ConfiguredTaskAwaitable.ConfiguredTaskAwaiter C.<ProduceAsync>d__0.<>u__1"
+    IL_007d:  initobj    "System.Runtime.CompilerServices.ConfiguredTaskAwaitable.ConfiguredTaskAwaiter"
+    IL_0083:  ldarg.0
+    IL_0084:  ldc.i4.m1
+    IL_0085:  dup
+    IL_0086:  stloc.0
+    IL_0087:  stfld      "int C.<ProduceAsync>d__0.<>1__state"
+    IL_008c:  ldloca.s   V_3
+    IL_008e:  call       "void System.Runtime.CompilerServices.ConfiguredTaskAwaitable.ConfiguredTaskAwaiter.GetResult()"
+    IL_0093:  ldarg.0
+    IL_0094:  ldfld      "S C.<ProduceAsync>d__0.<values2>5__2"
+    IL_0099:  box        "S"
+    IL_009e:  call       "void System.Console.WriteLine(object)"
+    IL_00a3:  ldarg.0
+    IL_00a4:  ldc.i4.0
+    IL_00a5:  stfld      "bool C.<ProduceAsync>d__0.b"
     IL_00aa:  ldarg.0
-    IL_00ab:  ldfld      "System.Threading.Tasks.Task C.<ProduceAsync>d__0.task"
-    IL_00b0:  callvirt   "System.Runtime.CompilerServices.TaskAwaiter System.Threading.Tasks.Task.GetAwaiter()"
-    IL_00b5:  stloc.3
-    IL_00b6:  ldloca.s   V_3
-    IL_00b8:  call       "bool System.Runtime.CompilerServices.TaskAwaiter.IsCompleted.get"
-    IL_00bd:  brtrue.s   IL_00fb
-    IL_00bf:  ldarg.0
-    IL_00c0:  ldc.i4.1
-    IL_00c1:  dup
-    IL_00c2:  stloc.0
-    IL_00c3:  stfld      "int C.<ProduceAsync>d__0.<>1__state"
-    IL_00c8:  ldarg.0
-    IL_00c9:  ldloc.3
-    IL_00ca:  stfld      "System.Runtime.CompilerServices.TaskAwaiter C.<ProduceAsync>d__0.<>u__1"
-    IL_00cf:  ldarg.0
-    IL_00d0:  ldflda     "System.Runtime.CompilerServices.AsyncTaskMethodBuilder<int> C.<ProduceAsync>d__0.<>t__builder"
-    IL_00d5:  ldloca.s   V_3
-    IL_00d7:  ldarg.0
-    IL_00d8:  call       "void System.Runtime.CompilerServices.AsyncTaskMethodBuilder<int>.AwaitUnsafeOnCompleted<System.Runtime.CompilerServices.TaskAwaiter, C.<ProduceAsync>d__0>(ref System.Runtime.CompilerServices.TaskAwaiter, ref C.<ProduceAsync>d__0)"
-    IL_00dd:  leave.s    IL_0134
+    IL_00ab:  ldfld      "bool C.<ProduceAsync>d__0.b"
+    IL_00b0:  brtrue     IL_0016
+    IL_00b5:  ldarg.0
+    IL_00b6:  ldfld      "System.Threading.Tasks.TaskCompletionSource C.<ProduceAsync>d__0.loopExited"
+    IL_00bb:  callvirt   "void System.Threading.Tasks.TaskCompletionSource.SetResult()"
+    IL_00c0:  ldarg.0
+    IL_00c1:  ldfld      "System.Threading.Tasks.Task C.<ProduceAsync>d__0.finish"
+    IL_00c6:  ldc.i4.0
+    IL_00c7:  callvirt   "System.Runtime.CompilerServices.ConfiguredTaskAwaitable System.Threading.Tasks.Task.ConfigureAwait(bool)"
+    IL_00cc:  stloc.s    V_4
+    IL_00ce:  ldloca.s   V_4
+    IL_00d0:  call       "System.Runtime.CompilerServices.ConfiguredTaskAwaitable.ConfiguredTaskAwaiter System.Runtime.CompilerServices.ConfiguredTaskAwaitable.GetAwaiter()"
+    IL_00d5:  stloc.3
+    IL_00d6:  ldloca.s   V_3
+    IL_00d8:  call       "bool System.Runtime.CompilerServices.ConfiguredTaskAwaitable.ConfiguredTaskAwaiter.IsCompleted.get"
+    IL_00dd:  brtrue.s   IL_011b
     IL_00df:  ldarg.0
-    IL_00e0:  ldfld      "System.Runtime.CompilerServices.TaskAwaiter C.<ProduceAsync>d__0.<>u__1"
-    IL_00e5:  stloc.3
-    IL_00e6:  ldarg.0
-    IL_00e7:  ldflda     "System.Runtime.CompilerServices.TaskAwaiter C.<ProduceAsync>d__0.<>u__1"
-    IL_00ec:  initobj    "System.Runtime.CompilerServices.TaskAwaiter"
-    IL_00f2:  ldarg.0
-    IL_00f3:  ldc.i4.m1
-    IL_00f4:  dup
-    IL_00f5:  stloc.0
-    IL_00f6:  stfld      "int C.<ProduceAsync>d__0.<>1__state"
-    IL_00fb:  ldloca.s   V_3
-    IL_00fd:  call       "void System.Runtime.CompilerServices.TaskAwaiter.GetResult()"
-    IL_0102:  ldc.i4.s   10
-    IL_0104:  stloc.1
-    IL_0105:  leave.s    IL_0120
+    IL_00e0:  ldc.i4.1
+    IL_00e1:  dup
+    IL_00e2:  stloc.0
+    IL_00e3:  stfld      "int C.<ProduceAsync>d__0.<>1__state"
+    IL_00e8:  ldarg.0
+    IL_00e9:  ldloc.3
+    IL_00ea:  stfld      "System.Runtime.CompilerServices.ConfiguredTaskAwaitable.ConfiguredTaskAwaiter C.<ProduceAsync>d__0.<>u__1"
+    IL_00ef:  ldarg.0
+    IL_00f0:  ldflda     "System.Runtime.CompilerServices.AsyncTaskMethodBuilder<int> C.<ProduceAsync>d__0.<>t__builder"
+    IL_00f5:  ldloca.s   V_3
+    IL_00f7:  ldarg.0
+    IL_00f8:  call       "void System.Runtime.CompilerServices.AsyncTaskMethodBuilder<int>.AwaitUnsafeOnCompleted<System.Runtime.CompilerServices.ConfiguredTaskAwaitable.ConfiguredTaskAwaiter, C.<ProduceAsync>d__0>(ref System.Runtime.CompilerServices.ConfiguredTaskAwaitable.ConfiguredTaskAwaiter, ref C.<ProduceAsync>d__0)"
+    IL_00fd:  leave.s    IL_0154
+    IL_00ff:  ldarg.0
+    IL_0100:  ldfld      "System.Runtime.CompilerServices.ConfiguredTaskAwaitable.ConfiguredTaskAwaiter C.<ProduceAsync>d__0.<>u__1"
+    IL_0105:  stloc.3
+    IL_0106:  ldarg.0
+    IL_0107:  ldflda     "System.Runtime.CompilerServices.ConfiguredTaskAwaitable.ConfiguredTaskAwaiter C.<ProduceAsync>d__0.<>u__1"
+    IL_010c:  initobj    "System.Runtime.CompilerServices.ConfiguredTaskAwaitable.ConfiguredTaskAwaiter"
+    IL_0112:  ldarg.0
+    IL_0113:  ldc.i4.m1
+    IL_0114:  dup
+    IL_0115:  stloc.0
+    IL_0116:  stfld      "int C.<ProduceAsync>d__0.<>1__state"
+    IL_011b:  ldloca.s   V_3
+    IL_011d:  call       "void System.Runtime.CompilerServices.ConfiguredTaskAwaitable.ConfiguredTaskAwaiter.GetResult()"
+    IL_0122:  ldc.i4.s   10
+    IL_0124:  stloc.1
+    IL_0125:  leave.s    IL_0140
   }
   catch System.Exception
   {
-    IL_0107:  stloc.s    V_4
-    IL_0109:  ldarg.0
-    IL_010a:  ldc.i4.s   -2
-    IL_010c:  stfld      "int C.<ProduceAsync>d__0.<>1__state"
-    IL_0111:  ldarg.0
-    IL_0112:  ldflda     "System.Runtime.CompilerServices.AsyncTaskMethodBuilder<int> C.<ProduceAsync>d__0.<>t__builder"
-    IL_0117:  ldloc.s    V_4
-    IL_0119:  call       "void System.Runtime.CompilerServices.AsyncTaskMethodBuilder<int>.SetException(System.Exception)"
-    IL_011e:  leave.s    IL_0134
+    IL_0127:  stloc.s    V_5
+    IL_0129:  ldarg.0
+    IL_012a:  ldc.i4.s   -2
+    IL_012c:  stfld      "int C.<ProduceAsync>d__0.<>1__state"
+    IL_0131:  ldarg.0
+    IL_0132:  ldflda     "System.Runtime.CompilerServices.AsyncTaskMethodBuilder<int> C.<ProduceAsync>d__0.<>t__builder"
+    IL_0137:  ldloc.s    V_5
+    IL_0139:  call       "void System.Runtime.CompilerServices.AsyncTaskMethodBuilder<int>.SetException(System.Exception)"
+    IL_013e:  leave.s    IL_0154
   }
-  IL_0120:  ldarg.0
-  IL_0121:  ldc.i4.s   -2
-  IL_0123:  stfld      "int C.<ProduceAsync>d__0.<>1__state"
-  IL_0128:  ldarg.0
-  IL_0129:  ldflda     "System.Runtime.CompilerServices.AsyncTaskMethodBuilder<int> C.<ProduceAsync>d__0.<>t__builder"
-  IL_012e:  ldloc.1
-  IL_012f:  call       "void System.Runtime.CompilerServices.AsyncTaskMethodBuilder<int>.SetResult(int)"
-  IL_0134:  ret
+  IL_0140:  ldarg.0
+  IL_0141:  ldc.i4.s   -2
+  IL_0143:  stfld      "int C.<ProduceAsync>d__0.<>1__state"
+  IL_0148:  ldarg.0
+  IL_0149:  ldflda     "System.Runtime.CompilerServices.AsyncTaskMethodBuilder<int> C.<ProduceAsync>d__0.<>t__builder"
+  IL_014e:  ldloc.1
+  IL_014f:  call       "void System.Runtime.CompilerServices.AsyncTaskMethodBuilder<int>.SetResult(int)"
+  IL_0154:  ret
 }
 """);
         }
