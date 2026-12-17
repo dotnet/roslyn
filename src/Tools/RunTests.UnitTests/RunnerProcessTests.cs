@@ -126,7 +126,10 @@ public sealed class RunnerProcessTests : IDisposable
         foreach (var file in Directory.EnumerateFiles(s_binDirectory, "*", SearchOption.AllDirectories))
         {
             var name = Path.GetFileName(file);
+            // On Helix this directory is itself a rehydrated payload, so skip the generated rehydrate scripts that
+            // MinimizeUtil expects to create.
             if (name.StartsWith("RunTests.UnitTests.", StringComparison.Ordinal) ||
+                name.StartsWith("rehydrate", StringComparison.OrdinalIgnoreCase) ||
                 name.EndsWith(".pdb", StringComparison.OrdinalIgnoreCase) ||
                 name.EndsWith(".xml", StringComparison.OrdinalIgnoreCase))
             {
