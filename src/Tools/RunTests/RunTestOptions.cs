@@ -59,8 +59,7 @@ internal sealed class RunTestOptions : Options
             return null;
         }
 
-        var ci = options.EnvironmentVariables.ContainsKey("ROSLYN_TEST_CI");
-        options.IncludeHtml = includeHtml ?? !ci;
+        options.IncludeHtml = includeHtml ?? !options.IsCI;
         options.TestResultsFormat = testResultsFormat.ToLowerInvariant();
         options.TestResultsDirectory = resultsDirectory ?? Path.Combine(options.ArtifactsDirectory, "TestResults", options.Configuration);
         options.LogFilesDirectory = logsDirectory ?? options.TestResultsDirectory;

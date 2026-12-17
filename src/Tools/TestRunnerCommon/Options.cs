@@ -56,6 +56,10 @@ internal abstract class Options
     public string ArtifactsDirectory { get; private set; } = "";
     public string DotnetFilePath { get; private set; } = "";
     public string Architecture { get; set; } = Microsoft.CodeAnalysis.Test.Utilities.IlasmUtilities.Architecture;
+    /// <summary>
+    /// Whether <c>--ci</c> was passed. This is independent of any <c>--env:ROSLYN_TEST_CI</c> value.
+    /// </summary>
+    public bool IsCI { get; private set; }
     public Dictionary<string, string> EnvironmentVariables { get; } = new(
         RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
 
@@ -74,7 +78,8 @@ internal abstract class Options
             { "testKind=", "Test kind to run: ioperation, runtimeasync, usedassemblies. runtimeasync requires --testFramework:core.", s => _testKind = s },
             { "ci", "Running in CI - sets ROSLYN_TEST_CI=true in test processes", o =>
             {
-                if (o is object)
+                IsCI = o is object;
+                if (IsCI)
                     EnvironmentVariables["ROSLYN_TEST_CI"] = "true";
             }},
             { "env=", "Set an environment variable in test processes (format: --env:KEY=VALUE or --env:KEY for KEY=true)", s =>
