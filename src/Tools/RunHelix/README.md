@@ -10,8 +10,11 @@ retry failed work items. Use [RunTests](../RunTests/README.md) for local executi
    RunHelix is also included alongside RunTests in `Compilers.slnf` and `Ide.slnf`.
 2. Run [PrepareTests](../PrepareTests/README.md) to discover tests and create a
    minimized payload with `testlist.json`, dependencies, and rehydration scripts.
-3. On the submission machine, rehydrate RunHelix from that payload. The submission
-   machine must use the same OS family as the target Helix queue.
+3. On the submission machine, rehydrate RunHelix from that payload. Work item
+   scripts are generated for the submission machine's OS: Windows queues require
+   a Windows submitter, while Linux and macOS queues share Unix scripts, so a Linux
+   submitter can target macOS queues (as CI does). macOS-specific crash dump
+   settings are applied only when submitting from macOS.
 4. Invoke RunHelix directly and specify the target queue.
 
 For example, from the root of a downloaded Windows payload:

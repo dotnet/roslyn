@@ -107,9 +107,10 @@ internal sealed class HelixTestRunner
         Contract.ThrowIfFalse(!string.IsNullOrEmpty(options.HelixQueueName));
         Contract.ThrowIfFalse(!string.IsNullOrEmpty(options.Configuration));
 
-        // Currently, it's required for the client machine to use the same OS family as the target Helix queue.
-        // We could relax this and allow for example Linux clients to kick off Windows jobs, but we'd have to
-        // figure out solutions for issues such as creating file paths in the correct format for the target machine.
+        // Work item scripts are generated for the client machine's OS. Windows queues require a Windows
+        // client, while Linux and macOS share Unix scripts so either Unix client can target either Unix queue.
+        // Supporting Windows from a Unix client (or vice versa) would require, for example, creating file
+        // paths in the correct format for the target machine.
         var testOS = RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? TestOS.Windows
             : RuntimeInformation.IsOSPlatform(OSPlatform.OSX) ? TestOS.Mac
             : TestOS.Linux;
