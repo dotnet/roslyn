@@ -2077,8 +2077,11 @@ namespace Microsoft.CodeAnalysis.CSharp.CodeGen
                     receiver.Type.IsRefLikeOrAllowsRefLikeType() &&
                     !actualMethodTargetedByTheCall.ContainingType.IsInterface)
                 {
+                    Debug.Assert(receiver.Type is not TypeParameterSymbol,
+                            "We don't think it's possible for a type parameter symbol to get here. If this assert fires, ensure we can actually correctly emit the call.");
                     var receiverType = (NamedTypeSymbol)receiver.Type;
                     var leastOverriddenMethod = actualMethodTargetedByTheCall.GetLeastOverriddenMethod(receiverType);
+                    Debug.Assert(leastOverriddenMethod.IsDefinition, "The below check depends on this fact. If this fails, update the the below check to account for non-definitions.");
                     bool hasMethodImplementation = false;
                     foreach (var member in receiverType.GetMembers())
                     {

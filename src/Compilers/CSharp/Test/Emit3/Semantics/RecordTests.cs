@@ -1657,6 +1657,9 @@ public unsafe record C
                 }
                 """;
             var src = """
+                var refLike = new RefLike();
+                refLike.ToString();
+
                 public record C
                 {
                     public RefLike P => default;
@@ -1665,9 +1668,12 @@ public unsafe record C
 
             var comp = CreateCompilationWithIL(src, ilSource, targetFramework: TargetFramework.Net100);
             comp.VerifyEmitDiagnostics(
-                // (3,20): error CS9407: Record member 'C.PrintMembers(StringBuilder)' must be declared explicitly because property 'C.P' has type 'RefLike', which is a ref struct or a type parameter allowing ref structs that cannot be printed automatically unless it overrides ToString.
+                // (2,1): error CS0029: Cannot implicitly convert type 'RefLike' to 'System.ValueType'
+                // refLike.ToString();
+                Diagnostic(ErrorCode.ERR_NoImplicitConv, "refLike").WithArguments("RefLike", "System.ValueType").WithLocation(2, 1),
+                // (6,20): error CS9407: Record member 'C.PrintMembers(StringBuilder)' must be declared explicitly because property 'C.P' has type 'RefLike', which is a ref struct or a type parameter allowing ref structs that cannot be printed automatically unless it overrides ToString.
                 //     public RefLike P => default;
-                Diagnostic(ErrorCode.ERR_RecordPrintMembersRefStructProperty, "P").WithArguments("C.PrintMembers(System.Text.StringBuilder)", "C.P", "RefLike").WithLocation(3, 20));
+                Diagnostic(ErrorCode.ERR_RecordPrintMembersRefStructProperty, "P").WithArguments("C.PrintMembers(System.Text.StringBuilder)", "C.P", "RefLike").WithLocation(6, 20));
         }
 
         [Fact]
