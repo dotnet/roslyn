@@ -531,19 +531,15 @@ End Class"
 
         <Fact, WorkItem("https://github.com/dotnet/roslyn/issues/40917")>
         Public Sub IsLeftSideOfCompoundAssignment()
-            Assert.True(IsLeftSideOfCompoundAssignment(WrapInMethod("
-Dim index As Integer = 0
-$$index += 1")))
-        End Sub
-
-        Private Shared Function IsLeftSideOfCompoundAssignment(markup As String) As Boolean
             Dim code As String = Nothing
             Dim position As Integer
-            MarkupTestFile.GetPosition(markup, code, position)
+            MarkupTestFile.GetPosition(WrapInMethod("
+Dim index As Integer = 0
+$$index += 1"), code, position)
             Dim tree = SyntaxFactory.ParseSyntaxTree(code)
             Dim node = tree.GetRoot().FindToken(position).Parent
-            Return VisualBasicSyntaxFacts.Instance.IsLeftSideOfCompoundAssignment(node)
-        End Function
+            Assert.True(VisualBasicSyntaxFacts.Instance.IsLeftSideOfCompoundAssignment(node))
+        End Sub
     End Class
 
 End Namespace
