@@ -6121,7 +6121,7 @@ class A                                                               \
                 // note: in Unix we can "close" fd0 by appending `0>&-` in the `sh -c` command below,
                 // but that will also not impact the result of isatty(), and in turn causes a different
                 // compiler error.
-                return;
+                Assert.Skip("The test process has standard input redirected, which the child compiler process would inherit.");
             }
 
             string tempDir = Temp.CreateDirectory().Path;
@@ -6382,22 +6382,12 @@ public class CS1698_a {}
         [ConditionalFact(typeof(WindowsOnly), typeof(IsEnglishLocal))]
         public void Bug15538()
         {
-            // Several Jenkins VMs are still running with local systems permissions.  This suite won't run properly
-            // in that environment.  Removing this check is being tracked by issue #79.
-            using (var identity = System.Security.Principal.WindowsIdentity.GetCurrent())
+            // The icacls command fails on our Helix machines and it appears to be related to the use of the $ in
+            // the username.
+            // https://github.com/dotnet/roslyn/issues/28836
+            if (StringComparer.OrdinalIgnoreCase.Equals(Environment.UserDomainName, "WORKGROUP"))
             {
-                if (identity.IsSystem)
-                {
-                    return;
-                }
-
-                // The icacls command fails on our Helix machines and it appears to be related to the use of the $ in
-                // the username.
-                // https://github.com/dotnet/roslyn/issues/28836
-                if (StringComparer.OrdinalIgnoreCase.Equals(Environment.UserDomainName, "WORKGROUP"))
-                {
-                    return;
-                }
+                Assert.Skip("icacls fails for WORKGROUP users: https://github.com/dotnet/roslyn/issues/28836");
             }
 
             var folder = Temp.CreateDirectory();
