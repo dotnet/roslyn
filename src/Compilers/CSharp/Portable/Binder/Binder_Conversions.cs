@@ -1117,6 +1117,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                     var analyzedArguments = withElement is null
                         ? AnalyzedArguments.GetInstance()
                         : AnalyzedArguments.GetInstance(withElement.Arguments, withElement.ArgumentRefKindsOpt, withElement.ArgumentNamesOpt);
+                    analyzedArguments.Freeze();
 
                     BoundExpression collectionCreation;
                     if (@this._targetType is NamedTypeSymbol namedType)
@@ -1393,6 +1394,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                     var analyzedArguments = @this._node.WithElement is null
                         ? AnalyzedArguments.GetInstance()
                         : AnalyzedArguments.GetInstance(@this._node.WithElement.Arguments, @this._node.WithElement.ArgumentRefKindsOpt, @this._node.WithElement.ArgumentNamesOpt);
+                    analyzedArguments.Freeze();
 
                     var useSiteInfo = @this._binder.GetNewCompoundUseSiteInfo(@this._diagnostics);
                     var overloadResolutionResult = OverloadResolutionResult<MethodSymbol>.GetInstance();
@@ -1741,6 +1743,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                 var analyzedArguments = withElement is null
                     ? AnalyzedArguments.GetInstance()
                     : AnalyzedArguments.GetInstance(withElement.Arguments, withElement.ArgumentRefKindsOpt, withElement.ArgumentNamesOpt);
+                analyzedArguments.Freeze();
 
                 var binder = new ParamsCollectionTypeInProgressBinder(
                     namedType, this, bindingCollectionExpressionWithArguments: hasWithElement);
@@ -1794,6 +1797,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                 ReportConstructorUseSiteDiagnostics(node.Location, diagnostics, suppressUnsupportedRequiredMembersError: false, in overloadResolutionUseSiteInfo);
 
                 var method = memberResolutionResult.Member;
+                Debug.Assert(method is not null);
 
                 binder.ReportDiagnosticsIfObsolete(diagnostics, method, node, hasBaseReceiver: false);
                 binder.ReportDiagnosticsIfUnsafeMemberAccess(diagnostics, method, node, binder.InUnsafeRegion);
@@ -1936,7 +1940,8 @@ namespace Microsoft.CodeAnalysis.CSharp
                 }
 
                 var analyzedArguments = AnalyzedArguments.GetInstance();
-                analyzedArguments.Arguments.AddRange(arg);
+                analyzedArguments.Add(name: null, RefKind.None, arg);
+                analyzedArguments.Freeze();
 
                 bool result = bindInvocationExpression(
                     addMethodBinder, node, node, (BoundMethodGroup)boundExpression, analyzedArguments, diagnostics, out addMethods);
@@ -2084,6 +2089,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                 {
                     // If the method is generic, skip it if the type arguments cannot be inferred.
                     var member = candidate.Member;
+                    Debug.Assert(member is not null);
 
                     // For new extension methods, we'll use the extension implementation method to determine inferrability
                     if (member.IsExtensionBlockMember())

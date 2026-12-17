@@ -296,7 +296,8 @@ namespace Microsoft.CodeAnalysis.CSharp
                 else
                 {
                     var analyzedArguments = AnalyzedArguments.GetInstance();
-                    analyzedArguments.Arguments.Add(argumentPlaceholder);
+                    analyzedArguments.Add(name: null, RefKind.None, argumentPlaceholder);
+                    analyzedArguments.Freeze();
 
                     indexerAccess = BindElementAccessCore(node, receiverPlaceholder, analyzedArguments, diagnostics).MakeCompilerGenerated();
                     indexerAccess = CheckValue(indexerAccess, BindValueKind.RValue, diagnostics);
@@ -453,7 +454,8 @@ namespace Microsoft.CodeAnalysis.CSharp
                 var analyzedArguments = AnalyzedArguments.GetInstance();
                 var systemIndexType = GetWellKnownType(WellKnownType.System_Index, diagnostics, node);
                 argumentPlaceholder = new BoundListPatternIndexPlaceholder(node, isInUnsafeRegion: InUnsafeRegion, systemIndexType) { WasCompilerGenerated = true };
-                analyzedArguments.Arguments.Add(argumentPlaceholder);
+                analyzedArguments.Add(name: null, RefKind.None, argumentPlaceholder);
+                analyzedArguments.Freeze();
 
                 indexerAccess = BindElementAccessCore(node, receiverPlaceholder, analyzedArguments, diagnostics).MakeCompilerGenerated();
                 indexerAccess = CheckValue(indexerAccess, BindValueKind.RValue, diagnostics);

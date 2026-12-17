@@ -51,6 +51,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             Debug.Assert(resultKind != LookupResultKind.Ambiguous); // HasAnyApplicableMethod is expecting Viable methods.
             Debug.Assert(!diagnostics.Diagnostics.IsDefault);
             Debug.Assert(!diagnostics.Dependencies.IsDefault);
+            Debug.Assert(analyzedArguments?.IsFrozen != false);
 
             this.MethodGroup = methodGroup;
             this.OtherSymbol = otherSymbol;

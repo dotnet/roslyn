@@ -451,9 +451,10 @@ namespace Microsoft.CodeAnalysis.CSharp
                                                    isParamsArray: parameter.IsParamsArray, isParamsCollection: parameter.IsParamsCollection, parameter.RefKind);
                 }
 
-                analyzedArguments.Arguments.Add(new BoundParameter(syntax, isInUnsafeRegion: false, parameter) { WasCompilerGenerated = true });
-                analyzedArguments.RefKinds.Add(parameter.RefKind);
+                analyzedArguments.Add(name: null, parameter.RefKind, new BoundParameter(syntax, isInUnsafeRegion: false, parameter) { WasCompilerGenerated = true });
             }
+
+            analyzedArguments.Freeze();
         }
 
         private static Conversion ToConversion(OverloadResolutionResult<MethodSymbol> result, MethodGroup methodGroup, int parameterCount)
