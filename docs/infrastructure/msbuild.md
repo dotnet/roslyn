@@ -2,4 +2,4 @@
 
 Command-line and CI builds use the .NET SDK selected by [global.json](../../global.json). Use `dotnet build` for individual projects or solutions. The repository build scripts use Arcade's `dotnet msbuild` driver to coordinate restore, build, and packaging.
 
-Building inside Visual Studio uses the IDE's MSBuild. Visual Studio is also needed to deploy extensions to an experimental instance or run Visual Studio integration tests, but it does not select the engine used by the build scripts.
+The build does not require Visual Studio; an installed Visual Studio is needed only as the target of VSIX deployment and to run Visual Studio integration tests. Deploy the VSIXes either by launching the `Roslyn.VisualStudio.Setup` project from Visual Studio or by running `Build.cmd -d` from the command line.
