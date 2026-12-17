@@ -43,40 +43,30 @@ internal sealed partial class GenerateToStringFromMembersCodeRefactoringProvider
             return;
 
         var actions = await GetSelectedMembersRefactoringsAsync(document, textSpan, cancellationToken).ConfigureAwait(false);
-        if (!actions.IsDefaultOrEmpty)
-        {
-            context.RegisterRefactorings(actions, textSpan);
-            return;
-        }
-
-        if (textSpan.IsEmpty)
-        {
+        if (actions.IsDefaultOrEmpty)
             actions = await GetTypeHeaderRefactoringsAsync(document, textSpan, cancellationToken).ConfigureAwait(false);
-            context.RegisterRefactorings(actions, textSpan);
-        }
+
+        context.RegisterRefactorings(actions, textSpan);
     }
 
     private static async Task<ImmutableArray<CodeAction>> GetSelectedMembersRefactoringsAsync(
         Document document, TextSpan textSpan, CancellationToken cancellationToken)
     {
         var info = await GetSelectedMemberInfoAsync(document, textSpan, allowPartialSelection: false, cancellationToken).ConfigureAwait(false);
-        if (info is null ||
-            !info.SelectedMembers.All(IsReadableInstanceFieldOrProperty) ||
-            info.ContainingType is not { TypeKind: TypeKind.Class or TypeKind.Struct, IsStatic: false })
-        {
+        if (info is null || !info.SelectedMembers.All(IsReadableInstanceFieldOrProperty))
             return default;
-        }
 
         var semanticModel = await document.GetRequiredSemanticModelAsync(cancellationToken).ConfigureAwait(false);
-        if (!IsStringBuilderAvailable(semanticModel))
-            return default;
-
-        return CreateActions(document, info.ContainingType, info.SelectedMembers);
+        return CreateActions(document, textSpan, semanticModel, info.ContainingType, info.SelectedMembers);
     }
 
     private static async Task<ImmutableArray<CodeAction>> GetTypeHeaderRefactoringsAsync(
         Document document, TextSpan textSpan, CancellationToken cancellationToken)
     {
+        // Only offer on the type header itself, not on a selection.
+        if (!textSpan.IsEmpty)
+            return default;
+
         var helpers = document.GetRequiredLanguageService<IRefactoringHelpersService>();
         var root = await document.GetRequiredSyntaxRootAsync(cancellationToken).ConfigureAwait(false);
 
@@ -89,11 +79,7 @@ internal sealed partial class GenerateToStringFromMembersCodeRefactoringProvider
 
         var semanticModel = await document.GetRequiredSemanticModelAsync(cancellationToken).ConfigureAwait(false);
 
-        var containingType = semanticModel.GetDeclaredSymbol(typeDeclaration, cancellationToken) as INamedTypeSymbol;
-        if (containingType is not { TypeKind: TypeKind.Class or TypeKind.Struct, IsStatic: false })
-            return default;
-
-        if (!IsStringBuilderAvailable(semanticModel))
+        if (semanticModel.GetDeclaredSymbol(typeDeclaration, cancellationToken) is not INamedTypeSymbol containingType)
             return default;
 
         // For records, the synthesized PrintMembers prints the public instance fields
@@ -108,15 +94,22 @@ internal sealed partial class GenerateToStringFromMembersCodeRefactoringProvider
         if (members.IsEmpty)
             return default;
 
-        return CreateActions(document, containingType, members);
+        return CreateActions(document, textSpan, semanticModel, containingType, members);
     }
 
-    private static bool IsStringBuilderAvailable(SemanticModel semanticModel)
-        => semanticModel.Compilation.GetTypeByMetadataName("System.Text.StringBuilder") != null;
-
     private static ImmutableArray<CodeAction> CreateActions(
-        Document document, INamedTypeSymbol containingType, ImmutableArray<ISymbol> members)
+        Document document, TextSpan textSpan, SemanticModel semanticModel,
+        INamedTypeSymbol containingType, ImmutableArray<ISymbol> members)
     {
+        // Common checks for both the selected-members and type-header paths: only
+        // offer for a non-static class or struct, and only when the generated code
+        // can use StringBuilder.
+        if (containingType is not { TypeKind: TypeKind.Class or TypeKind.Struct, IsStatic: false })
+            return default;
+
+        if (semanticModel.Compilation.GetTypeByMetadataName("System.Text.StringBuilder") == null)
+            return default;
+
         GetExistingMemberInfo(containingType, out var hasToString, out var hasPrintMembers);
 
         // This feature is "make me a ToString". If the type already has one, there
@@ -131,7 +124,7 @@ internal sealed partial class GenerateToStringFromMembersCodeRefactoringProvider
         // Otherwise print the members directly in the ToString body, so the
         // generated member works on its own without also needing PrintMembers.
         actions.Add(new GenerateToStringAction(
-            document, containingType, members,
+            document, textSpan, containingType, members,
             delegateToPrintMembers: containingType.IsRecord && hasPrintMembers,
             generatePrintMembers: false));
 
@@ -140,7 +133,7 @@ internal sealed partial class GenerateToStringFromMembersCodeRefactoringProvider
             // Records also get the option to generate PrintMembers together with a
             // ToString that delegates to it.
             actions.Add(new GenerateToStringAction(
-                document, containingType, members,
+                document, textSpan, containingType, members,
                 delegateToPrintMembers: true,
                 generatePrintMembers: true));
         }
