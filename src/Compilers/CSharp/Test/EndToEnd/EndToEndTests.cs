@@ -8,6 +8,7 @@ using System;
 using System.Collections.Immutable;
 using System.Diagnostics;
 using System.Linq;
+using System.Runtime.ExceptionServices;
 using System.Runtime.InteropServices;
 using System.Text;
 using Microsoft.CodeAnalysis.CSharp.Symbols;
@@ -58,6 +59,11 @@ namespace Microsoft.CodeAnalysis.CSharp.UnitTests.EndToEnd
             else
             {
                 thread.Join();
+            }
+
+            if (exception is OperationCanceledException)
+            {
+                ExceptionDispatchInfo.Capture(exception).Throw();
             }
 
             if (exception is object)
@@ -398,11 +404,12 @@ public class Test
             var source = string.Join(Environment.NewLine, declarations);
             var options = new VisualBasic.VisualBasicCompilationOptions(OutputKind.DynamicallyLinkedLibrary)
                 .WithConcurrentBuild(concurrent);
+            var cancellationToken = TestContext.Current.CancellationToken;
 
             RunInThread(() =>
             {
-                CreateVisualBasicCompilation(source, compilationOptions: options).VerifyDiagnostics();
-            }, timeout: TimeSpan.FromSeconds(10));
+                CreateVisualBasicCompilation(source, compilationOptions: options).GetDiagnostics(cancellationToken).Verify();
+            });
         }
 
         [ConditionalFact(typeof(WindowsOrLinuxOnly), typeof(NoIOperationValidation))]
