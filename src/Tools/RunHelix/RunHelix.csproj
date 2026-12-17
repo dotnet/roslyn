@@ -18,6 +18,9 @@
     <ProjectReference Include="..\..\Compilers\Test\Core\Microsoft.CodeAnalysis.Test.Utilities.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="RunTests.UnitTests" />
+  </ItemGroup>
+  <ItemGroup>
     <Compile Include="..\TestRunnerCommon\*.cs" LinkBase="TestRunnerCommon" />
   </ItemGroup>
   <Import Project="..\..\Dependencies\Contracts\Microsoft.CodeAnalysis.Contracts.projitems" />

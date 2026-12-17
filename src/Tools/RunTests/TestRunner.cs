@@ -56,7 +56,7 @@ namespace TestRunner.RunTests
             _options = options;
         }
 
-        private static ImmutableArray<WorkItemInfo> CreateWorkItemsForFullAssemblies(ImmutableArray<AssemblyInfo> assemblies)
+        internal static ImmutableArray<WorkItemInfo> CreateWorkItemsForFullAssemblies(ImmutableArray<AssemblyInfo> assemblies)
         {
             var workItems = new List<WorkItemInfo>();
             var partitionIndex = 0;
@@ -198,7 +198,7 @@ namespace TestRunner.RunTests
             }
         }
 
-        private void PrintFailedTestResult(TestResult testResult)
+        internal void PrintFailedTestResult(TestResult testResult)
         {
             // Save out the error output for easy artifact inspecting
             var outputLogPath = Path.Combine(_options.LogFilesDirectory, $"xUnitFailure-{testResult.DisplayName}.log");

@@ -580,7 +580,7 @@ internal sealed class HelixTestRunner
     /// This gets around command line length limitations and avoids weird escaping issues.
     /// See https://docs.microsoft.com/en-us/dotnet/standard/commandline/syntax#response-files
     /// </summary>
-    private static string GetRspFileContent(
+    internal static string GetRspFileContent(
         List<string> assemblyRelativeFilePaths,
         IEnumerable<string> testMethodNames,
         string platform)

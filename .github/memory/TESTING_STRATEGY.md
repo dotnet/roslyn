@@ -18,7 +18,7 @@ the one for your area):
 | Unit tests | Sibling `*Test` / `*.UnitTests` project next to the product project (e.g., `Workspaces/Core` ↔ `Workspaces/CoreTest`). |
 | Compiler tests | `src/Compilers/*/Test/`. |
 | IDE/analyzer tests | `*Test` projects under `src/Features`, `src/Analyzers`, `src/EditorFeatures`. |
-| RunTests tool tests | `src/Tools/RunTests.UnitTests/`; run with `dotnet test src/Tools/RunTests.UnitTests/RunTests.UnitTests.csproj`. |
+| Test runner tests | `src/Tools/RunTests.UnitTests/` covers RunTests, RunHelix, and their shared sources; run with `dotnet test src/Tools/RunTests.UnitTests/RunTests.UnitTests.csproj`. |
 | Project-data tests | `src/ProjectData/Microsoft.NET.ProjectData{,.Generators,.Tasks}.Tests/`; assemblies use the `UnitTests` suffix. |
 | Integration tests | VS integration tests (`azure-pipelines-integration*.yml`); runnable locally on **Windows** hosts with a VS install, also run in CI. |
 
@@ -127,19 +127,13 @@ integration callers stay on RunTests. Despite its name,
 `eng/pipelines/test-integration-helix.yml` runs integration tests locally through
 `eng/test-vsi.ps1`, not RunHelix.
 
-### Runner regression tests
+### Runner tests
 
-Build `src/Tools/RunTests/RunTests.csproj`,
-`src/Tools/RunHelix/RunHelix.csproj`, and
-`src/Tools/PrepareTests/PrepareTests.csproj` in the selected configuration first,
-then run:
-
-```powershell
-pwsh -NoProfile -File eng\test-test-runners.ps1 -configuration Debug
-```
-
-This offline suite validates the built tools using temporary harnesses, without
-submitting Helix jobs or requiring production credentials.
+`src/Tools/RunTests.UnitTests` tests both runners and runs in CI like any other
+`*.UnitTests` project. Because both runners compile the shared sources, the test
+project references RunHelix through the `RunHelix` extern alias
+(`extern alias RunHelix;`) to keep each runner's copy of the shared internal types
+distinct. The tests never submit Helix jobs or require production credentials.
 
 ### SDK installation in CI
 
