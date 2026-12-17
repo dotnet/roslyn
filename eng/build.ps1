@@ -184,6 +184,11 @@ function Process-Arguments() {
     $script:restore = $true
   }
 
+  # VSSDK only supports VSIX deployment from .NET Framework MSBuild.
+  if ($deployExtensions -or $launch) {
+    $script:msbuildEngine = "vs"
+  }
+
   foreach ($property in $properties) {
     if (!$property.StartsWith("/p:", "InvariantCultureIgnoreCase") -and !$property.StartsWith("/clp:", "InvariantCultureIgnoreCase")) {
       Write-Host "Invalid argument: $property"
@@ -338,15 +343,6 @@ try {
 
   Push-Location $RepoRoot
 
-  if (($deployExtensions -or $launch) -and -not $env:VSINSTALLDIR) {
-    $vsInfo = LocateVisualStudio
-    if ($null -eq $vsInfo) {
-      throw "Unable to locate Visual Studio for extension deployment or launch."
-    }
-
-    InitializeVisualStudioEnvironmentVariables (Join-Path $vsInfo.installationPath "\") ($vsInfo.installationVersion.Split('.')[0])
-  }
-
   # Substituting T: as the temp directory is process-wide state that outlives this build.
   # In the VMR, MSBuild nodes are reused across concurrently building repos, so a node that
   # picks up T: here keeps using it after this build removes the substitution, which then
@@ -399,6 +395,10 @@ try {
   }
 
   if ($launch) {
+    if (-not $build) {
+      InitializeBuildTool
+    }
+
     $devenvExe = Join-Path $env:VSINSTALLDIR 'Common7\IDE\devenv.exe'
     $launchRootSuffix = if ($rootSuffix -ne "") { $rootSuffix } else { "RoslynDev" }
     &$devenvExe /rootSuffix $launchRootSuffix
