@@ -698,6 +698,37 @@ class C { }
         }
 
         [Fact]
+        public void PostInit_Of_Filtered_Generator_Is_Visible_On_Next_Unfiltered_Run()
+        {
+            // A filtered run omits the skipped generator's post-init trees from the compilation, so
+            // a later unfiltered run with the same input must not reuse that compilation.
+            var parseOptions = TestOptions.RegularPreview;
+            Compilation compilation = CreateCompilation("class C { }", options: TestOptions.DebugDllThrowing, parseOptions: parseOptions);
+
+            var generatorA = new IncrementalGeneratorWrapper(new PipelineCallbackGenerator((ic) =>
+                ic.RegisterPreCompilationSourceOutput(ic.ParseOptionsProvider, (c, _) => c.AddSource("a", "class TypeFromGenA {}"))));
+
+            bool? sawPostInit = null;
+            var generatorB = new IncrementalGeneratorWrapper(new PipelineCallbackGenerator2((ic) =>
+            {
+                ic.RegisterPostInitializationOutput(c => c.AddSource("b", "class PostInitFromGenB {}"));
+                ic.RegisterSourceOutput(ic.CompilationProvider, (_, c) => sawPostInit = c.GetTypeByMetadataName("PostInitFromGenB") is not null);
+            }));
+
+            GeneratorDriver driver = CSharpGeneratorDriver.Create(new ISourceGenerator[] { generatorA, generatorB }, parseOptions: parseOptions, driverOptions: TestOptions.GeneratorDriverOptions);
+            driver = driver.RunGenerators(compilation);
+            Assert.True(sawPostInit);
+
+            compilation = compilation.ReplaceSyntaxTree(compilation.SyntaxTrees.Single(), CSharpSyntaxTree.ParseText("class C { void M() { } }", parseOptions));
+            sawPostInit = null;
+            driver = driver.RunGenerators(compilation, ctx => ctx.Generator == generatorA);
+            Assert.Null(sawPostInit);
+
+            driver = driver.RunGenerators(compilation);
+            Assert.True(sawPostInit);
+        }
+
+        [Fact]
         public void PreCompilation_RunResult_Trees_Are_In_Output_Compilation()
         {
             // Within-run consistency: trees surfaced in runResult.GeneratedSources for a
