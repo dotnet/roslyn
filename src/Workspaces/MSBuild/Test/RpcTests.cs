@@ -27,7 +27,7 @@ public sealed class RpcTests
         private readonly PipeStream _clientStream;
         private readonly PipeStream _serverStream;
 
-        public RpcPair()
+        public RpcPair(BuildHostLogger? serverLogger = null)
         {
             // Create a pipe server and connected client; we use pipes here to match the same way we communicate with the build host in the
             // product since pipes can act a bit different than other types of streams, and that can lead to subtle bugs.
@@ -43,17 +43,29 @@ public sealed class RpcTests
             _clientStream = pipeClient;
             _serverStream = pipeServer;
 
-            Server = new RpcServer(_serverStream);
+            Server = new RpcServer(_serverStream, serverLogger);
             Client = new RpcClient(_clientStream);
 
             // Start the server, and shut the pipe down once it's done to simulate real behavior
-            ServerCompletion = Server.RunAsync().ContinueWith(_ => _serverStream.Dispose(), TaskScheduler.Default);
+            ServerRunTask = Server.RunAsync();
+            ServerCompletion = ServerRunTask.ContinueWith(_ => _serverStream.Dispose(), TaskScheduler.Default);
             Client.Start();
         }
 
         public RpcServer Server { get; }
         public RpcClient Client { get; }
+
+        /// <summary>
+        /// The task returned by <see cref="RpcServer.RunAsync"/>; unlike <see cref="ServerCompletion"/>, this faults if the server failed.
+        /// </summary>
+        public Task ServerRunTask { get; }
         public Task ServerCompletion { get; }
+
+        /// <summary>
+        /// Closes the client's end of the pipe, simulating the client process going away.
+        /// </summary>
+        public void DisconnectClient()
+            => _clientStream.Dispose();
 
         public async ValueTask DisposeAsync()
         {
@@ -248,46 +260,28 @@ public sealed class RpcTests
     {
         // Unlike RequestThatClosesServerDoesNotThrow, this forces the client-already-disconnected ordering
         // deterministically instead of relying on a race.
-        var pipeName = Guid.NewGuid().ToString();
-        var pipeServer = NamedPipeUtil.CreateServer(pipeName, PipeDirection.InOut);
-        var pipeServerConnectionTask = pipeServer.WaitForConnectionAsync();
-        var pipeClient = NamedPipeUtil.CreateClient(".", pipeName, PipeDirection.InOut, PipeOptions.Asynchronous);
-
-        pipeClient.Connect();
-        await pipeServerConnectionTask;
-
         var loggerOutput = new StringWriter();
-        var server = new RpcServer(pipeServer, new BuildHostLogger(loggerOutput));
-        var serverRunTask = server.RunAsync();
+        await using var rpcPair = new RpcPair(new BuildHostLogger(loggerOutput));
 
         var rpcTarget = new ObjectWithRealAsyncMethod();
-        server.AddTarget(rpcTarget);
+        rpcPair.Server.AddTarget(rpcTarget);
 
-        var client = new RpcClient(pipeClient);
+        var invokeTask = rpcPair.Client.InvokeAsync(targetObject: 0, nameof(ObjectWithRealAsyncMethod.WaitAsync), [], CancellationToken.None);
 
-        try
-        {
-            client.Start();
-            var invokeTask = client.InvokeAsync(targetObject: 0, nameof(ObjectWithRealAsyncMethod.WaitAsync), [], CancellationToken.None);
+        rpcTarget.WaitUntilRequest(index: 0);
+        rpcPair.DisconnectClient();
+        rpcTarget.Complete(index: 0);
 
-            rpcTarget.WaitUntilRequest(index: 0);
-            pipeClient.Dispose();
-            rpcTarget.Complete(index: 0);
+        // The client's read loop notices the disconnect and faults the outstanding request.
+        await Assert.ThrowsAnyAsync<Exception>(() => invokeTask);
 
-            // The client's read loop notices the disconnect and faults the outstanding request.
-            await Assert.ThrowsAnyAsync<Exception>(() => invokeTask);
+        // Before the fix, the write failure here would fault RunAsync via Task.WhenAll.
+        await rpcPair.ServerRunTask;
 
-            // Before the fix, the write failure here would crash RunAsync via Task.WhenAll.
-            await serverRunTask;
-
-            // Confirm we actually hit the expected catch block, not some other path that happens not to crash.
-            Assert.Contains("Failed to write RPC response", loggerOutput.ToString());
-        }
-        finally
-        {
-            pipeClient.Dispose();
-            pipeServer.Dispose();
-        }
+        // Confirm we actually hit the expected catch block, not some other path that happens not to crash.
+        var log = loggerOutput.ToString();
+        Assert.Contains(RpcServer.FailedToWriteResponseMessage, log);
+        Assert.Contains(nameof(IOException), log);
     }
 
 #pragma warning disable CA1822 // Mark members as static
