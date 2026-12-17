@@ -299,8 +299,6 @@ try {
   $nodeReuse = $false
   $properties = @()
 
-  Initialize-IsolatedStorage
-
   if ($bootstrapDir -eq "") {
     Write-Host "Building bootstrap compiler"
     $bootstrapDir = Join-Path $ArtifactsDir (Join-Path "bootstrap" "determinism")
