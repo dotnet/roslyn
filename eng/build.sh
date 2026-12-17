@@ -234,7 +234,7 @@ function MakeBootstrapBuild {
   mkdir -p $dir
 
   local package_name="Microsoft.Net.Compilers.Toolset"
-  local project_path=src/NuGet/$package_name/AnyCpu/$package_name.Package.csproj
+  local project_path=src/NuGet/$package_name/AnyCpu/$package_name.Package.msbuildproj
 
   local binary_log=true
   local disable_pipeline_set_result=true

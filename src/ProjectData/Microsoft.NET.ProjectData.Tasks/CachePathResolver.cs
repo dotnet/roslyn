@@ -70,6 +70,14 @@ internal sealed class CachePathResolver
 			return PathSentinels.NetFxRef + "/" + absolutePath.Substring(this.netFxRefRoot.Length).Replace('\\', '/');
 
 		string relative = MakeRelative(this.projectDir, absolutePath).Replace('\\', '/');
+
+		// A path on a different drive or UNC share comes back absolute. The NuGet
+		// preprocessor output that <NUGETPP> denotes lives under this project's obj
+		// directory, which is always on the project's root, so a matching
+		// "/NuGet/<hash>/" segment here is a coincidence and must not be rewritten.
+		if (IsRootedPortablePath(relative))
+			return relative;
+
 		return TryRewriteAsNuGetPp(relative) ?? relative;
 	}
 
@@ -172,7 +180,11 @@ internal sealed class CachePathResolver
 			string prefix = text.Substring(0, pathStart);
 			string absolutePath = text.Substring(pathStart);
 			string relativePath = MakeRelative(this.projectDir, absolutePath).Replace('\\', '/');
-			return prefix + PathSentinels.Path + relativePath;
+			// A path on a different root stays absolute without ``<PATH>``, which readers
+			// would otherwise resolve against the project directory.
+			return IsRootedPortablePath(relativePath)
+				? prefix + relativePath
+				: prefix + PathSentinels.Path + relativePath;
 		}
 
 		return text.Replace('\\', '/');
@@ -255,13 +267,21 @@ internal sealed class CachePathResolver
 	}
 
 	// netstandard2.0-compatible MakeRelative. Both paths must be absolute.
-	// Output is '/'-normalized by callers.
+	// Output is '/'-normalized by callers. When the paths have different roots
+	// (Windows drives or UNC shares), no relative path exists, so the '/'-normalized
+	// absolute path is returned instead.
 	internal static string MakeRelative(string basePath, string fullPath)
 	{
 		if (string.IsNullOrEmpty(basePath)) return fullPath;
-		string normalizedBase = basePath.Replace('\\', '/');
+		string normalizedBase = StripDevicePrefix(basePath.Replace('\\', '/'));
 		if (!normalizedBase.EndsWith("/")) normalizedBase += "/";
-		string normalizedFull = fullPath.Replace('\\', '/');
+		string normalizedFull = StripDevicePrefix(fullPath.Replace('\\', '/'));
+
+		ReadOnlySpan<char> baseRoot = GetPortableRoot(normalizedBase);
+		ReadOnlySpan<char> fullRoot = GetPortableRoot(normalizedFull);
+		if (!baseRoot.IsEmpty && !fullRoot.IsEmpty && !baseRoot.Equals(fullRoot, StringComparison.OrdinalIgnoreCase))
+			return normalizedFull;
+
 		bool ci = Path.DirectorySeparatorChar == '\\';
 		StringComparison cmp = ci ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
 
@@ -285,6 +305,46 @@ internal sealed class CachePathResolver
 		}
 		return rel.Length == 0 ? "." : rel.ToString();
 	}
+
+	// True for '/'-normalized absolute paths (``C:/...``, ``//server/share/...``, ``/...``)
+	// that MakeRelative returns when no relative path exists.
+	internal static bool IsRootedPortablePath(string path)
+		=> path.StartsWith('/') || HasDriveLetter(path);
+
+	// Returns the root of a '/'-normalized path: ``C:`` for a drive, ``//server/share``
+	// for a UNC path, ``/`` for any other rooted path, or empty for a relative path.
+	private static ReadOnlySpan<char> GetPortableRoot(ReadOnlySpan<char> path)
+	{
+		if (HasDriveLetter(path))
+			return path[..2];
+
+		if (path.StartsWith("//"))
+		{
+			int serverEnd = path[2..].IndexOf('/');
+			if (serverEnd < 0) return path;
+			serverEnd += 2;
+			int shareEnd = path[(serverEnd + 1)..].IndexOf('/');
+			return shareEnd < 0 ? path : path[..(serverEnd + 1 + shareEnd)];
+		}
+
+		return path.StartsWith('/') ? path[..1] : [];
+	}
+
+	// ``//?/C:/x`` and ``//./C:/x`` -> ``C:/x``; ``//?/UNC/server/share/x`` -> ``//server/share/x``.
+	private static string StripDevicePrefix(string path)
+	{
+		if (!path.StartsWith("//?/", StringComparison.Ordinal) && !path.StartsWith("//./", StringComparison.Ordinal))
+			return path;
+
+		ReadOnlySpan<char> rest = path.AsSpan(4);
+		if (rest.StartsWith("UNC/", StringComparison.OrdinalIgnoreCase))
+			return string.Concat("//", rest[4..]);
+
+		return HasDriveLetter(rest) ? path.Substring(4) : path;
+	}
+
+	private static bool HasDriveLetter(ReadOnlySpan<char> path)
+		=> path.Length >= 2 && path[1] == ':' && char.IsAsciiLetter(path[0]);
 
 	private static string[] ResolveNuGetFolders()
 	{

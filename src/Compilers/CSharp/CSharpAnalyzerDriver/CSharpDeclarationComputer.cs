@@ -7,6 +7,7 @@
 using System;
 using System.Collections.Immutable;
 using System.Diagnostics;
+using System.Linq;
 using System.Threading;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.PooledObjects;
@@ -97,7 +98,6 @@ namespace Microsoft.CodeAnalysis.CSharp
                     }
                 case SyntaxKind.ClassDeclaration:
                 case SyntaxKind.StructDeclaration:
-                case SyntaxKind.UnionDeclaration:
                 case SyntaxKind.RecordDeclaration:
                 case SyntaxKind.RecordStructDeclaration:
                     {
@@ -122,6 +122,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                     }
                 case SyntaxKind.InterfaceDeclaration:
                 case SyntaxKind.ExtensionBlockDeclaration:
+                case SyntaxKind.UnionDeclaration:
                     {
                         var t = (TypeDeclarationSyntax)node;
                         foreach (var decl in t.Members)
@@ -133,6 +134,26 @@ namespace Microsoft.CodeAnalysis.CSharp
 
                         AddAttributes(t.AttributeLists, attributes);
                         AddTypeParameterListAttributes(t.TypeParameterList, attributes);
+
+                        if (associatedSymbol is INamedTypeSymbol { IsUnion: true } unionSymbol && node is UnionDeclarationSyntax { ParameterList.Parameters: var parameters } unionDeclaration &&
+                            unionSymbol.GetMembers(WellKnownMemberNames.InstanceConstructorName) is var members &&
+                            parameters.Any(static (p, members) =>
+                                               p.Type != null &&
+                                               members.Any(static (member, typeLocation) =>
+                                                               member is IMethodSymbol { IsImplicitlyDeclared: true, MethodKind: MethodKind.Constructor, Parameters.Length: 1, Locations: [var location] } && location == typeLocation,
+                                                           p.Type.GetLocation()),
+                                           members))
+                        {
+                            foreach (var parameter in unionDeclaration.ParameterList.Parameters)
+                            {
+                                if (parameter.Type == null)
+                                {
+                                    continue;
+                                }
+
+                                AddAttributes(parameter.AttributeLists, attributes);
+                            }
+                        }
 
                         builder.Add(GetDeclarationInfo(model, node, getSymbol, attributes, cancellationToken));
                         return;

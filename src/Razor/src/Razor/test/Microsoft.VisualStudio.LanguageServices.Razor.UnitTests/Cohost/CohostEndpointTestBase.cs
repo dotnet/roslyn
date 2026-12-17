@@ -13,7 +13,7 @@ using Microsoft.CodeAnalysis.Razor.SemanticTokens;
 using Microsoft.CodeAnalysis.Razor.Workspaces.Settings;
 using Microsoft.CodeAnalysis.Remote.Razor;
 using Microsoft.VisualStudio.Razor.Settings;
-using Xunit.Abstractions;
+using Xunit;
 
 namespace Microsoft.VisualStudio.Razor.LanguageClient.Cohost;
 
@@ -28,7 +28,7 @@ public abstract class CohostEndpointTestBase(ITestOutputHelper testOutputHelper)
 
     private protected override TestComposition LocalComposition => TestComposition.Roslyn;
 
-    protected override async Task InitializeAsync()
+    public override async ValueTask InitializeAsync()
     {
         await base.InitializeAsync();
 
@@ -77,7 +77,7 @@ public abstract class CohostEndpointTestBase(ITestOutputHelper testOutputHelper)
     {
         if (remoteOnly)
         {
-            var remoteWorkspace = RemoteWorkspaceProvider.Instance.GetWorkspace();
+            var remoteWorkspace = RemoteWorkspaceProvider.TestAccessor.GetInitializedWorkspace();
             return base.CreateProjectAndRazorDocument(remoteWorkspace, contents, fileKind: null, documentFilePath: null, additionalFiles: null, inGlobalNamespace: false, miscellaneousFile: false);
         }
 
@@ -94,7 +94,7 @@ public abstract class CohostEndpointTestBase(ITestOutputHelper testOutputHelper)
         bool addDefaultImports = true,
         Action<RazorProjectBuilder>? projectConfigure = null)
     {
-        var remoteWorkspace = RemoteWorkspaceProvider.Instance.GetWorkspace();
+        var remoteWorkspace = RemoteWorkspaceProvider.TestAccessor.GetInitializedWorkspace();
         var remoteDocument = base.CreateProjectAndRazorDocument(remoteWorkspace, contents, fileKind, documentFilePath, additionalFiles, inGlobalNamespace, miscellaneousFile, addDefaultImports, projectConfigure);
 
         // In this project we simulate remote services running OOP by creating a different workspace with a different

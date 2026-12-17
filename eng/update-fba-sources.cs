@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env dotnet
+#!/usr/bin/env dotnet
 // Licensed to the .NET Foundation under one or more agreements.
 // The .NET Foundation licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for more information.
@@ -14,16 +14,18 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
 using System.Text.RegularExpressions;
-using System.Xml.Linq;
 
 // Usage:
 //   dotnet run --file eng/update-fba-sources.cs -- discover
 //   dotnet run --file eng/update-fba-sources.cs -- sync <target-checkout>
-// Uses GITHUB_REPOSITORY and GITHUB_TOKEN, plus TARGET_BRANCH, ROSLYN_VERSION, SDK_BRANCH,
-// and SDK_COMMIT for sync. Writes workflow outputs to GITHUB_OUTPUT, or stdout when run locally.
+// Uses GITHUB_REPOSITORY and GITHUB_TOKEN, plus TARGET_BRANCH, SDK_BRANCH, and SDK_COMMIT for sync.
+// Writes workflow outputs to GITHUB_OUTPUT, or stdout when run locally.
 
 const string syncedRoot = "src/Workspaces/CSharp/Portable/SyncedSource";
 const string sourceRoot = syncedRoot + "/FileBasedPrograms";
+
+// How far back to look for codeflow PRs into dotnet/dotnet; routes without a recent PR are treated as no longer configured.
+const int codeflowRouteDays = 60;
 
 if (args is not ["discover"] and not ["sync", _])
     throw new ArgumentException("Expected 'discover' or 'sync <target-checkout>'.");
@@ -42,26 +44,34 @@ else
 
 static async Task DiscoverAsync(HttpClient client, string repository)
 {
-    var branches = await GetPagesAsync(client, $"repos/{repository}/branches", GitHubJsonContext.Default.GitHubBranchArray).ConfigureAwait(false);
-    var sdkBranches = await GetPagesAsync(client, "repos/dotnet/sdk/branches", GitHubJsonContext.Default.GitHubBranchArray).ConfigureAwait(false);
-    var sdks = new List<SdkBranch>();
-    foreach (var branch in sdkBranches)
+    // Maestro's subscription configuration isn't readable without credentials, so infer the configured Roslyn -> VMR and
+    // SDK -> VMR codeflow routes from the PRs Maestro merges into dotnet/dotnet. A Roslyn branch is synced from the SDK branch
+    // that flows into the same VMR branch, regardless of which Roslyn versions the SDK branches currently reference.
+    var roslynRoutes = await GetCodeflowRoutesAsync(client, "roslyn").ConfigureAwait(false);
+    var sdkRoutes = await GetCodeflowRoutesAsync(client, "sdk").ConfigureAwait(false);
+    var pairings = new Dictionary<string, List<(string VmrBranch, string SdkBranch)>>();
+    foreach (var (vmrBranch, roslynBranch) in roslynRoutes.OrderBy(route => route.Key, StringComparer.Ordinal))
     {
-        var release = Regex.Match(branch.Name, @"^release/(\d+)\.\d+\.\dxx(?:-(?:preview|rc)\.?\d+)?$");
-        // File-based apps first shipped in .NET 10.
-        if (branch.Name != "main" && (!release.Success || int.Parse(release.Groups[1].Value, CultureInfo.InvariantCulture) < 10))
+        if (!sdkRoutes.TryGetValue(vmrBranch, out var sdkBranch))
             continue;
 
-        var xml = await ReadFileAsync(client, "dotnet/sdk", "eng/Version.Details.xml", branch.Commit.Sha).ConfigureAwait(false)
-            ?? throw new InvalidOperationException($"Missing SDK dependency metadata for {branch.Name}.");
-        var dependency = XDocument.Parse(xml).Descendants("Dependency")
-            .Single(element => (string?)element.Attribute("Name") == "Microsoft.CodeAnalysis.CSharp");
-        var version = Version.Parse((dependency.Attribute("Version")?.Value
-            ?? throw new InvalidOperationException($"Missing SDK Roslyn version for {branch.Name}.")).Split('-')[0]);
-        sdks.Add(new SdkBranch(branch.Name, branch.Commit.Sha, $"{version.Major}.{version.Minor}"));
+        if (await GetBranchCommitAsync(client, "dotnet/dotnet", vmrBranch).ConfigureAwait(false) is null)
+        {
+            Console.WriteLine($"Ignoring codeflow routes into dotnet/dotnet branch {vmrBranch}, which was deleted or renamed.");
+            continue;
+        }
+
+        Console.WriteLine($"Route: dotnet/roslyn {roslynBranch} -> dotnet/dotnet {vmrBranch} <- dotnet/sdk {sdkBranch}.");
+        if (!pairings.TryGetValue(roslynBranch, out var list))
+            pairings[roslynBranch] = list = [];
+
+        list.Add((vmrBranch, sdkBranch));
     }
 
+    var branches = await GetPagesAsync(client, $"repos/{repository}/branches", GitHubJsonContext.Default.GitHubBranchArray).ConfigureAwait(false);
     var targets = new List<TargetBranch>();
+    var errors = new List<string>();
+    var eligibleCount = 0;
     foreach (var branch in branches)
     {
         if (branch.Name != "main" && !branch.Name.StartsWith("release/", StringComparison.Ordinal))
@@ -73,65 +83,115 @@ static async Task DiscoverAsync(HttpClient client, string repository)
             continue;
         }
 
-        var xml = await ReadFileAsync(client, repository, "eng/Versions.props", branch.Commit.Sha).ConfigureAwait(false)
-            ?? throw new InvalidOperationException($"Missing Roslyn version metadata for {branch.Name}.");
-        var version = GetRoslynVersion(xml);
-        var sdk = SelectSdk(branch.Name, version, sdks);
-        if (sdk is null)
+        eligibleCount++;
+        if (!pairings.TryGetValue(branch.Name, out var routes))
         {
-            Console.WriteLine($"::warning::No SDK branch references Roslyn {version} for {branch.Name}. Its update job will fail rather than use another version.");
+            // VS-only branches (e.g., release/stable and release/insiders) don't flow into dotnet/dotnet.
+            if (branch.Name == "main")
+                errors.Add($"Roslyn main doesn't flow into any dotnet/dotnet branch that dotnet/sdk also flows into (based on codeflow PRs from the last {codeflowRouteDays} days).");
+            else
+                Console.WriteLine($"::notice::Skipping {branch.Name}: it doesn't flow into any dotnet/dotnet branch that dotnet/sdk also flows into.");
+
+            continue;
         }
 
-        targets.Add(new TargetBranch(branch.Name, version, sdk?.Name ?? "", sdk?.Commit ?? ""));
+        // A branch can flow into several VMR branches (e.g., main into main and a preview branch), so prefer the same name.
+        var route = routes.FirstOrDefault(route => route.VmrBranch == branch.Name);
+        if (route == default)
+        {
+            if (routes.Count > 1)
+            {
+                errors.Add($"Roslyn {branch.Name} flows into several dotnet/dotnet branches ({string.Join(", ", routes.Select(route => route.VmrBranch))}); cannot choose an SDK branch.");
+                continue;
+            }
+
+            route = routes[0];
+        }
+
+        var sdkCommit = await GetBranchCommitAsync(client, "dotnet/sdk", route.SdkBranch).ConfigureAwait(false);
+        if (sdkCommit is null)
+        {
+            errors.Add($"Roslyn {branch.Name} pairs with dotnet/sdk {route.SdkBranch} (via dotnet/dotnet {route.VmrBranch}), which was deleted or renamed.");
+            continue;
+        }
+
+        targets.Add(new TargetBranch(branch.Name, route.SdkBranch, sdkCommit));
     }
+
+    if (!targets.Any(target => target.SdkBranch == "main"))
+        errors.Add("No Roslyn branch with synced FBA sources is synced from dotnet/sdk main.");
 
     // Something is wrong if there isn't at least one eligible branch (normally main), even if no sources need updating.
     // The upper bound is GitHub Actions' limit of 256 jobs per matrix.
-    if (targets.Count is < 1 or > 256)
-        throw new InvalidOperationException($"Expected between 1 and 256 FBA target branches, found {targets.Count}.");
+    if (eligibleCount is < 1 or > 256)
+        throw new InvalidOperationException($"Expected between 1 and 256 FBA target branches, found {eligibleCount}.");
 
-    WriteOutput("matrix", JsonSerializer.Serialize(new BranchMatrix(targets), GitHubJsonContext.Default.BranchMatrix));
+    // Report errors through an output so that the other branches are still updated.
+    if (errors.Count > 0)
+        WriteOutput("error", string.Join("\n", errors));
+
+    // GitHub Actions rejects an empty matrix, so leave the output unset when every branch is skipped.
+    if (targets.Count > 0)
+        WriteOutput("matrix", JsonSerializer.Serialize(new BranchMatrix(targets), GitHubJsonContext.Default.BranchMatrix));
 }
 
-static SdkBranch? SelectSdk(string branch, string version, List<SdkBranch> sdks)
+// Returns the source branch of the latest codeflow PR that Maestro merged from dotnet/{sourceRepository} into each
+// dotnet/dotnet branch, which reflects the configured subscription once it has flowed at least once.
+static async Task<Dictionary<string, string>> GetCodeflowRoutesAsync(HttpClient client, string sourceRepository)
 {
-    var matches = sdks.Where(sdk => sdk.Version == version).ToList();
-    var comparer = CultureInfo.GetCultureInfo("en").CompareInfo;
-    matches.Sort((left, right) =>
+    var since = DateTimeOffset.UtcNow.AddDays(-codeflowRouteDays).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    var query = $"repo:dotnet/dotnet is:pr is:merged author:app/dotnet-maestro in:title \"Source code updates from dotnet/{sourceRepository}\" merged:>={since}";
+    var title = new Regex($@"^\[(?<target>[^\]]+)\] Source code updates from dotnet/{Regex.Escape(sourceRepository)}$");
+    var branch = new Regex($@"\*\*Branch\*\*: \[(?<source>[^\]]+)\]\(https://github\.com/dotnet/{Regex.Escape(sourceRepository)}/tree/");
+    var latest = new Dictionary<string, (DateTimeOffset MergedAt, string Source)>();
+    for (var page = 1; ; page++)
     {
-        if (left.Name == "main" || right.Name == "main")
+        var payload = await GetGitHubStringAsync(client, $"search/issues?q={Uri.EscapeDataString(query)}&per_page=100&page={page}").ConfigureAwait(false)
+            ?? throw new InvalidOperationException($"Missing GitHub search response for dotnet/{sourceRepository} codeflow PRs.");
+        var result = JsonSerializer.Deserialize(payload, GitHubJsonContext.Default.GitHubSearchResult)
+            ?? throw new InvalidOperationException($"Expected a GitHub search response for dotnet/{sourceRepository} codeflow PRs.");
+
+        // GitHub search returns at most 1000 results, and partial results could miss the latest route into a VMR branch.
+        if (result.IncompleteResults || result.TotalCount > 1000)
+            throw new InvalidOperationException($"GitHub search for dotnet/{sourceRepository} codeflow PRs was incomplete ({result.TotalCount} results).");
+
+        foreach (var item in result.Items)
         {
-            var mainFirst = branch == "main" ? -1 : 1;
-            return left.Name == "main" ? mainFirst : -mainFirst;
+            var titleMatch = title.Match(item.Title);
+            var branchMatch = branch.Match(item.Body ?? "");
+            if (!titleMatch.Success || !branchMatch.Success || item.PullRequest?.MergedAt is not { } mergedAt)
+                continue;
+
+            var target = titleMatch.Groups["target"].Value;
+            if (!latest.TryGetValue(target, out var existing) || mergedAt > existing.MergedAt)
+                latest[target] = (mergedAt, branchMatch.Groups["source"].Value);
         }
 
-        var leftBand = left.Name.Split('-')[0];
-        var rightBand = right.Name.Split('-')[0];
-        var bandOrder = comparer.Compare(rightBand, leftBand, CompareOptions.NumericOrdering);
-        if (bandOrder != 0)
-            return bandOrder;
+        if (result.Items.Length < 100)
+            return latest.ToDictionary(entry => entry.Key, entry => entry.Value.Source);
+    }
+}
 
-        // Prefer a maintained feature-band branch over its preview/RC snapshots.
-        if (left.Name == leftBand || right.Name == rightBand)
-            return left.Name == leftBand ? -1 : 1;
+static async Task<string?> GetBranchCommitAsync(HttpClient client, string repository, string branch)
+{
+    var payload = await GetGitHubStringAsync(client, $"repos/{repository}/branches/{Uri.EscapeDataString(branch)}", optional: true).ConfigureAwait(false);
+    if (payload is null)
+        return null;
 
-        return comparer.Compare(right.Name, left.Name, CompareOptions.NumericOrdering);
-    });
+    var result = JsonSerializer.Deserialize(payload, GitHubJsonContext.Default.GitHubBranch)
+        ?? throw new InvalidOperationException($"Missing GitHub branch response for {repository}@{branch}.");
 
-    return matches.FirstOrDefault();
+    // GitHub follows branch renames, but a renamed branch's old routes are superseded by those of its new name.
+    return result.Name == branch ? result.Commit.Sha : null;
 }
 
 static async Task SynchronizeAsync(HttpClient client, string repository, string target)
 {
     var branch = GetRequiredEnvironmentVariable("TARGET_BRANCH");
-    var version = GetRequiredEnvironmentVariable("ROSLYN_VERSION");
     var sdkBranch = GetRequiredEnvironmentVariable("SDK_BRANCH");
     var sdkCommit = GetRequiredEnvironmentVariable("SDK_COMMIT");
     if (!Regex.IsMatch(sdkCommit, "^[a-f0-9]{40}$"))
-        throw new InvalidOperationException($"No matching SDK branch was found for {branch} (Roslyn {version}).");
-
-    if (GetRoslynVersion(File.ReadAllText(Path.Combine(target, "eng", "Versions.props"))) != version)
-        throw new InvalidOperationException($"Roslyn version on {branch} changed since discovery. Rerun this workflow.");
+        throw new InvalidOperationException($"Invalid SDK commit '{sdkCommit}' for {branch}.");
 
     var sources = Path.Combine(target, sourceRoot);
     var before = Fingerprint(sources);
@@ -186,7 +246,7 @@ static async Task SynchronizeAsync(HttpClient client, string repository, string 
     WriteOutput("changed", "true");
     WriteOutput("head", head);
     WriteOutput("body", $"""
-        Update the synced file-based app sources for `{branch}` (Roslyn {version}) from dotnet/sdk `{sdkBranch}`.
+        Update the synced file-based app sources for `{branch}` from dotnet/sdk `{sdkBranch}`.
 
         SDK commit: https://github.com/dotnet/sdk/commit/{sdkCommit}
         Upstream changes: https://github.com/dotnet/sdk/compare/{previousCommit}...{sdkCommit}
@@ -195,14 +255,6 @@ static async Task SynchronizeAsync(HttpClient client, string repository, string 
 
         {marker}
         """);
-}
-
-static string GetRoslynVersion(string xml)
-{
-    var document = XDocument.Parse(xml);
-    var major = document.Descendants("MajorVersion").Single().Value;
-    var minor = document.Descendants("MinorVersion").Single().Value;
-    return new Version(int.Parse(major, CultureInfo.InvariantCulture), int.Parse(minor, CultureInfo.InvariantCulture)).ToString();
 }
 
 static string Fingerprint(string directory)
@@ -296,14 +348,21 @@ sealed record GitHubBranch(string Name, GitHubCommit Commit);
 sealed record GitHubCommit(string Sha);
 sealed record GitHubFile(string Type, string Encoding, string Content);
 sealed record GitHubPullRequest(int Number, string? Body, [property: JsonPropertyName("merged_at")] string? MergedAt);
-sealed record SdkBranch(string Name, string Commit, string Version);
-sealed record TargetBranch(string Branch, string Version, string SdkBranch, string SdkCommit);
+sealed record GitHubSearchResult(
+    [property: JsonPropertyName("total_count")] int TotalCount,
+    [property: JsonPropertyName("incomplete_results")] bool IncompleteResults,
+    GitHubSearchItem[] Items);
+sealed record GitHubSearchItem(string Title, string? Body, [property: JsonPropertyName("pull_request")] GitHubSearchPullRequest? PullRequest);
+sealed record GitHubSearchPullRequest([property: JsonPropertyName("merged_at")] DateTimeOffset? MergedAt);
+sealed record TargetBranch(string Branch, string SdkBranch, string SdkCommit);
 sealed record BranchMatrix(List<TargetBranch> Include);
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
+[JsonSerializable(typeof(GitHubBranch))]
 [JsonSerializable(typeof(GitHubBranch[]))]
 [JsonSerializable(typeof(GitHubFile))]
 [JsonSerializable(typeof(GitHubPullRequest[]))]
+[JsonSerializable(typeof(GitHubSearchResult))]
 [JsonSerializable(typeof(BranchMatrix))]
 [JsonSerializable(typeof(string[][]))]
 partial class GitHubJsonContext : JsonSerializerContext;

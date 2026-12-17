@@ -2812,6 +2812,16 @@
         <target state="translated">意外的参数列表。</target>
         <note />
       </trans-unit>
+      <trans-unit id="ERR_UnionCaseForbiddenAttribute">
+        <source>Cannot use this attribute on a union case value parameter.</source>
+        <target state="new">Cannot use this attribute on a union case value parameter.</target>
+        <note />
+      </trans-unit>
+      <trans-unit id="ERR_UnionCaseOptionalOrDefaultValueAttributes">
+        <source>Cannot use an attribute that would make a union case value parameter optional or have a default value.</source>
+        <target state="new">Cannot use an attribute that would make a union case value parameter optional or have a default value.</target>
+        <note />
+      </trans-unit>
       <trans-unit id="ERR_UnionConstructorCallsDefaultConstructor">
         <source>A constructor declared in a 'union' declaration must have a 'this' initializer that calls a synthesized constructor or an explicitly declared constructor.</source>
         <target state="translated">在 "union" 声明中声明的构造函数必须具有调用合成构造函数或显式声明构造函数的 "this" 初始化表达式。</target>
@@ -2866,11 +2876,6 @@
         <source>The operand of an address-of expression is not definitely assigned. Ensure the operand is assigned or use an unsafe context.</source>
         <target state="translated">取地址表达式的操作数未明确赋值。请确保该操作数已赋值，或使用不安全上下文。</target>
         <note />
-      </trans-unit>
-      <trans-unit id="ERR_UnsafeUninitializedStackAlloc">
-        <source>stackalloc expression without an initializer inside SkipLocalsInit may only be used in an unsafe context</source>
-        <target state="translated">在 SkipLocalsInit 内没有初始值设定项的 stackalloc 表达式只能在不安全的上下文中使用</target>
-        <note>'stackalloc' and 'SkipLocalsInit' are identifiers, should not be localized.</note>
       </trans-unit>
       <trans-unit id="ERR_UnscopedRefAttributeInterfaceImplementation">
         <source>UnscopedRefAttribute cannot be applied to an interface implementation because implemented member '{0}' doesn't have this attribute.</source>
@@ -3267,9 +3272,19 @@
         <target state="translated">结构字段初始化表达式</target>
         <note />
       </trans-unit>
+      <trans-unit id="IDS_FeatureTypeParameterInferenceFromConstraints">
+        <source>type parameter inference from constraints</source>
+        <target state="translated">根据约束推断类型参数</target>
+        <note />
+      </trans-unit>
       <trans-unit id="IDS_FeatureUnboundGenericTypesInNameof">
         <source>unbound generic types in nameof operator</source>
         <target state="translated">nameof 运算符中的未绑定泛型类型</target>
+        <note />
+      </trans-unit>
+      <trans-unit id="IDS_FeatureUnionCaseAttributes">
+        <source>attributes on union case types</source>
+        <target state="new">attributes on union case types</target>
         <note />
       </trans-unit>
       <trans-unit id="IDS_FeatureUnions">
@@ -6044,6 +6059,16 @@
       <trans-unit id="WRN_UninitializedNonNullableBackingField_Title">
         <source>Non-nullable property must contain a non-null value when exiting constructor. Consider adding the 'required' modifier, or declaring the property as nullable, or safely handling the case where 'field' is null in the 'get' accessor.</source>
         <target state="translated">退出构造函数时，不可为 null 的属性必须包含非 null 值。请考虑添加“required”修饰符，或将属性声明为可为 null，或安全地处理“get”访问器中“field”为 null 的情况。</target>
+        <note />
+      </trans-unit>
+      <trans-unit id="WRN_UninitializedNonNullableEvent">
+        <source>Non-nullable {0} '{1}' must contain a non-null value when exiting constructor. Consider declaring the {0} as nullable.</source>
+        <target state="translated">在退出构造函数时，不可为 null 的 {0}“{1}”必须包含非 null 值。请考虑将 {0} 声明为可以为 null。</target>
+        <note />
+      </trans-unit>
+      <trans-unit id="WRN_UninitializedNonNullableEvent_Title">
+        <source>Non-nullable event must contain a non-null value when exiting constructor. Consider declaring the event as nullable.</source>
+        <target state="translated">不可为 null 事件在退出构造函数时必须包含非 null 值。请考虑将事件声明为可以为 null。</target>
         <note />
       </trans-unit>
       <trans-unit id="WRN_UninitializedNonNullableField">

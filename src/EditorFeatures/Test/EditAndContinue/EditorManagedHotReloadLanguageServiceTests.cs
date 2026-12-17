@@ -230,7 +230,6 @@ public sealed class EditorManagedHotReloadLanguageServiceTests : EditAndContinue
             var composition = EditorTestCompositions.EditorFeatures
                 .AddParts(
                     typeof(MockHostWorkspaceProvider),
-                    typeof(MockManagedHotReloadService),
                     typeof(MockServiceBrokerProvider))
                 .AddParts(additionalParts);
 
@@ -279,8 +278,7 @@ public sealed class EditorManagedHotReloadLanguageServiceTests : EditAndContinue
                     typeof(NoCompilationLanguageService),
                     typeof(MockHostWorkspaceProvider),
                     typeof(MockServiceBrokerProvider),
-                    typeof(MockEditAndContinueServiceFactory),
-                    typeof(MockManagedHotReloadService));
+                    typeof(MockEditAndContinueServiceFactory));
 
             var serviceBroker = CreateServiceBroker();
 
@@ -727,7 +725,6 @@ public sealed class EditorManagedHotReloadLanguageServiceTests : EditAndContinue
                 typeof(MockHostWorkspaceProvider),
                 typeof(MockServiceBrokerProvider),
                 typeof(MockEditAndContinueServiceFactory),
-                typeof(MockManagedHotReloadService),
                 typeof(FailingRemoteHostClientProvider));
 
         var logger = new TestHotReloadLogger();

@@ -82,8 +82,8 @@ internal sealed class ModelComputation<TModel> where TModel : class
         }
     }
 
-    public Task WaitForModelComputation_ForTestingPurposesOnlyAsync()
-        => ModelTask;
+    public Task WaitForModelComputationAndPresentation_ForTestingPurposesOnlyAsync()
+        => Task.WhenAll(ModelTask, _notifyControllerTask);
 
     public void Stop()
     {

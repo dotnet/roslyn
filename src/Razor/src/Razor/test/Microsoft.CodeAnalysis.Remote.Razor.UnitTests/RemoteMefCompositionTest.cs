@@ -80,14 +80,7 @@ public class RemoteMefCompositionTest(ITestOutputHelper testOutputHelper) : Tool
     {
         using var tempRoot = new TempRoot();
         var cacheDirectory = tempRoot.CreateDirectory().Path;
-        Directory.CreateDirectory(cacheDirectory);
-
-        File.WriteAllText(Path.Combine(cacheDirectory, Path.GetRandomFileName()), "");
-        File.WriteAllText(Path.Combine(cacheDirectory, Path.GetRandomFileName()), "");
-        File.WriteAllText(Path.Combine(cacheDirectory, Path.GetRandomFileName()), "");
-        File.WriteAllText(Path.Combine(cacheDirectory, Path.GetRandomFileName()), "");
-
-        Assert.Equal(4, Directory.GetFiles(cacheDirectory).Length);
+        File.WriteAllText(Path.Combine(cacheDirectory, "razor.mef.old.cache"), "");
 
         var cacheFile = RemoteMefComposition.TestAccessor.GetCacheCompositionFile(cacheDirectory);
 
@@ -98,5 +91,22 @@ public class RemoteMefCompositionTest(ITestOutputHelper testOutputHelper) : Tool
 
         Assert.Single(Directory.GetFiles(cacheDirectory));
         Assert.True(new FileInfo(cacheFile).Length > 35);
+    }
+
+    [Fact]
+    public async Task PreservesLanguageServerCacheWhenSavingRazorCache()
+    {
+        using var tempRoot = new TempRoot();
+        var cacheDirectory = tempRoot.CreateDirectory().Path;
+        var languageServerCacheFile = Path.Combine(cacheDirectory, "c#-languageserver.test.mef-composition");
+        File.WriteAllText(languageServerCacheFile, "Language server composition");
+
+        await RemoteMefComposition.CreateExportProviderAsync(cacheDirectory, DisposalToken);
+
+        Assert.NotNull(RemoteMefComposition.TestAccessor.SaveCacheFileTask);
+        await RemoteMefComposition.TestAccessor.SaveCacheFileTask;
+
+        Assert.True(File.Exists(RemoteMefComposition.TestAccessor.GetCacheCompositionFile(cacheDirectory)));
+        Assert.Equal("Language server composition", File.ReadAllText(languageServerCacheFile));
     }
 }

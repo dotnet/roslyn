@@ -5065,7 +5065,7 @@ End Class
                 Dim match = Regex.Match(output, pattern)
                 Assert.True(match.Success, $"Expected pattern:{Environment.NewLine}{pattern}{Environment.NewLine}Actual:{Environment.NewLine}{output}")
                 Assert.Equal(filePath, match.Groups("path").Value)
-                Assert.Contains("testhost", match.Groups("app").Value)
+                Assert.Equal(GetType(CommandLineTests).Assembly.GetName().Name, match.Groups("app").Value)
                 Assert.Equal(currentProcess.Id, Integer.Parse(match.Groups("pid").Value))
             End Using
 
@@ -9756,7 +9756,7 @@ End Module
             result = ProcessUtilities.Run(vbcPath, arguments:="/nologo /t:library unknown.vb", workingDirectory:=dir.Path)
             Assert.Equal(1, result.ExitCode)
             AssertEx.Equal(
-                $"Could not load file or assembly '{GetType(ImmutableArray).Assembly.FullName.Replace(".10", ".0")}' or one of its dependencies. The system cannot find the file specified.",
+                $"Could not load file or assembly '{GetType(ImmutableArray).Assembly.FullName.Replace(".14", ".0")}' or one of its dependencies. The system cannot find the file specified.",
                 result.Output.Trim())
         End Sub
 

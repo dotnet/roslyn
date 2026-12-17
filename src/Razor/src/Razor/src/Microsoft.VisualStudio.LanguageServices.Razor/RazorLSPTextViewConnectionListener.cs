@@ -29,7 +29,6 @@ namespace Microsoft.VisualStudio.Razor;
 internal sealed partial class RazorLSPTextViewConnectionListener(
     [Import(typeof(SVsServiceProvider))] IServiceProvider serviceProvider,
     IVsEditorAdaptersFactoryService editorAdaptersFactory,
-    ILspEditorFeatureDetector editorFeatureDetector,
     IEditorOptionsFactoryService editorOptionsFactory,
     IClientSettingsManager editorSettingsManager,
     JoinableTaskContext joinableTaskContext,
@@ -37,7 +36,6 @@ internal sealed partial class RazorLSPTextViewConnectionListener(
 {
     private readonly IServiceProvider _serviceProvider = serviceProvider;
     private readonly IVsEditorAdaptersFactoryService _editorAdaptersFactory = editorAdaptersFactory;
-    private readonly ILspEditorFeatureDetector _editorFeatureDetector = editorFeatureDetector;
     private readonly IEditorOptionsFactoryService _editorOptionsFactory = editorOptionsFactory;
     private readonly IClientSettingsManager _editorSettingsManager = editorSettingsManager;
     private readonly JoinableTaskContext _joinableTaskContext = joinableTaskContext;
@@ -75,10 +73,7 @@ internal sealed partial class RazorLSPTextViewConnectionListener(
             throw new ArgumentNullException(nameof(textView));
         }
 
-        // In remote client scenarios there's a custom language service applied to buffers in order to enable delegation of interactions.
-        // Because of this we don't want to break that experience so we ensure not to "set" a language service for remote clients.
-        if (!_editorFeatureDetector.IsRemoteClient() &&
-            _editorAdaptersFactory.GetBufferAdapter(textView.TextViewModel.DataBuffer) is { } vsBuffer)
+        if (_editorAdaptersFactory.GetBufferAdapter(textView.TextViewModel.DataBuffer) is { } vsBuffer)
         {
             vsBuffer.SetLanguageServiceID(RazorConstants.RazorLanguageServiceGuid);
         }
@@ -278,8 +273,23 @@ internal sealed partial class RazorLSPTextViewConnectionListener(
         optionsTracker.BufferOptions.SetOptionValue(DefaultOptions.ConvertTabsToSpacesOptionId, insertSpaces);
         optionsTracker.BufferOptions.SetOptionValue(DefaultOptions.TabSizeOptionId, tabSize);
 
+        // The editor doesn't seem to pick up the Razor indenting style when the view is created, so the TextMate
+        // onEnter rules from language-configuration.json don't indent until the user changes a Tabs option. Setting
+        // it ourselves, alongside the other Tabs options, keeps smart indent working from the start.
+        var indentStyle = ToIndentingStyle(langPrefs3[0].IndentStyle);
+        optionsTracker.ViewOptions.SetOptionValue(DefaultOptions.IndentStyleId, indentStyle);
+        optionsTracker.BufferOptions.SetOptionValue(DefaultOptions.IndentStyleId, indentStyle);
+
         return (new ClientSpaceSettings(IndentWithTabs: !insertSpaces, tabSize), new ClientCompletionSettings(autoShowCompletion, autoListParams));
     }
+
+    private static IndentingStyle ToIndentingStyle(vsIndentStyle indentStyle)
+        => indentStyle switch
+        {
+            vsIndentStyle.vsIndentStyleSmart => IndentingStyle.Smart,
+            vsIndentStyle.vsIndentStyleDefault => IndentingStyle.Block,
+            _ => IndentingStyle.None,
+        };
 
     private record RazorEditorOptionsTracker(ITextView TrackedView, IEditorOptions ViewOptions, IEditorOptions BufferOptions);
 }

@@ -19,8 +19,6 @@ internal sealed class EditorErrorReportingService : IErrorReportingService
     {
     }
 
-    public string HostDisplayName => "host";
-
     public void ShowDetailedErrorInfo(Exception exception)
         => Logger.Log(FunctionId.Extension_Exception, exception.StackTrace);
 

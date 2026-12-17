@@ -5,7 +5,7 @@
   <!-- Roslyn version -->
   <PropertyGroup>
     <MajorVersion>5</MajorVersion>
-    <MinorVersion>14</MinorVersion>
+    <MinorVersion>15</MinorVersion>
     <PatchVersion>0</PatchVersion>
     <PreReleaseVersionLabel>1</PreReleaseVersionLabel>
     <PreReleaseVersionLabel Condition="'$(DotNetSignType)' == 'test'">$(PreReleaseVersionLabel)-test</PreReleaseVersionLabel>
@@ -80,7 +80,7 @@
   </PropertyGroup>
 
   <PropertyGroup>
-    <MicrosoftVSSDKBuildToolsDefaultVersion>18.9.1027</MicrosoftVSSDKBuildToolsDefaultVersion>
+    <MicrosoftVSSDKBuildToolsDefaultVersion>18.15.90</MicrosoftVSSDKBuildToolsDefaultVersion>
     <vswhereVersion>3.1.7</vswhereVersion>
     <!--
       MicrosoftDevDivOptimizationDataPowerShellVersion and NewtonsoftJsonVersion are used in eng/InternalTools.props. The file is an extensibility port from eng/common/internal/Tools.csproj (managed by Arcade)

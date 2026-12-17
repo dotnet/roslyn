@@ -1837,7 +1837,7 @@ public sealed class RemoveUnnecessaryCastTests
                 static void Main()
                 {
                     byte{|CS1001:|}{|CS1002:|}
-                    {|CS0411:Goo|}(x => 1, (byte)1);
+                    Goo(x => 1, {|CS1503:(byte)1|});
                 }
 
                 static void Goo<T, S>(T x, {|CS1001:{|CS1031:)|}|}

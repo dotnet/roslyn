@@ -123,6 +123,12 @@ public sealed class MergeProjectDataSlicesTask : Microsoft.Build.Utilities.Task
 
 				if (existing.Length == 0 && discovered.Length == 0)
 				{
+					this.Log.LogMessage(MessageImportance.Low,
+						"ProjectData: no slices were produced for '{0}' (expected {1}, glob {2}); removing stale output '{3}' if present.",
+						this.ProjectFilePath,
+						string.Join(";", sliceFiles),
+						this.SliceGlob,
+						this.ResolvedOutputPath);
 					this.DeleteOutputPathIfNotProjectFolder();
 					return true;
 				}
@@ -154,8 +160,12 @@ public sealed class MergeProjectDataSlicesTask : Microsoft.Build.Utilities.Task
 			this.FoundSlices = count > 0;
 			if (count == 0)
 			{
+				this.Log.LogMessage(MessageImportance.Low,
+					"ProjectData: no slices were produced for '{0}' (glob {1}); removing stale output '{2}' if present.",
+					this.ProjectFilePath,
+					this.SliceGlob,
+					this.ResolvedOutputPath);
 				this.DeleteOutputPathIfNotProjectFolder();
-				this.Log.LogMessage(MessageImportance.Low, "ProjectData: no slice files found matching {0}; skipping merge.", this.SliceGlob);
 			}
 			else
 			{
@@ -229,6 +239,10 @@ public sealed class MergeProjectDataSlicesTask : Microsoft.Build.Utilities.Task
 		try
 		{
 			File.Delete(this.ResolvedOutputPath);
+		}
+		catch (DirectoryNotFoundException)
+		{
+			this.Log.LogMessage(MessageImportance.Low, "ProjectData: no stale output to delete at {0}; its directory does not exist.", this.ResolvedOutputPath);
 		}
 		catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
 		{

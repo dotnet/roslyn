@@ -295,7 +295,7 @@ internal sealed class ProjectBuildManager : IDisposable
         // In this case, we need to iterate through the <TargetFrameworks>, set <TargetFramework> with
         // each value, and build the project.
 
-        var targetFrameworks = targetFrameworksValue.Split(';');
+        var targetFrameworks = SplitTargetFrameworks(targetFrameworksValue);
 
         if (!project.GlobalProperties.TryGetValue(PropertyNames.TargetFramework, out var initialGlobalTargetFrameworkValue))
             initialGlobalTargetFrameworkValue = null;
@@ -322,6 +322,14 @@ internal sealed class ProjectBuildManager : IDisposable
         project.ReevaluateIfNecessary();
 
         return results.ToArray();
+    }
+
+    internal static string[] SplitTargetFrameworks(string targetFrameworksValue)
+    {
+        return targetFrameworksValue.Split(';')
+            .Select(part => part.Trim())
+            .Where(part => part.Length > 0)
+            .ToArray();
     }
 
     private Task<MSB.Execution.ProjectInstance> BuildProjectInstanceAsync(

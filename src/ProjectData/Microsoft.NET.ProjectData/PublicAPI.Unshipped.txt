@@ -23,6 +23,8 @@ Microsoft.NET.ProjectData.CachedEmbeddedResource.Generator.get -> string?
 Microsoft.NET.ProjectData.CachedEmbeddedResource.Generator.init -> void
 Microsoft.NET.ProjectData.CachedEmbeddedResource.LastGenOutput.get -> string?
 Microsoft.NET.ProjectData.CachedEmbeddedResource.LastGenOutput.init -> void
+Microsoft.NET.ProjectData.CachedEmbeddedResource.StronglyTypedLanguage.get -> string?
+Microsoft.NET.ProjectData.CachedEmbeddedResource.StronglyTypedLanguage.init -> void
 Microsoft.NET.ProjectData.CachedMetadataReference
 Microsoft.NET.ProjectData.CachedMetadataReference.<Clone>$() -> Microsoft.NET.ProjectData.CachedMetadataReference!
 Microsoft.NET.ProjectData.CachedMetadataReference.Aliases.get -> System.Collections.Immutable.ImmutableArray<string!>

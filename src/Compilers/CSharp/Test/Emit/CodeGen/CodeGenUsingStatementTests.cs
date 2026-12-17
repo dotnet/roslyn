@@ -4,6 +4,7 @@
 
 #nullable disable
 
+using Microsoft.CodeAnalysis.CSharp.Test.Utilities;
 using Microsoft.CodeAnalysis.Test.Utilities;
 using Roslyn.Test.Utilities;
 using Xunit;
@@ -3271,6 +3272,92 @@ struct A : System.IDisposable
                 // (7,5): error CS8332: Cannot assign to a member of field 'V' or use it as the right hand side of a ref assignment because it is a readonly variable
                 //     d.V.F++;
                 Diagnostic(ErrorCode.ERR_AssignReadonlyNotField2, "d.V.F").WithArguments("field", "V").WithLocation(7, 5));
+        }
+
+        [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86658")]
+        public void UsingTempNotReusedInExceptionFilter()
+        {
+            var source = """
+                using System;
+
+                try { Check(); } catch (FormatException) { }
+
+                static void Check()
+                {
+                    try
+                    {
+                        using (D.Create("a")) { throw new FormatException(); }
+                    }
+                    catch (Exception e) when (e switch { ArgumentException => D.Create("b"), _ => null } is not null) { }
+                }
+
+                class D : IDisposable
+                {
+                    private readonly string _name;
+                    private D(string name) => _name = name;
+                    public static D Create(string name) => new D(name);
+                    public void Dispose() => Console.Write("Dispose " + _name);
+                }
+                """;
+            var verifier = CompileAndVerify(source, options: TestOptions.ReleaseExe, expectedOutput: "Dispose a").VerifyDiagnostics();
+            verifier.VerifyIL("Program.<<Main>$>g__Check|0_0()", @"
+{
+  // Code size       76 (0x4c)
+  .maxstack  2
+  .locals init (D V_0,
+                System.Exception V_1, //e
+                D V_2)
+  .try
+  {
+    IL_0000:  ldstr      ""a""
+    IL_0005:  call       ""D D.Create(string)""
+    IL_000a:  stloc.0
+    .try
+    {
+      IL_000b:  newobj     ""System.FormatException..ctor()""
+      IL_0010:  throw
+    }
+    finally
+    {
+      IL_0011:  ldloc.0
+      IL_0012:  brfalse.s  IL_001a
+      IL_0014:  ldloc.0
+      IL_0015:  callvirt   ""void System.IDisposable.Dispose()""
+      IL_001a:  endfinally
+    }
+  }
+  filter
+  {
+    IL_001b:  isinst     ""System.Exception""
+    IL_0020:  dup
+    IL_0021:  brtrue.s   IL_0027
+    IL_0023:  pop
+    IL_0024:  ldc.i4.0
+    IL_0025:  br.s       IL_0046
+    IL_0027:  stloc.1
+    IL_0028:  ldloc.1
+    IL_0029:  isinst     ""System.ArgumentException""
+    IL_002e:  brfalse.s  IL_003d
+    IL_0030:  ldstr      ""b""
+    IL_0035:  call       ""D D.Create(string)""
+    IL_003a:  stloc.2
+    IL_003b:  br.s       IL_003f
+    IL_003d:  ldnull
+    IL_003e:  stloc.2
+    IL_003f:  ldloc.2
+    IL_0040:  ldnull
+    IL_0041:  cgt.un
+    IL_0043:  ldc.i4.0
+    IL_0044:  cgt.un
+    IL_0046:  endfilter
+  }  // end filter
+  {  // handler
+    IL_0048:  pop
+    IL_0049:  leave.s    IL_004b
+  }
+  IL_004b:  ret
+}
+");
         }
     }
 }
