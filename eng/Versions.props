@@ -151,6 +151,7 @@
   <!-- Arcade features -->
   <PropertyGroup>
     <UsingToolVSSDK Condition="$([MSBuild]::IsOSPlatform('Windows'))">true</UsingToolVSSDK>
+    <UsingToolDotNetVSSDK Condition="$([MSBuild]::IsOSPlatform('Windows'))">true</UsingToolDotNetVSSDK>
     <UsingToolPdbConverter>true</UsingToolPdbConverter>
     <UsingToolSymbolUploader>true</UsingToolSymbolUploader>
     <UsingToolNuGetRepack>true</UsingToolNuGetRepack>

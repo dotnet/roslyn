@@ -43,7 +43,7 @@
   <Target Name="PrepareVsixProjectReferences"
           BeforeTargets="ResolveProjectReferences"
           DependsOnTargets="PrepareProjectReferences"
-          Condition="'$(UsingToolVSSDK)' == 'true' and '$(MSBuildRuntimeType)' != 'Core'">
+          Condition="'$(UsingToolVSSDK)' == 'true' and $([MSBuild]::IsOSPlatform('Windows'))">
     <MSBuild
       Projects="@(_MSBuildProjectReferenceExistent)"
       Targets="VSIXContainerProjectOutputGroup"

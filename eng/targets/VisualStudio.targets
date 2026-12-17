@@ -146,7 +146,7 @@
   </Target>
 
   <PropertyGroup>
-    <_SupportsAdditionalPkgDefFiles Condition="'$(MSBuildRuntimeType)' != 'Core' and '$(BuildingForLiveUnitTesting)' != 'true'">true</_SupportsAdditionalPkgDefFiles>
+    <_SupportsAdditionalPkgDefFiles Condition="$([MSBuild]::IsOSPlatform('Windows')) and '$(BuildingForLiveUnitTesting)' != 'true'">true</_SupportsAdditionalPkgDefFiles>
   </PropertyGroup>
 
   <Import Project="GeneratePkgDef.targets" Condition="'$(_SupportsAdditionalPkgDefFiles)' == 'true'" />
