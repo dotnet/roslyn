@@ -5,6 +5,8 @@
 using System.Collections.Immutable;
 using System.Diagnostics;
 using System.Text;
+using Roslyn.Test.Utilities;
+using Roslyn.Utilities;
 
 namespace Microsoft.NET.ProjectData.Tests;
 
@@ -18,7 +20,7 @@ public sealed class DotnetRootEnvCollection
 public class CacheFileReaderTests : IDisposable
 {
 	private static readonly CachePathResolver Resolver = new();
-	private static readonly string TestProjectDirectory = Path.Combine(Path.GetTempPath(), "projectdata-cache-tests", "TestProject");
+	private static readonly string TestProjectDirectory = Path.Combine(TempPathUtilities.GetTempPath(), "projectdata-cache-tests", "TestProject");
 	private static readonly string TestProjectFilePath = Path.Combine(TestProjectDirectory, "TestProject.csproj");
 	private readonly CapturingTraceListener listener = new();
 
@@ -29,6 +31,28 @@ public class CacheFileReaderTests : IDisposable
 		=> Trace.Listeners.Remove(this.listener);
 
 	#region Header and Structure
+
+	[Fact, WorkItem("https://github.com/microsoft/vscode-dotnettools/issues/3979")]
+	public async Task LegacyCache_WithoutLaunchProperties_StillProvidesTargetPath()
+	{
+		string content = """
+			version=2.5
+
+			[project]
+			language=C#
+
+			[properties]
+			TargetPath=<PATH>bin/App.dll
+			""";
+
+		ImmutableArray<CachedSliceData> slices = await ParseAsync(content);
+		var properties = Assert.Single(ProjectDataSnapshotFactory.CreateSnapshots(slices)).Typed();
+
+		Assert.Equal(Path.Combine(TestProjectDirectory, "bin", "App.dll"), properties.TargetPath);
+		Assert.Null(properties.RunCommand);
+		Assert.Null(properties.RunArguments);
+		Assert.Null(properties.RunWorkingDirectory);
+	}
 
 	[Theory]
 	[InlineData("2.3", null)]
@@ -1123,7 +1147,7 @@ public class CacheFileReaderTests : IDisposable
 	[Fact]
 	public async Task UserFolder_Valid_Project_Header_Accepted()
 	{
-		string projectDirectory = Path.Combine(Path.GetTempPath(), "projectdata-cache-tests", "dev");
+		string projectDirectory = Path.Combine(TempPathUtilities.GetTempPath(), "projectdata-cache-tests", "dev");
 		string projectFilePath = Path.Combine(projectDirectory, "MyProject.csproj");
 		string content = $"version=2\nproject={projectFilePath.Replace('\\', '/')}\n\n[project]\nlanguage=C#\n";
 
@@ -1137,7 +1161,7 @@ public class CacheFileReaderTests : IDisposable
 	[Fact]
 	public async Task Project_Header_Path_Sentinel_Resolves_From_Project_Directory()
 	{
-		string projectDirectory = Path.Combine(Path.GetTempPath(), "projectdata-cache-tests", "dev");
+		string projectDirectory = Path.Combine(TempPathUtilities.GetTempPath(), "projectdata-cache-tests", "dev");
 		string fallbackProjectFilePath = Path.Combine(projectDirectory, "Fallback.csproj");
 		string expectedProjectFilePath = Path.Combine(projectDirectory, "Subdir", "MyProject.csproj");
 		string content = """
@@ -1184,7 +1208,7 @@ public class CacheFileReaderTests : IDisposable
 	[Fact]
 	public async Task Project_Field_Inside_Project_Block_Overrides_Project_Path()
 	{
-		string projectDirectory = Path.Combine(Path.GetTempPath(), "projectdata-cache-tests", "dev");
+		string projectDirectory = Path.Combine(TempPathUtilities.GetTempPath(), "projectdata-cache-tests", "dev");
 		string fallbackProjectFilePath = Path.Combine(projectDirectory, "Fallback.csproj");
 		string expectedProjectFilePath = Path.Combine(projectDirectory, "Subdir", "MyProject.csproj");
 		string content = "version=2\n\n[project]\nproject=Subdir/MyProject.csproj\nlanguage=C#\n";
@@ -3231,6 +3255,46 @@ public class CacheFileReaderTests : IDisposable
 	}
 
 	[Fact]
+	public async Task AnalyzerReferences_NoSdkBinding_SkipsEntireCompressedSdkTrees()
+	{
+		string content = """
+			version=2
+
+			[project]
+			language=C#
+
+			[analyzerReferences]
+			local/
+			 Before.dll
+			<NETSDK>/Sdks/Microsoft.NET.Sdk/
+			 analyzers/
+			  Microsoft.CodeAnalysis.CSharp.NetAnalyzers.dll
+			  Microsoft.CodeAnalysis.NetAnalyzers.dll
+			 codestyle/cs/
+			  Microsoft.CodeAnalysis.CodeStyle.dll
+			  Microsoft.CodeAnalysis.CodeStyle.Fixes.dll
+			local/
+			 nested/
+			  After.dll
+			<NETSDK>/Other/
+			 Nested/
+			  Other.dll
+			<NETSDK>/Standalone.dll
+			Last.dll
+			""";
+
+		CachedSliceData slice = Assert.Single(await ParseAsync(content));
+
+		Assert.Collection(
+			slice.AnalyzerReferences,
+			path => Assert.Equal(Path.Combine(TestProjectDirectory, "local", "Before.dll"), path),
+			path => Assert.Equal(Path.Combine(TestProjectDirectory, "local", "nested", "After.dll"), path),
+			path => Assert.Equal(Path.Combine(TestProjectDirectory, "Last.dll"), path));
+		string warning = Assert.Single(this.listener.Warnings.Split('\n', StringSplitOptions.RemoveEmptyEntries));
+		Assert.Contains("Skipping <NETSDK> path(s)", warning);
+	}
+
+	[Fact]
 	public async Task SdkAnalyzerConfigPolicy_NoSdkBinding_IsTolerated()
 	{
 		string content = """
@@ -3278,7 +3342,7 @@ public class CacheFileReaderTests : IDisposable
 
 	private static string CreateTempRoot()
 	{
-		string path = Path.Combine(Path.GetTempPath(), "projectdata-cache-donor-tests-" + Guid.NewGuid().ToString("N"));
+		string path = Path.Combine(TempPathUtilities.GetTempPath(), "projectdata-cache-donor-tests-" + Guid.NewGuid().ToString("N"));
 		Directory.CreateDirectory(path);
 		return path;
 	}
@@ -3406,7 +3470,7 @@ public class CacheFileReaderTests : IDisposable
 
 		public static TempPack Create(string packName, string packVersion, IEnumerable<string> managed, IEnumerable<string> analyzers, string targetFramework = "net10.0")
 		{
-			string root = Path.Combine(Path.GetTempPath(), "lscache-pack-" + Guid.NewGuid().ToString("N"));
+			string root = Path.Combine(TempPathUtilities.GetTempPath(), "lscache-pack-" + Guid.NewGuid().ToString("N"));
 			string dotnetRoot = Path.Combine(root, "dotnet");
 			string packDir = Path.Combine(dotnetRoot, "packs", packName, packVersion);
 			string dataDir = Path.Combine(packDir, "data");
@@ -3459,7 +3523,7 @@ public class CacheFileReaderTests : IDisposable
 			IEnumerable<(string Version, string ManagedAssembly)> installedVersions,
 			string targetFramework)
 		{
-			string root = Path.Combine(Path.GetTempPath(), "lscache-nuget-pack-" + Guid.NewGuid().ToString("N"));
+			string root = Path.Combine(TempPathUtilities.GetTempPath(), "lscache-nuget-pack-" + Guid.NewGuid().ToString("N"));
 			string nugetRoot = Path.Combine(root, "nuget");
 			string sdkPath = Path.Combine(root, "dotnet", "sdk", "10.0.100");
 			Directory.CreateDirectory(sdkPath);
@@ -3510,7 +3574,7 @@ public class CacheFileReaderTests : IDisposable
 
 		public static TempNetFrameworkReferenceAssemblies Create(string version, IEnumerable<string> assemblies)
 		{
-			string root = Path.Combine(Path.GetTempPath(), "lscache-netfx-refs-" + Guid.NewGuid().ToString("N"));
+			string root = Path.Combine(TempPathUtilities.GetTempPath(), "lscache-netfx-refs-" + Guid.NewGuid().ToString("N"));
 			string nugetRoot = Path.Combine(root, "nuget");
 			string sdkPath = Path.Combine(root, "dotnet", "sdk", "10.0.100");
 			Directory.CreateDirectory(sdkPath);
@@ -3552,7 +3616,7 @@ public class CacheFileReaderTests : IDisposable
 			IEnumerable<(string Version, string AnalyzerAssembly)> installedVersions,
 			string targetFramework)
 		{
-			string root = Path.Combine(Path.GetTempPath(), "lscache-sdk-analyzer-pack-" + Guid.NewGuid().ToString("N"));
+			string root = Path.Combine(TempPathUtilities.GetTempPath(), "lscache-sdk-analyzer-pack-" + Guid.NewGuid().ToString("N"));
 			string nugetRoot = Path.Combine(root, "nuget");
 			string sdkPath = Path.Combine(root, "dotnet", "sdk", "10.0.100");
 			Directory.CreateDirectory(sdkPath);
@@ -3597,7 +3661,7 @@ public class CacheFileReaderTests : IDisposable
 
 		public static TempSdkAnalyzerConfigFiles Create(string latestAnalysisLevel = "10.0")
 		{
-			string root = Path.Combine(Path.GetTempPath(), "lscache-sdk-analyzer-config-" + Guid.NewGuid().ToString("N"));
+			string root = Path.Combine(TempPathUtilities.GetTempPath(), "lscache-sdk-analyzer-config-" + Guid.NewGuid().ToString("N"));
 			string nugetRoot = Path.Combine(root, "nuget");
 			string sdkPath = Path.Combine(root, "dotnet", "sdk", "10.0.100");
 			string targetsDir = Path.Combine(sdkPath, "Sdks", "Microsoft.NET.Sdk", "targets");

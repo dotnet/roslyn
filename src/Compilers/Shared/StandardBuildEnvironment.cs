@@ -17,7 +17,6 @@ internal sealed class StandardBuildEnvironment : IBuildEnvironment
     internal static readonly StandardBuildEnvironment Instance = new StandardBuildEnvironment();
 
     public string CurrentDirectory => Directory.GetCurrentDirectory();
-    public string? GetTempPath() => Path.GetTempPath();
     public string GetFullyQualifiedPath(string path) => Path.Combine(CurrentDirectory, path);
     public string? GetEnvironmentVariable(string name) => Environment.GetEnvironmentVariable(name);
 

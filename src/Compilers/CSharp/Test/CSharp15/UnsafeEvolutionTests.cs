@@ -2104,9 +2104,6 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
         CreateCompilation(source,
             options: TestOptions.ReleaseExe.WithUpdatedMemorySafetyRules(updatedRules))
             .VerifyDiagnostics(
-            // (2,5): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('string')
-            // _ = &s;
-            Diagnostic(ErrorCode.WRN_ManagedAddr, "&s").WithArguments("string").WithLocation(2, 5),
             // (2,5): error CS9403: The operand of an address-of expression is not definitely assigned. Ensure the operand is assigned or use an unsafe context.
             // _ = &s;
             Diagnostic(ErrorCode.ERR_UnsafeUnassignedAddressOf, "&s").WithLocation(2, 5));
@@ -2255,7 +2252,6 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
     [Theory, CombinatorialData, WorkItem("https://github.com/dotnet/roslyn/issues/86179")]
     public void Pointer_AddressOf_CapturedInlineArray_Assigned(bool updatedRules)
     {
-        // https://github.com/dotnet/roslyn/issues/86179: captured inline-array element address-taking should be an error
         var source = """
             class C
             {
@@ -2277,6 +2273,9 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             targetFramework: TargetFramework.Net100,
             options: TestOptions.ReleaseDll.WithUpdatedMemorySafetyRules(updatedRules))
             .VerifyEmitDiagnostics(
+            // (6,24): error CS1686: Local 'b' or its members cannot have their address taken and be used inside an anonymous method or lambda expression
+            //         void F() { _ = &b[0]; }
+            Diagnostic(ErrorCode.ERR_LocalCantBeFixedAndHoisted, "&b[0]").WithArguments("b").WithLocation(6, 24),
             // (6,24): error CS9403: The operand of an address-of expression is not definitely assigned. Ensure the operand is assigned or use an unsafe context.
             //         void F() { _ = &b[0]; }
             Diagnostic(ErrorCode.ERR_UnsafeUnassignedAddressOf, "&b[0]").WithLocation(6, 24));
@@ -3645,17 +3644,7 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             string* p = &s;
             """;
 
-        var expectedDiagnostics = new[]
-        {
-            // (2,1): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('string')
-            // string* p = &s;
-            Diagnostic(ErrorCode.WRN_ManagedAddr, "string*").WithArguments("string").WithLocation(2, 1),
-            // (2,13): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('string')
-            // string* p = &s;
-            Diagnostic(ErrorCode.WRN_ManagedAddr, "&s").WithArguments("string").WithLocation(2, 13),
-        };
-
-        CreateCompilation(source, options: TestOptions.ReleaseExe).VerifyEmitDiagnostics(expectedDiagnostics);
+        CreateCompilation(source, options: TestOptions.ReleaseExe).VerifyEmitDiagnostics();
 
         CreateCompilation(source,
             parseOptions: TestOptions.Regular15,
@@ -3675,13 +3664,13 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
 
         CreateCompilation(source,
             parseOptions: TestOptions.RegularNext,
-            options: TestOptions.ReleaseExe).VerifyEmitDiagnostics(expectedDiagnostics);
+            options: TestOptions.ReleaseExe).VerifyEmitDiagnostics();
 
-        CreateCompilation(source, options: TestOptions.ReleaseExe.WithUpdatedMemorySafetyRules()).VerifyEmitDiagnostics(expectedDiagnostics);
+        CreateCompilation(source, options: TestOptions.ReleaseExe.WithUpdatedMemorySafetyRules()).VerifyEmitDiagnostics();
 
         CreateCompilation(source,
             parseOptions: TestOptions.RegularNext,
-            options: TestOptions.ReleaseExe.WithUpdatedMemorySafetyRules()).VerifyEmitDiagnostics(expectedDiagnostics);
+            options: TestOptions.ReleaseExe.WithUpdatedMemorySafetyRules()).VerifyEmitDiagnostics();
 
         CreateCompilation(source,
             parseOptions: TestOptions.Regular15,
@@ -3711,41 +3700,25 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             unsafe { string* p = &s; }
             """;
 
-        var expectedWarnings = new[]
-        {
-            // (2,10): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('string')
-            // unsafe { string* p = &s; }
-            Diagnostic(ErrorCode.WRN_ManagedAddr, "string*").WithArguments("string").WithLocation(2, 10),
-            // (2,22): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('string')
-            // unsafe { string* p = &s; }
-            Diagnostic(ErrorCode.WRN_ManagedAddr, "&s").WithArguments("string").WithLocation(2, 22),
-        };
-
         var expectedDiagnostics = new[]
         {
             // (2,1): error CS0227: Unsafe code may only appear if compiling with /unsafe
             // unsafe { string* p = &s; }
             Diagnostic(ErrorCode.ERR_IllegalUnsafe, "unsafe").WithLocation(2, 1),
-            // (2,10): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('string')
-            // unsafe { string* p = &s; }
-            Diagnostic(ErrorCode.WRN_ManagedAddr, "string*").WithArguments("string").WithLocation(2, 10),
-            // (2,22): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('string')
-            // unsafe { string* p = &s; }
-            Diagnostic(ErrorCode.WRN_ManagedAddr, "&s").WithArguments("string").WithLocation(2, 22),
         };
 
         CreateCompilation(source).VerifyDiagnostics(expectedDiagnostics);
 
-        CreateCompilation(source, options: TestOptions.UnsafeReleaseExe).VerifyEmitDiagnostics(expectedWarnings);
+        CreateCompilation(source, options: TestOptions.UnsafeReleaseExe).VerifyEmitDiagnostics();
 
         CreateCompilation(source, options: TestOptions.ReleaseExe.WithUpdatedMemorySafetyRules())
             .VerifyDiagnostics(expectedDiagnostics);
 
-        CreateCompilation(source, options: TestOptions.UnsafeReleaseExe.WithUpdatedMemorySafetyRules()).VerifyEmitDiagnostics(expectedWarnings);
+        CreateCompilation(source, options: TestOptions.UnsafeReleaseExe.WithUpdatedMemorySafetyRules()).VerifyEmitDiagnostics();
 
         CreateCompilation(source,
             parseOptions: TestOptions.RegularNext,
-            options: TestOptions.UnsafeReleaseExe.WithUpdatedMemorySafetyRules()).VerifyEmitDiagnostics(expectedWarnings);
+            options: TestOptions.UnsafeReleaseExe.WithUpdatedMemorySafetyRules()).VerifyEmitDiagnostics();
 
         CreateCompilation(source,
             parseOptions: TestOptions.Regular15,
@@ -4028,43 +4001,21 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             //         unsafe { fixed (string* p2 = &x) { } }
             Diagnostic(ErrorCode.WRN_ManagedAddr, "&x").WithArguments("string").WithLocation(7, 38));
 
-        var expectedDiagnostics = new[]
-        {
-             // (6,16): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('string')
-            //         fixed (string* p1 = &x) { }
-            Diagnostic(ErrorCode.WRN_ManagedAddr, "string*").WithArguments("string").WithLocation(6, 16),
-            // (6,29): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('string')
-            //         fixed (string* p1 = &x) { }
-            Diagnostic(ErrorCode.WRN_ManagedAddr, "&x").WithArguments("string").WithLocation(6, 29),
-            // (6,29): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('string')
-            //         fixed (string* p1 = &x) { }
-            Diagnostic(ErrorCode.WRN_ManagedAddr, "&x").WithArguments("string").WithLocation(6, 29),
-            // (7,25): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('string')
-            //         unsafe { fixed (string* p2 = &x) { } }
-            Diagnostic(ErrorCode.WRN_ManagedAddr, "string*").WithArguments("string").WithLocation(7, 25),
-            // (7,38): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('string')
-            //         unsafe { fixed (string* p2 = &x) { } }
-            Diagnostic(ErrorCode.WRN_ManagedAddr, "&x").WithArguments("string").WithLocation(7, 38),
-            // (7,38): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('string')
-            //         unsafe { fixed (string* p2 = &x) { } }
-            Diagnostic(ErrorCode.WRN_ManagedAddr, "&x").WithArguments("string").WithLocation(7, 38),
-        };
-
         CreateCompilationWithSpan(source, options: TestOptions.UnsafeReleaseExe)
-            .VerifyEmitDiagnostics(expectedDiagnostics);
+            .VerifyEmitDiagnostics();
 
         CreateCompilationWithSpan(source,
             parseOptions: TestOptions.RegularNext,
             options: TestOptions.UnsafeReleaseExe)
-            .VerifyEmitDiagnostics(expectedDiagnostics);
+            .VerifyEmitDiagnostics();
 
         CreateCompilationWithSpan(source, options: TestOptions.UnsafeReleaseExe.WithUpdatedMemorySafetyRules())
-            .VerifyEmitDiagnostics(expectedDiagnostics);
+            .VerifyEmitDiagnostics();
 
         CreateCompilationWithSpan(source,
             parseOptions: TestOptions.RegularNext,
             options: TestOptions.UnsafeReleaseExe.WithUpdatedMemorySafetyRules())
-            .VerifyEmitDiagnostics(expectedDiagnostics);
+            .VerifyEmitDiagnostics();
 
         CreateCompilationWithSpan(source,
             parseOptions: TestOptions.Regular15,
@@ -4269,31 +4220,21 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             // unsafe { _ = sizeof(string); }
             Diagnostic(ErrorCode.WRN_ManagedAddr, "sizeof(string)").WithArguments("string").WithLocation(2, 14));
 
-        var expectedDiagnostics = new[]
-        {
-            // (1,5): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('string')
-            // _ = sizeof(string);
-            Diagnostic(ErrorCode.WRN_ManagedAddr, "sizeof(string)").WithArguments("string").WithLocation(1, 5),
-            // (2,14): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('string')
-            // unsafe { _ = sizeof(string); }
-            Diagnostic(ErrorCode.WRN_ManagedAddr, "sizeof(string)").WithArguments("string").WithLocation(2, 14),
-        };
-
         CreateCompilationWithSpan(source, options: TestOptions.UnsafeReleaseExe)
-            .VerifyEmitDiagnostics(expectedDiagnostics);
+            .VerifyEmitDiagnostics();
 
         CreateCompilationWithSpan(source,
             parseOptions: TestOptions.RegularNext,
             options: TestOptions.UnsafeReleaseExe)
-            .VerifyEmitDiagnostics(expectedDiagnostics);
+            .VerifyEmitDiagnostics();
 
         CreateCompilationWithSpan(source, options: TestOptions.UnsafeReleaseExe.WithUpdatedMemorySafetyRules())
-            .VerifyEmitDiagnostics(expectedDiagnostics);
+            .VerifyEmitDiagnostics();
 
         CreateCompilationWithSpan(source,
             parseOptions: TestOptions.RegularNext,
             options: TestOptions.UnsafeReleaseExe.WithUpdatedMemorySafetyRules())
-            .VerifyEmitDiagnostics(expectedDiagnostics);
+            .VerifyEmitDiagnostics();
 
         CreateCompilationWithSpan(source,
             parseOptions: TestOptions.Regular15,
@@ -4731,9 +4672,6 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             // (1,45): error CS0208: Cannot take the address of, get the size of, or declare a pointer to a managed type ('string')
             // unsafe { System.Span<string> x = stackalloc string[5]; }
             Diagnostic(ErrorCode.ERR_ManagedAddr, "string").WithArguments("string").WithLocation(1, 45),
-            // (2,10): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('string')
-            // unsafe { string* y = stackalloc[] { "a" }; }
-            Diagnostic(ErrorCode.WRN_ManagedAddr, "string*").WithArguments("string").WithLocation(2, 10),
             // (2,22): error CS0208: Cannot take the address of, get the size of, or declare a pointer to a managed type ('string')
             // unsafe { string* y = stackalloc[] { "a" }; }
             Diagnostic(ErrorCode.ERR_ManagedAddr, @"stackalloc[] { ""a"" }").WithArguments("string").WithLocation(2, 22),
@@ -4742,10 +4680,18 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             Diagnostic(ErrorCode.ERR_ManagedAddr, "string").WithArguments("string").WithLocation(8, 40),
         };
 
+        DiagnosticDescription[] expectedLegacyDiagnostics =
+        [
+            .. expectedDiagnostics,
+            // (2,10): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('string')
+            // unsafe { string* y = stackalloc[] { "a" }; }
+            Diagnostic(ErrorCode.WRN_ManagedAddr, "string*").WithArguments("string").WithLocation(2, 10),
+        ];
+
         CreateCompilationWithSpan(source,
             parseOptions: TestOptions.Regular15,
             options: TestOptions.UnsafeReleaseExe)
-            .VerifyEmitDiagnostics(expectedDiagnostics);
+            .VerifyEmitDiagnostics(expectedLegacyDiagnostics);
 
         CreateCompilationWithSpan(source, options: TestOptions.UnsafeReleaseExe)
             .VerifyEmitDiagnostics(expectedDiagnostics);
@@ -4770,7 +4716,7 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             [
                 // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 15.0. Please use language version 'preview' or greater.
                 Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "15.0", "preview").WithLocation(1, 1),
-                .. expectedDiagnostics,
+                .. expectedLegacyDiagnostics,
             ]);
     }
 
@@ -7323,37 +7269,21 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             //     unsafe void M2(X<string*[]> x) { }
             Diagnostic(ErrorCode.WRN_ManagedAddr, "x").WithArguments("string").WithLocation(7, 33));
 
-        var expectedDiagnostics = new[]
-        {
-            // (1,11): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('string')
-            // _ = new X<string*[]>();
-            Diagnostic(ErrorCode.WRN_ManagedAddr, "string*").WithArguments("string").WithLocation(1, 11),
-            // (2,20): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('string')
-            // unsafe { _ = new X<string*[]>(); }
-            Diagnostic(ErrorCode.WRN_ManagedAddr, "string*").WithArguments("string").WithLocation(2, 20),
-            // (6,26): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('string')
-            //     void M1(X<string*[]> x) { }
-            Diagnostic(ErrorCode.WRN_ManagedAddr, "x").WithArguments("string").WithLocation(6, 26),
-            // (7,33): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('string')
-            //     unsafe void M2(X<string*[]> x) { }
-            Diagnostic(ErrorCode.WRN_ManagedAddr, "x").WithArguments("string").WithLocation(7, 33),
-        };
-
         CreateCompilationWithSpan(source, options: TestOptions.UnsafeReleaseExe)
-            .VerifyEmitDiagnostics(expectedDiagnostics);
+            .VerifyEmitDiagnostics();
 
         CreateCompilationWithSpan(source,
             parseOptions: TestOptions.RegularNext,
             options: TestOptions.UnsafeReleaseExe)
-            .VerifyEmitDiagnostics(expectedDiagnostics);
+            .VerifyEmitDiagnostics();
 
         CreateCompilationWithSpan([source], options: TestOptions.UnsafeReleaseExe.WithUpdatedMemorySafetyRules())
-            .VerifyEmitDiagnostics(expectedDiagnostics);
+            .VerifyEmitDiagnostics();
 
         CreateCompilationWithSpan([source],
             parseOptions: TestOptions.RegularNext,
             options: TestOptions.UnsafeReleaseExe.WithUpdatedMemorySafetyRules())
-            .VerifyEmitDiagnostics(expectedDiagnostics);
+            .VerifyEmitDiagnostics();
 
         CreateCompilationWithSpan([source],
             parseOptions: TestOptions.Regular15,

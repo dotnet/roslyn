@@ -82,18 +82,17 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
                 !owner.IsPartialMember() &&
                 scope == ScopedKind.None));
 
-            if (isUnionCaseParameter ||
-                (!hasParamsModifier &&
-                !isExtensionMethodThis &&
-                (syntax.Default == null) &&
-                (syntax.AttributeLists.Count == 0) &&
-                !owner.IsPartialMember() &&
-                scope == ScopedKind.None))
+            if ((syntax.AttributeLists.Count == 0) &&
+                (isUnionCaseParameter ||
+                 (!hasParamsModifier &&
+                 !isExtensionMethodThis &&
+                 (syntax.Default == null) &&
+                 !owner.IsPartialMember() &&
+                 scope == ScopedKind.None)))
             {
                 return new SourceSimpleParameterSymbol(owner, parameterType, ordinal, refKind, name, location);
             }
 
-            Debug.Assert(!isUnionCaseParameter);
             return new SourceComplexParameterSymbol(
                 owner,
                 ordinal,

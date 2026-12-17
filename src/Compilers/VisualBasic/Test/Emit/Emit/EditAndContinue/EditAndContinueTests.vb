@@ -6666,6 +6666,135 @@ _Lambda$__1#2-0#2
             End Using
         End Sub
 
+        ''' <summary>
+        ''' Deletes two methods that each contain a lambda in a single generation.
+        ''' </summary>
+        <ConditionalFact(GetType(NotOnMonoCore), GetType(IsEnglishLocal))>
+        <WorkItem("https://github.com/dotnet/roslyn/issues/77224")>
+        Public Sub Method_Delete_MultipleWithLambdas()
+            Using test = New EditAndContinueTest()
+                test.AddBaseline(
+                        source:="
+Imports System
+
+Class C
+    Public Function Describe() As String
+        Return $""{B()} {D()}""
+    End Function
+
+    Private Shared Function Run(f As Func(Of Integer)) As Integer
+        Return f()
+    End Function
+
+    Private Function B() As Integer
+        Return Run(Function() 2)
+    End Function
+
+    Private Function D() As Integer
+        Return Run(Function() 3)
+    End Function
+End Class
+").
+                AddGeneration(' 1
+                    source:="
+Imports System
+
+Class C
+    Public Function Describe() As String
+        Return ""none""
+    End Function
+
+    Private Shared Function Run(f As Func(Of Integer)) As Integer
+        Return f()
+    End Function
+End Class
+",
+                    edits:=
+                    {
+                        Edit(SemanticEditKind.Update, Function(c) c.GetMember("C.Describe")),
+                        Edit(SemanticEditKind.Delete, Function(c) c.GetMember("C.B"), newSymbolProvider:=Function(c) c.GetMember("C")),
+                        Edit(SemanticEditKind.Delete, Function(c) c.GetMember("C.D"), newSymbolProvider:=Function(c) c.GetMember("C"))
+                    },
+                    validator:=
+                    Sub(g)
+                        g.VerifyMethodDefNames("Describe", "B", "D", "_Lambda$__3-0", "_Lambda$__4-0", ".ctor")
+
+                        g.VerifyEncLogDefinitions(
+                        {
+                            Row(3, TableIndex.StandAloneSig, EditAndContinueOperation.Default),
+                            Row(4, TableIndex.TypeDef, EditAndContinueOperation.Default),
+                            Row(4, TableIndex.TypeDef, EditAndContinueOperation.AddField),
+                            Row(4, TableIndex.Field, EditAndContinueOperation.Default),
+                            Row(2, TableIndex.MethodDef, EditAndContinueOperation.Default),
+                            Row(4, TableIndex.MethodDef, EditAndContinueOperation.Default),
+                            Row(5, TableIndex.MethodDef, EditAndContinueOperation.Default),
+                            Row(8, TableIndex.MethodDef, EditAndContinueOperation.Default),
+                            Row(9, TableIndex.MethodDef, EditAndContinueOperation.Default),
+                            Row(4, TableIndex.TypeDef, EditAndContinueOperation.AddMethod),
+                            Row(10, TableIndex.MethodDef, EditAndContinueOperation.Default)
+                        })
+
+                        g.VerifyEncMapDefinitions(
+                        {
+                            Handle(4, TableIndex.TypeDef),
+                            Handle(4, TableIndex.Field),
+                            Handle(2, TableIndex.MethodDef),
+                            Handle(4, TableIndex.MethodDef),
+                            Handle(5, TableIndex.MethodDef),
+                            Handle(8, TableIndex.MethodDef),
+                            Handle(9, TableIndex.MethodDef),
+                            Handle(10, TableIndex.MethodDef),
+                            Handle(3, TableIndex.StandAloneSig)
+                        })
+
+                        g.VerifyIL("
+Describe
+{
+  // Code size       11 (0xb)
+  .maxstack  1
+  IL_0000:  nop
+  IL_0001:  ldstr      0x70000015
+  IL_0006:  stloc.0
+  IL_0007:  br.s       IL_0009
+  IL_0009:  ldloc.0
+  IL_000a:  ret
+}
+B, D
+{
+  // Code size       13 (0xd)
+  .maxstack  8
+  IL_0000:  ldstr      0x7000001F
+  IL_0005:  ldc.i4.s   -2
+  IL_0007:  newobj     0x0600000A
+  IL_000c:  throw
+}
+_Lambda$__3-0, _Lambda$__4-0
+{
+  // Code size       12 (0xc)
+  .maxstack  8
+  IL_0000:  ldstr      0x70000168
+  IL_0005:  ldc.i4.m1
+  IL_0006:  newobj     0x0600000A
+  IL_000b:  throw
+}
+.ctor
+{
+  // Code size       15 (0xf)
+  .maxstack  8
+  IL_0000:  ldarg.0
+  IL_0001:  ldarg.1
+  IL_0002:  call       0x0A000009
+  IL_0007:  ldarg.0
+  IL_0008:  ldarg.2
+  IL_0009:  stfld      0x04000004
+  IL_000e:  ret
+}
+")
+                    End Sub).
+                Verify()
+            End Using
+        End Sub
+
         <ConditionalFact(GetType(NotOnMonoCore), GetType(IsEnglishLocal))>
         Public Sub Method_Delete_WithLambda_AddedMethod()
             Using test = New EditAndContinueTest()

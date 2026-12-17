@@ -13,6 +13,7 @@ using System.Threading.Tasks;
 using Basic.CompilerLog.Util;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CommandLine;
+using Roslyn.Utilities;
 
 var options = ParseOptions(args);
 
@@ -52,7 +53,7 @@ static ReplayOptions ParseOptions(string[] args)
 
     if (string.IsNullOrEmpty(outputDirectory))
     {
-        outputDirectory = Path.Combine(Path.GetTempPath(), "replay");
+        outputDirectory = Path.Combine(TempPathUtilities.GetTempPath(), "replay");
     }
 
     return new ReplayOptions(

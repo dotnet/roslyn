@@ -6,6 +6,7 @@ using System.Collections.Immutable;
 using System.Composition;
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.InteropServices;
+using Microsoft.Build.Locator;
 using Microsoft.CodeAnalysis.FileBasedPrograms;
 using Microsoft.CodeAnalysis.Host;
 using Microsoft.CodeAnalysis.Host.Mef;
@@ -253,9 +254,33 @@ internal sealed class LanguageServerProjectSystem : LanguageServerProjectLoader,
     {
         Contract.ThrowIfFalse(TryGetSupportedLanguage(projectPath, out var languageName));
 
+        // Just query this for every project without any caching. It's only a few milliseconds of overhead which is tiny compared to the other work
+        // we do once we process the loaded result. If other stuff gets (a lot) faster than we could consider adding a cache.
+        var cachePathResolver = new CachePathResolver();
+        try
+        {
+            var sdk = MSBuildLocator.QueryVisualStudioInstances(new VisualStudioInstanceQueryOptions
+            {
+                DiscoveryTypes = DiscoveryType.DotNetSdk,
+                WorkingDirectory = Path.GetDirectoryName(projectPath),
+                // We can pass AllowAllRuntimeVersions because we aren't loading this -- we just need the SDK version to expand cached paths that are relative to it
+                AllowAllRuntimeVersions = true,
+                AllowAllDotnetLocations = true,
+            }).FirstOrDefault();
+
+            if (sdk is not null)
+                cachePathResolver = new CachePathResolver(sdk.Version.ToString(), sdk.MSBuildPath);
+        }
+        catch (InvalidOperationException)
+        {
+            // MSBuildLocator throws if global.json requests an SDK that isn't installed. Load what we can from the cache;
+            // the full load afterwards will report the missing SDK.
+        }
+
         var projectSnapshots = await CacheFileReader.ReadProjectDataSnapshotsAsync(
             projectPath,
             cacheInProject: false,
+            cachePathResolver,
             solutionPath: _hostProjectFactory.SolutionPath,
             stringPool: null,
             cancellationToken);
