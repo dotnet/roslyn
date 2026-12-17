@@ -60,7 +60,6 @@
     <PackageReference Include="xunit.v3.common" />
     <PackageReference Include="xunit.v3.extensibility.core" />
     <PackageReference Include="Xunit.Combinatorial" />
-    <PackageReference Include="Xunit.StaFact" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(TargetFramework)' == '$(NetFxVS)'">

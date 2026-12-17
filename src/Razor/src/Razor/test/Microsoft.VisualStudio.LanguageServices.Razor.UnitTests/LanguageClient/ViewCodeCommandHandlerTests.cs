@@ -14,7 +14,7 @@ namespace Microsoft.VisualStudio.Razor.LanguageClient;
 
 public class ViewCodeCommandHandlerTests(ITestOutputHelper testOutput) : ToolingTestBase(testOutput)
 {
-    [UIFact]
+    [Fact]
     public void RazorFile_Available()
     {
         using var _ = CreateTestFiles("test.razor", out var razorFilePath);
@@ -28,7 +28,7 @@ public class ViewCodeCommandHandlerTests(ITestOutputHelper testOutput) : Tooling
         Assert.True(result.IsVisible);
     }
 
-    [UIFact]
+    [Fact]
     public void CsHtmlFile_Available()
     {
         using var _ = CreateTestFiles("test.cshtml", out var razorFilePath);
@@ -42,7 +42,7 @@ public class ViewCodeCommandHandlerTests(ITestOutputHelper testOutput) : Tooling
         Assert.True(result.IsVisible);
     }
 
-    [UIFact]
+    [Fact]
     public void RazorFile_Cached_Available()
     {
         using var files = CreateTestFiles("test.razor", out var razorFilePath);
@@ -64,7 +64,7 @@ public class ViewCodeCommandHandlerTests(ITestOutputHelper testOutput) : Tooling
         Assert.False(File.Exists(razorFilePath + ".cs"), "The premise of this test is bad and it should feel bad");
     }
 
-    [UIFact]
+    [Fact]
     public void NonRazorFile_Unspecified()
     {
         using var _ = CreateTestFiles("test.daveswebframework", out var razorFilePath);
@@ -76,7 +76,7 @@ public class ViewCodeCommandHandlerTests(ITestOutputHelper testOutput) : Tooling
         Assert.True(result.IsUnspecified);
     }
 
-    [UIFact]
+    [Fact]
     public void RazorFile_NoCSharpFile_NotAvailable()
     {
         var razorFilePath = "nonexistent.razor";
@@ -89,7 +89,7 @@ public class ViewCodeCommandHandlerTests(ITestOutputHelper testOutput) : Tooling
         Assert.False(result.IsUnspecified);
     }
 
-    [UIFact]
+    [Fact]
     public void ImportsRazorFile_NotAvailable()
     {
         using var _ = CreateTestFiles("_Imports.razor", out var razorFilePath);
@@ -102,7 +102,7 @@ public class ViewCodeCommandHandlerTests(ITestOutputHelper testOutput) : Tooling
         Assert.False(result.IsUnspecified);
     }
 
-    [UIFact]
+    [Fact]
     public void ViewImportsCshtmlFile_NotAvailable()
     {
         using var _ = CreateTestFiles("_ViewImports.cshtml", out var razorFilePath);
@@ -115,7 +115,7 @@ public class ViewCodeCommandHandlerTests(ITestOutputHelper testOutput) : Tooling
         Assert.False(result.IsUnspecified);
     }
 
-    [UIFact]
+    [Fact]
     public void RazorCodeBehindFile_Available()
     {
         using var _ = CreateTestFiles("test.razor", out var razorFilePath);
@@ -129,7 +129,7 @@ public class ViewCodeCommandHandlerTests(ITestOutputHelper testOutput) : Tooling
         Assert.False(result.IsVisible);
     }
 
-    [UIFact]
+    [Fact]
     public void CsHtmlCodeBehindFile_Available()
     {
         using var _ = CreateTestFiles("test.cshtml", out var razorFilePath);
@@ -143,7 +143,7 @@ public class ViewCodeCommandHandlerTests(ITestOutputHelper testOutput) : Tooling
         Assert.False(result.IsVisible);
     }
 
-    [UIFact]
+    [Fact]
     public void RazorCodeBehindFile_NoRazorFile_Unspecified()
     {
         using var files = new TempFileCollection();
@@ -159,7 +159,7 @@ public class ViewCodeCommandHandlerTests(ITestOutputHelper testOutput) : Tooling
         Assert.True(result.IsUnspecified);
     }
 
-    [UIFact]
+    [Fact]
     public void CSharpFile_Unspecified()
     {
         using var files = new TempFileCollection();
