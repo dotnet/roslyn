@@ -1,6 +1,5 @@
 param (
   [Parameter(Mandatory = $true)][string]$filePath,
-  [string]$msbuildEngine = "vs",
   [string]$framework = ""
 )
 
@@ -12,12 +11,13 @@ $ErrorActionPreference = "Stop"
 $fileInfo = Get-ItemProperty $filePath
 $projectFileInfo = Get-ProjectFile $fileInfo
 if ($projectFileInfo) {
-  $buildTool = InitializeBuildTool
-  $frameworkArg = if ($framework -ne "") { " -p:TargetFramework=$framework" } else { "" }
-  $buildArgs = "$($buildTool.Command) -v:m -tl:off -m -p:RunAnalyzersDuringBuild=false -p:GenerateFullPaths=true$frameworkArg $($projectFileInfo.FullName)"
+  $buildArgs = @("build", $projectFileInfo.FullName, "--no-restore", "-v:m", "-tl:off", "-p:RunAnalyzersDuringBuild=false", "-p:GenerateFullPaths=true")
+  if ($framework -ne "") {
+    $buildArgs += @("--framework", $framework)
+  }
 
-  Exec-Command $buildTool.Path $buildArgs
-  exit 0
+  & (Ensure-DotnetSdk) @buildArgs
+  exit $LASTEXITCODE
 }
 else {
   Write-Host "Failed to build project. $fileInfo is not part of a C# / VB project."

@@ -147,8 +147,8 @@ stages:
       testArtifactName: Transport_Artifacts_Windows_Debug
       configuration: Debug
       poolParameters: ${{ parameters.vs2026PreviewPool }}
-      restoreArguments: -msbuildEngine dotnet /p:UsingToolVSSDK=false /p:GenerateSatelliteAssemblies=false
-      buildArguments: -msbuildEngine dotnet /p:UsingToolVSSDK=false /p:GenerateSatelliteAssemblies=false /p:PublishReadyToRun=false
+      restoreArguments: /p:UsingToolVSSDK=false /p:GenerateSatelliteAssemblies=false
+      buildArguments: /p:UsingToolVSSDK=false /p:GenerateSatelliteAssemblies=false /p:PublishReadyToRun=false
 
 - stage: Windows_Release_Build
   dependsOn: []
@@ -160,8 +160,8 @@ stages:
       testArtifactName: Transport_Artifacts_Windows_Release
       configuration: Release
       poolParameters: ${{ parameters.vs2026PreviewPool }}
-      restoreArguments: -msbuildEngine dotnet /p:UsingToolVSSDK=false /p:GenerateSatelliteAssemblies=false
-      buildArguments: -msbuildEngine dotnet /p:UsingToolVSSDK=false /p:GenerateSatelliteAssemblies=false /p:PublishReadyToRun=false
+      restoreArguments: /p:UsingToolVSSDK=false /p:GenerateSatelliteAssemblies=false
+      buildArguments: /p:UsingToolVSSDK=false /p:GenerateSatelliteAssemblies=false /p:PublishReadyToRun=false
 
 - stage: Unix_Build
   dependsOn: []

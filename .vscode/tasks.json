@@ -104,9 +104,7 @@
           "-noprofile",
           "${workspaceFolder}/scripts/vscode-build.ps1",
           "-filePath",
-          "${file}",
-          "-msbuildEngine",
-          "dotnet"
+          "${file}"
         ],
         "problemMatcher": "$msCompile",
         "group": "build"
@@ -121,23 +119,6 @@
           "-p:GenerateFullPaths=true",
           "${workspaceFolder}/src/NuGet/Microsoft.Net.Compilers.Toolset/AnyCpu/Microsoft.Net.Compilers.Toolset.Package.msbuildproj"
         ],
-        "problemMatcher": "$msCompile",
-        "group": "build"
-    },
-    {
-        "label": "msbuild current project",
-        "type": "shell",
-        "command": "echo 'Task not supported on this OS'",
-        "windows": {
-          "command": "powershell",
-          "args": [
-            "${workspaceFolder}/scripts/vscode-build.ps1",
-            "-filePath",
-            "${file}",
-            "-msbuildEngine",
-            "vs"
-          ],
-        },
         "problemMatcher": "$msCompile",
         "group": "build"
     },

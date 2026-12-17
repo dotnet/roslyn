@@ -17,7 +17,6 @@
 param (
   [string][Alias('c')]$configuration = "Debug",
   [string][Alias('v')]$verbosity = "m",
-  [string]$msbuildEngine = "vs",
 
   # Actions
   [switch][Alias('r')]$restore,
@@ -99,7 +98,6 @@ function Print-Usage() {
   Write-Host "  -ci                       Set when running on CI server"
   Write-Host "  -bootstrap                Build using a bootstrap compilers"
   Write-Host "  -bootstrapDir             Build using bootstrap compiler at specified location"
-  Write-Host "  -msbuildEngine <value>    Msbuild engine to use to run build ('dotnet', 'vs', or unspecified)."
   Write-Host "  -runAnalyzers             Run analyzers during build operations (short: -a)"
   Write-Host "  -skipDocumentation        Skip generation of XML documentation files"
   Write-Host "  -prepareMachine           Prepare machine for CI run, clean up processes after build"
@@ -184,10 +182,6 @@ function Process-Arguments() {
 
   if ($bootstrap) {
     $script:restore = $true
-  }
-
-  if ($productBuild) {
-    $script:msbuildEngine = "dotnet"
   }
 
   foreach ($property in $properties) {
@@ -344,6 +338,15 @@ try {
 
   Push-Location $RepoRoot
 
+  if (($deployExtensions -or $launch) -and -not $env:VSINSTALLDIR) {
+    $vsInfo = LocateVisualStudio
+    if ($null -eq $vsInfo) {
+      throw "Unable to locate Visual Studio for extension deployment or launch."
+    }
+
+    InitializeVisualStudioEnvironmentVariables (Join-Path $vsInfo.installationPath "\") ($vsInfo.installationVersion.Split('.')[0])
+  }
+
   # Substituting T: as the temp directory is process-wide state that outlives this build.
   # In the VMR, MSBuild nodes are reused across concurrently building repos, so a node that
   # picks up T: here keeps using it after this build removes the substitution, which then
@@ -354,7 +357,6 @@ try {
 
   if ($ci) {
     List-Processes
-    EnablePreviewSdks
     Initialize-IsolatedStorage
 
     $dotnet = (InitializeDotNetCli -install:$true)
@@ -397,10 +399,6 @@ try {
   }
 
   if ($launch) {
-    if (-not $build) {
-      InitializeBuildTool
-    }
-
     $devenvExe = Join-Path $env:VSINSTALLDIR 'Common7\IDE\devenv.exe'
     $launchRootSuffix = if ($rootSuffix -ne "") { $rootSuffix } else { "RoslynDev" }
     &$devenvExe /rootSuffix $launchRootSuffix

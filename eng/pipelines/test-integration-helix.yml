@@ -39,8 +39,7 @@ stages:
       poolParameters: 
         name: ${{ parameters.poolName }}
         demands: ImageOverride -equals ${{ parameters.buildQueueName }}
-      restoreArguments: -msbuildEngine vs
-      buildArguments: -msbuildEngine vs /p:Projects='"$(Build.Repository.LocalPath)\src\VisualStudio\IntegrationTest\IntegrationTestBuildProject.csproj"'
+      buildArguments: /p:Projects='"$(Build.Repository.LocalPath)\src\VisualStudio\IntegrationTest\IntegrationTestBuildProject.csproj"'
 
 - stage: ${{ parameters.configuration }}_Integration
   dependsOn: Windows_${{ parameters.configuration }}_Build
