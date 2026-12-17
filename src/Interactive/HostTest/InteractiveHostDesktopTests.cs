@@ -936,7 +936,7 @@ public class C
 
             var lib = CSharpCompilation.Create(
 "Lib",
-new[] { SyntaxFactory.ParseSyntaxTree(source) },
+new[] { SyntaxFactory.ParseSyntaxTree(source, cancellationToken: TestContext.Current.CancellationToken) },
 new[] { NetFramework.mscorlib, NetFramework.System },
 new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
 

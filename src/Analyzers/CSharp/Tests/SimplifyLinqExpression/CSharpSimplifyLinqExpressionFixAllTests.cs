@@ -58,7 +58,7 @@ public partial class CSharpSimplifyLinqExpressionTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task FixAllInDocumentExplicitCall()
@@ -140,5 +140,5 @@ public partial class CSharpSimplifyLinqExpressionTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 }

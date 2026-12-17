@@ -30,7 +30,7 @@ namespace Microsoft.CodeAnalysis.Testing
 
                 """;
 
-            await new CSharpTest(nestedDiagnostics: false, hiddenDescriptors: false, reportAdditionalLocations: reportAdditionalLocations) { TestCode = testCode }.RunAsync();
+            await new CSharpTest(nestedDiagnostics: false, hiddenDescriptors: false, reportAdditionalLocations: reportAdditionalLocations) { TestCode = testCode }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Theory]
@@ -46,7 +46,7 @@ namespace Microsoft.CodeAnalysis.Testing
 
                 """;
 
-            await new CSharpTest(nestedDiagnostics: false, hiddenDescriptors: false, reportAdditionalLocations: reportAdditionalLocations) { TestCode = testCode }.RunAsync();
+            await new CSharpTest(nestedDiagnostics: false, hiddenDescriptors: false, reportAdditionalLocations: reportAdditionalLocations) { TestCode = testCode }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Theory(Skip = "Raw strings are not supported for the version of Roslyn currently used in tests.")]
@@ -64,7 +64,7 @@ class TestClass [|{|]
             {
                 TestCode = testCode,
                 MarkupOptions = MarkupOptions.TreatPositionIndicatorsAsCode,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Theory]
@@ -81,7 +81,7 @@ class TestClass [|{|]
 
                 """;
 
-            await new CSharpTest(nestedDiagnostics: false, hiddenDescriptors: false, reportAdditionalLocations: reportAdditionalLocations) { TestCode = testCode }.RunAsync();
+            await new CSharpTest(nestedDiagnostics: false, hiddenDescriptors: false, reportAdditionalLocations: reportAdditionalLocations) { TestCode = testCode }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Theory]
@@ -98,7 +98,7 @@ class TestClass [|{|]
 
                 """;
 
-            await new CSharpTest(nestedDiagnostics: true, hiddenDescriptors: false, reportAdditionalLocations: reportAdditionalLocations) { TestCode = testCode }.RunAsync();
+            await new CSharpTest(nestedDiagnostics: true, hiddenDescriptors: false, reportAdditionalLocations: reportAdditionalLocations) { TestCode = testCode }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -124,7 +124,7 @@ class TestClass [|{|]
                     new DiagnosticResult(HighlightBracesAnalyzer.DescriptorOuter).WithLocation(1),
                     new DiagnosticResult(HighlightBracesAnalyzer.Descriptor).WithLocation(1),
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -154,7 +154,7 @@ class TestClass [|{|]
                     new DiagnosticResult(HighlightBracesAnalyzer.DescriptorOuter).WithLocation(1),
                     new DiagnosticResult(HighlightBracesAnalyzer.Descriptor).WithLocation(1),
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -180,7 +180,7 @@ class TestClass [|{|]
                     new DiagnosticResult(HighlightBracesAnalyzer.DescriptorOuter).WithLocation(1).WithLocation(2),
                     new DiagnosticResult(HighlightBracesAnalyzer.Descriptor).WithLocation(1).WithLocation(2),
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Theory]
@@ -196,7 +196,7 @@ class TestClass [|{|]
 
                 """;
 
-            var exception = await Assert.ThrowsAsync<InvalidOperationException>(() => new CSharpTest(nestedDiagnostics: true, hiddenDescriptors: false, reportAdditionalLocations: reportAdditionalLocations) { TestCode = testCode }.RunAsync());
+            var exception = await Assert.ThrowsAsync<InvalidOperationException>(() => new CSharpTest(nestedDiagnostics: true, hiddenDescriptors: false, reportAdditionalLocations: reportAdditionalLocations) { TestCode = testCode }.RunAsync(TestContext.Current.CancellationToken));
 
             var expected = "Markup syntax can only omit the diagnostic ID if the first analyzer only supports a single diagnostic. To customize the default value, override AnalyzerTest<TVerifier>.GetDefaultDiagnostic or specify MarkupOptions.UseFirstDescriptor.";
             Assert.Equal(expected, exception.Message);
@@ -216,7 +216,7 @@ class TestClass [|{|]
 
                 """;
 
-            var exception = await Assert.ThrowsAsync<InvalidOperationException>(() => new CSharpTest(nestedDiagnostics: true, hiddenDescriptors: true, reportAdditionalLocations: reportAdditionalLocations) { TestCode = testCode }.RunAsync());
+            var exception = await Assert.ThrowsAsync<InvalidOperationException>(() => new CSharpTest(nestedDiagnostics: true, hiddenDescriptors: true, reportAdditionalLocations: reportAdditionalLocations) { TestCode = testCode }.RunAsync(TestContext.Current.CancellationToken));
 
             var expected = "Multiple diagnostic descriptors with ID Brace were found. Use the explicitly diagnostic creation syntax or specify MarkupOptions.UseFirstDescriptor to use the first matching diagnostic.";
             Assert.Equal(expected, exception.Message);
@@ -236,7 +236,7 @@ class TestClass [|{|]
 
                 """;
 
-            await new CSharpTest(nestedDiagnostics: true, hiddenDescriptors: false, reportAdditionalLocations: reportAdditionalLocations) { TestCode = testCode, MarkupOptions = MarkupOptions.UseFirstDescriptor }.RunAsync();
+            await new CSharpTest(nestedDiagnostics: true, hiddenDescriptors: false, reportAdditionalLocations: reportAdditionalLocations) { TestCode = testCode, MarkupOptions = MarkupOptions.UseFirstDescriptor }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [DiagnosticAnalyzer(LanguageNames.CSharp)]

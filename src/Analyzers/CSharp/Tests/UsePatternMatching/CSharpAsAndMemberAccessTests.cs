@@ -45,7 +45,7 @@ public sealed partial class CSharpAsAndMemberAccessTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotInCSharp7()
@@ -63,7 +63,7 @@ public sealed partial class CSharpAsAndMemberAccessTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp7,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotWithNonConstant()
@@ -81,7 +81,7 @@ public sealed partial class CSharpAsAndMemberAccessTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp7,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotWithoutTest()
@@ -97,7 +97,7 @@ public sealed partial class CSharpAsAndMemberAccessTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp7,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotWithNonMemberBinding1()
@@ -118,7 +118,7 @@ public sealed partial class CSharpAsAndMemberAccessTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp7,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotEqualsConstant_CSharp8()
@@ -136,7 +136,7 @@ public sealed partial class CSharpAsAndMemberAccessTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp8,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotEqualsConstant_CSharp9()
@@ -154,7 +154,7 @@ public sealed partial class CSharpAsAndMemberAccessTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotEqualsNull_ValueType_CSharp8()
@@ -172,7 +172,7 @@ public sealed partial class CSharpAsAndMemberAccessTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp8,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotEqualsNull_ValueType_CSharp9()
@@ -190,7 +190,7 @@ public sealed partial class CSharpAsAndMemberAccessTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotEqualsNull_ValueType2_CSharp9()
@@ -211,7 +211,7 @@ public sealed partial class CSharpAsAndMemberAccessTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotEqualsNull_ReferenceType_CSharp8()
@@ -231,7 +231,7 @@ public sealed partial class CSharpAsAndMemberAccessTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp8,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotEqualsNull_ReferenceType_CSharp9()
@@ -264,7 +264,7 @@ public sealed partial class CSharpAsAndMemberAccessTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotEqualsNull_ReferenceType_CSharp10()
@@ -299,7 +299,7 @@ public sealed partial class CSharpAsAndMemberAccessTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp10,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotEqualsNull_NullableType_CSharp8()
@@ -319,7 +319,7 @@ public sealed partial class CSharpAsAndMemberAccessTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp8,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotEqualsNull_NullableType2_CSharp8()
@@ -339,7 +339,7 @@ public sealed partial class CSharpAsAndMemberAccessTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp8,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotEqualsNull_NullableType_CSharp10()
@@ -374,7 +374,7 @@ public sealed partial class CSharpAsAndMemberAccessTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp10,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestGreaterThan()
@@ -403,7 +403,7 @@ public sealed partial class CSharpAsAndMemberAccessTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestGreaterThanEquals()
@@ -432,7 +432,7 @@ public sealed partial class CSharpAsAndMemberAccessTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestLessThan()
@@ -465,7 +465,7 @@ public sealed partial class CSharpAsAndMemberAccessTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestLessThanEquals()
@@ -494,7 +494,7 @@ public sealed partial class CSharpAsAndMemberAccessTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestIsConstantPattern1()
@@ -522,7 +522,7 @@ public sealed partial class CSharpAsAndMemberAccessTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestIsNotConstantPattern()
@@ -540,7 +540,7 @@ public sealed partial class CSharpAsAndMemberAccessTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestIsNullPattern()
@@ -558,7 +558,7 @@ public sealed partial class CSharpAsAndMemberAccessTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestIsNotNullPattern_ValueType()
@@ -576,7 +576,7 @@ public sealed partial class CSharpAsAndMemberAccessTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestIsNotNullPattern_ValueType2()
@@ -597,7 +597,7 @@ public sealed partial class CSharpAsAndMemberAccessTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestIsNotNullPattern_ReferenceType()
@@ -630,7 +630,7 @@ public sealed partial class CSharpAsAndMemberAccessTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestIsNotNullPattern_ReferenceType_CSharp10()
@@ -665,7 +665,7 @@ public sealed partial class CSharpAsAndMemberAccessTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp10,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestIsNotNullPattern_NullableValueType()
@@ -698,7 +698,7 @@ public sealed partial class CSharpAsAndMemberAccessTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestIsNotNullPattern_NullableValueType_CSharp10()
@@ -733,7 +733,7 @@ public sealed partial class CSharpAsAndMemberAccessTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp10,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMemberAccess1_CSharp9()
@@ -754,7 +754,7 @@ public sealed partial class CSharpAsAndMemberAccessTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMemberAccess1_CSharp10()
@@ -789,7 +789,7 @@ public sealed partial class CSharpAsAndMemberAccessTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp10,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestParenthesizedParent()
@@ -817,7 +817,7 @@ public sealed partial class CSharpAsAndMemberAccessTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestBinaryParent()
@@ -845,7 +845,7 @@ public sealed partial class CSharpAsAndMemberAccessTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/67010")]
     public Task TestIsTypePattern()
@@ -875,7 +875,7 @@ public sealed partial class CSharpAsAndMemberAccessTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/67010")]
     public Task TestIsNotTypePattern()
@@ -894,7 +894,7 @@ public sealed partial class CSharpAsAndMemberAccessTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/67010")]
     public Task TestIsVarPattern()
@@ -924,7 +924,7 @@ public sealed partial class CSharpAsAndMemberAccessTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/67010")]
     public Task TestIsNotVarPattern()
@@ -943,7 +943,7 @@ public sealed partial class CSharpAsAndMemberAccessTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/67010")]
     public Task TestIsRecursivePattern1()
@@ -973,7 +973,7 @@ public sealed partial class CSharpAsAndMemberAccessTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/67010")]
     public Task TestIsRecursivePattern2()
@@ -1003,7 +1003,7 @@ public sealed partial class CSharpAsAndMemberAccessTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/67010")]
     public Task TestIsNotRecursivePattern1()
@@ -1034,7 +1034,7 @@ public sealed partial class CSharpAsAndMemberAccessTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/67010")]
     public Task TestIsNotRecursivePattern2()
@@ -1053,7 +1053,7 @@ public sealed partial class CSharpAsAndMemberAccessTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/76372")]
     public Task TestPullNotUpwards()
@@ -1124,5 +1124,5 @@ public sealed partial class CSharpAsAndMemberAccessTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 }

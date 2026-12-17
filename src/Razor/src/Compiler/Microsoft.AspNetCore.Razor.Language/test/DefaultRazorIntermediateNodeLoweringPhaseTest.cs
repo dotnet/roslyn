@@ -35,11 +35,11 @@ public class DefaultRazorIntermediateNodeLoweringPhaseTest
 
         var importSource = TestRazorSourceDocument.Create("@custom \"hello\"", filePath: "import.cshtml");
         var codeDocument = TestRazorCodeDocument.Create("<p>NonDirective</p>");
-        codeDocument = codeDocument.WithSyntaxTree(RazorSyntaxTree.Parse(codeDocument.Source, options));
-        codeDocument = codeDocument.WithImportSyntaxTrees([RazorSyntaxTree.Parse(importSource, options)]);
+        codeDocument = codeDocument.WithSyntaxTree(RazorSyntaxTree.Parse(codeDocument.Source, options, TestContext.Current.CancellationToken));
+        codeDocument = codeDocument.WithImportSyntaxTrees([RazorSyntaxTree.Parse(importSource, options, TestContext.Current.CancellationToken)]);
 
         // Act
-        codeDocument = phase.Execute(codeDocument);
+        codeDocument = phase.Execute(codeDocument, TestContext.Current.CancellationToken);
 
         // Assert
         var documentNode = codeDocument.GetRequiredDocumentNode();
@@ -73,11 +73,11 @@ public class DefaultRazorIntermediateNodeLoweringPhaseTest
 
         var importSource = TestRazorSourceDocument.Create("@custom \"hello\"", filePath: "import.cshtml");
         var codeDocument = TestRazorCodeDocument.Create("@custom \"world\"");
-        codeDocument = codeDocument.WithSyntaxTree(RazorSyntaxTree.Parse(codeDocument.Source, options));
-        codeDocument = codeDocument.WithImportSyntaxTrees([RazorSyntaxTree.Parse(importSource, options)]);
+        codeDocument = codeDocument.WithSyntaxTree(RazorSyntaxTree.Parse(codeDocument.Source, options, TestContext.Current.CancellationToken));
+        codeDocument = codeDocument.WithImportSyntaxTrees([RazorSyntaxTree.Parse(importSource, options, TestContext.Current.CancellationToken)]);
 
         // Act
-        codeDocument = phase.Execute(codeDocument);
+        codeDocument = phase.Execute(codeDocument, TestContext.Current.CancellationToken);
 
         // Assert
         var documentNode = codeDocument.GetRequiredDocumentNode();
@@ -112,11 +112,11 @@ public class DefaultRazorIntermediateNodeLoweringPhaseTest
         var importSource1 = TestRazorSourceDocument.Create("@custom \"hello\"", filePath: "import1.cshtml");
         var importSource2 = TestRazorSourceDocument.Create("@custom \"world\"", filePath: "import2.cshtml");
         var codeDocument = TestRazorCodeDocument.Create("<p>NonDirective</p>");
-        codeDocument = codeDocument.WithSyntaxTree(RazorSyntaxTree.Parse(codeDocument.Source, options));
-        codeDocument = codeDocument.WithImportSyntaxTrees([RazorSyntaxTree.Parse(importSource1, options), RazorSyntaxTree.Parse(importSource2, options)]);
+        codeDocument = codeDocument.WithSyntaxTree(RazorSyntaxTree.Parse(codeDocument.Source, options, TestContext.Current.CancellationToken));
+        codeDocument = codeDocument.WithImportSyntaxTrees([RazorSyntaxTree.Parse(importSource1, options, TestContext.Current.CancellationToken), RazorSyntaxTree.Parse(importSource2, options, TestContext.Current.CancellationToken)]);
 
         // Act
-        codeDocument = phase.Execute(codeDocument);
+        codeDocument = phase.Execute(codeDocument, TestContext.Current.CancellationToken);
 
         // Assert
         var documentNode = codeDocument.GetRequiredDocumentNode();
@@ -149,11 +149,11 @@ public class DefaultRazorIntermediateNodeLoweringPhaseTest
 @razor ""razor block"" { }",
             filePath: "testImports.cshtml");
         var codeDocument = TestRazorCodeDocument.Create("<p>NonDirective</p>");
-        codeDocument = codeDocument.WithSyntaxTree(RazorSyntaxTree.Parse(codeDocument.Source, options));
-        codeDocument = codeDocument.WithImportSyntaxTrees([RazorSyntaxTree.Parse(importSource, options)]);
+        codeDocument = codeDocument.WithSyntaxTree(RazorSyntaxTree.Parse(codeDocument.Source, options, TestContext.Current.CancellationToken));
+        codeDocument = codeDocument.WithImportSyntaxTrees([RazorSyntaxTree.Parse(importSource, options, TestContext.Current.CancellationToken)]);
 
         // Act
-        codeDocument = phase.Execute(codeDocument);
+        codeDocument = phase.Execute(codeDocument, TestContext.Current.CancellationToken);
 
         // Assert
         var documentNode = codeDocument.GetRequiredDocumentNode();
@@ -179,12 +179,12 @@ public class DefaultRazorIntermediateNodeLoweringPhaseTest
 
         var importSource = TestRazorSourceDocument.Create("@custom { }", filePath: "import.cshtml");
         var codeDocument = TestRazorCodeDocument.Create("<p>NonDirective</p>");
-        codeDocument = codeDocument.WithSyntaxTree(RazorSyntaxTree.Parse(codeDocument.Source, options));
-        codeDocument = codeDocument.WithImportSyntaxTrees([RazorSyntaxTree.Parse(importSource, options)]);
+        codeDocument = codeDocument.WithSyntaxTree(RazorSyntaxTree.Parse(codeDocument.Source, options, TestContext.Current.CancellationToken));
+        codeDocument = codeDocument.WithImportSyntaxTrees([RazorSyntaxTree.Parse(importSource, options, TestContext.Current.CancellationToken)]);
         var expectedDiagnostic = RazorDiagnosticFactory.CreateDirective_BlockDirectiveCannotBeImported("custom");
 
         // Act
-        codeDocument = phase.Execute(codeDocument);
+        codeDocument = phase.Execute(codeDocument, TestContext.Current.CancellationToken);
 
         // Assert
         var documentNode = codeDocument.GetRequiredDocumentNode();
@@ -212,12 +212,12 @@ public class DefaultRazorIntermediateNodeLoweringPhaseTest
 
         var importSource = TestRazorSourceDocument.Create("@custom { }", filePath: "import.cshtml");
         var codeDocument = TestRazorCodeDocument.Create("<p>NonDirective</p>");
-        codeDocument = codeDocument.WithSyntaxTree(RazorSyntaxTree.Parse(codeDocument.Source, options));
-        codeDocument = codeDocument.WithImportSyntaxTrees([RazorSyntaxTree.Parse(importSource, options)]);
+        codeDocument = codeDocument.WithSyntaxTree(RazorSyntaxTree.Parse(codeDocument.Source, options, TestContext.Current.CancellationToken));
+        codeDocument = codeDocument.WithImportSyntaxTrees([RazorSyntaxTree.Parse(importSource, options, TestContext.Current.CancellationToken)]);
         var expectedDiagnostic = RazorDiagnosticFactory.CreateDirective_BlockDirectiveCannotBeImported("custom");
 
         // Act
-        codeDocument = phase.Execute(codeDocument);
+        codeDocument = phase.Execute(codeDocument, TestContext.Current.CancellationToken);
 
         // Assert
         var documentNode = codeDocument.GetRequiredDocumentNode();
@@ -242,7 +242,7 @@ public class DefaultRazorIntermediateNodeLoweringPhaseTest
 
         // Act & Assert
         var exception = Assert.Throws<InvalidOperationException>(
-            () => phase.Execute(codeDocument));
+            () => phase.Execute(codeDocument, TestContext.Current.CancellationToken));
         Assert.Equal(
             $"The '{nameof(DefaultRazorIntermediateNodeLoweringPhase)}' phase requires a '{nameof(RazorSyntaxTree)}' " +
             $"provided by the '{nameof(RazorCodeDocument)}'.",
@@ -263,10 +263,10 @@ public class DefaultRazorIntermediateNodeLoweringPhaseTest
             .WithFlags(useRoslynTokenizer: true);
 
         var codeDocument = TestRazorCodeDocument.Create("<p class=@(");
-        codeDocument = codeDocument.WithSyntaxTree(RazorSyntaxTree.Parse(codeDocument.Source, options));
+        codeDocument = codeDocument.WithSyntaxTree(RazorSyntaxTree.Parse(codeDocument.Source, options, TestContext.Current.CancellationToken));
 
         // Act
-        codeDocument = phase.Execute(codeDocument);
+        codeDocument = phase.Execute(codeDocument, TestContext.Current.CancellationToken);
 
         // Assert
         var documentNode = codeDocument.GetRequiredDocumentNode();
@@ -289,16 +289,16 @@ public class DefaultRazorIntermediateNodeLoweringPhaseTest
             .WithFlags(useRoslynTokenizer: true);
 
         var codeDocument = TestRazorCodeDocument.CreateEmpty();
-        codeDocument = codeDocument.WithSyntaxTree(RazorSyntaxTree.Parse(codeDocument.Source, parseOptions));
+        codeDocument = codeDocument.WithSyntaxTree(RazorSyntaxTree.Parse(codeDocument.Source, parseOptions, TestContext.Current.CancellationToken));
         codeDocument = codeDocument.WithImportSyntaxTrees(
         [
-            RazorSyntaxTree.Parse(TestRazorSourceDocument.Create("@ "), parseOptions),
-            RazorSyntaxTree.Parse(TestRazorSourceDocument.Create("<p @("), parseOptions),
+            RazorSyntaxTree.Parse(TestRazorSourceDocument.Create("@ "), parseOptions, TestContext.Current.CancellationToken),
+            RazorSyntaxTree.Parse(TestRazorSourceDocument.Create("<p @("), parseOptions, TestContext.Current.CancellationToken),
         ]);
         var options = RazorCodeGenerationOptions.Default;
 
         // Act
-        codeDocument = phase.Execute(codeDocument);
+        codeDocument = phase.Execute(codeDocument, TestContext.Current.CancellationToken);
 
         // Assert
         var documentNode = codeDocument.GetRequiredDocumentNode();

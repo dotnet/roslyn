@@ -16,7 +16,7 @@ namespace CSharpToVisualBasicConverter.UnitTests.Converting
         public void TestAllConstructs()
         {
             string csharpConstructs = TestFilesHelper.GetFile("AllConstructs.cs");
-            Microsoft.CodeAnalysis.SyntaxNode vbActualConstructs = Converter.Convert(SyntaxFactory.ParseSyntaxTree(csharpConstructs));
+            Microsoft.CodeAnalysis.SyntaxNode vbActualConstructs = Converter.Convert(SyntaxFactory.ParseSyntaxTree(csharpConstructs, cancellationToken: TestContext.Current.CancellationToken));
 
             string vbActual = vbActualConstructs.ToFullString();
             string vbExpected = TestFilesHelper.GetFile("AllConstructs.txt");

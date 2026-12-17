@@ -37,7 +37,7 @@ namespace Microsoft.CodeAnalysis.Testing
             {
                 TestCode = testCode,
                 FixedCode = fixedCode,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -66,7 +66,7 @@ namespace Microsoft.CodeAnalysis.Testing
             {
                 TestCode = testCode,
                 FixedCode = fixedCode,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -111,7 +111,7 @@ namespace Microsoft.CodeAnalysis.Testing
                 BatchFixedCode = batchFixedCode,
                 CodeFixTestBehaviors = CodeFixTestBehaviors.FixOne,
                 DiagnosticIndexToFix = 0,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -156,7 +156,7 @@ namespace Microsoft.CodeAnalysis.Testing
                 BatchFixedCode = batchFixedCode,
                 CodeFixTestBehaviors = CodeFixTestBehaviors.FixOne,
                 DiagnosticIndexToFix = 1,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -187,7 +187,7 @@ namespace Microsoft.CodeAnalysis.Testing
                 FixedCode = fixedCode,
                 NumberOfIncrementalIterations = 3,
                 NumberOfFixAllIterations = 2,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Theory]
@@ -221,7 +221,7 @@ namespace Microsoft.CodeAnalysis.Testing
                 FixedCode = fixedCode,
                 NumberOfIncrementalIterations = declaredIncrementalIterations,
                 NumberOfFixAllIterations = declaredFixAllIterations,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -260,7 +260,7 @@ namespace Microsoft.CodeAnalysis.Testing
                     FixedCode = fixedCode,
                     BatchFixedCode = batchFixedCode,
                     NumberOfFixAllIterations = 2,
-                }.RunAsync();
+                }.RunAsync(TestContext.Current.CancellationToken);
             });
 
             new DefaultVerifier().EqualOrDiff(
@@ -311,7 +311,7 @@ namespace Microsoft.CodeAnalysis.Testing
                     BatchFixedCode = batchFixedCode,
                     NumberOfIncrementalIterations = declaredIncrementalIterations,
                     NumberOfFixAllIterations = 2,
-                }.RunAsync();
+                }.RunAsync(TestContext.Current.CancellationToken);
             });
 
             new DefaultVerifier().EqualOrDiff(
@@ -349,7 +349,7 @@ namespace Microsoft.CodeAnalysis.Testing
                     TestCode = testCode,
                     FixedCode = fixedCode,
                     NumberOfIncrementalIterations = 2,
-                }.RunAsync();
+                }.RunAsync(TestContext.Current.CancellationToken);
             });
 
             Assert.Equal(
@@ -400,7 +400,7 @@ namespace Microsoft.CodeAnalysis.Testing
                     BatchFixedState = { Sources = { fixAllCode }, MarkupHandling = MarkupMode.Allow },
                     NumberOfIncrementalIterations = 2,
                     NumberOfFixAllIterations = declaredFixAllIterations,
-                }.RunAsync();
+                }.RunAsync(TestContext.Current.CancellationToken);
             });
 
             new DefaultVerifier().EqualOrDiff(
@@ -458,7 +458,7 @@ namespace Microsoft.CodeAnalysis.Testing
                 TestState = { Sources = { testCode1, testCode2 } },
                 FixedState = { Sources = { fixedCode1, fixedCode2 } },
                 CodeFixTestBehaviors = codeFixTestBehaviors,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Theory]
@@ -508,7 +508,7 @@ namespace Microsoft.CodeAnalysis.Testing
                     FixedState = { Sources = { fixedCode1, fixedCode2 } },
                     NumberOfFixAllIterations = 2,
                     CodeFixTestBehaviors = codeFixTestBehaviors,
-                }.RunAsync();
+                }.RunAsync(TestContext.Current.CancellationToken);
             });
 
             Assert.Equal(
@@ -550,7 +550,7 @@ namespace Microsoft.CodeAnalysis.Testing
                 },
                 CodeActionEquivalenceKey = "IncrementFix:4",
                 CodeActionIndex = 0,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -586,7 +586,7 @@ namespace Microsoft.CodeAnalysis.Testing
                     },
                     CodeActionEquivalenceKey = "IncrementFix:3",
                     CodeActionIndex = 0,
-                }.RunAsync();
+                }.RunAsync(TestContext.Current.CancellationToken);
             });
 
             new DefaultVerifier().EqualOrDiff(

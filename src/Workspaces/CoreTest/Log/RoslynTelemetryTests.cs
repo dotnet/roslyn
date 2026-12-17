@@ -119,7 +119,7 @@ public sealed class RoslynTelemetryTests
             {
                 Assert.Same(telemetry, RoslynTelemetry.Current);
                 Logger.Log(FunctionId.TestEvent_NotUsed);
-            });
+            }, TestContext.Current.CancellationToken);
         }
 
         Assert.Same(previousTelemetry, RoslynTelemetry.Current);

@@ -59,7 +59,7 @@ namespace Microsoft.CodeAnalysis.Testing
                         },
                     },
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -105,7 +105,7 @@ namespace Microsoft.CodeAnalysis.Testing
                         },
                     },
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -151,7 +151,7 @@ namespace Microsoft.CodeAnalysis.Testing
                         },
                     },
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -197,7 +197,7 @@ namespace Microsoft.CodeAnalysis.Testing
                         },
                     },
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -246,7 +246,7 @@ namespace Microsoft.CodeAnalysis.Testing
                         },
                         MarkupHandling = MarkupMode.Allow,
                     },
-                }.RunAsync();
+                }.RunAsync(TestContext.Current.CancellationToken);
             });
 
             new DefaultVerifier().EqualOrDiff(
@@ -306,7 +306,7 @@ namespace Microsoft.CodeAnalysis.Testing
                             },
                         },
                     },
-                }.RunAsync();
+                }.RunAsync(TestContext.Current.CancellationToken);
             });
 
             new DefaultVerifier().EqualOrDiff(

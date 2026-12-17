@@ -872,7 +872,7 @@ public sealed class AwaitCompletionProviderTests : AbstractCSharpCompletionProvi
         var awaitItem = completionList.ItemsList.First(i => i.DisplayText == "await");
 
         // Now simulate the user typing "aw" after the dot by inserting text at the trigger position
-        var text = await document.GetTextAsync();
+        var text = await document.GetTextAsync(TestContext.Current.CancellationToken);
         var newText = text.WithChanges(new TextChange(new TextSpan(position, 0), "aw"));
         var modifiedDocument = document.WithText(newText);
 
@@ -920,7 +920,7 @@ public sealed class AwaitCompletionProviderTests : AbstractCSharpCompletionProvi
         var awaitItem = completionList.ItemsList.First(i => i.DisplayText == "await");
 
         // Simulate the user typing "aw" at the trigger position
-        var text = await document.GetTextAsync();
+        var text = await document.GetTextAsync(TestContext.Current.CancellationToken);
         var newText = text.WithChanges(new TextChange(new TextSpan(position, 0), "aw"));
         var modifiedDocument = document.WithText(newText);
 

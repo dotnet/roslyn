@@ -227,7 +227,7 @@ public sealed partial class ConvertTypeOfToNameOfTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp13,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task GenericType_CSharp14()
@@ -246,7 +246,7 @@ public sealed partial class ConvertTypeOfToNameOfTests
                 }
                 """,
             LanguageVersion = CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task UnboundGenericType_CSharp13()
@@ -265,7 +265,7 @@ public sealed partial class ConvertTypeOfToNameOfTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp13,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task UnboundGenericType_CSharp14()
@@ -284,7 +284,7 @@ public sealed partial class ConvertTypeOfToNameOfTests
                 }
                 """,
             LanguageVersion = CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/47129")]
     public Task NestedInGenericType()
@@ -347,7 +347,7 @@ public sealed partial class ConvertTypeOfToNameOfTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp13,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/47129")]
     public Task NestedInGenericType2_CSharp14()
@@ -378,7 +378,7 @@ public sealed partial class ConvertTypeOfToNameOfTests
                 }
                 """,
             LanguageVersion = CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/47129")]
     public Task NestedInGenericType_UnboundTypeof_CSharp13()
@@ -397,7 +397,7 @@ public sealed partial class ConvertTypeOfToNameOfTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp13,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/47129")]
     public Task NestedInGenericType_UnboundTypeof_CSharp14()
@@ -428,7 +428,7 @@ public sealed partial class ConvertTypeOfToNameOfTests
                 }
                 """,
             LanguageVersion = CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/54233")]
     public async Task NotOnVoid()
@@ -472,5 +472,5 @@ public sealed partial class ConvertTypeOfToNameOfTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp10,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 }

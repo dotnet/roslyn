@@ -60,7 +60,7 @@ public sealed class LanguageServerDaemonTests(ITestOutputHelper testOutputHelper
         await WaitForConditionAsync(() => daemon.GetStartedServers().IsEmpty);
 
         // ...but with an infinite keepalive the daemon itself keeps running.
-        await Task.Delay(TimeSpan.FromSeconds(5));
+        await Task.Delay(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
         Assert.False(daemon.DaemonExitTask.IsCompleted);
     }
 
@@ -412,17 +412,17 @@ public sealed class LanguageServerDaemonTests(ITestOutputHelper testOutputHelper
 
         // The configured keepalive is shorter than this delay, but the daemon uses its separate initial-connection
         // timeout after signaling readiness.
-        await Task.Delay(TimeSpan.FromSeconds(3));
+        await Task.Delay(TimeSpan.FromSeconds(3), TestContext.Current.CancellationToken);
         Assert.False(daemon.DaemonExitTask.IsCompleted);
 
         await using (var client = await daemon.CreateClientAsync())
         {
             Assert.NotNull(client.ServerCapabilities);
-            await Task.Delay(TimeSpan.FromSeconds(3));
+            await Task.Delay(TimeSpan.FromSeconds(3), TestContext.Current.CancellationToken);
             Assert.False(daemon.DaemonExitTask.IsCompleted);
         }
 
-        await daemon.DaemonExitTask.WaitAsync(TimeSpan.FromSeconds(10));
+        await daemon.DaemonExitTask.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
         Assert.False(daemon.IsRunning);
     }
 
@@ -444,7 +444,7 @@ public sealed class LanguageServerDaemonTests(ITestOutputHelper testOutputHelper
         try
         {
             var clientTask = daemon.CreateClientAsync();
-            connectionAccepted.Wait();
+            connectionAccepted.Wait(TestContext.Current.CancellationToken);
             sourceAccessor.TriggerTimeout();
             Assert.True(sourceAccessor.HasTimedOut);
 
@@ -476,7 +476,7 @@ public sealed class LanguageServerDaemonTests(ITestOutputHelper testOutputHelper
             Assert.NotNull(client.ServerCapabilities);
         }
 
-        await daemon.DaemonExitTask.WaitAsync(TimeSpan.FromSeconds(10));
+        await daemon.DaemonExitTask.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
         Assert.False(daemon.IsRunning);
     }
 
@@ -521,7 +521,7 @@ public sealed class LanguageServerDaemonTests(ITestOutputHelper testOutputHelper
             PipeDirection.InOut,
             PipeOptions.Asynchronous);
 
-        await stalledClient.ConnectAsync();
+        await stalledClient.ConnectAsync(TestContext.Current.CancellationToken);
         await connectionAccepted.Task;
         sourceAccessor.OnConnectionAccepted = null;
 
@@ -558,11 +558,11 @@ public sealed class LanguageServerDaemonTests(ITestOutputHelper testOutputHelper
 
         try
         {
-            await firstClient.ConnectAsync(timeout: 30_000);
+            await firstClient.ConnectAsync(timeout: 30_000, cancellationToken: TestContext.Current.CancellationToken);
             DaemonHandshake.Write(firstClient, copilotSessionId: null);
-            Assert.True(firstStartEntered.Wait(TimeSpan.FromSeconds(30)));
+            Assert.True(firstStartEntered.Wait(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken));
 
-            await using var secondClient = await daemon.CreateClientAsync().WaitAsync(TimeSpan.FromSeconds(30));
+            await using var secondClient = await daemon.CreateClientAsync().WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
             Assert.NotNull(secondClient.ServerCapabilities);
         }
         finally

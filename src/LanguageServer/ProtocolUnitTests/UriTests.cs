@@ -81,7 +81,7 @@ public sealed class UriTests : AbstractLanguageServerProtocolTests
             """, languageId: "csharp").ConfigureAwait(false);
 
         // Verify file is added to the misc file workspace.
-        var document = (await testLspServer.CaptureLspDocumentContextAsync(new LSP.TextDocumentIdentifier { DocumentUri = looseFileUri }))?.Document;
+        var document = (await testLspServer.CaptureLspDocumentContextAsync(new LSP.TextDocumentIdentifier { DocumentUri = looseFileUri }, TestContext.Current.CancellationToken))?.Document;
         Assert.NotNull(document);
         Assert.True(await testLspServer.GetManager().GetTestAccessor().IsMiscellaneousFilesDocumentAsync(document));
         Assert.Equal(looseFileUri, document.GetURI());
@@ -114,7 +114,7 @@ public sealed class UriTests : AbstractLanguageServerProtocolTests
 
         // Verify file is not added to the misc file workspace.
         {
-            var document = (await testLspServer.CaptureLspDocumentContextAsync(new LSP.TextDocumentIdentifier { DocumentUri = expectedDocumentUri }))?.Document;
+            var document = (await testLspServer.CaptureLspDocumentContextAsync(new LSP.TextDocumentIdentifier { DocumentUri = expectedDocumentUri }, TestContext.Current.CancellationToken))?.Document;
             Assert.NotNull(document);
             Assert.False(await testLspServer.GetManager().GetTestAccessor().IsMiscellaneousFilesDocumentAsync(document));
             Assert.Equal(expectedDocumentUri, document.GetURI());
@@ -125,7 +125,7 @@ public sealed class UriTests : AbstractLanguageServerProtocolTests
         {
             var lowercaseUri = ProtocolConversions.CreateAbsoluteDocumentUri(documentFilePath.ToLowerInvariant());
             Assert.NotEqual(expectedDocumentUri.GetRequiredParsedUri().ToString(), lowercaseUri.GetRequiredParsedUri().ToString());
-            var document = (await testLspServer.CaptureLspDocumentContextAsync(new LSP.TextDocumentIdentifier { DocumentUri = lowercaseUri }))?.Document;
+            var document = (await testLspServer.CaptureLspDocumentContextAsync(new LSP.TextDocumentIdentifier { DocumentUri = lowercaseUri }, TestContext.Current.CancellationToken))?.Document;
             Assert.NotNull(document);
             Assert.False(await testLspServer.GetManager().GetTestAccessor().IsMiscellaneousFilesDocumentAsync(document));
             Assert.Equal(expectedDocumentUri, document.GetURI());
@@ -152,16 +152,16 @@ public sealed class UriTests : AbstractLanguageServerProtocolTests
         await testLspServer.OpenDocumentAsync(gitDocumentUri, gitDocumentText);
 
         // Verify file is added to the workspace and the text matches the file document
-        var fileDocument = (await testLspServer.CaptureLspDocumentContextAsync(new LSP.TextDocumentIdentifier { DocumentUri = fileDocumentUri }))?.Document;
+        var fileDocument = (await testLspServer.CaptureLspDocumentContextAsync(new LSP.TextDocumentIdentifier { DocumentUri = fileDocumentUri }, TestContext.Current.CancellationToken))?.Document;
         Assert.NotNull(fileDocument);
-        var fileTextResult = await fileDocument.GetTextAsync();
+        var fileTextResult = await fileDocument.GetTextAsync(TestContext.Current.CancellationToken);
         Assert.Equal(fileDocumentUri, fileDocument.GetURI());
         Assert.Equal(fileDocumentText, fileTextResult.ToString());
 
         // Verify file is added to the workspace and the text matches the git document
-        var gitDocument = (await testLspServer.CaptureLspDocumentContextAsync(new LSP.TextDocumentIdentifier { DocumentUri = gitDocumentUri }))?.Document;
+        var gitDocument = (await testLspServer.CaptureLspDocumentContextAsync(new LSP.TextDocumentIdentifier { DocumentUri = gitDocumentUri }, TestContext.Current.CancellationToken))?.Document;
         Assert.NotNull(gitDocument);
-        var gitText = await gitDocument.GetTextAsync();
+        var gitText = await gitDocument.GetTextAsync(TestContext.Current.CancellationToken);
         Assert.Equal(gitDocumentUri, gitDocument.GetURI());
         Assert.Equal(gitDocumentText, gitText.ToString());
     }
@@ -188,7 +188,7 @@ public sealed class UriTests : AbstractLanguageServerProtocolTests
         var unencodedUri = JsonSerializer.Deserialize<LSP.DidOpenTextDocumentParams>(jsonDocument, JsonSerializerOptions)!.TextDocument.DocumentUri;
 
         // Access the document using the unencoded URI to make sure we find it in the C# misc files.
-        var context = await testLspServer.CaptureLspDocumentContextAsync(new LSP.TextDocumentIdentifier { DocumentUri = unencodedUri }).ConfigureAwait(false);
+        var context = await testLspServer.CaptureLspDocumentContextAsync(new LSP.TextDocumentIdentifier { DocumentUri = unencodedUri }, TestContext.Current.CancellationToken).ConfigureAwait(false);
         var lspDocument = context?.Document;
         var workspace = context?.Workspace;
         Assert.NotNull(lspDocument);
@@ -205,7 +205,7 @@ public sealed class UriTests : AbstractLanguageServerProtocolTests
         Assert.Equal(WorkspaceKind.MiscellaneousFiles, workspace?.Kind);
         Assert.Equal(LanguageNames.CSharp, lspDocument.Project.Language);
 
-        var encodedContext = await testLspServer.CaptureLspDocumentContextAsync(new LSP.TextDocumentIdentifier { DocumentUri = encodedUri }).ConfigureAwait(false);
+        var encodedContext = await testLspServer.CaptureLspDocumentContextAsync(new LSP.TextDocumentIdentifier { DocumentUri = encodedUri }, TestContext.Current.CancellationToken).ConfigureAwait(false);
         var encodedWorkspace = encodedContext?.Workspace;
         var encodedDocument = encodedContext?.Document;
         Assert.Same(workspace, encodedWorkspace);
@@ -240,7 +240,7 @@ public sealed class UriTests : AbstractLanguageServerProtocolTests
         await testLspServer.ExecutePreSerializedRequestAsync(LSP.Methods.TextDocumentDidOpenName, jsonDocument);
 
         // Access the document using the upper case to make sure we find it in the C# misc files.
-        var context = await testLspServer.CaptureLspDocumentContextAsync(new LSP.TextDocumentIdentifier { DocumentUri = upperCaseUri }).ConfigureAwait(false);
+        var context = await testLspServer.CaptureLspDocumentContextAsync(new LSP.TextDocumentIdentifier { DocumentUri = upperCaseUri }, TestContext.Current.CancellationToken).ConfigureAwait(false);
         var lspDocument = context?.Document;
         var workspace = context?.Workspace;
         Assert.NotNull(lspDocument);
@@ -255,7 +255,7 @@ public sealed class UriTests : AbstractLanguageServerProtocolTests
         Assert.Equal(WorkspaceKind.MiscellaneousFiles, workspace?.Kind);
         Assert.Equal(LanguageNames.CSharp, lspDocument.Project.Language);
 
-        var lowerCaseContext = await testLspServer.CaptureLspDocumentContextAsync(new LSP.TextDocumentIdentifier { DocumentUri = lowerCaseUri }).ConfigureAwait(false);
+        var lowerCaseContext = await testLspServer.CaptureLspDocumentContextAsync(new LSP.TextDocumentIdentifier { DocumentUri = lowerCaseUri }, TestContext.Current.CancellationToken).ConfigureAwait(false);
         var lowerCaseWorkspace = lowerCaseContext?.Workspace;
         var lowerCaseDocument = lowerCaseContext?.Document;
         Assert.Same(workspace, lowerCaseWorkspace);
@@ -290,7 +290,7 @@ public sealed class UriTests : AbstractLanguageServerProtocolTests
         await testLspServer.ExecutePreSerializedRequestAsync(LSP.Methods.TextDocumentDidOpenName, jsonDocument);
 
         // Access the document using the upper case to make sure we find it in the C# misc files.
-        var context = await testLspServer.CaptureLspDocumentContextAsync(new LSP.TextDocumentIdentifier { DocumentUri = upperCaseUri }).ConfigureAwait(false);
+        var context = await testLspServer.CaptureLspDocumentContextAsync(new LSP.TextDocumentIdentifier { DocumentUri = upperCaseUri }, TestContext.Current.CancellationToken).ConfigureAwait(false);
         var lspDocument = context?.Document;
         var workspace = context?.Workspace;
         Assert.NotNull(lspDocument);
@@ -316,7 +316,7 @@ public sealed class UriTests : AbstractLanguageServerProtocolTests
         await testLspServer.OpenDocumentAsync(looseFileUri, "hello", languageId: "csharp").ConfigureAwait(false);
 
         // Verify file is added to the misc file workspace.
-        var document = (await testLspServer.CaptureLspDocumentContextAsync(new LSP.TextDocumentIdentifier { DocumentUri = looseFileUri }))?.Document;
+        var document = (await testLspServer.CaptureLspDocumentContextAsync(new LSP.TextDocumentIdentifier { DocumentUri = looseFileUri }, TestContext.Current.CancellationToken))?.Document;
         Assert.NotNull(document);
         Assert.True(await testLspServer.GetManager().GetTestAccessor().IsMiscellaneousFilesDocumentAsync(document));
         Assert.Equal(looseFileUri, document.GetURI());
@@ -368,8 +368,8 @@ public sealed class UriTests : AbstractLanguageServerProtocolTests
 
         // Verify we can modify the document in misc.
         await testLspServer.InsertTextAsync(invalidUri, (0, 0, "hello"));
-        var document = (await testLspServer.CaptureLspDocumentContextAsync(new LSP.TextDocumentIdentifier { DocumentUri = invalidUri }))?.Document;
-        Assert.Equal("hello", (await document!.GetTextAsync()).ToString());
+        var document = (await testLspServer.CaptureLspDocumentContextAsync(new LSP.TextDocumentIdentifier { DocumentUri = invalidUri }, TestContext.Current.CancellationToken))?.Document;
+        Assert.Equal("hello", (await document!.GetTextAsync(TestContext.Current.CancellationToken)).ToString());
     }
 
     [Theory, CombinatorialData]

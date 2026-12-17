@@ -530,7 +530,7 @@ public sealed class AddImportCodeRefactoringTests
                 }
                 """,
             CodeActionIndex = 1,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -557,7 +557,7 @@ public sealed class AddImportCodeRefactoringTests
                 }
                 """,
             CodeActionIndex = 1,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -582,7 +582,7 @@ public sealed class AddImportCodeRefactoringTests
                 }
                 """,
             CodeActionIndex = 1,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -606,7 +606,7 @@ public sealed class AddImportCodeRefactoringTests
                     System.Threading.Tasks.Task M2() => null;
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -1008,7 +1008,7 @@ public sealed class AddImportCodeRefactoringTests
                 }
                 """,
             CodeActionIndex = 0,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNestedGeneric_InnerName_SimplifyAll_SimplifiesBoth()
@@ -1029,7 +1029,7 @@ public sealed class AddImportCodeRefactoringTests
                 }
                 """,
             CodeActionIndex = 1,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotOnAliasQualifiedName()
@@ -1051,7 +1051,7 @@ public sealed class AddImportCodeRefactoringTests
                     SysTasks.Task M() => null;
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestOnGenericWithAliasNameInTypeArgument()
@@ -1074,7 +1074,7 @@ public sealed class AddImportCodeRefactoringTests
                     List<SysTasks.Task> M() => null;
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotWithGlobalAliasInSameFile()
@@ -1099,7 +1099,7 @@ public sealed class AddImportCodeRefactoringTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp10,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotWithGlobalAliasInDifferentFile()
@@ -1136,5 +1136,5 @@ public sealed class AddImportCodeRefactoringTests
                 }
             },
             LanguageVersion = LanguageVersion.CSharp10,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 }

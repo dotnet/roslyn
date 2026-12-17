@@ -190,8 +190,8 @@ public class MarkupSplitterTest
 
         // The whole document parses as valid C# (a get-only expression-bodied property). Parse from a
         // SourceText to match the product code, which avoids the banned string-based ParseText overload.
-        var tree = CSharpSyntaxTree.ParseText(SourceText.From(analysis.Text));
-        Assert.Empty(tree.GetDiagnostics());
+        var tree = CSharpSyntaxTree.ParseText(SourceText.From(analysis.Text), cancellationToken: TestContext.Current.CancellationToken);
+        Assert.Empty(tree.GetDiagnostics(TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -328,7 +328,7 @@ public class MarkupSplitterTest
         var analysis = MarkupSplitter.BuildAnalysisDocument([
             CreateCSharpCode("void M(RenderTreeBuilder __builder) { "),
             new MarkupElementIntermediateNode { TagName = "div" }]);
-        var decision = MarkupSplitter.ClassifyFromAnalysis(analysis, CSharpParseOptions.Default);
+        var decision = MarkupSplitter.ClassifyFromAnalysis(analysis, CSharpParseOptions.Default, TestContext.Current.CancellationToken);
 
         var fallback = Assert.IsType<SplitDecision.SplitFallback>(decision);
         Assert.Equal(FallbackReason.UnrecoverableParse, fallback.Reason);
@@ -658,7 +658,7 @@ public class MarkupSplitterTest
             CreateCSharpCode(" }")]);
 
         var plan = Assert.IsType<SplitDecision.SplitPlan>(
-            MarkupSplitter.ClassifyFromAnalysis(analysis, CSharpParseOptions.Default));
+            MarkupSplitter.ClassifyFromAnalysis(analysis, CSharpParseOptions.Default, TestContext.Current.CancellationToken));
         var routed = plan.Members;
 
         Assert.Equal(2, routed.Length);

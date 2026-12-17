@@ -46,7 +46,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                     public void Method2() { }
                 }
                 """,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
 
         [Theory]
         [InlineData("A", "")]
@@ -82,7 +82,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                     End Sub
                 End Class
                 """,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
 
         [Theory]
         [InlineData("A", "")]
@@ -116,7 +116,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                     public void Method2() { }
                 }
                 """,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
 
         [Theory]
         [InlineData("A", "")]
@@ -152,6 +152,6 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                     End Sub
                 End Class
                 """,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
     }
 }

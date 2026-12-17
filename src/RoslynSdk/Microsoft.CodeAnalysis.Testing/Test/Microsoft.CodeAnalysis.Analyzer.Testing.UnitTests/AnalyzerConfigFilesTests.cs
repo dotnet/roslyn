@@ -43,7 +43,7 @@ namespace Microsoft.CodeAnalysis.Testing
                         ("/.editorconfig", SourceText.From(RootEditorConfig, Encoding.UTF8)),
                     },
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -61,7 +61,7 @@ namespace Microsoft.CodeAnalysis.Testing
                             ("/.editorconfig", SourceText.From(RootEditorConfig, Encoding.UTF8)),
                         },
                     },
-                }.RunAsync();
+                }.RunAsync(TestContext.Current.CancellationToken);
             });
 
             var expected =
@@ -93,7 +93,7 @@ namespace Microsoft.CodeAnalysis.Testing
                             ("/.editorconfig", "# Content with {|#0:{|} braces }"),
                         },
                     },
-                }.RunAsync();
+                }.RunAsync(TestContext.Current.CancellationToken);
             });
 
             var expected = "Input contains multiple markup locations with key '#0'";
@@ -125,7 +125,7 @@ namespace Microsoft.CodeAnalysis.Testing
                     },
                     MarkupHandling = MarkupMode.None,
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [DiagnosticAnalyzer(LanguageNames.CSharp)]

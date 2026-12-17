@@ -228,7 +228,7 @@ public sealed class RemoveAsyncModifierTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task Method_ValueTaskOfT_BlockBody()
@@ -267,7 +267,7 @@ public sealed class RemoveAsyncModifierTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task Method_ValueTask_ExpressionBody()
@@ -294,7 +294,7 @@ public sealed class RemoveAsyncModifierTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task Method_ValueTaskOfT_ExpressionBody()
@@ -317,7 +317,7 @@ public sealed class RemoveAsyncModifierTests
                 ValueTask<int> Goo() => new ValueTask<int>(3);
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task Method_Task_BlockBody_Throws()
@@ -1096,7 +1096,7 @@ public sealed class RemoveAsyncModifierTests
             ReferenceAssemblies = ReferenceAssemblies.NetStandard.NetStandard21,
             TestCode = source,
             FixedCode = source,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -1119,7 +1119,7 @@ public sealed class RemoveAsyncModifierTests
             ReferenceAssemblies = ReferenceAssemblies.NetStandard.NetStandard21,
             TestCode = source,
             FixedCode = source,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -1143,7 +1143,7 @@ public sealed class RemoveAsyncModifierTests
             ReferenceAssemblies = ReferenceAssemblies.NetStandard.NetStandard21,
             TestCode = source,
             FixedCode = source,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -1167,7 +1167,7 @@ public sealed class RemoveAsyncModifierTests
             ReferenceAssemblies = ReferenceAssemblies.NetStandard.NetStandard21,
             TestCode = source,
             FixedCode = source,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/65380")]
     public Task TestCloseBraceTrivia()

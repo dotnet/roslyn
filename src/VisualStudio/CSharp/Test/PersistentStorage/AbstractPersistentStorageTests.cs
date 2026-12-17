@@ -118,11 +118,11 @@ public abstract class AbstractPersistentStorageTests : IDisposable
         var storage = await GetStorageAsync(solution);
         var project = solution.Projects.First();
         var document = project.Documents.First();
-        Assert.False(await storage.WriteStreamAsync(project, streamName, EncodeString("")));
-        Assert.False(await storage.WriteStreamAsync(document, streamName, EncodeString("")));
+        Assert.False(await storage.WriteStreamAsync(project, streamName, EncodeString(""), cancellationToken: TestContext.Current.CancellationToken));
+        Assert.False(await storage.WriteStreamAsync(document, streamName, EncodeString(""), cancellationToken: TestContext.Current.CancellationToken));
 
-        Assert.Null(await storage.ReadStreamAsync(project, streamName));
-        Assert.Null(await storage.ReadStreamAsync(document, streamName));
+        Assert.Null(await storage.ReadStreamAsync(project, streamName, cancellationToken: TestContext.Current.CancellationToken));
+        Assert.Null(await storage.ReadStreamAsync(document, streamName, cancellationToken: TestContext.Current.CancellationToken));
     }
 
     [Theory, CombinatorialData, WorkItem("https://devdiv.visualstudio.com/DevDiv/_queries/edit/1436188")]
@@ -138,14 +138,14 @@ public abstract class AbstractPersistentStorageTests : IDisposable
 
         {
             var storage = await GetStorageAsync(solution, folder);
-            Assert.True(await storage.WriteStreamAsync(streamName1, EncodeString(GetData1(size)), GetChecksum1(withChecksum)));
-            Assert.True(await storage.WriteStreamAsync(streamName2, EncodeString(GetData2(size)), GetChecksum2(withChecksum)));
+            Assert.True(await storage.WriteStreamAsync(streamName1, EncodeString(GetData1(size)), GetChecksum1(withChecksum), TestContext.Current.CancellationToken));
+            Assert.True(await storage.WriteStreamAsync(streamName2, EncodeString(GetData2(size)), GetChecksum2(withChecksum), TestContext.Current.CancellationToken));
         }
 
         {
             var storage = await GetStorageAsync(solution, folder);
-            Assert.Equal(GetData1(size), ReadStringToEnd(await storage.ReadStreamAsync(streamName1, GetChecksum1(withChecksum))));
-            Assert.Equal(GetData2(size), ReadStringToEnd(await storage.ReadStreamAsync(streamName2, GetChecksum2(withChecksum))));
+            Assert.Equal(GetData1(size), ReadStringToEnd(await storage.ReadStreamAsync(streamName1, GetChecksum1(withChecksum), TestContext.Current.CancellationToken)));
+            Assert.Equal(GetData2(size), ReadStringToEnd(await storage.ReadStreamAsync(streamName2, GetChecksum2(withChecksum), TestContext.Current.CancellationToken)));
         }
     }
 
@@ -159,14 +159,14 @@ public abstract class AbstractPersistentStorageTests : IDisposable
 
         {
             var storage = await GetStorageAsync(solution);
-            Assert.True(await storage.WriteStreamAsync(streamName1, EncodeString(GetData1(size)), GetChecksum1(withChecksum)));
-            Assert.True(await storage.WriteStreamAsync(streamName2, EncodeString(GetData2(size)), GetChecksum2(withChecksum)));
+            Assert.True(await storage.WriteStreamAsync(streamName1, EncodeString(GetData1(size)), GetChecksum1(withChecksum), TestContext.Current.CancellationToken));
+            Assert.True(await storage.WriteStreamAsync(streamName2, EncodeString(GetData2(size)), GetChecksum2(withChecksum), TestContext.Current.CancellationToken));
         }
 
         {
             var storage = await GetStorageAsync(solution);
-            Assert.Equal(GetData1(size), ReadStringToEnd(await storage.ReadStreamAsync(streamName1, GetChecksum1(withChecksum))));
-            Assert.Equal(GetData2(size), ReadStringToEnd(await storage.ReadStreamAsync(streamName2, GetChecksum2(withChecksum))));
+            Assert.Equal(GetData1(size), ReadStringToEnd(await storage.ReadStreamAsync(streamName1, GetChecksum1(withChecksum), TestContext.Current.CancellationToken)));
+            Assert.Equal(GetData2(size), ReadStringToEnd(await storage.ReadStreamAsync(streamName2, GetChecksum2(withChecksum), TestContext.Current.CancellationToken)));
         }
     }
 
@@ -180,16 +180,16 @@ public abstract class AbstractPersistentStorageTests : IDisposable
 
         {
             var storage = await GetStorageAsync(solution);
-            Assert.True(await storage.WriteStreamAsync(streamName1, EncodeString(GetData1(size)), GetChecksum1(withChecksum)));
-            Assert.True(await storage.WriteStreamAsync(streamName2, EncodeString(GetData2(size)), GetChecksum2(withChecksum)));
+            Assert.True(await storage.WriteStreamAsync(streamName1, EncodeString(GetData1(size)), GetChecksum1(withChecksum), TestContext.Current.CancellationToken));
+            Assert.True(await storage.WriteStreamAsync(streamName2, EncodeString(GetData2(size)), GetChecksum2(withChecksum), TestContext.Current.CancellationToken));
         }
 
         solution = CreateOrOpenSolution();
 
         {
             var storage = await GetStorageAsync(solution);
-            Assert.Equal(GetData1(size), ReadStringToEnd(await storage.ReadStreamAsync(streamName1, GetChecksum1(withChecksum))));
-            Assert.Equal(GetData2(size), ReadStringToEnd(await storage.ReadStreamAsync(streamName2, GetChecksum2(withChecksum))));
+            Assert.Equal(GetData1(size), ReadStringToEnd(await storage.ReadStreamAsync(streamName1, GetChecksum1(withChecksum), TestContext.Current.CancellationToken)));
+            Assert.Equal(GetData2(size), ReadStringToEnd(await storage.ReadStreamAsync(streamName2, GetChecksum2(withChecksum), TestContext.Current.CancellationToken)));
         }
     }
 
@@ -202,11 +202,11 @@ public abstract class AbstractPersistentStorageTests : IDisposable
         var streamName2 = "PersistentService_Solution_WriteReadSameInstance2";
 
         var storage = await GetStorageAsync(solution);
-        Assert.True(await storage.WriteStreamAsync(streamName1, EncodeString(GetData1(size)), GetChecksum1(withChecksum)));
-        Assert.True(await storage.WriteStreamAsync(streamName2, EncodeString(GetData2(size)), GetChecksum2(withChecksum)));
+        Assert.True(await storage.WriteStreamAsync(streamName1, EncodeString(GetData1(size)), GetChecksum1(withChecksum), TestContext.Current.CancellationToken));
+        Assert.True(await storage.WriteStreamAsync(streamName2, EncodeString(GetData2(size)), GetChecksum2(withChecksum), TestContext.Current.CancellationToken));
 
-        Assert.Equal(GetData1(size), ReadStringToEnd(await storage.ReadStreamAsync(streamName1, GetChecksum1(withChecksum))));
-        Assert.Equal(GetData2(size), ReadStringToEnd(await storage.ReadStreamAsync(streamName2, GetChecksum2(withChecksum))));
+        Assert.Equal(GetData1(size), ReadStringToEnd(await storage.ReadStreamAsync(streamName1, GetChecksum1(withChecksum), TestContext.Current.CancellationToken)));
+        Assert.Equal(GetData2(size), ReadStringToEnd(await storage.ReadStreamAsync(streamName2, GetChecksum2(withChecksum), TestContext.Current.CancellationToken)));
     }
 
     [Theory, CombinatorialData]
@@ -220,11 +220,11 @@ public abstract class AbstractPersistentStorageTests : IDisposable
         var storage = await GetStorageAsync(solution);
         var project = solution.Projects.Single();
 
-        Assert.True(await storage.WriteStreamAsync(project, streamName1, EncodeString(GetData1(size)), GetChecksum1(withChecksum)));
-        Assert.True(await storage.WriteStreamAsync(project, streamName2, EncodeString(GetData2(size)), GetChecksum2(withChecksum)));
+        Assert.True(await storage.WriteStreamAsync(project, streamName1, EncodeString(GetData1(size)), GetChecksum1(withChecksum), TestContext.Current.CancellationToken));
+        Assert.True(await storage.WriteStreamAsync(project, streamName2, EncodeString(GetData2(size)), GetChecksum2(withChecksum), TestContext.Current.CancellationToken));
 
-        Assert.Equal(GetData1(size), ReadStringToEnd(await storage.ReadStreamAsync(project, streamName1, GetChecksum1(withChecksum))));
-        Assert.Equal(GetData2(size), ReadStringToEnd(await storage.ReadStreamAsync(project, streamName2, GetChecksum2(withChecksum))));
+        Assert.Equal(GetData1(size), ReadStringToEnd(await storage.ReadStreamAsync(project, streamName1, GetChecksum1(withChecksum), TestContext.Current.CancellationToken)));
+        Assert.Equal(GetData2(size), ReadStringToEnd(await storage.ReadStreamAsync(project, streamName2, GetChecksum2(withChecksum), TestContext.Current.CancellationToken)));
     }
 
     [Theory, CombinatorialData]
@@ -238,11 +238,11 @@ public abstract class AbstractPersistentStorageTests : IDisposable
         var storage = await GetStorageAsync(solution);
         var document = solution.Projects.Single().Documents.Single();
 
-        Assert.True(await storage.WriteStreamAsync(document, streamName1, EncodeString(GetData1(size)), GetChecksum1(withChecksum)));
-        Assert.True(await storage.WriteStreamAsync(document, streamName2, EncodeString(GetData2(size)), GetChecksum2(withChecksum)));
+        Assert.True(await storage.WriteStreamAsync(document, streamName1, EncodeString(GetData1(size)), GetChecksum1(withChecksum), TestContext.Current.CancellationToken));
+        Assert.True(await storage.WriteStreamAsync(document, streamName2, EncodeString(GetData2(size)), GetChecksum2(withChecksum), TestContext.Current.CancellationToken));
 
-        Assert.Equal(GetData1(size), ReadStringToEnd(await storage.ReadStreamAsync(document, streamName1, GetChecksum1(withChecksum))));
-        Assert.Equal(GetData2(size), ReadStringToEnd(await storage.ReadStreamAsync(document, streamName2, GetChecksum2(withChecksum))));
+        Assert.Equal(GetData1(size), ReadStringToEnd(await storage.ReadStreamAsync(document, streamName1, GetChecksum1(withChecksum), TestContext.Current.CancellationToken)));
+        Assert.Equal(GetData2(size), ReadStringToEnd(await storage.ReadStreamAsync(document, streamName2, GetChecksum2(withChecksum), TestContext.Current.CancellationToken)));
     }
 
     [Theory, CombinatorialData]
@@ -255,7 +255,7 @@ public abstract class AbstractPersistentStorageTests : IDisposable
 
         var storage = await GetStorageAsync(solution);
         DoSimultaneousWrites(s => storage.WriteStreamAsync(streamName1, EncodeString(s)));
-        var value = int.Parse(ReadStringToEnd(await storage.ReadStreamAsync(streamName1)));
+        var value = int.Parse(ReadStringToEnd(await storage.ReadStreamAsync(streamName1, cancellationToken: TestContext.Current.CancellationToken)));
         Assert.True(value >= 0);
         Assert.True(value < NumThreads);
     }
@@ -270,7 +270,7 @@ public abstract class AbstractPersistentStorageTests : IDisposable
 
         var storage = await GetStorageAsync(solution);
         DoSimultaneousWrites(s => storage.WriteStreamAsync(solution.Projects.Single(), streamName1, EncodeString(s)));
-        var value = int.Parse(ReadStringToEnd(await storage.ReadStreamAsync(solution.Projects.Single(), streamName1)));
+        var value = int.Parse(ReadStringToEnd(await storage.ReadStreamAsync(solution.Projects.Single(), streamName1, cancellationToken: TestContext.Current.CancellationToken)));
         Assert.True(value >= 0);
         Assert.True(value < NumThreads);
     }
@@ -285,7 +285,7 @@ public abstract class AbstractPersistentStorageTests : IDisposable
 
         var storage = await GetStorageAsync(solution);
         DoSimultaneousWrites(s => storage.WriteStreamAsync(solution.Projects.Single().Documents.Single(), streamName1, EncodeString(s)));
-        var value = int.Parse(ReadStringToEnd(await storage.ReadStreamAsync(solution.Projects.Single().Documents.Single(), streamName1)));
+        var value = int.Parse(ReadStringToEnd(await storage.ReadStreamAsync(solution.Projects.Single().Documents.Single(), streamName1, cancellationToken: TestContext.Current.CancellationToken)));
         Assert.True(value >= 0);
         Assert.True(value < NumThreads);
     }
@@ -298,7 +298,7 @@ public abstract class AbstractPersistentStorageTests : IDisposable
         var streamName1 = "PersistentService_Solution_SimultaneousReads1";
 
         var storage = await GetStorageAsync(solution);
-        Assert.True(await storage.WriteStreamAsync(streamName1, EncodeString(GetData1(size)), GetChecksum1(withChecksum)));
+        Assert.True(await storage.WriteStreamAsync(streamName1, EncodeString(GetData1(size)), GetChecksum1(withChecksum), TestContext.Current.CancellationToken));
         DoSimultaneousReads(async () => ReadStringToEnd(await storage.ReadStreamAsync(streamName1, GetChecksum1(withChecksum))), GetData1(size));
     }
 
@@ -310,7 +310,7 @@ public abstract class AbstractPersistentStorageTests : IDisposable
         var streamName1 = "PersistentService_Project_SimultaneousReads1";
 
         var storage = await GetStorageAsync(solution);
-        Assert.True(await storage.WriteStreamAsync(solution.Projects.Single(), streamName1, EncodeString(GetData1(size)), GetChecksum1(withChecksum)));
+        Assert.True(await storage.WriteStreamAsync(solution.Projects.Single(), streamName1, EncodeString(GetData1(size)), GetChecksum1(withChecksum), TestContext.Current.CancellationToken));
         DoSimultaneousReads(async () => ReadStringToEnd(await storage.ReadStreamAsync(solution.Projects.Single(), streamName1, GetChecksum1(withChecksum))), GetData1(size));
     }
 
@@ -323,7 +323,7 @@ public abstract class AbstractPersistentStorageTests : IDisposable
         var streamName1 = "PersistentService_Document_SimultaneousReads1";
 
         var storage = await GetStorageAsync(solution);
-        Assert.True(await storage.WriteStreamAsync(solution.Projects.Single().Documents.Single(), streamName1, EncodeString(GetData1(size)), GetChecksum1(withChecksum)));
+        Assert.True(await storage.WriteStreamAsync(solution.Projects.Single().Documents.Single(), streamName1, EncodeString(GetData1(size)), GetChecksum1(withChecksum), TestContext.Current.CancellationToken));
         DoSimultaneousReads(async () => ReadStringToEnd(await storage.ReadStreamAsync(solution.Projects.Single().Documents.Single(), streamName1, GetChecksum1(withChecksum))), GetData1(size));
     }
 
@@ -333,7 +333,7 @@ public abstract class AbstractPersistentStorageTests : IDisposable
         _ = iteration;
         var solution = CreateOrOpenSolution();
         var storage = await GetStorageAsync(solution);
-        Assert.False(await storage.ChecksumMatchesAsync("TestReadChecksumReturnsNullWhenNeverWritten", s_checksum1));
+        Assert.False(await storage.ChecksumMatchesAsync("TestReadChecksumReturnsNullWhenNeverWritten", s_checksum1, TestContext.Current.CancellationToken));
     }
 
     [Theory, CombinatorialData]
@@ -346,12 +346,12 @@ public abstract class AbstractPersistentStorageTests : IDisposable
 
         {
             var storage = await GetStorageAsync(solution);
-            Assert.True(await storage.WriteStreamAsync(streamName1, EncodeString(GetData1(size)), s_checksum1));
+            Assert.True(await storage.WriteStreamAsync(streamName1, EncodeString(GetData1(size)), s_checksum1, TestContext.Current.CancellationToken));
         }
 
         {
             var storage = await GetStorageAsync(solution);
-            Assert.Equal(GetData1(size), ReadStringToEnd(await storage.ReadStreamAsync(streamName1, checksum: null)));
+            Assert.Equal(GetData1(size), ReadStringToEnd(await storage.ReadStreamAsync(streamName1, checksum: null, cancellationToken: TestContext.Current.CancellationToken)));
         }
     }
 
@@ -365,12 +365,12 @@ public abstract class AbstractPersistentStorageTests : IDisposable
 
         {
             var storage = await GetStorageAsync(solution);
-            Assert.True(await storage.WriteStreamAsync(streamName1, EncodeString(GetData1(size)), s_checksum1));
+            Assert.True(await storage.WriteStreamAsync(streamName1, EncodeString(GetData1(size)), s_checksum1, TestContext.Current.CancellationToken));
         }
 
         {
             var storage = await GetStorageAsync(solution);
-            Assert.Null(await storage.ReadStreamAsync(streamName1, s_checksum2));
+            Assert.Null(await storage.ReadStreamAsync(streamName1, s_checksum2, TestContext.Current.CancellationToken));
         }
     }
 
@@ -384,12 +384,12 @@ public abstract class AbstractPersistentStorageTests : IDisposable
 
         {
             var storage = await GetStorageAsync(solution);
-            Assert.True(await storage.WriteStreamAsync(streamName1, EncodeString(GetData1(size)), checksum: null));
+            Assert.True(await storage.WriteStreamAsync(streamName1, EncodeString(GetData1(size)), checksum: null, cancellationToken: TestContext.Current.CancellationToken));
         }
 
         {
             var storage = await GetStorageAsync(solution);
-            Assert.False(await storage.ChecksumMatchesAsync(streamName1, s_checksum1));
+            Assert.False(await storage.ChecksumMatchesAsync(streamName1, s_checksum1, TestContext.Current.CancellationToken));
         }
     }
 
@@ -403,12 +403,12 @@ public abstract class AbstractPersistentStorageTests : IDisposable
 
         {
             var storage = await GetStorageAsync(solution);
-            Assert.True(await storage.WriteStreamAsync(streamName1, EncodeString(GetData1(size)), checksum: s_checksum1));
+            Assert.True(await storage.WriteStreamAsync(streamName1, EncodeString(GetData1(size)), checksum: s_checksum1, cancellationToken: TestContext.Current.CancellationToken));
         }
 
         {
             var storage = await GetStorageAsync(solution);
-            Assert.True(await storage.ChecksumMatchesAsync(streamName1, s_checksum1));
+            Assert.True(await storage.ChecksumMatchesAsync(streamName1, s_checksum1, TestContext.Current.CancellationToken));
         }
     }
 
@@ -422,13 +422,13 @@ public abstract class AbstractPersistentStorageTests : IDisposable
 
         {
             var storage = await GetStorageAsync(solution);
-            Assert.True(await storage.WriteStreamAsync(streamName1, EncodeString(GetData1(size)), checksum: s_checksum1));
-            Assert.True(await storage.WriteStreamAsync(streamName1, EncodeString(GetData1(size)), checksum: null));
+            Assert.True(await storage.WriteStreamAsync(streamName1, EncodeString(GetData1(size)), checksum: s_checksum1, cancellationToken: TestContext.Current.CancellationToken));
+            Assert.True(await storage.WriteStreamAsync(streamName1, EncodeString(GetData1(size)), checksum: null, cancellationToken: TestContext.Current.CancellationToken));
         }
 
         {
             var storage = await GetStorageAsync(solution);
-            Assert.False(await storage.ChecksumMatchesAsync(streamName1, s_checksum1));
+            Assert.False(await storage.ChecksumMatchesAsync(streamName1, s_checksum1, TestContext.Current.CancellationToken));
         }
     }
 
@@ -442,13 +442,13 @@ public abstract class AbstractPersistentStorageTests : IDisposable
 
         {
             var storage = await GetStorageAsync(solution);
-            Assert.True(await storage.WriteStreamAsync(streamName1, EncodeString(GetData1(size)), checksum: null));
-            Assert.True(await storage.WriteStreamAsync(streamName1, EncodeString(GetData1(size)), checksum: s_checksum1));
+            Assert.True(await storage.WriteStreamAsync(streamName1, EncodeString(GetData1(size)), checksum: null, cancellationToken: TestContext.Current.CancellationToken));
+            Assert.True(await storage.WriteStreamAsync(streamName1, EncodeString(GetData1(size)), checksum: s_checksum1, cancellationToken: TestContext.Current.CancellationToken));
         }
 
         {
             var storage = await GetStorageAsync(solution);
-            Assert.True(await storage.ChecksumMatchesAsync(streamName1, s_checksum1));
+            Assert.True(await storage.ChecksumMatchesAsync(streamName1, s_checksum1, TestContext.Current.CancellationToken));
         }
     }
 
@@ -462,13 +462,13 @@ public abstract class AbstractPersistentStorageTests : IDisposable
 
         {
             var storage = await GetStorageAsync(solution);
-            Assert.True(await storage.WriteStreamAsync(streamName1, EncodeString(GetData1(size)), checksum: s_checksum1));
-            Assert.True(await storage.WriteStreamAsync(streamName1, EncodeString(GetData1(size)), checksum: s_checksum2));
+            Assert.True(await storage.WriteStreamAsync(streamName1, EncodeString(GetData1(size)), checksum: s_checksum1, cancellationToken: TestContext.Current.CancellationToken));
+            Assert.True(await storage.WriteStreamAsync(streamName1, EncodeString(GetData1(size)), checksum: s_checksum2, cancellationToken: TestContext.Current.CancellationToken));
         }
 
         {
             var storage = await GetStorageAsync(solution);
-            Assert.True(await storage.ChecksumMatchesAsync(streamName1, s_checksum2));
+            Assert.True(await storage.ChecksumMatchesAsync(streamName1, s_checksum2, TestContext.Current.CancellationToken));
         }
     }
 
@@ -483,13 +483,13 @@ public abstract class AbstractPersistentStorageTests : IDisposable
 
         {
             var storage = await GetStorageAsync(solution);
-            await storage.WriteStreamAsync(document, streamName1, EncodeString(GetData1(size)), checksum: s_checksum1);
+            await storage.WriteStreamAsync(document, streamName1, EncodeString(GetData1(size)), checksum: s_checksum1, cancellationToken: TestContext.Current.CancellationToken);
         }
 
         {
             var storage = await GetStorageFromKeyAsync(solution.Services, SolutionKey.ToSolutionKey(solution));
-            Assert.True(await storage.ChecksumMatchesAsync(DocumentKey.ToDocumentKey(document), streamName1, s_checksum1));
-            Assert.Equal(GetData1(size), ReadStringToEnd(await storage.ReadStreamAsync(DocumentKey.ToDocumentKey(document), streamName1)));
+            Assert.True(await storage.ChecksumMatchesAsync(DocumentKey.ToDocumentKey(document), streamName1, s_checksum1, TestContext.Current.CancellationToken));
+            Assert.Equal(GetData1(size), ReadStringToEnd(await storage.ReadStreamAsync(DocumentKey.ToDocumentKey(document), streamName1, cancellationToken: TestContext.Current.CancellationToken)));
         }
     }
 
@@ -504,13 +504,13 @@ public abstract class AbstractPersistentStorageTests : IDisposable
 
         {
             var storage = await GetStorageAsync(solution);
-            await storage.WriteStreamAsync(document, streamName1, EncodeString(GetData1(size)), checksum: s_checksum1);
+            await storage.WriteStreamAsync(document, streamName1, EncodeString(GetData1(size)), checksum: s_checksum1, cancellationToken: TestContext.Current.CancellationToken);
         }
 
         {
             var storage = await GetStorageFromKeyAsync(solution.Services, SolutionKey.ToSolutionKey(solution));
-            Assert.True(await storage.ChecksumMatchesAsync(document, streamName1, s_checksum1));
-            Assert.Equal(GetData1(size), ReadStringToEnd(await storage.ReadStreamAsync(document, streamName1)));
+            Assert.True(await storage.ChecksumMatchesAsync(document, streamName1, s_checksum1, TestContext.Current.CancellationToken));
+            Assert.Equal(GetData1(size), ReadStringToEnd(await storage.ReadStreamAsync(document, streamName1, cancellationToken: TestContext.Current.CancellationToken)));
         }
     }
 
@@ -525,13 +525,13 @@ public abstract class AbstractPersistentStorageTests : IDisposable
 
         {
             var storage = await GetStorageAsync(solution);
-            await storage.WriteStreamAsync(document, streamName1, EncodeString(GetData1(size)), checksum: s_checksum1);
+            await storage.WriteStreamAsync(document, streamName1, EncodeString(GetData1(size)), checksum: s_checksum1, cancellationToken: TestContext.Current.CancellationToken);
         }
 
         {
             var storage = await GetStorageAsync(solution);
-            Assert.True(await storage.ChecksumMatchesAsync(DocumentKey.ToDocumentKey(document), streamName1, s_checksum1));
-            Assert.Equal(GetData1(size), ReadStringToEnd(await storage.ReadStreamAsync(DocumentKey.ToDocumentKey(document), streamName1)));
+            Assert.True(await storage.ChecksumMatchesAsync(DocumentKey.ToDocumentKey(document), streamName1, s_checksum1, TestContext.Current.CancellationToken));
+            Assert.Equal(GetData1(size), ReadStringToEnd(await storage.ReadStreamAsync(DocumentKey.ToDocumentKey(document), streamName1, cancellationToken: TestContext.Current.CancellationToken)));
         }
     }
 
@@ -546,13 +546,13 @@ public abstract class AbstractPersistentStorageTests : IDisposable
 
         {
             var storage = await GetStorageAsync(solution);
-            await storage.WriteStreamAsync(document, streamName1, EncodeString(GetData1(size)), checksum: s_checksum1);
+            await storage.WriteStreamAsync(document, streamName1, EncodeString(GetData1(size)), checksum: s_checksum1, cancellationToken: TestContext.Current.CancellationToken);
         }
 
         {
             var storage = await GetStorageAsync(solution);
-            Assert.True(await storage.ChecksumMatchesAsync(document, streamName1, s_checksum1));
-            Assert.Equal(GetData1(size), ReadStringToEnd(await storage.ReadStreamAsync(document, streamName1)));
+            Assert.True(await storage.ChecksumMatchesAsync(document, streamName1, s_checksum1, TestContext.Current.CancellationToken));
+            Assert.Equal(GetData1(size), ReadStringToEnd(await storage.ReadStreamAsync(document, streamName1, cancellationToken: TestContext.Current.CancellationToken)));
         }
     }
 
@@ -567,16 +567,16 @@ public abstract class AbstractPersistentStorageTests : IDisposable
 
         {
             var storage = await GetStorageAsync(solution);
-            await storage.WriteStreamAsync(document, streamName1, EncodeString(GetData1(size)), checksum: s_checksum1);
+            await storage.WriteStreamAsync(document, streamName1, EncodeString(GetData1(size)), checksum: s_checksum1, cancellationToken: TestContext.Current.CancellationToken);
         }
 
         {
             var storage = await GetStorageAsync(solution);
-            Assert.True(await storage.ChecksumMatchesAsync(DocumentKey.ToDocumentKey(document), streamName1, s_checksum1));
-            Assert.Equal(GetData1(size), ReadStringToEnd(await storage.ReadStreamAsync(DocumentKey.ToDocumentKey(document), streamName1)));
+            Assert.True(await storage.ChecksumMatchesAsync(DocumentKey.ToDocumentKey(document), streamName1, s_checksum1, TestContext.Current.CancellationToken));
+            Assert.Equal(GetData1(size), ReadStringToEnd(await storage.ReadStreamAsync(DocumentKey.ToDocumentKey(document), streamName1, cancellationToken: TestContext.Current.CancellationToken)));
 
-            Assert.True(await storage.ChecksumMatchesAsync(document, streamName1, s_checksum1));
-            Assert.Equal(GetData1(size), ReadStringToEnd(await storage.ReadStreamAsync(document, streamName1)));
+            Assert.True(await storage.ChecksumMatchesAsync(document, streamName1, s_checksum1, TestContext.Current.CancellationToken));
+            Assert.Equal(GetData1(size), ReadStringToEnd(await storage.ReadStreamAsync(document, streamName1, cancellationToken: TestContext.Current.CancellationToken)));
         }
     }
 
@@ -591,16 +591,16 @@ public abstract class AbstractPersistentStorageTests : IDisposable
 
         {
             var storage = await GetStorageAsync(solution);
-            await storage.WriteStreamAsync(document, streamName1, EncodeString(GetData1(size)), checksum: s_checksum1);
+            await storage.WriteStreamAsync(document, streamName1, EncodeString(GetData1(size)), checksum: s_checksum1, cancellationToken: TestContext.Current.CancellationToken);
         }
 
         {
             var storage = await GetStorageAsync(solution);
-            Assert.True(await storage.ChecksumMatchesAsync(document, streamName1, s_checksum1));
-            Assert.Equal(GetData1(size), ReadStringToEnd(await storage.ReadStreamAsync(document, streamName1)));
+            Assert.True(await storage.ChecksumMatchesAsync(document, streamName1, s_checksum1, TestContext.Current.CancellationToken));
+            Assert.Equal(GetData1(size), ReadStringToEnd(await storage.ReadStreamAsync(document, streamName1, cancellationToken: TestContext.Current.CancellationToken)));
 
-            Assert.True(await storage.ChecksumMatchesAsync(DocumentKey.ToDocumentKey(document), streamName1, s_checksum1));
-            Assert.Equal(GetData1(size), ReadStringToEnd(await storage.ReadStreamAsync(DocumentKey.ToDocumentKey(document), streamName1)));
+            Assert.True(await storage.ChecksumMatchesAsync(DocumentKey.ToDocumentKey(document), streamName1, s_checksum1, TestContext.Current.CancellationToken));
+            Assert.Equal(GetData1(size), ReadStringToEnd(await storage.ReadStreamAsync(DocumentKey.ToDocumentKey(document), streamName1, cancellationToken: TestContext.Current.CancellationToken)));
         }
     }
 
@@ -615,16 +615,16 @@ public abstract class AbstractPersistentStorageTests : IDisposable
 
         {
             var storage = await GetStorageAsync(solution);
-            await storage.WriteStreamAsync(document, streamName1, EncodeString(GetData1(size)), checksum: s_checksum1);
+            await storage.WriteStreamAsync(document, streamName1, EncodeString(GetData1(size)), checksum: s_checksum1, cancellationToken: TestContext.Current.CancellationToken);
         }
 
         {
             var storage = await GetStorageFromKeyAsync(solution.Services, SolutionKey.ToSolutionKey(solution));
-            Assert.True(await storage.ChecksumMatchesAsync(DocumentKey.ToDocumentKey(document), streamName1, s_checksum1));
-            Assert.Equal(GetData1(size), ReadStringToEnd(await storage.ReadStreamAsync(DocumentKey.ToDocumentKey(document), streamName1)));
+            Assert.True(await storage.ChecksumMatchesAsync(DocumentKey.ToDocumentKey(document), streamName1, s_checksum1, TestContext.Current.CancellationToken));
+            Assert.Equal(GetData1(size), ReadStringToEnd(await storage.ReadStreamAsync(DocumentKey.ToDocumentKey(document), streamName1, cancellationToken: TestContext.Current.CancellationToken)));
 
-            Assert.True(await storage.ChecksumMatchesAsync(document, streamName1, s_checksum1));
-            Assert.Equal(GetData1(size), ReadStringToEnd(await storage.ReadStreamAsync(document, streamName1)));
+            Assert.True(await storage.ChecksumMatchesAsync(document, streamName1, s_checksum1, TestContext.Current.CancellationToken));
+            Assert.Equal(GetData1(size), ReadStringToEnd(await storage.ReadStreamAsync(document, streamName1, cancellationToken: TestContext.Current.CancellationToken)));
         }
     }
 
@@ -639,16 +639,16 @@ public abstract class AbstractPersistentStorageTests : IDisposable
 
         {
             var storage = await GetStorageAsync(solution);
-            await storage.WriteStreamAsync(document, streamName1, EncodeString(GetData1(size)), checksum: s_checksum1);
+            await storage.WriteStreamAsync(document, streamName1, EncodeString(GetData1(size)), checksum: s_checksum1, cancellationToken: TestContext.Current.CancellationToken);
         }
 
         {
             var storage = await GetStorageFromKeyAsync(solution.Services, SolutionKey.ToSolutionKey(solution));
-            Assert.True(await storage.ChecksumMatchesAsync(document, streamName1, s_checksum1));
-            Assert.Equal(GetData1(size), ReadStringToEnd(await storage.ReadStreamAsync(document, streamName1)));
+            Assert.True(await storage.ChecksumMatchesAsync(document, streamName1, s_checksum1, TestContext.Current.CancellationToken));
+            Assert.Equal(GetData1(size), ReadStringToEnd(await storage.ReadStreamAsync(document, streamName1, cancellationToken: TestContext.Current.CancellationToken)));
 
-            Assert.True(await storage.ChecksumMatchesAsync(DocumentKey.ToDocumentKey(document), streamName1, s_checksum1));
-            Assert.Equal(GetData1(size), ReadStringToEnd(await storage.ReadStreamAsync(DocumentKey.ToDocumentKey(document), streamName1)));
+            Assert.True(await storage.ChecksumMatchesAsync(DocumentKey.ToDocumentKey(document), streamName1, s_checksum1, TestContext.Current.CancellationToken));
+            Assert.Equal(GetData1(size), ReadStringToEnd(await storage.ReadStreamAsync(DocumentKey.ToDocumentKey(document), streamName1, cancellationToken: TestContext.Current.CancellationToken)));
         }
     }
 
@@ -663,13 +663,13 @@ public abstract class AbstractPersistentStorageTests : IDisposable
 
         {
             var storage = await GetStorageFromKeyAsync(solution.Services, SolutionKey.ToSolutionKey(solution));
-            await storage.WriteStreamAsync(document, streamName1, EncodeString(GetData1(size)), checksum: s_checksum1);
+            await storage.WriteStreamAsync(document, streamName1, EncodeString(GetData1(size)), checksum: s_checksum1, cancellationToken: TestContext.Current.CancellationToken);
         }
 
         {
             var storage = await GetStorageFromKeyAsync(solution.Services, SolutionKey.ToSolutionKey(solution));
-            Assert.True(await storage.ChecksumMatchesAsync(DocumentKey.ToDocumentKey(document), streamName1, s_checksum1));
-            Assert.Equal(GetData1(size), ReadStringToEnd(await storage.ReadStreamAsync(DocumentKey.ToDocumentKey(document), streamName1)));
+            Assert.True(await storage.ChecksumMatchesAsync(DocumentKey.ToDocumentKey(document), streamName1, s_checksum1, TestContext.Current.CancellationToken));
+            Assert.Equal(GetData1(size), ReadStringToEnd(await storage.ReadStreamAsync(DocumentKey.ToDocumentKey(document), streamName1, cancellationToken: TestContext.Current.CancellationToken)));
         }
     }
 
@@ -684,13 +684,13 @@ public abstract class AbstractPersistentStorageTests : IDisposable
 
         {
             var storage = await GetStorageFromKeyAsync(solution.Services, SolutionKey.ToSolutionKey(solution));
-            await storage.WriteStreamAsync(document, streamName1, EncodeString(GetData1(size)), checksum: s_checksum1);
+            await storage.WriteStreamAsync(document, streamName1, EncodeString(GetData1(size)), checksum: s_checksum1, cancellationToken: TestContext.Current.CancellationToken);
         }
 
         {
             var storage = await GetStorageFromKeyAsync(solution.Services, SolutionKey.ToSolutionKey(solution));
-            Assert.True(await storage.ChecksumMatchesAsync(document, streamName1, s_checksum1));
-            Assert.Equal(GetData1(size), ReadStringToEnd(await storage.ReadStreamAsync(document, streamName1)));
+            Assert.True(await storage.ChecksumMatchesAsync(document, streamName1, s_checksum1, TestContext.Current.CancellationToken));
+            Assert.Equal(GetData1(size), ReadStringToEnd(await storage.ReadStreamAsync(document, streamName1, cancellationToken: TestContext.Current.CancellationToken)));
         }
     }
 
@@ -705,13 +705,13 @@ public abstract class AbstractPersistentStorageTests : IDisposable
 
         {
             var storage = await GetStorageFromKeyAsync(solution.Services, SolutionKey.ToSolutionKey(solution));
-            await storage.WriteStreamAsync(document, streamName1, EncodeString(GetData1(size)), checksum: s_checksum1);
+            await storage.WriteStreamAsync(document, streamName1, EncodeString(GetData1(size)), checksum: s_checksum1, cancellationToken: TestContext.Current.CancellationToken);
         }
 
         {
             var storage = await GetStorageAsync(solution);
-            Assert.True(await storage.ChecksumMatchesAsync(DocumentKey.ToDocumentKey(document), streamName1, s_checksum1));
-            Assert.Equal(GetData1(size), ReadStringToEnd(await storage.ReadStreamAsync(DocumentKey.ToDocumentKey(document), streamName1)));
+            Assert.True(await storage.ChecksumMatchesAsync(DocumentKey.ToDocumentKey(document), streamName1, s_checksum1, TestContext.Current.CancellationToken));
+            Assert.Equal(GetData1(size), ReadStringToEnd(await storage.ReadStreamAsync(DocumentKey.ToDocumentKey(document), streamName1, cancellationToken: TestContext.Current.CancellationToken)));
         }
     }
 
@@ -726,13 +726,13 @@ public abstract class AbstractPersistentStorageTests : IDisposable
 
         {
             var storage = await GetStorageFromKeyAsync(solution.Services, SolutionKey.ToSolutionKey(solution));
-            await storage.WriteStreamAsync(document, streamName1, EncodeString(GetData1(size)), checksum: s_checksum1);
+            await storage.WriteStreamAsync(document, streamName1, EncodeString(GetData1(size)), checksum: s_checksum1, cancellationToken: TestContext.Current.CancellationToken);
         }
 
         {
             var storage = await GetStorageAsync(solution);
-            Assert.True(await storage.ChecksumMatchesAsync(document, streamName1, s_checksum1));
-            Assert.Equal(GetData1(size), ReadStringToEnd(await storage.ReadStreamAsync(document, streamName1)));
+            Assert.True(await storage.ChecksumMatchesAsync(document, streamName1, s_checksum1, TestContext.Current.CancellationToken));
+            Assert.Equal(GetData1(size), ReadStringToEnd(await storage.ReadStreamAsync(document, streamName1, cancellationToken: TestContext.Current.CancellationToken)));
         }
     }
 
@@ -747,16 +747,16 @@ public abstract class AbstractPersistentStorageTests : IDisposable
 
         {
             var storage = await GetStorageFromKeyAsync(solution.Services, SolutionKey.ToSolutionKey(solution));
-            await storage.WriteStreamAsync(document, streamName1, EncodeString(GetData1(size)), checksum: s_checksum1);
+            await storage.WriteStreamAsync(document, streamName1, EncodeString(GetData1(size)), checksum: s_checksum1, cancellationToken: TestContext.Current.CancellationToken);
         }
 
         {
             var storage = await GetStorageAsync(solution);
-            Assert.True(await storage.ChecksumMatchesAsync(DocumentKey.ToDocumentKey(document), streamName1, s_checksum1));
-            Assert.Equal(GetData1(size), ReadStringToEnd(await storage.ReadStreamAsync(DocumentKey.ToDocumentKey(document), streamName1)));
+            Assert.True(await storage.ChecksumMatchesAsync(DocumentKey.ToDocumentKey(document), streamName1, s_checksum1, TestContext.Current.CancellationToken));
+            Assert.Equal(GetData1(size), ReadStringToEnd(await storage.ReadStreamAsync(DocumentKey.ToDocumentKey(document), streamName1, cancellationToken: TestContext.Current.CancellationToken)));
 
-            Assert.True(await storage.ChecksumMatchesAsync(document, streamName1, s_checksum1));
-            Assert.Equal(GetData1(size), ReadStringToEnd(await storage.ReadStreamAsync(document, streamName1)));
+            Assert.True(await storage.ChecksumMatchesAsync(document, streamName1, s_checksum1, TestContext.Current.CancellationToken));
+            Assert.Equal(GetData1(size), ReadStringToEnd(await storage.ReadStreamAsync(document, streamName1, cancellationToken: TestContext.Current.CancellationToken)));
         }
     }
 
@@ -771,16 +771,16 @@ public abstract class AbstractPersistentStorageTests : IDisposable
 
         {
             var storage = await GetStorageFromKeyAsync(solution.Services, SolutionKey.ToSolutionKey(solution));
-            await storage.WriteStreamAsync(document, streamName1, EncodeString(GetData1(size)), checksum: s_checksum1);
+            await storage.WriteStreamAsync(document, streamName1, EncodeString(GetData1(size)), checksum: s_checksum1, cancellationToken: TestContext.Current.CancellationToken);
         }
 
         {
             var storage = await GetStorageAsync(solution);
-            Assert.True(await storage.ChecksumMatchesAsync(document, streamName1, s_checksum1));
-            Assert.Equal(GetData1(size), ReadStringToEnd(await storage.ReadStreamAsync(document, streamName1)));
+            Assert.True(await storage.ChecksumMatchesAsync(document, streamName1, s_checksum1, TestContext.Current.CancellationToken));
+            Assert.Equal(GetData1(size), ReadStringToEnd(await storage.ReadStreamAsync(document, streamName1, cancellationToken: TestContext.Current.CancellationToken)));
 
-            Assert.True(await storage.ChecksumMatchesAsync(DocumentKey.ToDocumentKey(document), streamName1, s_checksum1));
-            Assert.Equal(GetData1(size), ReadStringToEnd(await storage.ReadStreamAsync(DocumentKey.ToDocumentKey(document), streamName1)));
+            Assert.True(await storage.ChecksumMatchesAsync(DocumentKey.ToDocumentKey(document), streamName1, s_checksum1, TestContext.Current.CancellationToken));
+            Assert.Equal(GetData1(size), ReadStringToEnd(await storage.ReadStreamAsync(DocumentKey.ToDocumentKey(document), streamName1, cancellationToken: TestContext.Current.CancellationToken)));
         }
     }
 
@@ -795,16 +795,16 @@ public abstract class AbstractPersistentStorageTests : IDisposable
 
         {
             var storage = await GetStorageFromKeyAsync(solution.Services, SolutionKey.ToSolutionKey(solution));
-            await storage.WriteStreamAsync(document, streamName1, EncodeString(GetData1(size)), checksum: s_checksum1);
+            await storage.WriteStreamAsync(document, streamName1, EncodeString(GetData1(size)), checksum: s_checksum1, cancellationToken: TestContext.Current.CancellationToken);
         }
 
         {
             var storage = await GetStorageFromKeyAsync(solution.Services, SolutionKey.ToSolutionKey(solution));
-            Assert.True(await storage.ChecksumMatchesAsync(DocumentKey.ToDocumentKey(document), streamName1, s_checksum1));
-            Assert.Equal(GetData1(size), ReadStringToEnd(await storage.ReadStreamAsync(DocumentKey.ToDocumentKey(document), streamName1)));
+            Assert.True(await storage.ChecksumMatchesAsync(DocumentKey.ToDocumentKey(document), streamName1, s_checksum1, TestContext.Current.CancellationToken));
+            Assert.Equal(GetData1(size), ReadStringToEnd(await storage.ReadStreamAsync(DocumentKey.ToDocumentKey(document), streamName1, cancellationToken: TestContext.Current.CancellationToken)));
 
-            Assert.True(await storage.ChecksumMatchesAsync(document, streamName1, s_checksum1));
-            Assert.Equal(GetData1(size), ReadStringToEnd(await storage.ReadStreamAsync(document, streamName1)));
+            Assert.True(await storage.ChecksumMatchesAsync(document, streamName1, s_checksum1, TestContext.Current.CancellationToken));
+            Assert.Equal(GetData1(size), ReadStringToEnd(await storage.ReadStreamAsync(document, streamName1, cancellationToken: TestContext.Current.CancellationToken)));
         }
     }
 
@@ -819,16 +819,16 @@ public abstract class AbstractPersistentStorageTests : IDisposable
 
         {
             var storage = await GetStorageFromKeyAsync(solution.Services, SolutionKey.ToSolutionKey(solution));
-            await storage.WriteStreamAsync(document, streamName1, EncodeString(GetData1(size)), checksum: s_checksum1);
+            await storage.WriteStreamAsync(document, streamName1, EncodeString(GetData1(size)), checksum: s_checksum1, cancellationToken: TestContext.Current.CancellationToken);
         }
 
         {
             var storage = await GetStorageFromKeyAsync(solution.Services, SolutionKey.ToSolutionKey(solution));
-            Assert.True(await storage.ChecksumMatchesAsync(document, streamName1, s_checksum1));
-            Assert.Equal(GetData1(size), ReadStringToEnd(await storage.ReadStreamAsync(document, streamName1)));
+            Assert.True(await storage.ChecksumMatchesAsync(document, streamName1, s_checksum1, TestContext.Current.CancellationToken));
+            Assert.Equal(GetData1(size), ReadStringToEnd(await storage.ReadStreamAsync(document, streamName1, cancellationToken: TestContext.Current.CancellationToken)));
 
-            Assert.True(await storage.ChecksumMatchesAsync(DocumentKey.ToDocumentKey(document), streamName1, s_checksum1));
-            Assert.Equal(GetData1(size), ReadStringToEnd(await storage.ReadStreamAsync(DocumentKey.ToDocumentKey(document), streamName1)));
+            Assert.True(await storage.ChecksumMatchesAsync(DocumentKey.ToDocumentKey(document), streamName1, s_checksum1, TestContext.Current.CancellationToken));
+            Assert.Equal(GetData1(size), ReadStringToEnd(await storage.ReadStreamAsync(DocumentKey.ToDocumentKey(document), streamName1, cancellationToken: TestContext.Current.CancellationToken)));
         }
     }
 
@@ -852,12 +852,12 @@ public abstract class AbstractPersistentStorageTests : IDisposable
 
         {
             var storage = await GetStorageAsync(solution);
-            Assert.True(await storage.WriteStreamAsync(streamName1, EncodeString(GetData1(size)), GetChecksum1(withChecksum)));
+            Assert.True(await storage.WriteStreamAsync(streamName1, EncodeString(GetData1(size)), GetChecksum1(withChecksum), TestContext.Current.CancellationToken));
         }
 
         {
             var storage = await GetStorageAsync(solution);
-            using var stream = await storage.ReadStreamAsync(streamName1, GetChecksum1(withChecksum));
+            using var stream = await storage.ReadStreamAsync(streamName1, GetChecksum1(withChecksum), TestContext.Current.CancellationToken);
             Contract.ThrowIfNull(stream);
             stream.ReadByte();
             stream.ReadByte();
@@ -876,10 +876,10 @@ public abstract class AbstractPersistentStorageTests : IDisposable
 
         {
             _ = await GetStorageAsync(solution);
-            var index = await SyntaxTreeIndex.GetRequiredIndexAsync(document, default);
+            var index = await SyntaxTreeIndex.GetRequiredIndexAsync(document, TestContext.Current.CancellationToken);
             await index.SaveAsync(document, _storageService!);
 
-            var index2 = await SyntaxTreeIndex.LoadAsync(_storageService!, DocumentKey.ToDocumentKey(document), checksum: null, new StringTable(), default);
+            var index2 = await SyntaxTreeIndex.LoadAsync(_storageService!, DocumentKey.ToDocumentKey(document), checksum: null, new StringTable(), TestContext.Current.CancellationToken);
             Assert.NotNull(index2);
         }
     }
@@ -896,10 +896,10 @@ public abstract class AbstractPersistentStorageTests : IDisposable
 
         {
             _ = await GetStorageAsync(solution);
-            var index = await TopLevelSyntaxTreeIndex.GetRequiredIndexAsync(document, default);
+            var index = await TopLevelSyntaxTreeIndex.GetRequiredIndexAsync(document, TestContext.Current.CancellationToken);
             await index.SaveAsync(document, _storageService!);
 
-            var index2 = await TopLevelSyntaxTreeIndex.LoadAsync(_storageService!, DocumentKey.ToDocumentKey(document), checksum: null, new StringTable(), default);
+            var index2 = await TopLevelSyntaxTreeIndex.LoadAsync(_storageService!, DocumentKey.ToDocumentKey(document), checksum: null, new StringTable(), TestContext.Current.CancellationToken);
             Assert.NotNull(index2);
         }
     }

@@ -46,7 +46,7 @@ public sealed partial class CSharpUseNotPatternTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task BinaryIsExpression2()
@@ -75,7 +75,7 @@ public sealed partial class CSharpUseNotPatternTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/50690")]
     public Task ConstantPattern()
@@ -104,7 +104,7 @@ public sealed partial class CSharpUseNotPatternTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/64292")]
     public Task BooleanValueConstantPattern()
@@ -133,7 +133,7 @@ public sealed partial class CSharpUseNotPatternTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/64292")]
     public Task NonBooleanValueConstantPattern()
@@ -162,7 +162,7 @@ public sealed partial class CSharpUseNotPatternTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/46699")]
     public Task UseNotPattern()
@@ -191,7 +191,7 @@ public sealed partial class CSharpUseNotPatternTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/72370")]
     public Task UseNotPattern2()
@@ -232,7 +232,7 @@ public sealed partial class CSharpUseNotPatternTests
                         }
                         """,
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/72370")]
     public Task UseNotPattern3()
@@ -267,7 +267,7 @@ public sealed partial class CSharpUseNotPatternTests
                         }
                         """,
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task UnavailableInCSharp8()
@@ -285,7 +285,7 @@ public sealed partial class CSharpUseNotPatternTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp8,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/50690")]
     public Task BinaryIsObject()
@@ -314,7 +314,7 @@ public sealed partial class CSharpUseNotPatternTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/50690")]
     public Task BinaryIsObject2()
@@ -343,7 +343,7 @@ public sealed partial class CSharpUseNotPatternTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task BinaryIsObject3()
@@ -376,7 +376,7 @@ public sealed partial class CSharpUseNotPatternTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/68784")]
     public Task NotInExpressionTree()
@@ -394,7 +394,7 @@ public sealed partial class CSharpUseNotPatternTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/70964")]
     public Task TestMissingOnNullable1()
@@ -415,7 +415,7 @@ public sealed partial class CSharpUseNotPatternTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/70964")]
     public Task TestMissingOnNullable2()
@@ -436,7 +436,7 @@ public sealed partial class CSharpUseNotPatternTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/62078")]
     public Task TestTypeVersusMemberAmbiguity()
@@ -474,5 +474,5 @@ public sealed partial class CSharpUseNotPatternTests
                 """,
             LanguageVersion = LanguageVersion.CSharp9,
             CodeActionValidationMode = Testing.CodeActionValidationMode.None,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 }

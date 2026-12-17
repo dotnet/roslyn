@@ -47,7 +47,7 @@ public sealed class UseUnboundGenericTypeInNameOfTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotIfAlreadyOmitted()
@@ -65,7 +65,7 @@ public sealed class UseUnboundGenericTypeInNameOfTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMissingBeforeCSharp14()
@@ -83,7 +83,7 @@ public sealed class UseUnboundGenericTypeInNameOfTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp13,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMissingWithFeatureOff()
@@ -105,7 +105,7 @@ public sealed class UseUnboundGenericTypeInNameOfTests
                 { CSharpCodeStyleOptions.PreferUnboundGenericTypeInNameOf, false, CodeStyle.NotificationOption2.Silent }
             },
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMultipleTypeArguments()
@@ -134,7 +134,7 @@ public sealed class UseUnboundGenericTypeInNameOfTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestGlobal()
@@ -163,7 +163,7 @@ public sealed class UseUnboundGenericTypeInNameOfTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNestedArgs()
@@ -192,7 +192,7 @@ public sealed class UseUnboundGenericTypeInNameOfTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNestedType1()
@@ -225,7 +225,7 @@ public sealed class UseUnboundGenericTypeInNameOfTests
                 class Outer<T> { public class Inner<T> { } }
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNestedType2()
@@ -258,7 +258,7 @@ public sealed class UseUnboundGenericTypeInNameOfTests
                 class Outer<T> { public class Inner<T> { } }
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNestedType3()
@@ -291,7 +291,7 @@ public sealed class UseUnboundGenericTypeInNameOfTests
                 class Outer<T> { public class Inner<T> { } }
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNestedType4()
@@ -311,5 +311,5 @@ public sealed class UseUnboundGenericTypeInNameOfTests
                 class Outer<T> { public class Inner<T> { } }
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 }

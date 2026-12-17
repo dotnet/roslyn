@@ -31,7 +31,7 @@ public sealed class SourceGeneratorTelemetryCollectorWorkspaceServiceTests
         var project = AddEmptyProject(workspace.CurrentSolution)
             .AddAnalyzerReference(analyzerReference);
 
-        _ = await project.GetCompilationAsync();
+        _ = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
     }
 
     [ExportWorkspaceServiceFactory(typeof(ISourceGeneratorTelemetryCollectorWorkspaceService)), Shared]

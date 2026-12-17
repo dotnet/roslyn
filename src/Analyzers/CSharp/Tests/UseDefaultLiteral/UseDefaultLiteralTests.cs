@@ -32,7 +32,7 @@ public sealed class UseDefaultLiteralTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp7
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInParameterList()
@@ -55,7 +55,7 @@ public sealed class UseDefaultLiteralTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp7_1
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInIfCheck()
@@ -80,7 +80,7 @@ public sealed class UseDefaultLiteralTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp7_1
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInReturnStatement()
@@ -105,7 +105,7 @@ public sealed class UseDefaultLiteralTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp7_1
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInReturnStatement2()
@@ -121,7 +121,7 @@ public sealed class UseDefaultLiteralTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp7_1
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInLambda1()
@@ -150,7 +150,7 @@ public sealed class UseDefaultLiteralTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp7_1
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInLambda2()
@@ -168,7 +168,7 @@ public sealed class UseDefaultLiteralTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp7_1
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInLocalInitializer()
@@ -193,7 +193,7 @@ public sealed class UseDefaultLiteralTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp7_1
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInLocalInitializer2()
@@ -209,7 +209,7 @@ public sealed class UseDefaultLiteralTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp7_1
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotForVar()
@@ -225,7 +225,7 @@ public sealed class UseDefaultLiteralTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp7_1
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInInvocationExpression()
@@ -254,7 +254,7 @@ public sealed class UseDefaultLiteralTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp7_1
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotWithMultipleOverloads()
@@ -273,7 +273,7 @@ public sealed class UseDefaultLiteralTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp7_1
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestLeftSideOfTernary()
@@ -300,7 +300,7 @@ public sealed class UseDefaultLiteralTests
             LanguageVersion = LanguageVersion.CSharp7_1,
             DiagnosticSelector = d => d[0],
             CodeFixTestBehaviors = Testing.CodeFixTestBehaviors.FixOne | Testing.CodeFixTestBehaviors.SkipFixAllCheck
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestRightSideOfTernary()
@@ -327,7 +327,7 @@ public sealed class UseDefaultLiteralTests
             LanguageVersion = LanguageVersion.CSharp7_1,
             DiagnosticSelector = d => d[1],
             CodeFixTestBehaviors = Testing.CodeFixTestBehaviors.FixOne | Testing.CodeFixTestBehaviors.SkipFixAllCheck
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestFixAll1()
@@ -354,7 +354,7 @@ public sealed class UseDefaultLiteralTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp7_1
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestFixAll2()
@@ -379,7 +379,7 @@ public sealed class UseDefaultLiteralTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp7_1
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestFixAll3()
@@ -406,7 +406,7 @@ public sealed class UseDefaultLiteralTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp7_1
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestDoNotOfferIfTypeWouldChange()
@@ -428,7 +428,7 @@ public sealed class UseDefaultLiteralTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp7_1
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestDoNotOfferIfTypeWouldChange2()
@@ -450,7 +450,7 @@ public sealed class UseDefaultLiteralTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp7_1
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestOnShadowedMethod()
@@ -481,7 +481,7 @@ public sealed class UseDefaultLiteralTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp7_1
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/25456")]
     public Task TestNotInSwitchCase()
@@ -500,7 +500,7 @@ public sealed class UseDefaultLiteralTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp7_1
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotInSwitchCase_InsideParentheses()
@@ -519,7 +519,7 @@ public sealed class UseDefaultLiteralTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp7_1
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInSwitchCase_InsideCast()
@@ -550,7 +550,7 @@ public sealed class UseDefaultLiteralTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp7_1
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotInPatternSwitchCase()
@@ -569,7 +569,7 @@ public sealed class UseDefaultLiteralTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp7_1
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotInPatternSwitchCase_InsideParentheses()
@@ -588,7 +588,7 @@ public sealed class UseDefaultLiteralTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp7_1
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInPatternSwitchCase_InsideCast()
@@ -619,7 +619,7 @@ public sealed class UseDefaultLiteralTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp7_1
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInPatternSwitchCase_InsideWhenClause()
@@ -650,7 +650,7 @@ public sealed class UseDefaultLiteralTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp7_1
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotInPatternIs()
@@ -666,7 +666,7 @@ public sealed class UseDefaultLiteralTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp7_1
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotInPatternIs_InsideParentheses()
@@ -682,7 +682,7 @@ public sealed class UseDefaultLiteralTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp7_1
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInPatternIs_InsideCast()
@@ -707,5 +707,5 @@ public sealed class UseDefaultLiteralTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp7_1
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 }

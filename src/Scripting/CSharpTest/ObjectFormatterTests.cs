@@ -721,7 +721,7 @@ namespace Microsoft.CodeAnalysis.CSharp.Scripting.Hosting.UnitTests
         public void DebuggerProxy_FrameworkTypes_BlockingCollection()
         {
             var obj = new BlockingCollection<int>();
-            obj.Add(1);
+            obj.Add(1, TestContext.Current.CancellationToken);
             obj.Add(2, new CancellationToken());
 
             var str = s_formatter.FormatObject(obj, SingleLineOptions);

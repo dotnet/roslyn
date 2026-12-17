@@ -40,7 +40,7 @@ public sealed class ConvertNamespaceRefactoringTests
             {
                 { CSharpCodeStyleOptions.NamespaceDeclarations, NamespaceDeclarationPreference.BlockScoped }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNoConvertToFileScopedInCSharp10WithFileScopedPreference()
@@ -56,7 +56,7 @@ public sealed class ConvertNamespaceRefactoringTests
             {
                 { CSharpCodeStyleOptions.NamespaceDeclarations, NamespaceDeclarationPreference.FileScoped }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestConvertToFileScopedInCSharp10WithBlockScopedPreference()
@@ -75,7 +75,7 @@ public sealed class ConvertNamespaceRefactoringTests
             {
                 { CSharpCodeStyleOptions.NamespaceDeclarations, NamespaceDeclarationPreference.BlockScoped }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestOnNamespaceToken()
@@ -94,7 +94,7 @@ public sealed class ConvertNamespaceRefactoringTests
             {
                 { CSharpCodeStyleOptions.NamespaceDeclarations, NamespaceDeclarationPreference.BlockScoped }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotBeforeNamespaceToken()
@@ -111,7 +111,7 @@ public sealed class ConvertNamespaceRefactoringTests
             {
                 { CSharpCodeStyleOptions.NamespaceDeclarations, NamespaceDeclarationPreference.BlockScoped }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotOnOpenBrace()
@@ -127,7 +127,7 @@ public sealed class ConvertNamespaceRefactoringTests
             {
                 { CSharpCodeStyleOptions.NamespaceDeclarations, NamespaceDeclarationPreference.BlockScoped }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNoConvertWithMultipleNamespaces()
@@ -147,7 +147,7 @@ public sealed class ConvertNamespaceRefactoringTests
             {
                 { CSharpCodeStyleOptions.NamespaceDeclarations, NamespaceDeclarationPreference.BlockScoped }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNoConvertWithNestedNamespaces1()
@@ -166,7 +166,7 @@ public sealed class ConvertNamespaceRefactoringTests
             {
                 { CSharpCodeStyleOptions.NamespaceDeclarations, NamespaceDeclarationPreference.BlockScoped }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNoConvertWithNestedNamespaces2()
@@ -185,7 +185,7 @@ public sealed class ConvertNamespaceRefactoringTests
             {
                 { CSharpCodeStyleOptions.NamespaceDeclarations, NamespaceDeclarationPreference.BlockScoped }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNoConvertWithTopLevelStatement1()
@@ -203,7 +203,7 @@ public sealed class ConvertNamespaceRefactoringTests
             {
                 { CSharpCodeStyleOptions.NamespaceDeclarations, NamespaceDeclarationPreference.BlockScoped }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNoConvertWithTopLevelStatement2()
@@ -221,7 +221,7 @@ public sealed class ConvertNamespaceRefactoringTests
             {
                 { CSharpCodeStyleOptions.NamespaceDeclarations, NamespaceDeclarationPreference.BlockScoped }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestConvertToFileScopedWithUsing1()
@@ -244,7 +244,7 @@ public sealed class ConvertNamespaceRefactoringTests
             {
                 { CSharpCodeStyleOptions.NamespaceDeclarations, NamespaceDeclarationPreference.BlockScoped }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestConvertToFileScopedWithUsing2()
@@ -266,7 +266,7 @@ public sealed class ConvertNamespaceRefactoringTests
             {
                 { CSharpCodeStyleOptions.NamespaceDeclarations, NamespaceDeclarationPreference.BlockScoped }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestConvertToFileScopedWithClass()
@@ -292,7 +292,7 @@ public sealed class ConvertNamespaceRefactoringTests
             {
                 { CSharpCodeStyleOptions.NamespaceDeclarations, NamespaceDeclarationPreference.BlockScoped }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestConvertToFileScopedWithClassWithDocComment()
@@ -320,7 +320,7 @@ public sealed class ConvertNamespaceRefactoringTests
             {
                 { CSharpCodeStyleOptions.NamespaceDeclarations, NamespaceDeclarationPreference.BlockScoped }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestConvertToFileScopedWithMissingCloseBrace()
@@ -347,7 +347,7 @@ public sealed class ConvertNamespaceRefactoringTests
             {
                 { CSharpCodeStyleOptions.NamespaceDeclarations, NamespaceDeclarationPreference.BlockScoped }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestConvertToFileScopedWithCommentOnOpenCurly()
@@ -373,7 +373,7 @@ public sealed class ConvertNamespaceRefactoringTests
             {
                 { CSharpCodeStyleOptions.NamespaceDeclarations, NamespaceDeclarationPreference.BlockScoped }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestConvertToFileScopedWithLeadingComment()
@@ -401,7 +401,7 @@ public sealed class ConvertNamespaceRefactoringTests
             {
                 { CSharpCodeStyleOptions.NamespaceDeclarations, NamespaceDeclarationPreference.BlockScoped }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/57564")]
     public Task TextConvertToFileScopedWithCommentedOutContents()
@@ -427,7 +427,7 @@ public sealed class ConvertNamespaceRefactoringTests
             {
                 { CSharpCodeStyleOptions.NamespaceDeclarations, NamespaceDeclarationPreference.BlockScoped }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/57564")]
     public Task TextConvertToFileScopedWithCommentedAfterContents()
@@ -457,7 +457,7 @@ public sealed class ConvertNamespaceRefactoringTests
             {
                 { CSharpCodeStyleOptions.NamespaceDeclarations, NamespaceDeclarationPreference.BlockScoped }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/57564")]
     public Task TextConvertToFileScopedWithTriviaAroundNamespace1()
@@ -491,7 +491,7 @@ public sealed class ConvertNamespaceRefactoringTests
             {
                 { CSharpCodeStyleOptions.NamespaceDeclarations, NamespaceDeclarationPreference.BlockScoped }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/57564")]
     public Task TextConvertToFileScopedWithTriviaAroundNamespace2()
@@ -525,7 +525,7 @@ public sealed class ConvertNamespaceRefactoringTests
             {
                 { CSharpCodeStyleOptions.NamespaceDeclarations, NamespaceDeclarationPreference.BlockScoped }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     #endregion
 
@@ -549,7 +549,7 @@ public sealed class ConvertNamespaceRefactoringTests
             {
                 { CSharpCodeStyleOptions.NamespaceDeclarations, NamespaceDeclarationPreference.FileScoped }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNoConvertToBlockScopedInCSharp10WithBlockScopedPreference()
@@ -563,7 +563,7 @@ public sealed class ConvertNamespaceRefactoringTests
             {
                 { CSharpCodeStyleOptions.NamespaceDeclarations, NamespaceDeclarationPreference.BlockScoped }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestConvertToBlockScopedInCSharp10WithFileScopedPreference()
@@ -582,7 +582,7 @@ public sealed class ConvertNamespaceRefactoringTests
             {
                 { CSharpCodeStyleOptions.NamespaceDeclarations, NamespaceDeclarationPreference.FileScoped }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestConvertToBlockOnNamespaceToken2()
@@ -601,7 +601,7 @@ public sealed class ConvertNamespaceRefactoringTests
             {
                 { CSharpCodeStyleOptions.NamespaceDeclarations, NamespaceDeclarationPreference.FileScoped }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestConvertToBlockNotBeforeNamespaceToken2()
@@ -616,7 +616,7 @@ public sealed class ConvertNamespaceRefactoringTests
             {
                 { CSharpCodeStyleOptions.NamespaceDeclarations, NamespaceDeclarationPreference.FileScoped }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestConvertToBlockNotAfterSemicolon()
@@ -631,7 +631,7 @@ public sealed class ConvertNamespaceRefactoringTests
             {
                 { CSharpCodeStyleOptions.NamespaceDeclarations, NamespaceDeclarationPreference.FileScoped }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestConvertToBlockAfterSemicolon()
@@ -645,7 +645,7 @@ public sealed class ConvertNamespaceRefactoringTests
             {
                 { CSharpCodeStyleOptions.NamespaceDeclarations, NamespaceDeclarationPreference.FileScoped }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestConvertToBlockWithMultipleNamespaces()
@@ -671,7 +671,7 @@ public sealed class ConvertNamespaceRefactoringTests
             {
                 { CSharpCodeStyleOptions.NamespaceDeclarations, NamespaceDeclarationPreference.FileScoped }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestConvertToBlockWithNestedNamespaces1()
@@ -693,7 +693,7 @@ public sealed class ConvertNamespaceRefactoringTests
             {
                 { CSharpCodeStyleOptions.NamespaceDeclarations, NamespaceDeclarationPreference.FileScoped }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestConvertToBlockWithNestedNamespaces2()
@@ -718,7 +718,7 @@ public sealed class ConvertNamespaceRefactoringTests
             {
                 { CSharpCodeStyleOptions.NamespaceDeclarations, NamespaceDeclarationPreference.FileScoped }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestConvertToBlockWithTopLevelStatement1()
@@ -741,7 +741,7 @@ public sealed class ConvertNamespaceRefactoringTests
             {
                 { CSharpCodeStyleOptions.NamespaceDeclarations, NamespaceDeclarationPreference.FileScoped }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestConvertToBlockWithTopLevelStatement2()
@@ -763,7 +763,7 @@ public sealed class ConvertNamespaceRefactoringTests
             {
                 { CSharpCodeStyleOptions.NamespaceDeclarations, NamespaceDeclarationPreference.FileScoped }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestConvertToBlockScopedWithUsing1()
@@ -786,7 +786,7 @@ public sealed class ConvertNamespaceRefactoringTests
             {
                 { CSharpCodeStyleOptions.NamespaceDeclarations, NamespaceDeclarationPreference.FileScoped }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestConvertToBlockScopedWithUsing2()
@@ -808,7 +808,7 @@ public sealed class ConvertNamespaceRefactoringTests
             {
                 { CSharpCodeStyleOptions.NamespaceDeclarations, NamespaceDeclarationPreference.FileScoped }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestConvertToBlockScopedWithClass()
@@ -834,7 +834,7 @@ public sealed class ConvertNamespaceRefactoringTests
             {
                 { CSharpCodeStyleOptions.NamespaceDeclarations, NamespaceDeclarationPreference.FileScoped }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestConvertToBlockScopedWithClassWithDocComment()
@@ -862,7 +862,7 @@ public sealed class ConvertNamespaceRefactoringTests
             {
                 { CSharpCodeStyleOptions.NamespaceDeclarations, NamespaceDeclarationPreference.FileScoped }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestConvertToBlockScopedWithMissingCloseBrace()
@@ -889,7 +889,7 @@ public sealed class ConvertNamespaceRefactoringTests
             {
                 { CSharpCodeStyleOptions.NamespaceDeclarations, NamespaceDeclarationPreference.FileScoped }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestConvertToBlockScopedWithCommentOnSemicolon()
@@ -915,7 +915,7 @@ public sealed class ConvertNamespaceRefactoringTests
             {
                 { CSharpCodeStyleOptions.NamespaceDeclarations, NamespaceDeclarationPreference.FileScoped }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestConvertToBlockScopedWithLeadingComment()
@@ -943,7 +943,7 @@ public sealed class ConvertNamespaceRefactoringTests
             {
                 { CSharpCodeStyleOptions.NamespaceDeclarations, NamespaceDeclarationPreference.FileScoped }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     #endregion
 }

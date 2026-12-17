@@ -122,8 +122,8 @@ public sealed class SymbolKeyTests : TestBase
                 void N(nuint x);
             }
             """;
-        var netstandardReferences = await ReferenceAssemblies.NetStandard.NetStandard20.ResolveAsync(LanguageNames.CSharp, cancellationToken: default);
-        var netcoreReferences = await ReferenceAssemblies.Net.Net70.ResolveAsync(LanguageNames.CSharp, cancellationToken: default);
+        var netstandardReferences = await ReferenceAssemblies.NetStandard.NetStandard20.ResolveAsync(LanguageNames.CSharp, cancellationToken: TestContext.Current.CancellationToken);
+        var netcoreReferences = await ReferenceAssemblies.Net.Net70.ResolveAsync(LanguageNames.CSharp, cancellationToken: TestContext.Current.CancellationToken);
 
         var compilation1 = GetCompilation(source, LanguageNames.CSharp, references: [.. netstandardReferences]);
         var compilation2 = GetCompilation(source, LanguageNames.CSharp, references: [.. netcoreReferences]);
@@ -403,8 +403,8 @@ public sealed class SymbolKeyTests : TestBase
         var compilation2 = GetCompilation(source2, LanguageNames.CSharp);
 
         var b = ((IMethodSymbol)compilation1.GlobalNamespace.GetTypeMembers("C").Single().GetMembers("M").Single()).Parameters[1];
-        var key = SymbolKey.CreateString(b);
-        var resolved = SymbolKey.ResolveString(key, compilation2).Symbol;
+        var key = SymbolKey.CreateString(b, TestContext.Current.CancellationToken);
+        var resolved = SymbolKey.ResolveString(key, compilation2, cancellationToken: TestContext.Current.CancellationToken).Symbol;
         Assert.Equal("x", resolved?.Name);
     }
 
@@ -427,8 +427,8 @@ public sealed class SymbolKeyTests : TestBase
         var compilation2 = GetCompilation(source2, LanguageNames.CSharp);
 
         var b = ((IMethodSymbol)compilation1.GlobalNamespace.GetTypeMembers("C").Single().GetMembers("M").Single()).Parameters[1];
-        var key = SymbolKey.CreateString(b);
-        var resolved = SymbolKey.ResolveString(key, compilation2).Symbol;
+        var key = SymbolKey.CreateString(b, TestContext.Current.CancellationToken);
+        var resolved = SymbolKey.ResolveString(key, compilation2, cancellationToken: TestContext.Current.CancellationToken).Symbol;
         Assert.Equal("b", resolved?.Name);
     }
 
@@ -603,7 +603,7 @@ public sealed class SymbolKeyTests : TestBase
         var compilation = GetCompilation(source, LanguageNames.CSharp);
         var tree = compilation.SyntaxTrees.First();
         var model = compilation.GetSemanticModel(tree);
-        var symbols = tree.GetRoot().DescendantNodes().OfType<CSharp.Syntax.InvocationExpressionSyntax>().Select(s => model.GetSymbolInfo(s).Symbol).ToList();
+        var symbols = tree.GetRoot(TestContext.Current.CancellationToken).DescendantNodes().OfType<CSharp.Syntax.InvocationExpressionSyntax>().Select(s => model.GetSymbolInfo(s).Symbol).ToList();
         Assert.True(symbols.Count > 0);
         TestRoundTrip(symbols, compilation);
     }
@@ -639,7 +639,7 @@ public sealed class SymbolKeyTests : TestBase
         var compilation = GetCompilation(source, LanguageNames.CSharp);
         var tree = compilation.SyntaxTrees.First();
         var model = compilation.GetSemanticModel(tree);
-        var symbols = tree.GetRoot().DescendantNodes().OfType<CSharp.Syntax.InvocationExpressionSyntax>().Select(s => model.GetSymbolInfo(s).GetAnySymbol()).ToList();
+        var symbols = tree.GetRoot(TestContext.Current.CancellationToken).DescendantNodes().OfType<CSharp.Syntax.InvocationExpressionSyntax>().Select(s => model.GetSymbolInfo(s).GetAnySymbol()).ToList();
         Assert.True(symbols.Count > 0);
         Assert.True(symbols.All(s => s.IsReducedExtension()));
         TestRoundTrip(symbols, compilation);
@@ -662,7 +662,7 @@ public sealed class SymbolKeyTests : TestBase
         var tree = compilation.SyntaxTrees.First();
         var model = compilation.GetSemanticModel(tree);
 
-        var symbols = tree.GetRoot().DescendantNodes().OfType<CSharp.Syntax.UsingDirectiveSyntax>().Select(s => model.GetDeclaredSymbol(s)).ToList();
+        var symbols = tree.GetRoot(TestContext.Current.CancellationToken).DescendantNodes().OfType<CSharp.Syntax.UsingDirectiveSyntax>().Select(s => model.GetDeclaredSymbol(s)).ToList();
         Assert.Equal(2, symbols.Count);
         Assert.NotNull(symbols[0]);
         Assert.True(symbols[0] is IAliasSymbol);
@@ -852,7 +852,7 @@ public sealed class SymbolKeyTests : TestBase
         var project = workspace.AddProject("Test", LanguageNames.CSharp);
         var document = workspace.AddDocument(project.Id, "testdocument", sourceText);
 
-        var firstModel = await document.GetSemanticModelAsync();
+        var firstModel = await document.GetSemanticModelAsync(TestContext.Current.CancellationToken);
 
         // Ensure we prime the reuse cache with the true semantic model.
         var firstReusedModel = await document.ReuseExistingSpeculativeModelAsync(position, CancellationToken.None);
@@ -871,7 +871,7 @@ public sealed class SymbolKeyTests : TestBase
         var xSymbol = testModel.LookupSymbols(position).First(s => s.Name == "x");
 
         // This should not throw an exception.
-        Assert.NotEqual(default, SymbolKey.Create(xSymbol));
+        Assert.NotEqual(default, SymbolKey.Create(xSymbol, TestContext.Current.CancellationToken));
     }
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/11193")]
@@ -899,7 +899,7 @@ public sealed class SymbolKeyTests : TestBase
         var project = workspace.AddProject("Test", LanguageNames.CSharp);
         var document = workspace.AddDocument(project.Id, "testdocument", sourceText);
 
-        var firstModel = await document.GetSemanticModelAsync();
+        var firstModel = await document.GetSemanticModelAsync(TestContext.Current.CancellationToken);
 
         // Ensure we prime the reuse cache with the true semantic model.
         var firstReusedModel = await document.ReuseExistingSpeculativeModelAsync(position, CancellationToken.None);
@@ -918,7 +918,7 @@ public sealed class SymbolKeyTests : TestBase
         var xSymbol = testModel.LookupSymbols(position).First(s => s.Name == "x");
 
         // This should not throw an exception.
-        Assert.NotEqual(default, SymbolKey.Create(xSymbol));
+        Assert.NotEqual(default, SymbolKey.Create(xSymbol, TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -943,8 +943,8 @@ public sealed class SymbolKeyTests : TestBase
         var methods = GetDeclaredSymbols(compilation1).OfType<IMethodSymbol>();
         foreach (var method in methods)
         {
-            var key = SymbolKey.Create(method);
-            key.Resolve(compilation2);
+            var key = SymbolKey.Create(method, TestContext.Current.CancellationToken);
+            key.Resolve(compilation2, cancellationToken: TestContext.Current.CancellationToken);
         }
     }
 
@@ -974,9 +974,9 @@ public sealed class SymbolKeyTests : TestBase
         foreach (var symbol in symbols)
         {
             // Ensure we don't crash getting these symbol keys.
-            var id = SymbolKey.CreateString(symbol);
+            var id = SymbolKey.CreateString(symbol, TestContext.Current.CancellationToken);
             Assert.NotNull(id);
-            var found = SymbolKey.ResolveString(id, compilation).GetAnySymbol();
+            var found = SymbolKey.ResolveString(id, compilation, cancellationToken: TestContext.Current.CancellationToken).GetAnySymbol();
             Assert.NotNull(found);
 
             // note: we don't check that the symbols are equal.  That's because the compiler
@@ -1013,12 +1013,12 @@ public sealed class SymbolKeyTests : TestBase
             n => n is CSharp.Syntax.MethodDeclarationSyntax).Single();
 
         // Ensure we don't crash getting these symbol keys.
-        var id = SymbolKey.CreateString(symbol);
+        var id = SymbolKey.CreateString(symbol, TestContext.Current.CancellationToken);
         Assert.NotNull(id);
 
         // Validate that if the client does ask to resolve locations that we
         // do not crash if those locations cannot be found.
-        var found = SymbolKey.ResolveString(id, compilation2).GetAnySymbol();
+        var found = SymbolKey.ResolveString(id, compilation2, cancellationToken: TestContext.Current.CancellationToken).GetAnySymbol();
         Assert.NotNull(found);
 
         Assert.Equal(symbol.Name, found.Name);
@@ -1051,12 +1051,12 @@ public sealed class SymbolKeyTests : TestBase
             n => n is CSharp.Syntax.MethodDeclarationSyntax).Single();
 
         // Ensure we don't crash getting these symbol keys.
-        var id = SymbolKey.CreateString(symbol);
+        var id = SymbolKey.CreateString(symbol, TestContext.Current.CancellationToken);
         Assert.NotNull(id);
 
         // Validate that if the client does ask to resolve locations that we
         // do not crash if those locations cannot be found.
-        var found = SymbolKey.ResolveString(id, compilation2).GetAnySymbol();
+        var found = SymbolKey.ResolveString(id, compilation2, cancellationToken: TestContext.Current.CancellationToken).GetAnySymbol();
         Assert.NotNull(found);
 
         Assert.Equal(symbol.Name, found.Name);
@@ -1088,12 +1088,12 @@ public sealed class SymbolKeyTests : TestBase
         Assert.Equal(SymbolKind.ErrorType, propType.Kind);
 
         // Ensure we don't crash getting these symbol keys.
-        var id = SymbolKey.CreateString(propType);
+        var id = SymbolKey.CreateString(propType, TestContext.Current.CancellationToken);
         Assert.NotNull(id);
 
         // Validate that if the client does ask to resolve locations that we
         // do not crash if those locations cannot be found.
-        var found = SymbolKey.ResolveString(id, compilation2).GetAnySymbol();
+        var found = SymbolKey.ResolveString(id, compilation2, cancellationToken: TestContext.Current.CancellationToken).GetAnySymbol();
         Assert.NotNull(found);
 
         Assert.Equal(propType.Name, found.Name);
@@ -1124,12 +1124,12 @@ public sealed class SymbolKeyTests : TestBase
         Assert.Equal(SymbolKind.ErrorType, propType.Kind);
 
         // Ensure we don't crash getting these symbol keys.
-        var id = SymbolKey.CreateString(propType);
+        var id = SymbolKey.CreateString(propType, TestContext.Current.CancellationToken);
         Assert.NotNull(id);
 
         // Validate that if the client does ask to resolve locations that we
         // do not crash if those locations cannot be found.
-        var found = SymbolKey.ResolveString(id, compilation2).GetAnySymbol();
+        var found = SymbolKey.ResolveString(id, compilation2, cancellationToken: TestContext.Current.CancellationToken).GetAnySymbol();
         Assert.NotNull(found);
 
         Assert.Equal(propType.Name, found.Name);
@@ -1175,12 +1175,12 @@ public sealed class SymbolKeyTests : TestBase
         Assert.Equal("System", propType.ContainingNamespace.ContainingNamespace.Name);
 
         // Ensure we don't crash getting these symbol keys.
-        var id = SymbolKey.CreateString(propType);
+        var id = SymbolKey.CreateString(propType, TestContext.Current.CancellationToken);
         Assert.NotNull(id);
 
         // Validate that if the client does ask to resolve locations that we
         // do not crash if those locations cannot be found.
-        var found = SymbolKey.ResolveString(id, compilation2).GetAnySymbol();
+        var found = SymbolKey.ResolveString(id, compilation2, cancellationToken: TestContext.Current.CancellationToken).GetAnySymbol();
         Assert.NotNull(found);
 
         Assert.Equal(propType.Name, found.Name);
@@ -1224,12 +1224,12 @@ public sealed class SymbolKeyTests : TestBase
         Assert.Equal("System", propType.ContainingNamespace.ContainingNamespace.Name);
 
         // Ensure we don't crash getting these symbol keys.
-        var id = SymbolKey.CreateString(propType);
+        var id = SymbolKey.CreateString(propType, TestContext.Current.CancellationToken);
         Assert.NotNull(id);
 
         // Validate that if the client does ask to resolve locations that we
         // do not crash if those locations cannot be found.
-        var found = SymbolKey.ResolveString(id, compilation2).GetAnySymbol();
+        var found = SymbolKey.ResolveString(id, compilation2, cancellationToken: TestContext.Current.CancellationToken).GetAnySymbol();
         Assert.NotNull(found);
 
         Assert.Equal(propType.Name, found.Name);
@@ -1270,20 +1270,20 @@ public sealed class SymbolKeyTests : TestBase
         // error type.
         var compilation1 = GetCompilation(source1, LanguageNames.CSharp, "File1.cs");
         var tree = compilation1.SyntaxTrees.Single();
-        var root = tree.GetRoot();
+        var root = tree.GetRoot(TestContext.Current.CancellationToken);
         var node = root.DescendantNodes().OfType<CSharp.Syntax.GenericNameSyntax>().Single();
 
         var semanticModel = compilation1.GetSemanticModel(tree);
-        var symbol = semanticModel.GetTypeInfo(node).Type;
+        var symbol = semanticModel.GetTypeInfo(node, cancellationToken: TestContext.Current.CancellationToken).Type;
 
         {
             // Ensure we don't crash getting these symbol keys.
-            var id = SymbolKey.CreateString(symbol);
+            var id = SymbolKey.CreateString(symbol, TestContext.Current.CancellationToken);
             Assert.NotNull(id);
 
             // Validate that if the client does ask to resolve locations that we
             // do not crash if those locations cannot be found.
-            var found = SymbolKey.ResolveString(id, compilation1).GetAnySymbol();
+            var found = SymbolKey.ResolveString(id, compilation1, cancellationToken: TestContext.Current.CancellationToken).GetAnySymbol();
             Assert.NotNull(found);
 
             Assert.Equal(symbol.Name, found.Name);
@@ -1292,10 +1292,10 @@ public sealed class SymbolKeyTests : TestBase
 
         {
             // Ensure we don't crash getting these symbol keys.
-            var id = SymbolKey.CreateString(symbol.OriginalDefinition);
+            var id = SymbolKey.CreateString(symbol.OriginalDefinition, TestContext.Current.CancellationToken);
             Assert.NotNull(id);
 
-            var found = SymbolKey.ResolveString(id, compilation1).GetAnySymbol();
+            var found = SymbolKey.ResolveString(id, compilation1, cancellationToken: TestContext.Current.CancellationToken).GetAnySymbol();
             Assert.NotNull(found);
 
             Assert.Equal(symbol.Name, found.Name);
@@ -1309,8 +1309,8 @@ public sealed class SymbolKeyTests : TestBase
         var compilation1 = GetCompilation("", LanguageNames.CSharp);
         var compilation2 = GetCompilation("", LanguageNames.VisualBasic);
 
-        var symbolKey1 = SymbolKey.Create(compilation1.GetSpecialType(SpecialType.System_Int32));
-        var symbolKey2 = SymbolKey.Create(compilation2.GetSpecialType(SpecialType.System_Int32));
+        var symbolKey1 = SymbolKey.Create(compilation1.GetSpecialType(SpecialType.System_Int32), TestContext.Current.CancellationToken);
+        var symbolKey2 = SymbolKey.Create(compilation2.GetSpecialType(SpecialType.System_Int32), TestContext.Current.CancellationToken);
 
         Assert.NotEqual(symbolKey1.ToString(), symbolKey2.ToString());
 
@@ -1412,7 +1412,7 @@ public sealed class SymbolKeyTests : TestBase
         TestRoundTrip(symbols, compilation);
 
         var syntaxTree = compilation.SyntaxTrees.Single();
-        var text = syntaxTree.GetText();
+        var text = syntaxTree.GetText(TestContext.Current.CancellationToken);
 
         // replace all spaces with double spaces.  So nothing is in the same location anymore.
         var newTree = syntaxTree.WithChangedText(text.WithChanges(new TextChange(new TextSpan(0, text.Length), text.ToString().Replace(" ", "  "))));
@@ -1420,8 +1420,8 @@ public sealed class SymbolKeyTests : TestBase
 
         foreach (var symbol in symbols)
         {
-            var key = SymbolKey.Create(symbol);
-            var resolved = key.Resolve(newCompilation);
+            var key = SymbolKey.Create(symbol, TestContext.Current.CancellationToken);
+            var resolved = key.Resolve(newCompilation, cancellationToken: TestContext.Current.CancellationToken);
 
             Assert.NotNull(resolved.Symbol);
 

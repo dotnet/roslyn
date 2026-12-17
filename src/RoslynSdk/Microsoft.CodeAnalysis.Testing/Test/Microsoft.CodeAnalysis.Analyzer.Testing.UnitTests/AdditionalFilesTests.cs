@@ -30,7 +30,7 @@ namespace Microsoft.CodeAnalysis.Testing
                         ("File1.txt", "Content without braces"),
                     },
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -48,7 +48,7 @@ namespace Microsoft.CodeAnalysis.Testing
                             ("File1.txt", "Content without braces"),
                         },
                     },
-                }.RunAsync();
+                }.RunAsync(TestContext.Current.CancellationToken);
             });
 
             var expected =
@@ -78,7 +78,7 @@ namespace Microsoft.CodeAnalysis.Testing
                         ("File1.txt", "Content with { braces }"),
                     },
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -95,7 +95,7 @@ namespace Microsoft.CodeAnalysis.Testing
                         ("File1.txt", "Content with {|#0:{|} braces }"),
                     },
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -114,7 +114,7 @@ namespace Microsoft.CodeAnalysis.Testing
                             ("File1.txt", "Content with {|#0:{|} braces }"),
                         },
                     },
-                }.RunAsync();
+                }.RunAsync(TestContext.Current.CancellationToken);
             });
 
             var expected = "Input contains multiple markup locations with key '#0'";
@@ -137,7 +137,7 @@ namespace Microsoft.CodeAnalysis.Testing
                             ("File1.txt", "Content with {|#1:{|} braces }"),
                         },
                     },
-                }.RunAsync();
+                }.RunAsync(TestContext.Current.CancellationToken);
             });
 
             var expected = "The markup location '#0' was not found in the input.";
@@ -159,7 +159,7 @@ namespace Microsoft.CodeAnalysis.Testing
                             ("File1.txt", "Content with { braces }"),
                         },
                     },
-                }.RunAsync();
+                }.RunAsync(TestContext.Current.CancellationToken);
             });
 
             var expected =
@@ -188,7 +188,7 @@ namespace Microsoft.CodeAnalysis.Testing
                         ("File1.txt", "Content with {|Brace:{|} braces }"),
                     },
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -206,7 +206,7 @@ namespace Microsoft.CodeAnalysis.Testing
                     },
                     MarkupHandling = MarkupMode.None,
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
     }
 }

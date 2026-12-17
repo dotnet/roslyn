@@ -1070,7 +1070,7 @@ namespace Microsoft.CodeAnalysis.PublicApiAnalyzers.UnitTests
             };
 
             test.DisabledDiagnostics.AddRange(DisabledDiagnostics);
-            await test.RunAsync();
+            await test.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact, WorkItem(1192, "https://github.com/dotnet/roslyn-analyzers/issues/1192")]
@@ -2052,7 +2052,7 @@ namespace Microsoft.CodeAnalysis.PublicApiAnalyzers.UnitTests
                 throw new NotSupportedException();
             }
 
-            await test.RunAsync();
+            await test.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -2980,7 +2980,7 @@ namespace Microsoft.CodeAnalysis.PublicApiAnalyzers.UnitTests
             ]);
             test.DisabledDiagnostics.AddRange(DisabledDiagnostics);
 
-            await test.RunAsync();
+            await test.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -3153,7 +3153,7 @@ namespace Microsoft.CodeAnalysis.PublicApiAnalyzers.UnitTests
 
             test.DisabledDiagnostics.AddRange(DisabledDiagnostics);
 
-            await test.RunAsync();
+            await test.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]

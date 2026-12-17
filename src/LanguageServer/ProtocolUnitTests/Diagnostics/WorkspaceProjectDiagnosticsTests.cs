@@ -74,7 +74,7 @@ public sealed class WorkspaceProjectDiagnosticsTests : AbstractPullDiagnosticTes
 
         var results = await RunGetWorkspacePullDiagnosticsAsync(testLspServer);
 
-        var generatedDocument = (await testLspServer.GetCurrentSolution().Projects.First().GetSourceGeneratedDocumentsAsync()).First();
+        var generatedDocument = (await testLspServer.GetCurrentSolution().Projects.First().GetSourceGeneratedDocumentsAsync(TestContext.Current.CancellationToken)).First();
 
         // Make sure the test is valid
         Assert.Equal(3, results.Length);

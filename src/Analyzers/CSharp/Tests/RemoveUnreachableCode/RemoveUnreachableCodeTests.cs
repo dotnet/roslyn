@@ -916,7 +916,7 @@ public sealed class RemoveUnreachableCodeTests
 
             """,
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/61810")]
     public Task TestTopLevel_NotEndingWithNewLine()
@@ -935,7 +935,7 @@ public sealed class RemoveUnreachableCodeTests
 
             """,
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/61810")]
     public Task TestTopLevel_MultipleUnreachableStatements()
@@ -956,7 +956,7 @@ public sealed class RemoveUnreachableCodeTests
 
             """,
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/61810")]
     public Task TestTopLevel_MultipleUnreachableStatements_HasClassDeclarationInBetween()
@@ -983,7 +983,7 @@ public sealed class RemoveUnreachableCodeTests
 
             """,
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/61810")]
     public Task TestTopLevel_MultipleUnreachableStatements_AfterClassDeclaration1()
@@ -1007,7 +1007,7 @@ public sealed class RemoveUnreachableCodeTests
 
             """,
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/61810")]
     public Task TestTopLevel_MultipleUnreachableStatements_AfterClassDeclaration2()
@@ -1030,7 +1030,7 @@ public sealed class RemoveUnreachableCodeTests
 
             """,
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/72024")]
     public Task TestIncompleteBinaryExpression()
@@ -1053,5 +1053,5 @@ public sealed class RemoveUnreachableCodeTests
                 OutputKind = OutputKind.ConsoleApplication,
             },
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 }

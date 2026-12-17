@@ -157,7 +157,7 @@ public sealed class ImplementInterfaceCodeFixTests_FixAllTests
             },
             CodeFixTestBehaviors = CodeFixTestBehaviors.FixOne | CodeFixTestBehaviors.SkipFixAllInProjectCheck | CodeFixTestBehaviors.SkipFixAllInSolutionCheck,
             CodeActionEquivalenceKey = "False;False;True:global::I1;Microsoft.CodeAnalysis.ImplementInterface.AbstractImplementInterfaceService+ImplementInterfaceCodeAction;",
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     [Trait(Traits.Feature, Traits.Features.CodeActionsImplementAbstractClass)]
@@ -306,7 +306,7 @@ public sealed class ImplementInterfaceCodeFixTests_FixAllTests
             },
             CodeFixTestBehaviors = CodeFixTestBehaviors.FixOne | CodeFixTestBehaviors.SkipFixAllInDocumentCheck | CodeFixTestBehaviors.SkipFixAllInSolutionCheck,
             CodeActionEquivalenceKey = "False;False;True:global::I1;Microsoft.CodeAnalysis.ImplementInterface.AbstractImplementInterfaceService+ImplementInterfaceCodeAction;",
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     [Trait(Traits.Feature, Traits.Features.CodeActionsImplementAbstractClass)]
@@ -484,7 +484,7 @@ public sealed class ImplementInterfaceCodeFixTests_FixAllTests
             DiagnosticSelector = diagnostics => diagnostics[1],
             CodeActionEquivalenceKey = "True;False;False:global::I2;Microsoft.CodeAnalysis.ImplementInterface.AbstractImplementInterfaceService+ImplementInterfaceCodeAction;",
             CodeActionIndex = 1,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     [Trait(Traits.Feature, Traits.Features.CodeActionsImplementAbstractClass)]
@@ -680,7 +680,7 @@ public sealed class ImplementInterfaceCodeFixTests_FixAllTests
             DiagnosticSelector = diagnostics => diagnostics[1],
             CodeActionEquivalenceKey = "True;False;False:global::I2;Microsoft.CodeAnalysis.ImplementInterface.AbstractImplementInterfaceService+ImplementInterfaceCodeAction;",
             CodeActionIndex = 1,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     #endregion
 }

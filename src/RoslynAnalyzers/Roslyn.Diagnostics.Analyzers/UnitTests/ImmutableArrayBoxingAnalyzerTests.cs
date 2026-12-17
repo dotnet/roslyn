@@ -61,7 +61,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
 
                     {{ExtensionsSource}}
                     """,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
 
         [Fact]
         public Task TestEnumerableExtensions_CSharpAsync()
@@ -81,6 +81,6 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
 
                     {{ExtensionsSource}}
                     """,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
     }
 }

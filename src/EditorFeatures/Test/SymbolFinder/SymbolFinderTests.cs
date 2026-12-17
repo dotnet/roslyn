@@ -77,17 +77,17 @@ public sealed class SymbolFinderTests : TestBase
             """, Net461.References.mscorlib, portableProject.Id);
 
         // get symbols for types
-        var portableCompilation = await GetPortableProject(solution).GetCompilationAsync();
+        var portableCompilation = await GetPortableProject(solution).GetCompilationAsync(TestContext.Current.CancellationToken);
         var baseClassSymbol = portableCompilation.GetTypeByMetadataName("N.BaseClass");
 
-        var normalCompilation = await solution.Projects.Single(p => p.Name == "NormalProject").GetCompilationAsync();
+        var normalCompilation = await solution.Projects.Single(p => p.Name == "NormalProject").GetCompilationAsync(TestContext.Current.CancellationToken);
         var derivedClassSymbol = normalCompilation.GetTypeByMetadataName("M.DerivedClass");
 
         // verify that the symbols are different (due to retargeting)
         Assert.NotEqual(baseClassSymbol, derivedClassSymbol.BaseType);
 
         // verify that the dependent types of `N.BaseClass` correctly resolve to `M.DerivedCLass`
-        var derivedFromBase = await SymbolFinder.FindDerivedClassesAsync(baseClassSymbol, solution, transitive: false);
+        var derivedFromBase = await SymbolFinder.FindDerivedClassesAsync(baseClassSymbol, solution, transitive: false, cancellationToken: TestContext.Current.CancellationToken);
         var derivedDependentType = Assert.Single(derivedFromBase);
         Assert.Equal(derivedClassSymbol, derivedDependentType);
     }
@@ -118,17 +118,17 @@ public sealed class SymbolFinderTests : TestBase
             """, Net461.References.mscorlib, portableProject.Id);
 
         // get symbols for types
-        var portableCompilation = await GetPortableProject(solution).GetCompilationAsync();
+        var portableCompilation = await GetPortableProject(solution).GetCompilationAsync(TestContext.Current.CancellationToken);
         var baseClassSymbol = portableCompilation.GetTypeByMetadataName("N.BaseInterface");
 
-        var normalCompilation = await solution.Projects.Single(p => p.Name == "NormalProject").GetCompilationAsync();
+        var normalCompilation = await solution.Projects.Single(p => p.Name == "NormalProject").GetCompilationAsync(TestContext.Current.CancellationToken);
         var derivedClassSymbol = normalCompilation.GetTypeByMetadataName("M.DerivedInterface");
 
         // verify that the symbols are different (due to retargeting)
         Assert.NotEqual(baseClassSymbol, derivedClassSymbol.Interfaces[0]);
 
         // verify that the dependent types of `N.BaseClass` correctly resolve to `M.DerivedCLass`
-        var derivedFromBase = await SymbolFinder.FindDerivedInterfacesAsync(baseClassSymbol, solution, transitive: false);
+        var derivedFromBase = await SymbolFinder.FindDerivedInterfacesAsync(baseClassSymbol, solution, transitive: false, cancellationToken: TestContext.Current.CancellationToken);
         var derivedDependentType = Assert.Single(derivedFromBase);
         Assert.Equal(derivedClassSymbol, derivedDependentType);
     }
@@ -169,17 +169,17 @@ public sealed class SymbolFinderTests : TestBase
             """, Net461.References.mscorlib, portableProject.Id);
 
         // get symbols for types
-        var portableCompilation = await GetPortableProject(solution).GetCompilationAsync();
+        var portableCompilation = await GetPortableProject(solution).GetCompilationAsync(TestContext.Current.CancellationToken);
         var baseClassSymbol = portableCompilation.GetTypeByMetadataName("N.BaseClass");
 
-        var normalCompilation = await solution.Projects.Single(p => p.Name == "NormalProject").GetCompilationAsync();
+        var normalCompilation = await solution.Projects.Single(p => p.Name == "NormalProject").GetCompilationAsync(TestContext.Current.CancellationToken);
         var derivedClassSymbol = normalCompilation.GetTypeByMetadataName("M.DerivedClass");
 
         // verify that the symbols are different (due to retargeting)
         Assert.NotEqual(baseClassSymbol, derivedClassSymbol.BaseType);
 
         // verify that the dependent types of `N.BaseClass` correctly resolve to `M.DerivedCLass`
-        var derivedFromBase = await SymbolFinder.FindDerivedClassesAsync(baseClassSymbol, solution, transitive: false);
+        var derivedFromBase = await SymbolFinder.FindDerivedClassesAsync(baseClassSymbol, solution, transitive: false, cancellationToken: TestContext.Current.CancellationToken);
         var derivedDependentType = Assert.Single(derivedFromBase);
         Assert.Equal(derivedClassSymbol, derivedDependentType);
     }
@@ -210,17 +210,17 @@ public sealed class SymbolFinderTests : TestBase
             """, SystemRuntimePP7Ref, portableProject.Id);
 
         // get symbols for types
-        var portableCompilation = await GetPortableProject(solution).GetCompilationAsync();
+        var portableCompilation = await GetPortableProject(solution).GetCompilationAsync(TestContext.Current.CancellationToken);
         var baseClassSymbol = portableCompilation.GetTypeByMetadataName("N.BaseClass");
 
-        var normalCompilation = await solution.Projects.Single(p => p.Name == "NormalProject").GetCompilationAsync();
+        var normalCompilation = await solution.Projects.Single(p => p.Name == "NormalProject").GetCompilationAsync(TestContext.Current.CancellationToken);
         var derivedClassSymbol = normalCompilation.GetTypeByMetadataName("M.DerivedClass");
 
         // verify that the symbols are different (due to retargeting)
         Assert.NotEqual(baseClassSymbol, derivedClassSymbol.BaseType);
 
         // verify that the dependent types of `N.BaseClass` correctly resolve to `M.DerivedCLass`
-        var derivedFromBase = await SymbolFinder.FindDerivedClassesAsync(baseClassSymbol, solution, transitive: false);
+        var derivedFromBase = await SymbolFinder.FindDerivedClassesAsync(baseClassSymbol, solution, transitive: false, cancellationToken: TestContext.Current.CancellationToken);
         var derivedDependentType = Assert.Single(derivedFromBase);
         Assert.Equal(derivedClassSymbol, derivedDependentType);
     }
@@ -252,17 +252,17 @@ public sealed class SymbolFinderTests : TestBase
             """, Net461.References.mscorlib, portableProject.Id);
 
         // get symbols for types
-        var portableCompilation = await GetPortableProject(solution).GetCompilationAsync();
+        var portableCompilation = await GetPortableProject(solution).GetCompilationAsync(TestContext.Current.CancellationToken);
         var baseClassSymbol = portableCompilation.GetTypeByMetadataName("N.BaseClass");
 
-        var normalCompilation = await solution.Projects.Single(p => p.Name == "NormalProject").GetCompilationAsync();
+        var normalCompilation = await solution.Projects.Single(p => p.Name == "NormalProject").GetCompilationAsync(TestContext.Current.CancellationToken);
         var derivedClassSymbol = normalCompilation.GetTypeByMetadataName("M.DerivedClass");
 
         // verify that the symbols are different (due to retargeting)
         Assert.NotEqual(baseClassSymbol, derivedClassSymbol.BaseType);
 
         // verify that the dependent types of `N.BaseClass` correctly resolve to `M.DerivedCLass`
-        var derivedFromBase = await SymbolFinder.FindDerivedClassesAsync(baseClassSymbol, solution, transitive: false);
+        var derivedFromBase = await SymbolFinder.FindDerivedClassesAsync(baseClassSymbol, solution, transitive: false, cancellationToken: TestContext.Current.CancellationToken);
         var derivedDependentType = Assert.Single(derivedFromBase);
         Assert.Equal(derivedClassSymbol, derivedDependentType);
     }
@@ -294,17 +294,17 @@ public sealed class SymbolFinderTests : TestBase
             """, Net40.References.mscorlib, portableProject.Id);
 
         // get symbols for types
-        var portableCompilation = await GetPortableProject(solution).GetCompilationAsync();
+        var portableCompilation = await GetPortableProject(solution).GetCompilationAsync(TestContext.Current.CancellationToken);
         var baseClassSymbol = portableCompilation.GetTypeByMetadataName("N.BaseClass");
 
-        var normalCompilation = await solution.Projects.Single(p => p.Name == "NormalProject").GetCompilationAsync();
+        var normalCompilation = await solution.Projects.Single(p => p.Name == "NormalProject").GetCompilationAsync(TestContext.Current.CancellationToken);
         var derivedClassSymbol = normalCompilation.GetTypeByMetadataName("M.DerivedClass");
 
         // verify that the symbols are different (due to retargeting)
         Assert.NotEqual(baseClassSymbol, derivedClassSymbol.BaseType);
 
         // verify that the dependent types of `N.BaseClass` correctly resolve to `M.DerivedCLass`
-        var derivedFromBase = await SymbolFinder.FindDerivedClassesAsync(baseClassSymbol, solution, transitive: false);
+        var derivedFromBase = await SymbolFinder.FindDerivedClassesAsync(baseClassSymbol, solution, transitive: false, cancellationToken: TestContext.Current.CancellationToken);
         var derivedDependentType = Assert.Single(derivedFromBase);
         Assert.Equal(derivedClassSymbol, derivedDependentType);
     }
@@ -335,17 +335,17 @@ public sealed class SymbolFinderTests : TestBase
             """, Net461.References.mscorlib, portableProject.Id);
 
         // get symbols for types
-        var portableCompilation = await GetPortableProject(solution).GetCompilationAsync();
+        var portableCompilation = await GetPortableProject(solution).GetCompilationAsync(TestContext.Current.CancellationToken);
         var baseInterfaceSymbol = portableCompilation.GetTypeByMetadataName("N.IBaseInterface");
 
-        var normalCompilation = await solution.Projects.Single(p => p.Name == "NormalProject").GetCompilationAsync();
+        var normalCompilation = await solution.Projects.Single(p => p.Name == "NormalProject").GetCompilationAsync(TestContext.Current.CancellationToken);
         var implementingClassSymbol = normalCompilation.GetTypeByMetadataName("M.ImplementingClass");
 
         // verify that the symbols are different (due to retargeting)
         Assert.NotEqual(baseInterfaceSymbol, Assert.Single(implementingClassSymbol.Interfaces));
 
         // verify that the implementing types of `N.IBaseInterface` correctly resolve to `M.ImplementingClass`
-        var typesThatImplementInterface = await SymbolFinder.FindImplementationsAsync(baseInterfaceSymbol, solution, transitive: false);
+        var typesThatImplementInterface = await SymbolFinder.FindImplementationsAsync(baseInterfaceSymbol, solution, transitive: false, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Equal(implementingClassSymbol, Assert.Single(typesThatImplementInterface));
     }
 
@@ -376,17 +376,17 @@ public sealed class SymbolFinderTests : TestBase
             """, Net461.References.mscorlib, portableProject.Id);
 
         // get symbols for types
-        var portableCompilation = await GetPortableProject(solution).GetCompilationAsync();
+        var portableCompilation = await GetPortableProject(solution).GetCompilationAsync(TestContext.Current.CancellationToken);
         var baseInterfaceSymbol = portableCompilation.GetTypeByMetadataName("N.IBaseInterface");
 
-        var normalCompilation = await solution.Projects.Single(p => p.Name == "NormalProject").GetCompilationAsync();
+        var normalCompilation = await solution.Projects.Single(p => p.Name == "NormalProject").GetCompilationAsync(TestContext.Current.CancellationToken);
         var implementingClassSymbol = normalCompilation.GetTypeByMetadataName("M.ImplementingClass");
 
         // verify that the symbols are different (due to retargeting)
         Assert.NotEqual(baseInterfaceSymbol, Assert.Single(implementingClassSymbol.Interfaces));
 
         // verify that the implementing types of `N.IBaseInterface` correctly resolve to `M.ImplementingClass`
-        var typesThatImplementInterface = await SymbolFinder.FindImplementationsAsync(baseInterfaceSymbol, solution, transitive: false);
+        var typesThatImplementInterface = await SymbolFinder.FindImplementationsAsync(baseInterfaceSymbol, solution, transitive: false, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Equal(implementingClassSymbol, Assert.Single(typesThatImplementInterface));
     }
 
@@ -416,17 +416,17 @@ public sealed class SymbolFinderTests : TestBase
             """, Net40.References.mscorlib, portableProject.Id);
 
         // get symbols for types
-        var portableCompilation = await GetPortableProject(solution).GetCompilationAsync();
+        var portableCompilation = await GetPortableProject(solution).GetCompilationAsync(TestContext.Current.CancellationToken);
         var baseInterfaceSymbol = portableCompilation.GetTypeByMetadataName("N.IBaseInterface");
 
-        var normalCompilation = await solution.Projects.Single(p => p.Name == "NormalProject").GetCompilationAsync();
+        var normalCompilation = await solution.Projects.Single(p => p.Name == "NormalProject").GetCompilationAsync(TestContext.Current.CancellationToken);
         var implementingClassSymbol = normalCompilation.GetTypeByMetadataName("M.ImplementingClass");
 
         // verify that the symbols are different (due to retargeting)
         Assert.NotEqual(baseInterfaceSymbol, Assert.Single(implementingClassSymbol.Interfaces));
 
         // verify that the implementing types of `N.IBaseInterface` correctly resolve to `M.ImplementingClass`
-        var typesThatImplementInterface = await SymbolFinder.FindImplementationsAsync(baseInterfaceSymbol, solution, transitive: false);
+        var typesThatImplementInterface = await SymbolFinder.FindImplementationsAsync(baseInterfaceSymbol, solution, transitive: false, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Equal(implementingClassSymbol, Assert.Single(typesThatImplementInterface));
     }
 
@@ -440,19 +440,19 @@ public sealed class SymbolFinderTests : TestBase
         solution = AddProjectWithMetadataReferences(solution, "NormalProject", LanguageNames.CSharp, @"", Net40.References.mscorlib);
 
         // get symbols for types
-        var compilation = await GetNormalProject(solution).GetCompilationAsync();
+        var compilation = await GetNormalProject(solution).GetCompilationAsync(TestContext.Current.CancellationToken);
         var rootType = compilation.GetTypeByMetadataName("System.IO.Stream");
 
         Assert.NotNull(rootType);
 
         var immediateDerived = await SymbolFinder.FindDerivedClassesAsync(
-            rootType, solution, transitive: false);
+            rootType, solution, transitive: false, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.NotEmpty(immediateDerived);
         Assert.True(immediateDerived.All(d => d.BaseType.Equals(rootType)));
 
         var transitiveDerived = await SymbolFinder.FindDerivedClassesAsync(
-            rootType, solution, transitive: true);
+            rootType, solution, transitive: true, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.NotEmpty(transitiveDerived);
         Assert.True(transitiveDerived.All(d => d.GetBaseTypes().Contains(rootType)), "All results must transitively derive from the type");
@@ -485,13 +485,13 @@ public sealed class SymbolFinderTests : TestBase
             """, Net40.References.mscorlib);
 
         // get symbols for types
-        var compilation = await GetNormalProject(solution).GetCompilationAsync();
+        var compilation = await GetNormalProject(solution).GetCompilationAsync(TestContext.Current.CancellationToken);
         var rootType = compilation.GetTypeByMetadataName("IA");
 
         Assert.NotNull(rootType);
 
         var immediateDerived = await SymbolFinder.FindDerivedInterfacesAsync(
-            rootType, solution, transitive: false);
+            rootType, solution, transitive: false, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.NotEmpty(immediateDerived);
         AssertEx.SetEqual(immediateDerived.Select(d => d.Name),
@@ -499,7 +499,7 @@ public sealed class SymbolFinderTests : TestBase
         Assert.True(immediateDerived.All(d => d.Interfaces.Contains(rootType)));
 
         var transitiveDerived = await SymbolFinder.FindDerivedInterfacesAsync(
-            rootType, solution, transitive: true);
+            rootType, solution, transitive: true, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.NotEmpty(transitiveDerived);
         AssertEx.SetEqual(transitiveDerived.Select(d => d.Name),
@@ -537,13 +537,13 @@ public sealed class SymbolFinderTests : TestBase
             """, Net40.References.mscorlib);
 
         // get symbols for types
-        var compilation = await GetNormalProject(solution).GetCompilationAsync();
+        var compilation = await GetNormalProject(solution).GetCompilationAsync(TestContext.Current.CancellationToken);
         var rootType = compilation.GetTypeByMetadataName("IA");
 
         Assert.NotNull(rootType);
 
         var immediateImpls = await SymbolFinder.FindImplementationsAsync(
-            rootType, solution, transitive: false);
+            rootType, solution, transitive: false, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.NotEmpty(immediateImpls);
         Assert.True(immediateImpls.All(d => d.Interfaces.Contains(rootType)));
@@ -551,7 +551,7 @@ public sealed class SymbolFinderTests : TestBase
             ["B1", "B2", "B3", "C2", "S1"]);
 
         var transitiveImpls = await SymbolFinder.FindImplementationsAsync(
-            rootType, solution, transitive: true);
+            rootType, solution, transitive: true, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.NotEmpty(transitiveImpls);
         AssertEx.SetEqual(transitiveImpls.Select(d => d.Name),
@@ -574,13 +574,13 @@ public sealed class SymbolFinderTests : TestBase
             """, Net40.References.mscorlib);
 
         // get symbols for types
-        var compilation = await GetNormalProject(solution).GetCompilationAsync();
+        var compilation = await GetNormalProject(solution).GetCompilationAsync(TestContext.Current.CancellationToken);
         var rootType = compilation.GetTypeByMetadataName("System.ICloneable");
 
         Assert.NotNull(rootType);
 
         var transitiveImpls = await SymbolFinder.FindImplementationsAsync(
-            rootType, solution, transitive: true);
+            rootType, solution, transitive: true, cancellationToken: TestContext.Current.CancellationToken);
 
         var delegates = transitiveImpls.Where(i => i.TypeKind == TypeKind.Delegate);
 
@@ -604,13 +604,13 @@ public sealed class SymbolFinderTests : TestBase
             """, Net40.References.mscorlib);
 
         // get symbols for types
-        var compilation = await GetNormalProject(solution).GetCompilationAsync();
+        var compilation = await GetNormalProject(solution).GetCompilationAsync(TestContext.Current.CancellationToken);
         var rootType = compilation.GetTypeByMetadataName("System.IComparable");
 
         Assert.NotNull(rootType);
 
         var transitiveImpls = await SymbolFinder.FindImplementationsAsync(
-            rootType, solution, transitive: true);
+            rootType, solution, transitive: true, cancellationToken: TestContext.Current.CancellationToken);
 
         var enums = transitiveImpls.Where(i => i.TypeKind == TypeKind.Enum);
 
@@ -647,11 +647,11 @@ public sealed class SymbolFinderTests : TestBase
         var otherProject = solution.Projects.Single(p => p != csProject);
         var csDoc = csProject.Documents.Single();
 
-        var semanticModel = await csDoc.GetSemanticModelAsync();
-        var csRoot = await csDoc.GetSyntaxRootAsync();
+        var semanticModel = await csDoc.GetSemanticModelAsync(TestContext.Current.CancellationToken);
+        var csRoot = await csDoc.GetSyntaxRootAsync(TestContext.Current.CancellationToken);
 
         var firstDecl = csRoot.DescendantNodes().First(d => d is CSharp.Syntax.TypeDeclarationSyntax);
-        var firstType = (INamedTypeSymbol)semanticModel.GetDeclaredSymbol(firstDecl);
+        var firstType = (INamedTypeSymbol)semanticModel.GetDeclaredSymbol(firstDecl, cancellationToken: TestContext.Current.CancellationToken);
 
         // Should find one result in the c# project.
         var results = await SymbolFinder.FindDerivedClassesArrayAsync(firstType, solution, transitive: true, ImmutableHashSet.Create(csProject), CancellationToken.None);
@@ -703,26 +703,26 @@ public sealed class SymbolFinderTests : TestBase
         normalProject1 = solution.GetProject(normalProject1.Id);
         var normalProject2 = solution.Projects.Single(p => p != normalProject1);
 
-        var compilation = await normalProject1.GetCompilationAsync();
+        var compilation = await normalProject1.GetCompilationAsync(TestContext.Current.CancellationToken);
 
         {
             var baseClass = compilation.GetTypeByMetadataName("N_Main.T_BaseProject_BaseClass");
             var typesThatDerive = await SymbolFinder.FindDerivedClassesArrayAsync(
-                baseClass, solution, transitive: true, ImmutableHashSet.Create(normalProject2));
+                baseClass, solution, transitive: true, ImmutableHashSet.Create(normalProject2), cancellationToken: TestContext.Current.CancellationToken);
             Assert.True(typesThatDerive.Any(t => t.Name == "T_DependProject_Class"));
         }
 
         {
             var baseClass = compilation.GetTypeByMetadataName("N_Main.T_BaseProject_DerivedClass1");
             var typesThatDerive = await SymbolFinder.FindDerivedClassesArrayAsync(
-                baseClass, solution, transitive: true, ImmutableHashSet.Create(normalProject2));
+                baseClass, solution, transitive: true, ImmutableHashSet.Create(normalProject2), cancellationToken: TestContext.Current.CancellationToken);
             Assert.True(typesThatDerive.Any(t => t.Name == "T_DependProject_Class"));
         }
 
         {
             var baseClass = compilation.GetTypeByMetadataName("N_Main.T_BaseProject_DerivedClass2");
             var typesThatDerive = await SymbolFinder.FindDerivedClassesArrayAsync(
-                baseClass, solution, transitive: true, ImmutableHashSet.Create(normalProject2));
+                baseClass, solution, transitive: true, ImmutableHashSet.Create(normalProject2), cancellationToken: TestContext.Current.CancellationToken);
             Assert.True(typesThatDerive.Any(t => t.Name == "T_DependProject_Class"));
         }
     }
@@ -757,8 +757,8 @@ public sealed class SymbolFinderTests : TestBase
             """, Net40.References.mscorlib, portableProject1.Id);
 
         // get symbols for types
-        var compilation1 = await solution.Projects.Single(p => p.Name == "PortableProject1").GetCompilationAsync();
-        var compilation2 = await solution.Projects.Single(p => p.Name == "PortableProject2").GetCompilationAsync();
+        var compilation1 = await solution.Projects.Single(p => p.Name == "PortableProject1").GetCompilationAsync(TestContext.Current.CancellationToken);
+        var compilation2 = await solution.Projects.Single(p => p.Name == "PortableProject2").GetCompilationAsync(TestContext.Current.CancellationToken);
 
         var classSymbol = compilation2.GetTypeByMetadataName("M.C");
         var methodSymbol = classSymbol.GetMembers("M").Single();
@@ -790,7 +790,7 @@ public sealed class SymbolFinderTests : TestBase
         var portableProject1 = GetPortableProject(solution);
 
         // get symbols for types
-        var portableCompilation = await GetPortableProject(solution).GetCompilationAsync();
+        var portableCompilation = await GetPortableProject(solution).GetCompilationAsync(TestContext.Current.CancellationToken);
         var baseInterfaceSymbol = portableCompilation.GetTypeByMetadataName("N.I");
         var namespaceSymbol = baseInterfaceSymbol.ContainingNamespace;
 
@@ -818,7 +818,7 @@ public sealed class SymbolFinderTests : TestBase
         solution = AddProjectWithMetadataReferences(solution, "SourceProject", LanguageNames.CSharp, "", Net40.References.mscorlib, referencedProjectId);
 
         // Get the symbol for ReferencedClass from the using project's compilation
-        var sourceCompilation = await solution.Projects.Single(p => p.Name == "SourceProject").GetCompilationAsync();
+        var sourceCompilation = await solution.Projects.Single(p => p.Name == "SourceProject").GetCompilationAsync(TestContext.Current.CancellationToken);
         var classInSource = sourceCompilation.GetTypeByMetadataName("N.ReferencedClass");
 
         // It should be a metadata symbol (from assembly reference)
@@ -862,11 +862,11 @@ public sealed class SymbolFinderTests : TestBase
 
         // Fetch the C# compilation to ensure we produce all compilations, and then make a change to the VB project and freeze it.
         // At this point we won't create more skeleton references for the VB reference, but we also won't have an up-to-date compilation.
-        await solution.Projects.Single(p => p.Name == "SourceProject").GetCompilationAsync();
+        await solution.Projects.Single(p => p.Name == "SourceProject").GetCompilationAsync(TestContext.Current.CancellationToken);
         solution = solution.GetProject(referencedProjectId).Documents.Single().WithText(SourceText.From(code.Replace('0', '1')))
             .Project.Solution.WithFrozenPartialCompilations(CancellationToken.None);
 
-        var sourceCompilation = await solution.Projects.Single(p => p.Name == "SourceProject").GetCompilationAsync();
+        var sourceCompilation = await solution.Projects.Single(p => p.Name == "SourceProject").GetCompilationAsync(TestContext.Current.CancellationToken);
         var classInSource = sourceCompilation.GetTypeByMetadataName("N.ReferencedClass");
 
         // It should be a metadata symbol (from assembly reference)

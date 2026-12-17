@@ -899,7 +899,7 @@ public sealed class GenerateDefaultConstructorsTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
 #if !CODE_STYLE
         await TestRefactoringMissingAsync(source);

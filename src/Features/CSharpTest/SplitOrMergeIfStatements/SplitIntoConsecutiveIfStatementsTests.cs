@@ -650,7 +650,7 @@ public sealed class SplitIntoConsecutiveIfStatementsTests
                 """,
             CompilerDiagnostics = CompilerDiagnostics.None,
             CodeActionValidationMode = CodeActionValidationMode.None,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task SplitWithElseStatementInsideBlock()
@@ -1342,5 +1342,5 @@ public sealed class SplitIntoConsecutiveIfStatementsTests
                 """,
             LanguageVersion = LanguageVersion.CSharp9,
             TestState = { OutputKind = OutputKind.ConsoleApplication }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 }

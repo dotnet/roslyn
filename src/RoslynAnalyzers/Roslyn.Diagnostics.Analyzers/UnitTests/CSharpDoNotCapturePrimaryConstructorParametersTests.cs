@@ -24,7 +24,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                 }
                 """,
                 LanguageVersion = Microsoft.CodeAnalysis.CSharp.LanguageVersion.CSharp12,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
 
         [Fact]
         public Task ErrorOnCapture_InProperty()
@@ -41,7 +41,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                 }
                 """,
                 LanguageVersion = Microsoft.CodeAnalysis.CSharp.LanguageVersion.CSharp12,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
 
         [Fact]
         public Task ErrorOnCapture_InIndexer()
@@ -58,7 +58,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                 }
                 """,
                 LanguageVersion = Microsoft.CodeAnalysis.CSharp.LanguageVersion.CSharp12,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
 
         [Fact]
         public Task ErrorOnCapture_InEvent()
@@ -75,7 +75,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                 }
                 """,
                 LanguageVersion = Microsoft.CodeAnalysis.CSharp.LanguageVersion.CSharp12,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
 
         [Fact]
         public Task ErrorOnCapture_UseInSubsequentConstructor()
@@ -97,7 +97,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                     // /0/Test0.cs(5,13): error CS9105: Cannot use primary constructor parameter 'int i' in this context.
                     DiagnosticResult.CompilerError("CS9105").WithSpan(5, 13, 5, 14).WithArguments("int i"),
                 }
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
 
         [Fact]
         public Task NoError_PassToBase()
@@ -108,7 +108,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                 class Derived(int i) : Base(i);
                 """,
                 LanguageVersion = Microsoft.CodeAnalysis.CSharp.LanguageVersion.CSharp12,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
 
         [Fact]
         public Task NoError_FieldInitializer()
@@ -121,7 +121,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                 }
                 """,
                 LanguageVersion = Microsoft.CodeAnalysis.CSharp.LanguageVersion.CSharp12,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
 
         [Fact]
         public Task NoError_PropertyInitializer()
@@ -134,7 +134,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                 }
                 """,
                 LanguageVersion = Microsoft.CodeAnalysis.CSharp.LanguageVersion.CSharp12,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
 
         [Fact]
         public Task NoError_CapturedInLambda()
@@ -146,7 +146,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                 public class Derived(int i) : Base(() => Console.WriteLine(i));
                 """,
                 LanguageVersion = Microsoft.CodeAnalysis.CSharp.LanguageVersion.CSharp12,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
 
         [Fact]
         public Task NoError_LocalFunctionParameterReference()
@@ -170,6 +170,6 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                 }
                 """,
                 LanguageVersion = Microsoft.CodeAnalysis.CSharp.LanguageVersion.CSharp12,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
     }
 }

@@ -55,7 +55,7 @@ public sealed class FormatterTests
         var formattedDocument = await Formatter.FormatAsync(document, spans: null, options: null, CancellationToken.None);
 #pragma warning restore RS0030 // Do not used banned APIs
 
-        var formattedText = await formattedDocument.GetTextAsync();
+        var formattedText = await formattedDocument.GetTextAsync(TestContext.Current.CancellationToken);
         var escapedNewLine = Environment.NewLine.Replace("\r", @"\r").Replace("\n", @"\n");
         AssertEx.Equal($"Formatted with options: LineFormattingOptions {{ UseTabs = False, TabSize = 4, IndentationSize = 4, NewLine = {escapedNewLine} }}", formattedText.ToString());
     }
@@ -79,7 +79,7 @@ public sealed class FormatterTests
         document = document.Project.Solution.WithOptions(solutionOptions).GetRequiredDocument(document.Id);
 
 #pragma warning disable RS0030 // Do not used banned APIs
-        var documentOptions = await document.GetOptionsAsync();
+        var documentOptions = await document.GetOptionsAsync(TestContext.Current.CancellationToken);
         Assert.Equal(7, documentOptions.GetOption(FormattingOptions.IndentationSize));
 #pragma warning restore
 
@@ -93,7 +93,7 @@ public sealed class FormatterTests
         var formattedDocument = await Formatter.FormatAsync(document, spans: null, options, CancellationToken.None);
 #pragma warning restore
 
-        var formattedText = await formattedDocument.GetTextAsync();
+        var formattedText = await formattedDocument.GetTextAsync(TestContext.Current.CancellationToken);
 
         if (passExplicitOptions)
         {

@@ -53,7 +53,7 @@ namespace Microsoft.CodeAnalysis.Testing
             {
                 TestCode = testCode,
                 FixedCode = fixedCode,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -85,7 +85,7 @@ namespace Microsoft.CodeAnalysis.Testing
             {
                 TestCode = testCode,
                 FixedCode = fixedCode,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
 #if !NETCOREAPP1_1 && !NET46
@@ -118,7 +118,7 @@ namespace Microsoft.CodeAnalysis.Testing
             {
                 TestCode = testCode,
                 FixedCode = fixedCode,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 #endif
 
@@ -153,7 +153,7 @@ namespace Microsoft.CodeAnalysis.Testing
                 TestCode = testCode,
                 FixedCode = fixedCode,
                 CodeActionIndex = index,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Theory]
@@ -187,7 +187,7 @@ namespace Microsoft.CodeAnalysis.Testing
                 TestCode = testCode,
                 FixedCode = fixedCode,
                 CodeActionEquivalenceKey = equivalenceKey,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Theory]
@@ -222,7 +222,7 @@ namespace Microsoft.CodeAnalysis.Testing
                 FixedCode = fixedCode,
                 CodeActionIndex = index,
                 CodeActionEquivalenceKey = equivalenceKey,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Theory]
@@ -259,7 +259,7 @@ namespace Microsoft.CodeAnalysis.Testing
                 FixedCode = fixedCode,
                 CodeActionIndex = index,
                 CodeActionEquivalenceKey = equivalenceKey,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -293,7 +293,7 @@ namespace Microsoft.CodeAnalysis.Testing
                     FixedCode = fixedCode,
                     CodeActionIndex = 1,
                     CodeActionEquivalenceKey = "ReplaceZeroFix_1",
-                }.RunAsync();
+                }.RunAsync(TestContext.Current.CancellationToken);
             });
 
             Assert.Equal(
@@ -333,7 +333,7 @@ namespace Microsoft.CodeAnalysis.Testing
                 CodeActionIndex = 1,
                 CodeActionEquivalenceKey = "ReplaceZeroFix_2",
                 CodeActionVerifier = (codeAction, verifier) => verifier.Equal("ThisToBase", codeAction.Title),
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -367,7 +367,7 @@ namespace Microsoft.CodeAnalysis.Testing
                     CodeActionIndex = 1,
                     CodeActionEquivalenceKey = "ReplaceZeroFix_2",
                     CodeActionVerifier = (codeAction, verifier) => verifier.Equal("Expected title", codeAction.Title),
-                }.RunAsync();
+                }.RunAsync(TestContext.Current.CancellationToken);
             });
 
             Assert.Equal(

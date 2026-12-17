@@ -46,7 +46,7 @@ class C
                         return solution.WithProjectCompilationOptions(projectId, options);
                     },
                 }
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
 
             specificOption = new KeyValuePair<string, ReportDiagnostic>(DiagnosticIds.SymbolAnalyzerRuleId, ReportDiagnostic.Suppress);
             await new CSharpAnalyzerTest<CompilationAnalyzer, DefaultVerifier>
@@ -67,7 +67,7 @@ class C
                         return solution.WithProjectCompilationOptions(projectId, options);
                     },
                 }
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
     }
 }

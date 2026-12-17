@@ -44,14 +44,14 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                 ReferenceAssemblies = AdditionalMetadataReferences.DefaultWithXUnit,
                 TestState = { Sources = { code } },
                 SolutionTransforms = { WithoutSuppressedDiagnosticsTransform },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
 
             await new TestWithSuppressor
             {
                 ReferenceAssemblies = AdditionalMetadataReferences.DefaultWithXUnit,
                 TestState = { Sources = { code }, MarkupHandling = MarkupMode.Ignore, },
                 SolutionTransforms = { WithoutSuppressedDiagnosticsTransform },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact(Skip = "https://github.com/dotnet/roslyn/issues/41584")]
@@ -71,14 +71,14 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                 ReferenceAssemblies = AdditionalMetadataReferences.DefaultWithXUnit,
                 TestState = { Sources = { code } },
                 SolutionTransforms = { WithoutSuppressedDiagnosticsTransform },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
 
             await new TestWithSuppressor
             {
                 ReferenceAssemblies = AdditionalMetadataReferences.DefaultWithXUnit,
                 TestState = { Sources = { code }, MarkupHandling = MarkupMode.Ignore, },
                 SolutionTransforms = { WithoutSuppressedDiagnosticsTransform },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -98,7 +98,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
             {
                 ReferenceAssemblies = AdditionalMetadataReferences.DefaultWithXUnit,
                 TestState = { Sources = { code } },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [DiagnosticAnalyzer(LanguageNames.CSharp)]

@@ -920,7 +920,7 @@ public sealed class ConvertConcatenationToInterpolatedStringTests
                 const string Message = Hello + " " + [||]World;
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/40413")]
     public Task TestConcatenationWithConstMember()
@@ -943,7 +943,7 @@ public sealed class ConvertConcatenationToInterpolatedStringTests
                     const string Message = $"{Hello} {World}";
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/40413")]
     public async Task TestConcatenationWithConstDeclaration()
@@ -962,7 +962,7 @@ public sealed class ConvertConcatenationToInterpolatedStringTests
         {
             LanguageVersion = LanguageVersion.CSharp9,
             TestCode = code,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
         await new VerifyCS.Test
         {
@@ -978,7 +978,7 @@ public sealed class ConvertConcatenationToInterpolatedStringTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/40413")]
@@ -1178,7 +1178,7 @@ public sealed class ConvertConcatenationToInterpolatedStringTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/69721")]
     public Task TestToString1_Net6()
@@ -1209,7 +1209,7 @@ public sealed class ConvertConcatenationToInterpolatedStringTests
                 }
                 """,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net60,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/69721")]
     public Task TestToString2()
@@ -1233,7 +1233,7 @@ public sealed class ConvertConcatenationToInterpolatedStringTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/69721")]
     public Task TestToString2_Net6()
@@ -1258,7 +1258,7 @@ public sealed class ConvertConcatenationToInterpolatedStringTests
                 }
                 """,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net60,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/61256")]
     public Task TestWithRawString()
@@ -1278,7 +1278,7 @@ public sealed class ConvertConcatenationToInterpolatedStringTests
                 }
                 """",
             LanguageVersion = LanguageVersion.CSharp11,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/68425")]
     public Task TestQuoteCharacter1()
@@ -1303,7 +1303,7 @@ public sealed class ConvertConcatenationToInterpolatedStringTests
                 }
                 """,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net60,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/68425")]
     public Task TestQuoteCharacter2()
@@ -1319,5 +1319,5 @@ public sealed class ConvertConcatenationToInterpolatedStringTests
                 }
                 """,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net60,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 }

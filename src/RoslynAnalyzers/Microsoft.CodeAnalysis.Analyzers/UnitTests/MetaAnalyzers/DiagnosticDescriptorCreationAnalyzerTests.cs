@@ -683,7 +683,7 @@ namespace Microsoft.CodeAnalysis.Analyzers.UnitTests.MetaAnalyzers
                     }
                 },
                 SolutionTransforms = { WithoutEnableReleaseTrackingWarning }
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -760,7 +760,7 @@ namespace Microsoft.CodeAnalysis.Analyzers.UnitTests.MetaAnalyzers
                     }
                 },
                 SolutionTransforms = { WithoutEnableReleaseTrackingWarning }
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -830,7 +830,7 @@ namespace Microsoft.CodeAnalysis.Analyzers.UnitTests.MetaAnalyzers
                     }
                 },
                 SolutionTransforms = { WithoutEnableReleaseTrackingWarning }
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -894,7 +894,7 @@ namespace Microsoft.CodeAnalysis.Analyzers.UnitTests.MetaAnalyzers
                     }
                 },
                 SolutionTransforms = { WithoutEnableReleaseTrackingWarning }
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -980,7 +980,7 @@ namespace Microsoft.CodeAnalysis.Analyzers.UnitTests.MetaAnalyzers
                     }
                 },
                 SolutionTransforms = { WithoutEnableReleaseTrackingWarning }
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -1054,7 +1054,7 @@ namespace Microsoft.CodeAnalysis.Analyzers.UnitTests.MetaAnalyzers
                     """) }
                 },
                 SolutionTransforms = { WithoutEnableReleaseTrackingWarning }
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -1122,7 +1122,7 @@ namespace Microsoft.CodeAnalysis.Analyzers.UnitTests.MetaAnalyzers
                     }
                 },
                 SolutionTransforms = { WithoutEnableReleaseTrackingWarning }
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -1179,7 +1179,7 @@ namespace Microsoft.CodeAnalysis.Analyzers.UnitTests.MetaAnalyzers
                     """) }
                 },
                 SolutionTransforms = { WithoutEnableReleaseTrackingWarning }
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         #endregion
@@ -1289,7 +1289,7 @@ namespace Microsoft.CodeAnalysis.Analyzers.UnitTests.MetaAnalyzers
                     }
                 },
                 SolutionTransforms = { WithoutEnableReleaseTrackingWarning }
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         #endregion
@@ -1691,7 +1691,7 @@ namespace Microsoft.CodeAnalysis.Analyzers.UnitTests.MetaAnalyzers
                     (solution, projectId) => solution.GetProject(projectId)!.WithAssemblyName(assemblyName).Solution,
                     WithoutEnableReleaseTrackingWarning,
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
 
             await new VerifyVB.Test
             {
@@ -1724,7 +1724,7 @@ namespace Microsoft.CodeAnalysis.Analyzers.UnitTests.MetaAnalyzers
                     (solution, projectId) => solution.GetProject(projectId)!.WithAssemblyName(assemblyName).Solution,
                     WithoutEnableReleaseTrackingWarning,
                 }
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         #endregion
@@ -4482,7 +4482,7 @@ namespace Microsoft.CodeAnalysis.Analyzers.UnitTests.MetaAnalyzers
 
             test.SolutionTransforms.Add(WithoutEnableReleaseTrackingWarning);
             test.ExpectedDiagnostics.AddRange(expected);
-            await test.RunAsync();
+            await test.RunAsync(TestContext.Current.CancellationToken);
         }
 
         #region Helpers

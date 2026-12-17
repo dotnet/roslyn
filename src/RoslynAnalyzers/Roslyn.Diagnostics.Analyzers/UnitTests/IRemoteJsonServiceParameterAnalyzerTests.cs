@@ -46,7 +46,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
 
                     {{Boilerplate}}
                     """,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
 
         [Fact]
         public Task NoProblematicTypes_NoReport()
@@ -62,7 +62,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
 
                     {{Boilerplate}}
                     """,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
 
         [Fact]
         public Task DocumentId_Report()
@@ -79,6 +79,6 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
 
                     {{Boilerplate}}
                     """,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
     }
 }

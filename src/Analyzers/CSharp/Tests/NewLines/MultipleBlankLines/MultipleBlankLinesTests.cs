@@ -26,7 +26,7 @@ public sealed class MultipleBlankLinesTests
             // comment
             """,
             Options = { { CodeStyleOptions2.AllowMultipleBlankLines, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestTwoBlankLineAtTopOfFile()
@@ -42,7 +42,7 @@ public sealed class MultipleBlankLinesTests
             // comment
             """,
             Options = { { CodeStyleOptions2.AllowMultipleBlankLines, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestTwoBlankLineAtTopOfFile_NotWithOptionOff()
@@ -54,7 +54,7 @@ public sealed class MultipleBlankLinesTests
             // comment
             """,
             Options = { { CodeStyleOptions2.AllowMultipleBlankLines, CodeStyleOption2.TrueWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestThreeBlankLineAtTopOfFile()
@@ -71,7 +71,7 @@ public sealed class MultipleBlankLinesTests
             // comment
             """,
             Options = { { CodeStyleOptions2.AllowMultipleBlankLines, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestFourBlankLineAtTopOfFile()
@@ -89,7 +89,7 @@ public sealed class MultipleBlankLinesTests
             // comment
             """,
             Options = { { CodeStyleOptions2.AllowMultipleBlankLines, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestOneBlankLineAtTopOfEmptyFile()
@@ -100,7 +100,7 @@ public sealed class MultipleBlankLinesTests
 
             """,
             Options = { { CodeStyleOptions2.AllowMultipleBlankLines, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestTwoBlankLinesAtTopOfEmptyFile()
@@ -116,7 +116,7 @@ public sealed class MultipleBlankLinesTests
 
             """,
             Options = { { CodeStyleOptions2.AllowMultipleBlankLines, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestThreeBlankLinesAtTopOfEmptyFile()
@@ -133,7 +133,7 @@ public sealed class MultipleBlankLinesTests
 
             """,
             Options = { { CodeStyleOptions2.AllowMultipleBlankLines, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestFourBlankLinesAtTopOfEmptyFile()
@@ -151,7 +151,7 @@ public sealed class MultipleBlankLinesTests
 
             """,
             Options = { { CodeStyleOptions2.AllowMultipleBlankLines, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNoBlankLineAtEndOfFile_1()
@@ -163,7 +163,7 @@ public sealed class MultipleBlankLinesTests
             }
             """,
             Options = { { CodeStyleOptions2.AllowMultipleBlankLines, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNoBlankLineAtEndOfFile_2()
@@ -176,7 +176,7 @@ public sealed class MultipleBlankLinesTests
 
             """,
             Options = { { CodeStyleOptions2.AllowMultipleBlankLines, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestOneBlankLineAtEndOfFile()
@@ -190,7 +190,7 @@ public sealed class MultipleBlankLinesTests
 
             """,
             Options = { { CodeStyleOptions2.AllowMultipleBlankLines, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestTwoBlankLineAtEndOfFile()
@@ -212,7 +212,7 @@ public sealed class MultipleBlankLinesTests
 
             """,
             Options = { { CodeStyleOptions2.AllowMultipleBlankLines, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestThreeBlankLineAtEndOfFile()
@@ -235,7 +235,7 @@ public sealed class MultipleBlankLinesTests
 
             """,
             Options = { { CodeStyleOptions2.AllowMultipleBlankLines, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestFourBlankLineAtEndOfFile()
@@ -259,7 +259,7 @@ public sealed class MultipleBlankLinesTests
 
             """,
             Options = { { CodeStyleOptions2.AllowMultipleBlankLines, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNoBlankLineBetweenTokens()
@@ -271,7 +271,7 @@ public sealed class MultipleBlankLinesTests
             }
             """,
             Options = { { CodeStyleOptions2.AllowMultipleBlankLines, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestOneBlankLineBetweenTokens()
@@ -284,7 +284,7 @@ public sealed class MultipleBlankLinesTests
             }
             """,
             Options = { { CodeStyleOptions2.AllowMultipleBlankLines, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestTwoBlankLineBetweenTokens()
@@ -304,7 +304,7 @@ public sealed class MultipleBlankLinesTests
             }
             """,
             Options = { { CodeStyleOptions2.AllowMultipleBlankLines, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestThreeBlankLineBetweenTokens()
@@ -325,7 +325,7 @@ public sealed class MultipleBlankLinesTests
             }
             """,
             Options = { { CodeStyleOptions2.AllowMultipleBlankLines, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestFourBlankLineBetweenTokens()
@@ -347,7 +347,7 @@ public sealed class MultipleBlankLinesTests
             }
             """,
             Options = { { CodeStyleOptions2.AllowMultipleBlankLines, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNoBlankLineAfterComment()
@@ -360,7 +360,7 @@ public sealed class MultipleBlankLinesTests
             }
             """,
             Options = { { CodeStyleOptions2.AllowMultipleBlankLines, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestOneBlankLineAfterComment()
@@ -374,7 +374,7 @@ public sealed class MultipleBlankLinesTests
             }
             """,
             Options = { { CodeStyleOptions2.AllowMultipleBlankLines, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestTwoBlankLineAfterComment()
@@ -396,7 +396,7 @@ public sealed class MultipleBlankLinesTests
             }
             """,
             Options = { { CodeStyleOptions2.AllowMultipleBlankLines, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestThreeBlankLineAfterComment()
@@ -419,7 +419,7 @@ public sealed class MultipleBlankLinesTests
             }
             """,
             Options = { { CodeStyleOptions2.AllowMultipleBlankLines, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestFourBlankLineAfterComment()
@@ -442,7 +442,7 @@ public sealed class MultipleBlankLinesTests
             }
             """,
             Options = { { CodeStyleOptions2.AllowMultipleBlankLines, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNoBlankLineAfterDirective()
@@ -456,7 +456,7 @@ public sealed class MultipleBlankLinesTests
             """,
             LanguageVersion = Microsoft.CodeAnalysis.CSharp.LanguageVersion.CSharp8,
             Options = { { CodeStyleOptions2.AllowMultipleBlankLines, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestOneBlankLineAfterDirective()
@@ -471,7 +471,7 @@ public sealed class MultipleBlankLinesTests
             """,
             LanguageVersion = Microsoft.CodeAnalysis.CSharp.LanguageVersion.CSharp8,
             Options = { { CodeStyleOptions2.AllowMultipleBlankLines, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestTwoBlankLineAfterDirective()
@@ -494,7 +494,7 @@ public sealed class MultipleBlankLinesTests
             """,
             LanguageVersion = Microsoft.CodeAnalysis.CSharp.LanguageVersion.CSharp8,
             Options = { { CodeStyleOptions2.AllowMultipleBlankLines, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestThreeBlankLineAfterDirective()
@@ -518,7 +518,7 @@ public sealed class MultipleBlankLinesTests
             """,
             LanguageVersion = Microsoft.CodeAnalysis.CSharp.LanguageVersion.CSharp8,
             Options = { { CodeStyleOptions2.AllowMultipleBlankLines, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestFourBlankLineAfterDirective()
@@ -542,7 +542,7 @@ public sealed class MultipleBlankLinesTests
             """,
             LanguageVersion = Microsoft.CodeAnalysis.CSharp.LanguageVersion.CSharp8,
             Options = { { CodeStyleOptions2.AllowMultipleBlankLines, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNoBlankLineAfterDocComment()
@@ -556,7 +556,7 @@ public sealed class MultipleBlankLinesTests
             }
             """,
             Options = { { CodeStyleOptions2.AllowMultipleBlankLines, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestOneBlankLineAfterDocComment()
@@ -571,7 +571,7 @@ public sealed class MultipleBlankLinesTests
             }
             """,
             Options = { { CodeStyleOptions2.AllowMultipleBlankLines, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestTwoBlankLineAfterDocComment()
@@ -595,7 +595,7 @@ public sealed class MultipleBlankLinesTests
             }
             """,
             Options = { { CodeStyleOptions2.AllowMultipleBlankLines, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestThreeBlankLineAfterDocComment()
@@ -620,7 +620,7 @@ public sealed class MultipleBlankLinesTests
             }
             """,
             Options = { { CodeStyleOptions2.AllowMultipleBlankLines, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestFourBlankLineAfterDocComment()
@@ -646,7 +646,7 @@ public sealed class MultipleBlankLinesTests
             }
             """,
             Options = { { CodeStyleOptions2.AllowMultipleBlankLines, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNoBlankLineAllConstructs()
@@ -662,7 +662,7 @@ public sealed class MultipleBlankLinesTests
             """,
             LanguageVersion = Microsoft.CodeAnalysis.CSharp.LanguageVersion.CSharp8,
             Options = { { CodeStyleOptions2.AllowMultipleBlankLines, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestOneBlankLineAllConstructs()
@@ -682,7 +682,7 @@ public sealed class MultipleBlankLinesTests
             """,
             LanguageVersion = Microsoft.CodeAnalysis.CSharp.LanguageVersion.CSharp8,
             Options = { { CodeStyleOptions2.AllowMultipleBlankLines, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestTwoBlankLineAllConstructs()
@@ -718,7 +718,7 @@ public sealed class MultipleBlankLinesTests
             """,
             LanguageVersion = Microsoft.CodeAnalysis.CSharp.LanguageVersion.CSharp8,
             Options = { { CodeStyleOptions2.AllowMultipleBlankLines, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestThreeBlankLineAllConstructs()
@@ -758,7 +758,7 @@ public sealed class MultipleBlankLinesTests
             """,
             LanguageVersion = Microsoft.CodeAnalysis.CSharp.LanguageVersion.CSharp8,
             Options = { { CodeStyleOptions2.AllowMultipleBlankLines, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestFourBlankLineAllConstructs()
@@ -802,5 +802,5 @@ public sealed class MultipleBlankLinesTests
             """,
             LanguageVersion = Microsoft.CodeAnalysis.CSharp.LanguageVersion.CSharp8,
             Options = { { CodeStyleOptions2.AllowMultipleBlankLines, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 }

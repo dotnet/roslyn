@@ -41,8 +41,8 @@ public sealed class SQLiteV2PersistentStorageTests : AbstractPersistentStorageTe
             streamWriter.Flush();
 
             memStream.Position = 0;
-            await storage.WriteStreamAsync("temp", memStream);
-            var readStream = await storage.ReadStreamAsync("temp");
+            await storage.WriteStreamAsync("temp", memStream, cancellationToken: TestContext.Current.CancellationToken);
+            var readStream = await storage.ReadStreamAsync("temp", cancellationToken: TestContext.Current.CancellationToken);
 
             // Because we don't have a real storage service, we should get back
             // null even when trying to read something we just wrote.

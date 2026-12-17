@@ -274,7 +274,7 @@ public sealed class CSharpMatchFolderAndNamespaceTests
                 .Solution;
         });
 
-        await testState.RunAsync();
+        await testState.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -980,7 +980,7 @@ public sealed class CSharpMatchFolderAndNamespaceTests
             return solution;
         });
 
-        await testState.RunAsync();
+        await testState.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/58372")]

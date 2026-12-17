@@ -18,7 +18,7 @@ public class DefaultRazorCompletionFactsServiceTest(ITestOutputHelper testOutput
         // Arrange
         var sourceDocument = RazorSourceDocument.Create("", RazorSourceDocumentProperties.Default);
         var codeDocument = RazorCodeDocument.Create(sourceDocument);
-        var syntaxTree = RazorSyntaxTree.Parse(TestRazorSourceDocument.Create());
+        var syntaxTree = RazorSyntaxTree.Parse(TestRazorSourceDocument.Create(), cancellationToken: DisposalToken);
         var tagHelperDocumentContext = TagHelperDocumentContext.GetOrCreate(tagHelpers: []);
 
         var completionItem1 = RazorCompletionItem.CreateDirective(

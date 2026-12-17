@@ -829,7 +829,7 @@ public class RazorDocumentMappingServiceTest(ITestOutputHelper testOutput) : Too
             });
         });
 
-        var codeDocument = projectEngine.Process(sourceDocument, RazorFileKind.Legacy, importSources: default, tagHelpers: []);
+        var codeDocument = projectEngine.Process(sourceDocument, RazorFileKind.Legacy, importSources: default, tagHelpers: [], cancellationToken: DisposalToken);
         ImmutableArray<SourceMapping> sourceMappings = [
             new SourceMapping(new SourceSpan(0, 1), new SourceSpan(0, 1)),
             new SourceMapping(new SourceSpan(16, 3), new SourceSpan(11, 3)),

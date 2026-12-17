@@ -55,7 +55,7 @@ public sealed class UseExplicitArrayInExpressionTreeTests
                 """,
             LanguageVersion = LanguageVersion.CSharp13,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNoArgumentsPassedToParams2()
@@ -93,7 +93,7 @@ public sealed class UseExplicitArrayInExpressionTreeTests
                 """,
             LanguageVersion = LanguageVersion.CSharp13,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotWhenReturnTypesDiffer1()
@@ -116,7 +116,7 @@ public sealed class UseExplicitArrayInExpressionTreeTests
                 """,
             LanguageVersion = LanguageVersion.CSharp13,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotWhenReturnTypesDiffer2()
@@ -139,7 +139,7 @@ public sealed class UseExplicitArrayInExpressionTreeTests
                 """,
             LanguageVersion = LanguageVersion.CSharp13,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotWhenParameterTypesDiffer1()
@@ -162,7 +162,7 @@ public sealed class UseExplicitArrayInExpressionTreeTests
                 """,
             LanguageVersion = LanguageVersion.CSharp13,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestArgumentOfRequiredTypePassed()
@@ -200,7 +200,7 @@ public sealed class UseExplicitArrayInExpressionTreeTests
                 """,
             LanguageVersion = LanguageVersion.CSharp13,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMultipleArgumentOfRequiredTypePassed1()
@@ -238,7 +238,7 @@ public sealed class UseExplicitArrayInExpressionTreeTests
                 """,
             LanguageVersion = LanguageVersion.CSharp13,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMultipleArgumentOfRequiredTypePassed2()
@@ -276,7 +276,7 @@ public sealed class UseExplicitArrayInExpressionTreeTests
                 """,
             LanguageVersion = LanguageVersion.CSharp13,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMultipleArgumentOfRequiredTypePassed3()
@@ -314,7 +314,7 @@ public sealed class UseExplicitArrayInExpressionTreeTests
                 """,
             LanguageVersion = LanguageVersion.CSharp13,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestArgumentsWithoutTypePassed1()
@@ -352,7 +352,7 @@ public sealed class UseExplicitArrayInExpressionTreeTests
                 """,
             LanguageVersion = LanguageVersion.CSharp13,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestArgumentsWithoutTypePassed2()
@@ -390,7 +390,7 @@ public sealed class UseExplicitArrayInExpressionTreeTests
                 """,
             LanguageVersion = LanguageVersion.CSharp13,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestArgumentsWithMixedTypesPassed()
@@ -428,7 +428,7 @@ public sealed class UseExplicitArrayInExpressionTreeTests
                 """,
             LanguageVersion = LanguageVersion.CSharp13,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNoArgumentsPassedToParams_ExtensionMethod1()
@@ -472,7 +472,7 @@ public sealed class UseExplicitArrayInExpressionTreeTests
                 """,
             LanguageVersion = LanguageVersion.CSharp13,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNoArgumentsPassedToParams_ExtensionMethod2()
@@ -516,7 +516,7 @@ public sealed class UseExplicitArrayInExpressionTreeTests
                 """,
             LanguageVersion = LanguageVersion.CSharp13,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNoArgumentsPassedToParams_ExtensionMethod3()
@@ -560,7 +560,7 @@ public sealed class UseExplicitArrayInExpressionTreeTests
                 """,
             LanguageVersion = LanguageVersion.CSharp13,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNoArgumentsPassedToParams_ExtensionMethod4()
@@ -604,5 +604,5 @@ public sealed class UseExplicitArrayInExpressionTreeTests
                 """,
             LanguageVersion = LanguageVersion.CSharp13,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 }

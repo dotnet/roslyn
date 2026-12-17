@@ -196,7 +196,7 @@ public sealed class AddOrRemoveAccessibilityModifiersTests
             LanguageVersion = LanguageVersion.CSharp9,
         };
 
-        await test.RunAsync();
+        await test.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -219,7 +219,7 @@ public sealed class AddOrRemoveAccessibilityModifiersTests
             LanguageVersion = LanguageVersion.CSharp12,
         };
 
-        await test.RunAsync();
+        await test.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -380,7 +380,7 @@ public sealed class AddOrRemoveAccessibilityModifiersTests
             {
                 { CodeStyleOptions2.AccessibilityModifiersRequired, AccessibilityModifiersRequired.OmitIfDefault },
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestRefStructsWithOmit()
@@ -402,7 +402,7 @@ public sealed class AddOrRemoveAccessibilityModifiersTests
             {
                 { CodeStyleOptions2.AccessibilityModifiersRequired, AccessibilityModifiersRequired.OmitIfDefault },
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestReadOnlyStructsWithOmit()
@@ -424,7 +424,7 @@ public sealed class AddOrRemoveAccessibilityModifiersTests
             {
                 { CodeStyleOptions2.AccessibilityModifiersRequired, AccessibilityModifiersRequired.OmitIfDefault },
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestClassOutsideNamespace()
@@ -440,7 +440,7 @@ public sealed class AddOrRemoveAccessibilityModifiersTests
             {
                 { CodeStyleOptions2.AccessibilityModifiersRequired, AccessibilityModifiersRequired.OmitIfDefault },
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestExternMethod()
@@ -535,7 +535,7 @@ public sealed class AddOrRemoveAccessibilityModifiersTests
             internal struct S1 { }
             """,
             LanguageVersion = LanguageVersion.CSharp10,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/55703")]
     public async Task TestPartial_WithExistingModifier()
@@ -563,7 +563,7 @@ public sealed class AddOrRemoveAccessibilityModifiersTests
             LanguageVersion = LanguageVersion.CSharp12,
         };
 
-        await test.RunAsync();
+        await test.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/58914")]
@@ -589,7 +589,7 @@ public sealed class AddOrRemoveAccessibilityModifiersTests
             ReferenceAssemblies = Testing.ReferenceAssemblies.Net.Net60
         };
 
-        await test.RunAsync();
+        await test.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Theory]
@@ -605,7 +605,7 @@ public sealed class AddOrRemoveAccessibilityModifiersTests
         {
             TestCode = $"file {declarationKind} C {{ }}",
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/62259")]
     public Task TestFileDelegate()
@@ -613,7 +613,7 @@ public sealed class AddOrRemoveAccessibilityModifiersTests
         {
             TestCode = "file delegate void M();",
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory]
     [InlineData("class")]
@@ -639,7 +639,7 @@ public sealed class AddOrRemoveAccessibilityModifiersTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/29633")]
     public async Task TestTitle1()
@@ -662,7 +662,7 @@ public sealed class AddOrRemoveAccessibilityModifiersTests
             CodeActionEquivalenceKey = nameof(AnalyzersResources.Add_accessibility_modifiers),
         };
 
-        await test.RunAsync();
+        await test.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/29633")]
@@ -687,7 +687,7 @@ public sealed class AddOrRemoveAccessibilityModifiersTests
             {
                 { CodeStyleOptions2.AccessibilityModifiersRequired,AccessibilityModifiersRequired.OmitIfDefault }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/74244")]
     public Task TestAlwaysForInterfaceMembers()
@@ -733,7 +733,7 @@ public sealed class AddOrRemoveAccessibilityModifiersTests
             {
                 { CodeStyleOptions2.AccessibilityModifiersRequired, AccessibilityModifiersRequired.Always }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/74244")]
     public Task TestOmitIfDefaultForInterfaceMembers()
@@ -779,7 +779,7 @@ public sealed class AddOrRemoveAccessibilityModifiersTests
             {
                 { CodeStyleOptions2.AccessibilityModifiersRequired, AccessibilityModifiersRequired.OmitIfDefault }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/74244")]
     public Task TestForNonInterfaceMembers()
@@ -825,7 +825,7 @@ public sealed class AddOrRemoveAccessibilityModifiersTests
             {
                 { CodeStyleOptions2.AccessibilityModifiersRequired, AccessibilityModifiersRequired.ForNonInterfaceMembers }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/78395")]
     public Task TestOmitIfDefaultWithFixedField()
@@ -849,5 +849,5 @@ public sealed class AddOrRemoveAccessibilityModifiersTests
             {
                 { CodeStyleOptions2.AccessibilityModifiersRequired, AccessibilityModifiersRequired.OmitIfDefault }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 }

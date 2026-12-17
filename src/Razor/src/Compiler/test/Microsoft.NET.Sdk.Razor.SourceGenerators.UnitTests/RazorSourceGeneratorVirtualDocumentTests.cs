@@ -45,7 +45,7 @@ public sealed class RazorSourceGeneratorVirtualDocumentTests : RazorSourceGenera
         Assert.NotEmpty(sourceMappings);
         Assert.All(sourceMappings,
             mapping => Assert.Equal(filePath, mapping.OriginalSpan.FilePath));
-        Assert.All(result.GeneratedSources, source => Assert.Empty(source.SyntaxTree.GetDiagnostics()));
+        Assert.All(result.GeneratedSources, source => Assert.Empty(source.SyntaxTree.GetDiagnostics(TestContext.Current.CancellationToken)));
         Assert.Contains(result.GeneratedSources, source => source.SourceText.ToString().StartsWith(
             $"#pragma checksum \"{filePath.Replace("\"", "%22")}\"", StringComparison.Ordinal));
     }
@@ -65,7 +65,7 @@ public sealed class RazorSourceGeneratorVirtualDocumentTests : RazorSourceGenera
         Assert.EndsWith("MainLayout.razor", codeDocument.Source.RelativePath);
         Assert.Contains("partial class MainLayout", string.Join(Environment.NewLine, result.GeneratedSources.Select(source => source.SourceText.ToString())));
         Assert.Equal(filePath, codeDocument.Source.FilePath);
-        Assert.All(result.GeneratedSources, source => Assert.Empty(source.SyntaxTree.GetDiagnostics()));
+        Assert.All(result.GeneratedSources, source => Assert.Empty(source.SyntaxTree.GetDiagnostics(TestContext.Current.CancellationToken)));
     }
 
     [Theory]
@@ -84,7 +84,7 @@ public sealed class RazorSourceGeneratorVirtualDocumentTests : RazorSourceGenera
         var codeDocument = GetCodeDocument(result, filePath);
         Assert.Equal(RazorFileKind.Legacy, codeDocument.FileKind);
         Assert.Equal(filePath, codeDocument.Source.FilePath);
-        Assert.All(result.GeneratedSources, source => Assert.Empty(source.SyntaxTree.GetDiagnostics()));
+        Assert.All(result.GeneratedSources, source => Assert.Empty(source.SyntaxTree.GetDiagnostics(TestContext.Current.CancellationToken)));
     }
 
     [Fact]
@@ -123,7 +123,7 @@ public sealed class RazorSourceGeneratorVirtualDocumentTests : RazorSourceGenera
         var (driver, _, options) = await GetDriverWithAdditionalTextAndProviderAsync(project, hostOutputs: true);
         options.AdditionalTextOptions.Clear();
         driver = driver.WithUpdatedAnalyzerConfigOptions(options);
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         Assert.NotNull(compilation);
 
         var result = RunGenerator(compilation, ref driver);

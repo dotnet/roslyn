@@ -42,7 +42,7 @@ public sealed class UseNameofInAttributeTests
                 """,
             LanguageVersion = LanguageVersion.CSharp11,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net60,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithInterpolation()
@@ -68,7 +68,7 @@ public sealed class UseNameofInAttributeTests
                 """,
             LanguageVersion = LanguageVersion.CSharp11,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net60,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestTrivia()
@@ -94,7 +94,7 @@ public sealed class UseNameofInAttributeTests
                 """,
             LanguageVersion = LanguageVersion.CSharp11,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net60,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestFullAttributeName()
@@ -120,7 +120,7 @@ public sealed class UseNameofInAttributeTests
                 """,
             LanguageVersion = LanguageVersion.CSharp11,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net60,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNamedArg()
@@ -146,7 +146,7 @@ public sealed class UseNameofInAttributeTests
                 """,
             LanguageVersion = LanguageVersion.CSharp11,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net60,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task NotBeforeCSharp11()
@@ -163,7 +163,7 @@ public sealed class UseNameofInAttributeTests
             """,
             LanguageVersion = LanguageVersion.CSharp10,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net60,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task NotOnIncorrectAttributeName()
@@ -180,7 +180,7 @@ public sealed class UseNameofInAttributeTests
             """,
             LanguageVersion = LanguageVersion.CSharp11,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net60,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotWhenMissingArguments()
@@ -197,7 +197,7 @@ public sealed class UseNameofInAttributeTests
             """,
             LanguageVersion = LanguageVersion.CSharp11,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net60,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task NotOnIncorrectReferencedName()
@@ -214,7 +214,7 @@ public sealed class UseNameofInAttributeTests
             """,
             LanguageVersion = LanguageVersion.CSharp11,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net60,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestOnParameter()
@@ -238,7 +238,7 @@ public sealed class UseNameofInAttributeTests
                 """,
             LanguageVersion = LanguageVersion.CSharp11,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net60,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestForProperty()
@@ -282,7 +282,7 @@ public sealed class UseNameofInAttributeTests
                 """,
             LanguageVersion = LanguageVersion.CSharp11,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net60,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMultipleArguments()
@@ -330,7 +330,7 @@ public sealed class UseNameofInAttributeTests
                 """,
             LanguageVersion = LanguageVersion.CSharp11,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net60,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestCallerArgumentExpression1()
@@ -354,7 +354,7 @@ public sealed class UseNameofInAttributeTests
                 """,
             LanguageVersion = LanguageVersion.CSharp11,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net60,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestCallerArgumentExpression2()
@@ -378,5 +378,5 @@ public sealed class UseNameofInAttributeTests
                 """,
             LanguageVersion = LanguageVersion.CSharp11,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net60,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 }

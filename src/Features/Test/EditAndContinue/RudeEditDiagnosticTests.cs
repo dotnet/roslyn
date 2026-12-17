@@ -20,7 +20,7 @@ public sealed class RudeEditDiagnosticTests
     public void ToDiagnostic()
     {
         var tree = SyntaxFactory.ParseCompilationUnit("class C { }").SyntaxTree;
-        var syntaxNode = tree.GetRoot();
+        var syntaxNode = tree.GetRoot(TestContext.Current.CancellationToken);
 
         // most rude edits have a single argument, list those that have different count:
 

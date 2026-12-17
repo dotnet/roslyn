@@ -115,7 +115,7 @@ public sealed class CompletionServiceTests
         service.ShouldTriggerCompletion(text, 1, CompletionTrigger.Invoke, options: options);
 
 #pragma warning disable RS0030 // Do not used banned APIs
-        await service.GetCompletionsAsync(document, 1, CompletionTrigger.Invoke, options: options);
+        await service.GetCompletionsAsync(document, 1, CompletionTrigger.Invoke, options: options, cancellationToken: TestContext.Current.CancellationToken);
 #pragma warning restore
     }
 
@@ -136,13 +136,13 @@ public sealed class CompletionServiceTests
             workspace.CurrentSolution.Options.WithChangedOption(new OptionKey(ThirdPartyOption.Instance, LanguageNames.CSharp), 1))));
 
         var document = workspace.CurrentSolution.GetDocument(testDocument.Id);
-        var text = await document.GetTextAsync();
+        var text = await document.GetTextAsync(TestContext.Current.CancellationToken);
 
         var service = CompletionService.GetService(document);
         service.ShouldTriggerCompletion(text, 1, CompletionTrigger.Invoke, options: null);
 
 #pragma warning disable RS0030 // Do not used banned APIs
-        await service.GetCompletionsAsync(document, 1, CompletionTrigger.Invoke, options: null);
+        await service.GetCompletionsAsync(document, 1, CompletionTrigger.Invoke, options: null, cancellationToken: TestContext.Current.CancellationToken);
 #pragma warning restore
     }
 
@@ -174,7 +174,7 @@ public sealed class CompletionServiceTests
         var completionService = document.GetLanguageService<CompletionService>();
 
         var options = CompletionOptions.Default with { PerformSort = performSort };
-        var completionList = await completionService.GetCompletionsAsync(document, position.Value, options, OptionSet.Empty);
+        var completionList = await completionService.GetCompletionsAsync(document, position.Value, options, OptionSet.Empty, cancellationToken: TestContext.Current.CancellationToken);
 
         var completionListManuallySorted = completionList.ItemsList.ToList();
         completionListManuallySorted.Sort();
@@ -223,7 +223,7 @@ public sealed class CompletionServiceTests
 
         // We want to make sure import completion providers are also participating.
         var options = CompletionOptions.Default with { ShowItemsFromUnimportedNamespaces = true };
-        var completionList = await completionService.GetCompletionsAsync(document, position.Value, options, OptionSet.Empty);
+        var completionList = await completionService.GetCompletionsAsync(document, position.Value, options, OptionSet.Empty, cancellationToken: TestContext.Current.CancellationToken);
 
         // We expect completion to run on frozen partial semantic, which won't run source generator.
         Assert.Equal(0, generatorRanCount);

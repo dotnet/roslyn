@@ -139,7 +139,7 @@ namespace Text.Analyzers.UnitTests
                 }
             };
 
-            await test.RunAsync();
+            await test.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -164,7 +164,7 @@ namespace Text.Analyzers.UnitTests
                 }
             };
 
-            await test.RunAsync();
+            await test.RunAsync(TestContext.Current.CancellationToken);
 
             static Solution RenameProjectAssembly(Solution solution, ProjectId projectId)
             {
@@ -194,7 +194,7 @@ namespace Text.Analyzers.UnitTests
                 }
             };
 
-            await test.RunAsync();
+            await test.RunAsync(TestContext.Current.CancellationToken);
 
             static Solution RenameProjectAssembly(Solution solution, ProjectId projectId)
             {

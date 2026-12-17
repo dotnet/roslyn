@@ -292,7 +292,7 @@ public class DefaultTagHelperDescriptorFactoryTest : TagHelperDescriptorProvider
             {
                 public SlotContent Content { get; set; }
             }
-            """, CSharpParseOptions.Default.WithLanguageVersion(LanguageVersion.Preview));
+            """, CSharpParseOptions.Default.WithLanguageVersion(LanguageVersion.Preview), cancellationToken: TestContext.Current.CancellationToken);
 
         var compilation = Compilation.AddSyntaxTrees(syntaxTree);
         var factory = CreateFactory(compilation, includeDocumentation: false, excludeHidden: false);

@@ -41,7 +41,7 @@ public sealed class ConvertDirectCastToTryCastTests
             }
             """,
             CodeActionValidationMode = CodeActionValidationMode.Full,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory]
     [InlineData("dynamic")]
@@ -79,7 +79,7 @@ public sealed class ConvertDirectCastToTryCastTests
             }
             """,
             CodeActionValidationMode = CodeActionValidationMode.Full,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task ConvertFromExplicitToAs_ValueType()
@@ -96,7 +96,7 @@ public sealed class ConvertDirectCastToTryCastTests
             """,
             OffersEmptyRefactoring = false,
             CodeActionValidationMode = CodeActionValidationMode.None,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task ConvertFromExplicitToAs_ValueTypeConstraint()
@@ -114,7 +114,7 @@ public sealed class ConvertDirectCastToTryCastTests
             """,
             OffersEmptyRefactoring = false,
             CodeActionValidationMode = CodeActionValidationMode.None,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task ConvertFromExplicitToAs_Unconstraint()
@@ -132,7 +132,7 @@ public sealed class ConvertDirectCastToTryCastTests
             """,
             OffersEmptyRefactoring = false,
             CodeActionValidationMode = CodeActionValidationMode.None,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public async Task ConvertFromExplicitToAs_ClassConstraint()
@@ -161,7 +161,7 @@ public sealed class ConvertDirectCastToTryCastTests
             """,
             FixedCode = FixedCode,
             CodeActionValidationMode = CodeActionValidationMode.Full,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Theory]
@@ -199,7 +199,7 @@ public sealed class ConvertDirectCastToTryCastTests
             FixedCode = shouldBeFixed ? fixedCode : initialMarkup,
             OffersEmptyRefactoring = false,
             CodeActionValidationMode = CodeActionValidationMode.Full,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -236,7 +236,7 @@ public sealed class ConvertDirectCastToTryCastTests
             """,
             OffersEmptyRefactoring = false,
             CodeActionValidationMode = CodeActionValidationMode.Full,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public async Task ConvertFromExplicitToAs_MissingType()
@@ -261,7 +261,7 @@ public sealed class ConvertDirectCastToTryCastTests
             FixedCode = InitialMarkup,
             OffersEmptyRefactoring = false,
             CodeActionValidationMode = CodeActionValidationMode.None,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
     [Theory]
     [InlineData("(C$$)((object)1)",
@@ -294,7 +294,7 @@ public sealed class ConvertDirectCastToTryCastTests
             }
             """,
             CodeActionValidationMode = CodeActionValidationMode.Full,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory]
     [InlineData("/* Leading */ (obj$$ect)1", "/* Leading */ 1 as object")]
@@ -333,7 +333,7 @@ public sealed class ConvertDirectCastToTryCastTests
             }
             """,
             CodeActionValidationMode = CodeActionValidationMode.SemanticStructure,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/64052")]
     public Task ConvertFromExplicitToAs_NullableReferenceType_NullableEnable()
@@ -362,7 +362,7 @@ public sealed class ConvertDirectCastToTryCastTests
             }
             """,
             CodeActionValidationMode = CodeActionValidationMode.Full,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/64052")]
     public Task ConvertFromExplicitToAs_NullableReferenceType_NullableDisable()
@@ -392,7 +392,7 @@ public sealed class ConvertDirectCastToTryCastTests
             """,
             CompilerDiagnostics = CompilerDiagnostics.None, // Suppress compiler warning about nullable string in non-nullable context
             CodeActionValidationMode = CodeActionValidationMode.Full,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/64466")]
     public async Task ConvertFromExplicitToAs_NullableValueType()
@@ -419,7 +419,7 @@ public sealed class ConvertDirectCastToTryCastTests
             """,
             FixedCode = FixedCode,
             CodeActionValidationMode = CodeActionValidationMode.Full,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/82576")]
@@ -451,5 +451,5 @@ public sealed class ConvertDirectCastToTryCastTests
             }
             """,
             CodeActionValidationMode = CodeActionValidationMode.Full,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 }

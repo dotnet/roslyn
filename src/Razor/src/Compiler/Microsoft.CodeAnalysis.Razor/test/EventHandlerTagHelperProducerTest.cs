@@ -33,7 +33,7 @@ public class EventHandlerTagHelperProducerTest : TagHelperDescriptorProviderTest
             }
             """));
 
-        Assert.Empty(compilation.GetDiagnostics());
+        Assert.Empty(compilation.GetDiagnostics(TestContext.Current.CancellationToken));
 
         // Act
         var result = GetTagHelpers(compilation);
@@ -136,7 +136,7 @@ public class EventHandlerTagHelperProducerTest : TagHelperDescriptorProviderTest
             }
             """));
 
-        Assert.Empty(compilation.GetDiagnostics());
+        Assert.Empty(compilation.GetDiagnostics(TestContext.Current.CancellationToken));
 
         // Act
         var result = GetTagHelpers(compilation);
@@ -270,7 +270,7 @@ public class EventHandlerTagHelperProducerTest : TagHelperDescriptorProviderTest
             }
             """));
 
-        Assert.NotEmpty(compilation.GetDiagnostics());
+        Assert.NotEmpty(compilation.GetDiagnostics(TestContext.Current.CancellationToken));
 
         // Act
         var result = GetTagHelpers(compilation);
@@ -298,7 +298,7 @@ public class EventHandlerTagHelperProducerTest : TagHelperDescriptorProviderTest
             }
             """));
 
-        Assert.NotEmpty(compilation.GetDiagnostics());
+        Assert.NotEmpty(compilation.GetDiagnostics(TestContext.Current.CancellationToken));
 
         // Act
         var result = GetTagHelpers(compilation);
@@ -326,7 +326,7 @@ public class EventHandlerTagHelperProducerTest : TagHelperDescriptorProviderTest
             }
             """));
 
-        Assert.NotEmpty(compilation.GetDiagnostics());
+        Assert.NotEmpty(compilation.GetDiagnostics(TestContext.Current.CancellationToken));
 
         // Act
         var result = GetTagHelpers(compilation);

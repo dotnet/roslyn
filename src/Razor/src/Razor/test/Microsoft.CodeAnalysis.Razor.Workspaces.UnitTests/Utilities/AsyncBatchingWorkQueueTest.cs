@@ -125,7 +125,7 @@ public class AsyncBatchingWorkQueueTest(ITestOutputHelper output) : ToolingTestB
         // Wait until the batch is started.
         while (batchStarted == 0)
         {
-            await Task.Delay(10);
+            await Task.Delay(10, DisposalToken);
         }
 
         // Add another bit of work, cancelling the previous work.
@@ -134,7 +134,7 @@ public class AsyncBatchingWorkQueueTest(ITestOutputHelper output) : ToolingTestB
         // Wait until the batch finishes.
         while (done == 0)
         {
-            await Task.Delay(10);
+            await Task.Delay(10, DisposalToken);
         }
 
         // Assert that the batch was cancelled.

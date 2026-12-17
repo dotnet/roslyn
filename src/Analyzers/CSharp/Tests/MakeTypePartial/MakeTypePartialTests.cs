@@ -53,7 +53,7 @@ public sealed class MakeTypePartialTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp10
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory]
     [MemberData(nameof(AllValidDeclarationTypes))]
@@ -83,7 +83,7 @@ public sealed class MakeTypePartialTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp10
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory]
     [MemberData(nameof(AllValidDeclarationTypes))]
@@ -115,7 +115,7 @@ public sealed class MakeTypePartialTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp10
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory]
     [MemberData(nameof(AllValidDeclarationTypes))]
@@ -153,7 +153,7 @@ public sealed class MakeTypePartialTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp10
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory]
     [MemberData(nameof(AllValidDeclarationTypes))]
@@ -188,7 +188,7 @@ public sealed class MakeTypePartialTests
                 Sources = { document1, fixedDocument2 }
             },
             LanguageVersion = LanguageVersion.CSharp10
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Theory]
@@ -215,7 +215,7 @@ public sealed class MakeTypePartialTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp10
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory]
     [MemberData(nameof(AllValidDeclarationTypes))]
@@ -247,7 +247,7 @@ public sealed class MakeTypePartialTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp10
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory]
     [MemberData(nameof(AllValidDeclarationTypes))]
@@ -287,7 +287,7 @@ public sealed class MakeTypePartialTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp10
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory]
     [MemberData(nameof(AllValidDeclarationTypes))]
@@ -327,7 +327,7 @@ public sealed class MakeTypePartialTests
             LanguageVersion = LanguageVersion.CSharp10,
             CodeFixTestBehaviors = CodeFixTestBehaviors.FixOne,
             DiagnosticSelector = d => d[0]
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
         await new VerifyCS.Test
         {
@@ -336,7 +336,7 @@ public sealed class MakeTypePartialTests
             LanguageVersion = LanguageVersion.CSharp10,
             CodeFixTestBehaviors = CodeFixTestBehaviors.FixOne,
             DiagnosticSelector = d => d[1]
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Theory]
@@ -360,5 +360,5 @@ public sealed class MakeTypePartialTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp10
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 }

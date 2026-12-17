@@ -212,7 +212,7 @@ public sealed class ConvertSwitchStatementToExpressionFixAllTests
             }
             """,
             NumberOfFixAllIterations = 2,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/37907")]
     public Task TestNested_03()

@@ -527,7 +527,7 @@ public sealed class SemanticTokensRangeTests(ITestOutputHelper testOutputHelper)
             markup, mutatingLspWorkspace, GetCapabilities(isVS));
 
         var document = testLspServer.GetCurrentSolution().Projects.First().Documents.First();
-        var text = await document.GetTextAsync();
+        var text = await document.GetTextAsync(TestContext.Current.CancellationToken);
         var options = ClassificationOptions.Default;
         var results = await SemanticTokensHelpers.ComputeSemanticTokensDataAsync(
             document, spans: [text.Lines.GetLinePositionSpan(new(0, text.Length))], isVS, options: options, cancellationToken: CancellationToken.None);

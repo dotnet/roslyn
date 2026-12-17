@@ -726,7 +726,7 @@ class Program
     {
     }
 }";
-            var comp = CreateCompilation(SyntaxFactory.ParseSyntaxTree(source, options: TestOptions.Regular11, path: "path/to/MyFile.cs", Encoding.Default), options: TestOptions.DebugDll);
+            var comp = CreateCompilation(SyntaxFactory.ParseSyntaxTree(source, options: TestOptions.Regular11, path: "path/to/MyFile.cs", Encoding.Default, cancellationToken: TestContext.Current.CancellationToken), options: TestOptions.DebugDll);
             WithRuntimeInstance(
                 comp,
                 references: null,
@@ -785,8 +785,8 @@ class Program
             var comp = CreateCompilation(
                 new[]
                 {
-                    SyntaxFactory.ParseSyntaxTree(source1, options: TestOptions.Regular11, path: "path/to/Source1.cs", Encoding.Default),
-                    SyntaxFactory.ParseSyntaxTree(source2, options: TestOptions.Regular11, path: "path/to/Source2.cs", Encoding.Default)
+                    SyntaxFactory.ParseSyntaxTree(source1, options: TestOptions.Regular11, path: "path/to/Source1.cs", Encoding.Default, cancellationToken: TestContext.Current.CancellationToken),
+                    SyntaxFactory.ParseSyntaxTree(source2, options: TestOptions.Regular11, path: "path/to/Source2.cs", Encoding.Default, cancellationToken: TestContext.Current.CancellationToken)
                 }, options: TestOptions.DebugDll);
 
             WithRuntimeInstance(
@@ -853,8 +853,8 @@ class Program
             var comp = CreateCompilation(
                 new[]
                 {
-                    SyntaxFactory.ParseSyntaxTree(source1, options: TestOptions.Regular11, path: "path/to/Source1.cs", Encoding.Default),
-                    SyntaxFactory.ParseSyntaxTree(source2, options: TestOptions.Regular11, path: "path/to/Source2.cs", Encoding.Default)
+                    SyntaxFactory.ParseSyntaxTree(source1, options: TestOptions.Regular11, path: "path/to/Source1.cs", Encoding.Default, cancellationToken: TestContext.Current.CancellationToken),
+                    SyntaxFactory.ParseSyntaxTree(source2, options: TestOptions.Regular11, path: "path/to/Source2.cs", Encoding.Default, cancellationToken: TestContext.Current.CancellationToken)
                 }, options: TestOptions.DebugDll);
 
             WithRuntimeInstance(
@@ -910,8 +910,8 @@ class Program
             var comp = CreateCompilation(
                 new[]
                 {
-                    SyntaxFactory.ParseSyntaxTree(source1, options: TestOptions.Regular11, path: "path/to/Source1.cs", Encoding.Default),
-                    SyntaxFactory.ParseSyntaxTree(source2, options: TestOptions.Regular11, path: "path/to/Source2.cs", Encoding.Default)
+                    SyntaxFactory.ParseSyntaxTree(source1, options: TestOptions.Regular11, path: "path/to/Source1.cs", Encoding.Default, cancellationToken: TestContext.Current.CancellationToken),
+                    SyntaxFactory.ParseSyntaxTree(source2, options: TestOptions.Regular11, path: "path/to/Source2.cs", Encoding.Default, cancellationToken: TestContext.Current.CancellationToken)
                 }, options: TestOptions.DebugDll);
 
             WithRuntimeInstance(
@@ -946,7 +946,7 @@ class Program
     {
     }
 }";
-            var comp = CreateCompilation(SyntaxFactory.ParseSyntaxTree(source, options: TestOptions.Regular11, path: "path/to/MyFile.cs", Encoding.Default), options: TestOptions.DebugDll);
+            var comp = CreateCompilation(SyntaxFactory.ParseSyntaxTree(source, options: TestOptions.Regular11, path: "path/to/MyFile.cs", Encoding.Default, cancellationToken: TestContext.Current.CancellationToken), options: TestOptions.DebugDll);
             WithRuntimeInstance(
                 comp,
                 references: null,
@@ -992,7 +992,7 @@ class Program
     {
     }
 }";
-            var comp = CreateCompilation(SyntaxFactory.ParseSyntaxTree(source, options: TestOptions.Regular11, path: "path/to/MyFile.cs", Encoding.Default), options: TestOptions.DebugDll);
+            var comp = CreateCompilation(SyntaxFactory.ParseSyntaxTree(source, options: TestOptions.Regular11, path: "path/to/MyFile.cs", Encoding.Default, cancellationToken: TestContext.Current.CancellationToken), options: TestOptions.DebugDll);
             WithRuntimeInstance(
                 comp,
                 references: null,
@@ -1066,9 +1066,9 @@ class Program
             var comp = CreateCompilation(
                 new[]
                 {
-                    SyntaxFactory.ParseSyntaxTree(sourceA, path: "path/to/A.cs", encoding: Encoding.Default),
-                    SyntaxFactory.ParseSyntaxTree(sourceB, path: "path/to/B.cs", encoding: Encoding.Default),
-                    SyntaxFactory.ParseSyntaxTree(sourceC, path: "path/to/C.cs", encoding: Encoding.Default),
+                    SyntaxFactory.ParseSyntaxTree(sourceA, path: "path/to/A.cs", encoding: Encoding.Default, cancellationToken: TestContext.Current.CancellationToken),
+                    SyntaxFactory.ParseSyntaxTree(sourceB, path: "path/to/B.cs", encoding: Encoding.Default, cancellationToken: TestContext.Current.CancellationToken),
+                    SyntaxFactory.ParseSyntaxTree(sourceC, path: "path/to/C.cs", encoding: Encoding.Default, cancellationToken: TestContext.Current.CancellationToken),
                 },
                 options: TestOptions.DebugDll);
 
@@ -1151,7 +1151,7 @@ class Program
     {
     }
 }";
-            var comp = CreateCompilation(SyntaxFactory.ParseSyntaxTree(source, options: TestOptions.Regular11, path: "path/to/\uD800.cs", Encoding.Default), options: TestOptions.DebugDll);
+            var comp = CreateCompilation(SyntaxFactory.ParseSyntaxTree(source, options: TestOptions.Regular11, path: "path/to/\uD800.cs", Encoding.Default, cancellationToken: TestContext.Current.CancellationToken), options: TestOptions.DebugDll);
             WithRuntimeInstance(
                 comp,
                 references: null,
@@ -1202,8 +1202,8 @@ class Program
             var comp = CreateCompilation(
                 new[]
                 {
-                    SyntaxFactory.ParseSyntaxTree(sourceA, path: "A.cs", encoding: Encoding.Default),
-                    SyntaxFactory.ParseSyntaxTree(sourceB, path: "B.cs", encoding: Encoding.Default)
+                    SyntaxFactory.ParseSyntaxTree(sourceA, path: "A.cs", encoding: Encoding.Default, cancellationToken: TestContext.Current.CancellationToken),
+                    SyntaxFactory.ParseSyntaxTree(sourceB, path: "B.cs", encoding: Encoding.Default, cancellationToken: TestContext.Current.CancellationToken)
                 },
                 options: TestOptions.DebugDll);
 
@@ -1384,9 +1384,9 @@ class Program
             var comp = CreateCompilation(
                 new[]
                 {
-                    SyntaxFactory.ParseSyntaxTree(sourceA, path: "A.cs", encoding: Encoding.Default),
-                    SyntaxFactory.ParseSyntaxTree(sourceB, path: "B.cs", encoding: Encoding.Default),
-                    SyntaxFactory.ParseSyntaxTree(sourceC, path: "C.cs", encoding: Encoding.Default),
+                    SyntaxFactory.ParseSyntaxTree(sourceA, path: "A.cs", encoding: Encoding.Default, cancellationToken: TestContext.Current.CancellationToken),
+                    SyntaxFactory.ParseSyntaxTree(sourceB, path: "B.cs", encoding: Encoding.Default, cancellationToken: TestContext.Current.CancellationToken),
+                    SyntaxFactory.ParseSyntaxTree(sourceC, path: "C.cs", encoding: Encoding.Default, cancellationToken: TestContext.Current.CancellationToken),
                 },
                 options: TestOptions.DebugDll);
 

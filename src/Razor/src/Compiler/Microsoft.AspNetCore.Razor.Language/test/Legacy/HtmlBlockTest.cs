@@ -18,7 +18,7 @@ public class HtmlBlockTest() : ParserTestBase(layer: TestProject.Layer.Compiler)
         const string source = "\n* <summary>Text</summary>\n}";
 
         var end = HtmlMarkupParser.ParseXmlBody(
-            RazorSourceDocument.Create(source, "test.cshtml"), start: 0, RazorParserOptions.Default, cancellationToken: default);
+            RazorSourceDocument.Create(source, "test.cshtml"), start: 0, RazorParserOptions.Default, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(source.Length - 1, end);
     }
@@ -30,7 +30,7 @@ public class HtmlBlockTest() : ParserTestBase(layer: TestProject.Layer.Compiler)
         const string source = "\n  <summary>Text</summary>\n}";
 
         var end = HtmlMarkupParser.ParseXmlBody(
-            RazorSourceDocument.Create(source, "test.cshtml"), start: 0, RazorParserOptions.Default, cancellationToken: default);
+            RazorSourceDocument.Create(source, "test.cshtml"), start: 0, RazorParserOptions.Default, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(source.Length - 1, end);
     }
@@ -45,7 +45,7 @@ public class HtmlBlockTest() : ParserTestBase(layer: TestProject.Layer.Compiler)
         var source = markup + " Extra information.\n}";
 
         var end = HtmlMarkupParser.ParseXmlBody(
-            RazorSourceDocument.Create(source, "test.cshtml"), start: 0, RazorParserOptions.Default, cancellationToken: default);
+            RazorSourceDocument.Create(source, "test.cshtml"), start: 0, RazorParserOptions.Default, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(source.Length - 1, end);
     }
@@ -60,7 +60,7 @@ public class HtmlBlockTest() : ParserTestBase(layer: TestProject.Layer.Compiler)
         var source = markup + " Extra information!\n}";
 
         var end = HtmlMarkupParser.ParseXmlBody(
-            RazorSourceDocument.Create(source, "test.cshtml"), start: 0, RazorParserOptions.Default, cancellationToken: default);
+            RazorSourceDocument.Create(source, "test.cshtml"), start: 0, RazorParserOptions.Default, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(source.Length - 1, end);
     }
@@ -75,7 +75,7 @@ public class HtmlBlockTest() : ParserTestBase(layer: TestProject.Layer.Compiler)
         var source = markup + " Extra information?\n}";
 
         var end = HtmlMarkupParser.ParseXmlBody(
-            RazorSourceDocument.Create(source, "test.cshtml"), start: 0, RazorParserOptions.Default, cancellationToken: default);
+            RazorSourceDocument.Create(source, "test.cshtml"), start: 0, RazorParserOptions.Default, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(source.Length - 1, end);
     }
@@ -100,7 +100,7 @@ public class HtmlBlockTest() : ParserTestBase(layer: TestProject.Layer.Compiler)
         var source = "<summary>\n}\n@code { public int Example => 1; }\n</summary> " + suffix + "\n}";
 
         var end = HtmlMarkupParser.ParseXmlBody(
-            RazorSourceDocument.Create(source, "test.cshtml"), start: 0, RazorParserOptions.Default, cancellationToken: default);
+            RazorSourceDocument.Create(source, "test.cshtml"), start: 0, RazorParserOptions.Default, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(source.Length - 1, end);
     }
@@ -117,7 +117,7 @@ public class HtmlBlockTest() : ParserTestBase(layer: TestProject.Layer.Compiler)
         var source = body + "}after";
 
         var end = HtmlMarkupParser.ParseXmlBody(
-            RazorSourceDocument.Create(source, "test.cshtml"), start: 0, RazorParserOptions.Default, cancellationToken: default);
+            RazorSourceDocument.Create(source, "test.cshtml"), start: 0, RazorParserOptions.Default, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(body.Length, end);
     }
@@ -132,7 +132,7 @@ public class HtmlBlockTest() : ParserTestBase(layer: TestProject.Layer.Compiler)
         var source = body + "}after";
 
         var end = HtmlMarkupParser.ParseXmlBody(
-            RazorSourceDocument.Create(source, "test.cshtml"), start: 0, RazorParserOptions.Default, cancellationToken: default);
+            RazorSourceDocument.Create(source, "test.cshtml"), start: 0, RazorParserOptions.Default, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(body.Length, end);
     }
@@ -147,7 +147,7 @@ public class HtmlBlockTest() : ParserTestBase(layer: TestProject.Layer.Compiler)
         var source = body + "}after";
 
         var end = HtmlMarkupParser.ParseXmlBody(
-            RazorSourceDocument.Create(source, "test.cshtml"), start: 0, RazorParserOptions.Default, cancellationToken: default);
+            RazorSourceDocument.Create(source, "test.cshtml"), start: 0, RazorParserOptions.Default, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(source.Length, end);
     }
@@ -162,7 +162,7 @@ public class HtmlBlockTest() : ParserTestBase(layer: TestProject.Layer.Compiler)
         var source = markup + "}after";
 
         var end = HtmlMarkupParser.ParseXmlBody(
-            RazorSourceDocument.Create(source, "test.cshtml"), start: 0, RazorParserOptions.Default, cancellationToken: default);
+            RazorSourceDocument.Create(source, "test.cshtml"), start: 0, RazorParserOptions.Default, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(source.Length, end);
     }
@@ -176,7 +176,7 @@ public class HtmlBlockTest() : ParserTestBase(layer: TestProject.Layer.Compiler)
         var source = body + "}after";
 
         var end = HtmlMarkupParser.ParseXmlBody(
-            RazorSourceDocument.Create(source, "test.cshtml"), start: 0, RazorParserOptions.Default, cancellationToken: default);
+            RazorSourceDocument.Create(source, "test.cshtml"), start: 0, RazorParserOptions.Default, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(body.Length, end);
     }
@@ -198,7 +198,7 @@ public class HtmlBlockTest() : ParserTestBase(layer: TestProject.Layer.Compiler)
         var source = prefix + body + "}after";
 
         var end = HtmlMarkupParser.ParseXmlBody(
-            RazorSourceDocument.Create(source, "test.cshtml"), start: prefix.Length, RazorParserOptions.Default, cancellationToken: default);
+            RazorSourceDocument.Create(source, "test.cshtml"), start: prefix.Length, RazorParserOptions.Default, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(prefix.Length + body.Length, end);
     }
@@ -213,7 +213,7 @@ public class HtmlBlockTest() : ParserTestBase(layer: TestProject.Layer.Compiler)
         var source = "<summary>" + markup + "</summary>}";
 
         var end = HtmlMarkupParser.ParseXmlBody(
-            RazorSourceDocument.Create(source, "test.cshtml"), start: 0, RazorParserOptions.Default, cancellationToken: default);
+            RazorSourceDocument.Create(source, "test.cshtml"), start: 0, RazorParserOptions.Default, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(source.Length - 1, end);
     }
@@ -227,7 +227,7 @@ public class HtmlBlockTest() : ParserTestBase(layer: TestProject.Layer.Compiler)
     {
         var source = "@{\n" + markup + "\nvar value = 42;\n}";
 
-        var tree = RazorSyntaxTree.Parse(RazorSourceDocument.Create(source, "test.cshtml"), RazorParserOptions.Default);
+        var tree = RazorSyntaxTree.Parse(RazorSourceDocument.Create(source, "test.cshtml"), RazorParserOptions.Default, TestContext.Current.CancellationToken);
 
         Assert.Empty(tree.Diagnostics);
         Assert.Equal(source, tree.Root.GetContent());
@@ -246,7 +246,7 @@ public class HtmlBlockTest() : ParserTestBase(layer: TestProject.Layer.Compiler)
         var source = "<summary>" + markup;
 
         var end = HtmlMarkupParser.ParseXmlBody(
-            RazorSourceDocument.Create(source, "test.cshtml"), start: 0, RazorParserOptions.Default, cancellationToken: default);
+            RazorSourceDocument.Create(source, "test.cshtml"), start: 0, RazorParserOptions.Default, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(source.Length, end);
     }

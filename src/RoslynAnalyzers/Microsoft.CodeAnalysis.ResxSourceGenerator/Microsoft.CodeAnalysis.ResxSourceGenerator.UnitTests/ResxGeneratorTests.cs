@@ -104,7 +104,7 @@ public sealed class ResxGeneratorTests
                 Sources = { "" },
                 AdditionalFiles = { ("/0/Resources.resx", code) },
             },
-        }.AddGeneratedSources().RunAsync();
+        }.AddGeneratedSources().RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -144,7 +144,7 @@ public sealed class ResxGeneratorTests
                     """),
                 },
             },
-        }.AddGeneratedSources().RunAsync();
+        }.AddGeneratedSources().RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -184,7 +184,7 @@ public sealed class ResxGeneratorTests
                     """),
                 },
             },
-        }.AddGeneratedSources().RunAsync();
+        }.AddGeneratedSources().RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -205,7 +205,7 @@ public sealed class ResxGeneratorTests
             {
                 AdditionalFiles = { ("/0/Resources.resx", code) },
             },
-        }.AddGeneratedSources().RunAsync();
+        }.AddGeneratedSources().RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -236,7 +236,7 @@ public sealed class ResxGeneratorTests
                     """),
                 },
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
         await new VerifyVB.Test
         {
@@ -254,7 +254,7 @@ public sealed class ResxGeneratorTests
                     """),
                 },
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Theory]
@@ -286,7 +286,7 @@ public sealed class ResxGeneratorTests
                     """),
                 },
             },
-        }.AddGeneratedSources().RunAsync();
+        }.AddGeneratedSources().RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Theory]
@@ -318,7 +318,7 @@ public sealed class ResxGeneratorTests
                     """),
                 },
             },
-        }.AddGeneratedSources().RunAsync();
+        }.AddGeneratedSources().RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Theory]
@@ -351,7 +351,7 @@ public sealed class ResxGeneratorTests
                     """),
                 },
             },
-        }.AddGeneratedSources().RunAsync();
+        }.AddGeneratedSources().RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Theory]
@@ -384,7 +384,7 @@ public sealed class ResxGeneratorTests
                     """),
                 },
             },
-        }.AddGeneratedSources().RunAsync();
+        }.AddGeneratedSources().RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Theory]
@@ -417,7 +417,7 @@ public sealed class ResxGeneratorTests
                     """),
                 },
             },
-        }.AddGeneratedSources().RunAsync();
+        }.AddGeneratedSources().RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Theory]
@@ -451,7 +451,7 @@ public sealed class ResxGeneratorTests
                     """),
                 },
             },
-        }.AddGeneratedSources().RunAsync();
+        }.AddGeneratedSources().RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Theory]
@@ -484,7 +484,7 @@ public sealed class ResxGeneratorTests
                     """),
                 },
             },
-        }.AddGeneratedSources().RunAsync();
+        }.AddGeneratedSources().RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Theory]
@@ -518,7 +518,7 @@ public sealed class ResxGeneratorTests
                     """),
                 },
             },
-        }.AddGeneratedSources().RunAsync();
+        }.AddGeneratedSources().RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Theory]
@@ -562,7 +562,7 @@ public sealed class ResxGeneratorTests
                     """),
                 },
             },
-        }.AddGeneratedSources().RunAsync();
+        }.AddGeneratedSources().RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Theory]
@@ -604,7 +604,7 @@ public sealed class ResxGeneratorTests
                     """),
                 },
             },
-        }.AddGeneratedSources().RunAsync();
+        }.AddGeneratedSources().RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Theory]
@@ -635,7 +635,7 @@ public sealed class ResxGeneratorTests
                     """),
                 },
             },
-        }.AddGeneratedSources().RunAsync();
+        }.AddGeneratedSources().RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Theory]
@@ -666,7 +666,7 @@ public sealed class ResxGeneratorTests
                     """),
                 },
             },
-        }.AddGeneratedSources().RunAsync();
+        }.AddGeneratedSources().RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Theory]
@@ -697,7 +697,7 @@ public sealed class ResxGeneratorTests
                     """),
                 },
             },
-        }.AddGeneratedSources().RunAsync();
+        }.AddGeneratedSources().RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Theory]
@@ -728,7 +728,7 @@ public sealed class ResxGeneratorTests
                     """),
                 },
             },
-        }.AddGeneratedSources().RunAsync();
+        }.AddGeneratedSources().RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Theory]
@@ -761,7 +761,7 @@ public sealed class ResxGeneratorTests
                     """),
                 },
             },
-        }.AddGeneratedSources().RunAsync();
+        }.AddGeneratedSources().RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Theory]
@@ -793,7 +793,7 @@ public sealed class ResxGeneratorTests
                     """),
                 },
             },
-        }.AddGeneratedSources().RunAsync();
+        }.AddGeneratedSources().RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Theory]
@@ -824,7 +824,7 @@ public sealed class ResxGeneratorTests
                     """),
                 },
             },
-        }.AddGeneratedSources().RunAsync();
+        }.AddGeneratedSources().RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Theory]
@@ -855,7 +855,7 @@ public sealed class ResxGeneratorTests
                     """),
                 },
             },
-        }.AddGeneratedSources().RunAsync();
+        }.AddGeneratedSources().RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Theory]
@@ -891,7 +891,7 @@ public sealed class ResxGeneratorTests
                     """),
                 },
             },
-        }.AddGeneratedSources().RunAsync();
+        }.AddGeneratedSources().RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Theory]
@@ -927,6 +927,6 @@ public sealed class ResxGeneratorTests
                     """),
                 },
             },
-        }.AddGeneratedSources().RunAsync();
+        }.AddGeneratedSources().RunAsync(TestContext.Current.CancellationToken);
     }
 }

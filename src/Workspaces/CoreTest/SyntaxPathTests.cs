@@ -77,8 +77,8 @@ public sealed class SyntaxPathTests
     [Fact]
     public void TestRoot1()
     {
-        var tree = SyntaxFactory.ParseSyntaxTree(string.Empty);
-        var root = tree.GetRoot();
+        var tree = SyntaxFactory.ParseSyntaxTree(string.Empty, cancellationToken: TestContext.Current.CancellationToken);
+        var root = tree.GetRoot(TestContext.Current.CancellationToken);
         var path = new SyntaxPath(root);
         Assert.True(path.TryResolve(tree, CancellationToken.None, out SyntaxNode node));
         Assert.Equal(root, node);
@@ -88,8 +88,8 @@ public sealed class SyntaxPathTests
     public void TestRoot2()
     {
         var text = SourceText.From(string.Empty);
-        var tree = SyntaxFactory.ParseSyntaxTree(string.Empty);
-        var root = tree.GetCompilationUnitRoot();
+        var tree = SyntaxFactory.ParseSyntaxTree(string.Empty, cancellationToken: TestContext.Current.CancellationToken);
+        var root = tree.GetCompilationUnitRoot(cancellationToken: TestContext.Current.CancellationToken);
         var path = new SyntaxPath(root);
 
         var newText = text.WithChanges(new TextChange(new TextSpan(0, 0), "class C {}"));
@@ -102,8 +102,8 @@ public sealed class SyntaxPathTests
     public void TestRoot3()
     {
         var text = SourceText.From("class C {}");
-        var tree = SyntaxFactory.ParseSyntaxTree(text);
-        var root = tree.GetRoot();
+        var tree = SyntaxFactory.ParseSyntaxTree(text, cancellationToken: TestContext.Current.CancellationToken);
+        var root = tree.GetRoot(TestContext.Current.CancellationToken);
         var path = new SyntaxPath(root);
 
         var newText = text.WithChanges(new TextChange(new TextSpan(0, text.Length), ""));
@@ -116,8 +116,8 @@ public sealed class SyntaxPathTests
     public void TestRoot4()
     {
         var text = "class C {}";
-        var tree = SyntaxFactory.ParseSyntaxTree(text);
-        var root = tree.GetRoot();
+        var tree = SyntaxFactory.ParseSyntaxTree(text, cancellationToken: TestContext.Current.CancellationToken);
+        var root = tree.GetRoot(TestContext.Current.CancellationToken);
         var path = new SyntaxPath(root);
 
         tree = WithReplaceFirst(tree, "C", "D");
@@ -145,8 +145,8 @@ public sealed class SyntaxPathTests
               }
             """;
 
-        var tree = SyntaxFactory.ParseSyntaxTree(text);
-        var namespaceDecl = (NamespaceDeclarationSyntax)(tree.GetRoot() as CompilationUnitSyntax).Members[0];
+        var tree = SyntaxFactory.ParseSyntaxTree(text, cancellationToken: TestContext.Current.CancellationToken);
+        var namespaceDecl = (NamespaceDeclarationSyntax)(tree.GetRoot(TestContext.Current.CancellationToken) as CompilationUnitSyntax).Members[0];
         var classDecl = (TypeDeclarationSyntax)namespaceDecl.Members[0];
 
         var member1 = classDecl.Members[0];
@@ -185,8 +185,8 @@ public sealed class SyntaxPathTests
               }
             """;
 
-        var tree = SyntaxFactory.ParseSyntaxTree(text);
-        var namespaceDecl = (NamespaceDeclarationSyntax)(tree.GetRoot() as CompilationUnitSyntax).Members[0];
+        var tree = SyntaxFactory.ParseSyntaxTree(text, cancellationToken: TestContext.Current.CancellationToken);
+        var namespaceDecl = (NamespaceDeclarationSyntax)(tree.GetRoot(TestContext.Current.CancellationToken) as CompilationUnitSyntax).Members[0];
         var class1 = (TypeDeclarationSyntax)namespaceDecl.Members[0];
         var class2 = (TypeDeclarationSyntax)namespaceDecl.Members[1];
 
@@ -220,8 +220,8 @@ public sealed class SyntaxPathTests
               }
             """;
 
-        var tree = SyntaxFactory.ParseSyntaxTree(text);
-        var namespaceDecl = (NamespaceDeclarationSyntax)((CompilationUnitSyntax)tree.GetRoot()).Members[0];
+        var tree = SyntaxFactory.ParseSyntaxTree(text, cancellationToken: TestContext.Current.CancellationToken);
+        var namespaceDecl = (NamespaceDeclarationSyntax)((CompilationUnitSyntax)tree.GetRoot(TestContext.Current.CancellationToken)).Members[0];
         var classDecl = (TypeDeclarationSyntax)namespaceDecl.Members[0];
 
         var member1 = classDecl.Members[0];
@@ -254,8 +254,8 @@ public sealed class SyntaxPathTests
               }
             """;
 
-        var tree = SyntaxFactory.ParseSyntaxTree(text);
-        var namespaceDecl = (NamespaceDeclarationSyntax)((CompilationUnitSyntax)tree.GetRoot()).Members[0];
+        var tree = SyntaxFactory.ParseSyntaxTree(text, cancellationToken: TestContext.Current.CancellationToken);
+        var namespaceDecl = (NamespaceDeclarationSyntax)((CompilationUnitSyntax)tree.GetRoot(TestContext.Current.CancellationToken)).Members[0];
         var class1 = (TypeDeclarationSyntax)namespaceDecl.Members[0];
         var class2 = (TypeDeclarationSyntax)namespaceDecl.Members[1];
 
@@ -284,8 +284,8 @@ public sealed class SyntaxPathTests
               }
             """;
 
-        var tree = SyntaxFactory.ParseSyntaxTree(text);
-        var namespaceDecl = (NamespaceDeclarationSyntax)((CompilationUnitSyntax)tree.GetRoot()).Members[0];
+        var tree = SyntaxFactory.ParseSyntaxTree(text, cancellationToken: TestContext.Current.CancellationToken);
+        var namespaceDecl = (NamespaceDeclarationSyntax)((CompilationUnitSyntax)tree.GetRoot(TestContext.Current.CancellationToken)).Members[0];
         var class1 = (TypeDeclarationSyntax)namespaceDecl.Members[0];
         var class2 = (TypeDeclarationSyntax)namespaceDecl.Members[1];
         var method1 = class1.Members[0];
@@ -317,8 +317,8 @@ public sealed class SyntaxPathTests
             """;
         var text2 = text.Replace(" ", "  ");
 
-        var tree = SyntaxFactory.ParseSyntaxTree(text);
-        var namespaceDecl = (NamespaceDeclarationSyntax)((CompilationUnitSyntax)tree.GetRoot()).Members[0];
+        var tree = SyntaxFactory.ParseSyntaxTree(text, cancellationToken: TestContext.Current.CancellationToken);
+        var namespaceDecl = (NamespaceDeclarationSyntax)((CompilationUnitSyntax)tree.GetRoot(TestContext.Current.CancellationToken)).Members[0];
         var class1 = (TypeDeclarationSyntax)namespaceDecl.Members[0];
         var class2 = (TypeDeclarationSyntax)namespaceDecl.Members[1];
 
@@ -348,8 +348,8 @@ public sealed class SyntaxPathTests
               }
             """;
 
-        var tree = SyntaxFactory.ParseSyntaxTree(text);
-        var namespaceDecl = (NamespaceDeclarationSyntax)((CompilationUnitSyntax)tree.GetRoot()).Members[0];
+        var tree = SyntaxFactory.ParseSyntaxTree(text, cancellationToken: TestContext.Current.CancellationToken);
+        var namespaceDecl = (NamespaceDeclarationSyntax)((CompilationUnitSyntax)tree.GetRoot(TestContext.Current.CancellationToken)).Members[0];
         var class1 = (TypeDeclarationSyntax)namespaceDecl.Members[0];
         var class2 = (TypeDeclarationSyntax)namespaceDecl.Members[1];
 
@@ -378,8 +378,8 @@ public sealed class SyntaxPathTests
                 }
               }
             """;
-        var tree = SyntaxFactory.ParseSyntaxTree(text);
-        var namespaceDecl = (NamespaceDeclarationSyntax)((CompilationUnitSyntax)tree.GetRoot()).Members[0];
+        var tree = SyntaxFactory.ParseSyntaxTree(text, cancellationToken: TestContext.Current.CancellationToken);
+        var namespaceDecl = (NamespaceDeclarationSyntax)((CompilationUnitSyntax)tree.GetRoot(TestContext.Current.CancellationToken)).Members[0];
         var class1 = (TypeDeclarationSyntax)namespaceDecl.Members[0];
         var class2 = (TypeDeclarationSyntax)namespaceDecl.Members[1];
 
@@ -409,8 +409,8 @@ public sealed class SyntaxPathTests
     public void TestRemoveUsing()
     {
         var text = SourceText.From("using X; class C {}");
-        var tree = SyntaxFactory.ParseSyntaxTree(text);
-        var root = (CompilationUnitSyntax)tree.GetRoot();
+        var tree = SyntaxFactory.ParseSyntaxTree(text, cancellationToken: TestContext.Current.CancellationToken);
+        var root = (CompilationUnitSyntax)tree.GetRoot(TestContext.Current.CancellationToken);
         var path = new SyntaxPath(root.Members[0]);
 
         var newText = WithReplaceFirst(text, "using X;", "");

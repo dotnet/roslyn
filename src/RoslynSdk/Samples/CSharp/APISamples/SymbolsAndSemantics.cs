@@ -27,14 +27,14 @@ namespace APISamples
     } 
 }");
 
-            TypeSyntax varNode = testCode.SyntaxTree.GetRoot()
+            TypeSyntax varNode = testCode.SyntaxTree.GetRoot(TestContext.Current.CancellationToken)
                 .DescendantNodes()
                 .OfType<LocalDeclarationStatementSyntax>()
                 .First()
                 .Declaration
                 .Type;
 
-            TypeInfo semanticInfo = testCode.SemanticModel.GetTypeInfo(varNode);
+            TypeInfo semanticInfo = testCode.SemanticModel.GetTypeInfo(varNode, TestContext.Current.CancellationToken);
             Assert.Equal("String", semanticInfo.Type.Name);
         }
 
@@ -42,10 +42,10 @@ namespace APISamples
         public void BindNameToSymbol()
         {
             TestCode testCode = new TestCode("using System;");
-            CompilationUnitSyntax compilationUnit = testCode.SyntaxTree.GetRoot() as CompilationUnitSyntax;
+            CompilationUnitSyntax compilationUnit = testCode.SyntaxTree.GetRoot(TestContext.Current.CancellationToken) as CompilationUnitSyntax;
             NameSyntax node = compilationUnit.Usings[0].Name;
 
-            SymbolInfo semanticInfo = testCode.SemanticModel.GetSymbolInfo(node);
+            SymbolInfo semanticInfo = testCode.SemanticModel.GetSymbolInfo(node, TestContext.Current.CancellationToken);
             INamespaceSymbol namespaceSymbol = semanticInfo.Symbol as INamespaceSymbol;
 
             Assert.Contains(namespaceSymbol.GetNamespaceMembers(), symbol => symbol.Name == "Collections");
@@ -55,7 +55,7 @@ namespace APISamples
         public void GetDeclaredSymbol()
         {
             TestCode testCode = new TestCode("namespace Acme { internal class C$lass1 { } }");
-            INamedTypeSymbol symbol = testCode.SemanticModel.GetDeclaredSymbol((TypeDeclarationSyntax)testCode.SyntaxNode);
+            INamedTypeSymbol symbol = testCode.SemanticModel.GetDeclaredSymbol((TypeDeclarationSyntax)testCode.SyntaxNode, TestContext.Current.CancellationToken);
 
             Assert.True(symbol.CanBeReferencedByName);
             Assert.Equal("Acme", symbol.ContainingNamespace.Name);
@@ -74,9 +74,9 @@ namespace APISamples
 /// This is a test class!
 /// </summary>
 class C$lass1 { }");
-            INamedTypeSymbol symbol = testCode.SemanticModel.GetDeclaredSymbol((TypeDeclarationSyntax)testCode.SyntaxNode);
+            INamedTypeSymbol symbol = testCode.SemanticModel.GetDeclaredSymbol((TypeDeclarationSyntax)testCode.SyntaxNode, TestContext.Current.CancellationToken);
 
-            string actualXml = symbol.GetDocumentationCommentXml();
+            string actualXml = symbol.GetDocumentationCommentXml(cancellationToken: TestContext.Current.CancellationToken);
             string expectedXml =
 @"<member name=""T:Class1"">
     <summary>
@@ -129,7 +129,7 @@ int index) {} }");
             string file1 = "public class Animal { public virtual void MakeSound() { } }";
             string file2 = "class Cat : Animal { public override void MakeSound() { } }";
             CSharpCompilation compilation = CSharpCompilation.Create("test")
-                    .AddSyntaxTrees(SyntaxFactory.ParseSyntaxTree(file1), SyntaxFactory.ParseSyntaxTree(file2))
+                    .AddSyntaxTrees(SyntaxFactory.ParseSyntaxTree(file1, cancellationToken: TestContext.Current.CancellationToken), SyntaxFactory.ParseSyntaxTree(file2, cancellationToken: TestContext.Current.CancellationToken))
                     .AddReferences(MetadataReference.CreateFromFile(typeof(object).Assembly.Location));
 
             INamespaceSymbol globalNamespace = compilation.SourceModule.GlobalNamespace;
@@ -190,7 +190,7 @@ class C {
             Assert.True(regionControlFlowAnalysis.EndPointIsReachable);
 
             BlockSyntax methodBody = testCode.SyntaxTree
-                .GetRoot()
+                .GetRoot(TestContext.Current.CancellationToken)
                 .DescendantNodes()
                 .OfType<MethodDeclarationSyntax>()
                 .First()
@@ -245,8 +245,8 @@ class X
     public static void f(int i) { }
 }
 ");
-            TypeInfo typeInfo = testCode.SemanticModel.GetTypeInfo((ExpressionSyntax)testCode.SyntaxNode);
-            SymbolInfo semanticInfo = testCode.SemanticModel.GetSymbolInfo((ExpressionSyntax)testCode.SyntaxNode);
+            TypeInfo typeInfo = testCode.SemanticModel.GetTypeInfo((ExpressionSyntax)testCode.SyntaxNode, TestContext.Current.CancellationToken);
+            SymbolInfo semanticInfo = testCode.SemanticModel.GetSymbolInfo((ExpressionSyntax)testCode.SyntaxNode, TestContext.Current.CancellationToken);
 
             Assert.Null(typeInfo.Type);
             Assert.Null(typeInfo.ConvertedType);
@@ -260,7 +260,7 @@ class X
             Assert.Equal("X.f(int)", sortedCandidates[1].ToDisplayString());
             Assert.Equal(SymbolKind.Method, sortedCandidates[1].Kind);
 
-            System.Collections.Immutable.ImmutableArray<ISymbol> memberGroup = testCode.SemanticModel.GetMemberGroup((ExpressionSyntax)testCode.SyntaxNode);
+            System.Collections.Immutable.ImmutableArray<ISymbol> memberGroup = testCode.SemanticModel.GetMemberGroup((ExpressionSyntax)testCode.SyntaxNode, TestContext.Current.CancellationToken);
 
             Assert.Equal(2, memberGroup.Length);
             ISymbol[] sortedMemberGroup = memberGroup.AsEnumerable().OrderBy(s => s.ToDisplayString()).ToArray();

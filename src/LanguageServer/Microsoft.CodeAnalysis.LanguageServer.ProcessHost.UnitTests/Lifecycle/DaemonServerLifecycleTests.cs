@@ -54,7 +54,7 @@ public sealed class DaemonServerLifecycleTests(ITestOutputHelper testOutputHelpe
         // Kill the thin client process (and tree) for the victim client.  The daemon should stay alive and connected
         // to the surviving client.
         victim.ThinClientProcess.Kill(entireProcessTree: true);
-        await victim.ThinClientProcess.WaitForExitAsync();
+        await victim.ThinClientProcess.WaitForExitAsync(TestContext.Current.CancellationToken);
 
         // The daemon and the surviving client are unaffected: the daemon stays up and the survivor still serves
         // requests, so it can complete a clean shutdown.
@@ -100,7 +100,7 @@ public sealed class DaemonServerLifecycleTests(ITestOutputHelper testOutputHelpe
 
         // Killing the shared daemon drops every client's connection at once.
         daemonProcess.Kill(entireProcessTree: true);
-        await daemonProcess.WaitForExitAsync();
+        await daemonProcess.WaitForExitAsync(TestContext.Current.CancellationToken);
 
         // Each thin client surfaces the lost daemon as a non-zero exit; it can't restart since it holds no state.
         Assert.NotEqual(0, await WaitForThinClientExitAsync(first));
@@ -128,7 +128,7 @@ public sealed class DaemonServerLifecycleTests(ITestOutputHelper testOutputHelpe
         // Once the last client disconnects and the keepalive elapses with no clients, the daemon exits on its own.
         Assert.Equal(0, await CleanShutdownAsync(second));
         using var daemonProcess = Process.GetProcessById(daemonProcessId);
-        await daemonProcess.WaitForExitAsync();
+        await daemonProcess.WaitForExitAsync(TestContext.Current.CancellationToken);
         Assert.True(daemonProcess.HasExited);
         Assert.False(daemon.IsRunning);
     }
@@ -172,11 +172,11 @@ public sealed class DaemonServerLifecycleTests(ITestOutputHelper testOutputHelpe
         })
         { IsBackground = true };
         holderThread.Start();
-        Assert.True(mutexAcquired.Wait(TimeSpan.FromSeconds(30)));
+        Assert.True(mutexAcquired.Wait(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken));
 
         // The connecting client's thin client blocks on the held mutex, so it neither completes nor launches a daemon.
         var connectTask = daemon.CreateClientAsync(useNamedPipe: true);
-        await Task.Delay(TimeSpan.FromSeconds(3));
+        await Task.Delay(TimeSpan.FromSeconds(3), TestContext.Current.CancellationToken);
         Assert.False(connectTask.IsCompleted);
         Assert.False(daemon.IsRunning);
 
@@ -198,7 +198,7 @@ public sealed class DaemonServerLifecycleTests(ITestOutputHelper testOutputHelpe
 
         // Kill the daemon, releasing its server mutex; the next client should observe that no daemon is running.
         firstDaemonProcess.Kill(entireProcessTree: true);
-        await firstDaemonProcess.WaitForExitAsync();
+        await firstDaemonProcess.WaitForExitAsync(TestContext.Current.CancellationToken);
         Assert.True(firstDaemonProcess.HasExited);
 
         // Wait for the first thin client to observe the lost daemon and release its connection. Otherwise, the next
@@ -216,9 +216,9 @@ public sealed class DaemonServerLifecycleTests(ITestOutputHelper testOutputHelpe
     public async Task BootstrapWithoutPipe_ExitsWithBadArguments()
     {
         using var bootstrapProcess = StartThinClientProcess(DaemonBootstrapArgument);
-        var standardErrorTask = bootstrapProcess.StandardError.ReadToEndAsync();
+        var standardErrorTask = bootstrapProcess.StandardError.ReadToEndAsync(TestContext.Current.CancellationToken);
 
-        await bootstrapProcess.WaitForExitAsync();
+        await bootstrapProcess.WaitForExitAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(ExitCodes.BadArguments, bootstrapProcess.ExitCode);
         Assert.Contains("--pipe", await standardErrorTask);

@@ -33,7 +33,7 @@ namespace Microsoft.NET.Sdk.Razor.SourceGenerators
                 ["Pages/Index.razor"] = "<h1>Hello world</h1>",
             });
 
-            var compilation = await project.GetCompilationAsync();
+            var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
             var driver = await GetDriverAsync(project);
 
             var result = RunGenerator(compilation!, ref driver)
@@ -113,7 +113,7 @@ namespace MyApp.Pages
                     }
                     """,
             });
-            var compilation = await project.GetCompilationAsync();
+            var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
             var driver = await GetDriverAsync(project, options =>
             {
                 options.TestGlobalOptions["build_property.RazorLangVersion"] = "7.0";
@@ -149,7 +149,7 @@ namespace MyApp.Pages
                     }
                     """,
             });
-            var compilation = await project.GetCompilationAsync();
+            var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
             var driver = await GetDriverAsync(project, options =>
             {
                 options.TestGlobalOptions["build_property.RazorLangVersion"] = "7.0";
@@ -188,7 +188,7 @@ namespace MyApp.Pages
                     }
                     """,
             });
-            var compilation = await project.GetCompilationAsync();
+            var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
             var driver = await GetDriverAsync(project);
 
             // Act
@@ -210,7 +210,7 @@ namespace MyApp.Pages
                 ["Pages/Index.razor"] = "<h1>Hello world</h1>",
                 ["Pages/Counter.razor"] = "<h1>Counter</h1>",
             });
-            var compilation = await project.GetCompilationAsync();
+            var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
             var (driver, _, _) = await GetDriverWithAdditionalTextAndProviderAsync(project, trackSteps: true);
 
             var result = RunGenerator(compilation!, ref driver)
@@ -337,7 +337,7 @@ namespace MyApp.Pages
                 ["Pages/Index.razor"] = "<h1>Hello world</h1>",
                 ["Pages/Counter.razor"] = "<h1>Counter</h1>",
             });
-            var compilation = await project.GetCompilationAsync();
+            var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
             var (driver, _, _) = await GetDriverWithAdditionalTextAndProviderAsync(project, trackSteps: true);
 
             var result = RunGenerator(compilation!, ref driver)
@@ -470,7 +470,7 @@ namespace MyApp.Pages
                 ["Pages/Index.razor"] = "<h1>Hello world</h1>",
                 ["Pages/Counter.razor"] = "<h1>Counter</h1>",
             });
-            var compilation = await project.GetCompilationAsync();
+            var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
             var (driver, additionalTexts, _) = await GetDriverWithAdditionalTextAndProviderAsync(project, trackSteps: true);
 
             var result = RunGenerator(compilation!, ref driver)
@@ -727,7 +727,7 @@ namespace MyApp.Pages
             {
                 ["Pages/Counter.razor"] = "@code {\n    private int GetCount() => 1;\n}",
             });
-            var compilation = await project.GetCompilationAsync();
+            var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
             var (driver, additionalTexts, _) = await GetDriverWithAdditionalTextAndProviderAsync(project, trackSteps: true);
 
             var result = RunGenerator(compilation!, ref driver);
@@ -764,15 +764,15 @@ namespace MyApp.Pages
                 ["Pages/Index.razor"] = "<h1>Hello</h1>",
             });
             var parseOptions = (CSharpParseOptions)project.ParseOptions!;
-            var source = CSharpSyntaxTree.ParseText("public class Counter : Microsoft.AspNetCore.Components.ComponentBase { public int GetCount() => 1; }", parseOptions);
-            var compilation = (await project.GetCompilationAsync())!.AddSyntaxTrees(source);
+            var source = CSharpSyntaxTree.ParseText("public class Counter : Microsoft.AspNetCore.Components.ComponentBase { public int GetCount() => 1; }", parseOptions, cancellationToken: TestContext.Current.CancellationToken);
+            var compilation = (await project.GetCompilationAsync(TestContext.Current.CancellationToken))!.AddSyntaxTrees(source);
             var (driver, _, _) = await GetDriverWithAdditionalTextAndProviderAsync(project, trackSteps: true);
 
             var result = RunGenerator(compilation, ref driver);
             Assert.Empty(result.Diagnostics);
 
             // C# components are discovered from the same compilation as Razor components.
-            var updatedSource = CSharpSyntaxTree.ParseText("public class Counter : Microsoft.AspNetCore.Components.ComponentBase { public int GetCount() => 2; }", parseOptions);
+            var updatedSource = CSharpSyntaxTree.ParseText("public class Counter : Microsoft.AspNetCore.Components.ComponentBase { public int GetCount() => 2; }", parseOptions, cancellationToken: TestContext.Current.CancellationToken);
             compilation = compilation.ReplaceSyntaxTree(source, updatedSource);
 
             result = RunGenerator(compilation, ref driver, out var outputCompilation);
@@ -789,15 +789,15 @@ namespace MyApp.Pages
                 ["Pages/Index.razor"] = "<h1>Hello</h1>",
             });
             var parseOptions = (CSharpParseOptions)project.ParseOptions!;
-            var first = CSharpSyntaxTree.ParseText("public class First { public int GetCount() => 1; }", parseOptions, path: "First.cs");
-            var second = CSharpSyntaxTree.ParseText("public class Second : Microsoft.AspNetCore.Components.ComponentBase { public int GetCount() => 1; }", parseOptions, path: "Second.cs");
-            var compilation = (await project.GetCompilationAsync())!.AddSyntaxTrees(first, second);
+            var first = CSharpSyntaxTree.ParseText("public class First { public int GetCount() => 1; }", parseOptions, path: "First.cs", cancellationToken: TestContext.Current.CancellationToken);
+            var second = CSharpSyntaxTree.ParseText("public class Second : Microsoft.AspNetCore.Components.ComponentBase { public int GetCount() => 1; }", parseOptions, path: "Second.cs", cancellationToken: TestContext.Current.CancellationToken);
+            var compilation = (await project.GetCompilationAsync(TestContext.Current.CancellationToken))!.AddSyntaxTrees(first, second);
             var (driver, _, _) = await GetDriverWithAdditionalTextAndProviderAsync(project, trackSteps: true);
 
             var result = RunGenerator(compilation, ref driver);
             Assert.Empty(result.Diagnostics);
 
-            var updatedFirst = CSharpSyntaxTree.ParseText("public class First { public int GetCount() => 2; }", parseOptions, path: "First.cs");
+            var updatedFirst = CSharpSyntaxTree.ParseText("public class First { public int GetCount() => 2; }", parseOptions, path: "First.cs", cancellationToken: TestContext.Current.CancellationToken);
             compilation = compilation.ReplaceSyntaxTree(first, updatedFirst);
             result = RunGenerator(compilation, ref driver);
             result.VerifyIncrementalStepsMultiple("DiscoverySyntaxTrees",
@@ -807,7 +807,7 @@ namespace MyApp.Pages
             result.VerifyIncrementalSteps("FastTagHelpers", IncrementalStepRunReason.Cached);
 
             // Editing a different file must not cause the first file to be compared again.
-            var updatedSecond = CSharpSyntaxTree.ParseText("public class Second : Microsoft.AspNetCore.Components.ComponentBase { public int GetCount() => 2; }", parseOptions, path: "Second.cs");
+            var updatedSecond = CSharpSyntaxTree.ParseText("public class Second : Microsoft.AspNetCore.Components.ComponentBase { public int GetCount() => 2; }", parseOptions, path: "Second.cs", cancellationToken: TestContext.Current.CancellationToken);
             compilation = compilation.ReplaceSyntaxTree(second, updatedSecond);
             result = RunGenerator(compilation, ref driver);
             result.VerifyIncrementalStepsMultiple("DiscoverySyntaxTrees",
@@ -817,7 +817,7 @@ namespace MyApp.Pages
             result.VerifyIncrementalSteps("FastTagHelpers", IncrementalStepRunReason.Cached);
 
             // A declaration change still needs to update the component descriptors.
-            var withParameter = CSharpSyntaxTree.ParseText("public class Second : Microsoft.AspNetCore.Components.ComponentBase { public int GetCount() => 2; [Microsoft.AspNetCore.Components.Parameter] public int Value { get; set; } }", parseOptions, path: "Second.cs");
+            var withParameter = CSharpSyntaxTree.ParseText("public class Second : Microsoft.AspNetCore.Components.ComponentBase { public int GetCount() => 2; [Microsoft.AspNetCore.Components.Parameter] public int Value { get; set; } }", parseOptions, path: "Second.cs", cancellationToken: TestContext.Current.CancellationToken);
             compilation = compilation.ReplaceSyntaxTree(updatedSecond, withParameter);
             result = RunGenerator(compilation, ref driver);
             result.VerifyIncrementalSteps("FastTagHelpers", IncrementalStepRunReason.Modified);
@@ -831,9 +831,9 @@ namespace MyApp.Pages
                 ["Views/Home/Index.cshtml"] = "@addTagHelper *, TestProject\n<email></email><phone></phone>",
             });
             var parseOptions = (CSharpParseOptions)project.ParseOptions!;
-            var email = CSharpSyntaxTree.ParseText("using Microsoft.AspNetCore.Razor.TagHelpers; public class EmailTagHelper : TagHelper { }", parseOptions, path: "Email.cs");
-            var phone = CSharpSyntaxTree.ParseText("using Microsoft.AspNetCore.Razor.TagHelpers; public class PhoneTagHelper : TagHelper { }", parseOptions, path: "Phone.cs");
-            var compilation = (await project.GetCompilationAsync())!.AddSyntaxTrees(email, phone);
+            var email = CSharpSyntaxTree.ParseText("using Microsoft.AspNetCore.Razor.TagHelpers; public class EmailTagHelper : TagHelper { }", parseOptions, path: "Email.cs", cancellationToken: TestContext.Current.CancellationToken);
+            var phone = CSharpSyntaxTree.ParseText("using Microsoft.AspNetCore.Razor.TagHelpers; public class PhoneTagHelper : TagHelper { }", parseOptions, path: "Phone.cs", cancellationToken: TestContext.Current.CancellationToken);
+            var compilation = (await project.GetCompilationAsync(TestContext.Current.CancellationToken))!.AddSyntaxTrees(email, phone);
             var (driver, _, _) = await GetDriverWithAdditionalTextAndProviderAsync(project, trackSteps: true);
 
             var result = RunGenerator(compilation, ref driver);
@@ -857,7 +857,7 @@ namespace MyApp.Pages
             {
                 ["Pages/Counter.razor"] = "@code {\n    private int Count { get { return 1; } }\n}",
             });
-            var compilation = await project.GetCompilationAsync();
+            var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
             var (driver, additionalTexts, _) = await GetDriverWithAdditionalTextAndProviderAsync(project, trackSteps: true);
 
             var result = RunGenerator(compilation!, ref driver);
@@ -881,7 +881,7 @@ namespace MyApp.Pages
             {
                 ["Pages/Counter.razor"] = "@code {\n    private int Count => 1;\n}",
             });
-            var compilation = await project.GetCompilationAsync();
+            var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
             var (driver, additionalTexts, _) = await GetDriverWithAdditionalTextAndProviderAsync(project, trackSteps: true);
 
             var result = RunGenerator(compilation!, ref driver);
@@ -905,8 +905,8 @@ namespace MyApp.Pages
                 ["Pages/Counter.razor"] = "<h1>Counter</h1>",
             });
             var parseOptions = (CSharpParseOptions)project.ParseOptions!;
-            var source = CSharpSyntaxTree.ParseText("System.Console.WriteLine(GetCount());\nint GetCount() { return 1; }", parseOptions, path: "Program.cs");
-            var compilation = await project.GetCompilationAsync();
+            var source = CSharpSyntaxTree.ParseText("System.Console.WriteLine(GetCount());\nint GetCount() { return 1; }", parseOptions, path: "Program.cs", cancellationToken: TestContext.Current.CancellationToken);
+            var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
             compilation = compilation!.WithOptions(compilation.Options.WithOutputKind(OutputKind.ConsoleApplication)).AddSyntaxTrees(source);
             var (driver, _, _) = await GetDriverWithAdditionalTextAndProviderAsync(project, trackSteps: true);
 
@@ -914,7 +914,7 @@ namespace MyApp.Pages
             Assert.Empty(result.Diagnostics);
 
             // A top-level local function isn't nested in a regular method declaration, but its body is still irrelevant to discovery.
-            var updatedSource = CSharpSyntaxTree.ParseText("System.Console.WriteLine(GetCount());\nint GetCount() { return 2; }", parseOptions, path: "Program.cs");
+            var updatedSource = CSharpSyntaxTree.ParseText("System.Console.WriteLine(GetCount());\nint GetCount() { return 2; }", parseOptions, path: "Program.cs", cancellationToken: TestContext.Current.CancellationToken);
             compilation = compilation.ReplaceSyntaxTree(source, updatedSource);
 
             result = RunGenerator(compilation, ref driver, out var outputCompilation);
@@ -938,9 +938,9 @@ namespace MyApp.Pages
                     }
                     """,
             });
-            var componentCompilation = await componentProject.GetCompilationAsync();
+            var componentCompilation = await componentProject.GetCompilationAsync(TestContext.Current.CancellationToken);
             using var componentImageStream = new MemoryStream();
-            var emitResult = componentCompilation!.Emit(componentImageStream);
+            var emitResult = componentCompilation!.Emit(componentImageStream, cancellationToken: TestContext.Current.CancellationToken);
             Assert.True(emitResult.Success, string.Join(Environment.NewLine, emitResult.Diagnostics));
             var componentImage = ImmutableArray.CreateRange(componentImageStream.ToArray());
             var firstReference = MetadataReference.CreateFromImage(componentImage, documentation: new TestDocumentationProvider("First"));
@@ -949,7 +949,7 @@ namespace MyApp.Pages
             {
                 ["Pages/Index.razor"] = "<Referenced.ExternalComponent />",
             }).AddMetadataReference(firstReference);
-            var compilation = await project.GetCompilationAsync();
+            var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
             var (driver, _, _) = await GetDriverWithAdditionalTextAndProviderAsync(project, hostOutputs: true, trackSteps: true);
 
             var result = RunGenerator(compilation!, ref driver);
@@ -987,7 +987,7 @@ namespace MyApp.Pages
             {
                 ["Pages/Counter.razor"] = "@code {\n    private int GetCount() { return 1; }\n}",
             });
-            var compilation = await project.GetCompilationAsync();
+            var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
             var (driver, additionalTexts, _) = await GetDriverWithAdditionalTextAndProviderAsync(project, trackSteps: true);
 
             var result = RunGenerator(compilation!, ref driver);
@@ -1012,7 +1012,7 @@ namespace MyApp.Pages
             {
                 ["Pages/Counter.razor"] = "@code {\n    private int GetCount()\n    {\n        return 1;\n    }\n}",
             });
-            var compilation = await project.GetCompilationAsync();
+            var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
             var (driver, additionalTexts, _) = await GetDriverWithAdditionalTextAndProviderAsync(project, trackSteps: true);
 
             var result = RunGenerator(compilation!, ref driver);
@@ -1037,7 +1037,7 @@ namespace MyApp.Pages
             {
                 ["Pages/Counter.razor"] = "<h1>Counter</h1>\n@code {\n    private int GetCount() => 1;\n}",
             });
-            var compilation = await project.GetCompilationAsync();
+            var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
             var (driver, additionalTexts, _) = await GetDriverWithAdditionalTextAndProviderAsync(project, trackSteps: true);
 
             var result = RunGenerator(compilation!, ref driver);
@@ -1060,7 +1060,7 @@ namespace MyApp.Pages
             {
                 ["Shared/MyBase.razor"] = "@code {\n    public Microsoft.AspNetCore.Components.RenderFragment Frag => @<span>frag</span>;\n    private int GetCount() => 1;\n}",
             });
-            var compilation = await project.GetCompilationAsync();
+            var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
             var (driver, additionalTexts, _) = await GetDriverWithAdditionalTextAndProviderAsync(project, trackSteps: true);
 
             var result = RunGenerator(compilation!, ref driver);
@@ -1085,7 +1085,7 @@ namespace MyApp.Pages
             {
                 ["Shared/MyBase.razor"] = "@code {\n    public Microsoft.AspNetCore.Components.RenderFragment Frag => @<span>frag</span>;\n}",
             });
-            var compilation = await project.GetCompilationAsync();
+            var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
             var (driver, additionalTexts, _) = await GetDriverWithAdditionalTextAndProviderAsync(project, trackSteps: true);
 
             var result = RunGenerator(compilation!, ref driver);
@@ -1110,7 +1110,7 @@ namespace MyApp.Pages
                 ["Shared/MyBase.razor"] = "@code {\n    public Microsoft.AspNetCore.Components.RenderFragment Frag => @<span>frag</span>;\n}",
                 ["Pages/Counter.razor"] = "@code {\n    private int GetCount() => 1;\n}",
             });
-            var compilation = await project.GetCompilationAsync();
+            var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
             var (driver, additionalTexts, _) = await GetDriverWithAdditionalTextAndProviderAsync(project, trackSteps: true);
 
             var result = RunGenerator(compilation!, ref driver);
@@ -1136,7 +1136,7 @@ namespace MyApp.Pages
             {
                 ["Pages/Counter.razor"] = "@code {\n    private Microsoft.AspNetCore.Components.RenderFragment GetFragment() => @<span>frag</span>;\n    private int GetCount() => 1;\n}",
             });
-            var compilation = await project.GetCompilationAsync();
+            var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
             var (driver, additionalTexts, _) = await GetDriverWithAdditionalTextAndProviderAsync(project, trackSteps: true);
 
             var result = RunGenerator(compilation!, ref driver);
@@ -1163,7 +1163,7 @@ namespace MyApp.Pages
             {
                 ["Pages/Counter.razor"] = "@code {\n    /// <summary>Original</summary>\n    [Parameter] public int Value { get; set; }\n}",
             });
-            var compilation = await project.GetCompilationAsync();
+            var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
             var (driver, additionalTexts, _) = await GetDriverWithAdditionalTextAndProviderAsync(project, trackSteps: true);
 
             var result = RunGenerator(compilation!, ref driver);
@@ -1186,7 +1186,7 @@ namespace MyApp.Pages
             {
                 ["Pages/Counter.razor"] = "@code {\n    private int GetCount()\n    {\n#nullable disable\n        return 1;\n    }\n    [Parameter] public string Value { get; set; } = \"\";\n}",
             });
-            var compilation = await project.GetCompilationAsync();
+            var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
             var (driver, additionalTexts, _) = await GetDriverWithAdditionalTextAndProviderAsync(project, trackSteps: true);
 
             var result = RunGenerator(compilation!, ref driver);
@@ -1212,7 +1212,7 @@ namespace MyApp.Pages
             {
                 ["EmailTagHelper.cs"] = "using Microsoft.AspNetCore.Razor.TagHelpers;\npublic class EmailTagHelper : TagHelper\n{\n    public override void Process(TagHelperContext context, TagHelperOutput output)\n    {\n        output.TagName = \"a\";\n    }\n}",
             });
-            var compilation = await project.GetCompilationAsync();
+            var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
             var (driver, _, _) = await GetDriverWithAdditionalTextAndProviderAsync(project, trackSteps: true);
 
             var result = RunGenerator(compilation!, ref driver);
@@ -1222,7 +1222,7 @@ namespace MyApp.Pages
             // shouldn't cause a rediscovery either.
             project = project.Documents.Single(d => d.Name == "EmailTagHelper.cs").WithText(SourceText.From(
                 "using Microsoft.AspNetCore.Razor.TagHelpers;\npublic class EmailTagHelper : TagHelper\n{\n    public override void Process(TagHelperContext context, TagHelperOutput output)\n    {\n        output.TagName = \"b\";\n    }\n}")).Project;
-            compilation = await project.GetCompilationAsync();
+            compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
 
             result = RunGenerator(compilation!, ref driver);
             Assert.Empty(result.Diagnostics);
@@ -1240,7 +1240,7 @@ namespace MyApp.Pages
             {
                 ["EmailTagHelper.cs"] = "using Microsoft.AspNetCore.Razor.TagHelpers;\npublic class EmailTagHelper : TagHelper\n{\n}",
             });
-            var compilation = await project.GetCompilationAsync();
+            var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
             var (driver, _, _) = await GetDriverWithAdditionalTextAndProviderAsync(project, trackSteps: true);
 
             var result = RunGenerator(compilation!, ref driver);
@@ -1250,7 +1250,7 @@ namespace MyApp.Pages
             // A new property is a new bound attribute, so the legacy view has to be generated against it.
             project = project.Documents.Single(d => d.Name == "EmailTagHelper.cs").WithText(SourceText.From(
                 "using Microsoft.AspNetCore.Razor.TagHelpers;\npublic class EmailTagHelper : TagHelper\n{\n    public string Mail { get; set; } = \"\";\n}")).Project;
-            compilation = await project.GetCompilationAsync();
+            compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
 
             result = RunGenerator(compilation!, ref driver);
             Assert.Empty(result.Diagnostics);
@@ -1599,7 +1599,7 @@ public class Person
                 ["Pages/Index.razor"] = "<h1>Hello world</h1>",
                 ["Pages/Counter.razor"] = "<h1>Counter</h1>",
             });
-            var compilation = await project.GetCompilationAsync();
+            var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
             var (driver, additionalTexts, _) = await GetDriverWithAdditionalTextAndProviderAsync(project, trackSteps: true);
 
             var result = RunGenerator(compilation!, ref driver)
@@ -1888,7 +1888,7 @@ __builder.AddContent(3, count
                 ["Pages/Index.razor"] = "<h1>Hello world</h1>",
                 ["Pages/Counter.razor"] = "<h1>Counter</h1>",
             });
-            var compilation = await project.GetCompilationAsync();
+            var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
             var (driver, additionalTexts, _) = await GetDriverWithAdditionalTextAndProviderAsync(project, trackSteps: true);
 
             var result = RunGenerator(compilation!, ref driver)
@@ -2186,7 +2186,7 @@ __builder.AddContent(3, count
 ",
                 ["Pages/Counter.razor"] = "<h1>Counter</h1>",
             });
-            var compilation = await project.GetCompilationAsync();
+            var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
             var (driver, additionalTexts, _) = await GetDriverWithAdditionalTextAndProviderAsync(project, trackSteps: true);
 
             var result = RunGenerator(compilation!, ref driver,
@@ -2483,7 +2483,7 @@ public class SurveyPrompt : ComponentBase
             {
                 ["Pages/Index.razor"] = "<h1>Hello world</h1>",
             });
-            var compilation = await project.GetCompilationAsync();
+            var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
             var (driver, _, options) = await GetDriverWithAdditionalTextAndProviderAsync(project, static options =>
             {
                 options.AdditionalTextOptions["Pages/Index.razor"]["build_metadata.AdditionalFiles.CssScope"] = "test-css-scope";
@@ -2519,7 +2519,7 @@ public class SurveyPrompt : ComponentBase
                     <SurveyPrompt />
                     """,
             });
-            var compilation = await project.GetCompilationAsync();
+            var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
             var (driver, _, _) = await GetDriverWithAdditionalTextAndProviderAsync(project, static options =>
             {
                 options.AdditionalTextOptions["Pages/Index.razor"]["build_metadata.AdditionalFiles.CssScope"] = "test-css-scope";
@@ -2583,7 +2583,7 @@ public class SurveyPrompt : ComponentBase
                 ["Pages/Index.cshtml"] = "<h1>Hello world</h1>",
                 ["Views/Shared/_Layout.cshtml"] = "<h1>Layout</h1>",
             });
-            var compilation = await project.GetCompilationAsync();
+            var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
             var (driver, _, _) = await GetDriverWithAdditionalTextAndProviderAsync(project, trackSteps: true);
 
             var result = RunGenerator(compilation!, ref driver)
@@ -2741,7 +2741,7 @@ namespace AspNetCoreGeneratedDocument
                 }
                 """
             });
-            var compilation = await project.GetCompilationAsync();
+            var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
             var driver = await GetDriverAsync(project);
 
             // Act
@@ -2791,7 +2791,7 @@ namespace AspNetCoreGeneratedDocument
                 }
                 """
             });
-            var compilation = await project.GetCompilationAsync();
+            var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
             var driver = await GetDriverAsync(project);
 
             // Act
@@ -2830,7 +2830,7 @@ namespace AspNetCoreGeneratedDocument
                 }
                 """
             });
-            var compilation = await project.GetCompilationAsync();
+            var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
             var driver = await GetDriverAsync(project);
 
             // Act
@@ -2850,7 +2850,7 @@ namespace AspNetCoreGeneratedDocument
                 ["Pages/Index.cshtml"] = "<h1>Hello world</h1>",
                 ["Views/Shared/_Layout.cshtml"] = "<h1>Layout</h1>",
             });
-            var compilation = await project.GetCompilationAsync();
+            var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
             var (driver, additionalTexts, _) = await GetDriverWithAdditionalTextAndProviderAsync(project, trackSteps: true);
 
             var result = RunGenerator(compilation!, ref driver)
@@ -3225,7 +3225,7 @@ public class Person
 <h2>Hello world</h2>",
                 ["Views/Shared/_Layout.cshtml"] = "<h1>Layout</h1>",
             });
-            var compilation = await project.GetCompilationAsync();
+            var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
             var (driver, additionalTexts, _) = await GetDriverWithAdditionalTextAndProviderAsync(project, trackSteps: true);
 
             var result = RunGenerator(compilation!, ref driver)
@@ -3360,7 +3360,7 @@ public class HeaderTagHelper : TagHelper
         output.Attributes.Add(""role"", ""heading"");
     }
 }", Encoding.UTF8)).Project;
-            compilation = await project.GetCompilationAsync();
+            compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
 
             result = RunGenerator(compilation!, ref driver);
 
@@ -3392,7 +3392,7 @@ public class HeaderTagHelper : TagHelper
 </h1>",
                 ["Views/Shared/_Layout.cshtml"] = "<h1>Layout</h1>",
             });
-            var compilation = await project.GetCompilationAsync();
+            var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
             var (driver, additionalTexts) = await GetDriverWithAdditionalTextAsync(project);
 
             var result = RunGenerator(compilation!, ref driver)
@@ -3578,7 +3578,7 @@ namespace AspNetCoreGeneratedDocument
                 ["Pages/Index.cshtml"] = "<h1>Valid h1</h1>",
                 ["Views/Shared/_Layout.cshtml"] = "<h1>Layout</h1>",
             });
-            var compilation = await project.GetCompilationAsync();
+            var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
             var (driver, additionalTexts) = await GetDriverWithAdditionalTextAsync(project);
 
             var result = RunGenerator(compilation!, ref driver)
@@ -3781,7 +3781,7 @@ namespace AspNetCoreGeneratedDocument
                 }
                 """,
             });
-            var compilation = await project.GetCompilationAsync();
+            var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
             var driver = await GetDriverAsync(project);
 
             // Act
@@ -3920,7 +3920,7 @@ namespace AspNetCoreGeneratedDocument
                 ["Component.Razor"] = "<h1>Hello world</h1>",
             });
 
-            var compilation = await project.GetCompilationAsync();
+            var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
             var driver = await GetDriverAsync(project);
 
             var result = RunGenerator(compilation!, ref driver).VerifyPageOutput(
@@ -3990,7 +3990,7 @@ namespace MyApp
                 [componentPath] = "<h1>Hello world</h1>",
             });
 
-            var compilation = await project.GetCompilationAsync();
+            var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
             var (driver, _, _) = await GetDriverWithAdditionalTextAndProviderAsync(project, optionsProvider =>
             {
                 optionsProvider.AdditionalTextOptions[componentPath] = new TestAnalyzerConfigOptions
@@ -4024,7 +4024,7 @@ namespace MyApp
 """
             });
 
-            var compilation = await project.GetCompilationAsync();
+            var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
             var driver = await GetDriverAsync(project);
 
             var result = RunGenerator(compilation!, ref driver).VerifyPageOutput(
@@ -4104,7 +4104,7 @@ namespace MyApp
                     <h1>My component</h1>
                     """,
             });
-            var compilation = await project.GetCompilationAsync();
+            var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
             var driver = await GetDriverAsync(project);
 
             var result = RunGenerator(compilation!, ref driver);
@@ -4120,7 +4120,7 @@ namespace MyApp
             {
                 ["Pages/Index.razor"] = "<h1>Hello world</h1>",
             });
-            var compilation = await project.GetCompilationAsync();
+            var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
             var driver = await GetDriverAsync(project, options =>
             {
                 options.TestGlobalOptions["build_property.RazorLangVersion"] = langVersion;
@@ -4142,7 +4142,7 @@ namespace MyApp
             {
                 ["Pages/Index.razor"] = "<h1>Hello world</h1>",
             });
-            var compilation = await project.GetCompilationAsync();
+            var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
             var driver = await GetDriverAsync(project, options =>
             {
                 options.TestGlobalOptions["build_property.RazorWarningLevel"] = warningLevel;
@@ -4164,7 +4164,7 @@ namespace MyApp
             {
                 ["Pages/Index.razor"] = "<h1>Hello world</h1>",
             });
-            var compilation = await project.GetCompilationAsync();
+            var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
             var driver = await GetDriverAsync(project, options =>
             {
                 options.TestGlobalOptions["build_property.RazorWarningLevel"] = warningLevel;
@@ -4183,7 +4183,7 @@ namespace MyApp
             {
                 ["Pages/Index.razor"] = "<h1>Hello world</h1>",
             });
-            var compilation = await project.GetCompilationAsync();
+            var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
             var driver = await GetDriverAsync(project, options =>
             {
                 options.TestGlobalOptions["build_property.RazorWarningLevel"] = "";
@@ -4216,7 +4216,7 @@ namespace MyApp
                 ["Pages/Index.razor"] = "<h1>Hello world</h1>",
                 ["Pages/Counter.razor"] = "<h1>Counter</h1>",
             });
-            var compilation = await project.GetCompilationAsync();
+            var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
             var (driver, additionalTexts) = await GetDriverWithAdditionalTextAsync(project);
 
             var result = RunGenerator(compilation!, ref driver);
@@ -4234,7 +4234,7 @@ namespace MyApp
                              .AddAdditionalDocument("Counter.razor", SourceText.From("<h1>Counter</h1>", Encoding.UTF8))
                              .Project;
 
-            compilation = await project.GetCompilationAsync();
+            compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
 
             result = RunGenerator(compilation!, ref driver)
                         .VerifyOutputsMatch(result);
@@ -4253,7 +4253,7 @@ namespace MyApp
                 ["Pages/Index.razor"] = "<h1>Hello world</h1>",
                 ["Pages/Counter.razor"] = "<h1>Counter</h1>",
             });
-            var compilation = await project.GetCompilationAsync();
+            var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
             var (driver, additionalTexts, _) = await GetDriverWithAdditionalTextAndProviderAsync(project, trackSteps: true);
 
             var result = RunGenerator(compilation!, ref driver);
@@ -4273,7 +4273,7 @@ namespace MyApp
             project = project.RemoveMetadataReference(reference)
                              .AddMetadataReference(MetadataReference.CreateFromFile(reference.FilePath!));
 
-            compilation = await project.GetCompilationAsync();
+            compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
 
             result = RunGenerator(compilation!, ref driver)
                 .VerifyOutputsMatch(result);
@@ -4304,7 +4304,7 @@ namespace MyApp
                     """",
             }, cSharpParseOptions: parseOptions);
 
-            var compilation = await project.GetCompilationAsync();
+            var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
             var (driver, additionalTexts) = await GetDriverWithAdditionalTextAsync(project);
 
             var result = RunGenerator(compilation!, ref driver);
@@ -4396,7 +4396,7 @@ __builder.AddContent(1, """"""
                     """",
             }, cSharpParseOptions: parseOptions);
 
-            var compilation = await project.GetCompilationAsync();
+            var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
             var (driver, additionalTexts) = await GetDriverWithAdditionalTextAsync(project);
 
             var result = RunGenerator(compilation!, ref driver,
@@ -4488,7 +4488,7 @@ __builder.AddContent(1, """"""
                 ["Pages/Index.razor"] = "<h1>Hello world</h1>",
                 ["Pages/Counter.razor"] = "<h1>Counter</h1>",
             });
-            var compilation = await project.GetCompilationAsync();
+            var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
             var (driver, additionalTexts, analyzerConfigOptionProvider) = await GetDriverWithAdditionalTextAndProviderAsync(project, trackSteps: true);
 
             var result = RunGenerator(compilation!, ref driver);
@@ -4505,7 +4505,7 @@ __builder.AddContent(1, """"""
 
             // Rename Counter.razor to NewCounter.razor by removing and re-adding with same content
             var counterText = additionalTexts.First(f => f.Path.EndsWith("Counter.razor", StringComparison.OrdinalIgnoreCase));
-            var renamedText = new TestAdditionalText("Pages/NewCounter.razor", counterText.GetText()!);
+            var renamedText = new TestAdditionalText("Pages/NewCounter.razor", counterText.GetText(TestContext.Current.CancellationToken)!);
             driver = driver.RemoveAdditionalTexts([counterText])
                           .AddAdditionalTexts([renamedText]);
 
@@ -4546,7 +4546,7 @@ __builder.AddContent(1, """"""
 
             // Do a case-only rename and make sure we update the generated class name still
             // as component names are case sensitive even on Windows.
-            var renamedText2 = new TestAdditionalText("Pages/NewCouNter.razor", counterText.GetText()!);
+            var renamedText2 = new TestAdditionalText("Pages/NewCouNter.razor", counterText.GetText(TestContext.Current.CancellationToken)!);
             driver = driver.RemoveAdditionalTexts([renamedText])
                           .AddAdditionalTexts([renamedText2]);
 
@@ -4572,7 +4572,7 @@ __builder.AddContent(1, """"""
             });
             rclProject = rclProject.WithAssemblyName("RazorClassLibrary");
 
-            var rclCompilation = await rclProject.GetCompilationAsync();
+            var rclCompilation = await rclProject.GetCompilationAsync(TestContext.Current.CancellationToken);
             var rclDriver = await GetDriverAsync(rclProject);
             var rclRun = RunGenerator(rclCompilation!, ref rclDriver, out var rclOutputCompilation);
             Assert.Empty(rclRun.Diagnostics);
@@ -4588,7 +4588,7 @@ __builder.AddContent(1, """"""
             });
             mainProject = mainProject.AddMetadataReference(rclReference);
 
-            var mainCompilation = await mainProject.GetCompilationAsync();
+            var mainCompilation = await mainProject.GetCompilationAsync(TestContext.Current.CancellationToken);
             var (mainDriver, mainAdditionalTexts, _) = await GetDriverWithAdditionalTextAndProviderAsync(mainProject, trackSteps: true);
             var mainRun = RunGenerator(mainCompilation!, ref mainDriver);
             Assert.Empty(mainRun.Diagnostics);
@@ -4600,7 +4600,7 @@ __builder.AddContent(1, """"""
                 ["RenamedComponent.razor"] = "<p>Library component</p>",
             }).WithAssemblyName("RazorClassLibrary");
 
-            rclCompilation = await rclProject.GetCompilationAsync()!;
+            rclCompilation = await rclProject.GetCompilationAsync(TestContext.Current.CancellationToken)!;
             rclDriver = await GetDriverAsync(rclProject);
             rclRun = RunGenerator(rclCompilation!, ref rclDriver, out rclOutputCompilation);
             Assert.Empty(rclRun.Diagnostics);
@@ -4611,7 +4611,7 @@ __builder.AddContent(1, """"""
             // Update main project to point to the new reference (with renamed component).
             mainProject = mainProject.RemoveMetadataReference(rclReference)
                                      .AddMetadataReference(rclReference2);
-            mainCompilation = await mainProject.GetCompilationAsync();
+            mainCompilation = await mainProject.GetCompilationAsync(TestContext.Current.CancellationToken);
 
             // Re-run generator: expect missing component diagnostic (RZ10012).
             mainRun = RunGenerator(mainCompilation!, ref mainDriver);
@@ -4658,7 +4658,7 @@ __builder.AddContent(1, """"""
                     """,
             }, cSharpParseOptions: parseOptions);
 
-            var compilation = await project.GetCompilationAsync();
+            var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
             var driver = await GetDriverAsync(project);
 
             var result = RunGenerator(compilation!, ref driver);

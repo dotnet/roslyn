@@ -342,7 +342,7 @@ public class HtmlDocumentSynchronizerTest(ITestOutputHelper testOutput) : Visual
         var synchronizer = new HtmlDocumentSynchronizer(remoteServiceInvoker, publisher, LoggerFactory);
 
         var task1 = synchronizer.TrySynchronizeAsync(document, DisposalToken);
-        await Task.Delay(2000);
+        await Task.Delay(2000, DisposalToken);
 
         tcs.SetResult(true);
 

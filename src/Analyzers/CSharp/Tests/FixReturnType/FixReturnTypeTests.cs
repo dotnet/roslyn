@@ -204,7 +204,7 @@ public sealed class FixReturnTypeTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp10
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task ReturnC()
@@ -440,7 +440,7 @@ public sealed class FixReturnTypeTests
                 }
                 """,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net60
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/64901")]
     public Task ReturnString_CustomTaskType()
@@ -459,7 +459,7 @@ public sealed class FixReturnTypeTests
             }
             """,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net60
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/79630")]
     public Task TestAnonymousTypeElement1()

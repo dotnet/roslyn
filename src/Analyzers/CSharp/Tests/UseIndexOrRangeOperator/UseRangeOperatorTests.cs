@@ -35,7 +35,7 @@ public sealed class UseRangeOperatorTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp7,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public async Task TestWithMissingReference()
@@ -71,7 +71,7 @@ public sealed class UseRangeOperatorTests
                 DiagnosticResult.CompilerError("CS0518").WithLocation(4).WithArguments("System.Int32"),
             },
             FixedCode = source,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/36909")]
@@ -89,7 +89,7 @@ public sealed class UseRangeOperatorTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp8,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public async Task TestNotWithInaccessibleSystemRange()
@@ -125,7 +125,7 @@ public sealed class UseRangeOperatorTests
             },
             FixedCode = source,
             LanguageVersion = LanguageVersion.CSharp8,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -151,7 +151,7 @@ public sealed class UseRangeOperatorTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, Trait(Traits.Feature, Traits.Features.CodeActionsUseIndexOperator)]
     public async Task TestMultipleDefinitions()
@@ -195,7 +195,7 @@ public sealed class UseRangeOperatorTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -221,7 +221,7 @@ public sealed class UseRangeOperatorTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestSubstringOneArgument()
@@ -246,7 +246,7 @@ public sealed class UseRangeOperatorTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestSliceOneArgument()
@@ -273,7 +273,7 @@ public sealed class UseRangeOperatorTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestExpressionOneArgument()
@@ -298,7 +298,7 @@ public sealed class UseRangeOperatorTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestConstantSubtraction1()
@@ -323,7 +323,7 @@ public sealed class UseRangeOperatorTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotWithoutSubtraction()
@@ -340,7 +340,7 @@ public sealed class UseRangeOperatorTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp7,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNonStringType()
@@ -367,7 +367,7 @@ public sealed class UseRangeOperatorTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNonStringTypeWithoutRangeIndexer()
@@ -394,7 +394,7 @@ public sealed class UseRangeOperatorTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNonStringType_Assignment()
@@ -421,7 +421,7 @@ public sealed class UseRangeOperatorTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMethodToMethod()
@@ -448,7 +448,7 @@ public sealed class UseRangeOperatorTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestFixAllInvocationToElementAccess1()
@@ -473,7 +473,7 @@ public sealed class UseRangeOperatorTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestFixAllInvocationToElementAccess2()
@@ -498,7 +498,7 @@ public sealed class UseRangeOperatorTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithTypeWithActualSliceMethod1()
@@ -525,7 +525,7 @@ public sealed class UseRangeOperatorTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithTypeWithActualSliceMethod2()
@@ -552,7 +552,7 @@ public sealed class UseRangeOperatorTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/43202")]
     public Task TestWritableType()
@@ -575,7 +575,7 @@ public sealed class UseRangeOperatorTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     [Fact]
     public Task TestReturnByRef()
         => new VerifyCS.Test
@@ -601,7 +601,7 @@ public sealed class UseRangeOperatorTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/43202")]
     public Task TestIntWritableType()
@@ -640,7 +640,7 @@ public sealed class UseRangeOperatorTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/43202")]
     public Task TestReadWriteProperty()
@@ -679,7 +679,7 @@ public sealed class UseRangeOperatorTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithTypeWithActualSliceMethod3()
@@ -706,7 +706,7 @@ public sealed class UseRangeOperatorTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/36997")]
     public Task TestExpressionWithAddOperatorArgument()
@@ -731,7 +731,7 @@ public sealed class UseRangeOperatorTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestExpressionWithElementAccessShouldNotAddParentheses()
@@ -756,7 +756,7 @@ public sealed class UseRangeOperatorTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/47183")]
     public Task TestExpressionWithNullConditionalAccess()
@@ -779,7 +779,7 @@ public sealed class UseRangeOperatorTests
                     => arg?[42..];
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/47183")]
     public Task TestExpressionWithNullConditionalAccessWithPropertyAccess()
@@ -800,7 +800,7 @@ public sealed class UseRangeOperatorTests
                     => arg?[42..].Length;
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory, WorkItem("https://github.com/dotnet/roslyn/issues/47183")]
     [InlineData(
@@ -844,7 +844,7 @@ public sealed class UseRangeOperatorTests
                     => {{rangeCode}};
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/38055")]
     public Task TestStringMethod()
@@ -905,7 +905,7 @@ public sealed class UseRangeOperatorTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/38055")]
     public Task TestSliceOnThis()
@@ -930,7 +930,7 @@ public sealed class UseRangeOperatorTests
                 public C Foo(int x) => this[1..x];
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/56269")]
     public Task TestStartingFromZero()
@@ -955,7 +955,7 @@ public sealed class UseRangeOperatorTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/56269")]
     public Task TestStartingFromAribtraryPosition()
@@ -980,7 +980,7 @@ public sealed class UseRangeOperatorTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/56269")]
     public Task TestStartingFromZeroToArbitraryEnd()
@@ -1005,7 +1005,7 @@ public sealed class UseRangeOperatorTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/56269")]
     public Task TestStartingFromZeroGoingToLength()
@@ -1030,7 +1030,7 @@ public sealed class UseRangeOperatorTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/40438")]
     public Task TestStartingFromZeroGoingToLengthMinus1()
@@ -1055,7 +1055,7 @@ public sealed class UseRangeOperatorTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/49347")]
     public Task TestNotInExpressionTree()
@@ -1074,7 +1074,7 @@ public sealed class UseRangeOperatorTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem(60988, "https://github.com/dotnet/roslyn/issues/60988")]
     public Task TestCheckedExpression()
@@ -1111,7 +1111,7 @@ public sealed class UseRangeOperatorTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/76091")]
     public Task TestRemoveFromZeroToArbitraryLocation()
@@ -1136,7 +1136,7 @@ public sealed class UseRangeOperatorTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/76091")]
     public Task TestRemoveFromZeroToArbitraryLocation1()
@@ -1161,7 +1161,7 @@ public sealed class UseRangeOperatorTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/76091")]
     public Task TestRemoveFromZeroToLengthMinusSomeAmount()
@@ -1186,7 +1186,7 @@ public sealed class UseRangeOperatorTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/76091")]
     public Task TestRemoveFromZeroToLengthMinusSomeAmount1()
@@ -1211,7 +1211,7 @@ public sealed class UseRangeOperatorTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/76091")]
     public Task TestRemoveFromPositionToLengthMinusThatPosition()
@@ -1236,7 +1236,7 @@ public sealed class UseRangeOperatorTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/76091")]
     public Task TestRemoveFromLengthMinusPositionToPosition()
@@ -1261,7 +1261,7 @@ public sealed class UseRangeOperatorTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/76091")]
     public Task TestRemoveFromLengthMinusPositionToPosition2()
@@ -1286,7 +1286,7 @@ public sealed class UseRangeOperatorTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/76091")]
     public Task TestOneArgRemove()
@@ -1311,7 +1311,7 @@ public sealed class UseRangeOperatorTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/76091")]
     public Task TestOneArgRemove1()
@@ -1336,7 +1336,7 @@ public sealed class UseRangeOperatorTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/76091")]
     public Task TestOneArgFromEnd()
@@ -1361,7 +1361,7 @@ public sealed class UseRangeOperatorTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/74960")]
     public Task TestStackAllocSlice()
@@ -1388,7 +1388,7 @@ public sealed class UseRangeOperatorTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/74960")]
     public Task TestImplicitStackAllocSlice()
@@ -1415,5 +1415,5 @@ public sealed class UseRangeOperatorTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 }

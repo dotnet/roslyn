@@ -92,7 +92,7 @@ public sealed partial class FindAllDeclarationsTests : TestBase
     public async Task FindDeclarationsAsync_Test(string searchTerm, bool ignoreCase, SolutionKind workspaceKind, string[] expectedResults)
     {
         using var workspace = CreateWorkspaceWithProject(workspaceKind, out var project);
-        var declarations = await SymbolFinder.FindDeclarationsAsync(project, searchTerm, ignoreCase).ConfigureAwait(false);
+        var declarations = await SymbolFinder.FindDeclarationsAsync(project, searchTerm, ignoreCase, TestContext.Current.CancellationToken).ConfigureAwait(false);
         Verify(searchTerm, ignoreCase, workspaceKind, declarations, expectedResults);
     }
 
@@ -100,7 +100,7 @@ public sealed partial class FindAllDeclarationsTests : TestBase
     public Task FindDeclarationsAsync_Test_NullProject()
         => Assert.ThrowsAnyAsync<ArgumentNullException>(async () =>
         {
-            var declarations = await SymbolFinder.FindDeclarationsAsync(null, "Test", true);
+            var declarations = await SymbolFinder.FindDeclarationsAsync(null, "Test", true, TestContext.Current.CancellationToken);
         });
 
     [Fact]
@@ -108,7 +108,7 @@ public sealed partial class FindAllDeclarationsTests : TestBase
         => Assert.ThrowsAnyAsync<ArgumentNullException>(async () =>
         {
             using var workspace = CreateWorkspaceWithProject(SolutionKind.SingleClass, out var project);
-            var declarations = await SymbolFinder.FindDeclarationsAsync(project, null, true);
+            var declarations = await SymbolFinder.FindDeclarationsAsync(project, null, true, TestContext.Current.CancellationToken);
         });
 
     [Theory, CombinatorialData]
@@ -135,10 +135,10 @@ public sealed partial class FindAllDeclarationsTests : TestBase
             .AddProject(vbId, "VB", "VB", LanguageNames.VisualBasic)
             .AddMetadataReference(vbId, MscorlibRef);
 
-        var csharpResult = await SymbolFinder.FindDeclarationsAsync(solution.GetProject(csharpId), "Console", ignoreCase: false);
+        var csharpResult = await SymbolFinder.FindDeclarationsAsync(solution.GetProject(csharpId), "Console", ignoreCase: false, cancellationToken: TestContext.Current.CancellationToken);
         Assert.True(csharpResult.Count() > 0);
 
-        var vbResult = await SymbolFinder.FindDeclarationsAsync(solution.GetProject(vbId), "Console", ignoreCase: true);
+        var vbResult = await SymbolFinder.FindDeclarationsAsync(solution.GetProject(vbId), "Console", ignoreCase: true, cancellationToken: TestContext.Current.CancellationToken);
         Assert.True(vbResult.Count() > 0);
     }
 
@@ -175,8 +175,8 @@ public sealed partial class FindAllDeclarationsTests : TestBase
             Inner i;
             """);
 
-        var actualSymbol = (await SymbolFinder.FindDeclarationsAsync(solution.GetProject(submission1Id), "Inner", ignoreCase: false)).SingleOrDefault();
-        var expectedSymbol = (await solution.GetProject(submission0Id).GetCompilationAsync()).GlobalNamespace.GetMembers("Outer").SingleOrDefault().GetMembers("Inner").SingleOrDefault();
+        var actualSymbol = (await SymbolFinder.FindDeclarationsAsync(solution.GetProject(submission1Id), "Inner", ignoreCase: false, cancellationToken: TestContext.Current.CancellationToken)).SingleOrDefault();
+        var expectedSymbol = (await solution.GetProject(submission0Id).GetCompilationAsync(TestContext.Current.CancellationToken)).GlobalNamespace.GetMembers("Outer").SingleOrDefault().GetMembers("Inner").SingleOrDefault();
         Assert.Equal(expectedSymbol, actualSymbol);
     }
 
@@ -252,7 +252,7 @@ public sealed partial class FindAllDeclarationsTests : TestBase
     public async Task FindSourceDeclarationsAsync_Project_Test(string searchTerm, bool ignoreCase, SolutionKind workspaceKind, string[] expectedResults)
     {
         using var workspace = CreateWorkspaceWithProject(workspaceKind, out var project);
-        var declarations = await SymbolFinder.FindSourceDeclarationsAsync(project, searchTerm, ignoreCase).ConfigureAwait(false);
+        var declarations = await SymbolFinder.FindSourceDeclarationsAsync(project, searchTerm, ignoreCase, TestContext.Current.CancellationToken).ConfigureAwait(false);
         Verify(searchTerm, ignoreCase, workspaceKind, declarations, expectedResults);
     }
 
@@ -260,7 +260,7 @@ public sealed partial class FindAllDeclarationsTests : TestBase
     public Task FindSourceDeclarationsAsync_Project_Test_NullProject()
         => Assert.ThrowsAnyAsync<ArgumentNullException>(async () =>
         {
-            var declarations = await SymbolFinder.FindSourceDeclarationsAsync((Project)null, "Test", true);
+            var declarations = await SymbolFinder.FindSourceDeclarationsAsync((Project)null, "Test", true, TestContext.Current.CancellationToken);
         });
 
     [Fact]
@@ -268,7 +268,7 @@ public sealed partial class FindAllDeclarationsTests : TestBase
         => Assert.ThrowsAnyAsync<ArgumentNullException>(async () =>
         {
             using var workspace = CreateWorkspaceWithProject(SolutionKind.SingleClass, out var project);
-            var declarations = await SymbolFinder.FindSourceDeclarationsAsync(project, null, true);
+            var declarations = await SymbolFinder.FindSourceDeclarationsAsync(project, null, true, TestContext.Current.CancellationToken);
         });
 
     [Fact]
@@ -351,7 +351,7 @@ public sealed partial class FindAllDeclarationsTests : TestBase
     public async Task FindSourceDeclarationsAsync_Solution_Test(string searchTerm, bool ignoreCase, SolutionKind workspaceKind, string[] expectedResults)
     {
         using var workspace = CreateWorkspaceWithSolution(workspaceKind, out var solution);
-        var declarations = await SymbolFinder.FindSourceDeclarationsAsync(solution, searchTerm, ignoreCase).ConfigureAwait(false);
+        var declarations = await SymbolFinder.FindSourceDeclarationsAsync(solution, searchTerm, ignoreCase, TestContext.Current.CancellationToken).ConfigureAwait(false);
         Verify(searchTerm, ignoreCase, workspaceKind, declarations, expectedResults);
     }
 
@@ -359,7 +359,7 @@ public sealed partial class FindAllDeclarationsTests : TestBase
     public Task FindSourceDeclarationsAsync_Solution_Test_NullProject()
         => Assert.ThrowsAnyAsync<ArgumentNullException>(async () =>
         {
-            var declarations = await SymbolFinder.FindSourceDeclarationsAsync((Solution)null, "Test", true);
+            var declarations = await SymbolFinder.FindSourceDeclarationsAsync((Solution)null, "Test", true, TestContext.Current.CancellationToken);
         });
 
     [Fact]
@@ -367,7 +367,7 @@ public sealed partial class FindAllDeclarationsTests : TestBase
         => Assert.ThrowsAnyAsync<ArgumentNullException>(async () =>
         {
             using var workspace = CreateWorkspaceWithSolution(SolutionKind.SingleClass, out var solution);
-            var declarations = await SymbolFinder.FindSourceDeclarationsAsync(solution, null, true);
+            var declarations = await SymbolFinder.FindSourceDeclarationsAsync(solution, null, true, TestContext.Current.CancellationToken);
         });
 
     [Fact]
@@ -396,7 +396,7 @@ public sealed partial class FindAllDeclarationsTests : TestBase
     public async Task FindSourceDeclarationsAsync_Project_Func_Test(SolutionKind workspaceKind, string[] expectedResults)
     {
         using var workspace = CreateWorkspaceWithProject(workspaceKind, out var project);
-        var declarations = await SymbolFinder.FindSourceDeclarationsAsync(project, str => str.Contains("Test")).ConfigureAwait(false);
+        var declarations = await SymbolFinder.FindSourceDeclarationsAsync(project, str => str.Contains("Test"), TestContext.Current.CancellationToken).ConfigureAwait(false);
         Verify(workspaceKind, declarations, expectedResults);
     }
 
@@ -404,7 +404,7 @@ public sealed partial class FindAllDeclarationsTests : TestBase
     public async Task FindSourceDeclarationsAsync_Project_Func_Test_AlwaysTruePredicate()
     {
         using var workspace = CreateWorkspaceWithProject(SolutionKind.SingleClass, out var project);
-        var declarations = await SymbolFinder.FindSourceDeclarationsAsync(project, str => true).ConfigureAwait(false);
+        var declarations = await SymbolFinder.FindSourceDeclarationsAsync(project, str => true, TestContext.Current.CancellationToken).ConfigureAwait(false);
         Verify(SolutionKind.SingleClass, declarations, "TestCases", "TestCases.TestCase");
     }
 
@@ -412,7 +412,7 @@ public sealed partial class FindAllDeclarationsTests : TestBase
     public async Task FindSourceDeclarationsAsync_Project_Func_Test_AlwaysFalsePredicate()
     {
         using var workspace = CreateWorkspaceWithProject(SolutionKind.SingleClass, out var project);
-        var declarations = await SymbolFinder.FindSourceDeclarationsAsync(project, str => false).ConfigureAwait(false);
+        var declarations = await SymbolFinder.FindSourceDeclarationsAsync(project, str => false, TestContext.Current.CancellationToken).ConfigureAwait(false);
         Verify(SolutionKind.SingleClass, declarations);
     }
 
@@ -420,7 +420,7 @@ public sealed partial class FindAllDeclarationsTests : TestBase
     public Task FindSourceDeclarationsAsync_Project_Func_Test_NullProject()
         => Assert.ThrowsAnyAsync<ArgumentNullException>(async () =>
         {
-            var declarations = await SymbolFinder.FindSourceDeclarationsAsync((Project)null, str => str.Contains("Test"));
+            var declarations = await SymbolFinder.FindSourceDeclarationsAsync((Project)null, str => str.Contains("Test"), TestContext.Current.CancellationToken);
         });
 
     [Fact]
@@ -428,7 +428,7 @@ public sealed partial class FindAllDeclarationsTests : TestBase
         => Assert.ThrowsAnyAsync<ArgumentNullException>(async () =>
         {
             using var workspace = CreateWorkspaceWithProject(SolutionKind.SingleClass, out var project);
-            var declarations = await SymbolFinder.FindSourceDeclarationsAsync(project, null);
+            var declarations = await SymbolFinder.FindSourceDeclarationsAsync(project, null, TestContext.Current.CancellationToken);
         });
 
     [Fact]
@@ -457,7 +457,7 @@ public sealed partial class FindAllDeclarationsTests : TestBase
     public async Task FindSourceDeclarationsAsync_Solution_Func_Test(SolutionKind workspaceKind, string[] expectedResult)
     {
         using var workspace = CreateWorkspaceWithSolution(workspaceKind, out var solution);
-        var declarations = await SymbolFinder.FindSourceDeclarationsAsync(solution, str => str.Contains("Test")).ConfigureAwait(false);
+        var declarations = await SymbolFinder.FindSourceDeclarationsAsync(solution, str => str.Contains("Test"), TestContext.Current.CancellationToken).ConfigureAwait(false);
         Verify(workspaceKind, declarations, expectedResult);
     }
 
@@ -465,7 +465,7 @@ public sealed partial class FindAllDeclarationsTests : TestBase
     public async Task FindSourceDeclarationsAsync_Solution_Func_Test_AlwaysTruePredicate()
     {
         using var workspace = CreateWorkspaceWithSolution(SolutionKind.SingleClass, out var solution);
-        var declarations = await SymbolFinder.FindSourceDeclarationsAsync(solution, str => true).ConfigureAwait(false);
+        var declarations = await SymbolFinder.FindSourceDeclarationsAsync(solution, str => true, TestContext.Current.CancellationToken).ConfigureAwait(false);
         Verify(SolutionKind.SingleClass, declarations, "TestCases", "TestCases.TestCase");
     }
 
@@ -473,7 +473,7 @@ public sealed partial class FindAllDeclarationsTests : TestBase
     public async Task FindSourceDeclarationsAsync_Solution_Func_Test_AlwaysFalsePredicate()
     {
         using var workspace = CreateWorkspaceWithSolution(SolutionKind.SingleClass, out var solution);
-        var declarations = await SymbolFinder.FindSourceDeclarationsAsync(solution, str => false).ConfigureAwait(false);
+        var declarations = await SymbolFinder.FindSourceDeclarationsAsync(solution, str => false, TestContext.Current.CancellationToken).ConfigureAwait(false);
         Verify(SolutionKind.SingleClass, declarations);
     }
 
@@ -481,7 +481,7 @@ public sealed partial class FindAllDeclarationsTests : TestBase
     public Task FindSourceDeclarationsAsync_Solution_Func_Test_NullSolution()
         => Assert.ThrowsAnyAsync<ArgumentNullException>(async () =>
         {
-            await SymbolFinder.FindSourceDeclarationsAsync((Solution)null, str => str.Contains("Test"));
+            await SymbolFinder.FindSourceDeclarationsAsync((Solution)null, str => str.Contains("Test"), TestContext.Current.CancellationToken);
         });
 
     [Fact]
@@ -489,7 +489,7 @@ public sealed partial class FindAllDeclarationsTests : TestBase
         => Assert.ThrowsAnyAsync<ArgumentNullException>(async () =>
         {
             using var workspace = CreateWorkspaceWithSolution(SolutionKind.SingleClass, out var solution);
-            await SymbolFinder.FindSourceDeclarationsAsync(solution, null);
+            await SymbolFinder.FindSourceDeclarationsAsync(solution, null, TestContext.Current.CancellationToken);
         });
 
     [Fact]
@@ -518,7 +518,7 @@ public sealed partial class FindAllDeclarationsTests : TestBase
     public async Task FindSourceDeclarationsWithPatternAsync_Project_Test(SolutionKind workspaceKind, string[] expectedResults)
     {
         using var workspace = CreateWorkspaceWithProject(workspaceKind, out var project);
-        var declarations = await SymbolFinder.FindSourceDeclarationsWithPatternAsync(project, "test").ConfigureAwait(false);
+        var declarations = await SymbolFinder.FindSourceDeclarationsWithPatternAsync(project, "test", TestContext.Current.CancellationToken).ConfigureAwait(false);
         Verify(workspaceKind, declarations, expectedResults);
     }
 
@@ -531,7 +531,7 @@ public sealed partial class FindAllDeclarationsTests : TestBase
     public async Task FindSourceDeclarationsWithPatternAsync_CamelCase_Project_Test(SolutionKind workspaceKind, string pattern, string[] expectedResults)
     {
         using var workspace = CreateWorkspaceWithProject(workspaceKind, out var project);
-        var declarations = await SymbolFinder.FindSourceDeclarationsWithPatternAsync(project, pattern).ConfigureAwait(false);
+        var declarations = await SymbolFinder.FindSourceDeclarationsWithPatternAsync(project, pattern, TestContext.Current.CancellationToken).ConfigureAwait(false);
         Verify(workspaceKind, declarations, expectedResults);
     }
 
@@ -539,7 +539,7 @@ public sealed partial class FindAllDeclarationsTests : TestBase
     public Task FindSourceDeclarationsWithPatternAsync_Project_Test_NullProject()
         => Assert.ThrowsAnyAsync<ArgumentNullException>(async () =>
         {
-            var declarations = await SymbolFinder.FindSourceDeclarationsWithPatternAsync((Project)null, "test");
+            var declarations = await SymbolFinder.FindSourceDeclarationsWithPatternAsync((Project)null, "test", TestContext.Current.CancellationToken);
         });
 
     [Fact]
@@ -547,7 +547,7 @@ public sealed partial class FindAllDeclarationsTests : TestBase
         => Assert.ThrowsAnyAsync<ArgumentNullException>(async () =>
         {
             using var workspace = CreateWorkspaceWithProject(SolutionKind.SingleClass, out var project);
-            var declarations = await SymbolFinder.FindSourceDeclarationsWithPatternAsync(project, null);
+            var declarations = await SymbolFinder.FindSourceDeclarationsWithPatternAsync(project, null, TestContext.Current.CancellationToken);
         });
 
     [Fact]
@@ -576,7 +576,7 @@ public sealed partial class FindAllDeclarationsTests : TestBase
     public async Task FindSourceDeclarationsWithPatternAsync_Solution_Test(SolutionKind workspaceKind, string[] expectedResult)
     {
         using var workspace = CreateWorkspaceWithSolution(workspaceKind, out var solution);
-        var declarations = await SymbolFinder.FindSourceDeclarationsWithPatternAsync(solution, "test").ConfigureAwait(false);
+        var declarations = await SymbolFinder.FindSourceDeclarationsWithPatternAsync(solution, "test", TestContext.Current.CancellationToken).ConfigureAwait(false);
         Verify(workspaceKind, declarations, expectedResult);
     }
 
@@ -589,7 +589,7 @@ public sealed partial class FindAllDeclarationsTests : TestBase
     public async Task FindSourceDeclarationsWithPatternAsync_CamelCase_Solution_Test(SolutionKind workspaceKind, string pattern, string[] expectedResults)
     {
         using var workspace = CreateWorkspaceWithSolution(workspaceKind, out var solution);
-        var declarations = await SymbolFinder.FindSourceDeclarationsWithPatternAsync(solution, pattern).ConfigureAwait(false);
+        var declarations = await SymbolFinder.FindSourceDeclarationsWithPatternAsync(solution, pattern, TestContext.Current.CancellationToken).ConfigureAwait(false);
         Verify(workspaceKind, declarations, expectedResults);
     }
 
@@ -597,7 +597,7 @@ public sealed partial class FindAllDeclarationsTests : TestBase
     public Task FindSourceDeclarationsWithPatternAsync_Solution_Test_NullSolution()
         => Assert.ThrowsAnyAsync<ArgumentNullException>(async () =>
         {
-            await SymbolFinder.FindSourceDeclarationsWithPatternAsync((Solution)null, "test");
+            await SymbolFinder.FindSourceDeclarationsWithPatternAsync((Solution)null, "test", TestContext.Current.CancellationToken);
         });
 
     [Fact]
@@ -605,7 +605,7 @@ public sealed partial class FindAllDeclarationsTests : TestBase
         => Assert.ThrowsAnyAsync<ArgumentNullException>(async () =>
         {
             using var workspace = CreateWorkspaceWithSolution(SolutionKind.SingleClass, out var solution);
-            await SymbolFinder.FindSourceDeclarationsWithPatternAsync(solution, null);
+            await SymbolFinder.FindSourceDeclarationsWithPatternAsync(solution, null, TestContext.Current.CancellationToken);
         });
 
     [Fact]
@@ -661,7 +661,7 @@ public sealed partial class FindAllDeclarationsTests : TestBase
         var project = solution.Projects.Single();
 
         // perform the search
-        var foundDeclarations = await SymbolFinder.FindDeclarationsAsync(project, name: "MyEvent", ignoreCase: true);
+        var foundDeclarations = await SymbolFinder.FindDeclarationsAsync(project, name: "MyEvent", ignoreCase: true, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Equal(1, foundDeclarations.Count());
         Assert.False(foundDeclarations.Any(decl => decl == null));
     }

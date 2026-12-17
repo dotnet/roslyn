@@ -36,7 +36,7 @@ public sealed class FormattingTreeEditTests : CSharpFormattingTestBase
             """;
         var document = GetDocument(code);
         var g = SyntaxGenerator.GetGenerator(document);
-        var root = await document.GetSyntaxRootAsync();
+        var root = await document.GetSyntaxRootAsync(TestContext.Current.CancellationToken);
         var attr = g.Attribute("MyAttr");
         var options = CSharpSyntaxFormattingOptions.Default;
 

@@ -60,7 +60,7 @@ public sealed class RemoveUnusedValueAssignmentTests(ITestOutputHelper logger)
             {
                 { CSharpCodeStyleOptions.UnusedValueAssignment, UnusedValuePreference.DiscardVariable, NotificationOption2.None },
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task Assignment_Suppressed()
@@ -82,7 +82,7 @@ public sealed class RemoveUnusedValueAssignmentTests(ITestOutputHelper logger)
             {
                 { CSharpCodeStyleOptions.UnusedValueAssignment, UnusedValuePreference.DiscardVariable, NotificationOption2.None },
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory]
     [InlineData(UnusedValuePreference.DiscardVariable)]
@@ -115,7 +115,7 @@ public sealed class RemoveUnusedValueAssignmentTests(ITestOutputHelper logger)
             {
                 { CSharpCodeStyleOptions.UnusedValueAssignment, (UnusedValuePreference)option },
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory, WorkItem("https://github.com/dotnet/roslyn/issues/48070")]
     [InlineData(UnusedValuePreference.DiscardVariable)]
@@ -158,7 +158,7 @@ public sealed class RemoveUnusedValueAssignmentTests(ITestOutputHelper logger)
             {
                 { CSharpCodeStyleOptions.UnusedValueAssignment, (UnusedValuePreference)option },
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task Initialization_ConstantValue_RemoveUnusedParametersSuppressed()
@@ -189,7 +189,7 @@ public sealed class RemoveUnusedValueAssignmentTests(ITestOutputHelper logger)
             {
                 { CodeStyleOptions2.UnusedParameters, UnusedParametersPreference.NonPublicMethods, NotificationOption2.None },
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task Initialization_ConstantValue_RemoveUnusedParametersNotApplicable()
@@ -220,7 +220,7 @@ public sealed class RemoveUnusedValueAssignmentTests(ITestOutputHelper logger)
             {
                 { CodeStyleOptions2.UnusedParameters, UnusedParametersPreference.NonPublicMethods, NotificationOption2.Silent },
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory]
     [InlineData(UnusedValuePreference.DiscardVariable)]
@@ -255,7 +255,7 @@ public sealed class RemoveUnusedValueAssignmentTests(ITestOutputHelper logger)
             {
                 { CSharpCodeStyleOptions.UnusedValueAssignment, (UnusedValuePreference)option },
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory]
     [InlineData(UnusedValuePreference.DiscardVariable)]
@@ -285,7 +285,7 @@ public sealed class RemoveUnusedValueAssignmentTests(ITestOutputHelper logger)
             {
                 { CSharpCodeStyleOptions.UnusedValueAssignment, (UnusedValuePreference)option },
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task Assignment_NonConstantValue_NoReads_PreferDiscard()
@@ -318,7 +318,7 @@ public sealed class RemoveUnusedValueAssignmentTests(ITestOutputHelper logger)
             {
                 { CSharpCodeStyleOptions.UnusedValueAssignment, UnusedValuePreference.DiscardVariable },
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task Assignment_NonConstantValue_NoReads_PreferUnusedLocal()
@@ -340,7 +340,7 @@ public sealed class RemoveUnusedValueAssignmentTests(ITestOutputHelper logger)
             {
                 { CSharpCodeStyleOptions.UnusedValueAssignment, UnusedValuePreference.UnusedLocalVariable },
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory]
     [InlineData(UnusedValuePreference.DiscardVariable)]
@@ -373,7 +373,7 @@ public sealed class RemoveUnusedValueAssignmentTests(ITestOutputHelper logger)
             {
                 { CSharpCodeStyleOptions.UnusedValueAssignment, (UnusedValuePreference)option },
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory]
     [InlineData(UnusedValuePreference.DiscardVariable)]
@@ -408,7 +408,7 @@ public sealed class RemoveUnusedValueAssignmentTests(ITestOutputHelper logger)
             {
                 { CSharpCodeStyleOptions.UnusedValueAssignment, (UnusedValuePreference)option },
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory, CombinatorialData]
     public async Task Initialization_NonConstantValue_LocalReference(
@@ -465,7 +465,7 @@ class C
             {
                 { CSharpCodeStyleOptions.UnusedValueAssignment, (UnusedValuePreference)option },
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Theory, CombinatorialData]
@@ -526,7 +526,7 @@ class C
             {
                 { CSharpCodeStyleOptions.UnusedValueAssignment, (UnusedValuePreference)option },
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Theory]
@@ -560,7 +560,7 @@ class C
             {
                 { CSharpCodeStyleOptions.UnusedValueAssignment, (UnusedValuePreference)option },
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory]
     [InlineData(UnusedValuePreference.DiscardVariable)]
@@ -593,7 +593,7 @@ class C
             {
                 { CSharpCodeStyleOptions.UnusedValueAssignment, (UnusedValuePreference)option },
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory]
     [InlineData(UnusedValuePreference.DiscardVariable)]
@@ -628,7 +628,7 @@ class C
             {
                 { CSharpCodeStyleOptions.UnusedValueAssignment, (UnusedValuePreference)option },
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory]
     [InlineData(UnusedValuePreference.DiscardVariable)]
@@ -665,7 +665,7 @@ class C
             {
                 { CSharpCodeStyleOptions.UnusedValueAssignment, (UnusedValuePreference)option },
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory]
     [InlineData(UnusedValuePreference.DiscardVariable, "_")]
@@ -703,7 +703,7 @@ class C
             {
                 { CSharpCodeStyleOptions.UnusedValueAssignment, (UnusedValuePreference)option },
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory]
     [InlineData(UnusedValuePreference.DiscardVariable, "_")]
@@ -741,7 +741,7 @@ class C
             {
                 { CSharpCodeStyleOptions.UnusedValueAssignment, (UnusedValuePreference)option },
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory]
     [InlineData(UnusedValuePreference.DiscardVariable, "_")]
@@ -779,7 +779,7 @@ class C
             {
                 { CSharpCodeStyleOptions.UnusedValueAssignment, (UnusedValuePreference)option },
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task Initialization_NonConstantValue_PreferDiscard_CSharp6()
@@ -816,7 +816,7 @@ class C
                 { CSharpCodeStyleOptions.UnusedValueAssignment, UnusedValuePreference.DiscardVariable },
             },
             LanguageVersion = LanguageVersion.CSharp6,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory]
     [InlineData(UnusedValuePreference.DiscardVariable, "_")]
@@ -856,7 +856,7 @@ class C
             {
                 { CSharpCodeStyleOptions.UnusedValueAssignment, (UnusedValuePreference)option },
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory]
     [InlineData(UnusedValuePreference.DiscardVariable)]
@@ -889,7 +889,7 @@ class C
             {
                 { CSharpCodeStyleOptions.UnusedValueAssignment, (UnusedValuePreference)option },
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory]
     [InlineData(UnusedValuePreference.DiscardVariable, "_")]
@@ -943,7 +943,7 @@ class C
             {
                 { CSharpCodeStyleOptions.UnusedValueAssignment, (UnusedValuePreference)option },
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory, CombinatorialData]
     public async Task NestedAssignment_ConstantValue(
@@ -1018,7 +1018,7 @@ class C
             test.DiagnosticSelector = diagnostics => diagnostics[1];
         }
 
-        await test.RunAsync();
+        await test.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Theory, CombinatorialData]
@@ -1117,7 +1117,7 @@ class C
             test.DiagnosticSelector = diagnostics => diagnostics[1];
         }
 
-        await test.RunAsync();
+        await test.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Theory]
@@ -1143,7 +1143,7 @@ class C
             {
                 { CSharpCodeStyleOptions.UnusedValueAssignment, (UnusedValuePreference)option },
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory, CombinatorialData]
     public async Task IncrementOrDecrementOperator_ValueUsed_SameStatement(
@@ -1196,7 +1196,7 @@ class C
                 VerifyCS.Diagnostic("IDE0059").WithSeverity(DiagnosticSeverity.Info).WithLocation(0).WithArguments("y"));
         }
 
-        await test.RunAsync();
+        await test.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Theory, CombinatorialData]
@@ -1222,7 +1222,7 @@ class C
             {
                 { CSharpCodeStyleOptions.UnusedValueAssignment, (UnusedValuePreference)option },
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Theory, CombinatorialData]
@@ -1255,7 +1255,7 @@ class C
             {
                 { CSharpCodeStyleOptions.UnusedValueAssignment, (UnusedValuePreference)option },
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Theory, CombinatorialData]
@@ -1311,7 +1311,7 @@ class C
                 VerifyCS.Diagnostic("IDE0059").WithSeverity(DiagnosticSeverity.Info).WithLocation(0).WithArguments("y"));
         }
 
-        await test.RunAsync();
+        await test.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Theory, CombinatorialData]
@@ -1336,7 +1336,7 @@ class C
             {
                 { CSharpCodeStyleOptions.UnusedValueAssignment, (UnusedValuePreference)option },
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory, CombinatorialData]
     public Task CompoundLogicalOrOperator_ValueUsed_LaterStatement(
@@ -1360,7 +1360,7 @@ class C
             {
                 { CSharpCodeStyleOptions.UnusedValueAssignment, (UnusedValuePreference)option },
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory, CombinatorialData]
     public Task CompoundLogicalOrOperator_ValueUsed_LaterStatement_02(
@@ -1385,7 +1385,7 @@ class C
             {
                 { CSharpCodeStyleOptions.UnusedValueAssignment, (UnusedValuePreference)option },
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory]
     [InlineData(nameof(PreferDiscard))]
@@ -2561,7 +2561,7 @@ class C
             {
                 { CSharpCodeStyleOptions.UnusedValueAssignment, UnusedValuePreference.DiscardVariable },
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -2771,7 +2771,7 @@ class C
             {
                 { CSharpCodeStyleOptions.UnusedValueAssignment, UnusedValuePreference.DiscardVariable },
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/32271")]
@@ -2902,7 +2902,7 @@ class C
             {
                 { CSharpCodeStyleOptions.UnusedValueAssignment, UnusedValuePreference.DiscardVariable },
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Theory, WorkItem("https://github.com/dotnet/roslyn/issues/32271")]
@@ -3070,7 +3070,7 @@ class C
                 VerifyCS.Diagnostic("IDE0059").WithSeverity(DiagnosticSeverity.Info).WithLocation(0).WithArguments("x2"));
         }
 
-        await test.RunAsync();
+        await test.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Theory]
@@ -7929,7 +7929,7 @@ class C
             {
                 { CSharpCodeStyleOptions.UnusedValueAssignment, UnusedValuePreference.DiscardVariable },
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Theory, WorkItem("https://github.com/dotnet/roslyn/issues/33949")]
@@ -8409,7 +8409,7 @@ class C
             {
                 { CSharpCodeStyleOptions.UnusedValueAssignment, UnusedValuePreference.DiscardVariable, NotificationOption2.Suggestion },
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/44100")]
     public Task OutParameter_WrittenMultipleTimes()
@@ -8431,7 +8431,7 @@ class C
             {
                 { CSharpCodeStyleOptions.UnusedValueAssignment, UnusedValuePreference.DiscardVariable, NotificationOption2.Suggestion },
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/44100")]
     public Task RefLocal_WrittenMultipleTimes()
@@ -8454,7 +8454,7 @@ class C
             {
                 { CSharpCodeStyleOptions.UnusedValueAssignment, UnusedValuePreference.DiscardVariable, NotificationOption2.Suggestion },
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task LocalFunction_OutParameter_UsedInCaller()
@@ -8608,7 +8608,7 @@ class C
             {
                 { CSharpCodeStyleOptions.UnusedValueAssignment, UnusedValuePreference.DiscardVariable },
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory, WorkItem("https://github.com/dotnet/roslyn/issues/40499")]
     [CombinatorialData]
@@ -8717,7 +8717,7 @@ class C
             {
                 { CSharpCodeStyleOptions.UnusedValueAssignment, UnusedValuePreference.DiscardVariable },
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/39344")]
     public Task AssignmentInTry_UsedInFinally_NoDiagnostic()
@@ -9050,7 +9050,7 @@ class C
                 { CSharpCodeStyleOptions.UnusedValueAssignment, UnusedValuePreference.DiscardVariable },
             },
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/64291")]
     public Task TestImplicitObjectCreationInAssignment()
@@ -9081,7 +9081,7 @@ class C
                 { CSharpCodeStyleOptions.UnusedValueAssignment, UnusedValuePreference.DiscardVariable },
             },
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/66573")]
     public Task TestPropertyPatternAssignment1()
@@ -9116,7 +9116,7 @@ class C
                 { CSharpCodeStyleOptions.UnusedValueAssignment, UnusedValuePreference.DiscardVariable },
             },
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/66573")]
     public Task TestPropertyPatternAssignment2()
@@ -9151,7 +9151,7 @@ class C
                 { CSharpCodeStyleOptions.UnusedValueAssignment, UnusedValuePreference.DiscardVariable },
             },
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/66573")]
     public Task TestPropertyPatternAssignment3()
@@ -9186,7 +9186,7 @@ class C
                 { CSharpCodeStyleOptions.UnusedValueAssignment, UnusedValuePreference.DiscardVariable },
             },
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/66573")]
     public Task TestPropertyPatternAssignment4()
@@ -9221,7 +9221,7 @@ class C
                 { CSharpCodeStyleOptions.UnusedValueAssignment, UnusedValuePreference.DiscardVariable },
             },
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/66573")]
     public Task TestListPatternAssignment1()
@@ -9257,7 +9257,7 @@ class C
             },
             LanguageVersion = LanguageVersion.CSharp11,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net70,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/66573")]
     public Task TestListPatternAssignment2()
@@ -9293,7 +9293,7 @@ class C
             },
             LanguageVersion = LanguageVersion.CSharp11,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net70,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/66573")]
     public Task TestListPatternAssignment3()
@@ -9329,7 +9329,7 @@ class C
             },
             LanguageVersion = LanguageVersion.CSharp11,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net70,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/69643")]
     public Task TestPrimaryConstructorParameterAssignment()
@@ -9348,7 +9348,7 @@ class C
             },
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/72829")]
     public Task RemoveRedundantAssignment_PreservesUsingVar()
@@ -9393,7 +9393,7 @@ class C
                 }
                 """,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWriteIntoPropertyOfRefStructParameterThenWriteTheParameter()
@@ -9413,7 +9413,7 @@ class C
                 }
                 """,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWriteIntoPropertyOfStructParameter()
@@ -9437,7 +9437,7 @@ class C
                 }
                 """,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/81554")]
     public Task TestWriteIntoExtensionRefReceiver()
@@ -9460,7 +9460,7 @@ class C
             {
                 { CSharpCodeStyleOptions.UnusedValueAssignment, UnusedValuePreference.DiscardVariable, NotificationOption2.Suggestion },
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/77258")]
     public Task TestWriteIntoStructIndexer()
@@ -9491,7 +9491,7 @@ class C
             {
                 OutputKind = OutputKind.ConsoleApplication,
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory, WorkItem("https://github.com/dotnet/roslyn/issues/44948")]
     [InlineData(nameof(PreferDiscard))]

@@ -308,7 +308,7 @@ public class CleanableWeakCacheTests
                     cache.GetOrAdd(key, () => new TestValue("Factory"));
                     cache.GetOrAdd(key, "arg", arg => new TestValue(arg));
                 }
-            });
+            }, TestContext.Current.CancellationToken);
         }
 
         await Task.WhenAll(tasks);

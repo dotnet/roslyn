@@ -94,7 +94,7 @@ public sealed class GenerateComparisonOperatorsTests
                 {
                     { CSharpCodeStyleOptions.PreferExpressionBodiedOperators, CSharpCodeStyleOptions.WhenPossibleWithSuggestionEnforcement },
                 }),
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestExplicitImpl()
@@ -426,7 +426,7 @@ public sealed class GenerateComparisonOperatorsTests
             TestCode = code,
             FixedCode = GetFixedCode("C"),
             CodeActionEquivalenceKey = "Generate_for_0_C",
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
         await new VerifyCS.Test
         {
@@ -434,7 +434,7 @@ public sealed class GenerateComparisonOperatorsTests
             FixedCode = GetFixedCode("int"),
             CodeActionIndex = 1,
             CodeActionEquivalenceKey = "Generate_for_0_int",
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     // TODO: Enable test on .NET Core

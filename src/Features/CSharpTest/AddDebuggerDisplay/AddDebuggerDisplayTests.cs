@@ -115,7 +115,7 @@ public sealed class AddDebuggerDisplayTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task OfferedOnEmptyRecord()
@@ -138,7 +138,7 @@ public sealed class AddDebuggerDisplayTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task OfferedOnEmptyStruct()

@@ -54,7 +54,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                     Sources = { fixedSource },
                 },
                 CodeActionEquivalenceKey = "F:TestClass._field",
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -103,7 +103,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                     Sources = { fixedSource },
                 },
                 CodeActionEquivalenceKey = "F:TestClass._field",
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -147,7 +147,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                     Sources = { fixedSource },
                 },
                 CodeActionEquivalenceKey = "F:TestClass._field",
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -193,7 +193,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                     Sources = { fixedSource },
                 },
                 CodeActionEquivalenceKey = "F:TestClass._field",
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -242,7 +242,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                     Sources = { fixedSource },
                 },
                 CodeActionEquivalenceKey = "P:TestClass.Property",
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -291,7 +291,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                     Sources = { fixedSource },
                 },
                 CodeActionEquivalenceKey = "P:TestClass.TestProperty",
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -335,7 +335,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                     Sources = { fixedSource },
                 },
                 CodeActionEquivalenceKey = "P:TestClass.Property",
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -381,7 +381,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                     Sources = { fixedSource },
                 },
                 CodeActionEquivalenceKey = "P:TestClass.TestProperty",
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -425,7 +425,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                     Sources = { fixedSource },
                 },
                 CodeActionEquivalenceKey = "P:TestClass.Property",
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -477,7 +477,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                     Sources = { fixedSource },
                 },
                 CodeActionEquivalenceKey = "P:TestClass.TestProperty",
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
     }
 }

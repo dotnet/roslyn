@@ -85,7 +85,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                 }
                 """,
                 LanguageVersion = LanguageVersion.CSharp8,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
 
         [Theory]
         [InlineData("[|default(object)|]!", "((object?)null)!")]
@@ -126,7 +126,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                 }
                 """,
                 LanguageVersion = LanguageVersion.CSharp8,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
 
         [Fact]
         public Task NullPointerAsync()
@@ -187,7 +187,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                 }
                 """,
                 LanguageVersion = LanguageVersion.CSharp8,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
 
         [Theory]
         [InlineData("default")]

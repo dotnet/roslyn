@@ -320,7 +320,7 @@ public sealed class DefaultFileChangeWatcherTests : IDisposable
         // and then immediately creating a new file, there's not a guarantee the file change could be seen if the directory watch
         // hasn't been processed yet.
         if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
-            await Task.Delay(100);
+            await Task.Delay(100, TestContext.Current.CancellationToken);
 
         File.WriteAllText(filePath, "content");
 

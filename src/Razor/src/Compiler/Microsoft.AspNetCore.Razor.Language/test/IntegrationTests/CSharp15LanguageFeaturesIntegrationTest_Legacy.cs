@@ -122,13 +122,13 @@ public sealed class CSharp15LanguageFeaturesIntegrationTest_Legacy : Integration
 
         var compilation = BaseCompilation.AddSyntaxTrees(CSharpSyntaxTrees);
         var projectEngine = CreateProjectEngine(static builder => builder.RegisterDefaultTagHelperProducer());
-        var tagHelpers = projectEngine.Engine.Features.OfType<ITagHelperDiscoveryService>().Single().GetTagHelpers(compilation);
+        var tagHelpers = projectEngine.Engine.Features.OfType<ITagHelperDiscoveryService>().Single().GetTagHelpers(compilation, TestContext.Current.CancellationToken);
         Assert.Contains(tagHelpers, static tagHelper => tagHelper.TypeName == "Test.SlotTagHelper");
 
         var imports = projectEngine.GetImports(projectItem, static i => i.Exists)
             .Select(static import => RazorSourceDocument.ReadFrom(import))
             .ToImmutableArray();
-        var codeDocument = projectEngine.Process(RazorSourceDocument.ReadFrom(projectItem), RazorFileKind.Legacy, imports, tagHelpers);
+        var codeDocument = projectEngine.Process(RazorSourceDocument.ReadFrom(projectItem), RazorFileKind.Legacy, imports, tagHelpers, TestContext.Current.CancellationToken);
 
         var references = compilation.References.Concat([compilation.ToMetadataReference()]).ToArray();
         var generated = new CompiledCSharpCode(

@@ -39,7 +39,7 @@ public sealed class ProcessMemoryTelemetryTests
 
         using (new ProcessMemoryTelemetry(telemetry, () => 3, TimeSpan.FromMilliseconds(10)))
         {
-            var properties = await sampled.Task.WaitAsync(TimeSpan.FromMinutes(1));
+            var properties = await sampled.Task.WaitAsync(TimeSpan.FromMinutes(1), TestContext.Current.CancellationToken);
             Assert.Equal(3, properties[ProcessMemoryTelemetry.ActiveClientsPropertyName]);
             Assert.True((long)properties[ProcessMemoryTelemetry.WorkingSetMBPropertyName]! > 0);
         }

@@ -133,7 +133,7 @@ namespace Microsoft.CodeAnalysis.PublicApiAnalyzers.UnitTests
                 },
             };
 
-            await test.RunAsync();
+            await test.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact, WorkItem(4040, "https://github.com/dotnet/roslyn-analyzers/issues/4040")]
@@ -342,7 +342,7 @@ namespace Microsoft.CodeAnalysis.PublicApiAnalyzers.UnitTests
                 C.Field2 -> string!
                 """));
 
-            await test.RunAsync();
+            await test.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]

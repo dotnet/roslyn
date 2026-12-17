@@ -36,7 +36,7 @@ public sealed class MakeStructMemberReadOnlyTests
                 readonly void M() { }
             }
             """
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotInClass()
@@ -48,7 +48,7 @@ public sealed class MakeStructMemberReadOnlyTests
                 void M() { }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotInReadOnlyStruct()
@@ -60,7 +60,7 @@ public sealed class MakeStructMemberReadOnlyTests
                 void M() { }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotInReadOnlyMember()
@@ -72,7 +72,7 @@ public sealed class MakeStructMemberReadOnlyTests
                 readonly void M() { }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotWithAssignmentToThis()
@@ -87,7 +87,7 @@ public sealed class MakeStructMemberReadOnlyTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotWithThisPassedByRef1()
@@ -104,7 +104,7 @@ public sealed class MakeStructMemberReadOnlyTests
                 static void G(ref S s) { }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotWithThisPassedByRef2()
@@ -124,7 +124,7 @@ public sealed class MakeStructMemberReadOnlyTests
                 public static void G(ref this S s) { }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithThisPassedByIn1_A()
@@ -152,7 +152,7 @@ public sealed class MakeStructMemberReadOnlyTests
                 static void G(in S s) { }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithThisPassedByIn1_B()
@@ -180,7 +180,7 @@ public sealed class MakeStructMemberReadOnlyTests
                 static void G(in S s) { }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithThisPassedByIn2()
@@ -214,7 +214,7 @@ public sealed class MakeStructMemberReadOnlyTests
                 public static void G(in this S s) { }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithThisPassedByIn3()
@@ -242,7 +242,7 @@ public sealed class MakeStructMemberReadOnlyTests
                 public static S operator+(in S s1, in S s2) => default;
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotWithWriteToField1()
@@ -258,7 +258,7 @@ public sealed class MakeStructMemberReadOnlyTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotWithWriteToField2()
@@ -274,7 +274,7 @@ public sealed class MakeStructMemberReadOnlyTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotWithWriteToField3()
@@ -292,7 +292,7 @@ public sealed class MakeStructMemberReadOnlyTests
                 static void G(ref int x) { }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotWithWriteToField4()
@@ -310,7 +310,7 @@ public sealed class MakeStructMemberReadOnlyTests
                 static void G(out int x) { x = 0; }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotWithWriteToField5()
@@ -326,7 +326,7 @@ public sealed class MakeStructMemberReadOnlyTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotWithWriteToField6()
@@ -346,7 +346,7 @@ public sealed class MakeStructMemberReadOnlyTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotWithWriteToField7()
@@ -367,7 +367,7 @@ public sealed class MakeStructMemberReadOnlyTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotWithWriteToField8()
@@ -388,7 +388,7 @@ public sealed class MakeStructMemberReadOnlyTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotInCSharp7()
@@ -401,7 +401,7 @@ public sealed class MakeStructMemberReadOnlyTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp7,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestPropertyExpressionBody()
@@ -419,7 +419,7 @@ public sealed class MakeStructMemberReadOnlyTests
                 readonly int P => 0;
             }
             """
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestPropertyAccessor1()
@@ -431,7 +431,7 @@ public sealed class MakeStructMemberReadOnlyTests
                 int P { get; }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestPropertyAccessor2()
@@ -449,7 +449,7 @@ public sealed class MakeStructMemberReadOnlyTests
                 readonly int P { get => 0; }
             }
             """
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestIndexerAccessor2()
@@ -467,7 +467,7 @@ public sealed class MakeStructMemberReadOnlyTests
                 readonly int this[int i] { get => 0; }
             }
             """
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestPropertyAccessor3()
@@ -485,7 +485,7 @@ public sealed class MakeStructMemberReadOnlyTests
                 readonly int P { get { return 0; } }
             }
             """
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestIndexerAccessor3()
@@ -503,7 +503,7 @@ public sealed class MakeStructMemberReadOnlyTests
                 readonly int this[int i] { get { return 0; } }
             }
             """
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWriteToFieldNotThroughThis()
@@ -533,7 +533,7 @@ public sealed class MakeStructMemberReadOnlyTests
                 }
             }
             """
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestCallToStaticMethod()
@@ -565,7 +565,7 @@ public sealed class MakeStructMemberReadOnlyTests
                 static void G() { }
             }
             """
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestRecursiveCall()
@@ -593,7 +593,7 @@ public sealed class MakeStructMemberReadOnlyTests
                 }
             }
             """
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMultipleAccessor()
@@ -615,7 +615,7 @@ public sealed class MakeStructMemberReadOnlyTests
                 readonly int X { get => 0; set { } }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMultipleIndexerAccessor()
@@ -637,7 +637,7 @@ public sealed class MakeStructMemberReadOnlyTests
                 readonly int this[int x] { get => 0; set { } }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMultipleAccessor_FixOne1()
@@ -679,7 +679,7 @@ public sealed class MakeStructMemberReadOnlyTests
             }
             """,
             CodeFixTestBehaviors = CodeFixTestBehaviors.FixOne,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMultipleIndexerAccessor_FixOne1()
@@ -721,7 +721,7 @@ public sealed class MakeStructMemberReadOnlyTests
             }
             """,
             CodeFixTestBehaviors = CodeFixTestBehaviors.FixOne,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMultipleAccessor2()
@@ -743,7 +743,7 @@ public sealed class MakeStructMemberReadOnlyTests
                 readonly int X { get => 0; set { } }
             }
             """
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMultipleIndexerAccessor2()
@@ -765,7 +765,7 @@ public sealed class MakeStructMemberReadOnlyTests
                 readonly int this[int x] { get => 0; set { } }
             }
             """
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestTakeRefReadOnlyToField()
@@ -793,7 +793,7 @@ public sealed class MakeStructMemberReadOnlyTests
                 }
             }
             """
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotWithAddressOfFieldTaken()
@@ -811,7 +811,7 @@ public sealed class MakeStructMemberReadOnlyTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotWithCallToNonReadOnlyMethod()
@@ -832,7 +832,7 @@ public sealed class MakeStructMemberReadOnlyTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotWithCallToNonReadOnlyIndexer()
@@ -850,7 +850,7 @@ public sealed class MakeStructMemberReadOnlyTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotWithCaptureOfNonReadOnlyMethod1()
@@ -871,7 +871,7 @@ public sealed class MakeStructMemberReadOnlyTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotWithCaptureOfNonReadOnlyMethod2()
@@ -893,7 +893,7 @@ public sealed class MakeStructMemberReadOnlyTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp10,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestCallToObjectMethod()
@@ -911,7 +911,7 @@ public sealed class MakeStructMemberReadOnlyTests
                 readonly void M() { this.ToString(); }
             }
             """
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestCallToReadOnlyMethod()
@@ -931,7 +931,7 @@ public sealed class MakeStructMemberReadOnlyTests
                 readonly void X() { }
             }
             """
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestCallToReadOnlyIndexer1()
@@ -961,7 +961,7 @@ public sealed class MakeStructMemberReadOnlyTests
                 }
             }
             """
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestCallToReadOnlyIndexer2()
@@ -991,7 +991,7 @@ public sealed class MakeStructMemberReadOnlyTests
                 }
             }
             """
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestExplicitInterfaceImpl()
@@ -1011,7 +1011,7 @@ public sealed class MakeStructMemberReadOnlyTests
                 readonly bool IEquatable<S>.Equals(S s) => true;
             }
             """
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestEventMutation()
@@ -1029,7 +1029,7 @@ public sealed class MakeStructMemberReadOnlyTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotWithNonReadOnlyMethodCallOnField()
@@ -1052,7 +1052,7 @@ public sealed class MakeStructMemberReadOnlyTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithReadOnlyMethodCallOnField()
@@ -1090,7 +1090,7 @@ public sealed class MakeStructMemberReadOnlyTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotWithNonReadOnlyMethodOnUnconstrainedField()
@@ -1104,7 +1104,7 @@ public sealed class MakeStructMemberReadOnlyTests
                 public void M() { x.CompareTo(null); }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotWithNonReadOnlyMethodOnStructConstrainedField()
@@ -1118,7 +1118,7 @@ public sealed class MakeStructMemberReadOnlyTests
                 public void M() { x.CompareTo(null); }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithNonReadOnlyMethodOnClassConstrainedField()
@@ -1140,7 +1140,7 @@ public sealed class MakeStructMemberReadOnlyTests
                 public readonly void M() { x.CompareTo(null); }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotWithMethodThatOnlyThrows1()
@@ -1152,7 +1152,7 @@ public sealed class MakeStructMemberReadOnlyTests
                 void M() => throw new System.Exception();
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotWithMethodThatOnlyThrows2()
@@ -1167,7 +1167,7 @@ public sealed class MakeStructMemberReadOnlyTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotWithBadOperation()
@@ -1182,7 +1182,7 @@ public sealed class MakeStructMemberReadOnlyTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithLinqRewrite()
@@ -1212,7 +1212,7 @@ public sealed class MakeStructMemberReadOnlyTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/67531")]
     public Task TestWithFixedSizeBufferField1()
@@ -1231,7 +1231,7 @@ public sealed class MakeStructMemberReadOnlyTests
                 private readonly void M(ref byte b) { }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/70116")]
     public Task TestInlineArraySpan1()
@@ -1261,7 +1261,7 @@ public sealed class MakeStructMemberReadOnlyTests
             """,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/70116")]
     public Task TestInlineArraySpan2()
@@ -1293,7 +1293,7 @@ public sealed class MakeStructMemberReadOnlyTests
             """,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/70116")]
     public Task TestInlineArraySpan2_A()
@@ -1325,7 +1325,7 @@ public sealed class MakeStructMemberReadOnlyTests
             """,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/70116")]
     public Task TestInlineArraySpan3()
@@ -1381,7 +1381,7 @@ public sealed class MakeStructMemberReadOnlyTests
             """,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/70116")]
     public Task TestInlineArraySpan3_A()
@@ -1437,7 +1437,7 @@ public sealed class MakeStructMemberReadOnlyTests
             """,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/70116")]
     public Task TestInlineArraySpan4()
@@ -1493,7 +1493,7 @@ public sealed class MakeStructMemberReadOnlyTests
             """,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/70116")]
     public Task TestInlineArraySpan4_A()
@@ -1549,7 +1549,7 @@ public sealed class MakeStructMemberReadOnlyTests
             """,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/70780")]
     public Task TestPrimaryConstructorParameterReference0()
@@ -1567,7 +1567,7 @@ public sealed class MakeStructMemberReadOnlyTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/70780")]
     public Task TestPrimaryConstructorParameterReference1()
@@ -1585,7 +1585,7 @@ public sealed class MakeStructMemberReadOnlyTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/70780")]
     public Task TestPrimaryConstructorParameterReference2()
@@ -1603,7 +1603,7 @@ public sealed class MakeStructMemberReadOnlyTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/70780")]
     public Task TestPrimaryConstructorParameterReference3()
@@ -1624,7 +1624,7 @@ public sealed class MakeStructMemberReadOnlyTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/70780")]
     public Task TestPrimaryConstructorParameterReference4()
@@ -1645,7 +1645,7 @@ public sealed class MakeStructMemberReadOnlyTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/70780")]
     public Task TestPrimaryConstructorParameterReference5()
@@ -1668,7 +1668,7 @@ public sealed class MakeStructMemberReadOnlyTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/70780")]
     public Task TestPrimaryConstructorParameterReference6()
@@ -1707,7 +1707,7 @@ public sealed class MakeStructMemberReadOnlyTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/70780")]
     public Task TestPrimaryConstructorParameterReference7()
@@ -1732,7 +1732,7 @@ public sealed class MakeStructMemberReadOnlyTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/70780")]
     public Task TestPrimaryConstructorParameterReference8()
@@ -1748,7 +1748,7 @@ public sealed class MakeStructMemberReadOnlyTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/70780")]
     public Task TestPrimaryConstructorParameterReference9()
@@ -1787,7 +1787,7 @@ public sealed class MakeStructMemberReadOnlyTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/70780")]
     public Task TestPrimaryConstructorParameterReference10()
@@ -1826,7 +1826,7 @@ public sealed class MakeStructMemberReadOnlyTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/70780")]
     public Task TestPrimaryConstructorParameterReference11()
@@ -1855,7 +1855,7 @@ public sealed class MakeStructMemberReadOnlyTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/70780")]
     public Task TestPrimaryConstructorParameterReference12()
@@ -1873,7 +1873,7 @@ public sealed class MakeStructMemberReadOnlyTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/70780")]
     public Task TestPrimaryConstructorParameterReference13()
@@ -1891,7 +1891,7 @@ public sealed class MakeStructMemberReadOnlyTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/70864")]
     public Task TestInitAccessor1()
@@ -1917,7 +1917,7 @@ public sealed class MakeStructMemberReadOnlyTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net70,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/70864")]
     public Task TestInitAccessor2()
@@ -1959,7 +1959,7 @@ public sealed class MakeStructMemberReadOnlyTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net70,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/70864")]
     public Task TestInitAccessor3()
@@ -1984,7 +1984,7 @@ public sealed class MakeStructMemberReadOnlyTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net70,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/70864")]
     public Task TestInitAccessor4()
@@ -2022,7 +2022,7 @@ public sealed class MakeStructMemberReadOnlyTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net70,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/71500")]
     public Task TestOnInlineArray()
@@ -2068,7 +2068,7 @@ public sealed class MakeStructMemberReadOnlyTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/71500")]
     public Task TestOnInlineArrayCapturedIntoReadOnlySpan()
@@ -2116,7 +2116,7 @@ public sealed class MakeStructMemberReadOnlyTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/71500")]
     public Task TestOnInlineArrayRead()
@@ -2164,7 +2164,7 @@ public sealed class MakeStructMemberReadOnlyTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/71500")]
     public Task TestOnInlineArrayReadSafe()
@@ -2222,7 +2222,7 @@ public sealed class MakeStructMemberReadOnlyTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/71500")]
     public Task TestOnInlineArrayReadUnsafe()
@@ -2256,7 +2256,7 @@ public sealed class MakeStructMemberReadOnlyTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/71500")]
     public Task TestNotOnInlineArrayCapturedIntoSpan()
@@ -2284,7 +2284,7 @@ public sealed class MakeStructMemberReadOnlyTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/71500")]
     public Task TestNotOnInlineArrayWrittenInfo()
@@ -2312,7 +2312,7 @@ public sealed class MakeStructMemberReadOnlyTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/71500")]
     public Task TestMultipleAccessors()
@@ -2344,7 +2344,7 @@ public sealed class MakeStructMemberReadOnlyTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/79384")]
     public Task TestSpanFromInlineArray()
@@ -2373,5 +2373,5 @@ public sealed class MakeStructMemberReadOnlyTests
                 """,
             LanguageVersion = LanguageVersion.CSharp13,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net90,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 }

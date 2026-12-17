@@ -30,7 +30,7 @@ public class TagHelpersIntegrationTest() : IntegrationTestBase(layer: TestProjec
         var projectItem = CreateProjectItemFromFile();
 
         // Act
-        var codeDocument = projectEngine.Process(projectItem);
+        var codeDocument = projectEngine.Process(projectItem, TestContext.Current.CancellationToken);
 
         // Assert
         AssertDocumentNodeMatchesBaseline(codeDocument.GetRequiredDocumentNode());
@@ -59,7 +59,7 @@ public class TagHelpersIntegrationTest() : IntegrationTestBase(layer: TestProjec
         var projectItem = CreateProjectItemFromFile();
 
         // Act
-        var codeDocument = projectEngine.Process(projectItem);
+        var codeDocument = projectEngine.Process(projectItem, TestContext.Current.CancellationToken);
 
         // Assert
         AssertDocumentNodeMatchesBaseline(codeDocument.GetRequiredDocumentNode());
@@ -96,7 +96,7 @@ public class TagHelpersIntegrationTest() : IntegrationTestBase(layer: TestProjec
         var projectItem = CreateProjectItemFromFile();
 
         // Act
-        var codeDocument = projectEngine.Process(projectItem);
+        var codeDocument = projectEngine.Process(projectItem, TestContext.Current.CancellationToken);
 
         // Assert
         AssertDocumentNodeMatchesBaseline(codeDocument.GetRequiredDocumentNode());
@@ -127,7 +127,7 @@ public class TagHelpersIntegrationTest() : IntegrationTestBase(layer: TestProjec
             """, filePath: "Index.cshtml");
 
         // Act
-        var codeDocument = projectEngine.Process(projectItem);
+        var codeDocument = projectEngine.Process(projectItem, TestContext.Current.CancellationToken);
 
         // Assert
         AssertDocumentNodeMatchesBaseline(codeDocument.GetRequiredDocumentNode());
@@ -158,7 +158,7 @@ public class TagHelpersIntegrationTest() : IntegrationTestBase(layer: TestProjec
             """, filePath: "Index.cshtml");
 
         // Act
-        var codeDocument = projectEngine.Process(projectItem);
+        var codeDocument = projectEngine.Process(projectItem, TestContext.Current.CancellationToken);
 
         // Assert
         var documentNode = codeDocument.GetRequiredDocumentNode();
@@ -186,7 +186,7 @@ public class TagHelpersIntegrationTest() : IntegrationTestBase(layer: TestProjec
             """, filePath: "Index.cshtml");
 
         // Act
-        var codeDocument = projectEngine.Process(projectItem);
+        var codeDocument = projectEngine.Process(projectItem, TestContext.Current.CancellationToken);
 
         // Assert
         var addTagHelperDirective = codeDocument.GetRequiredSyntaxTree().Root.DescendantNodes().OfType<BaseRazorDirectiveSyntax>().ToImmutableArray().Single();
@@ -212,7 +212,7 @@ public class TagHelpersIntegrationTest() : IntegrationTestBase(layer: TestProjec
             """, filePath: "Index.cshtml");
 
         // Act
-        var codeDocument = projectEngine.Process(projectItem);
+        var codeDocument = projectEngine.Process(projectItem, TestContext.Current.CancellationToken);
 
         // Assert
         var addTagHelperDirective = codeDocument.GetRequiredSyntaxTree().Root.DescendantNodes().OfType<BaseRazorDirectiveSyntax>().ToImmutableArray().Single();
@@ -238,7 +238,7 @@ public class TagHelpersIntegrationTest() : IntegrationTestBase(layer: TestProjec
             """, filePath: "Index.cshtml");
 
         // Act
-        var codeDocument = projectEngine.Process(projectItem);
+        var codeDocument = projectEngine.Process(projectItem, TestContext.Current.CancellationToken);
 
         // Assert
         var addTagHelperDirective = codeDocument.GetRequiredSyntaxTree().Root.DescendantNodes().OfType<BaseRazorDirectiveSyntax>().ToImmutableArray().Single();
@@ -285,7 +285,7 @@ public class TagHelpersIntegrationTest() : IntegrationTestBase(layer: TestProjec
             """, filePath: "Index.cshtml");
 
         // Act
-        var codeDocument = projectEngine.Process(projectItem);
+        var codeDocument = projectEngine.Process(projectItem, TestContext.Current.CancellationToken);
 
         // Assert
         var documentNode = codeDocument.GetRequiredDocumentNode();
@@ -349,7 +349,7 @@ public class TagHelpersIntegrationTest() : IntegrationTestBase(layer: TestProjec
             """, filePath: "Index.cshtml");
 
         // Act
-        var codeDocument = projectEngine.Process(projectItem);
+        var codeDocument = projectEngine.Process(projectItem, TestContext.Current.CancellationToken);
 
         // Assert: every tag helper binds, in document order, with the WithoutEndTag helpers
         // promoted to siblings rather than swallowing what follows them.
@@ -419,7 +419,7 @@ public class TagHelpersIntegrationTest() : IntegrationTestBase(layer: TestProjec
             """, filePath: "Index.cshtml");
 
         // Act
-        var codeDocument = projectEngine.Process(projectItem);
+        var codeDocument = projectEngine.Process(projectItem, TestContext.Current.CancellationToken);
 
         // Assert: child binds because the promoted sibling was resolved with wrapper as its
         // parent-tag context.
@@ -466,7 +466,7 @@ public class TagHelpersIntegrationTest() : IntegrationTestBase(layer: TestProjec
         var projectItem = CreateProjectItemFromFile();
 
         // Act
-        var codeDocument = projectEngine.Process(projectItem);
+        var codeDocument = projectEngine.Process(projectItem, TestContext.Current.CancellationToken);
 
         // Assert
         AssertDocumentNodeMatchesBaseline(codeDocument.GetRequiredDocumentNode());
@@ -495,7 +495,7 @@ public class TagHelpersIntegrationTest() : IntegrationTestBase(layer: TestProjec
             """, filePath: "Index.cshtml");
 
         // Act
-        var codeDocument = projectEngine.Process(projectItem);
+        var codeDocument = projectEngine.Process(projectItem, TestContext.Current.CancellationToken);
 
         // Assert: The span must bind to SpanTagHelper because its parent is div.
         var documentNode = codeDocument.GetRequiredDocumentNode();
@@ -527,7 +527,7 @@ public class TagHelpersIntegrationTest() : IntegrationTestBase(layer: TestProjec
             """, filePath: "Index.cshtml");
 
         // Act
-        var codeDocument = projectEngine.Process(projectItem);
+        var codeDocument = projectEngine.Process(projectItem, TestContext.Current.CancellationToken);
 
         // Assert: The span must not bind to SpanTagHelper because its parent is section.
         var documentNode = codeDocument.GetRequiredDocumentNode();
@@ -561,7 +561,7 @@ public class TagHelpersIntegrationTest() : IntegrationTestBase(layer: TestProjec
             """, filePath: "Index.cshtml");
 
         // Act
-        var codeDocument = projectEngine.Process(projectItem);
+        var codeDocument = projectEngine.Process(projectItem, TestContext.Current.CancellationToken);
 
         // Assert: The span must not bind to SpanTagHelper because its immediate parent is section.
         var documentNode = codeDocument.GetRequiredDocumentNode();
@@ -593,7 +593,7 @@ public class TagHelpersIntegrationTest() : IntegrationTestBase(layer: TestProjec
         """, filePath: "Index.cshtml");
 
         // Act
-        var codeDocument = projectEngine.Process(projectItem);
+        var codeDocument = projectEngine.Process(projectItem, TestContext.Current.CancellationToken);
 
         // Assert: The prefixed span must bind to SpanTagHelper because its parent is div.
         var documentNode = codeDocument.GetRequiredDocumentNode();
@@ -625,7 +625,7 @@ public class TagHelpersIntegrationTest() : IntegrationTestBase(layer: TestProjec
         """, filePath: "Index.cshtml");
 
         // Act
-        var codeDocument = projectEngine.Process(projectItem);
+        var codeDocument = projectEngine.Process(projectItem, TestContext.Current.CancellationToken);
 
         // Assert: The span must bind to SpanTagHelper because its escaped parent is div.
         var documentNode = codeDocument.GetRequiredDocumentNode();
@@ -662,7 +662,7 @@ public class TagHelpersIntegrationTest() : IntegrationTestBase(layer: TestProjec
         """, filePath: "Index.cshtml");
 
         // Act
-        var codeDocument = projectEngine.Process(projectItem);
+        var codeDocument = projectEngine.Process(projectItem, TestContext.Current.CancellationToken);
 
         // Assert: Both foo and span must bind because foo is a WithoutEndTag Tag Helper
         // and the effective parent of span is div.

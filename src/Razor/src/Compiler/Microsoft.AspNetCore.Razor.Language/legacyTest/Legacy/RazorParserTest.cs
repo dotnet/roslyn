@@ -34,7 +34,7 @@ public class RazorParserTest
 ";
 
         // Act
-        var syntaxTree = parser.Parse(TestRazorSourceDocument.Create("foo @bar baz"));
+        var syntaxTree = parser.Parse(TestRazorSourceDocument.Create("foo @bar baz"), TestContext.Current.CancellationToken);
 
         // Assert
         var actual = TestSyntaxSerializer.Serialize(syntaxTree.Root, allowSpanEditHandlers: true);

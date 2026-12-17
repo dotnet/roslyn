@@ -43,11 +43,11 @@ public sealed class SymbolKeyTests
         var solution = workspace.CurrentSolution;
         var project = solution.Projects.Single();
 
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         var type = compilation.GlobalNamespace.GetMembers("C1").Single();
         Assert.NotNull(type);
-        var symbolKey = SymbolKey.Create(type);
-        var resolved = symbolKey.Resolve(compilation).Symbol;
+        var symbolKey = SymbolKey.Create(type, TestContext.Current.CancellationToken);
+        var resolved = symbolKey.Resolve(compilation, cancellationToken: TestContext.Current.CancellationToken).Symbol;
         Assert.Same(type, resolved);
     }
 
@@ -78,21 +78,21 @@ file class C
         var solution = workspace.CurrentSolution;
         var project = solution.Projects.Single();
 
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
 
         var members = compilation.GlobalNamespace.GetMembers("C").ToArray();
         Assert.Equal(2, members.Length);
 
         var type = members[0];
         Assert.NotNull(type);
-        var symbolKey = SymbolKey.Create(type);
-        var resolved = symbolKey.Resolve(compilation).Symbol;
+        var symbolKey = SymbolKey.Create(type, TestContext.Current.CancellationToken);
+        var resolved = symbolKey.Resolve(compilation, cancellationToken: TestContext.Current.CancellationToken).Symbol;
         Assert.Same(type, resolved);
 
         type = members[1];
         Assert.NotNull(type);
-        symbolKey = SymbolKey.Create(type);
-        resolved = symbolKey.Resolve(compilation).Symbol;
+        symbolKey = SymbolKey.Create(type, TestContext.Current.CancellationToken);
+        resolved = symbolKey.Resolve(compilation, cancellationToken: TestContext.Current.CancellationToken).Symbol;
         Assert.Same(type, resolved);
     }
 
@@ -117,12 +117,12 @@ file class C
         var solution = workspace.CurrentSolution;
         var project = solution.Projects.Single();
 
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
 
         var type = compilation.GlobalNamespace.GetMembers("C").Single().GetMembers("Inner").Single();
         Assert.NotNull(type);
-        var symbolKey = SymbolKey.Create(type);
-        var resolved = symbolKey.Resolve(compilation).Symbol;
+        var symbolKey = SymbolKey.Create(type, TestContext.Current.CancellationToken);
+        var resolved = symbolKey.Resolve(compilation, cancellationToken: TestContext.Current.CancellationToken).Symbol;
         Assert.Same(type, resolved);
     }
 
@@ -163,7 +163,7 @@ file class C
         var solution = workspace.CurrentSolution;
         var project = solution.Projects.Single();
 
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
 
         var type = compilation.GetTypeByMetadataName("ConditionalWeakTableTest`2");
         var method = type.GetMembers("GetValue").OfType<IMethodSymbol>().Single();
@@ -171,8 +171,8 @@ file class C
         var parameterType = callbackParamater.Type;
         Assert.Equal("global::ConditionalWeakTableTest<TKey!, TValue!>.CreateValueCallback!", parameterType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat.WithMiscellaneousOptions(SymbolDisplayMiscellaneousOptions.IncludeNotNullableReferenceTypeModifier)));
 
-        var symbolKey = SymbolKey.Create(method);
-        var resolved = symbolKey.Resolve(compilation).Symbol;
+        var symbolKey = SymbolKey.Create(method, TestContext.Current.CancellationToken);
+        var resolved = symbolKey.Resolve(compilation, cancellationToken: TestContext.Current.CancellationToken).Symbol;
 
         Assert.Equal(method, resolved);
     }

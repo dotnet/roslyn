@@ -63,7 +63,7 @@ public sealed class ServerDisconnectTests(ITestOutputHelper testOutputHelper) : 
         var message = new byte[header.Length + garbageBody.Length];
         header.CopyTo(message, 0);
         garbageBody.CopyTo(message, header.Length);
-        await server.ClientToServerPipe.Writer.WriteAsync(message);
+        await server.ClientToServerPipe.Writer.WriteAsync(message, TestContext.Current.CancellationToken);
         server.ClientToServerPipe.Writer.Complete();
 
         // Corruption is not a clean disconnect - the server should propagate the error.

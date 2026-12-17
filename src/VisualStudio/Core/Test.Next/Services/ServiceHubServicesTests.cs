@@ -102,7 +102,7 @@ public sealed partial class ServiceHubServicesTests
         // get basic info
         var oldDocument = solution.Projects.First().Documents.First();
         var oldState = await oldDocument.State.GetStateChecksumsAsync(CancellationToken.None);
-        var oldText = await oldDocument.GetTextAsync();
+        var oldText = await oldDocument.GetTextAsync(TestContext.Current.CancellationToken);
 
         // update text
         var newText = oldText.WithChanges(new TextChange(TextSpan.FromBounds(0, 0), "/* test */"));
@@ -730,7 +730,7 @@ public sealed partial class ServiceHubServicesTests
         await UpdatePrimaryWorkspace(client, solution);
 
         var project = solution.Projects.Single();
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
 
         // Should call the generator the first time.
         Assert.Equal(1, callCount);
@@ -741,9 +741,9 @@ public sealed partial class ServiceHubServicesTests
         solution = workspace.CurrentSolution;
         project = solution.Projects.Single();
 
-        compilation = await project.GetCompilationAsync();
+        compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
 
-        var sourceGeneratedDocuments = await project.GetSourceGeneratedDocumentsAsync();
+        var sourceGeneratedDocuments = await project.GetSourceGeneratedDocumentsAsync(TestContext.Current.CancellationToken);
         Assert.Single(sourceGeneratedDocuments);
         if (executionPreference is SourceGeneratorExecutionPreference.Automatic)
         {
@@ -808,7 +808,7 @@ public sealed partial class ServiceHubServicesTests
         await UpdatePrimaryWorkspace(client, solution);
 
         var project = solution.Projects.Single();
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
 
         // Should call the generator the first time.
         Assert.Equal(1, callCount);
@@ -819,9 +819,9 @@ public sealed partial class ServiceHubServicesTests
         solution = workspace.CurrentSolution;
         project = solution.Projects.Single();
 
-        compilation = await project.GetCompilationAsync();
+        compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
 
-        var sourceGeneratedDocuments = await project.GetSourceGeneratedDocumentsAsync();
+        var sourceGeneratedDocuments = await project.GetSourceGeneratedDocumentsAsync(TestContext.Current.CancellationToken);
         Assert.Single(sourceGeneratedDocuments);
 
         // In both cases, we only expect to be called once.  That's because there was no actual change to
@@ -857,7 +857,7 @@ public sealed partial class ServiceHubServicesTests
         await UpdatePrimaryWorkspace(client, solution);
 
         var project = solution.Projects.Single();
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
 
         // Should call the generator the first time.
         Assert.Equal(1, callCount);
@@ -869,9 +869,9 @@ public sealed partial class ServiceHubServicesTests
         solution = workspace.CurrentSolution;
         project = solution.Projects.Single();
 
-        compilation = await project.GetCompilationAsync();
+        compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
 
-        var sourceGeneratedDocuments = await project.GetSourceGeneratedDocumentsAsync();
+        var sourceGeneratedDocuments = await project.GetSourceGeneratedDocumentsAsync(TestContext.Current.CancellationToken);
         Assert.Single(sourceGeneratedDocuments);
 
         Assert.Equal(2, callCount);
@@ -1361,28 +1361,28 @@ public sealed partial class ServiceHubServicesTests
         AddSimpleDocument(workspace, new CallbackGenerator(() => ("hintName.cs", "// callCount: " + callCount++)));
 
         var project = workspace.CurrentSolution.Projects.Single();
-        var documents = await project.GetSourceGeneratedDocumentsAsync();
+        var documents = await project.GetSourceGeneratedDocumentsAsync(TestContext.Current.CancellationToken);
 
         var document = Assert.Single(documents);
-        Assert.Equal("// callCount: 0", (await document.GetTextAsync()).ToString());
+        Assert.Equal("// callCount: 0", (await document.GetTextAsync(TestContext.Current.CancellationToken)).ToString());
 
         workspace.EnqueueUpdateSourceGeneratorVersion(projectId: null, forceRegeneration);
         await WaitForSourceGeneratorsAsync(workspace);
 
         project = workspace.CurrentSolution.Projects.Single();
-        documents = await project.GetSourceGeneratedDocumentsAsync();
+        documents = await project.GetSourceGeneratedDocumentsAsync(TestContext.Current.CancellationToken);
 
         document = Assert.Single(documents);
 
         if (forceRegeneration)
         {
             // In balanced/automatic mode, we were asked to force regenerate.  So that should be respected.
-            Assert.Equal("// callCount: 1", (await document.GetTextAsync()).ToString());
+            Assert.Equal("// callCount: 1", (await document.GetTextAsync(TestContext.Current.CancellationToken)).ToString());
         }
         else
         {
             // In balanced or automatic mode, since nothing happened and we were not forced, we should not regenerate.
-            Assert.Equal("// callCount: 0", (await document.GetTextAsync()).ToString());
+            Assert.Equal("// callCount: 0", (await document.GetTextAsync(TestContext.Current.CancellationToken)).ToString());
         }
     }
 
@@ -1408,10 +1408,10 @@ public sealed partial class ServiceHubServicesTests
         await WaitForSourceGeneratorsAsync(workspace);
 
         var project = workspace.CurrentSolution.Projects.Single();
-        var documents = await project.GetSourceGeneratedDocumentsAsync();
+        var documents = await project.GetSourceGeneratedDocumentsAsync(TestContext.Current.CancellationToken);
 
         var document = Assert.Single(documents);
-        Assert.Equal("// callCount: 0", (await document.GetTextAsync()).ToString());
+        Assert.Equal("// callCount: 0", (await document.GetTextAsync(TestContext.Current.CancellationToken)).ToString());
 
         var expectedCallCount = 0;
 
@@ -1425,7 +1425,7 @@ public sealed partial class ServiceHubServicesTests
         await WaitForSourceGeneratorsAsync(workspace);
 
         project = workspace.CurrentSolution.Projects.Single();
-        documents = await project.GetSourceGeneratedDocumentsAsync();
+        documents = await project.GetSourceGeneratedDocumentsAsync(TestContext.Current.CancellationToken);
 
         // Now, make a simple edit to the main document.
         Contract.ThrowIfFalse(workspace.TryApplyChanges(workspace.CurrentSolution.WithDocumentText(normalDocId, SourceText.From("// new text"))));
@@ -1438,7 +1438,7 @@ public sealed partial class ServiceHubServicesTests
         await WaitForSourceGeneratorsAsync(workspace);
 
         project = workspace.CurrentSolution.Projects.Single();
-        documents = await project.GetSourceGeneratedDocumentsAsync();
+        documents = await project.GetSourceGeneratedDocumentsAsync(TestContext.Current.CancellationToken);
 
         if (enqueueChangeAfterEdit)
         {
@@ -1452,11 +1452,11 @@ public sealed partial class ServiceHubServicesTests
         await WaitForSourceGeneratorsAsync(workspace);
 
         project = workspace.CurrentSolution.Projects.Single();
-        documents = await project.GetSourceGeneratedDocumentsAsync();
+        documents = await project.GetSourceGeneratedDocumentsAsync(TestContext.Current.CancellationToken);
 
         document = Assert.Single(documents);
 
-        Assert.Equal("// callCount: " + expectedCallCount, (await document.GetTextAsync()).ToString());
+        Assert.Equal("// callCount: " + expectedCallCount, (await document.GetTextAsync(TestContext.Current.CancellationToken)).ToString());
     }
 
     [Theory, CombinatorialData]
@@ -1571,9 +1571,9 @@ public sealed partial class ServiceHubServicesTests
         await WaitForSourceGeneratorsAsync(workspace);
 
         project = workspace.CurrentSolution.Projects.Single();
-        var documents = await project.GetSourceGeneratedDocumentsAsync();
+        var documents = await project.GetSourceGeneratedDocumentsAsync(TestContext.Current.CancellationToken);
         var doc = Assert.Single(documents);
-        Assert.Equal($"// callCount: 0", (await doc.GetTextAsync()).ToString());
+        Assert.Equal($"// callCount: 0", (await doc.GetTextAsync(TestContext.Current.CancellationToken)).ToString());
 
         // Now, make a simple edit to the main document.
         Contract.ThrowIfFalse(workspace.TryApplyChanges(workspace.CurrentSolution.WithDocumentText(tempDoc.Id, SourceText.From("// new text"))));
@@ -1582,9 +1582,9 @@ public sealed partial class ServiceHubServicesTests
 
         // we don't run because we're not a 'required' generator
         project = workspace.CurrentSolution.Projects.Single();
-        documents = await project.GetSourceGeneratedDocumentsAsync();
+        documents = await project.GetSourceGeneratedDocumentsAsync(TestContext.Current.CancellationToken);
         doc = Assert.Single(documents);
-        Assert.Equal($"// callCount: 0", (await doc.GetTextAsync()).ToString());
+        Assert.Equal($"// callCount: 0", (await doc.GetTextAsync(TestContext.Current.CancellationToken)).ToString());
 
         // add the second generator
         Contract.ThrowIfFalse(workspace.TryApplyChanges(workspace.CurrentSolution.WithProjectAnalyzerReferences(projectId, [.. project.AnalyzerReferences, new TestGeneratorReference(generator2)])));
@@ -1593,9 +1593,9 @@ public sealed partial class ServiceHubServicesTests
 
         // neither generator will run, because we don't go to OOP at all yet
         project = workspace.CurrentSolution.Projects.Single();
-        documents = await project.GetSourceGeneratedDocumentsAsync();
+        documents = await project.GetSourceGeneratedDocumentsAsync(TestContext.Current.CancellationToken);
         doc = Assert.Single(documents);
-        Assert.Equal($"// callCount: 0", (await doc.GetTextAsync()).ToString());
+        Assert.Equal($"// callCount: 0", (await doc.GetTextAsync(TestContext.Current.CancellationToken)).ToString());
 
         // make another change, but this time enqueue an update
         Contract.ThrowIfFalse(workspace.TryApplyChanges(workspace.CurrentSolution.WithDocumentText(tempDoc.Id, SourceText.From("// more new text"))));
@@ -1604,14 +1604,14 @@ public sealed partial class ServiceHubServicesTests
         await WaitForSourceGeneratorsAsync(workspace);
 
         project = workspace.CurrentSolution.Projects.Single();
-        documents = await project.GetSourceGeneratedDocumentsAsync();
+        documents = await project.GetSourceGeneratedDocumentsAsync(TestContext.Current.CancellationToken);
         Assert.Equal(2, documents.Count());
 
         var doc1 = documents.Single(d => d.Name == "hintName.cs");
-        Assert.Equal($"// callCount: 1", (await doc1.GetTextAsync()).ToString());
+        Assert.Equal($"// callCount: 1", (await doc1.GetTextAsync(TestContext.Current.CancellationToken)).ToString());
 
         var doc2 = documents.Single(d => d.Name == "hintName2.cs");
-        Assert.Equal($"// secondCallCount: 0", (await doc2.GetTextAsync()).ToString());
+        Assert.Equal($"// secondCallCount: 0", (await doc2.GetTextAsync(TestContext.Current.CancellationToken)).ToString());
     }
 
     [Fact]
@@ -1646,9 +1646,9 @@ public sealed partial class ServiceHubServicesTests
         await WaitForSourceGeneratorsAsync(workspace);
 
         project = workspace.CurrentSolution.Projects.Single();
-        var documents = await project.GetSourceGeneratedDocumentsAsync();
+        var documents = await project.GetSourceGeneratedDocumentsAsync(TestContext.Current.CancellationToken);
         var doc = Assert.Single(documents);
-        Assert.Equal($"// callCount: 0", (await doc.GetTextAsync()).ToString());
+        Assert.Equal($"// callCount: 0", (await doc.GetTextAsync(TestContext.Current.CancellationToken)).ToString());
 
         // Now, make a simple edit to the main document.
         Contract.ThrowIfFalse(workspace.TryApplyChanges(workspace.CurrentSolution.WithDocumentText(tempDoc.Id, SourceText.From("// new text"))));
@@ -1657,9 +1657,9 @@ public sealed partial class ServiceHubServicesTests
 
         // we don't run because we're not a 'required' generator
         project = workspace.CurrentSolution.Projects.Single();
-        documents = await project.GetSourceGeneratedDocumentsAsync();
+        documents = await project.GetSourceGeneratedDocumentsAsync(TestContext.Current.CancellationToken);
         doc = Assert.Single(documents);
-        Assert.Equal($"// callCount: 0", (await doc.GetTextAsync()).ToString());
+        Assert.Equal($"// callCount: 0", (await doc.GetTextAsync(TestContext.Current.CancellationToken)).ToString());
 
         // add the razor generator
         Contract.ThrowIfFalse(workspace.TryApplyChanges(workspace.CurrentSolution.WithProjectAnalyzerReferences(projectId, [.. project.AnalyzerReferences, new TestGeneratorReference(generator2)])));
@@ -1668,14 +1668,14 @@ public sealed partial class ServiceHubServicesTests
 
         // Razor will run, but the previously added generator will not
         project = workspace.CurrentSolution.Projects.Single();
-        documents = await project.GetSourceGeneratedDocumentsAsync();
+        documents = await project.GetSourceGeneratedDocumentsAsync(TestContext.Current.CancellationToken);
         Assert.Equal(2, documents.Count());
 
         var doc1 = documents.Single(d => d.Name == "hintName.cs");
-        Assert.Equal($"// callCount: 0", (await doc1.GetTextAsync()).ToString());
+        Assert.Equal($"// callCount: 0", (await doc1.GetTextAsync(TestContext.Current.CancellationToken)).ToString());
 
         var doc2 = documents.Single(d => d.Name == "razor.cs");
-        Assert.Equal($"// razorCallCount: 0", (await doc2.GetTextAsync()).ToString());
+        Assert.Equal($"// razorCallCount: 0", (await doc2.GetTextAsync(TestContext.Current.CancellationToken)).ToString());
 
         // make another change, but this time enqueue an update
         Contract.ThrowIfFalse(workspace.TryApplyChanges(workspace.CurrentSolution.WithDocumentText(tempDoc.Id, SourceText.From("// more new text"))));
@@ -1684,14 +1684,14 @@ public sealed partial class ServiceHubServicesTests
         await WaitForSourceGeneratorsAsync(workspace);
 
         project = workspace.CurrentSolution.Projects.Single();
-        documents = await project.GetSourceGeneratedDocumentsAsync();
+        documents = await project.GetSourceGeneratedDocumentsAsync(TestContext.Current.CancellationToken);
         Assert.Equal(2, documents.Count());
 
         doc1 = documents.Single(d => d.Name == "hintName.cs");
-        Assert.Equal($"// callCount: 1", (await doc1.GetTextAsync()).ToString());
+        Assert.Equal($"// callCount: 1", (await doc1.GetTextAsync(TestContext.Current.CancellationToken)).ToString());
 
         doc2 = documents.Single(d => d.Name == "razor.cs");
-        Assert.Equal($"// razorCallCount: 1", (await doc2.GetTextAsync()).ToString());
+        Assert.Equal($"// razorCallCount: 1", (await doc2.GetTextAsync(TestContext.Current.CancellationToken)).ToString());
     }
 
     [Theory, CombinatorialData]
@@ -1726,9 +1726,9 @@ public sealed partial class ServiceHubServicesTests
         await WaitForSourceGeneratorsAsync(workspace);
 
         project = workspace.CurrentSolution.Projects.Single();
-        var documents = await project.GetSourceGeneratedDocumentsAsync();
+        var documents = await project.GetSourceGeneratedDocumentsAsync(TestContext.Current.CancellationToken);
         var doc = Assert.Single(documents);
-        Assert.Equal($"// callCount: 0", (await doc.GetTextAsync()).ToString());
+        Assert.Equal($"// callCount: 0", (await doc.GetTextAsync(TestContext.Current.CancellationToken)).ToString());
 
         // Now, change the analyzer reference with a new one, simulating that ProjectSystemProjectFactory heard about a
         // change, and moved the workspace to incorporate it.
@@ -1745,9 +1745,9 @@ public sealed partial class ServiceHubServicesTests
             // We should have the same result as before as nothing will have changed the SG version for this
             // project so we won't have rerun anything.  But we
             project = workspace.CurrentSolution.Projects.Single();
-            documents = await project.GetSourceGeneratedDocumentsAsync();
+            documents = await project.GetSourceGeneratedDocumentsAsync(TestContext.Current.CancellationToken);
             doc = Assert.Single(documents);
-            Assert.Equal($"// callCount: 0", (await doc.GetTextAsync()).ToString());
+            Assert.Equal($"// callCount: 0", (await doc.GetTextAsync(TestContext.Current.CancellationToken)).ToString());
         }
 
         // Simulate what we do in ProjectSystemProjectFactory.StartRefreshingAnalyzerReferenceForFileAsync once we have
@@ -1757,9 +1757,9 @@ public sealed partial class ServiceHubServicesTests
 
         await WaitForSourceGeneratorsAsync(workspace);
         project = workspace.CurrentSolution.Projects.Single();
-        documents = await project.GetSourceGeneratedDocumentsAsync();
+        documents = await project.GetSourceGeneratedDocumentsAsync(TestContext.Current.CancellationToken);
         doc = Assert.Single(documents);
-        Assert.Equal($"// callCount: 1", (await doc.GetTextAsync()).ToString());
+        Assert.Equal($"// callCount: 1", (await doc.GetTextAsync(TestContext.Current.CancellationToken)).ToString());
     }
 
     private static async Task<Solution> VerifyIncrementalUpdatesAsync(
@@ -1888,7 +1888,7 @@ public sealed partial class ServiceHubServicesTests
         var service = workspace.Services.GetRequiredService<ICopilotChangeAnalysisService>();
         var document = workspace.CurrentSolution.Projects.Single().Documents.Single();
 
-        var text = await document.GetTextAsync();
+        var text = await document.GetTextAsync(TestContext.Current.CancellationToken);
         var listIndex = text.ToString().IndexOf("X");
 
         var result = await service.AnalyzeChangeAsync(

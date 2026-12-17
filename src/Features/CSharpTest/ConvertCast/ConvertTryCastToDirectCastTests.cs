@@ -41,7 +41,7 @@ public sealed class ConvertTryCastToDirectCastTests
             }
             """,
             CodeActionValidationMode = CodeActionValidationMode.SemanticStructure
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task ConvertFromAsToExplicit_ValueType()
@@ -59,7 +59,7 @@ public sealed class ConvertTryCastToDirectCastTests
             CompilerDiagnostics = CompilerDiagnostics.None, // CS0077 is present, but we present the refactoring anyway (this may overlap with a diagnostic fixer)
             OffersEmptyRefactoring = false,
             CodeActionValidationMode = CodeActionValidationMode.Full,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task ConvertFromAsToExplicit_NoTypeSyntaxRightOfAs()
@@ -77,7 +77,7 @@ public sealed class ConvertTryCastToDirectCastTests
             CompilerDiagnostics = CompilerDiagnostics.None,
             OffersEmptyRefactoring = false,
             CodeActionValidationMode = CodeActionValidationMode.None,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory]
     [InlineData("(1 as object) as $$C",
@@ -110,7 +110,7 @@ public sealed class ConvertTryCastToDirectCastTests
             }
             """,
             CodeActionValidationMode = CodeActionValidationMode.None,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory]
     [InlineData("(1 + 1) as $$object",
@@ -139,7 +139,7 @@ public sealed class ConvertTryCastToDirectCastTests
             }
             """,
             CodeActionValidationMode = CodeActionValidationMode.SemanticStructure,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory]
     [InlineData("/* Leading */ 1 as $$object",
@@ -174,7 +174,7 @@ public sealed class ConvertTryCastToDirectCastTests
             }
             """,
             CodeActionValidationMode = CodeActionValidationMode.SemanticStructure,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/64052")]
     public Task ConvertFromAsToExplicit_NullableReferenceType_NullableEnable()
@@ -203,7 +203,7 @@ public sealed class ConvertTryCastToDirectCastTests
             }
             """,
             CodeActionValidationMode = CodeActionValidationMode.SemanticStructure,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/64052")]
     public Task ConvertFromAsToExplicit_NullableReferenceType_NullableDisable()
@@ -232,7 +232,7 @@ public sealed class ConvertTryCastToDirectCastTests
             }
             """,
             CodeActionValidationMode = CodeActionValidationMode.SemanticStructure,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/64466")]
     public async Task ConvertFromExplicitToAs_NullableValueType()
@@ -259,6 +259,6 @@ public sealed class ConvertTryCastToDirectCastTests
             """,
             FixedCode = FixedCode,
             CodeActionValidationMode = CodeActionValidationMode.SemanticStructure,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 }

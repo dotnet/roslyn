@@ -119,7 +119,7 @@ public sealed class MapCodeTests : AbstractLanguageServerProtocolTests
 
         Assert.NotNull(edits);
 
-        var documentText = await document.GetTextAsync();
+        var documentText = await document.GetTextAsync(TestContext.Current.CancellationToken);
         var actualText = ApplyTextEdits(edits, documentText);
         Assert.Equal("""
             namespace ConsoleApp1

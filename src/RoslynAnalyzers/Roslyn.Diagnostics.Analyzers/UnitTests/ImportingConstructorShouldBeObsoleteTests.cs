@@ -48,7 +48,7 @@ public sealed class ImportingConstructorShouldBeObsoleteTests
                 Sources = { source },
                 AdditionalReferences = { AdditionalMetadataReferences.SystemComponentModelCompositionReference },
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Theory]
@@ -83,7 +83,7 @@ public sealed class ImportingConstructorShouldBeObsoleteTests
                 Sources = { source },
                 AdditionalReferences = { AdditionalMetadataReferences.SystemComponentModelCompositionReference },
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Theory]
@@ -134,7 +134,7 @@ public sealed class ImportingConstructorShouldBeObsoleteTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Theory]
@@ -187,7 +187,7 @@ public sealed class ImportingConstructorShouldBeObsoleteTests
                 End Module
             End Namespace
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [WindowsOnlyTheory]
@@ -586,7 +586,7 @@ public sealed class ImportingConstructorShouldBeObsoleteTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Theory]
@@ -639,7 +639,7 @@ public sealed class ImportingConstructorShouldBeObsoleteTests
                 End Module
             End Namespace
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [WindowsOnlyTheory]

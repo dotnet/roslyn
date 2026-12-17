@@ -36,7 +36,7 @@ namespace Microsoft.CodeAnalysis.Testing
 {
     private int Value;
 }",
-                    }.RunAsync();
+                    }.RunAsync(TestContext.Current.CancellationToken);
                 });
 
             Assert.Equal(
@@ -58,7 +58,7 @@ namespace Microsoft.CodeAnalysis.Testing
 {
     private int Value;
 }",
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [DiagnosticAnalyzer(LanguageNames.CSharp)]

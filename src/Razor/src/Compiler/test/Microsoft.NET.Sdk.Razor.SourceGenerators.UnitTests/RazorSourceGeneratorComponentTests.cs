@@ -63,7 +63,7 @@ public sealed class RazorSourceGeneratorComponentTests : RazorSourceGeneratorTes
                 public class Class1 { }
                 """,
         });
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         var driver = await GetDriverAsync(project);
 
         // Act
@@ -90,7 +90,7 @@ public sealed class RazorSourceGeneratorComponentTests : RazorSourceGeneratorTes
                 <p>test</p>
                 """,
         });
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         var driver = await GetDriverAsync(project);
 
         // Act
@@ -114,7 +114,7 @@ public sealed class RazorSourceGeneratorComponentTests : RazorSourceGeneratorTes
                 @using global::System.Net.Http
                 """,
         });
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         var driver = await GetDriverAsync(project);
 
         // Act
@@ -158,7 +158,7 @@ public sealed class RazorSourceGeneratorComponentTests : RazorSourceGeneratorTes
                 public partial class Component2 : ComponentBase { }
                 """
         });
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         var driver = await GetDriverAsync(project, options =>
         {
             options.TestGlobalOptions["build_property.RazorLangVersion"] = "7.0";
@@ -206,7 +206,7 @@ public sealed class RazorSourceGeneratorComponentTests : RazorSourceGeneratorTes
                 public partial class Component2 { }
                 """
         });
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         var driver = await GetDriverAsync(project, options =>
         {
             options.TestGlobalOptions["build_property.RazorLangVersion"] = "7.0";
@@ -232,7 +232,7 @@ public sealed class RazorSourceGeneratorComponentTests : RazorSourceGeneratorTes
                 @inject IServiceProvider ServiceProvider
                 """,
         });
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         var driver = await GetDriverAsync(project);
 
         // Act
@@ -266,7 +266,7 @@ public sealed class RazorSourceGeneratorComponentTests : RazorSourceGeneratorTes
                 Hello from Derived
                 """
         });
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         var driver = await GetDriverAsync(project, options =>
         {
             options.TestGlobalOptions["build_property.RazorLangVersion"] = "7.0";
@@ -311,7 +311,7 @@ public sealed class RazorSourceGeneratorComponentTests : RazorSourceGeneratorTes
                 public class Component4 : ComponentBase { }
                 """,
         });
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         var driver = await GetDriverAsync(project, options =>
         {
             options.TestGlobalOptions["build_property.RootNamespace"] = string.Empty;
@@ -344,7 +344,7 @@ public sealed class RazorSourceGeneratorComponentTests : RazorSourceGeneratorTes
                 }
                 """,
         });
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         var driver = await GetDriverAsync(project, options =>
         {
             options.TestGlobalOptions["build_property.RazorLangVersion"] = langVersion;
@@ -416,7 +416,7 @@ public sealed class RazorSourceGeneratorComponentTests : RazorSourceGeneratorTes
                 }
                 """,
         });
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
 
         // Remove the AspNetCore DLL v7 to avoid clashes.
         var aspnetDll = compilation.References.Single(r => r.Display.EndsWith("Microsoft.AspNetCore.Components.dll", StringComparison.Ordinal));
@@ -459,7 +459,7 @@ public sealed class RazorSourceGeneratorComponentTests : RazorSourceGeneratorTes
                 }
                 """,
         });
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         var driver = await GetDriverAsync(project);
 
         // Act
@@ -496,7 +496,7 @@ public sealed class RazorSourceGeneratorComponentTests : RazorSourceGeneratorTes
                 </html>
                 """,
         });
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         var driver = await GetDriverAsync(project);
 
         // Act
@@ -524,7 +524,7 @@ public sealed class RazorSourceGeneratorComponentTests : RazorSourceGeneratorTes
                 </html>
                 """,
         });
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         var driver = await GetDriverAsync(project);
 
         // Act
@@ -554,7 +554,7 @@ public sealed class RazorSourceGeneratorComponentTests : RazorSourceGeneratorTes
                 </html>
                 """,
         });
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         var driver = await GetDriverAsync(project);
 
         // Act
@@ -581,7 +581,7 @@ public sealed class RazorSourceGeneratorComponentTests : RazorSourceGeneratorTes
                 </html>
                 """,
         });
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         var driver = await GetDriverAsync(project);
 
         // Act
@@ -607,7 +607,7 @@ public sealed class RazorSourceGeneratorComponentTests : RazorSourceGeneratorTes
                 </html>
                 """,
         });
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         var driver = await GetDriverAsync(project);
 
         // Act
@@ -630,7 +630,7 @@ public sealed class RazorSourceGeneratorComponentTests : RazorSourceGeneratorTes
                 </html>
                 """,
         });
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         var driver = await GetDriverAsync(project);
 
         // Act
@@ -656,7 +656,7 @@ public sealed class RazorSourceGeneratorComponentTests : RazorSourceGeneratorTes
                 </html>
                 """,
         });
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         var driver = await GetDriverAsync(project);
 
         // Act
@@ -679,7 +679,7 @@ public sealed class RazorSourceGeneratorComponentTests : RazorSourceGeneratorTes
                 </html>
                 """,
         });
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         var driver = await GetDriverAsync(project);
 
         // Act
@@ -705,7 +705,7 @@ public sealed class RazorSourceGeneratorComponentTests : RazorSourceGeneratorTes
                 </html>
                 """,
         });
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         var driver = await GetDriverAsync(project);
 
         // Act
@@ -728,7 +728,7 @@ public sealed class RazorSourceGeneratorComponentTests : RazorSourceGeneratorTes
                 </html>
                 """,
         });
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         var driver = await GetDriverAsync(project);
 
         // Act
@@ -763,7 +763,7 @@ public sealed class RazorSourceGeneratorComponentTests : RazorSourceGeneratorTes
                 alert('hello')</script>
                 """,
         });
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         var driver = await GetDriverAsync(project);
 
         // Act
@@ -809,7 +809,7 @@ public sealed class RazorSourceGeneratorComponentTests : RazorSourceGeneratorTes
                 {code}
                 """,
         });
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         var driver = await GetDriverAsync(project, options =>
         {
             options.TestGlobalOptions["build_property.RazorLangVersion"] = razorLangVersion;
@@ -846,7 +846,7 @@ public sealed class RazorSourceGeneratorComponentTests : RazorSourceGeneratorTes
         {
             ["Shared/Component1.razor"] = source,
         });
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         var driver = await GetDriverAsync(project);
 
         // Act
@@ -857,7 +857,7 @@ public sealed class RazorSourceGeneratorComponentTests : RazorSourceGeneratorTes
         result.VerifyOutputsMatchBaseline();
 
         var original = project.AdditionalDocuments.Single();
-        var originalText = await original.GetTextAsync();
+        var originalText = await original.GetTextAsync(TestContext.Current.CancellationToken);
         Assert.Equal(source, originalText.ToString());
 
         // The decl half contains @code body (magicNumber and the method definition); the impl
@@ -877,7 +877,7 @@ public sealed class RazorSourceGeneratorComponentTests : RazorSourceGeneratorTes
             var idx = -1;
             while ((idx = text.IndexOf(snippet, idx + 1, StringComparison.Ordinal)) >= 0)
             {
-                var mapped = generatedSources[i].SyntaxTree.GetMappedLineSpan(new TextSpan(idx, snippet.Length));
+                var mapped = generatedSources[i].SyntaxTree.GetMappedLineSpan(new TextSpan(idx, snippet.Length), TestContext.Current.CancellationToken);
                 Assert.True(mapped.IsValid);
                 Assert.True(mapped.HasMappedPath);
                 Assert.Equal("Shared/Component1.razor", mapped.Path);
@@ -925,7 +925,7 @@ public sealed class RazorSourceGeneratorComponentTests : RazorSourceGeneratorTes
         {
             ["Shared/Component1.razor"] = source,
         });
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         var driver = await GetDriverAsync(project);
 
         // Act
@@ -936,7 +936,7 @@ public sealed class RazorSourceGeneratorComponentTests : RazorSourceGeneratorTes
         result.VerifyOutputsMatchBaseline();
 
         var original = project.AdditionalDocuments.Single();
-        var originalText = await original.GetTextAsync();
+        var originalText = await original.GetTextAsync(TestContext.Current.CancellationToken);
         Assert.Equal(source, originalText.ToString());
         var generated = result.ImplGeneratedSources().Single();
         var generatedText = generated.SourceText;
@@ -953,7 +953,7 @@ public sealed class RazorSourceGeneratorComponentTests : RazorSourceGeneratorTes
             generatedIndex = generatedTextString.IndexOf(snippet, generatedIndex + 1, StringComparison.Ordinal);
             var generatedSpan = new TextSpan(generatedIndex, snippet.Length);
             Assert.Equal(snippet, generatedText.ToString(generatedSpan));
-            var mapped = generated.SyntaxTree.GetMappedLineSpan(generatedSpan);
+            var mapped = generated.SyntaxTree.GetMappedLineSpan(generatedSpan, TestContext.Current.CancellationToken);
             Assert.True(mapped.IsValid);
             Assert.True(mapped.HasMappedPath);
             Assert.Equal("Shared/Component1.razor", mapped.Path);
@@ -981,7 +981,7 @@ public sealed class RazorSourceGeneratorComponentTests : RazorSourceGeneratorTes
                 }
                 """,
         });
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         var driver = await GetDriverAsync(project);
 
         // Act
@@ -1007,7 +1007,7 @@ public sealed class RazorSourceGeneratorComponentTests : RazorSourceGeneratorTes
                 Child
                 """,
         });
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         var driver = await GetDriverAsync(project);
 
         var result = RunGenerator(compilation!, ref driver, out var outputCompilation, static _ => { });
@@ -1024,7 +1024,7 @@ public sealed class RazorSourceGeneratorComponentTests : RazorSourceGeneratorTes
         }
 
         Assert.Null(result.Exception);
-        Assert.DoesNotContain(outputCompilation.GetDiagnostics(), diagnostic => diagnostic.Id == "CS8785");
+        Assert.DoesNotContain(outputCompilation.GetDiagnostics(TestContext.Current.CancellationToken), diagnostic => diagnostic.Id == "CS8785");
         Assert.Equal(4, result.GeneratedSources.Length);
     }
 
@@ -1048,7 +1048,7 @@ public sealed class RazorSourceGeneratorComponentTests : RazorSourceGeneratorTes
                 }
                 """,
         });
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         var driver = await GetDriverAsync(project);
 
         // Act
@@ -1100,7 +1100,7 @@ public sealed class RazorSourceGeneratorComponentTests : RazorSourceGeneratorTes
                 }
                 """,
         });
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         var driver = await GetDriverAsync(project, options =>
         {
             options.TestGlobalOptions["build_property.RazorLangVersion"] = langVersion;
@@ -1137,7 +1137,7 @@ public sealed class RazorSourceGeneratorComponentTests : RazorSourceGeneratorTes
                 }
                 """,
         });
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         var driver = await GetDriverAsync(project, options =>
         {
             options.TestGlobalOptions["build_property.RazorLangVersion"] = langVersion;
@@ -1164,7 +1164,7 @@ public sealed class RazorSourceGeneratorComponentTests : RazorSourceGeneratorTes
                 <div class="test""></div>
                 """,
         });
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         var driver = await GetDriverAsync(project);
 
         // Act
@@ -1207,7 +1207,7 @@ public sealed class RazorSourceGeneratorComponentTests : RazorSourceGeneratorTes
                 public class Program { }
                 """,
         });
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         var driver = await GetDriverAsync(project);
 
         // Act
@@ -1245,7 +1245,7 @@ public sealed class RazorSourceGeneratorComponentTests : RazorSourceGeneratorTes
                 public class Program { }
                 """,
         });
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         var driver = await GetDriverAsync(project);
 
         // Act
@@ -1288,7 +1288,7 @@ public sealed class RazorSourceGeneratorComponentTests : RazorSourceGeneratorTes
                 }
                 """,
         });
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         var driver = await GetDriverAsync(project);
 
         // Act - should compile without errors
@@ -1311,7 +1311,7 @@ public sealed class RazorSourceGeneratorComponentTests : RazorSourceGeneratorTes
         {
             ["AssetPathAttributes.cs"] = AcceptsAssetPathAttributeSource + AssetPathConventionSource,
         });
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         var driver = await GetDriverAsync(project, options =>
         {
             options.TestGlobalOptions["build_property.RazorLangVersion"] = "11.0";
@@ -1332,9 +1332,9 @@ public sealed class RazorSourceGeneratorComponentTests : RazorSourceGeneratorTes
 
         // Reference discovery filters assemblies that neither use nor carry the Microsoft.AspNetCore prefix.
         conventionProject = conventionProject.WithAssemblyName("Microsoft.AspNetCore.Components.Web.Test");
-        var conventionCompilation = await conventionProject.GetCompilationAsync();
+        var conventionCompilation = await conventionProject.GetCompilationAsync(TestContext.Current.CancellationToken);
         using var peStream = new MemoryStream();
-        var emitResult = conventionCompilation!.Emit(peStream);
+        var emitResult = conventionCompilation!.Emit(peStream, cancellationToken: TestContext.Current.CancellationToken);
         Assert.True(emitResult.Success, string.Join(Environment.NewLine, emitResult.Diagnostics));
         peStream.Position = 0;
 
@@ -1346,7 +1346,7 @@ public sealed class RazorSourceGeneratorComponentTests : RazorSourceGeneratorTes
         });
         project = project.AddMetadataReference(MetadataReference.CreateFromStream(peStream));
 
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         var driver = await GetDriverAsync(project, options =>
         {
             options.TestGlobalOptions["build_property.RazorLangVersion"] = "11.0";
@@ -1379,7 +1379,7 @@ public sealed class RazorSourceGeneratorComponentTests : RazorSourceGeneratorTes
                 <GeneralLayout TModel="string" />
                 """,
         });
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         var driver = await GetDriverAsync(project);
 
         var result = RunGenerator(compilation!, ref driver);
@@ -1416,7 +1416,7 @@ public sealed class RazorSourceGeneratorComponentTests : RazorSourceGeneratorTes
                 <GeneralLayout TModel="string" />
                 """,
         });
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         var driver = await GetDriverAsync(project);
 
         var result = RunGenerator(compilation!, ref driver);
@@ -1455,7 +1455,7 @@ public sealed class RazorSourceGeneratorComponentTests : RazorSourceGeneratorTes
                 }
                 """,
         });
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         var driver = await GetDriverAsync(project);
 
         var result = RunGenerator(compilation!, ref driver);
@@ -1492,7 +1492,7 @@ public sealed class RazorSourceGeneratorComponentTests : RazorSourceGeneratorTes
                 <GeneralLayout TModel="string" />
                 """,
         });
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         var driver = await GetDriverAsync(project);
 
         var result = RunGenerator(compilation!, ref driver);
@@ -1528,7 +1528,7 @@ public sealed class RazorSourceGeneratorComponentTests : RazorSourceGeneratorTes
                 <GeneralLayout TModel="string" />
                 """,
         });
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         var driver = await GetDriverAsync(project);
 
         var result = RunGenerator(compilation!, ref driver);
@@ -1567,7 +1567,7 @@ public sealed class RazorSourceGeneratorComponentTests : RazorSourceGeneratorTes
                 <GeneralLayout TModel="string" />
                 """,
         });
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         var driver = await GetDriverAsync(project);
 
         var result = RunGenerator(compilation!, ref driver);
@@ -1611,14 +1611,14 @@ public sealed class RazorSourceGeneratorComponentTests : RazorSourceGeneratorTes
                 <MyInput @bind-Value="myValue" />
                 """,
         });
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         var driver = await GetDriverAsync(project);
 
         // Act
         _ = RunGenerator(compilation!, ref driver, out var outputCompilation, static _ => { });
 
         // Assert - the consumer should compile once the limitation is fixed.
-        Assert.Empty(outputCompilation.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error));
+        Assert.Empty(outputCompilation.GetDiagnostics(TestContext.Current.CancellationToken).Where(d => d.Severity == DiagnosticSeverity.Error));
     }
 
     [Fact]
@@ -1656,7 +1656,7 @@ public sealed class RazorSourceGeneratorComponentTests : RazorSourceGeneratorTes
                 }
                 """,
         });
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         var driver = await GetDriverAsync(project);
 
         // Act - should compile without errors
@@ -1703,7 +1703,7 @@ public sealed class RazorSourceGeneratorComponentTests : RazorSourceGeneratorTes
                 public abstract class EmptyBase : ComponentBase;
                 """,
         });
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         var driver = await GetDriverAsync(project);
 
         // Act
@@ -1760,7 +1760,7 @@ public sealed class RazorSourceGeneratorComponentTests : RazorSourceGeneratorTes
                 }
                 """,
         });
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         var driver = await GetDriverAsync(project);
 
         // Act
@@ -1816,7 +1816,7 @@ public sealed class RazorSourceGeneratorComponentTests : RazorSourceGeneratorTes
                 }
                 """,
         });
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         var driver = await GetDriverAsync(project);
 
         // Act
@@ -1867,7 +1867,7 @@ public sealed class RazorSourceGeneratorComponentTests : RazorSourceGeneratorTes
                 public class Program { }
                 """,
         });
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         var driver = await GetDriverAsync(project);
 
         // Act
@@ -1926,7 +1926,7 @@ public sealed class RazorSourceGeneratorComponentTests : RazorSourceGeneratorTes
                 }
                 """,
         });
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         var driver = await GetDriverAsync(project);
 
         var result = RunGenerator(compilation!, ref driver);
@@ -1988,7 +1988,7 @@ public sealed class RazorSourceGeneratorComponentTests : RazorSourceGeneratorTes
                 }
                 """,
         });
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         var driver = await GetDriverAsync(project);
 
         var result = RunGenerator(compilation!, ref driver);
@@ -2054,7 +2054,7 @@ public sealed class RazorSourceGeneratorComponentTests : RazorSourceGeneratorTes
                 }
                 """,
         });
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         var driver = await GetDriverAsync(project);
 
         var result = RunGenerator(compilation!, ref driver);
@@ -2092,7 +2092,7 @@ public sealed class RazorSourceGeneratorComponentTests : RazorSourceGeneratorTes
                 }
                 """,
         });
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         var driver = await GetDriverAsync(project);
 
         // Should compile without RZ1033 errors
@@ -2167,7 +2167,7 @@ public sealed class RazorSourceGeneratorComponentTests : RazorSourceGeneratorTes
                 }
                 """,
         });
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         var driver = await GetDriverAsync(project);
 
         var result = RunGenerator(compilation!, ref driver);
@@ -2237,7 +2237,7 @@ public sealed class RazorSourceGeneratorComponentTests : RazorSourceGeneratorTes
                 }
                 """,
         });
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         var driver = await GetDriverAsync(project);
 
         var result = RunGenerator(compilation!, ref driver);
@@ -2298,7 +2298,7 @@ public sealed class RazorSourceGeneratorComponentTests : RazorSourceGeneratorTes
                 }
                 """,
         });
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         var driver = await GetDriverAsync(project);
 
         var result = RunGenerator(compilation!, ref driver);
@@ -2329,7 +2329,7 @@ public sealed class RazorSourceGeneratorComponentTests : RazorSourceGeneratorTes
                 }
                 """,
         });
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         var driver = await GetDriverAsync(project);
 
         // Act
@@ -2387,7 +2387,7 @@ public sealed class RazorSourceGeneratorComponentTests : RazorSourceGeneratorTes
                 <h1>Hello world</h1>
                 """,
         });
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         var driver = await GetDriverAsync(project);
 
         // Act
@@ -2420,7 +2420,7 @@ public sealed class RazorSourceGeneratorComponentTests : RazorSourceGeneratorTes
                 <p>I am a lowercase component.</p>
                 """,
         });
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         var driver = await GetDriverAsync(project);
 
         // Act

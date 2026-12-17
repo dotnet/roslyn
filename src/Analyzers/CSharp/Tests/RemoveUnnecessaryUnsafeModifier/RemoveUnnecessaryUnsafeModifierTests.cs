@@ -48,7 +48,7 @@ public sealed class RemoveUnnecessaryUnsafeModifierTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task RemoveWhenNotNeeded_LocalFunction()
@@ -80,7 +80,7 @@ public sealed class RemoveUnnecessaryUnsafeModifierTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task RemoveWhenNotNeeded_Type1()
@@ -96,7 +96,7 @@ public sealed class RemoveUnnecessaryUnsafeModifierTests
                 {
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task RemoveWhenNotNeeded_Type2()
@@ -120,7 +120,7 @@ public sealed class RemoveUnnecessaryUnsafeModifierTests
                     void M(int* i) { }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task RemoveWhenNotNeeded_FixAll()
@@ -139,7 +139,7 @@ public sealed class RemoveUnnecessaryUnsafeModifierTests
                 }
                 """,
             NumberOfFixAllIterations = 2,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/84564")]
     public Task KeepWhenRequiredForExplicitLayoutField()
@@ -157,7 +157,7 @@ public sealed class RemoveUnnecessaryUnsafeModifierTests
                 """,
             LanguageVersion = LanguageVersion.Preview,
             SolutionTransforms = { EnableUpdatedMemorySafetyRules },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/84564")]
     public Task KeepWhenRequiredForExternMethod()
@@ -171,7 +171,7 @@ public sealed class RemoveUnnecessaryUnsafeModifierTests
                 """,
             LanguageVersion = LanguageVersion.Preview,
             SolutionTransforms = { EnableUpdatedMemorySafetyRules },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory, CombinatorialData]
     [WorkItem("https://github.com/dotnet/roslyn/issues/85732")]
@@ -199,7 +199,7 @@ public sealed class RemoveUnnecessaryUnsafeModifierTests
             FixedCode = testCode.Replace("[|unsafe|] ", ""),
             LanguageVersion = LanguageVersion.Preview,
             SolutionTransforms = { EnableUpdatedMemorySafetyRules },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Theory, CombinatorialData]
@@ -235,7 +235,7 @@ public sealed class RemoveUnnecessaryUnsafeModifierTests
         if (v2)
             test.SolutionTransforms.Add(EnableUpdatedMemorySafetyRules);
 
-        await test.RunAsync();
+        await test.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Theory, CombinatorialData]
@@ -261,7 +261,7 @@ public sealed class RemoveUnnecessaryUnsafeModifierTests
                 """,
             LanguageVersion = LanguageVersion.Preview,
             SolutionTransforms = { EnableUpdatedMemorySafetyRules },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/85732")]
     public Task RemoveLocalFunctionWhenNoSafetyCommentInV2()
@@ -276,7 +276,7 @@ public sealed class RemoveUnnecessaryUnsafeModifierTests
             LanguageVersion = LanguageVersion.Preview,
             TestState = { OutputKind = OutputKind.ConsoleApplication },
             SolutionTransforms = { EnableUpdatedMemorySafetyRules },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/85732")]
     public Task KeepLocalFunctionWhenItHasSafetyCommentInV2()
@@ -289,7 +289,7 @@ public sealed class RemoveUnnecessaryUnsafeModifierTests
             LanguageVersion = LanguageVersion.Preview,
             TestState = { OutputKind = OutputKind.ConsoleApplication },
             SolutionTransforms = { EnableUpdatedMemorySafetyRules },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/85732")]
     public Task KeepWhenItHasEmptySafetyElementInV2()
@@ -304,7 +304,7 @@ public sealed class RemoveUnnecessaryUnsafeModifierTests
                 """,
             LanguageVersion = LanguageVersion.Preview,
             SolutionTransforms = { EnableUpdatedMemorySafetyRules },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/85732")]
     public Task KeepWhenSafetyElementFollowsExistingDocumentationInV2()
@@ -320,7 +320,7 @@ public sealed class RemoveUnnecessaryUnsafeModifierTests
                 """,
             LanguageVersion = LanguageVersion.Preview,
             SolutionTransforms = { EnableUpdatedMemorySafetyRules },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/85732")]
     public Task KeepWhenSafetyElementIsNestedInSummaryInV2()
@@ -337,7 +337,7 @@ public sealed class RemoveUnnecessaryUnsafeModifierTests
                 """,
             LanguageVersion = LanguageVersion.Preview,
             SolutionTransforms = { EnableUpdatedMemorySafetyRules },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/85732")]
     public Task KeepWhenMultilineSafetyElementHasLeadingAsterisksInV2()
@@ -355,7 +355,7 @@ public sealed class RemoveUnnecessaryUnsafeModifierTests
                 """,
             LanguageVersion = LanguageVersion.Preview,
             SolutionTransforms = { EnableUpdatedMemorySafetyRules },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/85732")]
     public Task KeepWhenMultilineSafetyElementHasNoLeadingAsterisksInV2()
@@ -373,7 +373,7 @@ public sealed class RemoveUnnecessaryUnsafeModifierTests
                 """,
             LanguageVersion = LanguageVersion.Preview,
             SolutionTransforms = { EnableUpdatedMemorySafetyRules },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/85732")]
     public Task SafetyCommentDoesNotChangeV1Behavior()
@@ -393,7 +393,7 @@ public sealed class RemoveUnnecessaryUnsafeModifierTests
                     public void M() { }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/85732")]
     public Task AddSafetyCommentInV2()
@@ -415,7 +415,7 @@ public sealed class RemoveUnnecessaryUnsafeModifierTests
             CodeActionIndex = 1,
             LanguageVersion = LanguageVersion.Preview,
             SolutionTransforms = { EnableUpdatedMemorySafetyRules },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/85732")]
     public Task AddSafetyCommentInV2_AfterExistingDocumentationAndBeforeAttributes()
@@ -441,7 +441,7 @@ public sealed class RemoveUnnecessaryUnsafeModifierTests
             CodeActionIndex = 1,
             LanguageVersion = LanguageVersion.Preview,
             SolutionTransforms = { EnableUpdatedMemorySafetyRules },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/85732")]
     public Task AddSafetyCommentToSingleLineBlockDocumentationInV2()
@@ -464,7 +464,7 @@ public sealed class RemoveUnnecessaryUnsafeModifierTests
             CodeActionIndex = 1,
             LanguageVersion = LanguageVersion.Preview,
             SolutionTransforms = { EnableUpdatedMemorySafetyRules },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/85732")]
     public Task AddSafetyCommentToMultilineDocumentationWithLeadingAsterisksInV2()
@@ -492,7 +492,7 @@ public sealed class RemoveUnnecessaryUnsafeModifierTests
             CodeActionIndex = 1,
             LanguageVersion = LanguageVersion.Preview,
             SolutionTransforms = { EnableUpdatedMemorySafetyRules },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/85732")]
     public Task AddSafetyCommentToMultilineDocumentationWithoutLeadingAsterisksInV2()
@@ -520,7 +520,7 @@ public sealed class RemoveUnnecessaryUnsafeModifierTests
             CodeActionIndex = 1,
             LanguageVersion = LanguageVersion.Preview,
             SolutionTransforms = { EnableUpdatedMemorySafetyRules },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/85732")]
     public Task AddSafetyCommentInV2_FixAll()
@@ -554,7 +554,7 @@ public sealed class RemoveUnnecessaryUnsafeModifierTests
             CodeActionIndex = 1,
             LanguageVersion = LanguageVersion.Preview,
             SolutionTransforms = { EnableUpdatedMemorySafetyRules },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/85732")]
     public Task RemoveUnsafeInV2_FixAll()
@@ -583,7 +583,7 @@ public sealed class RemoveUnnecessaryUnsafeModifierTests
                 """,
             LanguageVersion = LanguageVersion.Preview,
             SolutionTransforms = { EnableUpdatedMemorySafetyRules },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory, CombinatorialData]
     public Task RemoveWhenNotNeededDueToSafePointers(
@@ -603,7 +603,7 @@ public sealed class RemoveUnnecessaryUnsafeModifierTests
                 }
                 """,
             LanguageVersion = languageVersion,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task KeepWhenNeeded_Method()
@@ -619,7 +619,7 @@ public sealed class RemoveUnnecessaryUnsafeModifierTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task KeepWhenNeeded_LocalFunction()
@@ -638,7 +638,7 @@ public sealed class RemoveUnnecessaryUnsafeModifierTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task KeepWhenNeeded_Type1()
@@ -650,7 +650,7 @@ public sealed class RemoveUnnecessaryUnsafeModifierTests
                     int* p;
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     private static Solution EnableUpdatedMemorySafetyRules(Solution solution, ProjectId projectId)
     {

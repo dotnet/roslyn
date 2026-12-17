@@ -857,7 +857,7 @@ public class CodeGenerationIntegrationTest : IntegrationTestBase
         AssertCSharpDocumentMatchesBaseline(csharp);
         var compiledAssembly = CompileToAssembly(generated, throwOnFailure: false);
         // warning CS8669: The annotation for nullable reference types should only be used in code within a '#nullable' annotations context.
-        Assert.Contains("CS8669", compiledAssembly.Compilation.GetDiagnostics().Select(d => d.Id));
+        Assert.Contains("CS8669", compiledAssembly.Compilation.GetDiagnostics(TestContext.Current.CancellationToken).Select(d => d.Id));
     }
 
     [Fact]
@@ -995,7 +995,7 @@ public class CodeGenerationIntegrationTest : IntegrationTestBase
         AssertSourceMappingsMatchBaseline(generated.CodeDocument, testName: testName);
         var compiledAssembly = CompileToAssembly(generated, throwOnFailure: false);
 
-        var diagnostics = compiledAssembly.Compilation.GetDiagnostics().Where(d => d.Severity >= DiagnosticSeverity.Warning);
+        var diagnostics = compiledAssembly.Compilation.GetDiagnostics(TestContext.Current.CancellationToken).Where(d => d.Severity >= DiagnosticSeverity.Warning);
 
         if (nullableModel)
         {

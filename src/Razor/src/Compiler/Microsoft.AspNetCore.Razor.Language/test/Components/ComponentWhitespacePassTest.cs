@@ -50,7 +50,7 @@ public class ComponentWhitespacePassTest
         var documentNode = Lower(document);
 
         // Act
-        Pass.Execute(document, documentNode);
+        Pass.Execute(document, documentNode, TestContext.Current.CancellationToken);
 
         // Assert
         var method = documentNode.FindPrimaryMethod();
@@ -73,7 +73,7 @@ public class ComponentWhitespacePassTest
         var documentNode = Lower(document);
 
         // Act
-        Pass.Execute(document, documentNode);
+        Pass.Execute(document, documentNode, TestContext.Current.CancellationToken);
 
         // Assert
         var method = documentNode.FindPrimaryMethod();
@@ -104,7 +104,7 @@ public class ComponentWhitespacePassTest
         var documentNode = Lower(document);
 
         // Act
-        Pass.Execute(document, documentNode);
+        Pass.Execute(document, documentNode, TestContext.Current.CancellationToken);
 
         // Assert
         var method = documentNode.FindPrimaryMethod();
@@ -133,7 +133,7 @@ public class ComponentWhitespacePassTest
         var documentNode = Lower(document);
 
         // Act
-        Pass.Execute(document, documentNode);
+        Pass.Execute(document, documentNode, TestContext.Current.CancellationToken);
 
         // Assert
         var method = documentNode.FindPrimaryMethod();

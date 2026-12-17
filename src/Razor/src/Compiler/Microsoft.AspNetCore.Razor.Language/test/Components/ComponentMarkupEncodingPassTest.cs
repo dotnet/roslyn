@@ -50,7 +50,7 @@ public class ComponentMarkupEncodingPassTest
         var documentNode = Lower(document);
 
         // Act
-        Pass.Execute(document, documentNode);
+        Pass.Execute(document, documentNode, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Empty(documentNode.FindDescendantNodes<HtmlContentIntermediateNode>());
@@ -68,7 +68,7 @@ public class ComponentMarkupEncodingPassTest
         var documentNode = Lower(document);
 
         // Act
-        Pass.Execute(document, documentNode);
+        Pass.Execute(document, documentNode, TestContext.Current.CancellationToken);
 
         // Assert
         var node = documentNode.FindDescendantNodes<HtmlContentIntermediateNode>().Single();
@@ -89,7 +89,7 @@ The time is ");
         var documentNode = Lower(document);
 
         // Act
-        Pass.Execute(document, documentNode);
+        Pass.Execute(document, documentNode, TestContext.Current.CancellationToken);
 
         // Assert
         var node = documentNode.FindDescendantNodes<HtmlContentIntermediateNode>().Single();
@@ -108,7 +108,7 @@ The time is ");
         var documentNode = Lower(document);
 
         // Act
-        Pass.Execute(document, documentNode);
+        Pass.Execute(document, documentNode, TestContext.Current.CancellationToken);
 
         // Assert
         var node = documentNode.FindDescendantNodes<HtmlContentIntermediateNode>().Single();
@@ -127,7 +127,7 @@ The time is ");
         var documentNode = Lower(document);
 
         // Act
-        Pass.Execute(document, documentNode);
+        Pass.Execute(document, documentNode, TestContext.Current.CancellationToken);
 
         // Assert
         var node = documentNode.FindDescendantNodes<HtmlContentIntermediateNode>().Single();
@@ -146,7 +146,7 @@ The time is ");
         var documentNode = Lower(document);
 
         // Act
-        Pass.Execute(document, documentNode);
+        Pass.Execute(document, documentNode, TestContext.Current.CancellationToken);
 
         // Assert
         var node = documentNode.FindDescendantNodes<HtmlContentIntermediateNode>().Single();
@@ -165,7 +165,7 @@ The time is ");
         var documentNode = Lower(document);
 
         // Act
-        Pass.Execute(document, documentNode);
+        Pass.Execute(document, documentNode, TestContext.Current.CancellationToken);
 
         // Assert
         var node = documentNode.FindDescendantNodes<HtmlContentIntermediateNode>().Single();
@@ -184,7 +184,7 @@ The time is ");
         var documentNode = Lower(document);
 
         // Act
-        Pass.Execute(document, documentNode);
+        Pass.Execute(document, documentNode, TestContext.Current.CancellationToken);
 
         // Assert
         var node = documentNode.FindDescendantNodes<HtmlContentIntermediateNode>().Single();

@@ -51,7 +51,7 @@ public sealed class RemoveUnnecessaryDiscardDesignationTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotInCSharp8()
@@ -71,7 +71,7 @@ public sealed class RemoveUnnecessaryDiscardDesignationTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp8,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestDeclarationPatternInSwitchExpression()
@@ -102,7 +102,7 @@ public sealed class RemoveUnnecessaryDiscardDesignationTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestDeclarationPatternInIfStatement()
@@ -127,7 +127,7 @@ public sealed class RemoveUnnecessaryDiscardDesignationTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestRecursivePropertyPattern()
@@ -158,7 +158,7 @@ public sealed class RemoveUnnecessaryDiscardDesignationTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestEmptyRecursiveParameterPattern()
@@ -189,7 +189,7 @@ public sealed class RemoveUnnecessaryDiscardDesignationTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestTwoElementRecursiveParameterPattern()
@@ -220,7 +220,7 @@ public sealed class RemoveUnnecessaryDiscardDesignationTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotWithOneElementRecursiveParameterPattern()
@@ -239,7 +239,7 @@ public sealed class RemoveUnnecessaryDiscardDesignationTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNestedFixAll()
@@ -270,7 +270,7 @@ public sealed class RemoveUnnecessaryDiscardDesignationTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/66841")]
     public Task TestPropertyWithTheSameNameAsType()
@@ -307,7 +307,7 @@ public sealed class RemoveUnnecessaryDiscardDesignationTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/66841")]
     public Task TestNotWhenRemovingDiscardChangesMeaning1()
@@ -329,7 +329,7 @@ public sealed class RemoveUnnecessaryDiscardDesignationTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/66841")]
     public Task TestNotWhenRemovingDiscardChangesMeaning2()
@@ -352,7 +352,7 @@ public sealed class RemoveUnnecessaryDiscardDesignationTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/66841")]
     public Task TestNestedPropertyWithTheSameNameAsNestedType()
@@ -403,7 +403,7 @@ public sealed class RemoveUnnecessaryDiscardDesignationTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/66841")]
     public Task TestNotWhenRemovingDiscardChangesMeaning3()
@@ -432,7 +432,7 @@ public sealed class RemoveUnnecessaryDiscardDesignationTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/66841")]
     public Task TestNotWhenRemovingDiscardChangesMeaning4()
@@ -462,7 +462,7 @@ public sealed class RemoveUnnecessaryDiscardDesignationTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/66841")]
     public Task TestPropertyNamedGlobalAndAliasQualifiedName1()
@@ -495,7 +495,7 @@ public sealed class RemoveUnnecessaryDiscardDesignationTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/66841")]
     public Task TestPropertyNamedGlobalAndAliasQualifiedName2()
@@ -529,7 +529,7 @@ public sealed class RemoveUnnecessaryDiscardDesignationTests
                 """,
             LanguageVersion = LanguageVersion.CSharp9,
             CodeActionValidationMode = CodeActionValidationMode.None,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/66841")]
     public Task TestPropertyNamedGlobalAndAliasQualifiedName3()
@@ -565,5 +565,5 @@ public sealed class RemoveUnnecessaryDiscardDesignationTests
                 """,
             LanguageVersion = LanguageVersion.CSharp9,
             CodeActionValidationMode = CodeActionValidationMode.None,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 }

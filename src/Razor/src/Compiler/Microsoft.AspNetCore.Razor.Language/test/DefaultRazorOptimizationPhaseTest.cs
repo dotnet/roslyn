@@ -2,7 +2,6 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 
 using System;
-using System.Threading;
 using Microsoft.AspNetCore.Razor.Language.Intermediate;
 using Moq;
 using Xunit;
@@ -50,7 +49,7 @@ public class DefaultRazorOptimizationPhaseTest
 
         // Act & Assert
         var exception = Assert.Throws<InvalidOperationException>(
-            () => phase.Execute(codeDocument));
+            () => phase.Execute(codeDocument, TestContext.Current.CancellationToken));
         Assert.Equal(
             $"The '{nameof(DefaultRazorOptimizationPhase)}' phase requires a '{nameof(DocumentIntermediateNode)}' " +
             $"provided by the '{nameof(RazorCodeDocument)}'.",
@@ -81,7 +80,7 @@ public class DefaultRazorOptimizationPhaseTest
             .Setup(m => m.Initialize(It.IsAny<RazorEngine>()))
             .Callback((RazorEngine engine) => firstPassEngine = engine);
 
-        firstPass.Setup(m => m.Execute(codeDocument, originalNode, CancellationToken.None)).Callback(() =>
+        firstPass.Setup(m => m.Execute(codeDocument, originalNode, TestContext.Current.CancellationToken)).Callback(() =>
         {
             originalNode.Children.Add(firstPassNode);
         });
@@ -97,7 +96,7 @@ public class DefaultRazorOptimizationPhaseTest
             .Setup(m => m.Initialize(It.IsAny<RazorEngine>()))
             .Callback((RazorEngine engine) => secondPassEngine = engine);
 
-        secondPass.Setup(m => m.Execute(codeDocument, originalNode, CancellationToken.None)).Callback(() =>
+        secondPass.Setup(m => m.Execute(codeDocument, originalNode, TestContext.Current.CancellationToken)).Callback(() =>
         {
             // Works only when the first pass has run before this.
             originalNode.Children[0].Children.Add(secondPassNode);
@@ -114,7 +113,7 @@ public class DefaultRazorOptimizationPhaseTest
         });
 
         // Act
-        phase.Execute(codeDocument);
+        phase.Execute(codeDocument, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Same(secondPassNode, codeDocument.GetRequiredDocumentNode().Children[0].Children[0]);

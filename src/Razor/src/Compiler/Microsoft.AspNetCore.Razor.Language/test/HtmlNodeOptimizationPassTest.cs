@@ -28,12 +28,12 @@ public class HtmlNodeOptimizationPassTest
         });
 
         var source = TestRazorSourceDocument.Create(content);
-        var originalTree = RazorSyntaxTree.Parse(source);
+        var originalTree = RazorSyntaxTree.Parse(source, cancellationToken: TestContext.Current.CancellationToken);
         var codeDocument = projectEngine.CreateCodeDocument(source);
         Assert.True(projectEngine.Engine.TryGetFeature<HtmlNodeOptimizationPass>(out var pass));
 
         // Act
-        var outputTree = pass.Execute(codeDocument, originalTree);
+        var outputTree = pass.Execute(codeDocument, originalTree, TestContext.Current.CancellationToken);
 
         // Assert
         var document = Assert.IsType<RazorDocumentSyntax>(outputTree.Root);

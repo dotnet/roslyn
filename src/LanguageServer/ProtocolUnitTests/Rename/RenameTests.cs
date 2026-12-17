@@ -272,7 +272,7 @@ public sealed class RenameTests(ITestOutputHelper testOutputHelper) : AbstractLa
         var razorDocument = project.AddAdditionalDocument("file.razor", SourceText.From(generatedCode), filePath: razorFilePath);
         workspace.TryApplyChanges(razorDocument.Project.Solution);
 
-        var generatedDocument = (await workspace.CurrentSolution.Projects.First().GetSourceGeneratedDocumentsAsync()).First();
+        var generatedDocument = (await workspace.CurrentSolution.Projects.First().GetSourceGeneratedDocumentsAsync(TestContext.Current.CancellationToken)).First();
 
         var service = Assert.IsType<TestSourceGeneratedDocumentSpanMappingService>(workspace.Services.GetService<ISourceGeneratedDocumentSpanMappingService>());
         service.AddMappedFileName(generatedDocument.FilePath, razorFilePath);
@@ -325,7 +325,7 @@ public sealed class RenameTests(ITestOutputHelper testOutputHelper) : AbstractLa
         var project = workspace.CurrentSolution.Projects.First().AddAnalyzerReference(new TestGeneratorReference(razorGenerator));
         workspace.TryApplyChanges(project.Solution);
 
-        var generatedDocument = (await workspace.CurrentSolution.Projects.First().GetSourceGeneratedDocumentsAsync()).First();
+        var generatedDocument = (await workspace.CurrentSolution.Projects.First().GetSourceGeneratedDocumentsAsync(TestContext.Current.CancellationToken)).First();
 
         var service = Assert.IsType<TestSourceGeneratedDocumentSpanMappingService>(workspace.Services.GetService<ISourceGeneratedDocumentSpanMappingService>());
         service.Enabled = false;
@@ -441,7 +441,7 @@ public sealed class RenameTests(ITestOutputHelper testOutputHelper) : AbstractLa
         var razorDocument = project.AddAdditionalDocument("file.razor", SourceText.From(generatedCode), filePath: razorFilePath);
         workspace.TryApplyChanges(razorDocument.Project.Solution);
 
-        var generatedDocument = (await workspace.CurrentSolution.Projects.First().GetSourceGeneratedDocumentsAsync()).First();
+        var generatedDocument = (await workspace.CurrentSolution.Projects.First().GetSourceGeneratedDocumentsAsync(TestContext.Current.CancellationToken)).First();
 
         var service = Assert.IsType<TestSourceGeneratedDocumentSpanMappingService>(workspace.Services.GetService<ISourceGeneratedDocumentSpanMappingService>());
         service.AddMappedFileName(generatedDocument.FilePath, razorFilePath);
@@ -494,7 +494,7 @@ public sealed class RenameTests(ITestOutputHelper testOutputHelper) : AbstractLa
         var razorDocument = project.AddAdditionalDocument("file.razor", SourceText.From(generatedCode), filePath: razorFilePath);
         workspace.TryApplyChanges(razorDocument.Project.Solution);
 
-        var generatedDocument = (await workspace.CurrentSolution.Projects.First().GetSourceGeneratedDocumentsAsync()).First();
+        var generatedDocument = (await workspace.CurrentSolution.Projects.First().GetSourceGeneratedDocumentsAsync(TestContext.Current.CancellationToken)).First();
 
         var service = Assert.IsType<TestSourceGeneratedDocumentSpanMappingService>(workspace.Services.GetService<ISourceGeneratedDocumentSpanMappingService>());
         service.AddMappedFileName(generatedDocument.FilePath, razorFilePath);

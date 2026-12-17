@@ -61,7 +61,7 @@ namespace Microsoft.CodeAnalysis.LanguageServer.UnitTests.SpellCheck
 
             var results = await RunGetDocumentSpellCheckSpansAsync(testLspServer, document.GetURI());
 
-            var sourceText = await document.GetTextAsync();
+            var sourceText = await document.GetTextAsync(TestContext.Current.CancellationToken);
             Assert.Single(results);
             AssertJsonEquals(results.Single(), new VSInternalSpellCheckableRangeReport
             {
@@ -92,7 +92,7 @@ class {|Identifier:A{{v}}|}
 
             var results = await RunGetDocumentSpellCheckSpansAsync(testLspServer, document.GetURI());
 
-            var sourceText = await document.GetTextAsync();
+            var sourceText = await document.GetTextAsync(TestContext.Current.CancellationToken);
             Assert.True(results.Length == 6);
 
             var allRanges = GetRanges(testDocument.AnnotatedSpans);
@@ -127,7 +127,7 @@ class {|Identifier:A{{v}}|}
 
             var results = await RunGetDocumentSpellCheckSpansAsync(testLspServer, document.GetURI()).ConfigureAwait(false);
 
-            var sourceText = await document.GetTextAsync();
+            var sourceText = await document.GetTextAsync(TestContext.Current.CancellationToken);
             Assert.Single(results);
             AssertJsonEquals(results.Single(), new VSInternalSpellCheckableRangeReport
             {
@@ -162,7 +162,7 @@ class {|Identifier:A{{v}}|}
 
             var results = await RunGetDocumentSpellCheckSpansAsync(testLspServer, document.GetURI());
 
-            var sourceText = await document.GetTextAsync();
+            var sourceText = await document.GetTextAsync(TestContext.Current.CancellationToken);
             Assert.Single(results);
             AssertJsonEquals(results.Single(), new VSInternalSpellCheckableRangeReport
             {
@@ -197,7 +197,7 @@ class {|Identifier:A{{v}}|}
 
             var results = await RunGetDocumentSpellCheckSpansAsync(testLspServer, document.GetURI());
 
-            var sourceText = await document.GetTextAsync();
+            var sourceText = await document.GetTextAsync(TestContext.Current.CancellationToken);
             Assert.Single(results);
             AssertJsonEquals(results.Single(), new VSInternalSpellCheckableRangeReport
             {
@@ -207,7 +207,7 @@ class {|Identifier:A{{v}}|}
 
             await InsertTextAsync(testLspServer, document, sourceText.Length, "// comment");
 
-            var context = await testLspServer.CaptureLspSolutionContextAsync().ConfigureAwait(false);
+            var context = await testLspServer.CaptureLspSolutionContextAsync(TestContext.Current.CancellationToken).ConfigureAwait(false);
             Assert.NotNull(context);
             document = context.Value.Solution.Projects.Single().Documents.Single();
             results = await RunGetDocumentSpellCheckSpansAsync(testLspServer, document.GetURI(), results.Single().ResultId);
@@ -221,7 +221,7 @@ class {|Identifier:A{{v}}|}
                 {|Comment:// comment|}
                 """, out _, out IDictionary<string, ImmutableArray<TextSpan>> annotatedSpans);
 
-            sourceText = await document.GetTextAsync();
+            sourceText = await document.GetTextAsync(TestContext.Current.CancellationToken);
             Assert.Single(results);
             AssertJsonEquals(results.Single(), new VSInternalSpellCheckableRangeReport
             {
@@ -246,7 +246,7 @@ class {|Identifier:A{{v}}|}
             await OpenDocumentAsync(testLspServer, document);
             var results = await RunGetDocumentSpellCheckSpansAsync(testLspServer, document.GetURI());
 
-            var sourceText = await document.GetTextAsync();
+            var sourceText = await document.GetTextAsync(TestContext.Current.CancellationToken);
             Assert.Single(results);
             AssertJsonEquals(results.Single(), new VSInternalSpellCheckableRangeReport
             {
@@ -260,7 +260,7 @@ class {|Identifier:A{{v}}|}
                 testLspServer, document.GetURI(),
                 previousResultId: results[0].ResultId);
 
-            sourceText = await document.GetTextAsync();
+            sourceText = await document.GetTextAsync(TestContext.Current.CancellationToken);
             Assert.Single(results);
             AssertJsonEquals(results.Single(), new VSInternalSpellCheckableRangeReport
             {
@@ -286,7 +286,7 @@ class {|Identifier:A{{v}}|}
 
             var results = await RunGetDocumentSpellCheckSpansAsync(testLspServer, document.GetURI());
 
-            var sourceText = await document.GetTextAsync();
+            var sourceText = await document.GetTextAsync(TestContext.Current.CancellationToken);
             Assert.Single(results);
             AssertJsonEquals(results.Single(), new VSInternalSpellCheckableRangeReport
             {
@@ -312,7 +312,7 @@ class {|Identifier:A{{v}}|}
 
             var results = await RunGetDocumentSpellCheckSpansAsync(testLspServer, document.GetURI(), useProgress: true);
 
-            var sourceText = await document.GetTextAsync();
+            var sourceText = await document.GetTextAsync(TestContext.Current.CancellationToken);
             Assert.Single(results);
             AssertJsonEquals(results.Single(), new VSInternalSpellCheckableRangeReport
             {
@@ -342,7 +342,7 @@ class {|Identifier:A{{v}}|}
             Assert.Equal(2, results.Length);
 
             var document = testLspServer.TestWorkspace.CurrentSolution.Projects.Single().Documents.First();
-            var sourceText = await document.GetTextAsync();
+            var sourceText = await document.GetTextAsync(TestContext.Current.CancellationToken);
             AssertJsonEquals(results[0], new VSInternalWorkspaceSpellCheckableReport
             {
                 TextDocument = CreateTextDocumentIdentifier(document.GetURI()),
@@ -422,7 +422,7 @@ class {|Identifier:A{{v}}|}
             Assert.Equal(2, results.Length);
 
             var document = testLspServer.TestWorkspace.CurrentSolution.Projects.Single().Documents.First();
-            var sourceText = await document.GetTextAsync();
+            var sourceText = await document.GetTextAsync(TestContext.Current.CancellationToken);
             AssertJsonEquals(results[0], new VSInternalWorkspaceSpellCheckableReport
             {
                 TextDocument = CreateTextDocumentIdentifier(document.GetURI()),
@@ -462,7 +462,7 @@ class {|Identifier:A{{v}}|}
             Assert.Equal(2, results.Length);
 
             var document = testLspServer.TestWorkspace.CurrentSolution.Projects.Single().Documents.First();
-            var sourceText = await document.GetTextAsync();
+            var sourceText = await document.GetTextAsync(TestContext.Current.CancellationToken);
             AssertJsonEquals(results[0], new VSInternalWorkspaceSpellCheckableReport
             {
                 TextDocument = CreateTextDocumentIdentifier(document.GetURI()),
@@ -500,7 +500,7 @@ class {|Identifier:A{{v}}|}
             Assert.Equal(2, results.Length);
 
             var document = testLspServer.TestWorkspace.CurrentSolution.Projects.Single().Documents.First();
-            var sourceText = await document.GetTextAsync();
+            var sourceText = await document.GetTextAsync(TestContext.Current.CancellationToken);
             AssertJsonEquals(results[0], new VSInternalWorkspaceSpellCheckableReport
             {
                 TextDocument = CreateTextDocumentIdentifier(document.GetURI()),
@@ -514,10 +514,10 @@ class {|Identifier:A{{v}}|}
             var results2 = await RunGetWorkspaceSpellCheckSpansAsync(testLspServer, previousResults: CreateParamsFromPreviousReports(results));
 
             Assert.Equal(2, results2.Length);
-            var context = await testLspServer.CaptureLspSolutionContextAsync().ConfigureAwait(false);
+            var context = await testLspServer.CaptureLspSolutionContextAsync(TestContext.Current.CancellationToken).ConfigureAwait(false);
             Assert.NotNull(context);
             document = context.Value.Solution.Projects.Single().Documents.First();
-            sourceText = await document.GetTextAsync();
+            sourceText = await document.GetTextAsync(TestContext.Current.CancellationToken);
 
             MarkupTestFile.GetSpans(
                 """
@@ -557,7 +557,7 @@ class {|Identifier:A{{v}}|}
             Assert.Equal(2, results.Length);
 
             var document = testLspServer.TestWorkspace.CurrentSolution.Projects.Single().Documents.First();
-            var sourceText = await document.GetTextAsync();
+            var sourceText = await document.GetTextAsync(TestContext.Current.CancellationToken);
             AssertJsonEquals(results[0], new VSInternalWorkspaceSpellCheckableReport
             {
                 TextDocument = CreateTextDocumentIdentifier(document.GetURI()),

@@ -131,7 +131,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                 LanguageVersion = CSharpLanguageVersion.CSharp9,
                 TestCode = source,
                 FixedCode = fixedSource,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
 
             // Applying the refactoring a second time does not produce any changes
             fixedSource = typeHeader + fixedSourceBody;
@@ -140,7 +140,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                 LanguageVersion = CSharpLanguageVersion.CSharp9,
                 TestCode = fixedSource,
                 FixedCode = fixedSource,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Theory]

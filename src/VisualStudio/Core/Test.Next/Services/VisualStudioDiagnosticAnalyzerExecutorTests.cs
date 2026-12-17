@@ -49,7 +49,7 @@ public sealed class VisualStudioDiagnosticAnalyzerExecutorTests
         using var workspace = CreateWorkspace(LanguageNames.CSharp, code);
         var analyzerType = typeof(CSharpUseExplicitTypeDiagnosticAnalyzer);
         var project = workspace.CurrentSolution.Projects.First();
-        var analyzerResult = await AnalyzeAsync(workspace, project.Id, analyzerType, isHostAnalyzer);
+        var analyzerResult = await AnalyzeAsync(workspace, project.Id, analyzerType, isHostAnalyzer, TestContext.Current.CancellationToken);
 
         var diagnostics = analyzerResult.GetDocumentDiagnostics(project.DocumentIds.First(), AnalysisKind.Semantic);
         Assert.Equal(IDEDiagnosticIds.UseExplicitTypeDiagnosticId, diagnostics[0].Id);
@@ -57,7 +57,7 @@ public sealed class VisualStudioDiagnosticAnalyzerExecutorTests
 
         workspace.SetAnalyzerFallbackOptions(LanguageNames.CSharp, ("csharp_style_var_when_type_is_apparent", "false:suggestion"));
 
-        analyzerResult = await AnalyzeAsync(workspace, project.Id, analyzerType, isHostAnalyzer);
+        analyzerResult = await AnalyzeAsync(workspace, project.Id, analyzerType, isHostAnalyzer, TestContext.Current.CancellationToken);
 
         diagnostics = analyzerResult.GetDocumentDiagnostics(project.DocumentIds.First(), AnalysisKind.Semantic);
         Assert.Equal(IDEDiagnosticIds.UseExplicitTypeDiagnosticId, diagnostics[0].Id);
@@ -82,7 +82,7 @@ public sealed class VisualStudioDiagnosticAnalyzerExecutorTests
 
         var analyzerType = typeof(VisualBasicUseNullPropagationDiagnosticAnalyzer);
         var project = workspace.CurrentSolution.Projects.First();
-        var analyzerResult = await AnalyzeAsync(workspace, project.Id, analyzerType, isHostAnalyzer);
+        var analyzerResult = await AnalyzeAsync(workspace, project.Id, analyzerType, isHostAnalyzer, TestContext.Current.CancellationToken);
 
         var diagnostics = analyzerResult.GetDocumentDiagnostics(project.DocumentIds.First(), AnalysisKind.Semantic);
         Assert.Equal(IDEDiagnosticIds.UseNullPropagationDiagnosticId, diagnostics[0].Id);
@@ -90,7 +90,7 @@ public sealed class VisualStudioDiagnosticAnalyzerExecutorTests
 
         workspace.SetAnalyzerFallbackOptions(LanguageNames.VisualBasic, ("dotnet_style_null_propagation", "true:error"));
 
-        analyzerResult = await AnalyzeAsync(workspace, project.Id, analyzerType, isHostAnalyzer);
+        analyzerResult = await AnalyzeAsync(workspace, project.Id, analyzerType, isHostAnalyzer, TestContext.Current.CancellationToken);
 
         diagnostics = analyzerResult.GetDocumentDiagnostics(project.DocumentIds.First(), AnalysisKind.Semantic);
         Assert.Equal(IDEDiagnosticIds.UseNullPropagationDiagnosticId, diagnostics[0].Id);
@@ -117,7 +117,7 @@ public sealed class VisualStudioDiagnosticAnalyzerExecutorTests
                 // wait random milli-second
                 var random = new Random(Environment.TickCount);
                 var next = random.Next(1000);
-                await Task.Delay(next);
+                await Task.Delay(next, TestContext.Current.CancellationToken);
 
                 source.Cancel();
 
@@ -158,7 +158,7 @@ public sealed class VisualStudioDiagnosticAnalyzerExecutorTests
         var diagnosticAnalyzerService = (DiagnosticAnalyzerService)workspace.Services.GetRequiredService<IDiagnosticAnalyzerService>();
 
         var compilationWithAnalyzers =
-            (await project.GetCompilationAsync()).WithAnalyzers(
+            (await project.GetCompilationAsync(TestContext.Current.CancellationToken)).WithAnalyzers(
                 [.. analyzerReference.GetAnalyzers(project.Language).Where(a => a.GetType() == analyzerType)],
                 project.AnalyzerOptions);
 
@@ -198,7 +198,7 @@ public sealed class VisualStudioDiagnosticAnalyzerExecutorTests
         var analyzers = analyzerReference.GetAnalyzers(project.Language).WhereAsArray(a => a.GetType() == analyzerType);
 
         var compilationWithAnalyzers =
-            (await project.GetCompilationAsync()).WithAnalyzers(analyzers, project.AnalyzerOptions);
+            (await project.GetCompilationAsync(TestContext.Current.CancellationToken)).WithAnalyzers(analyzers, project.AnalyzerOptions);
 
         var result = await diagnosticAnalyzerService.GetTestAccessor().AnalyzeProjectInProcessAsync(project, compilationWithAnalyzers,
             logPerformanceInfo: false, getTelemetryInfo: false, cancellationToken: CancellationToken.None);

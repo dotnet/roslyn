@@ -55,7 +55,7 @@ namespace Microsoft.CodeAnalysis.Analyzers.UnitTests
                         build_property.EnforceExtendedAnalyzerRules = true
                         """), },
                 }
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
 
         [Fact]
         public Task UseBannedApi_EnforcementEnabled_Generator_CSharp()
@@ -96,7 +96,7 @@ namespace Microsoft.CodeAnalysis.Analyzers.UnitTests
                         build_property.EnforceExtendedAnalyzerRules = true
                         """), },
                 }
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
 
         [Fact]
         public Task UseBannedApi_EnforcementNotSpecified_CSharp()
@@ -125,7 +125,7 @@ namespace Microsoft.CodeAnalysis.Analyzers.UnitTests
                     // /0/Test0.cs(7,7): warning RS1036: 'MyAnalyzer': A project containing analyzers or source generators should specify the property '<EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>'
                     VerifyCS.Diagnostic("RS1036").WithSpan(6, 7, 6, 17).WithArguments("MyAnalyzer"),
                 }
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
 
         [Fact]
         public Task UseBannedApi_EnforcementDisabled_CSharp()
@@ -159,7 +159,7 @@ namespace Microsoft.CodeAnalysis.Analyzers.UnitTests
                         """),
                     },
                 }
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
 
         [Fact]
         public Task UseBannedApi_EnforcementEnabled_Basic()
@@ -195,7 +195,7 @@ namespace Microsoft.CodeAnalysis.Analyzers.UnitTests
                         """),
                     },
                 }
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
 
         [Fact]
         public Task UseBannedApi_EnforcementNotSpecified_Basic()
@@ -222,7 +222,7 @@ namespace Microsoft.CodeAnalysis.Analyzers.UnitTests
                     // /0/Test0.vb(7,7): warning RS1036: 'MyDiagnosticAnalyzer': A project containing analyzers or source generators should specify the  property '<EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>'
                     VerifyVB.Diagnostic("RS1036").WithSpan(6, 7, 6, 27).WithArguments("MyDiagnosticAnalyzer"),
                 }
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
 
         [Fact]
         public Task UseBannedApi_EnforcementDisabled_Basic()
@@ -253,7 +253,7 @@ namespace Microsoft.CodeAnalysis.Analyzers.UnitTests
                         """),
                     },
                 }
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
 
         [Fact]
         public Task UseBannedApi_ISourceGenerator()
@@ -295,6 +295,6 @@ namespace Microsoft.CodeAnalysis.Analyzers.UnitTests
                     // /0/Test0.cs(14,9): error RS1035: The symbol 'GeneratorExecutionContext' is banned for use by analyzers: Non-incremental source generators should not be used, implement IIncrementalGenerator instead
                     VerifyCS.Diagnostic("RS1035").WithLocation(1).WithArguments("GeneratorExecutionContext", ": Non-incremental source generators should not be used, implement IIncrementalGenerator instead"),
                 }
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
     }
 }

@@ -115,7 +115,7 @@ public sealed class LspWorkspaceManagerTests(ITestOutputHelper testOutputHelper)
 
         loader.Complete();
         var context = await capturedContext.ResolveAsync(CancellationToken.None);
-        Assert.Equal(capturedText, (await context.Solution.GetRequiredDocument(existingDocument.Id).GetTextAsync()).ToString());
+        Assert.Equal(capturedText, (await context.Solution.GetRequiredDocument(existingDocument.Id).GetTextAsync(TestContext.Current.CancellationToken)).ToString());
         Assert.Equal(newDocumentId, context.Document?.Id);
     }
 
@@ -319,7 +319,7 @@ public sealed class LspWorkspaceManagerTests(ITestOutputHelper testOutputHelper)
         // Verify that the LSP solution has the workspace text in the closed document.
         (_, secondDocument) = await GetLspWorkspaceAndDocumentAsync(secondDocumentUri, testLspServer).ConfigureAwait(false);
         Assert.NotNull(secondDocument);
-        Assert.Equal("Two is now three!", (await secondDocument.GetTextAsync()).ToString());
+        Assert.Equal("Two is now three!", (await secondDocument.GetTextAsync(TestContext.Current.CancellationToken)).ToString());
 
         if (mutatingLspWorkspace)
         {
@@ -711,7 +711,7 @@ public sealed class LspWorkspaceManagerTests(ITestOutputHelper testOutputHelper)
         // if we were to directly query the workspace right now, the contents won't match what lsp thinks it is:
         Assert.NotEqual(
             (await document1.GetTextAsync(CancellationToken.None)).ToString(),
-            (await testLspServer.TestWorkspace.CurrentSolution.Projects.Single().Documents.Single().GetTextAsync()).ToString());
+            (await testLspServer.TestWorkspace.CurrentSolution.Projects.Single().Documents.Single().GetTextAsync(TestContext.Current.CancellationToken)).ToString());
 
         // However, if we retrieve from lsp now, we'll see the document moved into the real workspace and we'll see the
         // real workspace contents changed.
@@ -724,7 +724,7 @@ public sealed class LspWorkspaceManagerTests(ITestOutputHelper testOutputHelper)
         // Retrieving the document from lsp should push its content into the workspace.
         Assert.Equal(
             (await document1.GetTextAsync(CancellationToken.None)).ToString(),
-            (await testLspServer.TestWorkspace.CurrentSolution.Projects.Single().Documents.Single().GetTextAsync()).ToString());
+            (await testLspServer.TestWorkspace.CurrentSolution.Projects.Single().Documents.Single().GetTextAsync(TestContext.Current.CancellationToken)).ToString());
 
         // The file should not be in the misc workspace.
         Assert.Empty(await testLspServer.GetManagerAccessor().GetMiscellaneousDocumentsAsync(static p => p.Documents).ToImmutableArrayAsync(CancellationToken.None));
@@ -766,7 +766,7 @@ public sealed class LspWorkspaceManagerTests(ITestOutputHelper testOutputHelper)
 
         // Querying the workspace directly, prior to an LSP call will show the new contents.
         document = testLspServer.TestWorkspace.CurrentSolution.Projects.Single().Documents.Single();
-        Assert.Equal("New Disk Contents", (await document.GetTextAsync()).ToString());
+        Assert.Equal("New Disk Contents", (await document.GetTextAsync(TestContext.Current.CancellationToken)).ToString());
 
         // However, once we retrieve from LSP, the lsp contents should be pushed back into the workspace.
         (workspace, document) = await GetLspWorkspaceAndDocumentAsync(documentUri, testLspServer).ConfigureAwait(false);
@@ -775,7 +775,7 @@ public sealed class LspWorkspaceManagerTests(ITestOutputHelper testOutputHelper)
         Assert.Equal("Text", (await document.GetTextAsync(CancellationToken.None)).ToString());
 
         document = testLspServer.TestWorkspace.CurrentSolution.Projects.Single().Documents.Single();
-        Assert.Equal("Text", (await document.GetTextAsync()).ToString());
+        Assert.Equal("Text", (await document.GetTextAsync(TestContext.Current.CancellationToken)).ToString());
     }
 
     [Fact]
@@ -845,14 +845,14 @@ public sealed class LspWorkspaceManagerTests(ITestOutputHelper testOutputHelper)
         await using var testLspServer = await CreateTestLspServerAsync(string.Empty, mutatingLspWorkspace);
         await AddGeneratorAsync(new SingleFileTestGenerator(generatorText), testLspServer.TestWorkspace);
 
-        var sourceGeneratedDocuments = await testLspServer.GetCurrentSolution().Projects.Single().GetSourceGeneratedDocumentsAsync();
+        var sourceGeneratedDocuments = await testLspServer.GetCurrentSolution().Projects.Single().GetSourceGeneratedDocumentsAsync(TestContext.Current.CancellationToken);
         var sourceGeneratedDocumentIdentity = sourceGeneratedDocuments.Single().Identity;
         var sourceGeneratorDocumentUri = SourceGeneratedDocumentUri.Create(sourceGeneratedDocumentIdentity);
 
         // The workspace manager calls WithFrozenSourceGeneratedDocuments with the current DateTime.  If that date time
         // is the same as the generation date time, it does not fork.  To ensure that it is not the same in tests, we explicitly
         // wait a second to ensure the request datetime does not match the generated datetime.
-        await Task.Delay(TimeSpan.FromSeconds(1));
+        await Task.Delay(TimeSpan.FromSeconds(1), TestContext.Current.CancellationToken);
 
         var sourceGeneratedDocument = await OpenDocumentAndVerifyLspTextAsync(sourceGeneratorDocumentUri, testLspServer, generatorText) as SourceGeneratedDocument;
         Assert.NotNull(sourceGeneratedDocument);
@@ -866,7 +866,7 @@ public sealed class LspWorkspaceManagerTests(ITestOutputHelper testOutputHelper)
         await using var testLspServer = await CreateTestLspServerAsync(string.Empty, mutatingLspWorkspace);
         await AddGeneratorAsync(new SingleFileTestGenerator("// Hello World!"), testLspServer.TestWorkspace);
 
-        var sourceGeneratedDocuments = await testLspServer.GetCurrentSolution().Projects.Single().GetSourceGeneratedDocumentsAsync();
+        var sourceGeneratedDocuments = await testLspServer.GetCurrentSolution().Projects.Single().GetSourceGeneratedDocumentsAsync(TestContext.Current.CancellationToken);
         var sourceGeneratedDocumentIdentity = sourceGeneratedDocuments.Single().Identity;
         var sourceGeneratorDocumentUri = SourceGeneratedDocumentUri.Create(sourceGeneratedDocumentIdentity);
 
@@ -882,7 +882,7 @@ public sealed class LspWorkspaceManagerTests(ITestOutputHelper testOutputHelper)
         await using var testLspServer = await CreateTestLspServerAsync(string.Empty, mutatingLspWorkspace);
         var generatorReference = await AddGeneratorAsync(new SingleFileTestGenerator(generatorText), testLspServer.TestWorkspace);
 
-        var sourceGeneratedDocuments = await testLspServer.GetCurrentSolution().Projects.Single().GetSourceGeneratedDocumentsAsync();
+        var sourceGeneratedDocuments = await testLspServer.GetCurrentSolution().Projects.Single().GetSourceGeneratedDocumentsAsync(TestContext.Current.CancellationToken);
         var sourceGeneratedDocumentIdentity = sourceGeneratedDocuments.Single().Identity;
         var sourceGeneratorDocumentUri = SourceGeneratedDocumentUri.Create(sourceGeneratedDocumentIdentity);
 

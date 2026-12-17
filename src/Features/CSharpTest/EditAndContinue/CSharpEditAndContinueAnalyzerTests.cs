@@ -293,13 +293,13 @@ public sealed class CSharpEditAndContinueAnalyzerTests
         var oldSolution = AddDefaultTestProject(workspace.CurrentSolution, source1);
         var oldProject = oldSolution.Projects.Single();
         var oldDocument = oldProject.Documents.Single();
-        var oldText = await oldDocument.GetTextAsync();
-        var oldSyntaxRoot = await oldDocument.GetSyntaxRootAsync();
+        var oldText = await oldDocument.GetTextAsync(TestContext.Current.CancellationToken);
+        var oldSyntaxRoot = await oldDocument.GetSyntaxRootAsync(TestContext.Current.CancellationToken);
         var documentId = oldDocument.Id;
         var newSolution = oldSolution.WithDocumentText(documentId, SourceText.From(source2));
         var newDocument = newSolution.GetDocument(documentId);
-        var newText = await newDocument.GetTextAsync();
-        var newSyntaxRoot = await newDocument.GetSyntaxRootAsync();
+        var newText = await newDocument.GetTextAsync(TestContext.Current.CancellationToken);
+        var newSyntaxRoot = await newDocument.GetSyntaxRootAsync(TestContext.Current.CancellationToken);
 
         var oldStatementSource = "System.Console.WriteLine(1);";
         var oldStatementPosition = source1.IndexOf(oldStatementSource, StringComparison.Ordinal);
@@ -740,7 +740,7 @@ public sealed class CSharpEditAndContinueAnalyzerTests
         var newSolution = oldSolution.AddDocument(documentId, "goo.cs", SourceText.From(source2), filePath: filePath);
         var newProject = newSolution.Projects.Single();
         var newDocument = newProject.GetDocument(documentId);
-        var newSyntaxTree = await newDocument.GetSyntaxTreeAsync().ConfigureAwait(false);
+        var newSyntaxTree = await newDocument.GetSyntaxTreeAsync(TestContext.Current.CancellationToken).ConfigureAwait(false);
 
         var baseActiveStatements = AsyncLazy.Create(ActiveStatementsMap.Empty);
         var capabilities = AsyncLazy.Create(EditAndContinueTestVerifier.Net5RuntimeCapabilities);

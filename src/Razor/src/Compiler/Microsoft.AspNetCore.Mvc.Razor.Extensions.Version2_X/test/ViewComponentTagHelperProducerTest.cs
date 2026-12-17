@@ -22,7 +22,7 @@ public class ViewComponentTagHelperProducerTest
         }
 ";
 
-        var compilation = MvcShim.BaseCompilation.AddSyntaxTrees(CSharpSyntaxTree.ParseText(Microsoft.CodeAnalysis.Text.SourceText.From(code, System.Text.Encoding.UTF8)));
+        var compilation = MvcShim.BaseCompilation.AddSyntaxTrees(CSharpSyntaxTree.ParseText(Microsoft.CodeAnalysis.Text.SourceText.From(code, System.Text.Encoding.UTF8), cancellationToken: TestContext.Current.CancellationToken));
 
         var projectEngine = RazorProjectEngine.CreateEmpty(static b =>
         {
@@ -56,7 +56,7 @@ public class ViewComponentTagHelperProducerTest
             .Build();
 
         // Act
-        var result = service.GetTagHelpers(compilation);
+        var result = service.GetTagHelpers(compilation, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Single(result, d => d.Equals(expectedDescriptor));
