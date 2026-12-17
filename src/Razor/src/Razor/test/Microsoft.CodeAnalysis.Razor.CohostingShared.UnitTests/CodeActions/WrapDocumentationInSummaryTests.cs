@@ -7,7 +7,6 @@ using Microsoft.AspNetCore.Razor.Test.Common;
 using Microsoft.CodeAnalysis.Razor.CodeActions.Models;
 using Microsoft.CodeAnalysis.Razor.Protocol;
 using Xunit;
-using Xunit.Abstractions;
 using SR = Microsoft.CodeAnalysis.Remote.Razor.Resources.SR;
 using WorkItemAttribute = Roslyn.Test.Utilities.WorkItemAttribute;
 

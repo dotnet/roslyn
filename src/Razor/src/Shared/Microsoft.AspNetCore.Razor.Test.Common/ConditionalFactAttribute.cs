@@ -7,6 +7,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Runtime.CompilerServices;
 using Microsoft.AspNetCore.Razor.Utilities;
+using Xunit;
 
 namespace Microsoft.AspNetCore.Razor;
 
