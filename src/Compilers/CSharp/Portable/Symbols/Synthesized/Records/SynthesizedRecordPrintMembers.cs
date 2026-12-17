@@ -270,7 +270,7 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
                     TypeSymbol type = property.Type;
                     if (type.IsRefLikeOrAllowsRefLikeType() && !overridesToString(type))
                     {
-                        diagnostics.Add(ErrorCode.ERR_RecordPrintMembersRefStructProperty, property.GetFirstLocation() ?? GetFirstLocation(), this, property, type);
+                        diagnostics.Add(ErrorCode.ERR_RecordPrintMembersRefStructProperty, property.TryGetFirstLocation() ?? GetFirstLocation(), this, property, type);
                         reported = true;
                     }
                 }
