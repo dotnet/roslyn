@@ -273,6 +273,16 @@ function Unsubst-TempDir() {
   }
 }
 
+# VsixUtil.exe packages VSIXes with System.IO.Packaging on .NET Framework, which buffers large parts in
+# user-scoped isolated storage. The runtime creates the isolated storage root directory with a non-atomic
+# exists-then-create check, so concurrent VsixUtil processes on a fresh machine can fail with
+# "Unable to create the store directory". Pre-create it: https://github.com/dotnet/roslyn/issues/83177
+function Initialize-IsolatedStorage() {
+  if ($ci -and $env:LOCALAPPDATA) {
+    Create-Directory (Join-Path $env:LOCALAPPDATA "IsolatedStorage")
+  }
+}
+
 function EnablePreviewSdks() {
   if ($msbuildEngine -eq "dotnet") {
     return

@@ -77,10 +77,11 @@ internal sealed class RemoteFindAllReferencesService(in ServiceArgs args) : Razo
         var globalOptions = generatedDocument.Project.Solution.Services.ExportProvider.GetService<IGlobalOptionService>();
         var metadataAsSourceFileService = generatedDocument.Project.Solution.Services.ExportProvider.GetService<IMetadataAsSourceFileService>();
         var progress = BufferedProgress.Create<SumType<VSInternalReferenceItem, LspLocation>[]>(progress: null);
+        var workspace = await _workspaceProvider.GetWorkspaceAsync(cancellationToken).ConfigureAwait(false);
 
         await FindAllReferencesHandler.FindReferencesAsync(
             progress,
-            _workspaceProvider.GetWorkspace(),
+            workspace,
             generatedDocument,
             positionInfo.Position.ToLinePosition(),
             _clientCapabilitiesService.ClientCapabilities.SupportsVisualStudioExtensions,

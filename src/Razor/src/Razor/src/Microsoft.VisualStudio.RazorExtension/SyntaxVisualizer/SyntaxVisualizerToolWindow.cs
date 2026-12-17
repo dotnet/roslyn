@@ -5,6 +5,7 @@ using System;
 using System.ComponentModel.Design;
 using System.Diagnostics.Contracts;
 using System.Runtime.InteropServices;
+using Microsoft.VisualStudio.Imaging;
 using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Shell.Interop;
 
@@ -47,12 +48,8 @@ internal class SyntaxVisualizerToolWindow : ToolWindowPane
         Caption = VSPackage.RazorSyntaxVisualizer;
 
         // Set the image that will appear on the tab of the window frame
-        // when docked with an other window
-        // The resource ID correspond to the one defined in the resx file
-        // while the Index is the offset in the bitmap strip. Each image in
-        // the strip being 16x16.
-        BitmapResourceID = 500;
-        BitmapIndex = 0;
+        // when docked with an other window.
+        BitmapImageMoniker = KnownMonikers.TreeView;
 
         // This is the user control hosted by the tool window; Note that, even if this class implements IDisposable,
         // we are not calling Dispose on this object. This is because ToolWindowPane calls Dispose on 

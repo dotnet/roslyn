@@ -19,6 +19,62 @@ using VerifyCS = CSharpCodeRefactoringVerifier<CSharpAddDebuggerDisplayCodeRefac
 public sealed class AddDebuggerDisplayTests
 {
     [Fact]
+    public Task NotOfferedOnSelectedFields()
+    {
+        var code = """
+            class C
+            {
+                [|int i;
+                string s;|]
+            }
+            """;
+
+        return VerifyCS.VerifyRefactoringAsync(code, code);
+    }
+
+    [Fact]
+    public Task NotOfferedOnPartiallySelectedFields()
+    {
+        var code = """
+            class C
+            {
+                int [|i;
+                string s|];
+            }
+            """;
+
+        return VerifyCS.VerifyRefactoringAsync(code, code);
+    }
+
+    [Fact]
+    public Task NotOfferedOnSelectedProperties()
+    {
+        var code = """
+            class C
+            {
+                [|int P { get; set; }
+                string Q { get; set; }|]
+            }
+            """;
+
+        return VerifyCS.VerifyRefactoringAsync(code, code);
+    }
+
+    [Fact]
+    public Task NotOfferedOnSelectedMethods()
+    {
+        var code = """
+            class C
+            {
+                [|void M() { }
+                void N() { }|]
+            }
+            """;
+
+        return VerifyCS.VerifyRefactoringAsync(code, code);
+    }
+
+    [Fact]
     public Task OfferedOnEmptyClass()
         => VerifyCS.VerifyRefactoringAsync("""
             [||]class C

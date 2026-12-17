@@ -8314,6 +8314,22 @@ public sealed class FormattingTests : CSharpFormattingTestBase
             """, changedOptionSet: options);
     }
 
+    [Theory]
+    [InlineData("unsafe(value)")]
+    [InlineData("unsafe ( value )")]
+    public Task UnsafeExpressionSpacing(string expression)
+        => AssertFormatAsync("""
+            class C
+            {
+                static int M(int value) => unsafe(value);
+            }
+            """, $$"""
+            class C
+            {
+                static int M(int value) => {{expression}};
+            }
+            """, parseOptions: CSharpParseOptions.Default.WithLanguageVersion(LanguageVersion.Preview));
+
     [Fact, WorkItem("http://vstfdevdiv:8080/DevDiv2/DevDiv/_workitems/edit/962416")]
     public async Task TestCheckedAndUncheckedStatement()
     {

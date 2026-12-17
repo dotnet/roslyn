@@ -14,4 +14,5 @@ public sealed record CachedEmbeddedResource
 	public string? Generator { get; init; }
 	public string? LastGenOutput { get; init; }
 	public string? CustomToolNamespace { get; init; }
+	public string? StronglyTypedLanguage { get; init; }
 }

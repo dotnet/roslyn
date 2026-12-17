@@ -40,15 +40,17 @@ internal sealed class InProcRemoteHostClientProvider : IRemoteHostClientProvider
         public WorkspaceManager(
             Func<RemoteWorkspace, SolutionAssetCache> createAssetStorage,
             ConcurrentDictionary<Guid, TestGeneratorReference> sharedTestGeneratorReferences,
+            WorkspaceConfigurationOptions options,
             Type[]? additionalRemoteParts,
             Type[]? excludedRemoteParts)
-            : base(createAssetStorage, CreateRemoteWorkspace(sharedTestGeneratorReferences, additionalRemoteParts, excludedRemoteParts))
+            : base(createAssetStorage, CreateRemoteWorkspace(sharedTestGeneratorReferences, options, additionalRemoteParts, excludedRemoteParts), mefCompositionErrors: null)
         {
         }
     }
 
     private static RemoteWorkspace CreateRemoteWorkspace(
         ConcurrentDictionary<Guid, TestGeneratorReference> sharedTestGeneratorReferences,
+        WorkspaceConfigurationOptions options,
         Type[]? additionalRemoteParts,
         Type[]? excludedRemoteParts)
     {
@@ -57,7 +59,10 @@ internal sealed class InProcRemoteHostClientProvider : IRemoteHostClientProvider
         // We want to allow references to source generators to be shared between the "in proc" and "remote" workspaces and
         // MEF compositions, so tell the serializer service to use the same map for this "remote" workspace as the in-proc one.
         ((IMefHostExportProvider)hostServices).GetExportedValue<TestSerializerService.Factory>().SharedTestGeneratorReferences = sharedTestGeneratorReferences;
-        return new RemoteWorkspace(hostServices);
+        var workspace = new RemoteWorkspace(hostServices);
+        var configurationService = (RemoteWorkspaceConfigurationService)workspace.Services.GetRequiredService<IWorkspaceConfigurationService>();
+        configurationService.InitializeOptions(options);
+        return workspace;
     }
 
     private readonly SolutionServices _services;
@@ -79,6 +84,7 @@ internal sealed class InProcRemoteHostClientProvider : IRemoteHostClientProvider
             () => new WorkspaceManager(
                 _ => new SolutionAssetCache(),
                 testSerializerServiceFactory.SharedTestGeneratorReferences,
+                services.GetRequiredService<IWorkspaceConfigurationService>().Options,
                 AdditionalRemoteParts,
                 ExcludedRemoteParts));
         _lazyClient = new Lazy<RemoteHostClient>(

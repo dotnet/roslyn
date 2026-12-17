@@ -2,6 +2,8 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 
 using System.Composition;
+using System.Threading;
+using System.Threading.Tasks;
 using Microsoft.AspNetCore.Razor;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Razor.Workspaces;
@@ -20,7 +22,7 @@ internal sealed class VSCodeWorkspaceProvider : IWorkspaceProvider
         _workspace = workspace;
     }
 
-    public Workspace GetWorkspace()
+    public async ValueTask<Workspace> GetWorkspaceAsync(CancellationToken cancellationToken)
     {
         return _workspace ?? Assumed.Unreachable<Workspace>("Accessing the workspace before it has been provided");
     }

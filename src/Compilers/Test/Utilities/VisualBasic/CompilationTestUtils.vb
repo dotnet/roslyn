@@ -3,6 +3,7 @@
 ' See the LICENSE file in the project root for more information.
 
 Imports System.Collections.Immutable
+Imports System.Diagnostics.CodeAnalysis
 Imports System.IO
 Imports System.Runtime.CompilerServices
 Imports System.Runtime.InteropServices
@@ -22,7 +23,7 @@ Friend Module CompilationUtils
     End Function
 
     Public Function CreateCompilation(
-            source As BasicTestSource,
+            <StringSyntax(LanguageNames.VisualBasic)> source As BasicTestSource,
             Optional references As IEnumerable(Of MetadataReference) = Nothing,
             Optional options As VisualBasicCompilationOptions = Nothing,
             Optional parseOptions As VisualBasicParseOptions = Nothing,
@@ -34,7 +35,7 @@ Friend Module CompilationUtils
 
     Public Function CreateCompilationWithIdentity(
             identity As AssemblyIdentity,
-            source As BasicTestSource,
+            <StringSyntax(LanguageNames.VisualBasic)> source As BasicTestSource,
             Optional references As IEnumerable(Of MetadataReference) = Nothing,
             Optional targetFramework As TargetFramework = TargetFramework.StandardAndVBRuntime) As VisualBasicCompilation
 
@@ -46,7 +47,7 @@ Friend Module CompilationUtils
     End Function
 
     Public Function CreateEmptyCompilation(
-            source As BasicTestSource,
+            <StringSyntax(LanguageNames.VisualBasic)> source As BasicTestSource,
             Optional references As IEnumerable(Of MetadataReference) = Nothing,
             Optional options As VisualBasicCompilationOptions = Nothing,
             Optional parseOptions As VisualBasicParseOptions = Nothing,
@@ -118,7 +119,7 @@ Friend Module CompilationUtils
 
     Public Function CreateEmptyCompilation(
             identity As AssemblyIdentity,
-            source As BasicTestSource,
+            <StringSyntax(LanguageNames.VisualBasic)> source As BasicTestSource,
             Optional references As MetadataReference() = Nothing,
             Optional options As VisualBasicCompilationOptions = Nothing) As VisualBasicCompilation
 
@@ -135,7 +136,7 @@ Friend Module CompilationUtils
     End Function
 
     Public Function CreateCompilationWithMscorlib40(
-            source As BasicTestSource,
+            <StringSyntax(LanguageNames.VisualBasic)> source As BasicTestSource,
             Optional references As IEnumerable(Of MetadataReference) = Nothing,
             Optional options As VisualBasicCompilationOptions = Nothing,
             Optional parseOptions As VisualBasicParseOptions = Nothing,
@@ -144,7 +145,7 @@ Friend Module CompilationUtils
     End Function
 
     Public Function CreateCompilationWithMscorlib461(
-            source As BasicTestSource,
+            <StringSyntax(LanguageNames.VisualBasic)> source As BasicTestSource,
             Optional references As IEnumerable(Of MetadataReference) = Nothing,
             Optional options As VisualBasicCompilationOptions = Nothing,
             Optional parseOptions As VisualBasicParseOptions = Nothing,
@@ -153,7 +154,7 @@ Friend Module CompilationUtils
     End Function
 
     Public Function CreateCompilationWithMscorlib461AndVBRuntime(
-            source As BasicTestSource,
+            <StringSyntax(LanguageNames.VisualBasic)> source As BasicTestSource,
             Optional references As IEnumerable(Of MetadataReference) = Nothing,
             Optional options As VisualBasicCompilationOptions = Nothing,
             Optional parseOptions As VisualBasicParseOptions = Nothing,
@@ -161,11 +162,11 @@ Friend Module CompilationUtils
         Return CreateCompilation(source, references, options, parseOptions, TargetFramework.Mscorlib461AndVBRuntime, assemblyName)
     End Function
 
-    Public Function CreateCompilationWithWinRt(source As XElement) As VisualBasicCompilation
+    Public Function CreateCompilationWithWinRt(<StringSyntax(LanguageNames.VisualBasic)> source As XElement) As VisualBasicCompilation
         Return CreateEmptyCompilationWithReferences(source, WinRtRefs)
     End Function
 
-    Public Function CreateCompilationWithMscorlib40AndReferences(source As XElement,
+    Public Function CreateCompilationWithMscorlib40AndReferences(<StringSyntax(LanguageNames.VisualBasic)> source As XElement,
                                                                references As IEnumerable(Of MetadataReference),
                                                                Optional options As VisualBasicCompilationOptions = Nothing,
                                                                Optional parseOptions As VisualBasicParseOptions = Nothing) As VisualBasicCompilation
@@ -182,7 +183,7 @@ Friend Module CompilationUtils
     ''' &lt;/file&gt;
     ''' &lt;/compilation&gt;
     ''' </param>
-    Public Function CreateCompilationWithMscorlib40(source As XElement,
+    Public Function CreateCompilationWithMscorlib40(<StringSyntax(LanguageNames.VisualBasic)> source As XElement,
                                                   outputKind As OutputKind,
                                                   Optional parseOptions As VisualBasicParseOptions = Nothing) As VisualBasicCompilation
         Return CreateEmptyCompilationWithReferences(source, {Net40.References.mscorlib}, New VisualBasicCompilationOptions(outputKind), parseOptions:=parseOptions)
@@ -199,7 +200,7 @@ Friend Module CompilationUtils
     ''' &lt;/compilation&gt;
     ''' </param>
     Public Function CreateCompilationWithMscorlib40AndVBRuntime(
-        source As XElement,
+        <StringSyntax(LanguageNames.VisualBasic)> source As XElement,
         Optional additionalRefs As MetadataReference() = Nothing,
         Optional options As VisualBasicCompilationOptions = Nothing,
         Optional parseOptions As VisualBasicParseOptions = Nothing,
@@ -219,7 +220,7 @@ Friend Module CompilationUtils
         Return CreateEmptyCompilation(source.ToArray(), references, options:=options, assemblyName:=assemblyName)
     End Function
 
-    Public Function CreateCompilationWithMscorlib40AndVBRuntime(source As XElement,
+    Public Function CreateCompilationWithMscorlib40AndVBRuntime(<StringSyntax(LanguageNames.VisualBasic)> source As XElement,
                                                               options As VisualBasicCompilationOptions) As VisualBasicCompilation
         Return CreateCompilationWithMscorlib40AndVBRuntime(source, Nothing, options, parseOptions:=If(options Is Nothing, Nothing, options.ParseOptions))
     End Function
@@ -241,7 +242,7 @@ Friend Module CompilationUtils
     ''' &lt;/compilation&gt;
     ''' </param>
     Public Function CreateCompilationWithMscorlib40AndVBRuntimeAndReferences(
-        source As XElement,
+        <StringSyntax(LanguageNames.VisualBasic)> source As XElement,
         Optional references As IEnumerable(Of MetadataReference) = Nothing,
         Optional options As VisualBasicCompilationOptions = Nothing,
         Optional parseOptions As VisualBasicParseOptions = Nothing) As VisualBasicCompilation
@@ -266,7 +267,7 @@ Friend Module CompilationUtils
     ''' &lt;/compilation&gt;
     ''' </param>
     Public Function CreateCompilationWithMscorlib45AndVBRuntime(
-        source As XElement,
+        <StringSyntax(LanguageNames.VisualBasic)> source As XElement,
         Optional references As IEnumerable(Of MetadataReference) = Nothing,
         Optional options As VisualBasicCompilationOptions = Nothing,
         Optional parseOptions As VisualBasicParseOptions = Nothing) As VisualBasicCompilation
@@ -285,7 +286,7 @@ Friend Module CompilationUtils
     ''' &lt;/file&gt;
     ''' &lt;/compilation&gt;
     ''' </param>
-    Public Function CreateEmptyCompilationWithReferences(source As XElement,
+    Public Function CreateEmptyCompilationWithReferences(<StringSyntax(LanguageNames.VisualBasic)> source As XElement,
                                                     references As IEnumerable(Of MetadataReference),
                                                     Optional options As VisualBasicCompilationOptions = Nothing,
                                                     Optional parseOptions As VisualBasicParseOptions = Nothing,
@@ -294,7 +295,7 @@ Friend Module CompilationUtils
         Return CreateEmptyCompilationWithReferences(sourceTrees, references, options, assemblyName)
     End Function
 
-    Public Function ParseSourceXml(sources As XElement,
+    Public Function ParseSourceXml(<StringSyntax(LanguageNames.VisualBasic)> sources As XElement,
                                   parseOptions As VisualBasicParseOptions,
                                   Optional ByRef assemblyName As String = Nothing,
                                   Optional ByRef spans As IEnumerable(Of IEnumerable(Of TextSpan)) = Nothing) As IEnumerable(Of SyntaxTree)
@@ -308,7 +309,7 @@ Friend Module CompilationUtils
         Return From t In sourcesTreesAndSpans Select t.tree
     End Function
 
-    Public Function ToSourceTrees(compilationSources As XElement, Optional parseOptions As VisualBasicParseOptions = Nothing) As IEnumerable(Of SyntaxTree)
+    Public Function ToSourceTrees(<StringSyntax(LanguageNames.VisualBasic)> compilationSources As XElement, Optional parseOptions As VisualBasicParseOptions = Nothing) As IEnumerable(Of SyntaxTree)
         Dim sourcesTreesAndSpans = From f In compilationSources.<file> Select CreateParseTreeAndSpans(f, parseOptions)
         Return From t In sourcesTreesAndSpans Select t.tree
     End Function
@@ -352,7 +353,7 @@ Friend Module CompilationUtils
     ''' <param name="ilSource"></param>
     ''' <returns></returns>
     ''' <remarks></remarks>
-    Public Function CreateCompilationWithCustomILSource(sources As XElement, ilSource As XCData) As VisualBasicCompilation
+    Public Function CreateCompilationWithCustomILSource(<StringSyntax(LanguageNames.VisualBasic)> sources As XElement, ilSource As XCData) As VisualBasicCompilation
         Return CreateCompilationWithCustomILSource(sources, ilSource.Value)
     End Function
 
@@ -369,7 +370,7 @@ Friend Module CompilationUtils
     ''' <param name="ilSource"></param>
     ''' <returns></returns>
     ''' <remarks></remarks>
-    Public Function CreateCompilationWithCustomILSource(sources As XElement,
+    Public Function CreateCompilationWithCustomILSource(<StringSyntax(LanguageNames.VisualBasic)> sources As XElement,
                                                         ilSource As String,
                                                         Optional options As VisualBasicCompilationOptions = Nothing,
                                                         Optional ByRef spans As IEnumerable(Of IEnumerable(Of TextSpan)) = Nothing,
@@ -379,7 +380,8 @@ Friend Module CompilationUtils
                                                         Optional parseOptions As VisualBasicParseOptions = Nothing,
                                                         Optional additionalReferences As IEnumerable(Of MetadataReference) = Nothing,
                                                         <Out> Optional ByRef ilReference As MetadataReference = Nothing,
-                                                        <Out> Optional ByRef ilImage As ImmutableArray(Of Byte) = Nothing
+                                                        <Out> Optional ByRef ilImage As ImmutableArray(Of Byte) = Nothing,
+                                                        Optional expectedILErrors As String = ""
     ) As VisualBasicCompilation
         Dim references = If(additionalReferences IsNot Nothing, New List(Of MetadataReference)(additionalReferences), New List(Of MetadataReference))
         If includeVbRuntime Then
@@ -393,16 +395,15 @@ Friend Module CompilationUtils
             Return CreateCompilationWithMscorlib40AndReferences(sources, references, options, parseOptions)
         End If
 
-        ilReference = CreateReferenceFromIlCode(ilSource, appendDefaultHeader, ilImage)
+        ilReference = CreateReferenceFromIlCode(ilSource, appendDefaultHeader, ilImage, expectedILErrors)
         references.Add(ilReference)
 
         Return CreateCompilationWithMscorlib40AndReferences(sources, references, options, parseOptions)
     End Function
 
-    Public Function CreateReferenceFromIlCode(ilSource As String, Optional appendDefaultHeader As Boolean = True, <Out> Optional ByRef ilImage As ImmutableArray(Of Byte) = Nothing) As MetadataReference
-        Using reference = IlasmUtilities.CreateTempAssembly(ilSource, appendDefaultHeader)
-            ilImage = ImmutableArray.Create(File.ReadAllBytes(reference.Path))
-        End Using
+    Public Function CreateReferenceFromIlCode(ilSource As String, Optional appendDefaultHeader As Boolean = True, <Out> Optional ByRef ilImage As ImmutableArray(Of Byte) = Nothing, Optional expectedILErrors As String = "") As MetadataReference
+        Dim pdbImage As ImmutableArray(Of Byte) = Nothing
+        CommonTestBase.EmitILToArray(ilSource, appendDefaultHeader, includePdb:=False, assemblyBytes:=ilImage, pdbBytes:=pdbImage, expectedILErrors:=expectedILErrors)
         Return MetadataReference.CreateFromImage(ilImage)
     End Function
 
@@ -631,7 +632,7 @@ Friend Module CompilationUtils
     ''' source
     ''' &lt;/file&gt;
     ''' </param>
-    Public Function CreateParseTree(programElement As XElement) As SyntaxTree
+    Public Function CreateParseTree(<StringSyntax(LanguageNames.VisualBasic)> programElement As XElement) As SyntaxTree
         Return VisualBasicSyntaxTree.ParseText(SourceText.From(FilterString(programElement.Value), Encoding.UTF8, SourceHashAlgorithms.Default), path:=If(programElement.@name, ""))
     End Function
 
@@ -643,7 +644,7 @@ Friend Module CompilationUtils
     ''' source
     ''' &lt;/file&gt;
     ''' </param>
-    Public Function CreateParseTreeAndSpans(programElement As XElement, Optional parseOptions As VisualBasicParseOptions = Nothing) As (tree As SyntaxTree, spans As IList(Of TextSpan))
+    Public Function CreateParseTreeAndSpans(<StringSyntax(LanguageNames.VisualBasic)> programElement As XElement, Optional parseOptions As VisualBasicParseOptions = Nothing) As (tree As SyntaxTree, spans As IList(Of TextSpan))
         Dim codeWithMarker As String = FilterString(programElement.Value)
         Dim codeWithoutMarker As String = Nothing
         Dim spans As ImmutableArray(Of TextSpan) = Nothing

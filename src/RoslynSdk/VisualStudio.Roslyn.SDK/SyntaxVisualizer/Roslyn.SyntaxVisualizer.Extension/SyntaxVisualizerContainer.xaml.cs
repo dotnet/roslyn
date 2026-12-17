@@ -478,7 +478,7 @@ namespace Roslyn.SyntaxVisualizer.Extension
 
             if (string.IsNullOrWhiteSpace(dgmlFilePath))
             {
-                var folderPath = Path.Combine(Path.GetTempPath(),
+                var folderPath = Path.Combine(TempPathUtilities.GetTempPath(),
                     "Syntax-" + System.Diagnostics.Process.GetCurrentProcess().Id.ToString());
                 Directory.CreateDirectory(folderPath);
                 dgmlFilePath = Path.Combine(folderPath, "Syntax.dgml");

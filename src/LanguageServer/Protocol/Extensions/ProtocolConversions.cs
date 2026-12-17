@@ -12,6 +12,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
+using Microsoft.CommonLanguageServerProtocol.Framework;
 using Microsoft.CodeAnalysis.DocumentHighlighting;
 using Microsoft.CodeAnalysis.ErrorReporting;
 using Microsoft.CodeAnalysis.Formatting;
@@ -621,9 +622,24 @@ internal static partial class ProtocolConversions
         }
     }
 
-    public static LSP.CodeDescription? HelpLinkToCodeDescription(string? helpLinkUri)
+    public static LSP.CodeDescription? HelpLinkToCodeDescription(
+        string? helpLinkUri,
+        ILspLogger? logger = null,
+        string? diagnosticId = null)
     {
-        return !string.IsNullOrEmpty(helpLinkUri) ? new LSP.CodeDescription { Href = new DocumentUri(helpLinkUri) } : null;
+        if (string.IsNullOrEmpty(helpLinkUri))
+            return null;
+
+        try
+        {
+            ParsedUri.Parse(helpLinkUri, strict: true);
+            return new LSP.CodeDescription { Href = new DocumentUri(helpLinkUri) };
+        }
+        catch (UriFormatException)
+        {
+            logger?.LogWarning($"Ignoring invalid help link '{helpLinkUri}' for diagnostic '{diagnosticId}'.");
+            return null;
+        }
     }
 
     public static LSP.SymbolKind NavigateToKindToSymbolKind(string kind)

@@ -32,14 +32,26 @@ public sealed class ProtocolConversionsTests : AbstractLanguageServerProtocolTes
         Assert.Null(ProtocolConversions.HelpLinkToCodeDescription(helpLinkUri));
     }
 
-    [Fact]
-    public void HelpLinkToCodeDescription_Valid()
+    [Theory]
+    [InlineData("aka.ms/GeneratedComInterfaceUsage")]
+    [InlineData("/relative/help")]
+    [InlineData("ht^tp://example.com/help")]
+    public void HelpLinkToCodeDescription_Invalid(string helpLinkUri)
     {
-        const string helpLinkUri = "https://example.com/help";
+        Assert.Null(ProtocolConversions.HelpLinkToCodeDescription(helpLinkUri));
+    }
 
+    [Theory]
+    [InlineData("https://go.microsoft.com/fwlink/?linkid=874285", "https://go.microsoft.com/fwlink/?linkid=874285")]
+    [InlineData("https://example.com/help", "https://example.com/help")]
+    [InlineData("http://example.com/help", "http://example.com/help")]
+    [InlineData("custom://example.com/help", "custom://example.com/help")]
+    [InlineData("file:///C:/help", "file:///C:/help")]
+    public void HelpLinkToCodeDescription_Valid(string helpLinkUri, string expectedUri)
+    {
         var codeDescription = ProtocolConversions.HelpLinkToCodeDescription(helpLinkUri);
 
-        Assert.Equal(helpLinkUri, codeDescription?.Href.ToString());
+        Assert.Equal(expectedUri, codeDescription?.Href.ToString());
     }
 
     [Fact]

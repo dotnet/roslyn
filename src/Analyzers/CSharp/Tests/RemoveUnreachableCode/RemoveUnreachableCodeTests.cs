@@ -667,6 +667,62 @@ public sealed class RemoveUnreachableCodeTests
             }
             """);
 
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86716")]
+    public Task TestFixAllNestedUnreachableLambda()
+        => VerifyCS.VerifyCodeFixAsync(
+            """
+            class C
+            {
+                void M()
+                {
+                    throw new System.Exception();
+            [|        System.Action action = () =>
+                    {
+                        return;
+            [|            System.Console.WriteLine();
+            |]        };
+            |]    }
+            }
+            """,
+            """
+            class C
+            {
+                void M()
+                {
+                    throw new System.Exception();
+                }
+            }
+            """);
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86716")]
+    public Task TestFixAllNestedUnreachableSwitchInSubsequentSection()
+        => VerifyCS.VerifyCodeFixAsync(
+            """
+            class C
+            {
+                void M(int x)
+                {
+                    return;
+            [|        System.Console.WriteLine(x);
+            |][|        switch (x)
+                    {
+                        case 1:
+            [|                return;
+            |][|                System.Console.WriteLine();
+            |]        }
+            |]    }
+            }
+            """,
+            """
+            class C
+            {
+                void M(int x)
+                {
+                    return;
+                }
+            }
+            """);
+
     [Fact]
     public Task TestInUnreachableInSwitchSection1()
         => VerifyCS.VerifyCodeFixAsync(

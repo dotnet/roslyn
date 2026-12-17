@@ -29,6 +29,10 @@
     <AvailableItemName Include="VSCTCompile" />
   </ItemGroup>
 
+  <ItemGroup Condition="'$(IsVsixProject)' == 'true' and '$(CreateVsixContainer)' != 'false'">
+    <ProjectCapability Include="CreateVsixContainer" />
+  </ItemGroup>
+
   <Target Name="_IncludeVsixLocalOnlyItems">
     <!-- This is shamelessly ripped from Microsoft.VsSDK.targets -->
     <ItemGroup>
