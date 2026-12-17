@@ -2072,6 +2072,31 @@ namespace Microsoft.CodeAnalysis.CSharp.CodeGen
                     callKind = CallKind.Call;
                 }
 
+#if DEBUG
+                if (callKind == CallKind.ConstrainedCallVirt &&
+                    receiver.Type.IsRefLikeOrAllowsRefLikeType() &&
+                    !actualMethodTargetedByTheCall.ContainingType.IsInterface)
+                {
+                    Debug.Assert(receiver.Type is not TypeParameterSymbol,
+                            "We don't think it's possible for a type parameter symbol to get here. If this assert fires, ensure we can actually correctly emit the call.");
+                    var receiverType = (NamedTypeSymbol)receiver.Type;
+                    var leastOverriddenMethod = actualMethodTargetedByTheCall.GetLeastOverriddenMethod(receiverType);
+                    Debug.Assert(leastOverriddenMethod.IsDefinition, "The below check depends on this fact. If this fails, update the the below check to account for non-definitions.");
+                    bool hasMethodImplementation = false;
+                    foreach (var member in receiverType.GetMembers())
+                    {
+                        if (member is MethodSymbol { OverriddenMethod: { } overriddenMethod } &&
+                            overriddenMethod.GetLeastOverriddenMethod(receiverType) == (object)leastOverriddenMethod)
+                        {
+                            hasMethodImplementation = true;
+                            break;
+                        }
+                    }
+
+                    Debug.Assert(hasMethodImplementation, $"Attempting to call {actualMethodTargetedByTheCall.Name} on a reflike type without an implementation of that method.");
+                }
+#endif
+
                 // Devirtualizing of calls to effectively sealed methods.
                 if (callKind == CallKind.CallVirt)
                 {
