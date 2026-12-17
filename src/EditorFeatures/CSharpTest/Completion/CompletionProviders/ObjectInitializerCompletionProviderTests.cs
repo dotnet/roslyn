@@ -901,7 +901,7 @@ public sealed class ObjectInitializerCompletionProviderTests : AbstractCSharpCom
             """, "Value");
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/24612")]
-    public async Task ObjectInitializerOfGenericTypeСonstraint1()
+    public async Task ObjectInitializerOfGenericTypeConstraint1()
     {
         var markup = """
             internal interface IExample
@@ -928,7 +928,7 @@ public sealed class ObjectInitializerCompletionProviderTests : AbstractCSharpCom
     }
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/24612")]
-    public Task ObjectInitializerOfGenericTypeСonstraint2()
+    public Task ObjectInitializerOfGenericTypeConstraint2()
         => VerifyNoItemsExistAsync("""
             internal class Example
             {
@@ -944,7 +944,7 @@ public sealed class ObjectInitializerCompletionProviderTests : AbstractCSharpCom
             """);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/24612")]
-    public async Task ObjectInitializerOfGenericTypeСonstraint3()
+    public async Task ObjectInitializerOfGenericTypeConstraint3()
     {
         var markup = """
             internal class Example
@@ -965,7 +965,7 @@ public sealed class ObjectInitializerCompletionProviderTests : AbstractCSharpCom
     }
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/24612")]
-    public Task ObjectInitializerOfGenericTypeСonstraint4()
+    public Task ObjectInitializerOfGenericTypeConstraint4()
         => VerifyNoItemsExistAsync("""
             internal class Example
             {

@@ -467,17 +467,25 @@ internal sealed class CoreXT
                     continue;
                 }
 
+                var scopePath = propPath;
                 if (propPath.EndsWith(@"\**\*.props"))
                 {
-                    await ProcessPropsPath(propPath[..propPath.IndexOf(@"\**\*.props")], versionDescriptor);
+                    scopePath = propPath[..propPath.IndexOf(@"\**\*.props")];
                 }
                 else if (propPath.EndsWith(@"\*.props"))
                 {
-                    await ProcessPropsPath(propPath[..propPath.IndexOf(@"\*.props")], versionDescriptor);
+                    scopePath = propPath[..propPath.IndexOf(@"\*.props")];
                 }
-                else
+
+                try
                 {
-                    await ProcessPropsPath(propPath, versionDescriptor);
+                    await ProcessPropsPath(scopePath, versionDescriptor);
+                }
+                catch (VssServiceException ex) when (ex.IsFileNotFound())
+                {
+                    // Some imports are optional and not committed to the VS repo, such as a
+                    // conditional import of the gitignored Directory.Packages.props.user.
+                    RoslynInsertionTool.LogInformation($"Skipping import '{propPath}' because it was not found in the VS repo.");
                 }
             }
         }

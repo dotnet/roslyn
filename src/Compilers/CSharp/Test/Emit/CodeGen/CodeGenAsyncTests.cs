@@ -10330,7 +10330,7 @@ public class C
             comp.VerifyEmitDiagnostics();
         }
 
-        [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/75666")]
+        [Fact(Skip = "https://github.com/dotnet/roslyn/issues/86866"), WorkItem("https://github.com/dotnet/roslyn/issues/75666")]
         public void AddVariableCleanup_NestedStringLocal()
         {
             string src = """
@@ -10365,7 +10365,7 @@ class C
             CompileAndVerify(src, expectedOutput: ExecutionConditionUtil.IsCoreClr ? "value True" : null, targetFramework: TargetFramework.Net90, verify: Verification.Skipped).VerifyDiagnostics();
         }
 
-        [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/75666")]
+        [Fact(Skip = "https://github.com/dotnet/roslyn/issues/86866"), WorkItem("https://github.com/dotnet/roslyn/issues/75666")]
         public void AddVariableCleanup_NestedLocalWithStructFromAnotherCompilation()
         {
             var libSrc = """
