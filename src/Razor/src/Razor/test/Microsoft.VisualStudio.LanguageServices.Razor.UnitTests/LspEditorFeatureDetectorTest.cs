@@ -22,7 +22,7 @@ public class LspEditorFeatureDetectorTest(ITestOutputHelper testOutput) : Toolin
         { true, true },  // .Net Core project
     };
 
-    [UITheory]
+    [Theory]
     [MemberData(nameof(IsLspEditorEnabledAndSupportedTestData))]
     public void IsLspEditorEnabledAndSupported(
         bool hasDotNetCoreCSharpCapability,

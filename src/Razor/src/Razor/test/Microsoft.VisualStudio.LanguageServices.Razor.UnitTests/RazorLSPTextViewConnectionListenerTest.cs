@@ -18,7 +18,7 @@ namespace Microsoft.VisualStudio.Razor;
 
 public class RazorLSPTextViewConnectionListenerTest(ITestOutputHelper testOutput) : ToolingTestBase(testOutput)
 {
-    [UITheory]
+    [Theory]
     [InlineData(false, false, false)]
     [InlineData(false, false, true)]
     [InlineData(false, true, false)]
