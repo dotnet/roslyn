@@ -52,10 +52,11 @@
               <Binding Path="DataContext.SortOption" RelativeSource="{RelativeSource AncestorType={x:Type UserControl}}" />
             </MultiBinding>
           </HierarchicalDataTemplate.ItemsSource>
-          <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+          <self:DocumentSymbolHeader Orientation="Horizontal" VerticalAlignment="Center"
+                                     SymbolReselected="NavigateToSymbol">
             <imaging:CrispImage Margin="{x:Static styles:Spacings.RightXS}" Moniker="{Binding ImageMoniker}" />
             <ctrls:TextBlock Text="{Binding Data.Name}" />
-          </StackPanel>
+          </self:DocumentSymbolHeader>
         </HierarchicalDataTemplate>
       </TreeView.Resources>
       <TreeView.ItemContainerStyle>

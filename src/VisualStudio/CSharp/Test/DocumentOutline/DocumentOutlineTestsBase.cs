@@ -69,9 +69,9 @@ public abstract class DocumentOutlineTestsBase
         .AddParts(typeof(TestLspLoggerFactory))
         .RemoveParts(typeof(MockWorkspaceEventListenerProvider));
 
-    protected async Task<DocumentOutlineTestMocks> CreateMocksAsync(string code)
+    protected async Task<DocumentOutlineTestMocks> CreateMocksAsync(string code, string language = LanguageNames.CSharp)
     {
-        var workspace = EditorTestWorkspace.CreateCSharp(code, composition: s_composition);
+        var workspace = EditorTestWorkspace.Create(language, compilationOptions: null, parseOptions: null, files: [code], composition: s_composition);
         var threadingContext = workspace.GetService<IThreadingContext>();
 
         var testLspServer = await CreateTestLspServerAsync(workspace);
