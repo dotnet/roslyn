@@ -176,6 +176,10 @@ internal sealed class BuildHostProcessManager : IAsyncDisposable
                 }
                 else if (PathUtilities.Comparer.Equals(processPath, dotnetPath))
                 {
+                    // The executable matches, but this first launch didn't pass an explicit dotnetPath, so it inherited our
+                    // DOTNET_ROOT* and DOTNET_HOST_PATH values unchanged. Those can still point at another installation
+                    // (affecting runtime resolution and tasks that launch dotnet). Relaunching with an explicit dotnetPath
+                    // normalizes them, so we only reuse this process when the inherited values are compatible.
                     if (HasCompatibleDotNetEnvironment(processStartInfo.Environment, dotnetPath))
                     {
                         return buildHostProcess;

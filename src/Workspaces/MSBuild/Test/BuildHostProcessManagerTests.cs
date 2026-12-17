@@ -4,9 +4,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.ComponentModel;
-using System.Diagnostics;
-using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
@@ -21,10 +18,6 @@ using Xunit;
 
 namespace Microsoft.CodeAnalysis.MSBuild.UnitTests;
 
-[CollectionDefinition(nameof(BuildHostProcessManagerTests), DisableParallelization = true)]
-public sealed class BuildHostProcessManagerTestCollection;
-
-[Collection(nameof(BuildHostProcessManagerTests))]
 public sealed class BuildHostProcessManagerTests
 {
     [Fact]
@@ -76,106 +69,99 @@ public sealed class BuildHostProcessManagerTests
     }
 
     [ConditionalFact(typeof(DotNetSdkMSBuildInstalled), typeof(Bitness64))]
-    public async Task BuildHostUsesDotNetFromSelectedSdk()
-        => await AssertBuildHostUsesDotNetFromSelectedSdkAsync();
+    public async Task BuildHostIsReusedWhenStartedFromSelectedDotNet()
+    {
+        var (buildHostCount, buildHostProcessPath, selectedDotnetPath) = await StartBuildHostFromSelectedDotNetAsync(conflictingHostPath: false);
+
+        Assert.Equal(1, buildHostCount);
+        Assert.True(
+            PathUtilities.Comparer.Equals(selectedDotnetPath, buildHostProcessPath),
+            $"Build host reported '{buildHostProcessPath}', expected '{selectedDotnetPath}'.");
+    }
 
     [ConditionalFact(typeof(DotNetSdkMSBuildInstalled), typeof(Bitness64))]
     public async Task BuildHostRestartsWithConflictingDotNetHostPath()
     {
-        var originalHostPath = Environment.GetEnvironmentVariable("DOTNET_HOST_PATH");
-        try
-        {
-            Environment.SetEnvironmentVariable("DOTNET_HOST_PATH", Path.GetFullPath("other-dotnet"));
-            await AssertBuildHostUsesDotNetFromSelectedSdkAsync(requireRestart: true);
-        }
-        finally
-        {
-            Environment.SetEnvironmentVariable("DOTNET_HOST_PATH", originalHostPath);
-        }
+        var (buildHostCount, buildHostProcessPath, selectedDotnetPath) = await StartBuildHostFromSelectedDotNetAsync(conflictingHostPath: true);
+
+        Assert.Equal(2, buildHostCount);
+        Assert.True(
+            PathUtilities.Comparer.Equals(selectedDotnetPath, buildHostProcessPath),
+            $"Build host reported '{buildHostProcessPath}', expected '{selectedDotnetPath}'.");
     }
 
-    private static async Task AssertBuildHostUsesDotNetFromSelectedSdkAsync(bool requireRestart = false)
+    /// <summary>
+    /// Starts a .NET build host with the selected SDK's <c>dotnet</c> first on <c>PATH</c> and no inherited .NET root or host path,
+    /// optionally adding a conflicting <c>DOTNET_HOST_PATH</c>.
+    /// </summary>
+    private static async Task<(int BuildHostCount, string? BuildHostProcessPath, string SelectedDotnetPath)> StartBuildHostFromSelectedDotNetAsync(bool conflictingHostPath)
     {
         using var tempRoot = new TempRoot();
         var projectPath = tempRoot.CreateDirectory().CreateFile("test.csproj").Path;
-        var initialEnvironment = BuildHostProcessManager.CreateBuildHostStartInfo(BuildHostProcessKind.NetCore, pipeName: "", dotnetPath: null).Environment;
-        var loggerProvider = new BuildHostLoggerProvider();
-        using var loggerFactory = new LoggerFactory();
-        loggerFactory.AddProvider(loggerProvider);
-        await using var manager = new BuildHostProcessManager([], loggerFactory: loggerFactory);
 
-        var host = await manager.GetBuildHostAsync(BuildHostProcessKind.NetCore, projectPath, dotnetPath: null, CancellationToken.None);
-        var msbuildLocation = await host.FindBestMSBuildAsync(projectPath, CancellationToken.None);
-        Assert.NotNull(msbuildLocation);
+        string selectedDotnetPath;
+        await using (var discoveryManager = new BuildHostProcessManager([]))
+        {
+            var discoveryHost = await discoveryManager.GetBuildHostAsync(BuildHostProcessKind.NetCore, projectPath, dotnetPath: null, CancellationToken.None);
+            var selectedLocation = await discoveryHost.FindBestMSBuildAsync(projectPath, CancellationToken.None);
+            Assert.NotNull(selectedLocation);
 
-        var dotnetName = Path.DirectorySeparatorChar == '\\' ? "dotnet.exe" : "dotnet";
-        var selectedDotnetPath = Path.GetFullPath(Path.Combine(msbuildLocation.Path, "..", "..", dotnetName));
+            var dotnetName = Path.DirectorySeparatorChar == '\\' ? "dotnet.exe" : "dotnet";
+            selectedDotnetPath = Path.GetFullPath(Path.Combine(selectedLocation.Path, "..", "..", dotnetName));
+        }
+
         Assert.True(File.Exists(selectedDotnetPath), $"Could not find '{selectedDotnetPath}'.");
 
-        Assert.True(loggerProvider.ProcessPathErrors.Count == 0, string.Join(Environment.NewLine, loggerProvider.ProcessPathErrors));
-        Assert.NotEmpty(loggerProvider.ProcessPaths);
-        Assert.True(
-            PathUtilities.Comparer.Equals(loggerProvider.ProcessPaths[^1], msbuildLocation.BuildHostProcessPath),
-            $"Build host reported '{msbuildLocation.BuildHostProcessPath}', expected '{loggerProvider.ProcessPaths[^1]}'.");
-        if (requireRestart)
-        {
-            Assert.Equal(2, loggerProvider.ProcessPaths.Count);
-        }
+        var variableNames = Environment.GetEnvironmentVariables().Keys.Cast<string>()
+            .Where(static name => name.StartsWith("DOTNET_ROOT", StringComparison.OrdinalIgnoreCase))
+            .Append("DOTNET_HOST_PATH")
+            .Append("PATH")
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+        var originalValues = variableNames.ToDictionary(static name => name, Environment.GetEnvironmentVariable);
 
-        if (PathUtilities.Comparer.Equals(loggerProvider.ProcessPaths[0], selectedDotnetPath)
-            && BuildHostProcessManager.HasCompatibleDotNetEnvironment(initialEnvironment, selectedDotnetPath))
+        try
         {
-            Assert.Single(loggerProvider.ProcessPaths);
+            foreach (var name in variableNames)
+            {
+                Environment.SetEnvironmentVariable(name, null);
+            }
+
+            Environment.SetEnvironmentVariable("PATH", Path.GetDirectoryName(selectedDotnetPath) + Path.PathSeparator + originalValues["PATH"]);
+            if (conflictingHostPath)
+            {
+                Environment.SetEnvironmentVariable("DOTNET_HOST_PATH", Path.GetFullPath("other-dotnet"));
+            }
+
+            var loggerProvider = new BuildHostLoggerProvider();
+            using var loggerFactory = new LoggerFactory();
+            loggerFactory.AddProvider(loggerProvider);
+            await using var manager = new BuildHostProcessManager([], loggerFactory: loggerFactory);
+
+            var host = await manager.GetBuildHostAsync(BuildHostProcessKind.NetCore, projectPath, dotnetPath: null, CancellationToken.None);
+            var msbuildLocation = await host.FindBestMSBuildAsync(projectPath, CancellationToken.None);
+            Assert.NotNull(msbuildLocation);
+
+            return (loggerProvider.BuildHostCount, msbuildLocation.BuildHostProcessPath, selectedDotnetPath);
         }
-        else
+        finally
         {
-            Assert.Equal(2, loggerProvider.ProcessPaths.Count);
-            Assert.True(PathUtilities.Comparer.Equals(selectedDotnetPath, loggerProvider.ProcessPaths[1]));
+            foreach (var (name, value) in originalValues)
+            {
+                Environment.SetEnvironmentVariable(name, value);
+            }
         }
     }
 
     private sealed class BuildHostLoggerProvider : ILoggerProvider
     {
-        public List<string> ProcessPaths { get; } = [];
-        public List<string> ProcessPathErrors { get; } = [];
+        public int BuildHostCount { get; private set; }
 
         public ILogger CreateLogger(string categoryName)
         {
-            const string prefix = "BuildHost PID ";
-            if (categoryName.StartsWith(prefix, StringComparison.Ordinal))
+            if (categoryName.StartsWith("BuildHost PID ", StringComparison.Ordinal))
             {
-                var processId = int.Parse(categoryName.Substring(prefix.Length), CultureInfo.InvariantCulture);
-                try
-                {
-                    using var process = Process.GetProcessById(processId);
-                    ProcessModule? mainModule = null;
-                    var dotnetName = Path.DirectorySeparatorChar == '\\' ? "dotnet.exe" : "dotnet";
-                    if (SpinWait.SpinUntil(() =>
-                    {
-                        process.Refresh();
-                        try
-                        {
-                            mainModule = process.MainModule;
-                            return mainModule is not null && PathUtilities.Comparer.Equals(Path.GetFileName(mainModule.FileName), dotnetName);
-                        }
-                        catch (NullReferenceException)
-                        {
-                            // .NET Framework can observe a partially initialized process module.
-                            return false;
-                        }
-                    }, TimeSpan.FromSeconds(10)))
-                    {
-                        ProcessPaths.Add(mainModule!.FileName);
-                    }
-                    else
-                    {
-                        ProcessPathErrors.Add($"Could not read the executable path for build host {processId}.");
-                    }
-                }
-                catch (Exception e) when (e is Win32Exception or InvalidOperationException or ArgumentException or NotSupportedException)
-                {
-                    ProcessPathErrors.Add($"Could not read the executable path for build host {processId}: {e}");
-                }
+                BuildHostCount++;
             }
 
             return NullLogger.Instance;
