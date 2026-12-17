@@ -14620,6 +14620,75 @@ public struct Vec4
                 Diagnostic(ErrorCode.ERR_CallArgMixing, "..new Source()").WithArguments("Destination.Add(System.Span<int>)", "item").WithLocation(28, 32));
         }
 
+        [Fact]
+        public void CollectionExpression_Spread_Current_DoesNotEscapeEnumerator()
+        {
+            var source = """
+                using System;
+                using System.Collections;
+                using System.Collections.Generic;
+                using System.Diagnostics.CodeAnalysis;
+
+                struct Source
+                {
+                    public Enumerator GetEnumerator() => default;
+                }
+
+                ref struct Enumerator
+                {
+                    int _value;
+                    public bool MoveNext() => false;
+                    [UnscopedRef] public Span<int> Current => new Span<int>(ref _value);
+                }
+
+                ref struct Destination : IEnumerable<Span<int>>
+                {
+                    Span<int> _item;
+                    public Destination(Span<int> seed) => _item = seed;
+                    public void Add(Span<int> item) => _item = item;
+                    public IEnumerator<Span<int>> GetEnumerator() => throw null;
+                    IEnumerator IEnumerable.GetEnumerator() => throw null;
+                }
+
+                class C
+                {
+                    static void M()
+                    {
+                        Span<int> seed = stackalloc int[1];
+                        Destination d = [with(seed), ..new Source()];
+                    }
+
+                    static void Explicit()
+                    {
+                        Span<int> seed = stackalloc int[1];
+                        Destination d = new Destination(seed);
+                        {
+                            Source source = new Source();
+                            Enumerator e = source.GetEnumerator();
+                            while (e.MoveNext())
+                            {
+                                Span<int> item = e.Current;
+                                d.Add(item);
+                            }
+                        }
+                    }
+                }
+                """;
+            CreateCompilation(source, targetFramework: TargetFramework.Net100).VerifyDiagnostics(
+                // (32,38): error CS8352: Cannot use variable '..new Source()' in this context because it may expose referenced variables outside of their declaration scope
+                //                 Destination d = [with(seed), ..new Source()];
+                Diagnostic(ErrorCode.ERR_EscapeVariable, "..new Source()").WithArguments("..new Source()").WithLocation(32, 38),
+                // (32,38): error CS8350: This combination of arguments to 'Destination.Add(Span<int>)' is disallowed because it may expose variables referenced by parameter 'item' outside of their declaration scope
+                //                 Destination d = [with(seed), ..new Source()];
+                Diagnostic(ErrorCode.ERR_CallArgMixing, "..new Source()").WithArguments("Destination.Add(System.Span<int>)", "item").WithLocation(32, 38),
+                // (45,23): error CS8352: Cannot use variable 'item' in this context because it may expose referenced variables outside of their declaration scope
+                //                         d.Add(item);
+                Diagnostic(ErrorCode.ERR_EscapeVariable, "item").WithArguments("item").WithLocation(45, 23),
+                // (45,17): error CS8350: This combination of arguments to 'Destination.Add(Span<int>)' is disallowed because it may expose variables referenced by parameter 'item' outside of their declaration scope
+                //                         d.Add(item);
+                Diagnostic(ErrorCode.ERR_CallArgMixing, "d.Add(item)").WithArguments("Destination.Add(System.Span<int>)", "item").WithLocation(45, 17));
+        }
+
         [Theory, CombinatorialData, WorkItem("https://github.com/dotnet/roslyn/issues/65353")]
         public void Local_NestedLambda([CombinatorialRange(0, 3)] int nesting)
         {

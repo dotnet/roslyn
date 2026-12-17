@@ -1515,28 +1515,6 @@ namespace Microsoft.CodeAnalysis.CSharp
             return GetValEscape(conversion);
         }
 
-        private SafeContext GetSpreadElementEscape(BoundCollectionExpressionSpreadElement spread)
-        {
-            if (spread is
-                {
-                    HasErrors: false,
-                    EnumeratorInfoOpt: { InlineArraySpanType: WellKnownType.Unknown } info,
-                    Conversion: BoundConversion conversion,
-                    ExpressionPlaceholder: { } operand,
-                } &&
-                spread.Expression.Type is not ArrayTypeSymbol)
-            {
-                // Lowering can save the spread operand in a temporary before enumerating it.
-                using var scope = new LocalScope(this, ImmutableArray<LocalSymbol>.Empty);
-                AddPlaceholderScope(operand, SafeContextAndLocation.Create(GetValEscape(spread.Expression)));
-                Visit(conversion);
-                var enumeratorEscape = GetForEachEnumeratorEscape(info, conversion, operand, ThreeState.False);
-                return GetForEachCurrentEscape(info, spread.Syntax, enumeratorEscape, isRefIteration: false).ValEscape;
-            }
-
-            return GetValEscape(spread.Expression);
-        }
-
         public override BoundNode? VisitCollectionExpression(BoundCollectionExpression node)
         {
             SafeContext receiverScope;
@@ -1588,13 +1566,22 @@ namespace Microsoft.CodeAnalysis.CSharp
             {
                 if (element is BoundCollectionExpressionSpreadElement spreadElement)
                 {
+                    var enumeration = getSpreadEnumeration(spreadElement);
+
+                    // Keep the hidden enumerator's local scope active through the Add argument-mixing check.
+                    using var spreadScope = new LocalScope(this, ImmutableArray<LocalSymbol>.Empty, adjustDepth: enumeration.HasValue);
+
                     // Set up the element placeholder before computing the escape scope,
                     // since GetInvocationEscapeToReceiver may need to access it.
                     var spreadPlaceholders = ArrayBuilder<(BoundValuePlaceholderBase, SafeContextAndLocation)>.GetInstance();
 
-                    if (spreadElement.ElementPlaceholder != null)
+                    if (spreadElement.ElementPlaceholder is { } elementPlaceholder)
                     {
-                        spreadPlaceholders.Add((spreadElement.ElementPlaceholder, SafeContextAndLocation.Create(GetSpreadElementEscape(spreadElement))));
+                        var elementEscape = enumeration is { } e
+                            ? getSpreadElementEscape(spreadElement, e.Info, e.Conversion, e.Operand)
+                            : GetValEscape(spreadElement.Expression);
+
+                        spreadPlaceholders.Add((elementPlaceholder, SafeContextAndLocation.Create(elementEscape)));
                     }
 
                     using var _3 = new PlaceholderRegion(this, spreadPlaceholders);
@@ -1643,6 +1630,37 @@ namespace Microsoft.CodeAnalysis.CSharp
             }
 
             return null;
+
+            static (ForEachEnumeratorInfo Info, BoundConversion Conversion, BoundCollectionExpressionSpreadExpressionPlaceholder Operand)?
+                getSpreadEnumeration(BoundCollectionExpressionSpreadElement spread)
+            {
+                if (spread is
+                    {
+                        HasErrors: false,
+                        EnumeratorInfoOpt: { InlineArraySpanType: WellKnownType.Unknown } info,
+                        Conversion: BoundConversion conversion,
+                        ExpressionPlaceholder: { } operand,
+                    } &&
+                        spread.Expression.Type is not ArrayTypeSymbol)
+                {
+                    return (info, conversion, operand);
+                }
+
+                return null;
+            }
+
+            SafeContext getSpreadElementEscape(
+                BoundCollectionExpressionSpreadElement spread,
+                ForEachEnumeratorInfo info,
+                BoundConversion conversion,
+                BoundCollectionExpressionSpreadExpressionPlaceholder operand)
+            {
+                // Lowering can save the spread operand in a temporary before enumerating it.
+                AddPlaceholderScope(operand, SafeContextAndLocation.Create(GetValEscape(spread.Expression)));
+                Visit(conversion);
+                var enumeratorEscape = GetForEachEnumeratorEscape(info, conversion, operand, ThreeState.False);
+                return GetForEachCurrentEscape(info, spread.Syntax, enumeratorEscape, isRefIteration: false).ValEscape;
+            }
         }
 
         private static void Error(BindingDiagnosticBag diagnostics, ErrorCode code, SyntaxNodeOrToken syntax, params object[] args)
