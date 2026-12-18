@@ -97,7 +97,7 @@ namespace Microsoft.CodeAnalysis.BannedApiAnalyzers.UnitTests
             };
 
             csharpTest.ExpectedDiagnostics.Add(GetCSharpResultAt(0, SymbolIsBannedAnalyzer.SymbolIsBannedRule, "Banned", ""));
-            await csharpTest.RunAsync();
+            await csharpTest.RunAsync(TestContext.Current.CancellationToken);
 
             var basicTest = new VerifyVB.Test
             {
@@ -123,7 +123,7 @@ namespace Microsoft.CodeAnalysis.BannedApiAnalyzers.UnitTests
             };
 
             basicTest.ExpectedDiagnostics.Add(GetBasicResultAt(0, SymbolIsBannedAnalyzer.SymbolIsBannedRule, "Banned", ""));
-            await basicTest.RunAsync();
+            await basicTest.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -184,7 +184,7 @@ namespace Microsoft.CodeAnalysis.BannedApiAnalyzers.UnitTests
             };
 
             csharpTest.ExpectedDiagnostics.Add(GetCSharpResultAt(1, SymbolIsBannedAnalyzer.SymbolIsBannedRule, "Banned", ""));
-            await csharpTest.RunAsync();
+            await csharpTest.RunAsync(TestContext.Current.CancellationToken);
 
             var basicTest = new VerifyVB.Test
             {
@@ -230,7 +230,7 @@ namespace Microsoft.CodeAnalysis.BannedApiAnalyzers.UnitTests
             };
 
             basicTest.ExpectedDiagnostics.Add(GetBasicResultAt(1, SymbolIsBannedAnalyzer.SymbolIsBannedRule, "Banned", ""));
-            await basicTest.RunAsync();
+            await basicTest.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -292,7 +292,7 @@ namespace Microsoft.CodeAnalysis.BannedApiAnalyzers.UnitTests
             };
 
             csharpTest.ExpectedDiagnostics.Add(GetCSharpResultAt(1, SymbolIsBannedAnalyzer.SymbolIsBannedRule, "Banned", ""));
-            await csharpTest.RunAsync();
+            await csharpTest.RunAsync(TestContext.Current.CancellationToken);
 
             var basicTest = new VerifyVB.Test
             {
@@ -339,7 +339,7 @@ namespace Microsoft.CodeAnalysis.BannedApiAnalyzers.UnitTests
             };
 
             basicTest.ExpectedDiagnostics.Add(GetBasicResultAt(1, SymbolIsBannedAnalyzer.SymbolIsBannedRule, "Banned", ""));
-            await basicTest.RunAsync();
+            await basicTest.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -417,7 +417,7 @@ namespace Microsoft.CodeAnalysis.BannedApiAnalyzers.UnitTests
 
             csharpTest.ExpectedDiagnostics.Add(GetCSharpResultAt(1, SymbolIsBannedAnalyzer.SymbolIsBannedRule, "Banned", ""));
             csharpTest.ExpectedDiagnostics.Add(GetCSharpResultAt(2, SymbolIsBannedAnalyzer.SymbolIsBannedRule, "Banned", ""));
-            await csharpTest.RunAsync();
+            await csharpTest.RunAsync(TestContext.Current.CancellationToken);
 
             var basicTest = new VerifyVB.Test
             {
@@ -477,7 +477,7 @@ namespace Microsoft.CodeAnalysis.BannedApiAnalyzers.UnitTests
 
             basicTest.ExpectedDiagnostics.Add(GetBasicResultAt(1, SymbolIsBannedAnalyzer.SymbolIsBannedRule, "Banned", ""));
             basicTest.ExpectedDiagnostics.Add(GetBasicResultAt(2, SymbolIsBannedAnalyzer.SymbolIsBannedRule, "Banned", ""));
-            await basicTest.RunAsync();
+            await basicTest.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -521,7 +521,7 @@ namespace Microsoft.CodeAnalysis.BannedApiAnalyzers.UnitTests
                 },
             };
 
-            await csharpTest.RunAsync();
+            await csharpTest.RunAsync(TestContext.Current.CancellationToken);
 
             var basicTest = new VerifyVB.Test
             {
@@ -557,7 +557,7 @@ namespace Microsoft.CodeAnalysis.BannedApiAnalyzers.UnitTests
                 },
             };
 
-            await basicTest.RunAsync();
+            await basicTest.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -606,7 +606,7 @@ namespace Microsoft.CodeAnalysis.BannedApiAnalyzers.UnitTests
 
             csharpTest.ExpectedDiagnostics.Add(GetCSharpResultAt(0, SymbolIsBannedAnalyzer.SymbolIsBannedRule, "BannedAttribute", ""));
             csharpTest.ExpectedDiagnostics.Add(GetCSharpResultAt(0, SymbolIsBannedAnalyzer.SymbolIsBannedRule, "BannedAttribute", ""));
-            await csharpTest.RunAsync();
+            await csharpTest.RunAsync(TestContext.Current.CancellationToken);
 
             var basicTest = new VerifyVB.Test
             {
@@ -646,7 +646,7 @@ namespace Microsoft.CodeAnalysis.BannedApiAnalyzers.UnitTests
 
             basicTest.ExpectedDiagnostics.Add(GetBasicResultAt(0, SymbolIsBannedAnalyzer.SymbolIsBannedRule, "BannedAttribute", ""));
             basicTest.ExpectedDiagnostics.Add(GetBasicResultAt(0, SymbolIsBannedAnalyzer.SymbolIsBannedRule, "BannedAttribute", ""));
-            await basicTest.RunAsync();
+            await basicTest.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -693,7 +693,7 @@ namespace Microsoft.CodeAnalysis.BannedApiAnalyzers.UnitTests
                 },
             };
 
-            await csharpTest.RunAsync();
+            await csharpTest.RunAsync(TestContext.Current.CancellationToken);
 
             var basicTest = new VerifyVB.Test
             {
@@ -731,7 +731,7 @@ namespace Microsoft.CodeAnalysis.BannedApiAnalyzers.UnitTests
                 },
             };
 
-            await basicTest.RunAsync();
+            await basicTest.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -788,7 +788,7 @@ namespace Microsoft.CodeAnalysis.BannedApiAnalyzers.UnitTests
             };
 
             csharpTest.ExpectedDiagnostics.Add(GetCSharpResultAt(0, SymbolIsBannedAnalyzer.SymbolIsBannedRule, "Banned", ""));
-            await csharpTest.RunAsync();
+            await csharpTest.RunAsync(TestContext.Current.CancellationToken);
 
             var basicTest = new VerifyVB.Test
             {
@@ -831,7 +831,7 @@ namespace Microsoft.CodeAnalysis.BannedApiAnalyzers.UnitTests
             };
 
             basicTest.ExpectedDiagnostics.Add(GetBasicResultAt(0, SymbolIsBannedAnalyzer.SymbolIsBannedRule, "Banned", ""));
-            await basicTest.RunAsync();
+            await basicTest.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -884,7 +884,7 @@ namespace Microsoft.CodeAnalysis.BannedApiAnalyzers.UnitTests
             };
 
             csharpTest.ExpectedDiagnostics.Add(GetCSharpResultAt(0, SymbolIsBannedAnalyzer.SymbolIsBannedRule, "Banned", ""));
-            await csharpTest.RunAsync();
+            await csharpTest.RunAsync(TestContext.Current.CancellationToken);
 
             var basicTest = new VerifyVB.Test
             {
@@ -925,7 +925,7 @@ namespace Microsoft.CodeAnalysis.BannedApiAnalyzers.UnitTests
             };
 
             basicTest.ExpectedDiagnostics.Add(GetBasicResultAt(0, SymbolIsBannedAnalyzer.SymbolIsBannedRule, "Banned", ""));
-            await basicTest.RunAsync();
+            await basicTest.RunAsync(TestContext.Current.CancellationToken);
         }
 
         #region Diagnostic tests
@@ -1007,7 +1007,7 @@ namespace Microsoft.CodeAnalysis.BannedApiAnalyzers.UnitTests
                 }
             };
 
-            await test.RunAsync();
+            await test.RunAsync(TestContext.Current.CancellationToken);
         }
 
         #region Comments in BannedSymbols.txt tests
@@ -1052,7 +1052,7 @@ namespace Microsoft.CodeAnalysis.BannedApiAnalyzers.UnitTests
                 }
             };
 
-            await test.RunAsync();
+            await test.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -1379,7 +1379,7 @@ namespace Microsoft.CodeAnalysis.BannedApiAnalyzers.UnitTests
                 }
             };
 
-            await test.RunAsync();
+            await test.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -2332,7 +2332,7 @@ namespace Microsoft.CodeAnalysis.BannedApiAnalyzers.UnitTests
                 }
             };
 
-            await test.RunAsync();
+            await test.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]

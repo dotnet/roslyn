@@ -214,7 +214,7 @@ public sealed class UseExpressionBodyForIndexersAnalyzerTests
             },
             NumberOfFixAllIterations = 2,
             NumberOfIncrementalIterations = 2,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestUseBlockBody3()

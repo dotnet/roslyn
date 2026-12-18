@@ -36,7 +36,7 @@ public sealed class RemoveUnnecessaryNullableWarningSuppressionsTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task KeepWhenNeeded2()
@@ -53,7 +53,7 @@ public sealed class RemoveUnnecessaryNullableWarningSuppressionsTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task RemoveWhenNotNeeded1()
@@ -81,7 +81,7 @@ public sealed class RemoveUnnecessaryNullableWarningSuppressionsTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task RemoveWhenNotNeeded_FixAll()
@@ -109,7 +109,7 @@ public sealed class RemoveUnnecessaryNullableWarningSuppressionsTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithDefaultAndTypeParameter()
@@ -126,7 +126,7 @@ public sealed class RemoveUnnecessaryNullableWarningSuppressionsTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInAttribute()
@@ -158,7 +158,7 @@ public sealed class RemoveUnnecessaryNullableWarningSuppressionsTests
                 {
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task KeepWhenNeeded_FieldInitializer()
@@ -172,7 +172,7 @@ public sealed class RemoveUnnecessaryNullableWarningSuppressionsTests
                     string s = null!;
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task KeepWhenNeeded_PropertyInitializer()
@@ -186,7 +186,7 @@ public sealed class RemoveUnnecessaryNullableWarningSuppressionsTests
                     public string S { get; } = null!;
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/81843")]
     public Task KeepWhenNeeded_PropertyInitializer_Net9()
@@ -203,5 +203,5 @@ public sealed class RemoveUnnecessaryNullableWarningSuppressionsTests
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net90,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 }

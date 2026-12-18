@@ -37,7 +37,7 @@ namespace Microsoft.CodeAnalysis.Analyzers.UnitTests
             {
                 ReferenceAssemblies = AdditionalMetadataReferences.DefaultWithoutRoslynSymbols,
                 TestState = { Sources = { source } },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -82,7 +82,7 @@ namespace Microsoft.CodeAnalysis.Analyzers.UnitTests
                         VerifyCS.Diagnostic().WithSpan(4, 7, 4, 21).WithArguments("SomeOtherClass", "IMyInterface", "https://example.com"),
                     },
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -124,7 +124,7 @@ namespace Microsoft.CodeAnalysis.Analyzers.UnitTests
                     },
                     AdditionalProjectReferences = { "DependencyProject" },
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         private const string AttributeStringBasic = """
@@ -160,7 +160,7 @@ namespace Microsoft.CodeAnalysis.Analyzers.UnitTests
             {
                 ReferenceAssemblies = AdditionalMetadataReferences.DefaultWithoutRoslynSymbols,
                 TestState = { Sources = { source } },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -214,7 +214,7 @@ namespace Microsoft.CodeAnalysis.Analyzers.UnitTests
                         VerifyVB.Diagnostic().WithSpan(6, 7, 6, 21).WithArguments("SomeOtherClass", "IMyInterface", "https://example.com"),
                     },
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -259,7 +259,7 @@ namespace Microsoft.CodeAnalysis.Analyzers.UnitTests
                     },
                     AdditionalProjectReferences = { "DependencyProject" },
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
     }
 }

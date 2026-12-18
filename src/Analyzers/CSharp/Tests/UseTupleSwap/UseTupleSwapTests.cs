@@ -37,7 +37,7 @@ public sealed class UseTupleSwapTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp6,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMissingWithFeatureOff()
@@ -58,7 +58,7 @@ public sealed class UseTupleSwapTests
             {
                 { CSharpCodeStyleOptions.PreferTupleSwap, false, CodeStyle.NotificationOption2.Silent }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestBasicCase()
@@ -99,7 +99,7 @@ public sealed class UseTupleSwapTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestArbitraryParens()
@@ -190,7 +190,7 @@ public sealed class UseTupleSwapTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestSimpleAssignment2()
@@ -207,7 +207,7 @@ public sealed class UseTupleSwapTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotSwap1()
@@ -224,7 +224,7 @@ public sealed class UseTupleSwapTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotSwap2()
@@ -241,7 +241,7 @@ public sealed class UseTupleSwapTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotSwap3()
@@ -258,7 +258,7 @@ public sealed class UseTupleSwapTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotSwap4()
@@ -275,7 +275,7 @@ public sealed class UseTupleSwapTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotSwap5()
@@ -292,7 +292,7 @@ public sealed class UseTupleSwapTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInSwitch()
@@ -377,7 +377,7 @@ public sealed class UseTupleSwapTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/58759")]
     public Task TestTopLevelStatements()
@@ -401,7 +401,7 @@ public sealed class UseTupleSwapTests
                 (args[1], args[0]) = (args[0], args[1]);
 
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/66427")]
     public Task NotOnRefStruct()
@@ -423,7 +423,7 @@ public sealed class UseTupleSwapTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/66427")]
     public Task OnNormalStruct()
@@ -459,7 +459,7 @@ public sealed class UseTupleSwapTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/66427")]
     public Task NotOnPointer()
@@ -476,5 +476,5 @@ public sealed class UseTupleSwapTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 }

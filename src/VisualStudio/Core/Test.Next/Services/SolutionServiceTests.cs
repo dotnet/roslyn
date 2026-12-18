@@ -509,7 +509,7 @@ public sealed class SolutionServiceTests
         Assert.Equal(solutionChecksum, await synched.CompilationState.GetChecksumAsync(CancellationToken.None));
 
         // Now freeze with some content
-        var documentIdentity = (await solution.Projects.Single().GetSourceGeneratedDocumentsAsync()).First().Identity;
+        var documentIdentity = (await solution.Projects.Single().GetSourceGeneratedDocumentsAsync(TestContext.Current.CancellationToken)).First().Identity;
         var frozenText1 = SourceText.From("// Hello, World!");
         var frozenSolution1 = solution.WithFrozenSourceGeneratedDocument(documentIdentity, DateTime.Now, frozenText1).Project.Solution;
 

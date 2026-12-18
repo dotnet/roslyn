@@ -45,14 +45,14 @@ public sealed class MetadataServiceTests : TestBase
         var path = typeof(object).Assembly.Location.Replace(@"\", @"\\");
         var syntaxTree = CSharpSyntaxTree.ParseText(
             $"""#r "{path}" """,
-            CSharpParseOptions.Default.WithKind(SourceCodeKind.Script));
+            CSharpParseOptions.Default.WithKind(SourceCodeKind.Script), cancellationToken: TestContext.Current.CancellationToken);
         var compilation = CSharpCompilation.CreateScriptCompilation(
             "Test",
             syntaxTree,
             options: new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary)
                 .WithMetadataReferenceResolver(resolver));
 
-        _ = compilation.GetDiagnostics();
+        _ = compilation.GetDiagnostics(TestContext.Current.CancellationToken);
 
         Assert.True(recordingMetadataService.RequestedProperties.HasValue);
         Assert.NotNull(recordingMetadataService.Reference);

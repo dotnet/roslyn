@@ -614,7 +614,7 @@ public sealed class ConvertSwitchStatementToExpressionTests
             }
             """,
             LanguageVersion = CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/42368")]
     public Task TestOnMultiCaseSection_CSharp9()
@@ -651,7 +651,7 @@ public sealed class ConvertSwitchStatementToExpressionTests
             }
             """,
             LanguageVersion = CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public async Task TestMissingOnMultiCompoundAssignment()
@@ -865,7 +865,7 @@ public sealed class ConvertSwitchStatementToExpressionTests
             {
                 { CSharpCodeStyleOptions.PreferSwitchExpression, true, NotificationOption2.Warning },
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/36995")]
@@ -1157,7 +1157,7 @@ public sealed class ConvertSwitchStatementToExpressionTests
                 Sources = { fixedCode },
                 MarkupHandling = MarkupMode.Allow,
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/37950")]
@@ -1287,7 +1287,7 @@ public sealed class ConvertSwitchStatementToExpressionTests
             {
                 { CSharpCodeStyleOptions.VarElsewhere, true, NotificationOption2.Silent },
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/38771")]
     public Task TestExplicitDeclaration_Interfaces2()
@@ -1351,7 +1351,7 @@ public sealed class ConvertSwitchStatementToExpressionTests
             {
                 { CSharpCodeStyleOptions.VarElsewhere, true, NotificationOption2.Silent },
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/38771")]
     public Task TestExplicitDeclaration_Interfaces3()
@@ -1415,7 +1415,7 @@ public sealed class ConvertSwitchStatementToExpressionTests
             {
                 { CSharpCodeStyleOptions.VarElsewhere, true, NotificationOption2.Silent },
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/38771")]
     public Task TestExplicitDeclaration_ClassInheritance()
@@ -1487,7 +1487,7 @@ public sealed class ConvertSwitchStatementToExpressionTests
             {
                 { CSharpCodeStyleOptions.VarElsewhere, true, NotificationOption2.Silent },
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/38771")]
     public Task TestExplicitDeclaration_ClassInheritance2()
@@ -1551,7 +1551,7 @@ public sealed class ConvertSwitchStatementToExpressionTests
             {
                 { CSharpCodeStyleOptions.VarElsewhere, true, NotificationOption2.Silent },
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/38771")]
     public Task TestImplicitDeclaration_ClassInheritance()
@@ -1615,7 +1615,7 @@ public sealed class ConvertSwitchStatementToExpressionTests
             {
                 { CSharpCodeStyleOptions.VarElsewhere, true, NotificationOption2.Silent },
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/38771")]
     public Task TestImplicitDeclaration_ClassInheritance2()
@@ -1679,7 +1679,7 @@ public sealed class ConvertSwitchStatementToExpressionTests
             {
                 { CSharpCodeStyleOptions.VarElsewhere, true, NotificationOption2.Silent },
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/38771")]
     public Task TestExplicitDeclaration_AllCasesDefaultLiteral()
@@ -1722,7 +1722,7 @@ public sealed class ConvertSwitchStatementToExpressionTests
             {
                 { CSharpCodeStyleOptions.VarForBuiltInTypes, true, NotificationOption2.Silent },
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestExplicitDeclaration_MixedDefaultLiteralDefaultParameter()
@@ -1765,7 +1765,7 @@ public sealed class ConvertSwitchStatementToExpressionTests
             {
                 { CSharpCodeStyleOptions.VarForBuiltInTypes, true, NotificationOption2.Silent },
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestImplicitDeclaration_AllCasesDefaultParameter()
@@ -1808,7 +1808,7 @@ public sealed class ConvertSwitchStatementToExpressionTests
             {
                 { CSharpCodeStyleOptions.VarForBuiltInTypes, true, NotificationOption2.Silent },
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestExplicitDeclaration_AllCasesDefaultParameter()
@@ -1851,7 +1851,7 @@ public sealed class ConvertSwitchStatementToExpressionTests
             {
                 { CSharpCodeStyleOptions.VarForBuiltInTypes, false, NotificationOption2.Silent },
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestExplicitDeclaration_DeclarationTypeDifferentFromAllCaseTypes()
@@ -1894,7 +1894,7 @@ public sealed class ConvertSwitchStatementToExpressionTests
             {
                 { CSharpCodeStyleOptions.VarForBuiltInTypes, true, NotificationOption2.Silent },
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/40198")]
     public async Task TestNotWithRefReturns()
@@ -2032,7 +2032,7 @@ public sealed class ConvertSwitchStatementToExpressionTests
             LanguageVersion = LanguageVersion.CSharp9,
         };
 
-        await test.RunAsync();
+        await test.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/44449")]
@@ -2073,7 +2073,7 @@ public sealed class ConvertSwitchStatementToExpressionTests
             LanguageVersion = LanguageVersion.CSharp9,
         };
 
-        await test.RunAsync();
+        await test.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/48006")]
@@ -2111,7 +2111,7 @@ public sealed class ConvertSwitchStatementToExpressionTests
             }
             """,
             LanguageVersion = CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/49788")]
     public Task TestParenthesizedExpression1()
@@ -2453,7 +2453,7 @@ public sealed class ConvertSwitchStatementToExpressionTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/61278")]
     public Task TestLeadingTrivia2()
@@ -2508,7 +2508,7 @@ public sealed class ConvertSwitchStatementToExpressionTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/77081")]
     public Task TestTupleSwitch()

@@ -41,7 +41,7 @@ public sealed class RemoveUnusedMembersTests
                     }
                 }
                 """
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory]
     [InlineData("public")]
@@ -58,7 +58,7 @@ public sealed class RemoveUnusedMembersTests
                     {{accessibility}} int _goo;
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory]
     [InlineData("public")]
@@ -75,7 +75,7 @@ public sealed class RemoveUnusedMembersTests
                     {{accessibility}} int _goo = 0;
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory]
     [InlineData("public")]
@@ -93,7 +93,7 @@ public sealed class RemoveUnusedMembersTests
                     private static readonly int _goo2 = 0;
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory]
     [InlineData("public")]
@@ -416,7 +416,7 @@ public sealed class RemoveUnusedMembersTests
                 DiagnosticResult.CompilerError("CS8805").WithSpan(1, 1, 1, 10),
             },
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public async Task EntryPointMethodNotFlagged_07()
@@ -445,7 +445,7 @@ public sealed class RemoveUnusedMembersTests
                 DiagnosticResult.CompilerError("CS8802").WithSpan("/0/Test1.cs", 1, 1, 1, 7),
             },
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -464,7 +464,7 @@ public sealed class RemoveUnusedMembersTests
             },
             FixedCode = code,
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -493,7 +493,7 @@ public sealed class RemoveUnusedMembersTests
                 DiagnosticResult.CompilerError("CS8802").WithSpan("/0/Test1.cs", 1, 1, 1, 7),
             },
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -846,7 +846,7 @@ public sealed class RemoveUnusedMembersTests
             TestCode = code,
             FixedCode = code,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/63892")]
@@ -869,7 +869,7 @@ public sealed class RemoveUnusedMembersTests
             TestCode = code,
             FixedCode = code,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/63892")]
@@ -893,7 +893,7 @@ public sealed class RemoveUnusedMembersTests
             TestCode = code,
             FixedCode = code,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/63892")]
@@ -917,7 +917,7 @@ public sealed class RemoveUnusedMembersTests
             TestCode = code,
             FixedCode = code,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/63892")]
@@ -941,7 +941,7 @@ public sealed class RemoveUnusedMembersTests
             TestCode = code,
             FixedCode = code,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/63892")]
@@ -964,7 +964,7 @@ public sealed class RemoveUnusedMembersTests
             TestCode = code,
             FixedCode = code,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -1270,7 +1270,7 @@ public sealed class RemoveUnusedMembersTests
             },
             FixedCode = code,
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -1399,7 +1399,7 @@ public sealed class RemoveUnusedMembersTests
                     public string _goo = nameof(M);
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/33765")]
     public async Task GenericMethodInNameOf()
@@ -1579,7 +1579,7 @@ public sealed class RemoveUnusedMembersTests
                     .WithMessage(string.Format(AnalyzersResources.Private_property_0_can_be_converted_to_a_method_as_its_get_accessor_is_never_invoked, "MyClass.P"))
                     .WithLocation(0),
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public async Task IndexerIsOnlyWritten()
@@ -2274,7 +2274,7 @@ public sealed class RemoveUnusedMembersTests
             """,
             CodeFixTestBehaviors = CodeFixTestBehaviors.FixOne,
             DiagnosticSelector = fixableDiagnostics => fixableDiagnostics[diagnosticIndex],
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -2440,7 +2440,7 @@ public sealed class RemoveUnusedMembersTests
         {
             TestState = { Sources = { source1, source2 } },
             FixedState = { Sources = { source1, source2 } },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -2463,7 +2463,7 @@ public sealed class RemoveUnusedMembersTests
         {
             TestState = { Sources = { source1, source2 } },
             FixedState = { Sources = { source1, source2 } },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -3146,7 +3146,7 @@ public sealed class RemoveUnusedMembersTests
         {
             TestState = { Sources = { source1, source2 } },
             FixedState = { Sources = { fixedSource1, fixedSource2 } },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/32702")]
@@ -3175,7 +3175,7 @@ public sealed class RemoveUnusedMembersTests
         {
             TestState = { Sources = { source1, source2 } },
             FixedState = { Sources = { source1, source2 } },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -3205,7 +3205,7 @@ public sealed class RemoveUnusedMembersTests
             TestState = { Sources = { source1, source2 } },
             FixedState = { Sources = { source1, source2 } },
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/32842")]
@@ -3340,7 +3340,7 @@ public sealed class RemoveUnusedMembersTests
                 """,
             LanguageVersion = LanguageVersion.CSharp13,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net90,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/75995")]
     public Task KeepUsedDeconstructMethod()
@@ -3367,7 +3367,7 @@ public sealed class RemoveUnusedMembersTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/75995")]
     public Task RemoveUnusedDeconstructMethod()
@@ -3405,7 +3405,7 @@ public sealed class RemoveUnusedMembersTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/69143")]
     public Task KeepInlineArrayInstanceMember()
@@ -3432,7 +3432,7 @@ public sealed class RemoveUnusedMembersTests
                 """,
             LanguageVersion = LanguageVersion.CSharp13,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net90,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/54972")]
     public Task TestNameof1()
@@ -3464,7 +3464,7 @@ public sealed class RemoveUnusedMembersTests
                 """,
             LanguageVersion = LanguageVersion.CSharp13,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net90,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/54972")]
     public Task TestNameof2()
@@ -3485,7 +3485,7 @@ public sealed class RemoveUnusedMembersTests
                 """,
             LanguageVersion = LanguageVersion.CSharp13,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net90,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/54972")]
     public Task TestNameof3()
@@ -3507,7 +3507,7 @@ public sealed class RemoveUnusedMembersTests
                 """,
             LanguageVersion = LanguageVersion.CSharp13,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net90,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/71847")]
     public Task TestRefFieldOnlyWrittenTo()
@@ -3536,7 +3536,7 @@ public sealed class RemoveUnusedMembersTests
                 """,
             LanguageVersion = LanguageVersion.CSharp13,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net90,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/71847")]
     public Task TestRefFieldNotReadOrWritten()
@@ -3583,7 +3583,7 @@ public sealed class RemoveUnusedMembersTests
                 """,
             LanguageVersion = LanguageVersion.CSharp13,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net90,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/77251")]
     public Task TestRefFieldWrittenNotRead()
@@ -3610,7 +3610,7 @@ public sealed class RemoveUnusedMembersTests
                 """,
             LanguageVersion = LanguageVersion.CSharp13,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net90,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/80645")]
     public Task PrivateExtensionBlockMethod_01()
@@ -3632,7 +3632,7 @@ public sealed class RemoveUnusedMembersTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task PrivateExtensionBlockMethod_02()
@@ -3657,7 +3657,7 @@ public sealed class RemoveUnusedMembersTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task PrivateExtensionBlockMethod_03()
@@ -3679,7 +3679,7 @@ public sealed class RemoveUnusedMembersTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task PrivateExtensionBlockMethod_04()
@@ -3697,7 +3697,7 @@ public sealed class RemoveUnusedMembersTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task PrivateExtensionBlockMethod_05()
@@ -3715,7 +3715,7 @@ public sealed class RemoveUnusedMembersTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task PrivateExtensionBlockMethod_06()
@@ -3733,7 +3733,7 @@ public sealed class RemoveUnusedMembersTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task PrivateExtensionBlockMethod_07()
@@ -3755,7 +3755,7 @@ public sealed class RemoveUnusedMembersTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task PrivateExtensionBlockMethod_08()
@@ -3773,7 +3773,7 @@ public sealed class RemoveUnusedMembersTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task PrivateExtensionBlockMethod_09()
@@ -3795,7 +3795,7 @@ public sealed class RemoveUnusedMembersTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task PrivateExtensionBlockMethod_10()
@@ -3819,7 +3819,7 @@ public sealed class RemoveUnusedMembersTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/80645")]
     public Task PrivateExtensionBlockMethod_11()
@@ -3841,7 +3841,7 @@ public sealed class RemoveUnusedMembersTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task PrivateExtensionBlockMethod_12()
@@ -3863,7 +3863,7 @@ public sealed class RemoveUnusedMembersTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task PrivateExtensionBlockProperty_01()
@@ -3885,7 +3885,7 @@ public sealed class RemoveUnusedMembersTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task PrivateExtensionBlockProperty_02()
@@ -3910,7 +3910,7 @@ public sealed class RemoveUnusedMembersTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task PrivateExtensionBlockProperty_03()
@@ -3936,7 +3936,7 @@ public sealed class RemoveUnusedMembersTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task PrivateExtensionBlockProperty_04()
@@ -3962,7 +3962,7 @@ public sealed class RemoveUnusedMembersTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task PrivateExtensionBlockProperty_05()
@@ -3987,7 +3987,7 @@ public sealed class RemoveUnusedMembersTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task PrivateExtensionBlockProperty_06()
@@ -4005,7 +4005,7 @@ public sealed class RemoveUnusedMembersTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task PrivateExtensionBlockProperty_07()
@@ -4023,7 +4023,7 @@ public sealed class RemoveUnusedMembersTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task PrivateExtensionBlockProperty_08()
@@ -4043,7 +4043,7 @@ public sealed class RemoveUnusedMembersTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/81986")]
     public Task PrivateMemberUsedFromExtensionBlock_01()
@@ -4065,7 +4065,7 @@ public sealed class RemoveUnusedMembersTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/81986")]
     public Task PrivateMemberUsedFromExtensionBlock_02()
@@ -4084,5 +4084,5 @@ public sealed class RemoveUnusedMembersTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 }

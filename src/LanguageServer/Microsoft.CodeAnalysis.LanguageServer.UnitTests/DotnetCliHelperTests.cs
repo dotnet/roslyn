@@ -18,8 +18,8 @@ public sealed class DotnetCliHelperTests
 
             var helper = new DotnetCliHelper(NullLoggerFactory.Instance);
             using var process = helper.Run(["--list-sdks"], workingDirectory: null, shouldLocalizeOutput: false);
-            await Task.WhenAll(process.StandardOutput.ReadToEndAsync(), process.StandardError.ReadToEndAsync());
-            await process.WaitForExitAsync();
+            await Task.WhenAll(process.StandardOutput.ReadToEndAsync(TestContext.Current.CancellationToken), process.StandardError.ReadToEndAsync(TestContext.Current.CancellationToken));
+            await process.WaitForExitAsync(TestContext.Current.CancellationToken);
 
             Assert.Equal(0, process.ExitCode);
             Assert.DoesNotContain("MSBuildSDKsPath", process.StartInfo.Environment);

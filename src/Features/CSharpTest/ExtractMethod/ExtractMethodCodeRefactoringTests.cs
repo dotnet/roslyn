@@ -4837,7 +4837,7 @@ class Program
             }
             """,
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact, Trait(Traits.Feature, Traits.Features.CodeActionsExtractLocalFunction)]
@@ -4875,7 +4875,7 @@ class Program
             }
             """,
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact, Trait(Traits.Feature, Traits.Features.CodeActionsExtractLocalFunction)]
@@ -4921,7 +4921,7 @@ class Program
                 class Ignored { }
                 """,
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact, Trait(Traits.Feature, Traits.Features.CodeActionsExtractLocalFunction)]
@@ -4971,7 +4971,7 @@ class Program
             class Ignored2 { }
             """,
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact, WorkItem(56969, "https://github.com/dotnet/roslyn/issues/58013")]
@@ -5738,7 +5738,7 @@ class Program
                 """,
             LanguageVersion = LanguageVersion.CSharp13,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net90,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/61555")]
     public async Task TestKnownNotNullParameter_AssignedNull()
@@ -5788,7 +5788,7 @@ class Program
                 """,
             LanguageVersion = LanguageVersion.CSharp13,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net90,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [ConditionalTheory(typeof(WindowsOnly), Reason = "https://github.com/dotnet/roslyn/issues/83159")]
     [CombinatorialData, WorkItem("https://github.com/dotnet/roslyn/issues/67017")]

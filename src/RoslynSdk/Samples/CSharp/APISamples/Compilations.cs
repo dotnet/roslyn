@@ -29,7 +29,7 @@ namespace APISamples
     } 
 }".Replace("$", expression);
 
-            SyntaxTree tree = SyntaxFactory.ParseSyntaxTree(text);
+            SyntaxTree tree = SyntaxFactory.ParseSyntaxTree(text, cancellationToken: TestContext.Current.CancellationToken);
             CSharpCompilation compilation = CSharpCompilation.Create(
                 "calc.dll",
                 options: new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary),
@@ -39,7 +39,7 @@ namespace APISamples
             Assembly compiledAssembly;
             using (MemoryStream stream = new MemoryStream())
             {
-                Microsoft.CodeAnalysis.Emit.EmitResult compileResult = compilation.Emit(stream);
+                Microsoft.CodeAnalysis.Emit.EmitResult compileResult = compilation.Emit(stream, cancellationToken: TestContext.Current.CancellationToken);
                 compiledAssembly = Assembly.Load(stream.GetBuffer());
             }
 
@@ -59,12 +59,12 @@ namespace APISamples
     {
     }
 }";
-            SyntaxTree tree = SyntaxFactory.ParseSyntaxTree(text);
+            SyntaxTree tree = SyntaxFactory.ParseSyntaxTree(text, cancellationToken: TestContext.Current.CancellationToken);
             CSharpCompilation compilation = CSharpCompilation
                 .Create("program.exe")
                 .AddSyntaxTrees(tree)
                 .AddReferences(MetadataReference.CreateFromFile(typeof(object).Assembly.Location));
-            IEnumerable<Diagnostic> errorsAndWarnings = compilation.GetDiagnostics();
+            IEnumerable<Diagnostic> errorsAndWarnings = compilation.GetDiagnostics(TestContext.Current.CancellationToken);
             Assert.Single(errorsAndWarnings);
             Diagnostic error = errorsAndWarnings.First();
             Assert.Equal(
@@ -72,7 +72,7 @@ namespace APISamples
                 error.GetMessage(CultureInfo.InvariantCulture));
             Location errorLocation = error.Location;
             Assert.Equal(4, error.Location.SourceSpan.Length);
-            SourceText programText = errorLocation.SourceTree.GetText();
+            SourceText programText = errorLocation.SourceTree.GetText(TestContext.Current.CancellationToken);
             Assert.Equal("Main", programText.ToString(errorLocation.SourceSpan));
             FileLinePositionSpan span = error.Location.GetLineSpan();
             Assert.Equal(15, span.StartLinePosition.Character);

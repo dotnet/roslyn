@@ -36,7 +36,7 @@ public class DefaultRazorTagHelperContextDiscoveryPhaseTest : RazorProjectEngine
 @addTagHelper """;
         var source = TestRazorSourceDocument.Create(content, filePath: null);
         var codeDocument = ProjectEngine.CreateCodeDocument(source);
-        var originalTree = RazorSyntaxTree.Parse(source);
+        var originalTree = RazorSyntaxTree.Parse(source, cancellationToken: TestContext.Current.CancellationToken);
         codeDocument = codeDocument.WithSyntaxTree(originalTree);
 
         // Act
@@ -66,7 +66,7 @@ public class DefaultRazorTagHelperContextDiscoveryPhaseTest : RazorProjectEngine
 @removeTagHelper """;
         var source = TestRazorSourceDocument.Create(content, filePath: null);
         var codeDocument = ProjectEngine.CreateCodeDocument(source);
-        var originalTree = RazorSyntaxTree.Parse(source);
+        var originalTree = RazorSyntaxTree.Parse(source, cancellationToken: TestContext.Current.CancellationToken);
         codeDocument = codeDocument.WithSyntaxTree(originalTree);
 
         // Act
@@ -96,7 +96,7 @@ public class DefaultRazorTagHelperContextDiscoveryPhaseTest : RazorProjectEngine
 @tagHelperPrefix """;
         var source = TestRazorSourceDocument.Create(content, filePath: null);
         var codeDocument = ProjectEngine.CreateCodeDocument(source);
-        var originalTree = RazorSyntaxTree.Parse(source);
+        var originalTree = RazorSyntaxTree.Parse(source, cancellationToken: TestContext.Current.CancellationToken);
         codeDocument = codeDocument.WithSyntaxTree(originalTree);
 
         // Act
@@ -130,7 +130,7 @@ public class DefaultRazorTagHelperContextDiscoveryPhaseTest : RazorProjectEngine
 
         var source = CreateTestSourceDocument();
         var codeDocument = projectEngine.CreateCodeDocument(source);
-        var originalTree = RazorSyntaxTree.Parse(source);
+        var originalTree = RazorSyntaxTree.Parse(source, cancellationToken: TestContext.Current.CancellationToken);
         codeDocument = codeDocument.WithSyntaxTree(originalTree);
 
         // Act
@@ -163,7 +163,7 @@ public class DefaultRazorTagHelperContextDiscoveryPhaseTest : RazorProjectEngine
 
         var sourceDocument = CreateTestSourceDocument();
         var codeDocument = ProjectEngine.CreateCodeDocument(sourceDocument);
-        var originalTree = RazorSyntaxTree.Parse(sourceDocument);
+        var originalTree = RazorSyntaxTree.Parse(sourceDocument, cancellationToken: TestContext.Current.CancellationToken);
         codeDocument = codeDocument.WithSyntaxTree(originalTree);
         codeDocument = codeDocument.WithTagHelpers([tagHelper1, tagHelper2]);
 
@@ -202,7 +202,7 @@ public class DefaultRazorTagHelperContextDiscoveryPhaseTest : RazorProjectEngine
 
         var source = CreateTestSourceDocument();
         var codeDocument = projectEngine.CreateCodeDocument(source);
-        var originalTree = RazorSyntaxTree.Parse(source);
+        var originalTree = RazorSyntaxTree.Parse(source, cancellationToken: TestContext.Current.CancellationToken);
         codeDocument = codeDocument.WithSyntaxTree(originalTree);
         codeDocument = codeDocument.WithTagHelpers(value: null);
 
@@ -241,7 +241,7 @@ public class DefaultRazorTagHelperContextDiscoveryPhaseTest : RazorProjectEngine
 
         var source = CreateTestSourceDocument();
         var codeDocument = projectEngine.CreateCodeDocument(source);
-        var originalTree = RazorSyntaxTree.Parse(source);
+        var originalTree = RazorSyntaxTree.Parse(source, cancellationToken: TestContext.Current.CancellationToken);
         codeDocument = codeDocument.WithSyntaxTree(originalTree);
         codeDocument = codeDocument.WithTagHelpers(value: []);
 
@@ -283,7 +283,7 @@ public class DefaultRazorTagHelperContextDiscoveryPhaseTest : RazorProjectEngine
 
         var source = TestRazorSourceDocument.Create(content);
         var codeDocument = ProjectEngine.CreateCodeDocument(source, [tagHelper]);
-        var originalTree = RazorSyntaxTree.Parse(source);
+        var originalTree = RazorSyntaxTree.Parse(source, cancellationToken: TestContext.Current.CancellationToken);
         codeDocument = codeDocument.WithSyntaxTree(originalTree);
 
         // Act
@@ -326,7 +326,7 @@ public class DefaultRazorTagHelperContextDiscoveryPhaseTest : RazorProjectEngine
 
         var source = TestRazorSourceDocument.Create(content);
         var codeDocument = ProjectEngine.CreateCodeDocument(source, [tagHelper]);
-        var originalTree = RazorSyntaxTree.Parse(source);
+        var originalTree = RazorSyntaxTree.Parse(source, cancellationToken: TestContext.Current.CancellationToken);
         codeDocument = codeDocument.WithSyntaxTree(originalTree);
 
         // Act
@@ -360,7 +360,7 @@ public class DefaultRazorTagHelperContextDiscoveryPhaseTest : RazorProjectEngine
 
         var source = CreateTestSourceDocument();
         var codeDocument = ProjectEngine.CreateCodeDocument(source);
-        var originalTree = RazorSyntaxTree.Parse(source);
+        var originalTree = RazorSyntaxTree.Parse(source, cancellationToken: TestContext.Current.CancellationToken);
         codeDocument = codeDocument.WithSyntaxTree(originalTree);
 
         var codeDocumentTagHelper = CreateTagHelperDescriptor(
@@ -390,7 +390,7 @@ public class DefaultRazorTagHelperContextDiscoveryPhaseTest : RazorProjectEngine
         // Arrange
         var source = CreateTestSourceDocument();
         var codeDocument = ProjectEngine.CreateCodeDocument(source);
-        var originalTree = RazorSyntaxTree.Parse(source);
+        var originalTree = RazorSyntaxTree.Parse(source, cancellationToken: TestContext.Current.CancellationToken);
         codeDocument = codeDocument.WithSyntaxTree(originalTree);
 
         // Act
@@ -410,7 +410,7 @@ public class DefaultRazorTagHelperContextDiscoveryPhaseTest : RazorProjectEngine
         // No taghelper directives here so nothing is resolved.
         var source = TestRazorSourceDocument.Create("Hello, world");
         var codeDocument = ProjectEngine.CreateCodeDocument(source);
-        var originalTree = RazorSyntaxTree.Parse(source);
+        var originalTree = RazorSyntaxTree.Parse(source, cancellationToken: TestContext.Current.CancellationToken);
         codeDocument = codeDocument.WithSyntaxTree(originalTree);
 
         // Act
@@ -434,7 +434,7 @@ public class DefaultRazorTagHelperContextDiscoveryPhaseTest : RazorProjectEngine
         // No taghelper directives here so nothing is resolved.
         var source = TestRazorSourceDocument.Create("Hello, world");
         var codeDocument = projectEngine.CreateCodeDocument(source);
-        var originalTree = RazorSyntaxTree.Parse(source);
+        var originalTree = RazorSyntaxTree.Parse(source, cancellationToken: TestContext.Current.CancellationToken);
         codeDocument = codeDocument.WithSyntaxTree(originalTree);
 
         // Act
@@ -474,7 +474,7 @@ public class DefaultRazorTagHelperContextDiscoveryPhaseTest : RazorProjectEngine
         var source = TestRazorSourceDocument.Create(content, filePath: null);
         var codeDocument = projectEngine.CreateCodeDocument(source);
 
-        var originalTree = RazorSyntaxTree.Parse(source);
+        var originalTree = RazorSyntaxTree.Parse(source, cancellationToken: TestContext.Current.CancellationToken);
 
         var initialError = RazorDiagnostic.Create(
             new RazorDiagnosticDescriptor("RZ9999", "Initial test error", RazorDiagnosticSeverity.Error),
@@ -527,7 +527,7 @@ public class DefaultRazorTagHelperContextDiscoveryPhaseTest : RazorProjectEngine
 
         var source = TestRazorSourceDocument.Create("@addTagHelper *, TestAssembly\r\n" + content, filePath: null);
         var codeDocument = projectEngine.CreateCodeDocument(source);
-        var originalTree = RazorSyntaxTree.Parse(source);
+        var originalTree = RazorSyntaxTree.Parse(source, cancellationToken: TestContext.Current.CancellationToken);
         codeDocument = codeDocument.WithSyntaxTree(originalTree);
 
         codeDocument = projectEngine.ExecutePhase<DefaultRazorTagHelperContextDiscoveryPhase>(codeDocument);
@@ -642,9 +642,9 @@ public class DefaultRazorTagHelperContextDiscoveryPhaseTest : RazorProjectEngine
         // Arrange
         var sourceDocument = TestRazorSourceDocument.Create(source, filePath: "TestFile");
         var parser = new RazorParser();
-        var syntaxTree = parser.Parse(sourceDocument);
+        var syntaxTree = parser.Parse(sourceDocument, TestContext.Current.CancellationToken);
         var visitor = new DefaultRazorTagHelperContextDiscoveryPhase.TagHelperDirectiveVisitor();
-        visitor.Initialize(tagHelpers: [], sourceDocument.FilePath);
+        visitor.Initialize(tagHelpers: [], sourceDocument.FilePath, cancellationToken: TestContext.Current.CancellationToken);
 
         // Act
         visitor.Visit(syntaxTree.Root);
@@ -793,9 +793,9 @@ public class DefaultRazorTagHelperContextDiscoveryPhaseTest : RazorProjectEngine
         // Arrange
         var sourceDocument = TestRazorSourceDocument.Create(source, filePath: "TestFile");
         var parser = new RazorParser();
-        var syntaxTree = parser.Parse(sourceDocument);
+        var syntaxTree = parser.Parse(sourceDocument, TestContext.Current.CancellationToken);
         var visitor = new DefaultRazorTagHelperContextDiscoveryPhase.TagHelperDirectiveVisitor();
-        visitor.Initialize(tagHelpers, sourceDocument.FilePath);
+        visitor.Initialize(tagHelpers, sourceDocument.FilePath, TestContext.Current.CancellationToken);
 
         // Act
         visitor.Visit(syntaxTree.Root);
@@ -896,9 +896,9 @@ public class DefaultRazorTagHelperContextDiscoveryPhaseTest : RazorProjectEngine
         // Arrange
         var sourceDocument = TestRazorSourceDocument.Create(source, filePath: "TestFile");
         var parser = new RazorParser();
-        var syntaxTree = parser.Parse(sourceDocument);
+        var syntaxTree = parser.Parse(sourceDocument, TestContext.Current.CancellationToken);
         var visitor = new DefaultRazorTagHelperContextDiscoveryPhase.TagHelperDirectiveVisitor();
-        visitor.Initialize(tagHelpers, sourceDocument.FilePath);
+        visitor.Initialize(tagHelpers, sourceDocument.FilePath, TestContext.Current.CancellationToken);
 
         // Act
         visitor.Visit(syntaxTree.Root);
@@ -921,9 +921,9 @@ public class DefaultRazorTagHelperContextDiscoveryPhaseTest : RazorProjectEngine
         ];
 
         var visitor = new DefaultRazorTagHelperContextDiscoveryPhase.TagHelperDirectiveVisitor();
-        visitor.Initialize(tagHelpers, filePath: null);
+        visitor.Initialize(tagHelpers, filePath: null, cancellationToken: TestContext.Current.CancellationToken);
         var sourceDocument = CreateTestSourceDocument();
-        var tree = RazorSyntaxTree.Parse(sourceDocument);
+        var tree = RazorSyntaxTree.Parse(sourceDocument, cancellationToken: TestContext.Current.CancellationToken);
 
         // Act
         visitor.Visit(tree);
@@ -973,9 +973,9 @@ public class DefaultRazorTagHelperContextDiscoveryPhaseTest : RazorProjectEngine
             componentDescriptor
         ];
         var sourceDocument = CreateComponentTestSourceDocument(@"<Counter />", "C:\\SomeFolder\\SomeProject\\Counter.cshtml");
-        var tree = RazorSyntaxTree.Parse(sourceDocument);
+        var tree = RazorSyntaxTree.Parse(sourceDocument, cancellationToken: TestContext.Current.CancellationToken);
         var visitor = new DefaultRazorTagHelperContextDiscoveryPhase.ComponentDirectiveVisitor();
-        visitor.Initialize(tagHelpers, sourceDocument.FilePath, currentNamespace);
+        visitor.Initialize(tagHelpers, sourceDocument.FilePath, currentNamespace, TestContext.Current.CancellationToken);
 
         // Act
         visitor.Visit(tree);
@@ -1005,9 +1005,9 @@ public class DefaultRazorTagHelperContextDiscoveryPhaseTest : RazorProjectEngine
 <Counter />
 ";
         var sourceDocument = CreateComponentTestSourceDocument(content, filePath);
-        var tree = RazorSyntaxTree.Parse(sourceDocument);
+        var tree = RazorSyntaxTree.Parse(sourceDocument, cancellationToken: TestContext.Current.CancellationToken);
         var visitor = new DefaultRazorTagHelperContextDiscoveryPhase.ComponentDirectiveVisitor();
-        visitor.Initialize(tagHelpers, sourceDocument.FilePath, currentNamespace);
+        visitor.Initialize(tagHelpers, sourceDocument.FilePath, currentNamespace, TestContext.Current.CancellationToken);
 
         // Act
         visitor.Visit(tree);
@@ -1039,9 +1039,9 @@ public class DefaultRazorTagHelperContextDiscoveryPhaseTest : RazorProjectEngine
         var content = @"
 ";
         var sourceDocument = CreateComponentTestSourceDocument(content, filePath);
-        var tree = RazorSyntaxTree.Parse(sourceDocument);
+        var tree = RazorSyntaxTree.Parse(sourceDocument, cancellationToken: TestContext.Current.CancellationToken);
         var visitor = new DefaultRazorTagHelperContextDiscoveryPhase.ComponentDirectiveVisitor();
-        visitor.Initialize(tagHelpers, sourceDocument.FilePath, currentNamespace);
+        visitor.Initialize(tagHelpers, sourceDocument.FilePath, currentNamespace, TestContext.Current.CancellationToken);
 
         // Act
         visitor.Visit(tree);
@@ -1077,9 +1077,9 @@ public class DefaultRazorTagHelperContextDiscoveryPhaseTest : RazorProjectEngine
         var content = @"
 ";
         var sourceDocument = CreateComponentTestSourceDocument(content, filePath);
-        var tree = RazorSyntaxTree.Parse(sourceDocument);
+        var tree = RazorSyntaxTree.Parse(sourceDocument, cancellationToken: TestContext.Current.CancellationToken);
         var visitor = new DefaultRazorTagHelperContextDiscoveryPhase.ComponentDirectiveVisitor();
-        visitor.Initialize(tagHelpers, sourceDocument.FilePath, currentNamespace);
+        visitor.Initialize(tagHelpers, sourceDocument.FilePath, currentNamespace, TestContext.Current.CancellationToken);
 
         // Act
         visitor.Visit(tree);
@@ -1112,9 +1112,9 @@ public class DefaultRazorTagHelperContextDiscoveryPhaseTest : RazorProjectEngine
         var content = @"
 ";
         var sourceDocument = CreateComponentTestSourceDocument(content, filePath);
-        var tree = RazorSyntaxTree.Parse(sourceDocument);
+        var tree = RazorSyntaxTree.Parse(sourceDocument, cancellationToken: TestContext.Current.CancellationToken);
         var visitor = new DefaultRazorTagHelperContextDiscoveryPhase.ComponentDirectiveVisitor();
-        visitor.Initialize(tagHelpers, sourceDocument.FilePath, currentNamespace);
+        visitor.Initialize(tagHelpers, sourceDocument.FilePath, currentNamespace, TestContext.Current.CancellationToken);
 
         // Act
         visitor.Visit(tree);
@@ -1148,9 +1148,9 @@ public class DefaultRazorTagHelperContextDiscoveryPhaseTest : RazorProjectEngine
 @using SomeProject.SomeOtherFolder
 ";
         var sourceDocument = CreateComponentTestSourceDocument(content, filePath);
-        var tree = RazorSyntaxTree.Parse(sourceDocument);
+        var tree = RazorSyntaxTree.Parse(sourceDocument, cancellationToken: TestContext.Current.CancellationToken);
         var visitor = new DefaultRazorTagHelperContextDiscoveryPhase.ComponentDirectiveVisitor();
-        visitor.Initialize(tagHelpers, sourceDocument.FilePath, currentNamespace);
+        visitor.Initialize(tagHelpers, sourceDocument.FilePath, currentNamespace, TestContext.Current.CancellationToken);
 
         // Act
         visitor.Visit(tree);
@@ -1178,9 +1178,9 @@ public class DefaultRazorTagHelperContextDiscoveryPhaseTest : RazorProjectEngine
             @using global::SomeProject.SomeOtherFolder
             """;
         var sourceDocument = CreateComponentTestSourceDocument(content, filePath);
-        var tree = RazorSyntaxTree.Parse(sourceDocument);
+        var tree = RazorSyntaxTree.Parse(sourceDocument, cancellationToken: TestContext.Current.CancellationToken);
         var visitor = new DefaultRazorTagHelperContextDiscoveryPhase.ComponentDirectiveVisitor();
-        visitor.Initialize(tagHelpers, sourceDocument.FilePath, currentNamespace);
+        visitor.Initialize(tagHelpers, sourceDocument.FilePath, currentNamespace, TestContext.Current.CancellationToken);
 
         // Act
         visitor.Visit(tree);
@@ -1215,9 +1215,9 @@ public class DefaultRazorTagHelperContextDiscoveryPhaseTest : RazorProjectEngine
 @using static SomeProject.SomeOtherFolder.Foo
 ";
         var sourceDocument = CreateComponentTestSourceDocument(content, filePath);
-        var tree = RazorSyntaxTree.Parse(sourceDocument);
+        var tree = RazorSyntaxTree.Parse(sourceDocument, cancellationToken: TestContext.Current.CancellationToken);
         var visitor = new DefaultRazorTagHelperContextDiscoveryPhase.ComponentDirectiveVisitor();
-        visitor.Initialize(tagHelpers, sourceDocument.FilePath, currentNamespace);
+        visitor.Initialize(tagHelpers, sourceDocument.FilePath, currentNamespace, TestContext.Current.CancellationToken);
 
         // Act
         visitor.Visit(tree);

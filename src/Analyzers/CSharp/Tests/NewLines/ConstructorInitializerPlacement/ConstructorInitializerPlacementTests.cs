@@ -31,7 +31,7 @@ public sealed class ConstructorInitializerPlacementTests
             }
             """,
             Options = { { CSharpCodeStyleOptions.AllowBlankLineAfterColonInConstructorInitializer, CodeStyleOption2.TrueWithSilentEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestSimpleCase()
@@ -56,7 +56,7 @@ public sealed class ConstructorInitializerPlacementTests
             }
             """,
             Options = { { CSharpCodeStyleOptions.AllowBlankLineAfterColonInConstructorInitializer, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotOnSameLine1()
@@ -71,7 +71,7 @@ public sealed class ConstructorInitializerPlacementTests
             }
             """,
             Options = { { CSharpCodeStyleOptions.AllowBlankLineAfterColonInConstructorInitializer, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotOnSameLine2()
@@ -87,7 +87,7 @@ public sealed class ConstructorInitializerPlacementTests
             }
             """,
             Options = { { CSharpCodeStyleOptions.AllowBlankLineAfterColonInConstructorInitializer, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotWithColonTrailingComment()
@@ -103,7 +103,7 @@ public sealed class ConstructorInitializerPlacementTests
             }
             """,
             Options = { { CSharpCodeStyleOptions.AllowBlankLineAfterColonInConstructorInitializer, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithCloseParenTrailingComment1()
@@ -128,7 +128,7 @@ public sealed class ConstructorInitializerPlacementTests
             }
             """,
             Options = { { CSharpCodeStyleOptions.AllowBlankLineAfterColonInConstructorInitializer, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithColonLeadingComment1()
@@ -157,7 +157,7 @@ public sealed class ConstructorInitializerPlacementTests
             }
             """,
             Options = { { CSharpCodeStyleOptions.AllowBlankLineAfterColonInConstructorInitializer, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithLeadingComment()
@@ -184,7 +184,7 @@ public sealed class ConstructorInitializerPlacementTests
             }
             """,
             Options = { { CSharpCodeStyleOptions.AllowBlankLineAfterColonInConstructorInitializer, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithLeadingDirective()
@@ -202,5 +202,5 @@ public sealed class ConstructorInitializerPlacementTests
             }
             """,
             Options = { { CSharpCodeStyleOptions.AllowBlankLineAfterColonInConstructorInitializer, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 }

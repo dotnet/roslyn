@@ -1320,7 +1320,7 @@ public class DocumentationDirectiveIntegrationTest : RazorIntegrationTestBase
             builder.ConfigureParserOptions(options => options.UseRoslynTokenizer = useRoslynTokenizer);
         });
         var item = CreateProjectItem(DefaultFileName, source);
-        var document = declarationOnly ? engine.ProcessDeclarationOnly(item) : engine.Process(item);
+        var document = declarationOnly ? engine.ProcessDeclarationOnly(item, TestContext.Current.CancellationToken) : engine.Process(item, TestContext.Current.CancellationToken);
 
         Assert.Empty(document.GetRequiredImplCSharpDocument().Diagnostics);
         Assert.Equal(source, document.GetRequiredSyntaxTree().Root.GetContent());
@@ -1347,7 +1347,7 @@ public class DocumentationDirectiveIntegrationTest : RazorIntegrationTestBase
         {
             builder.ConfigureParserOptions(options => options.UseRoslynTokenizer = useRoslynTokenizer);
         });
-        var document = engine.Process(CreateProjectItem(DefaultFileName, source));
+        var document = engine.Process(CreateProjectItem(DefaultFileName, source), TestContext.Current.CancellationToken);
         var root = document.GetRequiredSyntaxTree().Root;
 
         Assert.Empty(document.GetRequiredImplCSharpDocument().Diagnostics);
@@ -1371,7 +1371,7 @@ public class DocumentationDirectiveIntegrationTest : RazorIntegrationTestBase
         {
             builder.ConfigureParserOptions(options => options.UseRoslynTokenizer = useRoslynTokenizer);
         });
-        var document = engine.Process(CreateProjectItem(DefaultFileName, source));
+        var document = engine.Process(CreateProjectItem(DefaultFileName, source), TestContext.Current.CancellationToken);
         var root = document.GetRequiredSyntaxTree().Root;
         var generated = document.GetRequiredImplCSharpDocument();
 

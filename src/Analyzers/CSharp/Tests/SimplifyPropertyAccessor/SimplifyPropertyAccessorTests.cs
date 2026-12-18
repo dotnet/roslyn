@@ -94,7 +94,7 @@ public sealed class SimplifyPropertyAccessorTests
             {
                 { CSharpCodeStyleOptions.PreferSimplePropertyAccessors, false }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -116,7 +116,7 @@ public sealed class SimplifyPropertyAccessorTests
             TestCode = code,
             FixedCode = code,
             LanguageVersion = LanguageVersion.CSharp14
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Theory]
@@ -235,7 +235,7 @@ public sealed class SimplifyPropertyAccessorTests
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
             CompilerDiagnostics = CompilerDiagnostics.None,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -257,7 +257,7 @@ public sealed class SimplifyPropertyAccessorTests
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
             CompilerDiagnostics = CompilerDiagnostics.None,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -394,7 +394,7 @@ public sealed class SimplifyPropertyAccessorTests
                 }
             },
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -429,7 +429,7 @@ public sealed class SimplifyPropertyAccessorTests
             LanguageVersion = LanguageVersion.CSharp14,
             CodeFixTestBehaviors = CodeFixTestBehaviors.SkipFixAllCheck | CodeFixTestBehaviors.FixOne,
             DiagnosticSelector = diagnostics => diagnostics[1],
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -482,7 +482,7 @@ public sealed class SimplifyPropertyAccessorTests
             LanguageVersion = LanguageVersion.CSharp14,
             CodeFixTestBehaviors = CodeFixTestBehaviors.SkipFixAllCheck | CodeFixTestBehaviors.FixOne,
             DiagnosticSelector = diagnostics => diagnostics[1],
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]

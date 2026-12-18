@@ -2404,7 +2404,7 @@ public sealed class UseConditionalExpressionForReturnTests(ITestOutputHelper log
             TestState = {
                 OutputKind = OutputKind.ConsoleApplication,
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/71403")]
@@ -2432,6 +2432,6 @@ public sealed class UseConditionalExpressionForReturnTests(ITestOutputHelper log
             TestState = {
                 OutputKind = OutputKind.ConsoleApplication,
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 }

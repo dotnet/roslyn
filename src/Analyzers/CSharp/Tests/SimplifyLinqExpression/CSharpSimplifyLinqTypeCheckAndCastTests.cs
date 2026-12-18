@@ -43,7 +43,7 @@ public sealed partial class CSharpSimplifyLinqTypeCheckAndCast
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestCastMethod_Incorrect1()
@@ -60,7 +60,7 @@ public sealed partial class CSharpSimplifyLinqTypeCheckAndCast
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestCastMethod_Incorrect2()
@@ -77,7 +77,7 @@ public sealed partial class CSharpSimplifyLinqTypeCheckAndCast
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestCastMethod_Incorrect3()
@@ -94,7 +94,7 @@ public sealed partial class CSharpSimplifyLinqTypeCheckAndCast
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestCastMethod_Incorrect4()
@@ -111,7 +111,7 @@ public sealed partial class CSharpSimplifyLinqTypeCheckAndCast
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestCastMethod_Incorrect5()
@@ -128,7 +128,7 @@ public sealed partial class CSharpSimplifyLinqTypeCheckAndCast
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestCastMethod_Incorrect6()
@@ -145,7 +145,7 @@ public sealed partial class CSharpSimplifyLinqTypeCheckAndCast
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestCastMethod_Incorrect7()
@@ -162,7 +162,7 @@ public sealed partial class CSharpSimplifyLinqTypeCheckAndCast
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestSelectWithCast()
@@ -190,7 +190,7 @@ public sealed partial class CSharpSimplifyLinqTypeCheckAndCast
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestSelectWithCast_Incorrect1()
@@ -207,7 +207,7 @@ public sealed partial class CSharpSimplifyLinqTypeCheckAndCast
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestSelectWithCast_Incorrect2()
@@ -224,7 +224,7 @@ public sealed partial class CSharpSimplifyLinqTypeCheckAndCast
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestSelectWithCast_Incorrect3()
@@ -241,7 +241,7 @@ public sealed partial class CSharpSimplifyLinqTypeCheckAndCast
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestSelectWithCast_Incorrect4()
@@ -258,7 +258,7 @@ public sealed partial class CSharpSimplifyLinqTypeCheckAndCast
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestSelectWithCast_Incorrect5()
@@ -275,7 +275,7 @@ public sealed partial class CSharpSimplifyLinqTypeCheckAndCast
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestSelectWithCast_Incorrect6()
@@ -292,7 +292,7 @@ public sealed partial class CSharpSimplifyLinqTypeCheckAndCast
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestSelectWithCast_Incorrect7()
@@ -309,5 +309,5 @@ public sealed partial class CSharpSimplifyLinqTypeCheckAndCast
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 }

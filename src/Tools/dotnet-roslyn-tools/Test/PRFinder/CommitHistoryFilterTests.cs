@@ -140,7 +140,7 @@ public class CommitHistoryFilterTests
     public async Task EmptyRangeHasNoChanges()
     {
         var result = await CommitHistoryFilter.FilterAsync(
-            commits: [], headCommitId: "head", getTreeIdAsync: (_, _) => Task.FromResult("tree"));
+            commits: [], headCommitId: "head", getTreeIdAsync: (_, _) => Task.FromResult("tree"), cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Empty(result);
     }

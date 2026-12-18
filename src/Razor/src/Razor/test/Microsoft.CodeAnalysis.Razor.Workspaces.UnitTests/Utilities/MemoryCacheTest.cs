@@ -203,10 +203,10 @@ public class MemoryCacheTest(ITestOutputHelper testOutput) : ToolingTestBase(tes
         };
 
         // Start compaction
-        var compactionTask = Task.Run(() => cache.Set("trigger", [999]));
+        var compactionTask = Task.Run(() => cache.Set("trigger", [999]), DisposalToken);
 
         // Wait for compaction to start, then hammer the first key
-        compactionStarted.Wait(TimeSpan.FromSeconds(1));
+        compactionStarted.Wait(TimeSpan.FromSeconds(1), DisposalToken);
 
         var accessTask = Task.Run(() =>
         {
@@ -214,7 +214,7 @@ public class MemoryCacheTest(ITestOutputHelper testOutput) : ToolingTestBase(tes
             {
                 _ = cache.TryGetValue(keys[0], out _);
             }
-        });
+        }, DisposalToken);
 
         continueCompaction.Set();
 
@@ -262,10 +262,10 @@ public class MemoryCacheTest(ITestOutputHelper testOutput) : ToolingTestBase(tes
         };
 
         // Start compaction in background
-        var compactionTask = Task.Run(() => cache.Set("trigger-compaction", [999]));
+        var compactionTask = Task.Run(() => cache.Set("trigger-compaction", [999]), DisposalToken);
 
         // Wait for compaction to start, then access entries concurrently
-        compactionStarted.Wait();
+        compactionStarted.Wait(DisposalToken);
 
         var accessTasks = keys.Select(key => Task.Run(() =>
         {
@@ -317,15 +317,15 @@ public class MemoryCacheTest(ITestOutputHelper testOutput) : ToolingTestBase(tes
             {
                 // Expected when cancellation token is canceled
             }
-        });
+        }, DisposalToken);
 
         // Trigger compaction
         var compactionTask = Task.Run(() =>
         {
             cache.Set("trigger-compaction", [999]); // This should trigger compaction
-        });
+        }, DisposalToken);
 
-        await Task.Delay(50); // Let operations run concurrently
+        await Task.Delay(50, DisposalToken); // Let operations run concurrently
         cancellationSource.Cancel();
 
         await Task.WhenAll(setTask, compactionTask);
@@ -431,7 +431,7 @@ public class MemoryCacheTest(ITestOutputHelper testOutput) : ToolingTestBase(tes
 
                 await Task.Delay(1, DisposalToken);
             }
-        });
+        }, DisposalToken);
 
         // Trigger compaction
         await hotAccessEstablished.Task;
@@ -506,7 +506,7 @@ public class MemoryCacheTest(ITestOutputHelper testOutput) : ToolingTestBase(tes
                 {
                     // Expected when cancellation token times out
                 }
-            }),
+            }, DisposalToken),
 
             // Continuous gets
             Task.Run(async () =>
@@ -523,7 +523,7 @@ public class MemoryCacheTest(ITestOutputHelper testOutput) : ToolingTestBase(tes
                 {
                     // Expected when cancellation token times out
                 }
-            }),
+            }, DisposalToken),
 
             // Periodic clears
             Task.Run(async () =>
@@ -540,7 +540,7 @@ public class MemoryCacheTest(ITestOutputHelper testOutput) : ToolingTestBase(tes
                 {
                     // Expected when cancellation token times out
                 }
-            })
+            }, DisposalToken)
         };
 
         // Should complete without unhandled exceptions

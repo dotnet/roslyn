@@ -102,7 +102,7 @@ public sealed class GenerateEqualsAndGetHashCodeFromMembersTests
             """,
             LanguageVersion = LanguageVersion.CSharp6,
             Options = { PreferImplicitTypeWithInfo() },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestEqualsSingleField_CSharp7()
@@ -132,7 +132,7 @@ public sealed class GenerateEqualsAndGetHashCodeFromMembersTests
             """,
             LanguageVersion = LanguageVersion.CSharp7,
             Options = { PreferImplicitTypeWithInfo() },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/39916")]
     public Task TestEqualsSingleField_PreferExplicitType()
@@ -163,7 +163,7 @@ public sealed class GenerateEqualsAndGetHashCodeFromMembersTests
             """,
             LanguageVersion = LanguageVersion.CSharp6,
             Options = { PreferExplicitTypeWithInfo() },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestReferenceIEquatable()
@@ -200,7 +200,7 @@ public sealed class GenerateEqualsAndGetHashCodeFromMembersTests
             """,
             LanguageVersion = LanguageVersion.CSharp6,
             Options = { PreferImplicitTypeWithInfo() },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNullableReferenceIEquatable()
@@ -245,7 +245,7 @@ public sealed class GenerateEqualsAndGetHashCodeFromMembersTests
             """,
             CodeActionIndex = 1,
             Options = { PreferImplicitTypeWithInfo() },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestValueIEquatable()
@@ -282,7 +282,7 @@ public sealed class GenerateEqualsAndGetHashCodeFromMembersTests
             """,
             LanguageVersion = LanguageVersion.CSharp6,
             Options = { PreferImplicitTypeWithInfo() },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestEqualsLongName()
@@ -313,7 +313,7 @@ public sealed class GenerateEqualsAndGetHashCodeFromMembersTests
             """,
             LanguageVersion = LanguageVersion.CSharp6,
             Options = { PreferImplicitTypeWithInfo() },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestEqualsKeywordName()
@@ -344,7 +344,7 @@ public sealed class GenerateEqualsAndGetHashCodeFromMembersTests
             """,
             LanguageVersion = LanguageVersion.CSharp6,
             Options = { PreferImplicitTypeWithInfo() },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestEqualsProperty()
@@ -380,7 +380,7 @@ public sealed class GenerateEqualsAndGetHashCodeFromMembersTests
             """,
             LanguageVersion = LanguageVersion.CSharp6,
             Options = { PreferImplicitTypeWithInfo() },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestEqualsBaseTypeWithNoEquals()
@@ -415,7 +415,7 @@ public sealed class GenerateEqualsAndGetHashCodeFromMembersTests
             """,
             LanguageVersion = LanguageVersion.CSharp6,
             Options = { PreferImplicitTypeWithInfo() },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestEqualsBaseWithOverriddenEquals()
@@ -468,7 +468,7 @@ public sealed class GenerateEqualsAndGetHashCodeFromMembersTests
             """,
             LanguageVersion = LanguageVersion.CSharp6,
             Options = { PreferImplicitTypeWithInfo() },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestEqualsOverriddenDeepBase()
@@ -529,7 +529,7 @@ public sealed class GenerateEqualsAndGetHashCodeFromMembersTests
             """,
             LanguageVersion = LanguageVersion.CSharp6,
             Options = { PreferImplicitTypeWithInfo() },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestEqualsStruct()
@@ -775,7 +775,7 @@ public sealed class GenerateEqualsAndGetHashCodeFromMembersTests
             """,
             LanguageVersion = LanguageVersion.CSharp6,
             Options = { PreferImplicitTypeWithInfo() },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestEqualsNullableContext()
@@ -838,7 +838,7 @@ public sealed class GenerateEqualsAndGetHashCodeFromMembersTests
             CodeActionIndex = 1,
             LanguageVersion = LanguageVersion.CSharp6,
             Options = { PreferImplicitTypeWithInfo() },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestGetHashCodeSingleField2()
@@ -875,7 +875,7 @@ public sealed class GenerateEqualsAndGetHashCodeFromMembersTests
             CodeActionIndex = 1,
             LanguageVersion = LanguageVersion.CSharp6,
             Options = { PreferImplicitTypeWithInfo() },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestGetHashCodeWithBaseHashCode1()
@@ -923,7 +923,7 @@ public sealed class GenerateEqualsAndGetHashCodeFromMembersTests
             CodeActionIndex = 1,
             LanguageVersion = LanguageVersion.CSharp6,
             Options = { PreferImplicitTypeWithInfo() },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestGetHashCodeWithBaseHashCode2()
@@ -969,7 +969,7 @@ public sealed class GenerateEqualsAndGetHashCodeFromMembersTests
             MemberNames = [],
             LanguageVersion = LanguageVersion.CSharp6,
             Options = { PreferImplicitTypeWithInfo() },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestGetHashCodeSingleField_CodeStyle1()
@@ -1006,7 +1006,7 @@ public sealed class GenerateEqualsAndGetHashCodeFromMembersTests
             },
             CodeActionIndex = 1,
             LanguageVersion = LanguageVersion.CSharp6,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestGetHashCodeTypeParameter()
@@ -1043,7 +1043,7 @@ public sealed class GenerateEqualsAndGetHashCodeFromMembersTests
             CodeActionIndex = 1,
             LanguageVersion = LanguageVersion.CSharp6,
             Options = { PreferImplicitTypeWithInfo() },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestGetHashCodeGenericType()
@@ -1080,7 +1080,7 @@ public sealed class GenerateEqualsAndGetHashCodeFromMembersTests
             CodeActionIndex = 1,
             LanguageVersion = LanguageVersion.CSharp6,
             Options = { PreferImplicitTypeWithInfo() },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestGetHashCodeMultipleMembers()
@@ -1125,7 +1125,7 @@ public sealed class GenerateEqualsAndGetHashCodeFromMembersTests
             CodeActionIndex = 1,
             LanguageVersion = LanguageVersion.CSharp6,
             Options = { PreferImplicitTypeWithInfo() },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestSmartTagText1()
@@ -1168,7 +1168,7 @@ public sealed class GenerateEqualsAndGetHashCodeFromMembersTests
             """,
             CodeActionEquivalenceKey = FeaturesResources.Generate_Equals,
             CodeActionVerifier = (codeAction, verifier) => verifier.Equal(FeaturesResources.Generate_Equals, codeAction.Title),
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestSmartTagText2()
@@ -1220,7 +1220,7 @@ public sealed class GenerateEqualsAndGetHashCodeFromMembersTests
             CodeActionIndex = 1,
             CodeActionEquivalenceKey = FeaturesResources.Generate_Equals_and_GetHashCode,
             CodeActionVerifier = (codeAction, verifier) => verifier.Equal(FeaturesResources.Generate_Equals_and_GetHashCode, codeAction.Title),
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestSmartTagText3()
@@ -1272,7 +1272,7 @@ public sealed class GenerateEqualsAndGetHashCodeFromMembersTests
             CodeActionIndex = 1,
             CodeActionEquivalenceKey = FeaturesResources.Generate_Equals_and_GetHashCode,
             CodeActionVerifier = (codeAction, verifier) => verifier.Equal(FeaturesResources.Generate_Equals_and_GetHashCode, codeAction.Title),
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task Tuple_Disabled()
@@ -1303,7 +1303,7 @@ public sealed class GenerateEqualsAndGetHashCodeFromMembersTests
             """,
             LanguageVersion = LanguageVersion.CSharp6,
             Options = { PreferImplicitTypeWithInfo() },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task Tuples_Equals()
@@ -1334,7 +1334,7 @@ public sealed class GenerateEqualsAndGetHashCodeFromMembersTests
             """,
             LanguageVersion = LanguageVersion.CSharp6,
             Options = { PreferImplicitTypeWithInfo() },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TupleWithNames_Equals()
@@ -1365,7 +1365,7 @@ public sealed class GenerateEqualsAndGetHashCodeFromMembersTests
             """,
             LanguageVersion = LanguageVersion.CSharp6,
             Options = { PreferImplicitTypeWithInfo() },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task Tuple_HashCode()
@@ -1402,7 +1402,7 @@ public sealed class GenerateEqualsAndGetHashCodeFromMembersTests
             CodeActionIndex = 1,
             LanguageVersion = LanguageVersion.CSharp6,
             Options = { PreferImplicitTypeWithInfo() },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TupleWithNames_HashCode()
@@ -1439,7 +1439,7 @@ public sealed class GenerateEqualsAndGetHashCodeFromMembersTests
             CodeActionIndex = 1,
             LanguageVersion = LanguageVersion.CSharp6,
             Options = { PreferImplicitTypeWithInfo() },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task StructWithoutGetHashCodeOverride_ShouldCallGetHashCodeDirectly()
@@ -1484,7 +1484,7 @@ public sealed class GenerateEqualsAndGetHashCodeFromMembersTests
             CodeActionIndex = 1,
             LanguageVersion = LanguageVersion.CSharp6,
             Options = { PreferImplicitTypeWithInfo() },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task StructWithGetHashCodeOverride_ShouldCallGetHashCodeDirectly()
@@ -1531,7 +1531,7 @@ public sealed class GenerateEqualsAndGetHashCodeFromMembersTests
             CodeActionIndex = 1,
             LanguageVersion = LanguageVersion.CSharp6,
             Options = { PreferImplicitTypeWithInfo() },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task NullableStructWithoutGetHashCodeOverride_ShouldCallGetHashCodeDirectly()
@@ -1576,7 +1576,7 @@ public sealed class GenerateEqualsAndGetHashCodeFromMembersTests
             CodeActionIndex = 1,
             LanguageVersion = LanguageVersion.CSharp6,
             Options = { PreferImplicitTypeWithInfo() },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task StructTypeParameter_ShouldCallGetHashCodeDirectly()
@@ -1613,7 +1613,7 @@ public sealed class GenerateEqualsAndGetHashCodeFromMembersTests
             CodeActionIndex = 1,
             LanguageVersion = LanguageVersion.CSharp6,
             Options = { PreferImplicitTypeWithInfo() },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task NullableStructTypeParameter_ShouldCallGetHashCodeDirectly()
@@ -1650,7 +1650,7 @@ public sealed class GenerateEqualsAndGetHashCodeFromMembersTests
             CodeActionIndex = 1,
             LanguageVersion = LanguageVersion.CSharp6,
             Options = { PreferImplicitTypeWithInfo() },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task Enum_ShouldCallGetHashCodeDirectly()
@@ -1695,7 +1695,7 @@ public sealed class GenerateEqualsAndGetHashCodeFromMembersTests
             CodeActionIndex = 1,
             LanguageVersion = LanguageVersion.CSharp6,
             Options = { PreferImplicitTypeWithInfo() },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task PrimitiveValueType_ShouldCallGetHashCodeDirectly()
@@ -1732,7 +1732,7 @@ public sealed class GenerateEqualsAndGetHashCodeFromMembersTests
             CodeActionIndex = 1,
             LanguageVersion = LanguageVersion.CSharp6,
             Options = { PreferImplicitTypeWithInfo() },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithDialog1()
@@ -1768,7 +1768,7 @@ public sealed class GenerateEqualsAndGetHashCodeFromMembersTests
             MemberNames = ["a", "b"],
             LanguageVersion = LanguageVersion.CSharp6,
             Options = { PreferImplicitTypeWithInfo() },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithDialog2()
@@ -1806,7 +1806,7 @@ public sealed class GenerateEqualsAndGetHashCodeFromMembersTests
             MemberNames = ["c", "b"],
             LanguageVersion = LanguageVersion.CSharp6,
             Options = { PreferImplicitTypeWithInfo() },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithDialog3()
@@ -1842,7 +1842,7 @@ public sealed class GenerateEqualsAndGetHashCodeFromMembersTests
             MemberNames = [],
             LanguageVersion = LanguageVersion.CSharp6,
             Options = { PreferImplicitTypeWithInfo() },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/17643")]
     public Task TestWithDialogNoBackingField()
@@ -1870,7 +1870,7 @@ public sealed class GenerateEqualsAndGetHashCodeFromMembersTests
             """,
             LanguageVersion = LanguageVersion.CSharp6,
             Options = { PreferImplicitTypeWithInfo() },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/25690")]
     public Task TestWithDialogNoIndexer()
@@ -1897,7 +1897,7 @@ public sealed class GenerateEqualsAndGetHashCodeFromMembersTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/25707")]
     public Task TestWithDialogNoSetterOnlyProperty()
@@ -1924,7 +1924,7 @@ public sealed class GenerateEqualsAndGetHashCodeFromMembersTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/41958")]
     public Task TestWithDialogInheritedMembers()
@@ -1971,7 +1971,7 @@ public sealed class GenerateEqualsAndGetHashCodeFromMembersTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestGenerateOperators1()
@@ -2015,7 +2015,7 @@ public sealed class GenerateEqualsAndGetHashCodeFromMembersTests
             OptionsCallback = options => EnableOption(options, GenerateEqualsAndGetHashCodeFromMembersCodeRefactoringProvider.GenerateOperatorsId),
             LanguageVersion = LanguageVersion.CSharp6,
             Options = { PreferImplicitTypeWithInfo() },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestGenerateOperators2()
@@ -2055,7 +2055,7 @@ public sealed class GenerateEqualsAndGetHashCodeFromMembersTests
             {
                 { CSharpCodeStyleOptions.PreferExpressionBodiedOperators, CSharpCodeStyleOptions.WhenPossibleWithSilentEnforcement },
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestGenerateOperators3()
@@ -2093,7 +2093,7 @@ public sealed class GenerateEqualsAndGetHashCodeFromMembersTests
             OptionsCallback = options => Assert.Null(options.FirstOrDefault(i => i.Id == GenerateEqualsAndGetHashCodeFromMembersCodeRefactoringProvider.GenerateOperatorsId)),
             LanguageVersion = LanguageVersion.CSharp6,
             Options = { PreferImplicitTypeWithInfo() },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestGenerateOperators4()
@@ -2141,7 +2141,7 @@ public sealed class GenerateEqualsAndGetHashCodeFromMembersTests
             OptionsCallback = options => EnableOption(options, GenerateEqualsAndGetHashCodeFromMembersCodeRefactoringProvider.GenerateOperatorsId),
             LanguageVersion = LanguageVersion.CSharp6,
             Options = { PreferImplicitTypeWithInfo() },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestGenerateLiftedOperators()
@@ -2191,7 +2191,7 @@ public sealed class GenerateEqualsAndGetHashCodeFromMembersTests
             """,
             LanguageVersion = LanguageVersion.CSharp6,
             Options = { PreferImplicitTypeWithInfo() },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task LiftedOperatorIsNotUsedWhenDirectOperatorWouldNotBeUsed()
@@ -2257,7 +2257,7 @@ public sealed class GenerateEqualsAndGetHashCodeFromMembersTests
             """,
             LanguageVersion = LanguageVersion.CSharp6,
             Options = { PreferImplicitTypeWithInfo() },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestImplementIEquatableOnStruct()
@@ -2295,7 +2295,7 @@ public sealed class GenerateEqualsAndGetHashCodeFromMembersTests
             OptionsCallback = options => EnableOption(options, GenerateEqualsAndGetHashCodeFromMembersCodeRefactoringProvider.ImplementIEquatableId),
             LanguageVersion = LanguageVersion.CSharp6,
             Options = { PreferImplicitTypeWithInfo() },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/25708")]
     public Task TestOverrideEqualsOnRefStructReturnsFalse()
@@ -2319,7 +2319,7 @@ public sealed class GenerateEqualsAndGetHashCodeFromMembersTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/25708")]
     public Task TestImplementIEquatableOnRefStructSkipsIEquatable()
@@ -2348,7 +2348,7 @@ public sealed class GenerateEqualsAndGetHashCodeFromMembersTests
             // to test that the option does nothing. The VS mode will ensure if the option
             // is not available it will not be shown.
             OptionsCallback = options => EnableOption(options, GenerateEqualsAndGetHashCodeFromMembersCodeRefactoringProvider.ImplementIEquatableId),
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestImplementIEquatableOnStructInNullableContextWithUnannotatedMetadata()
@@ -2386,7 +2386,7 @@ public sealed class GenerateEqualsAndGetHashCodeFromMembersTests
             MemberNames = default,
             OptionsCallback = options => EnableOption(options, GenerateEqualsAndGetHashCodeFromMembersCodeRefactoringProvider.ImplementIEquatableId),
             LanguageVersion = LanguageVersion.CSharp8,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestImplementIEquatableOnStructInNullableContextWithAnnotatedMetadata()
@@ -2428,7 +2428,7 @@ public sealed class GenerateEqualsAndGetHashCodeFromMembersTests
             MemberNames = default,
             OptionsCallback = options => EnableOption(options, GenerateEqualsAndGetHashCodeFromMembersCodeRefactoringProvider.ImplementIEquatableId),
             LanguageVersion = LanguageVersion.CSharp8,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestImplementIEquatableOnClass_CSharp6()
@@ -2467,7 +2467,7 @@ public sealed class GenerateEqualsAndGetHashCodeFromMembersTests
             OptionsCallback = options => EnableOption(options, GenerateEqualsAndGetHashCodeFromMembersCodeRefactoringProvider.ImplementIEquatableId),
             LanguageVersion = LanguageVersion.CSharp6,
             Options = { PreferImplicitTypeWithInfo() },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestImplementIEquatableOnClass_CSharp7()
@@ -2506,7 +2506,7 @@ public sealed class GenerateEqualsAndGetHashCodeFromMembersTests
             OptionsCallback = options => EnableOption(options, GenerateEqualsAndGetHashCodeFromMembersCodeRefactoringProvider.ImplementIEquatableId),
             LanguageVersion = LanguageVersion.CSharp7,
             Options = { PreferImplicitTypeWithInfo() },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestImplementIEquatableOnClass_CSharp8()
@@ -2545,7 +2545,7 @@ public sealed class GenerateEqualsAndGetHashCodeFromMembersTests
             OptionsCallback = options => EnableOption(options, GenerateEqualsAndGetHashCodeFromMembersCodeRefactoringProvider.ImplementIEquatableId),
             LanguageVersion = LanguageVersion.CSharp8,
             Options = { PreferImplicitTypeWithInfo() },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestImplementIEquatableOnClass_CSharp9()
@@ -2584,7 +2584,7 @@ public sealed class GenerateEqualsAndGetHashCodeFromMembersTests
             OptionsCallback = options => EnableOption(options, GenerateEqualsAndGetHashCodeFromMembersCodeRefactoringProvider.ImplementIEquatableId),
             LanguageVersion = LanguageVersion.CSharp9,
             Options = { PreferImplicitTypeWithInfo() },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestImplementIEquatableOnClassInNullableContextWithUnannotatedMetadata()
@@ -2623,7 +2623,7 @@ public sealed class GenerateEqualsAndGetHashCodeFromMembersTests
             MemberNames = default,
             OptionsCallback = options => EnableOption(options, GenerateEqualsAndGetHashCodeFromMembersCodeRefactoringProvider.ImplementIEquatableId),
             LanguageVersion = LanguageVersion.CSharp8,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestImplementIEquatableOnClassInNullableContextWithAnnotatedMetadata()
@@ -2666,7 +2666,7 @@ public sealed class GenerateEqualsAndGetHashCodeFromMembersTests
             MemberNames = default,
             OptionsCallback = options => EnableOption(options, GenerateEqualsAndGetHashCodeFromMembersCodeRefactoringProvider.ImplementIEquatableId),
             LanguageVersion = LanguageVersion.CSharp8,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestDoNotOfferIEquatableIfTypeAlreadyImplementsIt()
@@ -2700,7 +2700,7 @@ public sealed class GenerateEqualsAndGetHashCodeFromMembersTests
             OptionsCallback = options => Assert.Null(options.FirstOrDefault(i => i.Id == GenerateEqualsAndGetHashCodeFromMembersCodeRefactoringProvider.ImplementIEquatableId)),
             LanguageVersion = LanguageVersion.CSharp6,
             Options = { PreferImplicitTypeWithInfo() },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMissingReferences1()
@@ -2806,7 +2806,7 @@ DiagnosticResult.CompilerError("CS1069").WithSpan(18, 52, 18, 57).WithArguments(
                 },
             },
             ReferenceAssemblies = ReferenceAssemblies.Default.WithAssemblies([]),
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestGetHashCodeInCheckedContext()
@@ -2861,7 +2861,7 @@ DiagnosticResult.CompilerError("CS1069").WithSpan(18, 52, 18, 57).WithArguments(
                     return solution.WithProjectCompilationOptions(projectId, compilationOptions.WithOverflowChecks(true));
                 },
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestGetHashCodeStruct()
@@ -2912,7 +2912,7 @@ DiagnosticResult.CompilerError("CS1069").WithSpan(18, 52, 18, 57).WithArguments(
             CodeActionIndex = 1,
             LanguageVersion = LanguageVersion.CSharp6,
             Options = { PreferImplicitTypeWithInfo() },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public async Task TestGetHashCodeSystemHashCodeOneMember()
@@ -2977,7 +2977,7 @@ DiagnosticResult.CompilerError("CS1069").WithSpan(18, 52, 18, 57).WithArguments(
             CodeActionIndex = 1,
             LanguageVersion = LanguageVersion.CSharp6,
             Options = { PreferImplicitTypeWithInfo() },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/37297")]
@@ -3054,7 +3054,7 @@ DiagnosticResult.CompilerError("CS1069").WithSpan(18, 52, 18, 57).WithArguments(
             CodeActionIndex = 1,
             LanguageVersion = LanguageVersion.CSharp6,
             Options = { PreferImplicitTypeWithInfo() },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/37297")]
@@ -3120,7 +3120,7 @@ DiagnosticResult.CompilerError("CS1069").WithSpan(18, 52, 18, 57).WithArguments(
             CodeActionIndex = 1,
             LanguageVersion = LanguageVersion.CSharp6,
             Options = { PreferImplicitTypeWithInfo() },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -3193,7 +3193,7 @@ DiagnosticResult.CompilerError("CS1069").WithSpan(18, 52, 18, 57).WithArguments(
             CodeActionIndex = 1,
             LanguageVersion = LanguageVersion.CSharp6,
             Options = { PreferImplicitTypeWithInfo() },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -3265,7 +3265,7 @@ DiagnosticResult.CompilerError("CS1069").WithSpan(18, 52, 18, 57).WithArguments(
             CodeActionIndex = 1,
             LanguageVersion = LanguageVersion.CSharp6,
             Options = { PreferImplicitTypeWithInfo() },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/39916")]
     public Task TestGetHashCodeSystemHashCodeNineMembers_Explicit()
@@ -3336,7 +3336,7 @@ DiagnosticResult.CompilerError("CS1069").WithSpan(18, 52, 18, 57).WithArguments(
             CodeActionIndex = 1,
             LanguageVersion = LanguageVersion.CSharp6,
             Options = { PreferExplicitTypeWithInfo() },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestEqualsSingleField_Patterns()
@@ -3453,7 +3453,7 @@ DiagnosticResult.CompilerError("CS1069").WithSpan(18, 52, 18, 57).WithArguments(
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/33601")]
     public Task TestPartialSelection()
@@ -3467,7 +3467,7 @@ DiagnosticResult.CompilerError("CS1069").WithSpan(18, 52, 18, 57).WithArguments(
                 int [|a|];
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/40053")]
     public async Task TestEqualityOperatorsNullableAnnotationWithReferenceType()
@@ -3532,7 +3532,7 @@ DiagnosticResult.CompilerError("CS1069").WithSpan(18, 52, 18, 57).WithArguments(
             OptionsCallback = options => EnableOption(options, GenerateEqualsAndGetHashCodeFromMembersCodeRefactoringProvider.GenerateOperatorsId),
             LanguageVersion = LanguageVersion.Default,
             Options = { PreferImplicitTypeWithInfo() },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/40053")]
@@ -3583,7 +3583,7 @@ DiagnosticResult.CompilerError("CS1069").WithSpan(18, 52, 18, 57).WithArguments(
             OptionsCallback = options => EnableOption(options, GenerateEqualsAndGetHashCodeFromMembersCodeRefactoringProvider.GenerateOperatorsId),
             LanguageVersion = LanguageVersion.Default,
             Options = { PreferImplicitTypeWithInfo() },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/42574")]
     public Task TestPartialTypes1()
@@ -3641,7 +3641,7 @@ DiagnosticResult.CompilerError("CS1069").WithSpan(18, 52, 18, 57).WithArguments(
             },
             MemberNames = ["bar"],
             CodeActionIndex = 1,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/42574")]
     public Task TestPartialTypes2()
@@ -3697,7 +3697,7 @@ DiagnosticResult.CompilerError("CS1069").WithSpan(18, 52, 18, 57).WithArguments(
             },
             MemberNames = ["bar"],
             CodeActionIndex = 1,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/42574")]
     public Task TestPartialTypes3()
@@ -3753,7 +3753,7 @@ DiagnosticResult.CompilerError("CS1069").WithSpan(18, 52, 18, 57).WithArguments(
             },
             MemberNames = ["bar"],
             CodeActionIndex = 1,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/42574")]
     public Task TestPartialTypes4()
@@ -3811,7 +3811,7 @@ DiagnosticResult.CompilerError("CS1069").WithSpan(18, 52, 18, 57).WithArguments(
             },
             MemberNames = ["bar"],
             CodeActionIndex = 1,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/43290")]
     public async Task TestAbstractBase()
@@ -3876,7 +3876,7 @@ DiagnosticResult.CompilerError("CS1069").WithSpan(18, 52, 18, 57).WithArguments(
             },
             CodeActionIndex = 1,
             LanguageVersion = LanguageVersion.Default,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/76916")]
@@ -3890,7 +3890,7 @@ DiagnosticResult.CompilerError("CS1069").WithSpan(18, 52, 18, 57).WithArguments(
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestRecord_Equals1()
@@ -3919,7 +3919,7 @@ DiagnosticResult.CompilerError("CS1069").WithSpan(18, 52, 18, 57).WithArguments(
             }
             """,
             LanguageVersion = LanguageVersion.Preview,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestRecord_EqualsAndGetHashCode1()
@@ -3954,7 +3954,7 @@ DiagnosticResult.CompilerError("CS1069").WithSpan(18, 52, 18, 57).WithArguments(
             """,
             LanguageVersion = LanguageVersion.Preview,
             CodeActionIndex = 1,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestSealedRecord_Equals1()
@@ -3983,7 +3983,7 @@ DiagnosticResult.CompilerError("CS1069").WithSpan(18, 52, 18, 57).WithArguments(
             }
             """,
             LanguageVersion = LanguageVersion.Preview,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestSealedRecord_EqualsAndGetHashCode1()
@@ -4018,7 +4018,7 @@ DiagnosticResult.CompilerError("CS1069").WithSpan(18, 52, 18, 57).WithArguments(
             """,
             LanguageVersion = LanguageVersion.Preview,
             CodeActionIndex = 1,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestRecordStruct_Equals1()
@@ -4046,7 +4046,7 @@ DiagnosticResult.CompilerError("CS1069").WithSpan(18, 52, 18, 57).WithArguments(
             }
             """,
             LanguageVersion = LanguageVersion.Preview,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestRecordStruct_EqualsAndGetHashCode1()
@@ -4080,7 +4080,7 @@ DiagnosticResult.CompilerError("CS1069").WithSpan(18, 52, 18, 57).WithArguments(
             """,
             LanguageVersion = LanguageVersion.Preview,
             CodeActionIndex = 1,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestDerived_Equals1()
@@ -4114,7 +4114,7 @@ DiagnosticResult.CompilerError("CS1069").WithSpan(18, 52, 18, 57).WithArguments(
             }
             """,
             LanguageVersion = LanguageVersion.Preview,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestDerivedRecord_EqualsAndGetHashCode1()
@@ -4157,7 +4157,7 @@ DiagnosticResult.CompilerError("CS1069").WithSpan(18, 52, 18, 57).WithArguments(
             """,
             LanguageVersion = LanguageVersion.Preview,
             CodeActionIndex = 1,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestRecord_Nullable1()
@@ -4190,7 +4190,7 @@ DiagnosticResult.CompilerError("CS1069").WithSpan(18, 52, 18, 57).WithArguments(
             }
             """,
             LanguageVersion = LanguageVersion.Preview,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestRecord_Nullable2()
@@ -4222,5 +4222,5 @@ DiagnosticResult.CompilerError("CS1069").WithSpan(18, 52, 18, 57).WithArguments(
             }
             """,
             LanguageVersion = LanguageVersion.Preview,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 }

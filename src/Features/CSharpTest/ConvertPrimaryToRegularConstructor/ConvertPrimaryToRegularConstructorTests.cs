@@ -48,7 +48,7 @@ public sealed class ConvertPrimaryToRegularConstructorTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotWithRecord()
@@ -66,7 +66,7 @@ public sealed class ConvertPrimaryToRegularConstructorTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestStruct()
@@ -86,7 +86,7 @@ public sealed class ConvertPrimaryToRegularConstructorTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithThisChainedConstructor()
@@ -113,7 +113,7 @@ public sealed class ConvertPrimaryToRegularConstructorTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithBaseChainedConstructor1()
@@ -148,7 +148,7 @@ public sealed class ConvertPrimaryToRegularConstructorTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithBaseChainedConstructor2()
@@ -183,7 +183,7 @@ public sealed class ConvertPrimaryToRegularConstructorTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithBaseChainedConstructor3()
@@ -220,7 +220,7 @@ public sealed class ConvertPrimaryToRegularConstructorTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithBaseChainedConstructor4()
@@ -257,7 +257,7 @@ public sealed class ConvertPrimaryToRegularConstructorTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithBaseChainedConstructor5()
@@ -296,7 +296,7 @@ public sealed class ConvertPrimaryToRegularConstructorTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithReferenceOnlyInExistingSameNamedField()
@@ -320,7 +320,7 @@ public sealed class ConvertPrimaryToRegularConstructorTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithReferenceOnlyInPropertyInitializer1()
@@ -344,7 +344,7 @@ public sealed class ConvertPrimaryToRegularConstructorTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithReferenceInDifferentNamedField()
@@ -368,7 +368,7 @@ public sealed class ConvertPrimaryToRegularConstructorTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithComplexFieldInitializer1()
@@ -392,7 +392,7 @@ public sealed class ConvertPrimaryToRegularConstructorTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithComplexFieldInitializer2()
@@ -416,7 +416,7 @@ public sealed class ConvertPrimaryToRegularConstructorTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithComplexFieldInitializer3()
@@ -443,7 +443,7 @@ public sealed class ConvertPrimaryToRegularConstructorTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMultipleParametersWithFieldInitializers1()
@@ -470,7 +470,7 @@ public sealed class ConvertPrimaryToRegularConstructorTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMultipleParametersWithFieldInitializers2()
@@ -495,7 +495,7 @@ public sealed class ConvertPrimaryToRegularConstructorTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithParametersReferencedOutsideOfConstructor()
@@ -529,7 +529,7 @@ public sealed class ConvertPrimaryToRegularConstructorTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithParametersReferencedOutsideOfConstructor_Mutation1()
@@ -563,7 +563,7 @@ public sealed class ConvertPrimaryToRegularConstructorTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithoutParametersReferencedOutsideOfConstructor()
@@ -583,7 +583,7 @@ public sealed class ConvertPrimaryToRegularConstructorTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestAssignmentToPropertyOfDifferentType()
@@ -607,7 +607,7 @@ public sealed class ConvertPrimaryToRegularConstructorTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestAssignedToFieldUsedInNestedType()
@@ -657,7 +657,7 @@ public sealed class ConvertPrimaryToRegularConstructorTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithNotMutatedReferencesOutsideOfConstructor1()
@@ -693,7 +693,7 @@ public sealed class ConvertPrimaryToRegularConstructorTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestEscapedParameterNames()
@@ -729,7 +729,7 @@ public sealed class ConvertPrimaryToRegularConstructorTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithNotMutatedReferencesOutsideOfConstructor2()
@@ -767,7 +767,7 @@ public sealed class ConvertPrimaryToRegularConstructorTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithNotMutatedReferencesOutsideOfConstructor3()
@@ -807,7 +807,7 @@ public sealed class ConvertPrimaryToRegularConstructorTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestGenerateUnderscoreName1()
@@ -848,7 +848,7 @@ public sealed class ConvertPrimaryToRegularConstructorTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             EditorConfig = FieldNamesCamelCaseWithFieldUnderscorePrefixEditorConfig,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestGenerateUnderscoreName2()
@@ -889,7 +889,7 @@ public sealed class ConvertPrimaryToRegularConstructorTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             EditorConfig = FieldNamesCamelCaseWithFieldUnderscorePrefixEditorConfig,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestComplexFieldInitializer()
@@ -917,7 +917,7 @@ public sealed class ConvertPrimaryToRegularConstructorTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMoveParamDocs1()
@@ -951,7 +951,7 @@ public sealed class ConvertPrimaryToRegularConstructorTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMoveParamDocs2()
@@ -989,7 +989,7 @@ public sealed class ConvertPrimaryToRegularConstructorTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMoveParamDocs3()
@@ -1017,7 +1017,7 @@ public sealed class ConvertPrimaryToRegularConstructorTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMoveParamDocs4()
@@ -1063,7 +1063,7 @@ public sealed class ConvertPrimaryToRegularConstructorTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMoveParamDocs5()
@@ -1105,7 +1105,7 @@ public sealed class ConvertPrimaryToRegularConstructorTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMoveParamDocs6()
@@ -1143,7 +1143,7 @@ public sealed class ConvertPrimaryToRegularConstructorTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMoveParamDocs7()
@@ -1189,7 +1189,7 @@ public sealed class ConvertPrimaryToRegularConstructorTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMoveParamDocs9()
@@ -1236,7 +1236,7 @@ public sealed class ConvertPrimaryToRegularConstructorTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMoveParamDocs10()
@@ -1281,7 +1281,7 @@ public sealed class ConvertPrimaryToRegularConstructorTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMoveParamDocs11()
@@ -1315,7 +1315,7 @@ public sealed class ConvertPrimaryToRegularConstructorTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMoveParamDocs13()
@@ -1345,7 +1345,7 @@ public sealed class ConvertPrimaryToRegularConstructorTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMoveParamDocs14()
@@ -1375,7 +1375,7 @@ public sealed class ConvertPrimaryToRegularConstructorTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMoveParamDocs15()
@@ -1405,7 +1405,7 @@ public sealed class ConvertPrimaryToRegularConstructorTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMoveParamDocs16()
@@ -1439,7 +1439,7 @@ public sealed class ConvertPrimaryToRegularConstructorTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMoveParamDocs17()
@@ -1469,7 +1469,7 @@ public sealed class ConvertPrimaryToRegularConstructorTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMoveParamDocs18()
@@ -1503,7 +1503,7 @@ public sealed class ConvertPrimaryToRegularConstructorTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMoveParamDocs19()
@@ -1543,7 +1543,7 @@ public sealed class ConvertPrimaryToRegularConstructorTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMoveParamDocs20()
@@ -1579,7 +1579,7 @@ public sealed class ConvertPrimaryToRegularConstructorTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMoveParamDocs21()
@@ -1615,7 +1615,7 @@ public sealed class ConvertPrimaryToRegularConstructorTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMoveParamDocs22()
@@ -1655,7 +1655,7 @@ public sealed class ConvertPrimaryToRegularConstructorTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMoveConstructorAttributes1()
@@ -1680,7 +1680,7 @@ public sealed class ConvertPrimaryToRegularConstructorTests
                }
                """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMoveConstructorAttributes1A()
@@ -1706,7 +1706,7 @@ public sealed class ConvertPrimaryToRegularConstructorTests
                }
                """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMoveConstructorAttributes2()
@@ -1738,7 +1738,7 @@ public sealed class ConvertPrimaryToRegularConstructorTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMoveConstructorAttributes2A()
@@ -1772,7 +1772,7 @@ public sealed class ConvertPrimaryToRegularConstructorTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMoveConstructorAttributes3()
@@ -1807,7 +1807,7 @@ public sealed class ConvertPrimaryToRegularConstructorTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMoveConstructorAttributes3A()
@@ -1844,7 +1844,7 @@ public sealed class ConvertPrimaryToRegularConstructorTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMoveConstructorAttributes4()
@@ -1874,7 +1874,7 @@ public sealed class ConvertPrimaryToRegularConstructorTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMoveConstructorAttributes4A()
@@ -1907,7 +1907,7 @@ public sealed class ConvertPrimaryToRegularConstructorTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMultipleParametersMove1()
@@ -1933,7 +1933,7 @@ public sealed class ConvertPrimaryToRegularConstructorTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMultipleParametersMove1A()
@@ -1965,7 +1965,7 @@ public sealed class ConvertPrimaryToRegularConstructorTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMultipleParametersMove2()
@@ -1993,7 +1993,7 @@ public sealed class ConvertPrimaryToRegularConstructorTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMultipleParametersMove2A()
@@ -2027,7 +2027,7 @@ public sealed class ConvertPrimaryToRegularConstructorTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMultipleParametersMove3()
@@ -2053,7 +2053,7 @@ public sealed class ConvertPrimaryToRegularConstructorTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMultipleParametersMove3A()
@@ -2085,7 +2085,7 @@ public sealed class ConvertPrimaryToRegularConstructorTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMultipleParametersMove4()
@@ -2113,7 +2113,7 @@ public sealed class ConvertPrimaryToRegularConstructorTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMultipleParametersMove4A()
@@ -2147,7 +2147,7 @@ public sealed class ConvertPrimaryToRegularConstructorTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestReferenceToNestedType1()
@@ -2174,7 +2174,7 @@ public sealed class ConvertPrimaryToRegularConstructorTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestReferenceToNestedType2()
@@ -2205,7 +2205,7 @@ public sealed class ConvertPrimaryToRegularConstructorTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestReferenceToNestedType3()
@@ -2232,7 +2232,7 @@ public sealed class ConvertPrimaryToRegularConstructorTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestReferenceToNestedType4()
@@ -2263,7 +2263,7 @@ public sealed class ConvertPrimaryToRegularConstructorTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInParameter1()
@@ -2287,7 +2287,7 @@ public sealed class ConvertPrimaryToRegularConstructorTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInParameter2_Unused()
@@ -2307,7 +2307,7 @@ public sealed class ConvertPrimaryToRegularConstructorTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithRegionDirective1()
@@ -2336,7 +2336,7 @@ public sealed class ConvertPrimaryToRegularConstructorTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithRegionDirective2()
@@ -2374,7 +2374,7 @@ public sealed class ConvertPrimaryToRegularConstructorTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestSeeTag1()
@@ -2404,7 +2404,7 @@ public sealed class ConvertPrimaryToRegularConstructorTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestSeeTag2()
@@ -2442,7 +2442,7 @@ public sealed class ConvertPrimaryToRegularConstructorTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestSeeTag3()
@@ -2481,7 +2481,7 @@ public sealed class ConvertPrimaryToRegularConstructorTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             EditorConfig = FieldNamesCamelCaseWithFieldUnderscorePrefixEditorConfig,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestReferenceToConstantInParameterInitializer1()
@@ -2507,7 +2507,7 @@ public sealed class ConvertPrimaryToRegularConstructorTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestReferenceToConstantInParameterInitializer2()
@@ -2533,7 +2533,7 @@ public sealed class ConvertPrimaryToRegularConstructorTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestReferenceToConstantInParameterInitializer3()
@@ -2559,7 +2559,7 @@ public sealed class ConvertPrimaryToRegularConstructorTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/72340")]
     public Task TestClassWithoutBody()
@@ -2577,7 +2577,7 @@ public sealed class ConvertPrimaryToRegularConstructorTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotOnExtension()
@@ -2593,7 +2593,7 @@ public sealed class ConvertPrimaryToRegularConstructorTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/76981")]
     public Task TestConvertWithReferencesToParameter1()
@@ -2636,7 +2636,7 @@ public sealed class ConvertPrimaryToRegularConstructorTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/79077")]
     public Task TestOnPartialType_NotUsed()
@@ -2676,7 +2676,7 @@ public sealed class ConvertPrimaryToRegularConstructorTests
                 }
             },
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/79077")]
     public Task TestOnPartialType_UsedInSamePartialPart()
@@ -2720,7 +2720,7 @@ public sealed class ConvertPrimaryToRegularConstructorTests
                 }
             },
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/79077")]
     public Task TestOnPartialType_UsedInOtherPartialPart()
@@ -2763,7 +2763,7 @@ public sealed class ConvertPrimaryToRegularConstructorTests
                 }
             },
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/79077")]
     public Task TestOnPartialType_UsedInAllPartialParts()
@@ -2810,7 +2810,7 @@ public sealed class ConvertPrimaryToRegularConstructorTests
                 }
             },
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/79077")]
     public Task TestOnPartialType_CapturedInSamePartialPart_SameFieldName()
@@ -2862,7 +2862,7 @@ public sealed class ConvertPrimaryToRegularConstructorTests
                 }
             },
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/79077")]
     public Task TestOnPartialType_CapturedInSamePartialPart_UnderscoreFieldName()
@@ -2915,7 +2915,7 @@ public sealed class ConvertPrimaryToRegularConstructorTests
             },
             LanguageVersion = LanguageVersion.CSharp12,
             EditorConfig = FieldNamesCamelCaseWithFieldUnderscorePrefixEditorConfig,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/79077")]
     public Task TestOnPartialType_CapturedInOtherPartialPart_SameFieldName()
@@ -2966,7 +2966,7 @@ public sealed class ConvertPrimaryToRegularConstructorTests
                 }
             },
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/79077")]
     public Task TestOnPartialType_CapturedInOtherPartialPart_UnderscoreFieldName()
@@ -3018,7 +3018,7 @@ public sealed class ConvertPrimaryToRegularConstructorTests
             },
             LanguageVersion = LanguageVersion.CSharp12,
             EditorConfig = FieldNamesCamelCaseWithFieldUnderscorePrefixEditorConfig,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/79077")]
     public Task TestOnPartialType_CapturedInAllPartialParts_SameFieldName()
@@ -3078,7 +3078,7 @@ public sealed class ConvertPrimaryToRegularConstructorTests
                 }
             },
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/79077")]
     public Task TestOnPartialType_CapturedInAllPartialParts_UnderscoreFieldName()
@@ -3139,5 +3139,5 @@ public sealed class ConvertPrimaryToRegularConstructorTests
             },
             LanguageVersion = LanguageVersion.CSharp12,
             EditorConfig = FieldNamesCamelCaseWithFieldUnderscorePrefixEditorConfig,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 }

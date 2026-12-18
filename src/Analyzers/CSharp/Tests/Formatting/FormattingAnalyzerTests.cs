@@ -237,7 +237,7 @@ public sealed class FormattingAnalyzerTests
             // Each application of a single code fix covers all diagnostics on the same line. In total, two lines
             // require changes so the number of incremental iterations is exactly 2.
             NumberOfIncrementalIterations = 2,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public async Task TestEditorConfigUsed()
@@ -270,7 +270,7 @@ public sealed class FormattingAnalyzerTests
                 },
             },
             FixedState = { Sources = { fixedCode } },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]

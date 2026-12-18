@@ -311,7 +311,7 @@ public class CSharpCodeWriterTest
         var encodedPath = filePath.Replace("\"", "%22");
         Assert.Equal($"#line 5 \"{encodedPath}\"{writer.NewLine}", writer.GetText().ToString());
         Assert.Equal(new Uri(filePath).AbsoluteUri, new Uri(encodedPath).AbsoluteUri);
-        Assert.Empty(CSharpSyntaxTree.ParseText(writer.GetText()).GetDiagnostics());
+        Assert.Empty(CSharpSyntaxTree.ParseText(writer.GetText(), cancellationToken: TestContext.Current.CancellationToken).GetDiagnostics(TestContext.Current.CancellationToken));
     }
 
     [Theory]
@@ -327,7 +327,7 @@ public class CSharpCodeWriterTest
         var encodedPath = filePath.Replace("\"", "%22");
         Assert.Equal($"#line (5,4)-(5,13) \"{encodedPath}\"{writer.NewLine}", writer.GetText().ToString());
         Assert.Equal(new Uri(filePath).AbsoluteUri, new Uri(encodedPath).AbsoluteUri);
-        Assert.Empty(CSharpSyntaxTree.ParseText(writer.GetText()).GetDiagnostics());
+        Assert.Empty(CSharpSyntaxTree.ParseText(writer.GetText(), cancellationToken: TestContext.Current.CancellationToken).GetDiagnostics(TestContext.Current.CancellationToken));
     }
 
     [Theory]
@@ -344,7 +344,7 @@ public class CSharpCodeWriterTest
 
         writer.WriteLineNumberDirective(span, ensurePathBackslashes: true);
 
-        Assert.Empty(CSharpSyntaxTree.ParseText(writer.GetText()).GetDiagnostics());
+        Assert.Empty(CSharpSyntaxTree.ParseText(writer.GetText(), cancellationToken: TestContext.Current.CancellationToken).GetDiagnostics(TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -358,7 +358,7 @@ public class CSharpCodeWriterTest
         writer.WriteLineNumberDirective(span, ensurePathBackslashes: false);
 
         Assert.Equal($"#line 5 \"C:\\repo\\Main%E2%80%A8Layout.razor\"{writer.NewLine}", writer.GetText().ToString());
-        Assert.Empty(CSharpSyntaxTree.ParseText(writer.GetText()).GetDiagnostics());
+        Assert.Empty(CSharpSyntaxTree.ParseText(writer.GetText(), cancellationToken: TestContext.Current.CancellationToken).GetDiagnostics(TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -372,7 +372,7 @@ public class CSharpCodeWriterTest
         writer.WriteLineNumberDirective(span, ensurePathBackslashes: true);
 
         Assert.Equal($"#line 5 \"\\repo\\Team%22Site\\Main%0ALayout.razor\"{writer.NewLine}", writer.GetText().ToString());
-        Assert.Empty(CSharpSyntaxTree.ParseText(writer.GetText()).GetDiagnostics());
+        Assert.Empty(CSharpSyntaxTree.ParseText(writer.GetText(), cancellationToken: TestContext.Current.CancellationToken).GetDiagnostics(TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -385,7 +385,7 @@ public class CSharpCodeWriterTest
         writer.WriteEnhancedLineNumberDirective(span, characterOffset: 0, ensurePathBackslashes: false);
 
         Assert.Equal($"#line (5,4)-(5,13) \"/repo/Main%E2%80%A9Layout.razor\"{writer.NewLine}", writer.GetText().ToString());
-        Assert.Empty(CSharpSyntaxTree.ParseText(writer.GetText()).GetDiagnostics());
+        Assert.Empty(CSharpSyntaxTree.ParseText(writer.GetText(), cancellationToken: TestContext.Current.CancellationToken).GetDiagnostics(TestContext.Current.CancellationToken));
     }
 
     [Fact]

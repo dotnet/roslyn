@@ -75,10 +75,10 @@ public sealed class LinkedFileDiffMergingEditorTests : AbstractCodeActionTest
         var solution = workspace.CurrentSolution;
 
         var documentId = workspace.Documents.Single(d => !d.IsLinkFile).Id;
-        var text = await workspace.CurrentSolution.GetRequiredDocument(documentId).GetTextAsync();
+        var text = await workspace.CurrentSolution.GetRequiredDocument(documentId).GetTextAsync(TestContext.Current.CancellationToken);
 
         var linkedDocumentId = workspace.Documents.Single(d => d.IsLinkFile).Id;
-        var linkedText = await workspace.CurrentSolution.GetRequiredDocument(linkedDocumentId).GetTextAsync();
+        var linkedText = await workspace.CurrentSolution.GetRequiredDocument(linkedDocumentId).GetTextAsync(TestContext.Current.CancellationToken);
 
         var textString = linkedText.ToString();
 
@@ -88,8 +88,8 @@ public sealed class LinkedFileDiffMergingEditorTests : AbstractCodeActionTest
 
         workspace.TryApplyChanges(newSolution);
 
-        Assert.Equal(s_expectedCode, (await workspace.CurrentSolution.GetRequiredDocument(documentId).GetTextAsync()).ToString());
-        Assert.Equal(s_expectedCode, (await workspace.CurrentSolution.GetRequiredDocument(linkedDocumentId).GetTextAsync()).ToString());
+        Assert.Equal(s_expectedCode, (await workspace.CurrentSolution.GetRequiredDocument(documentId).GetTextAsync(TestContext.Current.CancellationToken)).ToString());
+        Assert.Equal(s_expectedCode, (await workspace.CurrentSolution.GetRequiredDocument(linkedDocumentId).GetTextAsync(TestContext.Current.CancellationToken)).ToString());
     }
 
     protected override ParseOptions GetScriptOptions()

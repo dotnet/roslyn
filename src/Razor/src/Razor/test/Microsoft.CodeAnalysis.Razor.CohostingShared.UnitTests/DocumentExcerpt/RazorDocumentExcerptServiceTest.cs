@@ -49,7 +49,7 @@ public class RazorDocumentExcerptServiceTest(ITestOutputHelper testOutput) : Coh
 
         // Verifies that the right part of the primary document will be highlighted.
         Assert.Equal(
-            (await secondary.GetTextAsync()).GetSubText(secondarySpan).ToString(),
+            (await secondary.GetTextAsync(DisposalToken)).GetSubText(secondarySpan).ToString(),
             result.Value.Content.GetSubText(result.Value.MappedSpan).ToString(),
             ignoreLineEndingDifferences: true);
 
@@ -127,7 +127,7 @@ public class RazorDocumentExcerptServiceTest(ITestOutputHelper testOutput) : Coh
 
         // Verifies that the right part of the primary document will be highlighted.
         Assert.Equal(
-            (await secondary.GetTextAsync()).GetSubText(secondarySpan).ToString(),
+            (await secondary.GetTextAsync(DisposalToken)).GetSubText(secondarySpan).ToString(),
             result.Value.Content.GetSubText(result.Value.MappedSpan).ToString(),
             ignoreLineEndingDifferences: true);
 
@@ -179,7 +179,7 @@ public class RazorDocumentExcerptServiceTest(ITestOutputHelper testOutput) : Coh
         Assert.Same(secondary, result.Value.Document);
 
         Assert.Equal(
-            (await secondary.GetTextAsync()).GetSubText(secondarySpan).ToString(),
+            (await secondary.GetTextAsync(DisposalToken)).GetSubText(secondarySpan).ToString(),
             result.Value.Content.GetSubText(result.Value.MappedSpan).ToString(),
             ignoreLineEndingDifferences: true);
 
@@ -281,7 +281,7 @@ public class RazorDocumentExcerptServiceTest(ITestOutputHelper testOutput) : Coh
         Assert.Same(secondary, result.Value.Document);
 
         Assert.Equal(
-            (await secondary.GetTextAsync()).GetSubText(secondarySpan).ToString(),
+            (await secondary.GetTextAsync(DisposalToken)).GetSubText(secondarySpan).ToString(),
             result.Value.Content.GetSubText(result.Value.MappedSpan).ToString(),
             ignoreLineEndingDifferences: true);
 
@@ -320,7 +320,7 @@ public class RazorDocumentExcerptServiceTest(ITestOutputHelper testOutput) : Coh
         Assert.Same(secondary, result.Value.Document);
 
         Assert.Equal(
-            (await secondary.GetTextAsync()).GetSubText(secondarySpan).ToString(),
+            (await secondary.GetTextAsync(DisposalToken)).GetSubText(secondarySpan).ToString(),
             result.Value.Content.GetSubText(result.Value.MappedSpan).ToString(),
             ignoreLineEndingDifferences: true);
 
@@ -357,7 +357,7 @@ public class RazorDocumentExcerptServiceTest(ITestOutputHelper testOutput) : Coh
         Assert.Same(secondary, result.Value.Document);
 
         Assert.Equal(
-            (await secondary.GetTextAsync()).GetSubText(secondarySpan).ToString(),
+            (await secondary.GetTextAsync(DisposalToken)).GetSubText(secondarySpan).ToString(),
             result.Value.Content.GetSubText(result.Value.MappedSpan).ToString(),
             ignoreLineEndingDifferences: true);
 
@@ -395,7 +395,7 @@ public class RazorDocumentExcerptServiceTest(ITestOutputHelper testOutput) : Coh
         Assert.Same(secondary, result.Value.Document);
 
         Assert.Equal(
-            (await secondary.GetTextAsync()).GetSubText(secondarySpan).ToString(),
+            (await secondary.GetTextAsync(DisposalToken)).GetSubText(secondarySpan).ToString(),
             result.Value.Content.GetSubText(result.Value.MappedSpan).ToString(),
             ignoreLineEndingDifferences: true);
 
@@ -439,7 +439,7 @@ public class RazorDocumentExcerptServiceTest(ITestOutputHelper testOutput) : Coh
 
         // Verifies that the right part of the primary document will be highlighted.
         Assert.Equal(
-            (await secondary.GetTextAsync()).GetSubText(secondarySpan).ToString(),
+            (await secondary.GetTextAsync(DisposalToken)).GetSubText(secondarySpan).ToString(),
             result.Value.Content.GetSubText(result.Value.MappedSpan).ToString(),
             ignoreLineEndingDifferences: true);
 
@@ -543,7 +543,7 @@ public class RazorDocumentExcerptServiceTest(ITestOutputHelper testOutput) : Coh
 
         // Verifies that the right part of the primary document will be highlighted.
         Assert.Equal(
-            (await secondary.GetTextAsync()).GetSubText(secondarySpan).ToString(),
+            (await secondary.GetTextAsync(DisposalToken)).GetSubText(secondarySpan).ToString(),
             result.Value.Content.GetSubText(result.Value.MappedSpan).ToString(),
             ignoreLineEndingDifferences: true);
 
@@ -617,7 +617,7 @@ public class RazorDocumentExcerptServiceTest(ITestOutputHelper testOutput) : Coh
 
         // Verifies that the right part of the primary document will be highlighted.
         Assert.Equal(
-            (await secondary.GetTextAsync()).GetSubText(secondarySpan).ToString(),
+            (await secondary.GetTextAsync(DisposalToken)).GetSubText(secondarySpan).ToString(),
             result.Value.Content.GetSubText(result.Value.MappedSpan).ToString(),
             ignoreLineEndingDifferences: true);
 
@@ -726,7 +726,7 @@ public class RazorDocumentExcerptServiceTest(ITestOutputHelper testOutput) : Coh
         Assert.Same(secondary, result.Value.Document);
 
         Assert.Equal(
-            (await secondary.GetTextAsync()).GetSubText(secondarySpan).ToString(),
+            (await secondary.GetTextAsync(DisposalToken)).GetSubText(secondarySpan).ToString(),
             result.Value.Content.GetSubText(result.Value.MappedSpan).ToString(),
             ignoreLineEndingDifferences: true);
 

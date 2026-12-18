@@ -68,7 +68,7 @@ public sealed class UseSimpleUsingStatementTests
             {
                 { CSharpCodeStyleOptions.PreferSimpleUsingStatement, CodeStyleOption2.FalseWithSilentEnforcement }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMultiDeclaration()
@@ -111,7 +111,7 @@ public sealed class UseSimpleUsingStatementTests
                     }
                 }
                 """
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, Trait(Traits.Feature, Traits.Features.CodeActionsMakeLocalFunctionStatic)]
     public Task TestMissingPriorToCSharp8()
@@ -131,7 +131,7 @@ public sealed class UseSimpleUsingStatementTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp7_2
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, Trait(Traits.Feature, Traits.Features.CodeActionsMakeLocalFunctionStatic)]
     public Task TestMissingIfExpressionUsing()
@@ -150,7 +150,7 @@ public sealed class UseSimpleUsingStatementTests
                     }
                 }
                 """
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, Trait(Traits.Feature, Traits.Features.CodeActionsMakeLocalFunctionStatic)]
     public Task TestMissingIfCodeFollows()
@@ -170,7 +170,7 @@ public sealed class UseSimpleUsingStatementTests
                     }
                 }
                 """
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, Trait(Traits.Feature, Traits.Features.CodeActionsMakeLocalFunctionStatic)]
     public Task TestAsyncUsing()
@@ -534,7 +534,7 @@ public sealed class UseSimpleUsingStatementTests
                     }
                 }
                 """
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMissingWithJumpInsideToOutside()
@@ -555,7 +555,7 @@ public sealed class UseSimpleUsingStatementTests
                     }
                 }
                 """
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMissingWithJumpBeforeToAfter()
@@ -578,7 +578,7 @@ public sealed class UseSimpleUsingStatementTests
                     }
                 }
                 """
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/35879")]
     public Task TestCollision1()
@@ -600,7 +600,7 @@ public sealed class UseSimpleUsingStatementTests
                     }
                 }
                 """
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/35879")]
     public Task TestNoCollision1()
@@ -655,7 +655,7 @@ public sealed class UseSimpleUsingStatementTests
                     }
                 }
                 """
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/35879")]
     public Task TestNoCollision2()
@@ -712,7 +712,7 @@ public sealed class UseSimpleUsingStatementTests
                     }
                 }
                 """
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/35879")]
     public Task TestNoCollision3()
@@ -767,7 +767,7 @@ public sealed class UseSimpleUsingStatementTests
                     }
                 }
                 """
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/35879")]
     public Task TestNoCollision4()
@@ -822,7 +822,7 @@ public sealed class UseSimpleUsingStatementTests
                     }
                 }
                 """
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/35879")]
     public Task TestNoCollision5()
@@ -1640,7 +1640,7 @@ public sealed class UseSimpleUsingStatementTests
                     }
                 }
                 """
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/42194")]
     public Task TestWithLocalFunctions1()
@@ -1696,7 +1696,7 @@ public sealed class UseSimpleUsingStatementTests
                     }
                 }
                 """
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/42194")]
     public Task TestWithLocalFunctionsAndConstantReturn()
@@ -1828,7 +1828,7 @@ public sealed class UseSimpleUsingStatementTests
             {
                 OutputKind = OutputKind.ConsoleApplication,
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/75917")]
     public Task TestGlobalStatement2()
@@ -1861,7 +1861,7 @@ public sealed class UseSimpleUsingStatementTests
             {
                 OutputKind = OutputKind.ConsoleApplication,
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/75917")]
     public Task TestGlobalStatement3()
@@ -1885,7 +1885,7 @@ public sealed class UseSimpleUsingStatementTests
             {
                 OutputKind = OutputKind.ConsoleApplication,
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/75917")]
     public Task TestGlobalStatement4()
@@ -1922,7 +1922,7 @@ public sealed class UseSimpleUsingStatementTests
             {
                 OutputKind = OutputKind.ConsoleApplication,
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/75917")]
     public Task TestGlobalStatement5()
@@ -1955,7 +1955,7 @@ public sealed class UseSimpleUsingStatementTests
             {
                 OutputKind = OutputKind.ConsoleApplication,
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/75917")]
     public Task TestGlobalStatement6()
@@ -1990,5 +1990,5 @@ public sealed class UseSimpleUsingStatementTests
             {
                 OutputKind = OutputKind.ConsoleApplication,
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 }

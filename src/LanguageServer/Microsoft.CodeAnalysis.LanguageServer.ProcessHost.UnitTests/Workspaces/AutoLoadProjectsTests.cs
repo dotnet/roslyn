@@ -65,7 +65,7 @@ public sealed class AutoLoadProjectsTests(ITestOutputHelper testOutputHelper) : 
             {
                 using (daemonProcess)
                 {
-                    await daemonProcess.WaitForExitAsync();
+                    await daemonProcess.WaitForExitAsync(TestContext.Current.CancellationToken);
                 }
             }
         }

@@ -70,7 +70,7 @@ namespace Analyzers.Utilities.UnitTests
             Assert.NotNull(file);
             Assert.Equal("a.txt", file.Path);
 
-            var text = file.GetText();
+            var text = file.GetText(TestContext.Current.CancellationToken);
             Assert.NotNull(text);
             Assert.Equal("1", text.ToString());
         }

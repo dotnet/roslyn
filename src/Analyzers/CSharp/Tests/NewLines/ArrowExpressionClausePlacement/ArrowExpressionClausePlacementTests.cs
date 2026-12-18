@@ -29,7 +29,7 @@ public sealed class ArrowExpressionClausePlacementTests
             }
             """,
             Options = { { CSharpCodeStyleOptions.AllowBlankLineAfterTokenInArrowExpressionClause, CodeStyleOption2.TrueWithSilentEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotWithSingleLineMethod()
@@ -42,7 +42,7 @@ public sealed class ArrowExpressionClausePlacementTests
             }
             """,
             Options = { { CSharpCodeStyleOptions.AllowBlankLineAfterTokenInArrowExpressionClause, CodeStyleOption2.TrueWithSilentEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotWithSingleLineProperty()
@@ -55,7 +55,7 @@ public sealed class ArrowExpressionClausePlacementTests
             }
             """,
             Options = { { CSharpCodeStyleOptions.AllowBlankLineAfterTokenInArrowExpressionClause, CodeStyleOption2.TrueWithSilentEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotWithSingleLineLocalFunction()
@@ -71,7 +71,7 @@ public sealed class ArrowExpressionClausePlacementTests
             }
             """,
             Options = { { CSharpCodeStyleOptions.AllowBlankLineAfterTokenInArrowExpressionClause, CodeStyleOption2.TrueWithSilentEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotWithLambda()
@@ -90,7 +90,7 @@ public sealed class ArrowExpressionClausePlacementTests
             }
             """,
             Options = { { CSharpCodeStyleOptions.AllowBlankLineAfterTokenInArrowExpressionClause, CodeStyleOption2.TrueWithSilentEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMethodCase()
@@ -111,7 +111,7 @@ public sealed class ArrowExpressionClausePlacementTests
             }
             """,
             Options = { { CSharpCodeStyleOptions.AllowBlankLineAfterTokenInArrowExpressionClause, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotPropertyAccessor1()
@@ -128,7 +128,7 @@ public sealed class ArrowExpressionClausePlacementTests
             }
             """,
             Options = { { CSharpCodeStyleOptions.AllowBlankLineAfterTokenInArrowExpressionClause, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestProperty()
@@ -149,7 +149,7 @@ public sealed class ArrowExpressionClausePlacementTests
             }
             """,
             Options = { { CSharpCodeStyleOptions.AllowBlankLineAfterTokenInArrowExpressionClause, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestLocalFunction()
@@ -176,7 +176,7 @@ public sealed class ArrowExpressionClausePlacementTests
             }
             """,
             Options = { { CSharpCodeStyleOptions.AllowBlankLineAfterTokenInArrowExpressionClause, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotWithDiagnosticsInDeclaration()
@@ -190,7 +190,7 @@ public sealed class ArrowExpressionClausePlacementTests
             }
             """,
             Options = { { CSharpCodeStyleOptions.AllowBlankLineAfterTokenInArrowExpressionClause, CodeStyleOption2.TrueWithSilentEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotWithDiagnosticsInExpression()
@@ -204,7 +204,7 @@ public sealed class ArrowExpressionClausePlacementTests
             }
             """,
             Options = { { CSharpCodeStyleOptions.AllowBlankLineAfterTokenInArrowExpressionClause, CodeStyleOption2.TrueWithSilentEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotWithDiagnosticsAtEnd()
@@ -218,7 +218,7 @@ public sealed class ArrowExpressionClausePlacementTests
             }
             """,
             Options = { { CSharpCodeStyleOptions.AllowBlankLineAfterTokenInArrowExpressionClause, CodeStyleOption2.TrueWithSilentEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotWithFirstExprWithPPTrivia1()
@@ -234,7 +234,7 @@ public sealed class ArrowExpressionClausePlacementTests
             }
             """,
             Options = { { CSharpCodeStyleOptions.AllowBlankLineAfterTokenInArrowExpressionClause, CodeStyleOption2.TrueWithSilentEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotWithFirstExprWithPPTrivia2()
@@ -250,7 +250,7 @@ public sealed class ArrowExpressionClausePlacementTests
             }
             """,
             Options = { { CSharpCodeStyleOptions.AllowBlankLineAfterTokenInArrowExpressionClause, CodeStyleOption2.TrueWithSilentEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithRegion1()
@@ -275,7 +275,7 @@ public sealed class ArrowExpressionClausePlacementTests
             }
             """,
             Options = { { CSharpCodeStyleOptions.AllowBlankLineAfterTokenInArrowExpressionClause, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithRegion2()
@@ -300,7 +300,7 @@ public sealed class ArrowExpressionClausePlacementTests
             }
             """,
             Options = { { CSharpCodeStyleOptions.AllowBlankLineAfterTokenInArrowExpressionClause, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithNullableDirective1()
@@ -323,7 +323,7 @@ public sealed class ArrowExpressionClausePlacementTests
             }
             """,
             Options = { { CSharpCodeStyleOptions.AllowBlankLineAfterTokenInArrowExpressionClause, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestTrivia1()
@@ -344,7 +344,7 @@ public sealed class ArrowExpressionClausePlacementTests
             }
             """,
             Options = { { CSharpCodeStyleOptions.AllowBlankLineAfterTokenInArrowExpressionClause, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestTrivia2()
@@ -365,7 +365,7 @@ public sealed class ArrowExpressionClausePlacementTests
             }
             """,
             Options = { { CSharpCodeStyleOptions.AllowBlankLineAfterTokenInArrowExpressionClause, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestTrivia3()
@@ -386,7 +386,7 @@ public sealed class ArrowExpressionClausePlacementTests
             }
             """,
             Options = { { CSharpCodeStyleOptions.AllowBlankLineAfterTokenInArrowExpressionClause, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestTrivia4()
@@ -407,7 +407,7 @@ public sealed class ArrowExpressionClausePlacementTests
             }
             """,
             Options = { { CSharpCodeStyleOptions.AllowBlankLineAfterTokenInArrowExpressionClause, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestTrivia5()
@@ -428,7 +428,7 @@ public sealed class ArrowExpressionClausePlacementTests
             }
             """,
             Options = { { CSharpCodeStyleOptions.AllowBlankLineAfterTokenInArrowExpressionClause, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithDiagnosticsElsewhere()
@@ -457,5 +457,5 @@ public sealed class ArrowExpressionClausePlacementTests
             }
             """,
             Options = { { CSharpCodeStyleOptions.AllowBlankLineAfterTokenInArrowExpressionClause, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 }

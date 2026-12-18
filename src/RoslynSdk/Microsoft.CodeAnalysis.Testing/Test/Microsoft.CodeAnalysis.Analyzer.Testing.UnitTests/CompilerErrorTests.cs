@@ -31,7 +31,7 @@ namespace Microsoft.CodeAnalysis.Testing
 
             var exception = await Assert.ThrowsAsync<InvalidOperationException>(async () =>
             {
-                await new CSharpTest { TestCode = testCode }.RunAsync();
+                await new CSharpTest { TestCode = testCode }.RunAsync(TestContext.Current.CancellationToken);
             });
 
             var expected =
@@ -63,7 +63,7 @@ namespace Microsoft.CodeAnalysis.Testing
             {
                 TestCode = testCode,
                 ExpectedDiagnostics = { DiagnosticResult.CompilerError("CS1002").WithLocation(3, 34).WithMessage("; expected") },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -87,7 +87,7 @@ namespace Microsoft.CodeAnalysis.Testing
                     // Test0.cs(4,8): error CS0540: 'TestClass.IDisposable.Dispose()': containing type does not implement interface 'IDisposable'
                     DiagnosticResult.CompilerError("CS0540").WithSpan(4, 8, 4, 19).WithArguments("TestClass.System.IDisposable.Dispose()", "System.IDisposable"),
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -114,7 +114,7 @@ namespace Microsoft.CodeAnalysis.Testing
                         // Test0.cs(2,8): error CS0538: 'IDisposable' in explicit interface declaration is not an interface
                         DiagnosticResult.CompilerError("CS0538").WithSpan(2, 8, 2, 20).WithArguments("IDisposable"),
                     },
-                }.RunAsync();
+                }.RunAsync(TestContext.Current.CancellationToken);
             });
 
             var expected =
@@ -157,7 +157,7 @@ namespace Microsoft.CodeAnalysis.Testing
                     // Test0.cs(3,19): error CS0535: 'TestClass' does not implement interface member 'IEnumerable.GetEnumerator()'
                     DiagnosticResult.CompilerError("CS0535").WithLocation(3, 19).WithArguments("TestClass", "System.Collections.IEnumerable.GetEnumerator()"),
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -172,7 +172,7 @@ namespace Microsoft.CodeAnalysis.Testing
 
                 """;
 
-            await new CSharpTest { TestCode = testCode }.RunAsync();
+            await new CSharpTest { TestCode = testCode }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -189,7 +189,7 @@ namespace Microsoft.CodeAnalysis.Testing
 
             // By default the warning is ignored
             Assert.Equal(CompilerDiagnostics.Errors, new CSharpTest { TestCode = testCode }.CompilerDiagnostics);
-            await new CSharpTest { TestCode = testCode }.RunAsync();
+            await new CSharpTest { TestCode = testCode }.RunAsync(TestContext.Current.CancellationToken);
 
             // The warning is checked with explicit configuration
             await new CSharpTest
@@ -197,7 +197,7 @@ namespace Microsoft.CodeAnalysis.Testing
                 TestCode = testCode,
                 ExpectedDiagnostics = { DiagnosticResult.CompilerWarning("CS0414").WithSpan(3, 7, 3, 12).WithArguments("TestClass.value") },
                 CompilerDiagnostics = CompilerDiagnostics.Warnings,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -219,7 +219,7 @@ namespace Microsoft.CodeAnalysis.Testing
                     TestCode = testCode,
                     ExpectedDiagnostics = { DiagnosticResult.CompilerWarning("CS0414").WithSpan(3, 7, 3, 12).WithArguments("TestClass2.value") },
                     CompilerDiagnostics = CompilerDiagnostics.Warnings,
-                }.RunAsync();
+                }.RunAsync(TestContext.Current.CancellationToken);
             });
 
             var expected =
@@ -253,7 +253,7 @@ namespace Microsoft.CodeAnalysis.Testing
 
             var exception = await Assert.ThrowsAsync<InvalidOperationException>(async () =>
             {
-                await new CSharpTest { TestCode = testCode, CompilerDiagnostics = CompilerDiagnostics.Warnings }.RunAsync();
+                await new CSharpTest { TestCode = testCode, CompilerDiagnostics = CompilerDiagnostics.Warnings }.RunAsync(TestContext.Current.CancellationToken);
             });
 
             var expected =
@@ -284,13 +284,13 @@ namespace Microsoft.CodeAnalysis.Testing
 
             // By default the warning is ignored
             Assert.Equal(CompilerDiagnostics.Errors, new CSharpTest { TestCode = testCode }.CompilerDiagnostics);
-            await new CSharpTest { TestCode = testCode }.RunAsync();
+            await new CSharpTest { TestCode = testCode }.RunAsync(TestContext.Current.CancellationToken);
 
             // The warning is ignored at Warning severity
-            await new CSharpTest { TestCode = testCode, CompilerDiagnostics = CompilerDiagnostics.Warnings }.RunAsync();
+            await new CSharpTest { TestCode = testCode, CompilerDiagnostics = CompilerDiagnostics.Warnings }.RunAsync(TestContext.Current.CancellationToken);
 
             // The warning is ignored at Suggestions severity
-            await new CSharpTest { TestCode = testCode, CompilerDiagnostics = CompilerDiagnostics.Suggestions }.RunAsync();
+            await new CSharpTest { TestCode = testCode, CompilerDiagnostics = CompilerDiagnostics.Suggestions }.RunAsync(TestContext.Current.CancellationToken);
 
             // The warning is checked with explicit configuration
             await new CSharpTest
@@ -298,7 +298,7 @@ namespace Microsoft.CodeAnalysis.Testing
                 TestCode = testCode,
                 ExpectedDiagnostics = { new DiagnosticResult("CS8019", DiagnosticSeverity.Hidden).WithSpan(2, 1, 2, 14).WithMessage("Unnecessary using directive.") },
                 CompilerDiagnostics = CompilerDiagnostics.All,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -316,7 +316,7 @@ namespace Microsoft.CodeAnalysis.Testing
 
             var exception = await Assert.ThrowsAsync<InvalidOperationException>(async () =>
             {
-                await new CSharpTest { TestCode = testCode, CompilerDiagnostics = CompilerDiagnostics.All }.RunAsync();
+                await new CSharpTest { TestCode = testCode, CompilerDiagnostics = CompilerDiagnostics.All }.RunAsync(TestContext.Current.CancellationToken);
             });
 
             var expected =
@@ -347,7 +347,7 @@ namespace Microsoft.CodeAnalysis.Testing
 
             var exception = await Assert.ThrowsAsync<InvalidOperationException>(async () =>
             {
-                await new VisualBasicTest { TestCode = testCode }.RunAsync();
+                await new VisualBasicTest { TestCode = testCode }.RunAsync(TestContext.Current.CancellationToken);
             });
 
             var expected =
@@ -380,7 +380,7 @@ namespace Microsoft.CodeAnalysis.Testing
             {
                 TestCode = testCode,
                 ExpectedDiagnostics = { DiagnosticResult.CompilerError("BC30205").WithLocation(3, 13).WithMessage("End of statement expected.") },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -396,7 +396,7 @@ namespace Microsoft.CodeAnalysis.Testing
 
                 """;
 
-            await new VisualBasicTest { TestCode = testCode }.RunAsync();
+            await new VisualBasicTest { TestCode = testCode }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -419,7 +419,7 @@ namespace Microsoft.CodeAnalysis.Testing
                 },
                 ReferenceAssemblies = ReferenceAssemblies.NetFramework.Net46.Default
                     .AddPackages(ImmutableArray.Create(new PackageIdentity("System.ValueTuple", "4.5.0"))),
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -438,7 +438,7 @@ namespace Microsoft.CodeAnalysis.Testing
             {
                 TestCode = testCode,
                 ReferenceAssemblies = ReferenceAssemblies.NetFramework.Net472.Default,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Theory]
@@ -469,7 +469,7 @@ namespace Microsoft.CodeAnalysis.Testing
                 },
                 ReferenceAssemblies = MetadataReferenceTests.ReferenceAssembliesForTargetFramework(targetFramework)
                     .AddPackages(ImmutableArray.Create(new PackageIdentity("Microsoft.CodeAnalysis", "4.12.0"))),
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
 #if !(NETCOREAPP1_1 || NET46)
@@ -486,7 +486,7 @@ namespace Microsoft.CodeAnalysis.Testing
                         @"return 0;",
                     },
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 #endif
     }

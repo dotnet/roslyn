@@ -96,7 +96,7 @@ public class SectionDirectivePassTest : RazorProjectEngineTestBase
         var source = TestRazorSourceDocument.Create(content, filePath: "test.cshtml", relativePath: "test.cshtml");
         
         // Act
-        var codeDocument = ProjectEngine.Process(source, RazorFileKind.Legacy, [], tagHelpers: null);
+        var codeDocument = ProjectEngine.Process(source, RazorFileKind.Legacy, [], tagHelpers: null, cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         var syntaxTree = codeDocument.GetSyntaxTree();
@@ -122,7 +122,7 @@ public class SectionDirectivePassTest : RazorProjectEngineTestBase
         var source = TestRazorSourceDocument.Create(content, filePath: "test.razor", relativePath: "test.razor");
         
         // Act
-        var codeDocument = ProjectEngine.Process(source, RazorFileKind.Component, [], tagHelpers: null);
+        var codeDocument = ProjectEngine.Process(source, RazorFileKind.Component, [], tagHelpers: null, cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         var syntaxTree = codeDocument.GetSyntaxTree();

@@ -36,7 +36,7 @@ public sealed class ConvertToProgramMainRefactoringTests
                 // error CS5001: Program does not contain a static 'Main' method suitable for an entry point
                 DiagnosticResult.CompilerError("CS5001"),
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotOnEmptyFile()
@@ -52,7 +52,7 @@ public sealed class ConvertToProgramMainRefactoringTests
                 // error CS5001: Program does not contain a static 'Main' method suitable for an entry point
                 DiagnosticResult.CompilerError("CS5001"),
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestConvertToProgramMainWithDefaultTopLevelStatementPreference()
@@ -72,7 +72,7 @@ public sealed class ConvertToProgramMainRefactoringTests
             """,
             LanguageVersion = LanguageVersion.CSharp10,
             TestState = { OutputKind = OutputKind.ConsoleApplication },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotOfferedForFileBasedProgram()
@@ -93,7 +93,7 @@ public sealed class ConvertToProgramMainRefactoringTests
                         parseOptions.WithFeatures([.. parseOptions.Features, new("FileBasedProgram", "true")]));
                 },
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotOfferedInLibrary()
@@ -103,7 +103,7 @@ public sealed class ConvertToProgramMainRefactoringTests
             $${|CS8805:System.Console.WriteLine(0);|}
             """,
             LanguageVersion = LanguageVersion.CSharp10,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestConvertToProgramMainWithTopLevelStatementPreferenceSuggestion()
@@ -127,7 +127,7 @@ public sealed class ConvertToProgramMainRefactoringTests
             {
                 { CSharpCodeStyleOptions.PreferTopLevelStatements, true, NotificationOption2.Suggestion },
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNoConvertToProgramMainWithProgramMainPreferenceSuggestion()
@@ -142,7 +142,7 @@ public sealed class ConvertToProgramMainRefactoringTests
             {
                 { CSharpCodeStyleOptions.PreferTopLevelStatements, false, NotificationOption2.Suggestion },
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNoConvertToProgramMainWithProgramMainPreferenceSilent()
@@ -157,7 +157,7 @@ public sealed class ConvertToProgramMainRefactoringTests
             {
                 { CSharpCodeStyleOptions.PreferTopLevelStatements, false, NotificationOption2.Silent },
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestConvertToProgramMainWithProgramMainPreferenceSuppress()
@@ -181,5 +181,5 @@ public sealed class ConvertToProgramMainRefactoringTests
             {
                 { CSharpCodeStyleOptions.PreferTopLevelStatements, false, NotificationOption2.None },
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 }

@@ -201,7 +201,7 @@ public sealed partial class LspMiscellaneousFilesWorkspaceProviderTests : Abstra
 
         // Verify that the file returned by the manager is in the lsp misc files workspace.
         await AssertFileInMiscWorkspaceAsync(testLspServer, looseFileUri).ConfigureAwait(false);
-        var context = await testLspServer.CaptureLspDocumentContextAsync(new LSP.TextDocumentIdentifier { DocumentUri = looseFileUri });
+        var context = await testLspServer.CaptureLspDocumentContextAsync(new LSP.TextDocumentIdentifier { DocumentUri = looseFileUri }, TestContext.Current.CancellationToken);
         Contract.ThrowIfNull(context);
         Contract.ThrowIfNull(context.Value.Document);
         Assert.True(context.Value.Workspace.CurrentSolution.ContainsDocument(context.Value.Document.Id));

@@ -385,8 +385,8 @@ public sealed partial class SymbolKeyTest : SymbolKeyTestBase
         // note that the IDE can only distinguish file-local type symbols with the same name when they have distinct file paths.
         // We are OK with this as we will require file types with identical names to have distinct file paths later in the preview.
         // See https://github.com/dotnet/roslyn/issues/61999
-        var originalComp = CreateCompilation([SyntaxFactory.ParseSyntaxTree(src1, path: "file1.cs"), SyntaxFactory.ParseSyntaxTree(src1, path: "file2.cs")], assemblyName: "Test");
-        var newComp = CreateCompilation([SyntaxFactory.ParseSyntaxTree(src1, path: "file1.cs"), SyntaxFactory.ParseSyntaxTree(src1, path: "file2.cs")], assemblyName: "Test");
+        var originalComp = CreateCompilation([SyntaxFactory.ParseSyntaxTree(src1, path: "file1.cs", cancellationToken: TestContext.Current.CancellationToken), SyntaxFactory.ParseSyntaxTree(src1, path: "file2.cs", cancellationToken: TestContext.Current.CancellationToken)], assemblyName: "Test");
+        var newComp = CreateCompilation([SyntaxFactory.ParseSyntaxTree(src1, path: "file1.cs", cancellationToken: TestContext.Current.CancellationToken), SyntaxFactory.ParseSyntaxTree(src1, path: "file2.cs", cancellationToken: TestContext.Current.CancellationToken)], assemblyName: "Test");
 
         var originalSymbols = GetSourceSymbols(originalComp, SymbolCategory.DeclaredType | SymbolCategory.DeclaredNamespace).OrderBy(s => s.Name).ToArray();
         var newSymbols = GetSourceSymbols(newComp, SymbolCategory.DeclaredType | SymbolCategory.DeclaredNamespace).OrderBy(s => s.Name).ToArray();
@@ -406,14 +406,14 @@ public sealed partial class SymbolKeyTest : SymbolKeyTestBase
             {
                 file class C { }
             }
-            """, path: "File1.cs");
+            """, path: "File1.cs", cancellationToken: TestContext.Current.CancellationToken);
 
         var src2 = SyntaxFactory.ParseSyntaxTree("""
             namespace N1.N2
             {
                 class C { }
             }
-            """, path: "File2.cs");
+            """, path: "File2.cs", cancellationToken: TestContext.Current.CancellationToken);
         var originalComp = CreateCompilation([src1, src2], assemblyName: "Test");
         var newComp = CreateCompilation([src1, src2], assemblyName: "Test");
 
@@ -530,7 +530,7 @@ public sealed partial class SymbolKeyTest : SymbolKeyTestBase
 
         // old C1 (new C2) NOT resolve to old C1
         var symkey = SymbolKey.Create(typeSym02, CancellationToken.None);
-        var syminfo = symkey.Resolve(comp1);
+        var syminfo = symkey.Resolve(comp1, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Null(syminfo.Symbol);
     }
 

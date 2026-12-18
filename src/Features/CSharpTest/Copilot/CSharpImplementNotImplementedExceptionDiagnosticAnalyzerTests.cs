@@ -32,7 +32,7 @@ public sealed class CSharpImplementNotImplementedExceptionDiagnosticAnalyzerTest
             """,
             LanguageVersion = LanguageVersion.CSharp11,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net60,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestThrowNotImplementedExceptionInExpression()
@@ -48,7 +48,7 @@ public sealed class CSharpImplementNotImplementedExceptionDiagnosticAnalyzerTest
             """,
             LanguageVersion = LanguageVersion.CSharp11,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net60,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestThrowNotImplementedExceptionInConstructor()
@@ -67,7 +67,7 @@ public sealed class CSharpImplementNotImplementedExceptionDiagnosticAnalyzerTest
             """,
             LanguageVersion = LanguageVersion.CSharp11,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net60,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestThrowNotImplementedExceptionInDestructor()
@@ -86,7 +86,7 @@ public sealed class CSharpImplementNotImplementedExceptionDiagnosticAnalyzerTest
             """,
             LanguageVersion = LanguageVersion.CSharp11,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net60,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestThrowNotImplementedExceptionInIndexer()
@@ -106,7 +106,7 @@ public sealed class CSharpImplementNotImplementedExceptionDiagnosticAnalyzerTest
             """,
             LanguageVersion = LanguageVersion.CSharp11,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net60,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestThrowNotImplementedExceptionInEvent()
@@ -126,7 +126,7 @@ public sealed class CSharpImplementNotImplementedExceptionDiagnosticAnalyzerTest
             """,
             LanguageVersion = LanguageVersion.CSharp11,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net60,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestThrowNotImplementedExceptionInOperator()
@@ -145,7 +145,7 @@ public sealed class CSharpImplementNotImplementedExceptionDiagnosticAnalyzerTest
             """,
             LanguageVersion = LanguageVersion.CSharp11,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net60,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestDifferentFlavorsOfThrowNotImplementedException()
@@ -218,7 +218,7 @@ public sealed class CSharpImplementNotImplementedExceptionDiagnosticAnalyzerTest
             """,
             LanguageVersion = LanguageVersion.CSharp11,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net60,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task WhenShouldNotReportOnMember()
@@ -433,5 +433,5 @@ public sealed class CSharpImplementNotImplementedExceptionDiagnosticAnalyzerTest
             """,
             LanguageVersion = LanguageVersion.CSharp11,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net60,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 }

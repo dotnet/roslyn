@@ -45,7 +45,7 @@ public sealed class CompletionServiceTests
 
         var document = project.Documents.Single();
         var caretPosition = workspace.DocumentWithCursor.CursorPosition ?? throw new InvalidOperationException();
-        var completions = await completionService.GetCompletionsAsync(document, caretPosition, CompletionOptions.Default, OptionSet.Empty);
+        var completions = await completionService.GetCompletionsAsync(document, caretPosition, CompletionOptions.Default, OptionSet.Empty, cancellationToken: TestContext.Current.CancellationToken);
 
         // NuGet providers are not included until it's loaded and cached, this is to avoid potential delays, especially on UI thread.
         Assert.Empty(completions.ItemsList);
@@ -54,7 +54,7 @@ public sealed class CompletionServiceTests
         var waiter = workspace.ExportProvider.GetExportedValue<AsynchronousOperationListenerProvider>().GetWaiter(FeatureAttribute.CompletionSet);
         await waiter.ExpeditedWaitAsync();
 
-        completions = await completionService.GetCompletionsAsync(document, caretPosition, CompletionOptions.Default, OptionSet.Empty);
+        completions = await completionService.GetCompletionsAsync(document, caretPosition, CompletionOptions.Default, OptionSet.Empty, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.NotEmpty(completions.ItemsList);
 
@@ -62,11 +62,11 @@ public sealed class CompletionServiceTests
         Assert.Equal(nameof(DebugAssertTestCompletionProvider), item.DisplayText);
 
         var expectedDescriptionText = nameof(DebugAssertTestCompletionProvider);
-        var actualDescriptionText = (await completionService.GetDescriptionAsync(document, item, CompletionOptions.Default, SymbolDescriptionOptions.Default).ConfigureAwait(false))!.Text;
+        var actualDescriptionText = (await completionService.GetDescriptionAsync(document, item, CompletionOptions.Default, SymbolDescriptionOptions.Default, TestContext.Current.CancellationToken).ConfigureAwait(false))!.Text;
         Assert.Equal(expectedDescriptionText, actualDescriptionText);
 
         var expectedChange = new TextChange(item.Span, nameof(DebugAssertTestCompletionProvider));
-        var actualChange = (await completionService.GetChangeAsync(document, item).ConfigureAwait(false)).TextChange;
+        var actualChange = (await completionService.GetChangeAsync(document, item, cancellationToken: TestContext.Current.CancellationToken).ConfigureAwait(false)).TextChange;
         Assert.Equal(expectedChange, actualChange);
     }
 

@@ -88,7 +88,7 @@ public sealed class OrganizeUsingsTests
 
         var organizeImportsService = document.GetRequiredLanguageService<IOrganizeImportsService>();
         var newDocument = await organizeImportsService.OrganizeImportsAsync(document, options, CancellationToken.None);
-        var newRoot = await newDocument.GetRequiredSyntaxRootAsync(default);
+        var newRoot = await newDocument.GetRequiredSyntaxRootAsync(TestContext.Current.CancellationToken);
         Assert.Equal("using C;\nusing F;\nusing A = B;\nusing D = E;\n", newRoot.ToFullString());
     }
 

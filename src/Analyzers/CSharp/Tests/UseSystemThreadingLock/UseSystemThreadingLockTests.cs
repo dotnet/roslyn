@@ -63,7 +63,7 @@ public sealed class UseSystemThreadingLockTests
                 """,
             LanguageVersion = LanguageVersion.CSharp13,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotInCSharp12_Net80()
@@ -84,7 +84,7 @@ public sealed class UseSystemThreadingLockTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotInCSharp12_Net80_PolyFill()
@@ -105,7 +105,7 @@ public sealed class UseSystemThreadingLockTests
                 """ + SystemThreadingLockTypePolyFill,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotInCSharp12_Net90()
@@ -126,7 +126,7 @@ public sealed class UseSystemThreadingLockTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net90,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInCSharp13_Net80_PolyFill()
@@ -162,7 +162,7 @@ public sealed class UseSystemThreadingLockTests
                 """ + SystemThreadingLockTypePolyFill,
             LanguageVersion = LanguageVersion.CSharp13,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInCSharp13_Net90()
@@ -198,7 +198,7 @@ public sealed class UseSystemThreadingLockTests
                 """,
             LanguageVersion = LanguageVersion.CSharp13,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net90,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotWithPolyFill_InternalLock()
@@ -219,7 +219,7 @@ public sealed class UseSystemThreadingLockTests
                 """ + SystemThreadingLockTypePolyFill.Replace("public", "internal"),
             LanguageVersion = LanguageVersion.CSharp13,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotWithPolyFill_NoInnerScopeType()
@@ -240,7 +240,7 @@ public sealed class UseSystemThreadingLockTests
                 """ + SystemThreadingLockTypePolyFill.Replace(" Scope", " Scope1"),
             LanguageVersion = LanguageVersion.CSharp13,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotWithPolyFill_PrivateScopeType()
@@ -263,7 +263,7 @@ public sealed class UseSystemThreadingLockTests
                     .Replace("public Scope", "private Scope"),
             LanguageVersion = LanguageVersion.CSharp13,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotWithPolyFill_NotRefStructScopeType()
@@ -284,7 +284,7 @@ public sealed class UseSystemThreadingLockTests
                 """ + SystemThreadingLockTypePolyFill.Replace("public ref struct", "public struct"),
             LanguageVersion = LanguageVersion.CSharp13,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithDocCommentReference()
@@ -322,7 +322,7 @@ public sealed class UseSystemThreadingLockTests
                 """,
             LanguageVersion = LanguageVersion.CSharp13,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net90,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithFullType1()
@@ -358,7 +358,7 @@ public sealed class UseSystemThreadingLockTests
                 """,
             LanguageVersion = LanguageVersion.CSharp13,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net90,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithFullType2()
@@ -397,7 +397,7 @@ public sealed class UseSystemThreadingLockTests
                 """,
             LanguageVersion = LanguageVersion.CSharp13,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net90,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithParenthesizedInitializer()
@@ -433,7 +433,7 @@ public sealed class UseSystemThreadingLockTests
                 """,
             LanguageVersion = LanguageVersion.CSharp13,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net90,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotWithInnerYield()
@@ -457,7 +457,7 @@ public sealed class UseSystemThreadingLockTests
                 """,
             LanguageVersion = LanguageVersion.CSharp13,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net90,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithYieldOutsideLock()
@@ -500,7 +500,7 @@ public sealed class UseSystemThreadingLockTests
                 """,
             LanguageVersion = LanguageVersion.CSharp13,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net90,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithYieldInsideLocalFunctionInsideLock()
@@ -551,7 +551,7 @@ public sealed class UseSystemThreadingLockTests
                 """,
             LanguageVersion = LanguageVersion.CSharp13,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net90,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotWithoutLock()
@@ -569,7 +569,7 @@ public sealed class UseSystemThreadingLockTests
                 """,
             LanguageVersion = LanguageVersion.CSharp13,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net90,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotWithUnsupportedOperation1()
@@ -594,7 +594,7 @@ public sealed class UseSystemThreadingLockTests
                 """,
             LanguageVersion = LanguageVersion.CSharp13,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net90,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotWithUnsupportedOperation2()
@@ -617,7 +617,7 @@ public sealed class UseSystemThreadingLockTests
                 """,
             LanguageVersion = LanguageVersion.CSharp13,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net90,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotWithPublicGate()
@@ -638,7 +638,7 @@ public sealed class UseSystemThreadingLockTests
                 """,
             LanguageVersion = LanguageVersion.CSharp13,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net90,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotWithNonObjectInitializerValue1()
@@ -659,7 +659,7 @@ public sealed class UseSystemThreadingLockTests
                 """,
             LanguageVersion = LanguageVersion.CSharp13,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net90,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotWithNonObjectInitializerValue_InField()
@@ -680,7 +680,7 @@ public sealed class UseSystemThreadingLockTests
                 """,
             LanguageVersion = LanguageVersion.CSharp13,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net90,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotWithNonObjectInitializerValue_InConstructor()
@@ -706,7 +706,7 @@ public sealed class UseSystemThreadingLockTests
                 """,
             LanguageVersion = LanguageVersion.CSharp13,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net90,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotWithNonObjectAssignment()
@@ -732,7 +732,7 @@ public sealed class UseSystemThreadingLockTests
                 """,
             LanguageVersion = LanguageVersion.CSharp13,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net90,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotWithMultipleDeclarators()
@@ -753,7 +753,7 @@ public sealed class UseSystemThreadingLockTests
                 """,
             LanguageVersion = LanguageVersion.CSharp13,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net90,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotWithNonObjectType()
@@ -774,7 +774,7 @@ public sealed class UseSystemThreadingLockTests
                 """,
             LanguageVersion = LanguageVersion.CSharp13,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net90,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithinStruct1()
@@ -818,7 +818,7 @@ public sealed class UseSystemThreadingLockTests
                 """,
             LanguageVersion = LanguageVersion.CSharp13,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net90,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithinStruct2()
@@ -864,7 +864,7 @@ public sealed class UseSystemThreadingLockTests
                 """,
             LanguageVersion = LanguageVersion.CSharp13,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net90,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithMemberAccess1()
@@ -900,7 +900,7 @@ public sealed class UseSystemThreadingLockTests
                 """,
             LanguageVersion = LanguageVersion.CSharp13,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net90,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithMemberAccess2()
@@ -936,7 +936,7 @@ public sealed class UseSystemThreadingLockTests
                 """,
             LanguageVersion = LanguageVersion.CSharp13,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net90,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithGenericMemberAccess()
@@ -972,7 +972,7 @@ public sealed class UseSystemThreadingLockTests
                 """,
             LanguageVersion = LanguageVersion.CSharp13,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net90,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithImplicitObjectCreation_InField()
@@ -1008,7 +1008,7 @@ public sealed class UseSystemThreadingLockTests
                 """,
             LanguageVersion = LanguageVersion.CSharp13,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net90,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithImplicitObjectCreation_InConstructor()
@@ -1054,7 +1054,7 @@ public sealed class UseSystemThreadingLockTests
                 """,
             LanguageVersion = LanguageVersion.CSharp13,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net90,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithObjectCreation_InConstructor1()
@@ -1100,7 +1100,7 @@ public sealed class UseSystemThreadingLockTests
                 """,
             LanguageVersion = LanguageVersion.CSharp13,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net90,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithObjectCreation_InConstructor2()
@@ -1146,7 +1146,7 @@ public sealed class UseSystemThreadingLockTests
                 """,
             LanguageVersion = LanguageVersion.CSharp13,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net90,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithObjectCreation_InConstructor3()
@@ -1192,7 +1192,7 @@ public sealed class UseSystemThreadingLockTests
                 """,
             LanguageVersion = LanguageVersion.CSharp13,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net90,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithObjectCreation_InInitializer1()
@@ -1246,7 +1246,7 @@ public sealed class UseSystemThreadingLockTests
                 """,
             LanguageVersion = LanguageVersion.CSharp13,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net90,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithObjectCreation_InInitializer2()
@@ -1300,7 +1300,7 @@ public sealed class UseSystemThreadingLockTests
                 """,
             LanguageVersion = LanguageVersion.CSharp13,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net90,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithNameOf()
@@ -1338,7 +1338,7 @@ public sealed class UseSystemThreadingLockTests
                 """,
             LanguageVersion = LanguageVersion.CSharp13,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net90,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithMultipleFieldsNoneLocked()
@@ -1357,7 +1357,7 @@ public sealed class UseSystemThreadingLockTests
                 """,
             LanguageVersion = LanguageVersion.CSharp13,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net90,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithMultipleFieldsOneLocked()
@@ -1395,7 +1395,7 @@ public sealed class UseSystemThreadingLockTests
                 """,
             LanguageVersion = LanguageVersion.CSharp13,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net90,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithMultipleFieldsBothLocked()
@@ -1439,7 +1439,7 @@ public sealed class UseSystemThreadingLockTests
                 """,
             LanguageVersion = LanguageVersion.CSharp13,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net90,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithOtherField1()
@@ -1481,7 +1481,7 @@ public sealed class UseSystemThreadingLockTests
                 """,
             LanguageVersion = LanguageVersion.CSharp13,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net90,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithOtherField2()
@@ -1523,7 +1523,7 @@ public sealed class UseSystemThreadingLockTests
                 """,
             LanguageVersion = LanguageVersion.CSharp13,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net90,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86076")]
     public Task TestWithMultipleVariableDeclaratorFieldPresent()
@@ -1561,7 +1561,7 @@ public sealed class UseSystemThreadingLockTests
                 """ + SystemThreadingLockTypePolyFill,
             LanguageVersion = LanguageVersion.CSharp13,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86076")]
     public Task TestWithMultipleVariableDeclaratorFieldAfterLockField()
@@ -1599,7 +1599,7 @@ public sealed class UseSystemThreadingLockTests
                 """ + SystemThreadingLockTypePolyFill,
             LanguageVersion = LanguageVersion.CSharp13,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86076")]
     public Task TestNotWithMultipleDeclaratorsPrivate()
@@ -1620,5 +1620,5 @@ public sealed class UseSystemThreadingLockTests
                 """ + SystemThreadingLockTypePolyFill,
             LanguageVersion = LanguageVersion.CSharp13,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 }

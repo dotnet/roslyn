@@ -56,7 +56,7 @@ public class ComponentDuplicateAttributeDiagnosticPassTest
         var documentNode = Lower(document);
 
         // Act
-        Pass.Execute(document, documentNode);
+        Pass.Execute(document, documentNode, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Empty(documentNode.GetAllDiagnostics());
@@ -79,7 +79,7 @@ public class ComponentDuplicateAttributeDiagnosticPassTest
         var documentNode = Lower(document);
 
         // Act
-        Pass.Execute(document, documentNode);
+        Pass.Execute(document, documentNode, TestContext.Current.CancellationToken);
 
         // Assert
         var diagnostic = Assert.Single(documentNode.GetAllDiagnostics());
@@ -107,7 +107,7 @@ public class ComponentDuplicateAttributeDiagnosticPassTest
         var documentNode = Lower(document);
 
         // Act
-        Pass.Execute(document, documentNode);
+        Pass.Execute(document, documentNode, TestContext.Current.CancellationToken);
 
         // Assert
         var diagnostic = Assert.Single(documentNode.GetAllDiagnostics());
@@ -135,7 +135,7 @@ public class ComponentDuplicateAttributeDiagnosticPassTest
         var documentNode = Lower(document);
 
         // Act
-        Pass.Execute(document, documentNode);
+        Pass.Execute(document, documentNode, TestContext.Current.CancellationToken);
 
         // Assert
         var diagnostics = documentNode.GetAllDiagnostics();

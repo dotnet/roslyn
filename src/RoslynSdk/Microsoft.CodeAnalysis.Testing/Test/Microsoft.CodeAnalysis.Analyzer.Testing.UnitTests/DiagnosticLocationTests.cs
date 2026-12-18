@@ -24,7 +24,7 @@ namespace Microsoft.CodeAnalysis.Testing
             await new CSharpAnalyzerTest<HighlightBraceSpanAnalyzer>
             {
                 TestCode = @"class TestClass [|{|] }",
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -33,7 +33,7 @@ namespace Microsoft.CodeAnalysis.Testing
             await new CSharpAnalyzerTest<HighlightBraceSpanAnalyzer>
             {
                 TestCode = @"class TestClass $${ }",
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -43,7 +43,7 @@ namespace Microsoft.CodeAnalysis.Testing
             {
                 TestCode = @"class TestClass { }",
                 ExpectedDiagnostics = { new DiagnosticResult(ReportCompilationDiagnosticAnalyzer.Descriptor) },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -53,7 +53,7 @@ namespace Microsoft.CodeAnalysis.Testing
             {
                 TestCode = @"class TestClass { }",
                 ExpectedDiagnostics = { new DiagnosticResult(ReportCompilationDiagnosticAnalyzer.Descriptor).WithNoLocation() },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -65,7 +65,7 @@ namespace Microsoft.CodeAnalysis.Testing
                 await new CSharpAnalyzerTest<HighlightBraceSpanAnalyzer>
                 {
                     TestCode = @"class TestClass [||]{ }",
-                }.RunAsync();
+                }.RunAsync(TestContext.Current.CancellationToken);
             });
 
             var expected =
@@ -93,7 +93,7 @@ namespace Microsoft.CodeAnalysis.Testing
                 await new CSharpAnalyzerTest<HighlightBraceSpanAnalyzer>
                 {
                     TestCode = @"class TestClass {$$ }",
-                }.RunAsync();
+                }.RunAsync(TestContext.Current.CancellationToken);
             });
 
             var expected =
@@ -122,7 +122,7 @@ namespace Microsoft.CodeAnalysis.Testing
                 {
                     TestCode = @"class TestClass { }",
                     ExpectedDiagnostics = { Diagnostic<HighlightBraceSpanAnalyzer>() },
-                }.RunAsync();
+                }.RunAsync(TestContext.Current.CancellationToken);
             });
 
             var expected =
@@ -151,7 +151,7 @@ namespace Microsoft.CodeAnalysis.Testing
                 {
                     TestCode = @"class TestClass { }",
                     ExpectedDiagnostics = { Diagnostic<HighlightBraceSpanAnalyzer>().WithNoLocation() },
-                }.RunAsync();
+                }.RunAsync(TestContext.Current.CancellationToken);
             });
 
             var expected =
@@ -177,7 +177,7 @@ namespace Microsoft.CodeAnalysis.Testing
             await new CSharpAnalyzerTest<HighlightBracePositionAnalyzer>
             {
                 TestCode = @"class TestClass [||]{ }",
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -186,7 +186,7 @@ namespace Microsoft.CodeAnalysis.Testing
             await new CSharpAnalyzerTest<HighlightBracePositionAnalyzer>
             {
                 TestCode = @"class TestClass $${ }",
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -197,7 +197,7 @@ namespace Microsoft.CodeAnalysis.Testing
                 await new CSharpAnalyzerTest<HighlightBracePositionAnalyzer>
                 {
                     TestCode = @"class TestClass [|{|] }",
-                }.RunAsync();
+                }.RunAsync(TestContext.Current.CancellationToken);
             });
 
             var expected =
@@ -225,7 +225,7 @@ namespace Microsoft.CodeAnalysis.Testing
                 await new CSharpAnalyzerTest<HighlightBracePositionAnalyzer>
                 {
                     TestCode = @"class TestClass {$$ }",
-                }.RunAsync();
+                }.RunAsync(TestContext.Current.CancellationToken);
             });
 
             var expected =
@@ -255,7 +255,7 @@ namespace Microsoft.CodeAnalysis.Testing
                 {
                     Diagnostic<HighlightBraceSpanWithEndMarkedUnnecessaryAnalyzer>().WithLocation(0).WithLocation(1, DiagnosticLocationOptions.UnnecessaryCode),
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -268,7 +268,7 @@ namespace Microsoft.CodeAnalysis.Testing
                 {
                     Diagnostic<HighlightBraceSpanWithEndMarkedUnnecessaryAnalyzer>().WithLocation(0).WithOptions(DiagnosticOptions.IgnoreAdditionalLocations),
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -283,7 +283,7 @@ namespace Microsoft.CodeAnalysis.Testing
                     {
                         Diagnostic<HighlightBraceSpanWithEndMarkedUnnecessaryAnalyzer>().WithLocation(0).WithLocation(1),
                     },
-                }.RunAsync();
+                }.RunAsync(TestContext.Current.CancellationToken);
             });
 
             var expected =
@@ -305,7 +305,7 @@ namespace Microsoft.CodeAnalysis.Testing
                     {
                         Diagnostic<HighlightBraceSpanWithEndMarkedUnnecessaryButDescriptorNotAnalyzer>().WithLocation(0).WithLocation(1, DiagnosticLocationOptions.UnnecessaryCode),
                     },
-                }.RunAsync();
+                }.RunAsync(TestContext.Current.CancellationToken);
             });
 
             var expected =
@@ -327,7 +327,7 @@ namespace Microsoft.CodeAnalysis.Testing
                     {
                         Diagnostic<HighlightBraceSpanWithEndMarkedUnnecessaryNotJsonArrayAnalyzer>().WithLocation(0).WithLocation(1, DiagnosticLocationOptions.UnnecessaryCode),
                     },
-                }.RunAsync();
+                }.RunAsync(TestContext.Current.CancellationToken);
             });
 
             var expected =
@@ -349,7 +349,7 @@ namespace Microsoft.CodeAnalysis.Testing
                     {
                         Diagnostic<HighlightBraceSpanWithEndMarkedUnnecessaryIndexOutOfRangeAnalyzer>().WithLocation(0).WithLocation(1, DiagnosticLocationOptions.UnnecessaryCode),
                     },
-                }.RunAsync();
+                }.RunAsync(TestContext.Current.CancellationToken);
             });
 
             var expected =

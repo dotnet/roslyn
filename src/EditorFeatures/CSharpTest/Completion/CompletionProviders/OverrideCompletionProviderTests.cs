@@ -3466,7 +3466,7 @@ public sealed class OverrideCompletionProviderTests : AbstractCSharpCompletionPr
         // reference to P2. If we try to override Goo, the missing "Missing" type will
         // prevent round tripping the symbolkey.
         using var workspace = EditorTestWorkspace.Create(text, composition: GetComposition());
-        var compilation = await workspace.CurrentSolution.Projects.First(p => p.Name == "P3").GetCompilationAsync();
+        var compilation = await workspace.CurrentSolution.Projects.First(p => p.Name == "P3").GetCompilationAsync(TestContext.Current.CancellationToken);
 
         // CompilationExtensions is in the Microsoft.CodeAnalysis.Test.Utilities namespace 
         // which has a "Traits" type that conflicts with the one in Roslyn.Test.Utilities

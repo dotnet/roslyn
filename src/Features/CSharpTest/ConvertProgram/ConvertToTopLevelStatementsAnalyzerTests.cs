@@ -47,7 +47,7 @@ public sealed class ConvertToTopLevelStatementsAnalyzerTests
             LanguageVersion = LanguageVersion.CSharp9,
             TestState = { OutputKind = OutputKind.ConsoleApplication },
             Options = { { CSharpCodeStyleOptions.PreferTopLevelStatements, false } },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task NotOfferedPriorToCSharp9()
@@ -67,7 +67,7 @@ public sealed class ConvertToTopLevelStatementsAnalyzerTests
             LanguageVersion = LanguageVersion.CSharp8,
             TestState = { OutputKind = OutputKind.ConsoleApplication },
             Options = { { CSharpCodeStyleOptions.PreferTopLevelStatements, true } },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task OfferedInCSharp9()
@@ -92,7 +92,7 @@ public sealed class ConvertToTopLevelStatementsAnalyzerTests
             LanguageVersion = LanguageVersion.CSharp9,
             TestState = { OutputKind = OutputKind.ConsoleApplication },
             Options = { { CSharpCodeStyleOptions.PreferTopLevelStatements, true } },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestFileHeader1()
@@ -119,7 +119,7 @@ public sealed class ConvertToTopLevelStatementsAnalyzerTests
             LanguageVersion = LanguageVersion.CSharp9,
             TestState = { OutputKind = OutputKind.ConsoleApplication },
             Options = { { CSharpCodeStyleOptions.PreferTopLevelStatements, true } },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestFileHeader2()
@@ -149,7 +149,7 @@ public sealed class ConvertToTopLevelStatementsAnalyzerTests
             LanguageVersion = LanguageVersion.CSharp9,
             TestState = { OutputKind = OutputKind.ConsoleApplication },
             Options = { { CSharpCodeStyleOptions.PreferTopLevelStatements, true } },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestFileHeader3()
@@ -179,7 +179,7 @@ public sealed class ConvertToTopLevelStatementsAnalyzerTests
             LanguageVersion = LanguageVersion.CSharp10,
             TestState = { OutputKind = OutputKind.ConsoleApplication },
             Options = { { CSharpCodeStyleOptions.PreferTopLevelStatements, true } },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestFileHeader4()
@@ -210,7 +210,7 @@ public sealed class ConvertToTopLevelStatementsAnalyzerTests
             LanguageVersion = LanguageVersion.CSharp10,
             TestState = { OutputKind = OutputKind.ConsoleApplication },
             Options = { { CSharpCodeStyleOptions.PreferTopLevelStatements, true } },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task OfferedWithoutArgs()
@@ -235,7 +235,7 @@ public sealed class ConvertToTopLevelStatementsAnalyzerTests
             LanguageVersion = LanguageVersion.CSharp9,
             TestState = { OutputKind = OutputKind.ConsoleApplication },
             Options = { { CSharpCodeStyleOptions.PreferTopLevelStatements, true } },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task NotOfferedInLibrary()
@@ -254,7 +254,7 @@ public sealed class ConvertToTopLevelStatementsAnalyzerTests
             """,
             LanguageVersion = LanguageVersion.CSharp9,
             Options = { { CSharpCodeStyleOptions.PreferTopLevelStatements, true } },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task OfferedOnNameWhenNotHidden()
@@ -279,7 +279,7 @@ public sealed class ConvertToTopLevelStatementsAnalyzerTests
             LanguageVersion = LanguageVersion.CSharp9,
             TestState = { OutputKind = OutputKind.ConsoleApplication },
             Options = { { CSharpCodeStyleOptions.PreferTopLevelStatements, true, NotificationOption2.Suggestion } },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task NotOnNonStaticMain()
@@ -304,7 +304,7 @@ public sealed class ConvertToTopLevelStatementsAnalyzerTests
                 // error CS5001: Program does not contain a static 'Main' method suitable for an entry point
                 DiagnosticResult.CompilerError("CS5001"),
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task NotOnGenericMain()
@@ -329,7 +329,7 @@ public sealed class ConvertToTopLevelStatementsAnalyzerTests
                 // error CS5001: Program does not contain a static 'Main' method suitable for an entry point
                 DiagnosticResult.CompilerError("CS5001"),
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task NotOnRandomMethod()
@@ -354,7 +354,7 @@ public sealed class ConvertToTopLevelStatementsAnalyzerTests
                 // error CS5001: Program does not contain a static 'Main' method suitable for an entry point
                 DiagnosticResult.CompilerError("CS5001"),
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task NotOnMethodWithNoBody()
@@ -371,7 +371,7 @@ public sealed class ConvertToTopLevelStatementsAnalyzerTests
             LanguageVersion = LanguageVersion.CSharp9,
             TestState = { OutputKind = OutputKind.ConsoleApplication },
             Options = { { CSharpCodeStyleOptions.PreferTopLevelStatements, true, NotificationOption2.Suggestion } },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task NotOnExpressionBody()
@@ -389,7 +389,7 @@ public sealed class ConvertToTopLevelStatementsAnalyzerTests
             LanguageVersion = LanguageVersion.CSharp9,
             TestState = { OutputKind = OutputKind.ConsoleApplication },
             Options = { { CSharpCodeStyleOptions.PreferTopLevelStatements, true, NotificationOption2.Suggestion } },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task NotOnTypeWithInheritance1()
@@ -409,7 +409,7 @@ public sealed class ConvertToTopLevelStatementsAnalyzerTests
             LanguageVersion = LanguageVersion.CSharp9,
             TestState = { OutputKind = OutputKind.ConsoleApplication },
             Options = { { CSharpCodeStyleOptions.PreferTopLevelStatements, true, NotificationOption2.Suggestion } },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task NotOnTypeWithInheritance2()
@@ -429,7 +429,7 @@ public sealed class ConvertToTopLevelStatementsAnalyzerTests
             LanguageVersion = LanguageVersion.CSharp9,
             TestState = { OutputKind = OutputKind.ConsoleApplication },
             Options = { { CSharpCodeStyleOptions.PreferTopLevelStatements, true, NotificationOption2.Suggestion } },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task NotOnMultiPartType()
@@ -453,7 +453,7 @@ public sealed class ConvertToTopLevelStatementsAnalyzerTests
             LanguageVersion = LanguageVersion.CSharp9,
             TestState = { OutputKind = OutputKind.ConsoleApplication },
             Options = { { CSharpCodeStyleOptions.PreferTopLevelStatements, true, NotificationOption2.Suggestion } },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task NotOnPublicType()
@@ -473,7 +473,7 @@ public sealed class ConvertToTopLevelStatementsAnalyzerTests
             LanguageVersion = LanguageVersion.CSharp9,
             TestState = { OutputKind = OutputKind.ConsoleApplication },
             Options = { { CSharpCodeStyleOptions.PreferTopLevelStatements, true, NotificationOption2.Suggestion } },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task NotOnTypeWithAttribute()
@@ -494,7 +494,7 @@ public sealed class ConvertToTopLevelStatementsAnalyzerTests
             LanguageVersion = LanguageVersion.CSharp9,
             TestState = { OutputKind = OutputKind.ConsoleApplication },
             Options = { { CSharpCodeStyleOptions.PreferTopLevelStatements, true, NotificationOption2.Suggestion } },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task NotOnTypeWithDocComment()
@@ -515,7 +515,7 @@ public sealed class ConvertToTopLevelStatementsAnalyzerTests
             LanguageVersion = LanguageVersion.CSharp9,
             TestState = { OutputKind = OutputKind.ConsoleApplication },
             Options = { { CSharpCodeStyleOptions.PreferTopLevelStatements, true, NotificationOption2.Suggestion } },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task NotOnTypeWithNormalComment()
@@ -542,7 +542,7 @@ public sealed class ConvertToTopLevelStatementsAnalyzerTests
             LanguageVersion = LanguageVersion.CSharp9,
             TestState = { OutputKind = OutputKind.ConsoleApplication },
             Options = { { CSharpCodeStyleOptions.PreferTopLevelStatements, true, NotificationOption2.Suggestion } },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task NotWithMemberWithAttributes()
@@ -565,7 +565,7 @@ public sealed class ConvertToTopLevelStatementsAnalyzerTests
             LanguageVersion = LanguageVersion.CSharp9,
             TestState = { OutputKind = OutputKind.ConsoleApplication },
             Options = { { CSharpCodeStyleOptions.PreferTopLevelStatements, true, NotificationOption2.Suggestion } },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task NotWithMethodWithAttribute1()
@@ -588,7 +588,7 @@ public sealed class ConvertToTopLevelStatementsAnalyzerTests
             LanguageVersion = LanguageVersion.CSharp9,
             TestState = { OutputKind = OutputKind.ConsoleApplication },
             Options = { { CSharpCodeStyleOptions.PreferTopLevelStatements, true, NotificationOption2.Suggestion } },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task NotWithMethodWithAttribute2()
@@ -611,7 +611,7 @@ public sealed class ConvertToTopLevelStatementsAnalyzerTests
             LanguageVersion = LanguageVersion.CSharp9,
             TestState = { OutputKind = OutputKind.ConsoleApplication },
             Options = { { CSharpCodeStyleOptions.PreferTopLevelStatements, true, NotificationOption2.Suggestion } },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task NotWithMemberWithDocComment()
@@ -634,7 +634,7 @@ public sealed class ConvertToTopLevelStatementsAnalyzerTests
             LanguageVersion = LanguageVersion.CSharp9,
             TestState = { OutputKind = OutputKind.ConsoleApplication },
             Options = { { CSharpCodeStyleOptions.PreferTopLevelStatements, true, NotificationOption2.Suggestion } },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task NotWithNonPrivateMember()
@@ -656,7 +656,7 @@ public sealed class ConvertToTopLevelStatementsAnalyzerTests
             LanguageVersion = LanguageVersion.CSharp9,
             TestState = { OutputKind = OutputKind.ConsoleApplication },
             Options = { { CSharpCodeStyleOptions.PreferTopLevelStatements, true, NotificationOption2.Suggestion } },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task NotWithNonStaticMember()
@@ -678,7 +678,7 @@ public sealed class ConvertToTopLevelStatementsAnalyzerTests
             LanguageVersion = LanguageVersion.CSharp9,
             TestState = { OutputKind = OutputKind.ConsoleApplication },
             Options = { { CSharpCodeStyleOptions.PreferTopLevelStatements, true, NotificationOption2.Suggestion } },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task NotWithStaticConstructor()
@@ -702,7 +702,7 @@ public sealed class ConvertToTopLevelStatementsAnalyzerTests
             LanguageVersion = LanguageVersion.CSharp9,
             TestState = { OutputKind = OutputKind.ConsoleApplication },
             Options = { { CSharpCodeStyleOptions.PreferTopLevelStatements, true, NotificationOption2.Suggestion } },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task NotWithInstanceConstructor()
@@ -726,7 +726,7 @@ public sealed class ConvertToTopLevelStatementsAnalyzerTests
             LanguageVersion = LanguageVersion.CSharp9,
             TestState = { OutputKind = OutputKind.ConsoleApplication },
             Options = { { CSharpCodeStyleOptions.PreferTopLevelStatements, true, NotificationOption2.Suggestion } },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task NotWithProperty()
@@ -748,7 +748,7 @@ public sealed class ConvertToTopLevelStatementsAnalyzerTests
             LanguageVersion = LanguageVersion.CSharp9,
             TestState = { OutputKind = OutputKind.ConsoleApplication },
             Options = { { CSharpCodeStyleOptions.PreferTopLevelStatements, true, NotificationOption2.Suggestion } },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task NotWithEvent()
@@ -770,7 +770,7 @@ public sealed class ConvertToTopLevelStatementsAnalyzerTests
             LanguageVersion = LanguageVersion.CSharp9,
             TestState = { OutputKind = OutputKind.ConsoleApplication },
             Options = { { CSharpCodeStyleOptions.PreferTopLevelStatements, true, NotificationOption2.Suggestion } },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task NotWithOperator()
@@ -792,7 +792,7 @@ public sealed class ConvertToTopLevelStatementsAnalyzerTests
             LanguageVersion = LanguageVersion.CSharp9,
             TestState = { OutputKind = OutputKind.ConsoleApplication },
             Options = { { CSharpCodeStyleOptions.PreferTopLevelStatements, true, NotificationOption2.Suggestion } },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task NotWithMethodWithWrongArgsName()
@@ -812,7 +812,7 @@ public sealed class ConvertToTopLevelStatementsAnalyzerTests
             LanguageVersion = LanguageVersion.CSharp9,
             TestState = { OutputKind = OutputKind.ConsoleApplication },
             Options = { { CSharpCodeStyleOptions.PreferTopLevelStatements, true, NotificationOption2.Suggestion } },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestFieldWithNoAccessibility()
@@ -841,7 +841,7 @@ public sealed class ConvertToTopLevelStatementsAnalyzerTests
             LanguageVersion = LanguageVersion.CSharp9,
             TestState = { OutputKind = OutputKind.ConsoleApplication },
             Options = { { CSharpCodeStyleOptions.PreferTopLevelStatements, true, NotificationOption2.Suggestion } },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestFollowingField()
@@ -870,7 +870,7 @@ public sealed class ConvertToTopLevelStatementsAnalyzerTests
             LanguageVersion = LanguageVersion.CSharp9,
             TestState = { OutputKind = OutputKind.ConsoleApplication },
             Options = { { CSharpCodeStyleOptions.PreferTopLevelStatements, true, NotificationOption2.Suggestion } },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestFieldWithPrivateAccessibility()
@@ -899,7 +899,7 @@ public sealed class ConvertToTopLevelStatementsAnalyzerTests
             LanguageVersion = LanguageVersion.CSharp9,
             TestState = { OutputKind = OutputKind.ConsoleApplication },
             Options = { { CSharpCodeStyleOptions.PreferTopLevelStatements, true, NotificationOption2.Suggestion } },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestFieldWithMultipleDeclarators()
@@ -928,7 +928,7 @@ public sealed class ConvertToTopLevelStatementsAnalyzerTests
             LanguageVersion = LanguageVersion.CSharp9,
             TestState = { OutputKind = OutputKind.ConsoleApplication },
             Options = { { CSharpCodeStyleOptions.PreferTopLevelStatements, true, NotificationOption2.Suggestion } },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestFieldWithInitializer()
@@ -957,7 +957,7 @@ public sealed class ConvertToTopLevelStatementsAnalyzerTests
             LanguageVersion = LanguageVersion.CSharp9,
             TestState = { OutputKind = OutputKind.ConsoleApplication },
             Options = { { CSharpCodeStyleOptions.PreferTopLevelStatements, true, NotificationOption2.Suggestion } },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestReferenceField()
@@ -986,7 +986,7 @@ public sealed class ConvertToTopLevelStatementsAnalyzerTests
             LanguageVersion = LanguageVersion.CSharp9,
             TestState = { OutputKind = OutputKind.ConsoleApplication },
             Options = { { CSharpCodeStyleOptions.PreferTopLevelStatements, true, NotificationOption2.Suggestion } },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestBooleanField()
@@ -1015,7 +1015,7 @@ public sealed class ConvertToTopLevelStatementsAnalyzerTests
             LanguageVersion = LanguageVersion.CSharp9,
             TestState = { OutputKind = OutputKind.ConsoleApplication },
             Options = { { CSharpCodeStyleOptions.PreferTopLevelStatements, true, NotificationOption2.Suggestion } },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestStructField()
@@ -1044,7 +1044,7 @@ public sealed class ConvertToTopLevelStatementsAnalyzerTests
             LanguageVersion = LanguageVersion.CSharp9,
             TestState = { OutputKind = OutputKind.ConsoleApplication },
             Options = { { CSharpCodeStyleOptions.PreferTopLevelStatements, true, NotificationOption2.Suggestion } },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestFieldWithComments()
@@ -1075,7 +1075,7 @@ public sealed class ConvertToTopLevelStatementsAnalyzerTests
             LanguageVersion = LanguageVersion.CSharp9,
             TestState = { OutputKind = OutputKind.ConsoleApplication },
             Options = { { CSharpCodeStyleOptions.PreferTopLevelStatements, true, NotificationOption2.Suggestion } },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestEmptyMethod()
@@ -1101,7 +1101,7 @@ public sealed class ConvertToTopLevelStatementsAnalyzerTests
             LanguageVersion = LanguageVersion.CSharp9,
             TestState = { OutputKind = OutputKind.ConsoleApplication },
             Options = { { CSharpCodeStyleOptions.PreferTopLevelStatements, true, NotificationOption2.Suggestion } },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMultipleStatements()
@@ -1132,7 +1132,7 @@ public sealed class ConvertToTopLevelStatementsAnalyzerTests
             LanguageVersion = LanguageVersion.CSharp9,
             TestState = { OutputKind = OutputKind.ConsoleApplication },
             Options = { { CSharpCodeStyleOptions.PreferTopLevelStatements, true, NotificationOption2.Suggestion } },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestOtherMethodBecomesLocalFunction()
@@ -1171,7 +1171,7 @@ public sealed class ConvertToTopLevelStatementsAnalyzerTests
             LanguageVersion = LanguageVersion.CSharp9,
             TestState = { OutputKind = OutputKind.ConsoleApplication },
             Options = { { CSharpCodeStyleOptions.PreferTopLevelStatements, true, NotificationOption2.Suggestion } },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithUnsafeMethod()
@@ -1210,7 +1210,7 @@ public sealed class ConvertToTopLevelStatementsAnalyzerTests
             LanguageVersion = LanguageVersion.CSharp9,
             TestState = { OutputKind = OutputKind.ConsoleApplication },
             Options = { { CSharpCodeStyleOptions.PreferTopLevelStatements, true, NotificationOption2.Suggestion } },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestOtherComplexMethodBecomesLocalFunction()
@@ -1253,7 +1253,7 @@ public sealed class ConvertToTopLevelStatementsAnalyzerTests
             LanguageVersion = LanguageVersion.CSharp9,
             TestState = { OutputKind = OutputKind.ConsoleApplication },
             Options = { { CSharpCodeStyleOptions.PreferTopLevelStatements, true, NotificationOption2.Suggestion } },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestAwaitExpression()
@@ -1282,7 +1282,7 @@ public sealed class ConvertToTopLevelStatementsAnalyzerTests
             LanguageVersion = LanguageVersion.CSharp9,
             TestState = { OutputKind = OutputKind.ConsoleApplication },
             Options = { { CSharpCodeStyleOptions.PreferTopLevelStatements, true, NotificationOption2.Suggestion } },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInNamespaceWithOtherType()
@@ -1325,7 +1325,7 @@ public sealed class ConvertToTopLevelStatementsAnalyzerTests
             LanguageVersion = LanguageVersion.CSharp9,
             TestState = { OutputKind = OutputKind.ConsoleApplication },
             Options = { { CSharpCodeStyleOptions.PreferTopLevelStatements, true, NotificationOption2.Suggestion } },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory]
     [MemberData(nameof(EndOfDocumentSequences))]
@@ -1366,7 +1366,7 @@ public sealed class ConvertToTopLevelStatementsAnalyzerTests
             LanguageVersion = LanguageVersion.CSharp10,
             TestState = { OutputKind = OutputKind.ConsoleApplication },
             Options = { { CSharpCodeStyleOptions.PreferTopLevelStatements, true, NotificationOption2.Suggestion } },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInNamespaceWithOtherTypeThatIsReferenced()
@@ -1410,7 +1410,7 @@ public sealed class ConvertToTopLevelStatementsAnalyzerTests
             LanguageVersion = LanguageVersion.CSharp9,
             TestState = { OutputKind = OutputKind.ConsoleApplication },
             Options = { { CSharpCodeStyleOptions.PreferTopLevelStatements, true, NotificationOption2.Suggestion } },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory]
     [MemberData(nameof(EndOfDocumentSequences))]
@@ -1452,7 +1452,7 @@ public sealed class ConvertToTopLevelStatementsAnalyzerTests
             LanguageVersion = LanguageVersion.CSharp10,
             TestState = { OutputKind = OutputKind.ConsoleApplication },
             Options = { { CSharpCodeStyleOptions.PreferTopLevelStatements, true, NotificationOption2.Suggestion } },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInNamespaceWithNoOtherTypes()
@@ -1484,7 +1484,7 @@ public sealed class ConvertToTopLevelStatementsAnalyzerTests
             LanguageVersion = LanguageVersion.CSharp9,
             TestState = { OutputKind = OutputKind.ConsoleApplication },
             Options = { { CSharpCodeStyleOptions.PreferTopLevelStatements, true, NotificationOption2.Suggestion } },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInTopLevelNamespaceWithNoOtherTypes()
@@ -1515,7 +1515,7 @@ public sealed class ConvertToTopLevelStatementsAnalyzerTests
             LanguageVersion = LanguageVersion.CSharp10,
             TestState = { OutputKind = OutputKind.ConsoleApplication },
             Options = { { CSharpCodeStyleOptions.PreferTopLevelStatements, true, NotificationOption2.Suggestion } },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInSingletonNamespaceWithOtherTypeThatIsReferenced()
@@ -1562,5 +1562,5 @@ public sealed class ConvertToTopLevelStatementsAnalyzerTests
             LanguageVersion = LanguageVersion.CSharp9,
             TestState = { OutputKind = OutputKind.ConsoleApplication },
             Options = { { CSharpCodeStyleOptions.PreferTopLevelStatements, true, NotificationOption2.Suggestion } },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 }

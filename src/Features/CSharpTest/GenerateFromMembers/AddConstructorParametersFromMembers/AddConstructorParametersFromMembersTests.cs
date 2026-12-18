@@ -90,7 +90,7 @@ public sealed class AddConstructorParametersFromMembersTests
             }
             """,
             CodeActionVerifier = (codeAction, verifier) => verifier.Equal(string.Format(FeaturesResources.Add_parameters_to_0, "Program(int i)"), codeAction.Title)
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/58040")]
     public Task TestProperlyWrapParameters1()
@@ -130,7 +130,7 @@ public sealed class AddConstructorParametersFromMembersTests
             }
             """,
             CodeActionVerifier = (codeAction, verifier) => verifier.Equal(string.Format(FeaturesResources.Add_parameters_to_0, "Program(int i)"), codeAction.Title)
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [ConditionalFact(typeof(WindowsOnly), Reason = "https://github.com/dotnet/roslyn/issues/83159")]
     [WorkItem("https://github.com/dotnet/roslyn/issues/58040")]
@@ -310,7 +310,7 @@ public sealed class AddConstructorParametersFromMembersTests
             """,
             CodeActionIndex = 1,
             CodeActionVerifier = (codeAction, verifier) => verifier.Equal(string.Format(FeaturesResources.Add_optional_parameters_to_0, "Program(int i)"), codeAction.Title)
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/33603")]
     [WorkItem("http://vstfdevdiv:8080/DevDiv2/DevDiv/_workitems/edit/308077")]
@@ -362,7 +362,7 @@ public sealed class AddConstructorParametersFromMembersTests
             """,
             CodeActionIndex = 1,
             CodeActionVerifier = (codeAction, verifier) => verifier.Equal(string.Format(CodeFixesResources.Add_to_0, "Program(int i, string s)"), codeAction.Title)
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/33603")]
     [WorkItem("http://vstfdevdiv:8080/DevDiv2/DevDiv/_workitems/edit/308077")]
@@ -414,7 +414,7 @@ public sealed class AddConstructorParametersFromMembersTests
             """,
             CodeActionIndex = 3,
             CodeActionVerifier = (codeAction, verifier) => verifier.Equal(string.Format(CodeFixesResources.Add_to_0, "Program(int i, string s)"), codeAction.Title)
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestSmartTagDisplayText1()
@@ -452,7 +452,7 @@ public sealed class AddConstructorParametersFromMembersTests
             }
             """,
             CodeActionVerifier = (codeAction, verifier) => verifier.Equal(string.Format(FeaturesResources.Add_parameters_to_0, "Program(bool b)"), codeAction.Title)
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestSmartTagDisplayText2()
@@ -491,7 +491,7 @@ public sealed class AddConstructorParametersFromMembersTests
             """,
             CodeActionIndex = 1,
             CodeActionVerifier = (codeAction, verifier) => verifier.Equal(string.Format(FeaturesResources.Add_optional_parameters_to_0, "Program(bool b)"), codeAction.Title)
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestTuple()
@@ -613,7 +613,7 @@ public sealed class AddConstructorParametersFromMembersTests
             """,
             CodeActionIndex = 1,
             LanguageVersion = LanguageVersion.CSharp7
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestTupleOptional()
@@ -647,7 +647,7 @@ public sealed class AddConstructorParametersFromMembersTests
             }
             """,
             CodeActionIndex = 1
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestTupleOptionalWithNames_CSharp7()
@@ -682,7 +682,7 @@ public sealed class AddConstructorParametersFromMembersTests
             """,
             LanguageVersion = LanguageVersion.CSharp7,
             CodeActionIndex = 1
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestTupleOptionalWithNamesCSharp7()
@@ -717,7 +717,7 @@ public sealed class AddConstructorParametersFromMembersTests
             """,
             CodeActionIndex = 1,
             LanguageVersion = LanguageVersion.CSharp7
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestTupleOptionalWithNames()
@@ -751,7 +751,7 @@ public sealed class AddConstructorParametersFromMembersTests
             }
             """,
             CodeActionIndex = 1
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestTupleOptionalWithDifferentNames()
@@ -785,7 +785,7 @@ public sealed class AddConstructorParametersFromMembersTests
             }
             """,
             CodeActionIndex = 1
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestTupleWithNullable()
@@ -1141,7 +1141,7 @@ public sealed class AddConstructorParametersFromMembersTests
             }
             """,
             CodeActionVerifier = (codeAction, verifier) => verifier.Equal(string.Format(CodeFixesResources.Add_to_0, "C(int i)"), codeAction.Title)
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/33603")]
     public Task TestMultipleConstructors_SecondOfThree()
@@ -1180,7 +1180,7 @@ public sealed class AddConstructorParametersFromMembersTests
             """,
             CodeActionIndex = 1,
             CodeActionVerifier = (codeAction, verifier) => verifier.Equal(string.Format(CodeFixesResources.Add_to_0, "C(int i, int j)"), codeAction.Title)
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/33603")]
     public Task TestMultipleConstructors_ThirdOfThree()
@@ -1219,7 +1219,7 @@ public sealed class AddConstructorParametersFromMembersTests
             """,
             CodeActionIndex = 2,
             CodeActionVerifier = (codeAction, verifier) => verifier.Equal(string.Format(CodeFixesResources.Add_to_0, "C(int i, int j, int k)"), codeAction.Title)
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/33603")]
     public Task TestMultipleConstructors_FirstOptionalOfThree()
@@ -1258,7 +1258,7 @@ public sealed class AddConstructorParametersFromMembersTests
             """,
             CodeActionIndex = 3,
             CodeActionVerifier = (codeAction, verifier) => verifier.Equal(string.Format(CodeFixesResources.Add_to_0, "C(int i)"), codeAction.Title)
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/33603")]
     public Task TestMultipleConstructors_SecondOptionalOfThree()
@@ -1297,7 +1297,7 @@ public sealed class AddConstructorParametersFromMembersTests
             """,
             CodeActionIndex = 4,
             CodeActionVerifier = (codeAction, verifier) => verifier.Equal(string.Format(CodeFixesResources.Add_to_0, "C(int i, int j)"), codeAction.Title)
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/33603")]
     public Task TestMultipleConstructors_ThirdOptionalOfThree()
@@ -1336,7 +1336,7 @@ public sealed class AddConstructorParametersFromMembersTests
             """,
             CodeActionIndex = 5,
             CodeActionVerifier = (codeAction, verifier) => verifier.Equal(string.Format(CodeFixesResources.Add_to_0, "C(int i, int j, int k)"), codeAction.Title)
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/33603")]
     public Task TestMultipleConstructors_OneMustBeOptional()
@@ -1391,7 +1391,7 @@ public sealed class AddConstructorParametersFromMembersTests
             """,
             CodeActionIndex = 1,
             CodeActionVerifier = (codeAction, verifier) => verifier.Equal(string.Format(CodeFixesResources.Add_to_0, "C(int i, double j, int k)"), codeAction.Title)
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/33603")]
     public Task TestMultipleConstructors_OneMustBeOptional2()
@@ -1442,7 +1442,7 @@ public sealed class AddConstructorParametersFromMembersTests
             """,
             CodeActionIndex = 3,
             CodeActionVerifier = (codeAction, verifier) => verifier.Equal(string.Format(CodeFixesResources.Add_to_0, "C(int i, double j)"), codeAction.Title)
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/33603")]
     public Task TestMultipleConstructors_AllMustBeOptional()
@@ -1482,7 +1482,7 @@ public sealed class AddConstructorParametersFromMembersTests
             }
             """,
             CodeActionVerifier = (codeAction, verifier) => verifier.Equal(string.Format(CodeFixesResources.Add_to_0, "C(int i)"), codeAction.Title)
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/33603")]
     public Task TestMultipleConstructors_AllMustBeOptional2()
@@ -1521,7 +1521,7 @@ public sealed class AddConstructorParametersFromMembersTests
             """,
             CodeActionIndex = 2,
             CodeActionVerifier = (codeAction, verifier) => verifier.Equal(string.Format(CodeFixesResources.Add_to_0, "C(int l, double m, int n)"), codeAction.Title)
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/33623")]
     public async Task TestDeserializationConstructor()
@@ -1567,7 +1567,7 @@ public sealed class AddConstructorParametersFromMembersTests
             }
             """,
             EditorConfig = ParameterNamesCamelCaseWithPUnderscorePrefixEndUnderscoreSuffixEditorConfig
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/35775")]
     public Task TestCommonFieldNamingStyle()
@@ -1593,7 +1593,7 @@ public sealed class AddConstructorParametersFromMembersTests
             }
             """,
             EditorConfig = ParameterNamesCamelCaseWithPUnderscorePrefixEditorConfig
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/35775")]
     public Task TestSpecifiedFieldNamingStyle()
@@ -1619,7 +1619,7 @@ public sealed class AddConstructorParametersFromMembersTests
             }
             """,
             EditorConfig = FieldNamesCamelCaseWithFieldUnderscorePrefixEditorConfig + ParameterNamesCamelCaseWithPUnderscorePrefixEditorConfig
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/35775")]
     public Task TestSpecifiedAndCommonFieldNamingStyle()
@@ -1645,7 +1645,7 @@ public sealed class AddConstructorParametersFromMembersTests
             }
             """,
             EditorConfig = FieldNamesCamelCaseWithFieldUnderscorePrefixEditorConfig + ParameterNamesCamelCaseWithPUnderscorePrefixEditorConfig
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/35775")]
     public Task TestSpecifiedAndCommonFieldNamingStyle2()
@@ -1671,7 +1671,7 @@ public sealed class AddConstructorParametersFromMembersTests
             }
             """,
             EditorConfig = FieldNamesCamelCaseWithFieldUnderscorePrefixEditorConfig + ParameterNamesCamelCaseWithPUnderscorePrefixEditorConfig
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/35775")]
     public Task TestBaseNameEmpty()
@@ -1687,7 +1687,7 @@ public sealed class AddConstructorParametersFromMembersTests
             }
             """,
             EditorConfig = FieldNamesCamelCaseWithFieldUnderscorePrefixEndUnderscoreSuffixEditorConfig
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/35775")]
     public Task TestSomeBaseNamesAreEmpty()
@@ -1715,7 +1715,7 @@ public sealed class AddConstructorParametersFromMembersTests
             }
             """,
             EditorConfig = FieldNamesCamelCaseWithFieldUnderscorePrefixEndUnderscoreSuffixEditorConfig + ParameterNamesCamelCaseWithPUnderscorePrefixEditorConfig
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/35775")]
     public Task TestManyCommonPrefixes()
@@ -1741,7 +1741,7 @@ public sealed class AddConstructorParametersFromMembersTests
             }
             """,
             EditorConfig = ParameterNamesCamelCaseWithPUnderscorePrefixEditorConfig
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/23271")]
     public Task TestNonSelection1()
@@ -1779,7 +1779,7 @@ public sealed class AddConstructorParametersFromMembersTests
             }
             """,
             CodeActionVerifier = (codeAction, verifier) => verifier.Equal(string.Format(FeaturesResources.Add_parameters_to_0, "Program(int i)"), codeAction.Title)
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/23271")]
     public Task TestNonSelection2()
@@ -1817,7 +1817,7 @@ public sealed class AddConstructorParametersFromMembersTests
             }
             """,
             CodeActionVerifier = (codeAction, verifier) => verifier.Equal(string.Format(FeaturesResources.Add_parameters_to_0, "Program(int i)"), codeAction.Title)
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/23271")]
     public Task TestNonSelection3()
@@ -1855,7 +1855,7 @@ public sealed class AddConstructorParametersFromMembersTests
             }
             """,
             CodeActionVerifier = (codeAction, verifier) => verifier.Equal(string.Format(FeaturesResources.Add_parameters_to_0, "Program(int i)"), codeAction.Title)
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/23271")]
     public Task TestNonSelection4()
@@ -1893,7 +1893,7 @@ public sealed class AddConstructorParametersFromMembersTests
             }
             """,
             CodeActionVerifier = (codeAction, verifier) => verifier.Equal(string.Format(FeaturesResources.Add_parameters_to_0, "Program(int i)"), codeAction.Title)
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/23271")]
     public Task TestNonSelection5()
@@ -1931,7 +1931,7 @@ public sealed class AddConstructorParametersFromMembersTests
             }
             """,
             CodeActionVerifier = (codeAction, verifier) => verifier.Equal(string.Format(FeaturesResources.Add_parameters_to_0, "Program(int i)"), codeAction.Title)
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/23271")]
     public Task TestNonSelection6()
@@ -1969,7 +1969,7 @@ public sealed class AddConstructorParametersFromMembersTests
             }
             """,
             CodeActionVerifier = (codeAction, verifier) => verifier.Equal(string.Format(FeaturesResources.Add_parameters_to_0, "Program(int i)"), codeAction.Title)
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/23271")]
     public Task TestNonSelectionMultiVar1()
@@ -2008,7 +2008,7 @@ public sealed class AddConstructorParametersFromMembersTests
             }
             """,
             CodeActionVerifier = (codeAction, verifier) => verifier.Equal(string.Format(FeaturesResources.Add_parameters_to_0, "Program(int i)"), codeAction.Title)
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/23271")]
     public Task TestNonSelectionMultiVar2()
@@ -2047,7 +2047,7 @@ public sealed class AddConstructorParametersFromMembersTests
             }
             """,
             CodeActionVerifier = (codeAction, verifier) => verifier.Equal(string.Format(FeaturesResources.Add_parameters_to_0, "Program(int i)"), codeAction.Title)
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/23271")]
     public Task TestNonSelectionMultiVar3()
@@ -2085,7 +2085,7 @@ public sealed class AddConstructorParametersFromMembersTests
             }
             """,
             CodeActionVerifier = (codeAction, verifier) => verifier.Equal(string.Format(FeaturesResources.Add_parameters_to_0, "Program(int i)"), codeAction.Title)
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/23271")]
     public Task TestNonSelectionMultiVar4()
@@ -2123,7 +2123,7 @@ public sealed class AddConstructorParametersFromMembersTests
             }
             """,
             CodeActionVerifier = (codeAction, verifier) => verifier.Equal(string.Format(FeaturesResources.Add_parameters_to_0, "Program(int i)"), codeAction.Title)
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/23271")]
     public Task TestNonSelectionMultiVar5()
@@ -2161,7 +2161,7 @@ public sealed class AddConstructorParametersFromMembersTests
             }
             """,
             CodeActionVerifier = (codeAction, verifier) => verifier.Equal(string.Format(FeaturesResources.Add_parameters_to_0, "Program(int i)"), codeAction.Title)
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/23271")]
     public Task TestNonSelectionMultiVar6()
@@ -2199,7 +2199,7 @@ public sealed class AddConstructorParametersFromMembersTests
             }
             """,
             CodeActionVerifier = (codeAction, verifier) => verifier.Equal(string.Format(FeaturesResources.Add_parameters_to_0, "Program(int i)"), codeAction.Title)
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/23271")]
     public async Task TestNonSelectionMissing1()
@@ -2331,7 +2331,7 @@ public sealed class AddConstructorParametersFromMembersTests
                     """
                 }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/59292")]
     public Task TestPartialClass2()
@@ -2387,7 +2387,7 @@ public sealed class AddConstructorParametersFromMembersTests
                 }
             },
             CodeActionIndex = 1
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/59292")]
     public Task TestPartialClass3()
@@ -2435,7 +2435,7 @@ public sealed class AddConstructorParametersFromMembersTests
                 }
             },
             CodeActionIndex = 1
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [ConditionalFact(typeof(WindowsOnly), Reason = "https://github.com/dotnet/roslyn/issues/83159")]
     [WorkItem("https://github.com/dotnet/roslyn/issues/60816")]
@@ -2529,7 +2529,7 @@ public sealed class AddConstructorParametersFromMembersTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/80564")]
     public Task TestAddParameterToPrimaryConstructor_Property()
@@ -2554,7 +2554,7 @@ public sealed class AddConstructorParametersFromMembersTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp12
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/80564")]
     public Task TestAddParameterToPrimaryConstructor_Field()
@@ -2579,7 +2579,7 @@ public sealed class AddConstructorParametersFromMembersTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp12
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/80564")]
     public Task TestAddParameterToPrimaryConstructor_MultipleProperties()
@@ -2606,7 +2606,7 @@ public sealed class AddConstructorParametersFromMembersTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp12
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/80564")]
     public Task TestAddParameterToPrimaryConstructor_EmptyParameterList()
@@ -2627,5 +2627,5 @@ public sealed class AddConstructorParametersFromMembersTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp12
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 }

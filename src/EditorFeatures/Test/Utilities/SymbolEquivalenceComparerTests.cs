@@ -49,7 +49,7 @@ public sealed class SymbolEquivalenceComparerTests
             """;
 
         using var workspace = TestWorkspace.CreateCSharp(csharpCode);
-        var type = (ITypeSymbol)(await workspace.CurrentSolution.Projects.Single().GetCompilationAsync()).GlobalNamespace.GetTypeMembers("C").Single();
+        var type = (ITypeSymbol)(await workspace.CurrentSolution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken)).GlobalNamespace.GetTypeMembers("C").Single();
 
         var intField1 = (IFieldSymbol)type.GetMembers("intField1").Single();
         var intArrayField1 = (IFieldSymbol)type.GetMembers("intArrayField1").Single();
@@ -125,8 +125,8 @@ public sealed class SymbolEquivalenceComparerTests
 
         using var csharpWorkspace = TestWorkspace.CreateCSharp(csharpCode);
         using var vbWorkspace = TestWorkspace.CreateVisualBasic(vbCode);
-        var csharpType = (ITypeSymbol)(await csharpWorkspace.CurrentSolution.Projects.Single().GetCompilationAsync()).GlobalNamespace.GetTypeMembers("C").Single();
-        var vbType = (await vbWorkspace.CurrentSolution.Projects.Single().GetCompilationAsync()).GlobalNamespace.GetTypeMembers("C").Single();
+        var csharpType = (ITypeSymbol)(await csharpWorkspace.CurrentSolution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken)).GlobalNamespace.GetTypeMembers("C").Single();
+        var vbType = (await vbWorkspace.CurrentSolution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken)).GlobalNamespace.GetTypeMembers("C").Single();
 
         var csharpIntField1 = (IFieldSymbol)csharpType.GetMembers("intField1").Single();
         var csharpIntArrayField1 = (IFieldSymbol)csharpType.GetMembers("intArrayField1").Single();
@@ -199,10 +199,10 @@ public sealed class SymbolEquivalenceComparerTests
             """;
         using var workspace1 = TestWorkspace.CreateCSharp(csharpCode1);
         using var workspace2 = TestWorkspace.CreateCSharp(csharpCode2);
-        var type1_v1 = (await workspace1.CurrentSolution.Projects.Single().GetCompilationAsync()).GlobalNamespace.GetTypeMembers("Type1").Single();
-        var type2_v1 = (await workspace1.CurrentSolution.Projects.Single().GetCompilationAsync()).GlobalNamespace.GetTypeMembers("Type2").Single();
-        var type1_v2 = (await workspace2.CurrentSolution.Projects.Single().GetCompilationAsync()).GlobalNamespace.GetTypeMembers("Type1").Single();
-        var type2_v2 = (await workspace2.CurrentSolution.Projects.Single().GetCompilationAsync()).GlobalNamespace.GetTypeMembers("Type2").Single();
+        var type1_v1 = (await workspace1.CurrentSolution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken)).GlobalNamespace.GetTypeMembers("Type1").Single();
+        var type2_v1 = (await workspace1.CurrentSolution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken)).GlobalNamespace.GetTypeMembers("Type2").Single();
+        var type1_v2 = (await workspace2.CurrentSolution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken)).GlobalNamespace.GetTypeMembers("Type1").Single();
+        var type2_v2 = (await workspace2.CurrentSolution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken)).GlobalNamespace.GetTypeMembers("Type2").Single();
 
         var field1_v1 = type1_v1.GetMembers("field1").Single();
         var field1_v2 = type1_v2.GetMembers("field1").Single();
@@ -254,10 +254,10 @@ public sealed class SymbolEquivalenceComparerTests
             """;
         using var workspace1 = TestWorkspace.CreateCSharp(csharpCode1);
         using var workspace2 = TestWorkspace.CreateVisualBasic(vbCode1);
-        var type1_v1 = (await workspace1.CurrentSolution.Projects.Single().GetCompilationAsync()).GlobalNamespace.GetTypeMembers("Type1").Single();
-        var type2_v1 = (await workspace1.CurrentSolution.Projects.Single().GetCompilationAsync()).GlobalNamespace.GetTypeMembers("Type2").Single();
-        var type1_v2 = (await workspace2.CurrentSolution.Projects.Single().GetCompilationAsync()).GlobalNamespace.GetTypeMembers("Type1").Single();
-        var type2_v2 = (await workspace2.CurrentSolution.Projects.Single().GetCompilationAsync()).GlobalNamespace.GetTypeMembers("Type2").Single();
+        var type1_v1 = (await workspace1.CurrentSolution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken)).GlobalNamespace.GetTypeMembers("Type1").Single();
+        var type2_v1 = (await workspace1.CurrentSolution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken)).GlobalNamespace.GetTypeMembers("Type2").Single();
+        var type1_v2 = (await workspace2.CurrentSolution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken)).GlobalNamespace.GetTypeMembers("Type1").Single();
+        var type2_v2 = (await workspace2.CurrentSolution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken)).GlobalNamespace.GetTypeMembers("Type2").Single();
 
         var field1_v1 = type1_v1.GetMembers("field1").Single();
         var field1_v2 = type1_v2.GetMembers("field1").Single();
@@ -294,8 +294,8 @@ public sealed class SymbolEquivalenceComparerTests
             """;
 
         using var workspace = TestWorkspace.CreateCSharp(code);
-        var typeC = (await workspace.CurrentSolution.Projects.Single().GetCompilationAsync()).GlobalNamespace.GetTypeMembers("C").Single();
-        var typeD = (await workspace.CurrentSolution.Projects.Single().GetCompilationAsync()).GlobalNamespace.GetTypeMembers("D").Single();
+        var typeC = (await workspace.CurrentSolution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken)).GlobalNamespace.GetTypeMembers("C").Single();
+        var typeD = (await workspace.CurrentSolution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken)).GlobalNamespace.GetTypeMembers("D").Single();
 
         var intInstantiation1 = (IFieldSymbol)typeC.GetMembers("intInstantiation1").Single();
         var stringInstantiation = (IFieldSymbol)typeC.GetMembers("stringInstantiation").Single();
@@ -342,8 +342,8 @@ public sealed class SymbolEquivalenceComparerTests
             """;
         using var workspace1 = TestWorkspace.CreateCSharp(csharpCode1);
         using var workspace2 = TestWorkspace.CreateCSharp(csharpCode2);
-        var type1_v1 = (await workspace1.CurrentSolution.Projects.Single().GetCompilationAsync()).GlobalNamespace.GetTypeMembers("Type1").Single();
-        var type1_v2 = (await workspace2.CurrentSolution.Projects.Single().GetCompilationAsync()).GlobalNamespace.GetTypeMembers("Type1").Single();
+        var type1_v1 = (await workspace1.CurrentSolution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken)).GlobalNamespace.GetTypeMembers("Type1").Single();
+        var type1_v2 = (await workspace2.CurrentSolution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken)).GlobalNamespace.GetTypeMembers("Type1").Single();
 
         var method_v1 = type1_v1.GetMembers("Goo").Single();
         var method_v2 = type1_v2.GetMembers("Goo").Single();
@@ -371,8 +371,8 @@ public sealed class SymbolEquivalenceComparerTests
             """;
         using var workspace1 = TestWorkspace.CreateCSharp(csharpCode1);
         using var workspace2 = TestWorkspace.CreateCSharp(csharpCode2);
-        var type1_v1 = (await workspace1.CurrentSolution.Projects.Single().GetCompilationAsync()).GlobalNamespace.GetTypeMembers("Type1").Single();
-        var type1_v2 = (await workspace2.CurrentSolution.Projects.Single().GetCompilationAsync()).GlobalNamespace.GetTypeMembers("Type1").Single();
+        var type1_v1 = (await workspace1.CurrentSolution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken)).GlobalNamespace.GetTypeMembers("Type1").Single();
+        var type1_v2 = (await workspace2.CurrentSolution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken)).GlobalNamespace.GetTypeMembers("Type1").Single();
 
         var method_v1 = type1_v1.GetMembers("Goo").Single();
         var method_v2 = type1_v2.GetMembers("Goo1").Single();
@@ -400,8 +400,8 @@ public sealed class SymbolEquivalenceComparerTests
             """;
         using var workspace1 = TestWorkspace.CreateCSharp(csharpCode1);
         using var workspace2 = TestWorkspace.CreateCSharp(csharpCode2);
-        var type1_v1 = (await workspace1.CurrentSolution.Projects.Single().GetCompilationAsync()).GlobalNamespace.GetTypeMembers("Type1").Single();
-        var type1_v2 = (await workspace2.CurrentSolution.Projects.Single().GetCompilationAsync()).GlobalNamespace.GetTypeMembers("Type1").Single();
+        var type1_v1 = (await workspace1.CurrentSolution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken)).GlobalNamespace.GetTypeMembers("Type1").Single();
+        var type1_v2 = (await workspace2.CurrentSolution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken)).GlobalNamespace.GetTypeMembers("Type1").Single();
 
         var method_v1 = type1_v1.GetMembers("Goo").Single();
         var method_v2 = type1_v2.GetMembers("Goo").Single();
@@ -429,8 +429,8 @@ public sealed class SymbolEquivalenceComparerTests
             """;
         using var workspace1 = TestWorkspace.CreateCSharp(csharpCode1);
         using var workspace2 = TestWorkspace.CreateCSharp(csharpCode2);
-        var type1_v1 = (await workspace1.CurrentSolution.Projects.Single().GetCompilationAsync()).GlobalNamespace.GetTypeMembers("Type1").Single();
-        var type1_v2 = (await workspace2.CurrentSolution.Projects.Single().GetCompilationAsync()).GlobalNamespace.GetTypeMembers("Type1").Single();
+        var type1_v1 = (await workspace1.CurrentSolution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken)).GlobalNamespace.GetTypeMembers("Type1").Single();
+        var type1_v2 = (await workspace2.CurrentSolution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken)).GlobalNamespace.GetTypeMembers("Type1").Single();
 
         var method_v1 = type1_v1.GetMembers("Goo").Single();
         var method_v2 = type1_v2.GetMembers("Goo").Single();
@@ -458,8 +458,8 @@ public sealed class SymbolEquivalenceComparerTests
             """;
         using var workspace1 = TestWorkspace.CreateCSharp(csharpCode1);
         using var workspace2 = TestWorkspace.CreateCSharp(csharpCode2);
-        var type1_v1 = (await workspace1.CurrentSolution.Projects.Single().GetCompilationAsync()).GlobalNamespace.GetTypeMembers("Type1").Single();
-        var type1_v2 = (await workspace2.CurrentSolution.Projects.Single().GetCompilationAsync()).GlobalNamespace.GetTypeMembers("Type1").Single();
+        var type1_v1 = (await workspace1.CurrentSolution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken)).GlobalNamespace.GetTypeMembers("Type1").Single();
+        var type1_v2 = (await workspace2.CurrentSolution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken)).GlobalNamespace.GetTypeMembers("Type1").Single();
 
         var method_v1 = type1_v1.GetMembers("Goo").Single();
         var method_v2 = type1_v2.GetMembers("Goo").Single();
@@ -489,8 +489,8 @@ public sealed class SymbolEquivalenceComparerTests
             """;
         using var workspace1 = TestWorkspace.CreateCSharp(csharpCode1);
         using var workspace2 = TestWorkspace.CreateCSharp(csharpCode2);
-        var type1_v1 = (await workspace1.CurrentSolution.Projects.Single().GetCompilationAsync()).GlobalNamespace.GetTypeMembers("Type1").Single();
-        var type1_v2 = (await workspace2.CurrentSolution.Projects.Single().GetCompilationAsync()).GlobalNamespace.GetTypeMembers("Type1").Single();
+        var type1_v1 = (await workspace1.CurrentSolution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken)).GlobalNamespace.GetTypeMembers("Type1").Single();
+        var type1_v2 = (await workspace2.CurrentSolution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken)).GlobalNamespace.GetTypeMembers("Type1").Single();
 
         var method_v1 = type1_v1.GetMembers("Goo").Single();
         var method_v2 = type1_v2.GetMembers("Goo").Single();
@@ -520,8 +520,8 @@ public sealed class SymbolEquivalenceComparerTests
             """;
         using var workspace1 = TestWorkspace.CreateCSharp(csharpCode1);
         using var workspace2 = TestWorkspace.CreateCSharp(csharpCode2);
-        var type1_v1 = (await workspace1.CurrentSolution.Projects.Single().GetCompilationAsync()).GlobalNamespace.GetTypeMembers("Type1").Single();
-        var type1_v2 = (await workspace2.CurrentSolution.Projects.Single().GetCompilationAsync()).GlobalNamespace.GetTypeMembers("Type1").Single();
+        var type1_v1 = (await workspace1.CurrentSolution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken)).GlobalNamespace.GetTypeMembers("Type1").Single();
+        var type1_v2 = (await workspace2.CurrentSolution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken)).GlobalNamespace.GetTypeMembers("Type1").Single();
 
         var method_v1 = type1_v1.GetMembers("Goo").Single();
         var method_v2 = type1_v2.GetMembers("Goo").Single();
@@ -551,8 +551,8 @@ public sealed class SymbolEquivalenceComparerTests
             """;
         using var workspace1 = TestWorkspace.CreateCSharp(csharpCode1);
         using var workspace2 = TestWorkspace.CreateCSharp(csharpCode2);
-        var type1_v1 = (await workspace1.CurrentSolution.Projects.Single().GetCompilationAsync()).GlobalNamespace.GetTypeMembers("Type1").Single();
-        var type1_v2 = (await workspace2.CurrentSolution.Projects.Single().GetCompilationAsync()).GlobalNamespace.GetTypeMembers("Type1").Single();
+        var type1_v1 = (await workspace1.CurrentSolution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken)).GlobalNamespace.GetTypeMembers("Type1").Single();
+        var type1_v2 = (await workspace2.CurrentSolution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken)).GlobalNamespace.GetTypeMembers("Type1").Single();
 
         var method_v1 = type1_v1.GetMembers("Goo").Single();
         var method_v2 = type1_v2.GetMembers("Goo").Single();
@@ -580,8 +580,8 @@ public sealed class SymbolEquivalenceComparerTests
             """;
         using var workspace1 = TestWorkspace.CreateCSharp(csharpCode1);
         using var workspace2 = TestWorkspace.CreateCSharp(csharpCode2);
-        var type1_v1 = (await workspace1.CurrentSolution.Projects.Single().GetCompilationAsync()).GlobalNamespace.GetTypeMembers("Type1").Single();
-        var type1_v2 = (await workspace2.CurrentSolution.Projects.Single().GetCompilationAsync()).GlobalNamespace.GetTypeMembers("Type1").Single();
+        var type1_v1 = (await workspace1.CurrentSolution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken)).GlobalNamespace.GetTypeMembers("Type1").Single();
+        var type1_v2 = (await workspace2.CurrentSolution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken)).GlobalNamespace.GetTypeMembers("Type1").Single();
 
         var method_v1 = type1_v1.GetMembers("Goo").Single();
         var method_v2 = type1_v2.GetMembers("Goo").Single();
@@ -609,8 +609,8 @@ public sealed class SymbolEquivalenceComparerTests
             """;
         using var workspace1 = TestWorkspace.CreateCSharp(csharpCode1);
         using var workspace2 = TestWorkspace.CreateCSharp(csharpCode2);
-        var type1_v1 = (await workspace1.CurrentSolution.Projects.Single().GetCompilationAsync()).GlobalNamespace.GetTypeMembers("Type1").Single();
-        var type1_v2 = (await workspace2.CurrentSolution.Projects.Single().GetCompilationAsync()).GlobalNamespace.GetTypeMembers("Type1").Single();
+        var type1_v1 = (await workspace1.CurrentSolution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken)).GlobalNamespace.GetTypeMembers("Type1").Single();
+        var type1_v2 = (await workspace2.CurrentSolution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken)).GlobalNamespace.GetTypeMembers("Type1").Single();
 
         var method_v1 = type1_v1.GetMembers("Goo").Single();
         var method_v2 = type1_v2.GetMembers("Goo").Single();
@@ -640,8 +640,8 @@ public sealed class SymbolEquivalenceComparerTests
             """;
         using var workspace1 = TestWorkspace.CreateCSharp(csharpCode1);
         using var workspace2 = TestWorkspace.CreateCSharp(csharpCode2);
-        var type1_v1 = (await workspace1.CurrentSolution.Projects.Single().GetCompilationAsync()).GlobalNamespace.GetTypeMembers("Type1").Single();
-        var type1_v2 = (await workspace2.CurrentSolution.Projects.Single().GetCompilationAsync()).GlobalNamespace.GetTypeMembers("Type1").Single();
+        var type1_v1 = (await workspace1.CurrentSolution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken)).GlobalNamespace.GetTypeMembers("Type1").Single();
+        var type1_v2 = (await workspace2.CurrentSolution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken)).GlobalNamespace.GetTypeMembers("Type1").Single();
 
         var method_v1 = type1_v1.GetMembers("Goo").Single();
         var method_v2 = type1_v2.GetMembers("Goo").Single();
@@ -676,8 +676,8 @@ public sealed class SymbolEquivalenceComparerTests
             """;
         using var workspace1 = TestWorkspace.CreateCSharp(csharpCode1);
         using var workspace2 = TestWorkspace.CreateVisualBasic(vbCode1);
-        var csharpType1 = (await workspace1.CurrentSolution.Projects.Single().GetCompilationAsync()).GlobalNamespace.GetTypeMembers("Type1").Single();
-        var vbType1 = (await workspace2.CurrentSolution.Projects.Single().GetCompilationAsync()).GlobalNamespace.GetTypeMembers("Type1").Single();
+        var csharpType1 = (await workspace1.CurrentSolution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken)).GlobalNamespace.GetTypeMembers("Type1").Single();
+        var vbType1 = (await workspace2.CurrentSolution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken)).GlobalNamespace.GetTypeMembers("Type1").Single();
 
         var csharpGooMethod = csharpType1.GetMembers("Goo").Single();
         var csharpBarMethod = csharpType1.GetMembers("Bar").Single();
@@ -723,8 +723,8 @@ public sealed class SymbolEquivalenceComparerTests
             """;
         using var workspace1 = TestWorkspace.CreateCSharp(csharpCode1);
         using var workspace2 = TestWorkspace.CreateVisualBasic(vbCode1);
-        var csharpType1 = (await workspace1.CurrentSolution.Projects.Single().GetCompilationAsync()).GlobalNamespace.GetTypeMembers("Type1").Single();
-        var vbType1 = (await workspace2.CurrentSolution.Projects.Single().GetCompilationAsync()).GlobalNamespace.GetTypeMembers("Type1").Single();
+        var csharpType1 = (await workspace1.CurrentSolution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken)).GlobalNamespace.GetTypeMembers("Type1").Single();
+        var vbType1 = (await workspace2.CurrentSolution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken)).GlobalNamespace.GetTypeMembers("Type1").Single();
 
         var csharpGooMethod = csharpType1.GetMembers("Goo").Single();
         var csharpBarMethod = csharpType1.GetMembers("Bar").Single();
@@ -756,7 +756,7 @@ public sealed class SymbolEquivalenceComparerTests
             """;
 
         using var workspace1 = TestWorkspace.CreateCSharp(csharpCode1);
-        var type1_v1 = (await workspace1.CurrentSolution.Projects.Single().GetCompilationAsync()).GlobalNamespace.GetTypeMembers("Type1").Single();
+        var type1_v1 = (await workspace1.CurrentSolution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken)).GlobalNamespace.GetTypeMembers("Type1").Single();
 
         var field1_v1 = type1_v1.GetMembers("field1").Single();
         var field2_v1 = type1_v1.GetMembers("field2").Single();
@@ -786,8 +786,8 @@ public sealed class SymbolEquivalenceComparerTests
 
         using var workspace1 = TestWorkspace.CreateCSharp(csharpCode1);
         using var workspace2 = TestWorkspace.CreateCSharp(csharpCode2);
-        var type1_v1 = (await workspace1.CurrentSolution.Projects.Single().GetCompilationAsync()).GlobalNamespace.GetTypeMembers("Type1").Single();
-        var type1_v2 = (await workspace2.CurrentSolution.Projects.Single().GetCompilationAsync()).GlobalNamespace.GetTypeMembers("Type1").Single();
+        var type1_v1 = (await workspace1.CurrentSolution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken)).GlobalNamespace.GetTypeMembers("Type1").Single();
+        var type1_v2 = (await workspace2.CurrentSolution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken)).GlobalNamespace.GetTypeMembers("Type1").Single();
 
         var method_v1 = type1_v1.GetMembers("Goo").Single();
         var method_v2 = type1_v2.GetMembers("Goo").Single();
@@ -823,8 +823,8 @@ public sealed class SymbolEquivalenceComparerTests
 
         using var workspace1 = TestWorkspace.CreateCSharp(csharpCode1);
         using var workspace2 = TestWorkspace.CreateCSharp(csharpCode2);
-        var type1_v1 = (await workspace1.CurrentSolution.Projects.Single().GetCompilationAsync()).GlobalNamespace.GetTypeMembers("Type1").Single();
-        var type1_v2 = (await workspace2.CurrentSolution.Projects.Single().GetCompilationAsync()).GlobalNamespace.GetTypeMembers("Type1").Single();
+        var type1_v1 = (await workspace1.CurrentSolution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken)).GlobalNamespace.GetTypeMembers("Type1").Single();
+        var type1_v2 = (await workspace2.CurrentSolution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken)).GlobalNamespace.GetTypeMembers("Type1").Single();
 
         var method_v1 = type1_v1.GetMembers("Goo").Single();
         var method_v2 = type1_v2.GetMembers("Goo").Single();
@@ -858,8 +858,8 @@ public sealed class SymbolEquivalenceComparerTests
 
         using var workspace1 = TestWorkspace.CreateCSharp(csharpCode1);
         using var workspace2 = TestWorkspace.CreateCSharp(csharpCode2);
-        var type1_v1 = (await workspace1.CurrentSolution.Projects.Single().GetCompilationAsync()).GlobalNamespace.GetTypeMembers("Type1").Single();
-        var type1_v2 = (await workspace2.CurrentSolution.Projects.Single().GetCompilationAsync()).GlobalNamespace.GetTypeMembers("Type1").Single();
+        var type1_v1 = (await workspace1.CurrentSolution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken)).GlobalNamespace.GetTypeMembers("Type1").Single();
+        var type1_v2 = (await workspace2.CurrentSolution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken)).GlobalNamespace.GetTypeMembers("Type1").Single();
 
         var method_v1 = type1_v1.GetMembers("Goo").Single();
         var method_v2 = type1_v2.GetMembers("Goo").Single();
@@ -895,8 +895,8 @@ public sealed class SymbolEquivalenceComparerTests
 
         using var workspace1 = TestWorkspace.CreateCSharp(csharpCode1);
         using var workspace2 = TestWorkspace.CreateCSharp(csharpCode2);
-        var type1_v1 = (await workspace1.CurrentSolution.Projects.Single().GetCompilationAsync()).GlobalNamespace.GetTypeMembers("Type1").Single();
-        var type1_v2 = (await workspace2.CurrentSolution.Projects.Single().GetCompilationAsync()).GlobalNamespace.GetTypeMembers("Type1").Single();
+        var type1_v1 = (await workspace1.CurrentSolution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken)).GlobalNamespace.GetTypeMembers("Type1").Single();
+        var type1_v2 = (await workspace2.CurrentSolution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken)).GlobalNamespace.GetTypeMembers("Type1").Single();
 
         var method_v1 = type1_v1.GetMembers("Goo").Single();
         var method_v2 = type1_v2.GetMembers("Goo").Single();
@@ -927,8 +927,8 @@ public sealed class SymbolEquivalenceComparerTests
 
         using var workspace1 = TestWorkspace.CreateCSharp(csharpCode1);
         using var workspace2 = TestWorkspace.CreateCSharp(csharpCode1);
-        var outer1 = (INamespaceSymbol)(await workspace1.CurrentSolution.Projects.Single().GetCompilationAsync()).GlobalNamespace.GetMembers("Outer").Single();
-        var outer2 = (INamespaceSymbol)(await workspace2.CurrentSolution.Projects.Single().GetCompilationAsync()).GlobalNamespace.GetMembers("Outer").Single();
+        var outer1 = (INamespaceSymbol)(await workspace1.CurrentSolution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken)).GlobalNamespace.GetMembers("Outer").Single();
+        var outer2 = (INamespaceSymbol)(await workspace2.CurrentSolution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken)).GlobalNamespace.GetMembers("Outer").Single();
 
         var inner1 = (INamespaceSymbol)outer1.GetMembers("Inner").Single();
         var inner2 = (INamespaceSymbol)outer2.GetMembers("Inner").Single();
@@ -1005,10 +1005,10 @@ public sealed class SymbolEquivalenceComparerTests
 
         using var workspace1 = TestWorkspace.CreateCSharp(csharpCode1);
         using var workspace2 = TestWorkspace.CreateCSharp(csharpCode2);
-        var type1_v1 = (await workspace1.CurrentSolution.Projects.Single().GetCompilationAsync()).GlobalNamespace.GetTypeMembers("Type1").Single();
-        var type1_v2 = (await workspace2.CurrentSolution.Projects.Single().GetCompilationAsync()).GlobalNamespace.GetTypeMembers("Type1").Single();
-        var type2_v1 = (await workspace1.CurrentSolution.Projects.Single().GetCompilationAsync()).GlobalNamespace.GetTypeMembers("Type2").Single();
-        var type2_v2 = (await workspace2.CurrentSolution.Projects.Single().GetCompilationAsync()).GlobalNamespace.GetTypeMembers("Type2").Single();
+        var type1_v1 = (await workspace1.CurrentSolution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken)).GlobalNamespace.GetTypeMembers("Type1").Single();
+        var type1_v2 = (await workspace2.CurrentSolution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken)).GlobalNamespace.GetTypeMembers("Type1").Single();
+        var type2_v1 = (await workspace1.CurrentSolution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken)).GlobalNamespace.GetTypeMembers("Type2").Single();
+        var type2_v2 = (await workspace2.CurrentSolution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken)).GlobalNamespace.GetTypeMembers("Type2").Single();
 
         Assert.True(SymbolEquivalenceComparer.Instance.Equals(type1_v1, type1_v2));
         Assert.True(SymbolEquivalenceComparer.Instance.Equals(type1_v2, type1_v1));
@@ -1044,8 +1044,8 @@ public sealed class SymbolEquivalenceComparerTests
 
         using var workspace1 = TestWorkspace.CreateCSharp(csharpCode1);
         using var workspace2 = TestWorkspace.CreateCSharp(csharpCode2);
-        var type1_v1 = (await workspace1.CurrentSolution.Projects.Single().GetCompilationAsync()).GlobalNamespace.GetTypeMembers("Type1").Single();
-        var type1_v2 = (await workspace2.CurrentSolution.Projects.Single().GetCompilationAsync()).GlobalNamespace.GetTypeMembers("Type2").Single();
+        var type1_v1 = (await workspace1.CurrentSolution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken)).GlobalNamespace.GetTypeMembers("Type1").Single();
+        var type1_v2 = (await workspace2.CurrentSolution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken)).GlobalNamespace.GetTypeMembers("Type2").Single();
 
         Assert.False(SymbolEquivalenceComparer.Instance.Equals(type1_v1, type1_v2));
         Assert.False(SymbolEquivalenceComparer.Instance.Equals(type1_v2, type1_v1));
@@ -1071,8 +1071,8 @@ public sealed class SymbolEquivalenceComparerTests
 
         using var workspace1 = TestWorkspace.CreateCSharp(csharpCode1);
         using var workspace2 = TestWorkspace.CreateCSharp(csharpCode2);
-        var type1_v1 = (await workspace1.CurrentSolution.Projects.Single().GetCompilationAsync()).GlobalNamespace.GetTypeMembers("Type1").Single();
-        var type1_v2 = (await workspace2.CurrentSolution.Projects.Single().GetCompilationAsync()).GlobalNamespace.GetTypeMembers("Type1").Single();
+        var type1_v1 = (await workspace1.CurrentSolution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken)).GlobalNamespace.GetTypeMembers("Type1").Single();
+        var type1_v2 = (await workspace2.CurrentSolution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken)).GlobalNamespace.GetTypeMembers("Type1").Single();
 
         Assert.False(SymbolEquivalenceComparer.Instance.Equals(type1_v1, type1_v2));
         Assert.False(SymbolEquivalenceComparer.Instance.Equals(type1_v2, type1_v1));
@@ -1098,8 +1098,8 @@ public sealed class SymbolEquivalenceComparerTests
 
         using var workspace1 = TestWorkspace.CreateCSharp(csharpCode1);
         using var workspace2 = TestWorkspace.CreateCSharp(csharpCode2);
-        var type1_v1 = (await workspace1.CurrentSolution.Projects.Single().GetCompilationAsync()).GlobalNamespace.GetTypeMembers("Type1").Single();
-        var type1_v2 = (await workspace2.CurrentSolution.Projects.Single().GetCompilationAsync()).GlobalNamespace.GetTypeMembers("Type1").Single();
+        var type1_v1 = (await workspace1.CurrentSolution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken)).GlobalNamespace.GetTypeMembers("Type1").Single();
+        var type1_v2 = (await workspace2.CurrentSolution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken)).GlobalNamespace.GetTypeMembers("Type1").Single();
 
         Assert.False(SymbolEquivalenceComparer.Instance.Equals(type1_v1, type1_v2));
         Assert.False(SymbolEquivalenceComparer.Instance.Equals(type1_v2, type1_v1));
@@ -1131,8 +1131,8 @@ public sealed class SymbolEquivalenceComparerTests
 
         using var workspace1 = TestWorkspace.CreateCSharp(csharpCode1);
         using var workspace2 = TestWorkspace.CreateCSharp(csharpCode2);
-        var outer = (await workspace1.CurrentSolution.Projects.Single().GetCompilationAsync()).GlobalNamespace.GetTypeMembers("Outer").Single();
-        var other = (await workspace2.CurrentSolution.Projects.Single().GetCompilationAsync()).GlobalNamespace.GetTypeMembers("Other").Single();
+        var outer = (await workspace1.CurrentSolution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken)).GlobalNamespace.GetTypeMembers("Outer").Single();
+        var other = (await workspace2.CurrentSolution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken)).GlobalNamespace.GetTypeMembers("Other").Single();
         var type1_v1 = outer.GetTypeMembers("Type1").Single();
         var type1_v2 = other.GetTypeMembers("Type1").Single();
 
@@ -1163,8 +1163,8 @@ public sealed class SymbolEquivalenceComparerTests
 
         using var workspace1 = TestWorkspace.CreateCSharp(csharpCode1);
         using var workspace2 = TestWorkspace.CreateCSharp(csharpCode2);
-        var type1_v1 = (await workspace1.CurrentSolution.Projects.Single().GetCompilationAsync()).GlobalNamespace.GetTypeMembers("Type1").Single();
-        var type1_v2 = (await workspace2.CurrentSolution.Projects.Single().GetCompilationAsync()).GlobalNamespace.GetTypeMembers("Type1").Single();
+        var type1_v1 = (await workspace1.CurrentSolution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken)).GlobalNamespace.GetTypeMembers("Type1").Single();
+        var type1_v2 = (await workspace2.CurrentSolution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken)).GlobalNamespace.GetTypeMembers("Type1").Single();
 
         var method_v1 = type1_v1.GetMembers("Goo").Single();
         var method_v2 = type1_v2.GetMembers("Goo").Single();
@@ -1196,8 +1196,8 @@ public sealed class SymbolEquivalenceComparerTests
 
         using var workspace1 = TestWorkspace.CreateCSharp(csharpCode1);
         using var workspace2 = TestWorkspace.CreateCSharp(csharpCode2);
-        var type1_v1 = (await workspace1.CurrentSolution.Projects.Single().GetCompilationAsync()).GlobalNamespace.GetTypeMembers("C").Single();
-        var type1_v2 = (await workspace2.CurrentSolution.Projects.Single().GetCompilationAsync()).GlobalNamespace.GetTypeMembers("C").Single();
+        var type1_v1 = (await workspace1.CurrentSolution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken)).GlobalNamespace.GetTypeMembers("C").Single();
+        var type1_v2 = (await workspace2.CurrentSolution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken)).GlobalNamespace.GetTypeMembers("C").Single();
 
         var method_v1 = type1_v1.GetMembers("M").Single();
         var method_v2 = type1_v2.GetMembers("M").Single();
@@ -1238,8 +1238,8 @@ public sealed class SymbolEquivalenceComparerTests
 
         using var workspace1 = TestWorkspace.CreateCSharp(csharpCode1);
         using var workspace2 = TestWorkspace.CreateCSharp(csharpCode2);
-        var type1_v1 = (await workspace1.CurrentSolution.Projects.Single().GetCompilationAsync()).GlobalNamespace.GetTypeMembers("C").Single();
-        var type1_v2 = (await workspace2.CurrentSolution.Projects.Single().GetCompilationAsync()).GlobalNamespace.GetTypeMembers("C").Single();
+        var type1_v1 = (await workspace1.CurrentSolution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken)).GlobalNamespace.GetTypeMembers("C").Single();
+        var type1_v2 = (await workspace2.CurrentSolution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken)).GlobalNamespace.GetTypeMembers("C").Single();
 
         var method_v1 = type1_v1.GetMembers("M").Single();
         var method_v2 = type1_v2.GetMembers("M").Single();
@@ -1270,8 +1270,8 @@ public sealed class SymbolEquivalenceComparerTests
 
         using var workspace1 = TestWorkspace.CreateCSharp(csharpCode1);
         using var workspace2 = TestWorkspace.CreateCSharp(csharpCode2);
-        var type1_v1 = (await workspace1.CurrentSolution.Projects.Single().GetCompilationAsync()).GlobalNamespace.GetTypeMembers("C").Single();
-        var type1_v2 = (await workspace2.CurrentSolution.Projects.Single().GetCompilationAsync()).GlobalNamespace.GetTypeMembers("C").Single();
+        var type1_v1 = (await workspace1.CurrentSolution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken)).GlobalNamespace.GetTypeMembers("C").Single();
+        var type1_v2 = (await workspace2.CurrentSolution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken)).GlobalNamespace.GetTypeMembers("C").Single();
 
         var method_v1 = type1_v1.GetMembers("M").Single();
         var method_v2 = type1_v2.GetMembers("M").Single();
@@ -1302,8 +1302,8 @@ public sealed class SymbolEquivalenceComparerTests
 
         using var workspace1 = TestWorkspace.CreateCSharp(csharpCode1);
         using var workspace2 = TestWorkspace.CreateCSharp(csharpCode2);
-        var type1_v1 = (await workspace1.CurrentSolution.Projects.Single().GetCompilationAsync()).GlobalNamespace.GetTypeMembers("C").Single();
-        var type1_v2 = (await workspace2.CurrentSolution.Projects.Single().GetCompilationAsync()).GlobalNamespace.GetTypeMembers("C").Single();
+        var type1_v1 = (await workspace1.CurrentSolution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken)).GlobalNamespace.GetTypeMembers("C").Single();
+        var type1_v2 = (await workspace2.CurrentSolution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken)).GlobalNamespace.GetTypeMembers("C").Single();
 
         var method_v1 = type1_v1.GetMembers("M").Single();
         var method_v2 = type1_v2.GetMembers("M").Single();
@@ -1335,8 +1335,8 @@ public sealed class SymbolEquivalenceComparerTests
 
         using var workspace1 = TestWorkspace.CreateCSharp(csharpCode1);
         using var workspace2 = TestWorkspace.CreateCSharp(csharpCode2);
-        var type1_v1 = (await workspace1.CurrentSolution.Projects.Single().GetCompilationAsync()).GlobalNamespace.GetTypeMembers("C").Single();
-        var type1_v2 = (await workspace2.CurrentSolution.Projects.Single().GetCompilationAsync()).GlobalNamespace.GetTypeMembers("C").Single();
+        var type1_v1 = (await workspace1.CurrentSolution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken)).GlobalNamespace.GetTypeMembers("C").Single();
+        var type1_v2 = (await workspace2.CurrentSolution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken)).GlobalNamespace.GetTypeMembers("C").Single();
 
         var method_v1 = type1_v1.GetMembers("M").Single();
         var method_v2 = type1_v2.GetMembers("M").Single();
@@ -1368,8 +1368,8 @@ public sealed class SymbolEquivalenceComparerTests
 
         using var workspace1 = TestWorkspace.CreateCSharp(csharpCode1);
         using var workspace2 = TestWorkspace.CreateCSharp(csharpCode2);
-        var type1_v1 = (await workspace1.CurrentSolution.Projects.Single().GetCompilationAsync()).GlobalNamespace.GetTypeMembers("C").Single();
-        var type1_v2 = (await workspace2.CurrentSolution.Projects.Single().GetCompilationAsync()).GlobalNamespace.GetTypeMembers("C").Single();
+        var type1_v1 = (await workspace1.CurrentSolution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken)).GlobalNamespace.GetTypeMembers("C").Single();
+        var type1_v2 = (await workspace2.CurrentSolution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken)).GlobalNamespace.GetTypeMembers("C").Single();
 
         var method_v1 = type1_v1.GetMembers("M").Single();
         var method_v2 = type1_v2.GetMembers("M").Single();
@@ -1402,8 +1402,8 @@ public sealed class SymbolEquivalenceComparerTests
 
         using var workspace1 = TestWorkspace.CreateCSharp(csharpCode1);
         using var workspace2 = TestWorkspace.CreateCSharp(csharpCode2);
-        var type1_v1 = (await workspace1.CurrentSolution.Projects.Single().GetCompilationAsync()).GlobalNamespace.GetTypeMembers("C").Single();
-        var type1_v2 = (await workspace2.CurrentSolution.Projects.Single().GetCompilationAsync()).GlobalNamespace.GetTypeMembers("C").Single();
+        var type1_v1 = (await workspace1.CurrentSolution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken)).GlobalNamespace.GetTypeMembers("C").Single();
+        var type1_v2 = (await workspace2.CurrentSolution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken)).GlobalNamespace.GetTypeMembers("C").Single();
 
         var method_v1 = type1_v1.GetMembers("M").Single();
         var method_v2 = type1_v2.GetMembers("M").Single();
@@ -1441,8 +1441,8 @@ public sealed class SymbolEquivalenceComparerTests
 
         using var workspace1 = TestWorkspace.CreateCSharp(csharpCode1);
         using var workspace2 = TestWorkspace.CreateCSharp(csharpCode2);
-        var t1 = (await workspace1.CurrentSolution.Projects.Single().GetCompilationAsync()).GlobalNamespace.GetTypeMembers("T").Single();
-        var t2 = (await workspace2.CurrentSolution.Projects.Single().GetCompilationAsync()).GlobalNamespace.GetTypeMembers("T").Single();
+        var t1 = (await workspace1.CurrentSolution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken)).GlobalNamespace.GetTypeMembers("T").Single();
+        var t2 = (await workspace2.CurrentSolution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken)).GlobalNamespace.GetTypeMembers("T").Single();
 
         var a1 = ((IFieldSymbol)t1.GetMembers("A").Single()).Type;
         var b1 = ((IFieldSymbol)t1.GetMembers("B").Single()).Type;
@@ -1507,8 +1507,8 @@ public sealed class SymbolEquivalenceComparerTests
 
         using var workspace1 = TestWorkspace.CreateCSharp(csharpCode1);
         using var workspace2 = TestWorkspace.CreateCSharp(csharpCode2);
-        var t1 = (await workspace1.CurrentSolution.Projects.Single().GetCompilationAsync()).GlobalNamespace.GetTypeMembers("T").Single();
-        var t2 = (await workspace2.CurrentSolution.Projects.Single().GetCompilationAsync()).GlobalNamespace.GetTypeMembers("T").Single();
+        var t1 = (await workspace1.CurrentSolution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken)).GlobalNamespace.GetTypeMembers("T").Single();
+        var t2 = (await workspace2.CurrentSolution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken)).GlobalNamespace.GetTypeMembers("T").Single();
 
         var a1 = ((IFieldSymbol)t1.GetMembers("A").Single()).Type;
         var b1 = ((IFieldSymbol)t1.GetMembers("B").Single()).Type;
@@ -1572,8 +1572,8 @@ public sealed class SymbolEquivalenceComparerTests
 
         using var workspace1 = TestWorkspace.CreateCSharp(csharpCode1);
         using var workspace2 = TestWorkspace.CreateCSharp(csharpCode2);
-        var t1 = (await workspace1.CurrentSolution.Projects.Single().GetCompilationAsync()).GlobalNamespace.GetTypeMembers("T").Single();
-        var t2 = (await workspace2.CurrentSolution.Projects.Single().GetCompilationAsync()).GlobalNamespace.GetTypeMembers("T").Single();
+        var t1 = (await workspace1.CurrentSolution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken)).GlobalNamespace.GetTypeMembers("T").Single();
+        var t2 = (await workspace2.CurrentSolution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken)).GlobalNamespace.GetTypeMembers("T").Single();
 
         var a1 = ((IFieldSymbol)t1.GetMembers("A").Single()).Type;
         var b1 = ((IFieldSymbol)t1.GetMembers("B").Single()).Type;
@@ -1637,8 +1637,8 @@ public sealed class SymbolEquivalenceComparerTests
 
         using var workspace1 = TestWorkspace.CreateCSharp(csharpCode1);
         using var workspace2 = TestWorkspace.CreateCSharp(csharpCode2);
-        var t1 = (await workspace1.CurrentSolution.Projects.Single().GetCompilationAsync()).GlobalNamespace.GetTypeMembers("T").Single();
-        var t2 = (await workspace2.CurrentSolution.Projects.Single().GetCompilationAsync()).GlobalNamespace.GetTypeMembers("T").Single();
+        var t1 = (await workspace1.CurrentSolution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken)).GlobalNamespace.GetTypeMembers("T").Single();
+        var t2 = (await workspace2.CurrentSolution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken)).GlobalNamespace.GetTypeMembers("T").Single();
 
         var a1 = ((IFieldSymbol)t1.GetMembers("A").Single()).Type;
         var b1 = ((IFieldSymbol)t1.GetMembers("B").Single()).Type;
@@ -1725,8 +1725,8 @@ public sealed class SymbolEquivalenceComparerTests
             """;
         using var workspace1 = TestWorkspace.CreateCSharp(code);
         using var workspace2 = TestWorkspace.CreateCSharp(code);
-        var comp1 = (await workspace1.CurrentSolution.Projects.Single().GetCompilationAsync());
-        var comp2 = (await workspace2.CurrentSolution.Projects.Single().GetCompilationAsync());
+        var comp1 = (await workspace1.CurrentSolution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken));
+        var comp2 = (await workspace2.CurrentSolution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken));
 
         TestReducedExtension<CS.Syntax.InvocationExpressionSyntax>(comp1, comp2, "Test", "NotGeneric");
         TestReducedExtension<CS.Syntax.InvocationExpressionSyntax>(comp1, comp2, "Test", "GenericThis");
@@ -1799,8 +1799,8 @@ public sealed class SymbolEquivalenceComparerTests
             """;
         using var workspace1 = TestWorkspace.CreateVisualBasic(code);
         using var workspace2 = TestWorkspace.CreateVisualBasic(code);
-        var comp1 = (await workspace1.CurrentSolution.Projects.Single().GetCompilationAsync());
-        var comp2 = (await workspace2.CurrentSolution.Projects.Single().GetCompilationAsync());
+        var comp1 = (await workspace1.CurrentSolution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken));
+        var comp2 = (await workspace2.CurrentSolution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken));
 
         TestReducedExtension<VB.Syntax.InvocationExpressionSyntax>(comp1, comp2, "Test", "NotGeneric");
         TestReducedExtension<VB.Syntax.InvocationExpressionSyntax>(comp1, comp2, "Test", "GenericThis");
@@ -1824,8 +1824,8 @@ public sealed class SymbolEquivalenceComparerTests
 
         using var workspace1 = TestWorkspace.CreateCSharp(csharpCode, compilationOptions: new CS.CSharpCompilationOptions(OutputKind.NetModule, moduleName: "GooModule"));
         using var workspace2 = TestWorkspace.CreateCSharp(csharpCode, compilationOptions: new CS.CSharpCompilationOptions(OutputKind.NetModule, moduleName: "BarModule"));
-        var namespace1 = (await workspace1.CurrentSolution.Projects.Single().GetCompilationAsync()).GlobalNamespace.GetNamespaceMembers().Single(n => n.Name == "N").GetNamespaceMembers().Single(n => n.Name == "M");
-        var namespace2 = (await workspace2.CurrentSolution.Projects.Single().GetCompilationAsync()).GlobalNamespace.GetNamespaceMembers().Single(n => n.Name == "N").GetNamespaceMembers().Single(n => n.Name == "M");
+        var namespace1 = (await workspace1.CurrentSolution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken)).GlobalNamespace.GetNamespaceMembers().Single(n => n.Name == "N").GetNamespaceMembers().Single(n => n.Name == "M");
+        var namespace2 = (await workspace2.CurrentSolution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken)).GlobalNamespace.GetNamespaceMembers().Single(n => n.Name == "N").GetNamespaceMembers().Single(n => n.Name == "M");
 
         Assert.True(SymbolEquivalenceComparer.IgnoreAssembliesInstance.Equals(namespace1, namespace2));
         Assert.Equal(SymbolEquivalenceComparer.IgnoreAssembliesInstance.GetHashCode(namespace1),
@@ -1845,12 +1845,12 @@ public sealed class SymbolEquivalenceComparerTests
         var sourceV1 = "[assembly: System.Reflection.AssemblyVersion(\"1.0.0.0\")] public class T {}";
         var sourceV2 = "[assembly: System.Reflection.AssemblyVersion(\"2.0.0.0\")] public class T {}";
 
-        var a1 = (Compilation)CS.CSharpCompilation.Create("a", [CS.SyntaxFactory.ParseSyntaxTree(source)], references, CSharpDllOptions);
-        var a2 = (Compilation)CS.CSharpCompilation.Create("a", [CS.SyntaxFactory.ParseSyntaxTree(source)], references, CSharpDllOptions);
+        var a1 = (Compilation)CS.CSharpCompilation.Create("a", [CS.SyntaxFactory.ParseSyntaxTree(source, cancellationToken: TestContext.Current.CancellationToken)], references, CSharpDllOptions);
+        var a2 = (Compilation)CS.CSharpCompilation.Create("a", [CS.SyntaxFactory.ParseSyntaxTree(source, cancellationToken: TestContext.Current.CancellationToken)], references, CSharpDllOptions);
 
-        var b1 = (Compilation)CS.CSharpCompilation.Create("b", [CS.SyntaxFactory.ParseSyntaxTree(sourceV1)], references, CSharpSignedDllOptions);
-        var b2 = (Compilation)CS.CSharpCompilation.Create("b", [CS.SyntaxFactory.ParseSyntaxTree(sourceV2)], references, CSharpSignedDllOptions);
-        var b3 = (Compilation)CS.CSharpCompilation.Create("b", [CS.SyntaxFactory.ParseSyntaxTree(sourceV2)], references, CSharpSignedDllOptions);
+        var b1 = (Compilation)CS.CSharpCompilation.Create("b", [CS.SyntaxFactory.ParseSyntaxTree(sourceV1, cancellationToken: TestContext.Current.CancellationToken)], references, CSharpSignedDllOptions);
+        var b2 = (Compilation)CS.CSharpCompilation.Create("b", [CS.SyntaxFactory.ParseSyntaxTree(sourceV2, cancellationToken: TestContext.Current.CancellationToken)], references, CSharpSignedDllOptions);
+        var b3 = (Compilation)CS.CSharpCompilation.Create("b", [CS.SyntaxFactory.ParseSyntaxTree(sourceV2, cancellationToken: TestContext.Current.CancellationToken)], references, CSharpSignedDllOptions);
 
         var ta1 = (ITypeSymbol)a1.GlobalNamespace.GetMembers("T").Single();
         var ta2 = (ITypeSymbol)a2.GlobalNamespace.GetMembers("T").Single();
@@ -1984,7 +1984,7 @@ public sealed class SymbolEquivalenceComparerTests
 
         var compilation = (Compilation)CS.CSharpCompilation.Create(
             "comp",
-            [CS.CSharpSyntaxTree.ParseText(source, CS.CSharpParseOptions.Default.WithLanguageVersion(CS.LanguageVersion.Preview))],
+            [CS.CSharpSyntaxTree.ParseText(source, CS.CSharpParseOptions.Default.WithLanguageVersion(CS.LanguageVersion.Preview), cancellationToken: TestContext.Current.CancellationToken)],
             [NetFramework.mscorlib],
             CSharpDllOptions);
         var type = compilation.GetTypeByMetadataName("C");

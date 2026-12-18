@@ -70,7 +70,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                 class CustomFactAttribute : FactAttribute { }
                 class CustomTheoryAttribute : TheoryAttribute { }
                 """,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Theory]
@@ -118,7 +118,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                 Class CustomFactAttribute : Inherits FactAttribute : End Class
                 Class CustomTheoryAttribute : Inherits TheoryAttribute : End Class
                 """,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Theory]
@@ -170,7 +170,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                 class CustomFactAttribute : FactAttribute { }
                 class CustomTheoryAttribute : TheoryAttribute { }
                 """,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Theory]
@@ -218,7 +218,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                 Class CustomFactAttribute : Inherits FactAttribute : End Class
                 Class CustomTheoryAttribute : Inherits TheoryAttribute : End Class
                 """,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Theory]
@@ -250,7 +250,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                 ReferenceAssemblies = xunitWithCombinatorial,
                 TestCode = testCode,
                 FixedCode = testCode,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Theory]
@@ -279,7 +279,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                 ReferenceAssemblies = xunitWithCombinatorial,
                 TestCode = testCode,
                 FixedCode = testCode,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Theory]
@@ -311,7 +311,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                 ReferenceAssemblies = xunitWithCombinatorial,
                 TestCode = testCode,
                 FixedCode = testCode,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Theory]
@@ -340,7 +340,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                 ReferenceAssemblies = xunitWithCombinatorial,
                 TestCode = testCode,
                 FixedCode = testCode,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Theory]
@@ -385,7 +385,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                 class CustomFactAttribute : FactAttribute { }
                 class CustomTheoryAttribute : TheoryAttribute { }
                 """,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
 
         [Theory]
         [InlineData("Theory")]
@@ -422,6 +422,6 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                 Class CustomFactAttribute : Inherits FactAttribute : End Class
                 Class CustomTheoryAttribute : Inherits TheoryAttribute : End Class
                 """,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
     }
 }

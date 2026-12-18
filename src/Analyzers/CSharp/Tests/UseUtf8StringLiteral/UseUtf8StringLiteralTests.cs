@@ -42,7 +42,7 @@ public sealed class UseUtf8StringLiteralTests
             """,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net60,
             LanguageVersion = LanguageVersion.CSharp12
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotInCSharp10()
@@ -59,7 +59,7 @@ public sealed class UseUtf8StringLiteralTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp10
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotWhenNoReadOnlySpan()
@@ -77,7 +77,7 @@ public sealed class UseUtf8StringLiteralTests
             """,
             ReferenceAssemblies = ReferenceAssemblies.NetFramework.Net20.Default,
             LanguageVersion = LanguageVersion.CSharp12
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotWithoutInitializer()
@@ -95,7 +95,7 @@ public sealed class UseUtf8StringLiteralTests
             """,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net60,
             LanguageVersion = LanguageVersion.CSharp12
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotInExpressionTree()
@@ -120,7 +120,7 @@ public sealed class UseUtf8StringLiteralTests
             """,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net60,
             LanguageVersion = LanguageVersion.CSharp12
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotWhenNotByteArray()
@@ -138,7 +138,7 @@ public sealed class UseUtf8StringLiteralTests
             """,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net60,
             LanguageVersion = LanguageVersion.CSharp12
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotWhenOptionNotSet()
@@ -160,7 +160,7 @@ public sealed class UseUtf8StringLiteralTests
             """,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net60,
             LanguageVersion = LanguageVersion.CSharp12
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotWhenNonLiteralElement()
@@ -180,7 +180,7 @@ public sealed class UseUtf8StringLiteralTests
             """,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net60,
             LanguageVersion = LanguageVersion.CSharp12
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotWhenMultidimensionalArray()
@@ -198,7 +198,7 @@ public sealed class UseUtf8StringLiteralTests
             """,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net60,
             LanguageVersion = LanguageVersion.CSharp12
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestSimpleByteArray()
@@ -226,7 +226,7 @@ public sealed class UseUtf8StringLiteralTests
             """,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net60,
             LanguageVersion = LanguageVersion.CSharp12
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestConstant()
@@ -256,7 +256,7 @@ public sealed class UseUtf8StringLiteralTests
             """,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net60,
             LanguageVersion = LanguageVersion.CSharp12
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestImplicitArray()
@@ -284,7 +284,7 @@ public sealed class UseUtf8StringLiteralTests
             """,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net60,
             LanguageVersion = LanguageVersion.CSharp12
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestExplicitCast()
@@ -312,7 +312,7 @@ public sealed class UseUtf8StringLiteralTests
             """,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net60,
             LanguageVersion = LanguageVersion.CSharp12
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestHexLiteral()
@@ -340,7 +340,7 @@ public sealed class UseUtf8StringLiteralTests
             """,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net60,
             LanguageVersion = LanguageVersion.CSharp12
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestBinaryExpression()
@@ -368,7 +368,7 @@ public sealed class UseUtf8StringLiteralTests
             """,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net60,
             LanguageVersion = LanguageVersion.CSharp12
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestEmptyArray()
@@ -396,7 +396,7 @@ public sealed class UseUtf8StringLiteralTests
             """,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net60,
             LanguageVersion = LanguageVersion.CSharp12
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestTrivia1()
@@ -424,7 +424,7 @@ public sealed class UseUtf8StringLiteralTests
             """,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net60,
             LanguageVersion = LanguageVersion.CSharp12
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestTrivia2()
@@ -452,7 +452,7 @@ public sealed class UseUtf8StringLiteralTests
             """,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net60,
             LanguageVersion = LanguageVersion.CSharp12
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMultiple()
@@ -484,7 +484,7 @@ public sealed class UseUtf8StringLiteralTests
             """,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net60,
             LanguageVersion = LanguageVersion.CSharp12
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestEscapeChars()
@@ -512,7 +512,7 @@ public sealed class UseUtf8StringLiteralTests
             """,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net60,
             LanguageVersion = LanguageVersion.CSharp12
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestEmoji()
@@ -540,7 +540,7 @@ public sealed class UseUtf8StringLiteralTests
             """,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net60,
             LanguageVersion = LanguageVersion.CSharp12
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestHalfEmoji1()
@@ -558,7 +558,7 @@ public sealed class UseUtf8StringLiteralTests
             """,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net60,
             LanguageVersion = LanguageVersion.CSharp12
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestHalfEmoji2()
@@ -576,7 +576,7 @@ public sealed class UseUtf8StringLiteralTests
             """,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net60,
             LanguageVersion = LanguageVersion.CSharp12
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestHalfEmoji3()
@@ -594,7 +594,7 @@ public sealed class UseUtf8StringLiteralTests
             """,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net60,
             LanguageVersion = LanguageVersion.CSharp12
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestUnicodeReplacementChar()
@@ -622,7 +622,7 @@ public sealed class UseUtf8StringLiteralTests
             """,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net60,
             LanguageVersion = LanguageVersion.CSharp12
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestCollectionInitializer()
@@ -700,7 +700,7 @@ public sealed class UseUtf8StringLiteralTests
             """,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net60,
             LanguageVersion = LanguageVersion.CSharp12
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestUsingWithParamArray()
@@ -724,7 +724,7 @@ public sealed class UseUtf8StringLiteralTests
             """,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net60,
             LanguageVersion = LanguageVersion.CSharp12
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory]
     // Standard C# escape characters
@@ -754,7 +754,7 @@ public sealed class UseUtf8StringLiteralTests
             """,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net60,
             LanguageVersion = LanguageVersion.CSharp12
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestDoesNotOfferForControlCharacters()
@@ -803,7 +803,7 @@ public sealed class UseUtf8StringLiteralTests
             """,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net60,
             LanguageVersion = LanguageVersion.CSharp12
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestParamArray1()
@@ -831,7 +831,7 @@ public sealed class UseUtf8StringLiteralTests
             """,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net60,
             LanguageVersion = LanguageVersion.CSharp12
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestParamArray2()
@@ -859,7 +859,7 @@ public sealed class UseUtf8StringLiteralTests
             """,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net60,
             LanguageVersion = LanguageVersion.CSharp12
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestParamArray3()
@@ -887,7 +887,7 @@ public sealed class UseUtf8StringLiteralTests
             """,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net60,
             LanguageVersion = LanguageVersion.CSharp12
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestParamArray4()
@@ -915,7 +915,7 @@ public sealed class UseUtf8StringLiteralTests
             """,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net60,
             LanguageVersion = LanguageVersion.CSharp12
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestParamArray5()
@@ -943,7 +943,7 @@ public sealed class UseUtf8StringLiteralTests
             """,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net60,
             LanguageVersion = LanguageVersion.CSharp12
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestParamArray6()
@@ -971,7 +971,7 @@ public sealed class UseUtf8StringLiteralTests
             """,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net60,
             LanguageVersion = LanguageVersion.CSharp12
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestParamArray7()
@@ -989,7 +989,7 @@ public sealed class UseUtf8StringLiteralTests
             """,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net60,
             LanguageVersion = LanguageVersion.CSharp12
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestParamArray8()
@@ -1017,7 +1017,7 @@ public sealed class UseUtf8StringLiteralTests
             """,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net60,
             LanguageVersion = LanguageVersion.CSharp12
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestParamArray9()
@@ -1045,7 +1045,7 @@ public sealed class UseUtf8StringLiteralTests
             """,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net60,
             LanguageVersion = LanguageVersion.CSharp12
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestParamArray10()
@@ -1073,7 +1073,7 @@ public sealed class UseUtf8StringLiteralTests
             """,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net60,
             LanguageVersion = LanguageVersion.CSharp12
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestParamArray11()
@@ -1101,7 +1101,7 @@ public sealed class UseUtf8StringLiteralTests
             """,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net60,
             LanguageVersion = LanguageVersion.CSharp12
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestParamArray12()
@@ -1129,7 +1129,7 @@ public sealed class UseUtf8StringLiteralTests
             """,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net60,
             LanguageVersion = LanguageVersion.CSharp12
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestParamArray13()
@@ -1167,7 +1167,7 @@ public sealed class UseUtf8StringLiteralTests
             """,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net60,
             LanguageVersion = LanguageVersion.CSharp12
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestParamArray14()
@@ -1219,7 +1219,7 @@ public sealed class UseUtf8StringLiteralTests
             """,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net60,
             LanguageVersion = LanguageVersion.CSharp12
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestParamArray15()
@@ -1305,7 +1305,7 @@ public sealed class UseUtf8StringLiteralTests
             """,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net60,
             LanguageVersion = LanguageVersion.CSharp12
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestParamArray16()
@@ -1333,7 +1333,7 @@ public sealed class UseUtf8StringLiteralTests
             """,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net60,
             LanguageVersion = LanguageVersion.CSharp12
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestParamArray17()
@@ -1361,7 +1361,7 @@ public sealed class UseUtf8StringLiteralTests
             """,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net60,
             LanguageVersion = LanguageVersion.CSharp12
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMultidimensionalArray()
@@ -1389,7 +1389,7 @@ public sealed class UseUtf8StringLiteralTests
             """,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net60,
             LanguageVersion = LanguageVersion.CSharp12
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestTargettingReadOnlySpan1()
@@ -1421,7 +1421,7 @@ public sealed class UseUtf8StringLiteralTests
             """,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net60,
             LanguageVersion = LanguageVersion.CSharp12
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestTargettingReadOnlySpan2()
@@ -1453,5 +1453,5 @@ public sealed class UseUtf8StringLiteralTests
             """,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net60,
             LanguageVersion = LanguageVersion.CSharp12
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 }

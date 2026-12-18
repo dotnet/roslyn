@@ -119,8 +119,8 @@ public sealed class CSharpVirtualCharServiceTests
             }
             """";
 
-        var tree = SyntaxFactory.ParseSyntaxTree(text);
-        var compilationUnit = (CompilationUnitSyntax)tree.GetRoot();
+        var tree = SyntaxFactory.ParseSyntaxTree(text, cancellationToken: TestContext.Current.CancellationToken);
+        var compilationUnit = (CompilationUnitSyntax)tree.GetRoot(TestContext.Current.CancellationToken);
         var namespaceDeclaration = (NamespaceDeclarationSyntax)compilationUnit.Members[0];
         var skippedTrivia = namespaceDeclaration.OpenBraceToken.TrailingTrivia.Single(t => t.Kind() is SyntaxKind.SkippedTokensTrivia);
         var virtualChars = CSharpVirtualCharService.Instance.TryConvertToVirtualChars(skippedTrivia.Token);

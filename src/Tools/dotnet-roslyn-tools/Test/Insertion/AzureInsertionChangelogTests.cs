@@ -33,7 +33,7 @@ public class AzureInsertionChangelogTests
             ["discarded"] = "old-target-tree",
         });
 
-        var (changes, diffLink) = await RoslynInsertionTool.GetChangesBetweenBuildsFromAzDOAsync(client, "project", "repo", RepoUrl, "base", "head");
+        var (changes, diffLink) = await RoslynInsertionTool.GetChangesBetweenBuildsFromAzDOAsync(client, "project", "repo", RepoUrl, "base", "head", TestContext.Current.CancellationToken);
 
         Assert.Equal(["head", "snap-pr", "config", "snap"], changes.Select(commit => commit.CommitId));
         Assert.Equal(RepoUrl + "/branchCompare?baseVersion=GCbase&targetVersion=GChead", diffLink);
@@ -56,7 +56,7 @@ public class AzureInsertionChangelogTests
             ["target"] = "target-tree",
         });
 
-        var (changes, _) = await RoslynInsertionTool.GetChangesBetweenBuildsFromAzDOAsync(client, "project", "repo", RepoUrl, "base", "snap");
+        var (changes, _) = await RoslynInsertionTool.GetChangesBetweenBuildsFromAzDOAsync(client, "project", "repo", RepoUrl, "base", "snap", TestContext.Current.CancellationToken);
 
         Assert.Equal(["snap", "target", "source"], changes.Select(commit => commit.CommitId));
         Assert.Empty(client.TreeLookups);
@@ -70,7 +70,7 @@ public class AzureInsertionChangelogTests
             .ToArray();
         using var client = new Client(commits, new Dictionary<string, string>());
 
-        var (changes, _) = await RoslynInsertionTool.GetChangesBetweenBuildsFromAzDOAsync(client, "project", "repo", RepoUrl, "base", "commit-1001");
+        var (changes, _) = await RoslynInsertionTool.GetChangesBetweenBuildsFromAzDOAsync(client, "project", "repo", RepoUrl, "base", "commit-1001", TestContext.Current.CancellationToken);
 
         Assert.Equal(commits.Select(commit => commit.CommitId), changes.Select(commit => commit.CommitId));
     }
@@ -93,7 +93,7 @@ public class AzureInsertionChangelogTests
             ["base"] = "base-tree",
         });
 
-        var (changes, _) = await RoslynInsertionTool.GetChangesBetweenBuildsFromAzDOAsync(client, "project", "repo", RepoUrl, "base", "head");
+        var (changes, _) = await RoslynInsertionTool.GetChangesBetweenBuildsFromAzDOAsync(client, "project", "repo", RepoUrl, "base", "head", TestContext.Current.CancellationToken);
 
         Assert.Equal(["head", "left", "right"], changes.Select(commit => commit.CommitId));
         Assert.Equal("base", Assert.Single(client.TreeLookups));

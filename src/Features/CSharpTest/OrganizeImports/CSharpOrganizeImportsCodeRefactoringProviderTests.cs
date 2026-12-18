@@ -29,7 +29,7 @@ public sealed class CSharpOrganizeImportsCodeRefactoringProviderTests
                 using System.Collections;
 
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithinNamespace()
@@ -49,7 +49,7 @@ public sealed class CSharpOrganizeImportsCodeRefactoringProviderTests
                     using System.Collections;
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotWhenAlreadySorted()
@@ -63,5 +63,5 @@ public sealed class CSharpOrganizeImportsCodeRefactoringProviderTests
                 using System;
                 using System.Collections;
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 }

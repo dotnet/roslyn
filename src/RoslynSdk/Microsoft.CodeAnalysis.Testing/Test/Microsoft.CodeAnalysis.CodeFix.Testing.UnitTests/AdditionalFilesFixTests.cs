@@ -38,7 +38,7 @@ namespace Microsoft.CodeAnalysis.Testing
                         ("File1.txt", "File text"),
                     },
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -57,7 +57,7 @@ namespace Microsoft.CodeAnalysis.Testing
                         ("File1.txt", "File text"),
                     },
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -78,7 +78,7 @@ namespace Microsoft.CodeAnalysis.Testing
                             ("File1.txt", "Wrong file text"),
                         },
                     },
-                }.RunAsync();
+                }.RunAsync(TestContext.Current.CancellationToken);
             });
 
             new DefaultVerifier().EqualOrDiff(
@@ -110,7 +110,7 @@ namespace Microsoft.CodeAnalysis.Testing
                             ("File1.txt", "  File text"),
                         },
                     },
-                }.RunAsync();
+                }.RunAsync(TestContext.Current.CancellationToken);
             });
 
             new DefaultVerifier().EqualOrDiff(
@@ -143,7 +143,7 @@ namespace Microsoft.CodeAnalysis.Testing
                     InheritanceMode = StateInheritanceMode.Explicit,
                     Sources = { "namespace MyNamespace { }" },
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -173,7 +173,7 @@ namespace Microsoft.CodeAnalysis.Testing
                         InheritanceMode = StateInheritanceMode.Explicit,
                         Sources = { "namespace MyNamespace {" },
                     },
-                }.RunAsync();
+                }.RunAsync(TestContext.Current.CancellationToken);
             });
 
             var expected =
@@ -208,7 +208,7 @@ namespace Microsoft.CodeAnalysis.Testing
                     InheritanceMode = StateInheritanceMode.Explicit,
                     Sources = { "namespace MyNamespace { }" },
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -229,7 +229,7 @@ namespace Microsoft.CodeAnalysis.Testing
                     InheritanceMode = StateInheritanceMode.Explicit,
                     Sources = { "namespace MyNamespace {{|CS1513:|}" },
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -251,7 +251,7 @@ namespace Microsoft.CodeAnalysis.Testing
                     InheritanceMode = StateInheritanceMode.Explicit,
                     Sources = { testCode },
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -273,7 +273,7 @@ namespace Microsoft.CodeAnalysis.Testing
                     InheritanceMode = StateInheritanceMode.Explicit,
                     Sources = { testCode },
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         private enum SuppressDiagnosticIf

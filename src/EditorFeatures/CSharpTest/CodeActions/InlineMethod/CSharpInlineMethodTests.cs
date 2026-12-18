@@ -3964,5 +3964,5 @@ public sealed class CSharpInlineMethodTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 }

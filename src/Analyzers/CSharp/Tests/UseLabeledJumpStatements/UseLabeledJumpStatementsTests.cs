@@ -42,7 +42,7 @@ public sealed class UseLabeledJumpStatementsTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestGotoBreak_TwoLevels()
@@ -86,7 +86,7 @@ public sealed class UseLabeledJumpStatementsTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestGotoBreak_LabelReferencedElsewhere()
@@ -137,7 +137,7 @@ public sealed class UseLabeledJumpStatementsTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestGotoBreak_EmptyLabelPad()
@@ -176,7 +176,7 @@ public sealed class UseLabeledJumpStatementsTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestGotoBreak_MultipleJumpsToSameLabel()
@@ -224,7 +224,7 @@ public sealed class UseLabeledJumpStatementsTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestGotoContinue_TwoLevels()
@@ -265,7 +265,7 @@ public sealed class UseLabeledJumpStatementsTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotOffered_ContinueLabelOnNonEmptyStatement()
@@ -291,7 +291,7 @@ public sealed class UseLabeledJumpStatementsTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotOffered_SingleLevelBreak()
@@ -314,7 +314,7 @@ public sealed class UseLabeledJumpStatementsTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestBreakAndContinueTargetingSameLoop()
@@ -387,7 +387,7 @@ public sealed class UseLabeledJumpStatementsTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestGotoBreak_NestedLoopsDifferentTargets()
@@ -440,7 +440,7 @@ public sealed class UseLabeledJumpStatementsTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestGotoBreak_NestedLoopsSameTarget()
@@ -493,7 +493,7 @@ public sealed class UseLabeledJumpStatementsTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestGotoContinue_NestedLoopsDifferentTargets()
@@ -552,7 +552,7 @@ public sealed class UseLabeledJumpStatementsTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestFlag_NestedDifferentTargets()
@@ -621,7 +621,7 @@ public sealed class UseLabeledJumpStatementsTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory]
     [InlineData(false, "flag")]
@@ -698,7 +698,7 @@ public sealed class UseLabeledJumpStatementsTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory]
     [InlineData(false, "flag")]
@@ -775,7 +775,7 @@ public sealed class UseLabeledJumpStatementsTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory]
     [InlineData(false, "flag == TriggerValue")]
@@ -846,7 +846,7 @@ public sealed class UseLabeledJumpStatementsTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotOffered_FlagChainIntermediateContinue()
@@ -882,7 +882,7 @@ public sealed class UseLabeledJumpStatementsTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotOffered_JumpNotInsideLoop()
@@ -907,7 +907,7 @@ public sealed class UseLabeledJumpStatementsTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotOffered_LabelAfterNonLoop()
@@ -929,7 +929,7 @@ public sealed class UseLabeledJumpStatementsTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestFlagBreak_ForLoopSynthesizesLoopVariableName()
@@ -977,7 +977,7 @@ public sealed class UseLabeledJumpStatementsTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     // Offered (case 2): 'skip' is declared outside the loop but reset to false at the top of each iteration, so it
     // does not carry a stale 'true' across iterations.
@@ -1032,7 +1032,7 @@ public sealed class UseLabeledJumpStatementsTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestFlagBreak_MultipleSites()
@@ -1091,7 +1091,7 @@ public sealed class UseLabeledJumpStatementsTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotOffered_FlagReadElsewhere()
@@ -1123,7 +1123,7 @@ public sealed class UseLabeledJumpStatementsTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestGotoBreak_SwitchTarget()
@@ -1173,7 +1173,7 @@ public sealed class UseLabeledJumpStatementsTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestGotoBreak_LabelInsideSwitchSection()
@@ -1224,7 +1224,7 @@ public sealed class UseLabeledJumpStatementsTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestGotoBreak_TopLevelStatements()
@@ -1257,7 +1257,7 @@ public sealed class UseLabeledJumpStatementsTests
 
                 System.Console.WriteLine();
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotOffered_SingleLevelSwitchBreak()
@@ -1282,7 +1282,7 @@ public sealed class UseLabeledJumpStatementsTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotOffered_LabelNotImmediatelyAfterLoop()
@@ -1305,7 +1305,7 @@ public sealed class UseLabeledJumpStatementsTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotOffered_GotoCase()
@@ -1331,7 +1331,7 @@ public sealed class UseLabeledJumpStatementsTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotOffered_LabelHasNoPrecedingStatement()
@@ -1352,7 +1352,7 @@ public sealed class UseLabeledJumpStatementsTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotOffered_ContinueLabelNotLastStatement()
@@ -1378,7 +1378,7 @@ public sealed class UseLabeledJumpStatementsTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotOffered_ContinueLabelInNonLoopBlock()
@@ -1406,7 +1406,7 @@ public sealed class UseLabeledJumpStatementsTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotOffered_SingleLevelContinue()
@@ -1428,7 +1428,7 @@ public sealed class UseLabeledJumpStatementsTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory]
     [InlineData("c", "true", "flag")]
@@ -1464,7 +1464,7 @@ public sealed class UseLabeledJumpStatementsTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotOffered_FlagAssignmentNotFollowedByBreak()
@@ -1497,7 +1497,7 @@ public sealed class UseLabeledJumpStatementsTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotOffered_FlagGuardIsReturn()
@@ -1527,7 +1527,7 @@ public sealed class UseLabeledJumpStatementsTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotOffered_FlagGuardNotPrecededByLoop()
@@ -1554,7 +1554,7 @@ public sealed class UseLabeledJumpStatementsTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotOffered_FlagInnerBreakTargetsSwitch()
@@ -1587,7 +1587,7 @@ public sealed class UseLabeledJumpStatementsTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotOffered_FlagIsNullableBool()
@@ -1617,7 +1617,7 @@ public sealed class UseLabeledJumpStatementsTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotOffered_FlagIsField()
@@ -1649,7 +1649,7 @@ public sealed class UseLabeledJumpStatementsTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotOffered_FlagWithTwoGuards()
@@ -1681,7 +1681,7 @@ public sealed class UseLabeledJumpStatementsTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     // Not offered: 'skip' is declared outside the loop being continued, so once changed it keeps its jump value and the original
     // skips 'count++' on every later iteration -- whereas a labeled 'continue' would only skip the i==0 iteration.
@@ -1716,7 +1716,7 @@ public sealed class UseLabeledJumpStatementsTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestGotoBreak_ExistingLoopLabelWithExternalReference()
@@ -1761,7 +1761,7 @@ public sealed class UseLabeledJumpStatementsTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestFlag_NestedWhileLoopsSynthesizeDistinctLabels()
@@ -1856,7 +1856,7 @@ public sealed class UseLabeledJumpStatementsTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestFlag_RemovedDeclarationKeepsUnbalancedDirectives()
@@ -1909,7 +1909,7 @@ public sealed class UseLabeledJumpStatementsTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestGotoContinue_EmbeddedLoopWrappedInBlock()
@@ -1953,7 +1953,7 @@ public sealed class UseLabeledJumpStatementsTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestFlag_EmbeddedLoopWrappedInBlock()
@@ -2001,7 +2001,7 @@ public sealed class UseLabeledJumpStatementsTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestFlagBreak_ForEachSynthesizesLoopVariableName()
@@ -2053,7 +2053,7 @@ public sealed class UseLabeledJumpStatementsTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestFlagBreak_DoWhileSynthesizesOuter()
@@ -2101,7 +2101,7 @@ public sealed class UseLabeledJumpStatementsTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestFlag_BraceWrappedGuard()
@@ -2151,7 +2151,7 @@ public sealed class UseLabeledJumpStatementsTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestFlag_DeclaredInsideTargetLoop()
@@ -2199,7 +2199,7 @@ public sealed class UseLabeledJumpStatementsTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotOffered_FlagGuardHasElse()
@@ -2231,7 +2231,7 @@ public sealed class UseLabeledJumpStatementsTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestFlagBreak_SynthesizedLabelMatchesExistingLocalName()
@@ -2285,7 +2285,7 @@ public sealed class UseLabeledJumpStatementsTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestGotoBreak_BracelessLoopBodies()
@@ -2321,7 +2321,7 @@ public sealed class UseLabeledJumpStatementsTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestGotoBreak_InsideTryBlock()
@@ -2377,7 +2377,7 @@ public sealed class UseLabeledJumpStatementsTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestGotoBreak_InsideLocalFunction()
@@ -2427,7 +2427,7 @@ public sealed class UseLabeledJumpStatementsTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestFlagBreak_InsideLambda()
@@ -2481,7 +2481,7 @@ public sealed class UseLabeledJumpStatementsTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestFlagBreak_DeeplyNested()
@@ -2547,7 +2547,7 @@ public sealed class UseLabeledJumpStatementsTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotOffered_GotoDefault()
@@ -2572,7 +2572,7 @@ public sealed class UseLabeledJumpStatementsTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotOffered_FlagGuardCompoundCondition()
@@ -2602,7 +2602,7 @@ public sealed class UseLabeledJumpStatementsTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory]
     [InlineData(false, "!found")]
@@ -2644,7 +2644,7 @@ public sealed class UseLabeledJumpStatementsTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotOffered_FlagSitesDifferentInnerLoops()
@@ -2683,7 +2683,7 @@ public sealed class UseLabeledJumpStatementsTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestFlagContinue_DeclaredInsideTargetLoop()
@@ -2735,7 +2735,7 @@ public sealed class UseLabeledJumpStatementsTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     // Not offered: the target loop (i) is re-entered by the outer 'a' loop, and 'found' (declared outside both) keeps
     // its stale jump value, so the original breaks the i-loop immediately on later 'a' iterations.
@@ -2770,7 +2770,7 @@ public sealed class UseLabeledJumpStatementsTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     // Offered: 'found' is declared inside the outer 'a' loop, so it is reset on each entry to the target 'i' loop.
     [Fact]
@@ -2825,7 +2825,7 @@ public sealed class UseLabeledJumpStatementsTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     // Offered (case 2): even though the target loop is re-entered by 'a', 'found' is reset at the top of each 'i'
     // iteration, so it is never stale.
@@ -2882,5 +2882,5 @@ public sealed class UseLabeledJumpStatementsTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 }

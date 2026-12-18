@@ -54,7 +54,7 @@ namespace Microsoft.CodeAnalysis.Analyzers.UnitTests.MetaAnalyzers
                     Sources = { source },
                     ExpectedDiagnostics = { expected },
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
 
             // Verify no diagnostic if analyzer assembly references C# code analysis assembly.
             await VerifyCS.VerifyAnalyzerAsync(source);
@@ -93,7 +93,7 @@ namespace Microsoft.CodeAnalysis.Analyzers.UnitTests.MetaAnalyzers
                     Sources = { source },
                     ExpectedDiagnostics = { expected },
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
 
             // Verify no diagnostic if analyzer assembly references VB code analysis assembly.
             await VerifyVB.VerifyAnalyzerAsync(source);
@@ -149,7 +149,7 @@ namespace Microsoft.CodeAnalysis.Analyzers.UnitTests.MetaAnalyzers
             {
                 ReferenceAssemblies = AdditionalMetadataReferences.DefaultWithoutRoslynSymbols,
                 TestState = { Sources = { source } },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
 
             await VerifyCS.VerifyAnalyzerAsync(source);
         }
@@ -198,7 +198,7 @@ namespace Microsoft.CodeAnalysis.Analyzers.UnitTests.MetaAnalyzers
             {
                 ReferenceAssemblies = AdditionalMetadataReferences.DefaultWithoutRoslynSymbols,
                 TestState = { Sources = { source } },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
 
             await VerifyVB.VerifyAnalyzerAsync(source);
         }

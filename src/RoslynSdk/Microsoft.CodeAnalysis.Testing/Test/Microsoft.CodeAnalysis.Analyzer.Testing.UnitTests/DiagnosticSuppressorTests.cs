@@ -38,7 +38,7 @@ namespace Microsoft.CodeAnalysis.Testing
                         new DiagnosticResult(DiagnosticDescriptor).WithLocation(0).WithIsSuppressed(null),
                     },
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -54,7 +54,7 @@ namespace Microsoft.CodeAnalysis.Testing
                         new DiagnosticResult(DiagnosticDescriptor).WithLocation(0).WithIsSuppressed(true),
                     },
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -77,7 +77,7 @@ class Sample { string {|#0:_value|}; }",
                         DiagnosticResult.CompilerWarning("CS8618").WithLocation(0).WithLocation(0).WithIsSuppressed(true),
                     },
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -95,7 +95,7 @@ class Sample { string {|#0:_value|}; }",
                             new DiagnosticResult(DiagnosticDescriptor).WithLocation(0).WithIsSuppressed(false),
                         },
                     },
-                }.RunAsync();
+                }.RunAsync(TestContext.Current.CancellationToken);
             });
 
             var expected =
@@ -130,7 +130,7 @@ class Sample { string {|#0:_value|}; }",
                             new DiagnosticResult(DiagnosticDescriptor).WithLocation(0).WithIsSuppressed(true),
                         },
                     },
-                }.RunAsync();
+                }.RunAsync(TestContext.Current.CancellationToken);
             });
 
             var expected =

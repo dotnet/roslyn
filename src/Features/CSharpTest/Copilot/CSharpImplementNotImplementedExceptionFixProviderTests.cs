@@ -195,7 +195,7 @@ public sealed partial class CSharpImplementNotImplementedExceptionFixProviderTes
                 return BuildResult(memberReferences, implementationMap);
             };
         })
-        .RunAsync();
+        .RunAsync(TestContext.Current.CancellationToken);
 
     [Theory]
     [InlineData("Failed to receive implementation from Copilot service")]
@@ -378,7 +378,7 @@ public sealed partial class CSharpImplementNotImplementedExceptionFixProviderTes
                 Message = copilotErrorMessage,
             };
         })
-        .RunAsync();
+        .RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task HandleInvalidCode_SuggestsAsComment()
@@ -441,7 +441,7 @@ public sealed partial class CSharpImplementNotImplementedExceptionFixProviderTes
                 Message = $"The generated implementation isn't a valid method or property:{Environment.NewLine}{replacement}",
             };
         })
-        .RunAsync();
+        .RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task ReplacementNode_Null_NotifiesWithComment()

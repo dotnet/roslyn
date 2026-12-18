@@ -35,7 +35,7 @@ public sealed class UseIndexOperatorTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp7,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, Trait(Traits.Feature, Traits.Features.CodeActionsUseRangeOperator)]
     public async Task TestWithMissingReference()
@@ -69,7 +69,7 @@ public sealed class UseIndexOperatorTests
                 DiagnosticResult.CompilerError("CS0518").WithLocation(3).WithArguments("System.Int32"),
             },
             FixedCode = source,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -95,7 +95,7 @@ public sealed class UseIndexOperatorTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public async Task TestMultipleDefinitions()
@@ -139,7 +139,7 @@ public sealed class UseIndexOperatorTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -165,7 +165,7 @@ public sealed class UseIndexOperatorTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestComplexInstance()
@@ -194,7 +194,7 @@ public sealed class UseIndexOperatorTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotWithoutSubtraction1()
@@ -210,7 +210,7 @@ public sealed class UseIndexOperatorTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotWithoutSubtraction2()
@@ -226,7 +226,7 @@ public sealed class UseIndexOperatorTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotWithMultipleArgs()
@@ -243,7 +243,7 @@ public sealed class UseIndexOperatorTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestUserDefinedTypeWithLength()
@@ -270,7 +270,7 @@ public sealed class UseIndexOperatorTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestUserDefinedTypeWithCount()
@@ -297,7 +297,7 @@ public sealed class UseIndexOperatorTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestUserDefinedTypeWithNoLengthOrCount()
@@ -314,7 +314,7 @@ public sealed class UseIndexOperatorTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestUserDefinedTypeWithNoInt32Indexer()
@@ -331,7 +331,7 @@ public sealed class UseIndexOperatorTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestUserDefinedTypeWithNoIndexIndexer()
@@ -358,7 +358,7 @@ public sealed class UseIndexOperatorTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMethodToMethod()
@@ -385,7 +385,7 @@ public sealed class UseIndexOperatorTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMethodToMethodMissingIndexIndexer()
@@ -402,7 +402,7 @@ public sealed class UseIndexOperatorTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMethodToMethodWithIntIndexer()
@@ -419,7 +419,7 @@ public sealed class UseIndexOperatorTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/36909")]
     public Task TestMissingWithNoSystemIndex()
@@ -436,7 +436,7 @@ public sealed class UseIndexOperatorTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp8,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public async Task TestMissingWithInaccessibleSystemIndex()
@@ -472,7 +472,7 @@ public sealed class UseIndexOperatorTests
             },
             FixedCode = source,
             LanguageVersion = LanguageVersion.CSharp8,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -498,7 +498,7 @@ public sealed class UseIndexOperatorTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestFixAll1()
@@ -525,7 +525,7 @@ public sealed class UseIndexOperatorTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNestedFixAll1()
@@ -550,7 +550,7 @@ public sealed class UseIndexOperatorTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNestedFixAll2()
@@ -575,7 +575,7 @@ public sealed class UseIndexOperatorTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestSimple_NoIndexIndexer_SupportsIntIndexer()
@@ -602,7 +602,7 @@ public sealed class UseIndexOperatorTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestSimple_NoIndexIndexer_SupportsIntIndexer_Set()
@@ -629,7 +629,7 @@ public sealed class UseIndexOperatorTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task NotOnConstructedIndexer()
@@ -646,7 +646,7 @@ public sealed class UseIndexOperatorTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/49347")]
     public Task TestNotInExpressionTree()
@@ -665,5 +665,5 @@ public sealed class UseIndexOperatorTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 }

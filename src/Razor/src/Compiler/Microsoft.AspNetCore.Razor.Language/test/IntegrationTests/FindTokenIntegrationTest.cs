@@ -15,7 +15,7 @@ public class FindTokenIntegrationTest() : IntegrationTestBase(layer: TestProject
         var projectEngine = CreateProjectEngine();
         var projectItem = CreateProjectItemFromFile();
 
-        var codeDocument = projectEngine.Process(projectItem);
+        var codeDocument = projectEngine.Process(projectItem, TestContext.Current.CancellationToken);
 
         var root = codeDocument.GetRequiredSyntaxTree().Root;
         var token = root.FindToken(27);

@@ -57,7 +57,7 @@ public class ComponentMarkupBlockPassTest
         var documentNode = Lower(document);
 
         // Act
-        Pass.Execute(document, documentNode);
+        Pass.Execute(document, documentNode, TestContext.Current.CancellationToken);
 
         // Assert
         var block = documentNode.FindDescendantNodes<MarkupBlockIntermediateNode>().Single();
@@ -75,7 +75,7 @@ public class ComponentMarkupBlockPassTest
         var documentNode = Lower(document);
 
         // Act
-        Pass.Execute(document, documentNode);
+        Pass.Execute(document, documentNode, TestContext.Current.CancellationToken);
 
         // Assert
         var block = documentNode.FindDescendantNodes<MarkupBlockIntermediateNode>().Single();
@@ -93,7 +93,7 @@ public class ComponentMarkupBlockPassTest
         var documentNode = Lower(document);
 
         // Act
-        Pass.Execute(document, documentNode);
+        Pass.Execute(document, documentNode, TestContext.Current.CancellationToken);
 
         // Assert
         var block = documentNode.FindDescendantNodes<MarkupBlockIntermediateNode>().Single();
@@ -119,7 +119,7 @@ public class ComponentMarkupBlockPassTest
         var documentNode = Lower(document);
 
         // Act
-        Pass.Execute(document, documentNode);
+        Pass.Execute(document, documentNode, TestContext.Current.CancellationToken);
 
         // Assert
         var block = documentNode.FindDescendantNodes<MarkupBlockIntermediateNode>().Single();
@@ -144,7 +144,7 @@ public class ComponentMarkupBlockPassTest
         var documentNode = Lower(document);
 
         // Act
-        Pass.Execute(document, documentNode);
+        Pass.Execute(document, documentNode, TestContext.Current.CancellationToken);
 
         // Assert
         var block = documentNode.FindDescendantNodes<MarkupBlockIntermediateNode>().Single();
@@ -168,7 +168,7 @@ public class ComponentMarkupBlockPassTest
         var documentNode = Lower(document);
 
         // Act
-        Pass.Execute(document, documentNode);
+        Pass.Execute(document, documentNode, TestContext.Current.CancellationToken);
 
         // Assert
         var block = documentNode.FindDescendantNodes<MarkupBlockIntermediateNode>().Single();
@@ -193,7 +193,7 @@ public class ComponentMarkupBlockPassTest
         var documentNode = Lower(document);
 
         // Act
-        Pass.Execute(document, documentNode);
+        Pass.Execute(document, documentNode, TestContext.Current.CancellationToken);
 
         // Assert
         var block = documentNode.FindDescendantNodes<MarkupBlockIntermediateNode>().Single();
@@ -217,7 +217,7 @@ public class ComponentMarkupBlockPassTest
         var documentNode = Lower(document);
 
         // Act
-        Pass.Execute(document, documentNode);
+        Pass.Execute(document, documentNode, TestContext.Current.CancellationToken);
 
         // Assert
         var block = documentNode.FindDescendantNodes<MarkupBlockIntermediateNode>().Single();
@@ -235,7 +235,7 @@ public class ComponentMarkupBlockPassTest
         var documentNode = Lower(document);
 
         // Act
-        Pass.Execute(document, documentNode);
+        Pass.Execute(document, documentNode, TestContext.Current.CancellationToken);
 
         // Assert
         var block = documentNode.FindDescendantNodes<MarkupBlockIntermediateNode>().Single();
@@ -253,7 +253,7 @@ public class ComponentMarkupBlockPassTest
         var documentNode = Lower(document);
 
         // Act
-        Pass.Execute(document, documentNode);
+        Pass.Execute(document, documentNode, TestContext.Current.CancellationToken);
 
         // Assert
         var block = documentNode.FindDescendantNodes<MarkupBlockIntermediateNode>().Single();
@@ -277,7 +277,7 @@ public class ComponentMarkupBlockPassTest
         var documentNode = Lower(document);
 
         // Act
-        Pass.Execute(document, documentNode);
+        Pass.Execute(document, documentNode, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Empty(documentNode.FindDescendantNodes<MarkupBlockIntermediateNode>());
@@ -300,7 +300,7 @@ public class ComponentMarkupBlockPassTest
         var documentNode = Lower(document);
 
         // Act
-        Pass.Execute(document, documentNode);
+        Pass.Execute(document, documentNode, TestContext.Current.CancellationToken);
 
         // Assert
         var block = documentNode.FindDescendantNodes<MarkupBlockIntermediateNode>().Single();
@@ -328,7 +328,7 @@ public class ComponentMarkupBlockPassTest
         var documentNode = Lower(document);
 
         // Act
-        Pass.Execute(document, documentNode);
+        Pass.Execute(document, documentNode, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Empty(documentNode.FindDescendantNodes<MarkupBlockIntermediateNode>());
@@ -356,7 +356,7 @@ public class ComponentMarkupBlockPassTest
         var documentNode = Lower(document);
 
         // Act
-        Pass.Execute(document, documentNode);
+        Pass.Execute(document, documentNode, TestContext.Current.CancellationToken);
 
         // Assert
         var block = documentNode.FindDescendantNodes<MarkupBlockIntermediateNode>().Single();
@@ -376,7 +376,7 @@ public class ComponentMarkupBlockPassTest
         var documentNode = Lower(document);
 
         // Act
-        Pass.Execute(document, documentNode);
+        Pass.Execute(document, documentNode, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Empty(documentNode.FindDescendantNodes<MarkupBlockIntermediateNode>());
@@ -399,7 +399,7 @@ public class ComponentMarkupBlockPassTest
         var documentNode = Lower(document);
 
         // Act
-        Pass.Execute(document, documentNode);
+        Pass.Execute(document, documentNode, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Empty(documentNode.FindDescendantNodes<MarkupBlockIntermediateNode>());
@@ -424,7 +424,7 @@ public class ComponentMarkupBlockPassTest
         var documentNode = Lower(document);
 
         // Act
-        Pass.Execute(document, documentNode);
+        Pass.Execute(document, documentNode, TestContext.Current.CancellationToken);
 
         // Assert
         var block = documentNode.FindDescendantNodes<MarkupBlockIntermediateNode>().Single();

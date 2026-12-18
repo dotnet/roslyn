@@ -82,7 +82,7 @@ public sealed partial class UseCollectionExpressionForBuilderTests
                 """ + s_arrayBuilderApi,
             LanguageVersion = LanguageVersion.CSharp11,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory, MemberData(nameof(FailureCreationPatterns))]
     public Task TestInCSharp12_Net70(string pattern)
@@ -103,7 +103,7 @@ public sealed partial class UseCollectionExpressionForBuilderTests
                 """ + s_arrayBuilderApi,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net70,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory, MemberData(nameof(SuccessCreationPatterns))]
     public Task TestInCSharp12_Net80(string pattern)
@@ -135,7 +135,7 @@ public sealed partial class UseCollectionExpressionForBuilderTests
                 """ + s_arrayBuilderApi,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory, MemberData(nameof(SuccessCreationPatterns))]
     public Task TestCast(string pattern)
@@ -167,7 +167,7 @@ public sealed partial class UseCollectionExpressionForBuilderTests
                 """ + s_arrayBuilderApi,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory, MemberData(nameof(FailureCreationPatterns))]
     public Task TestIdentifierCast(string pattern)
@@ -189,7 +189,7 @@ public sealed partial class UseCollectionExpressionForBuilderTests
                 """ + s_arrayBuilderApi,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory, MemberData(nameof(SuccessCreationPatterns))]
     public Task TestPassToArgument(string pattern)
@@ -225,7 +225,7 @@ public sealed partial class UseCollectionExpressionForBuilderTests
                 """ + s_arrayBuilderApi,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithCapacity_CreateBuilder()
@@ -261,7 +261,7 @@ public sealed partial class UseCollectionExpressionForBuilderTests
                 """ + s_arrayBuilderApi,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithCapacity_ArrayBuilder1()
@@ -297,7 +297,7 @@ public sealed partial class UseCollectionExpressionForBuilderTests
                 """ + s_arrayBuilderApi,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithCapacity_ArrayBuilder2()
@@ -333,7 +333,7 @@ public sealed partial class UseCollectionExpressionForBuilderTests
                 """ + s_arrayBuilderApi,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory, MemberData(nameof(FailureCreationPatterns))]
     public Task TestNotWithOtherBuilderUsage(string pattern)
@@ -357,7 +357,7 @@ public sealed partial class UseCollectionExpressionForBuilderTests
                 """ + s_arrayBuilderApi,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory, MemberData(nameof(FailureCreationPatterns))]
     public Task TestNotWithNoBuilderMutation(string pattern)
@@ -379,7 +379,7 @@ public sealed partial class UseCollectionExpressionForBuilderTests
                 """ + s_arrayBuilderApi,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory, MemberData(nameof(SuccessCreationPatterns))]
     public Task TestWithForeach1(string pattern)
@@ -418,7 +418,7 @@ public sealed partial class UseCollectionExpressionForBuilderTests
                 """ + s_arrayBuilderApi,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory, MemberData(nameof(SuccessCreationPatterns))]
     public Task TestWithForeach2(string pattern)
@@ -459,7 +459,7 @@ public sealed partial class UseCollectionExpressionForBuilderTests
                 """ + s_arrayBuilderApi,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory, MemberData(nameof(FailureCreationPatterns))]
     public Task TestWithForeach3(string pattern)
@@ -487,7 +487,7 @@ public sealed partial class UseCollectionExpressionForBuilderTests
                 """ + s_arrayBuilderApi,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory, MemberData(nameof(FailureCreationPatterns))]
     public Task TestWithForeach4(string pattern)
@@ -515,7 +515,7 @@ public sealed partial class UseCollectionExpressionForBuilderTests
                 """ + s_arrayBuilderApi,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory, MemberData(nameof(SuccessCreationPatterns))]
     public Task TestWithForeach5(string pattern)
@@ -560,7 +560,7 @@ public sealed partial class UseCollectionExpressionForBuilderTests
                 """ + s_arrayBuilderApi,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory, MemberData(nameof(SuccessCreationPatterns))]
     public Task TestWithForeach6(string pattern)
@@ -605,7 +605,7 @@ public sealed partial class UseCollectionExpressionForBuilderTests
                 """ + s_arrayBuilderApi,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory, MemberData(nameof(SuccessCreationPatterns))]
     public Task TestWithForeach7(string pattern)
@@ -650,7 +650,7 @@ public sealed partial class UseCollectionExpressionForBuilderTests
                 """ + s_arrayBuilderApi,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory(Skip = "https://github.com/dotnet/roslyn/issues/70172"), MemberData(nameof(SuccessCreationPatterns)), WorkItem("https://github.com/dotnet/roslyn/issues/69277")]
     public Task TestWithIfStatement1(string pattern)
@@ -688,7 +688,7 @@ public sealed partial class UseCollectionExpressionForBuilderTests
                 """ + s_arrayBuilderApi,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory, MemberData(nameof(SuccessCreationPatterns))]
     public Task TestWithIfStatement2(string pattern)
@@ -728,7 +728,7 @@ public sealed partial class UseCollectionExpressionForBuilderTests
                 """ + s_arrayBuilderApi,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory(Skip = "https://github.com/dotnet/roslyn/issues/70172"), MemberData(nameof(SuccessCreationPatterns)), WorkItem("https://github.com/dotnet/roslyn/issues/69277")]
     public Task TestWithIfStatement3(string pattern)
@@ -768,7 +768,7 @@ public sealed partial class UseCollectionExpressionForBuilderTests
                 """ + s_arrayBuilderApi,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory, MemberData(nameof(SuccessCreationPatterns))]
     public Task TestWithIfStatement4(string pattern)
@@ -812,7 +812,7 @@ public sealed partial class UseCollectionExpressionForBuilderTests
                 """ + s_arrayBuilderApi,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory, MemberData(nameof(SuccessCreationPatterns))]
     public Task TestAddRange1(string pattern)
@@ -848,7 +848,7 @@ public sealed partial class UseCollectionExpressionForBuilderTests
                 """ + s_arrayBuilderApi,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory, MemberData(nameof(SuccessCreationPatterns))]
     public Task TestAddRange2(string pattern)
@@ -884,7 +884,7 @@ public sealed partial class UseCollectionExpressionForBuilderTests
                 """ + s_arrayBuilderApi,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory, MemberData(nameof(SuccessCreationPatterns))]
     public Task TestAddRange3(string pattern)
@@ -920,7 +920,7 @@ public sealed partial class UseCollectionExpressionForBuilderTests
                 """ + s_arrayBuilderApi,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory, MemberData(nameof(FailureCreationPatterns))]
     public Task TestAddRange4(string pattern)
@@ -943,7 +943,7 @@ public sealed partial class UseCollectionExpressionForBuilderTests
                 """ + s_arrayBuilderApi,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory, MemberData(nameof(SuccessCreationPatterns))]
     [WorkItem("https://github.com/dotnet/roslyn/issues/71607")]
@@ -980,7 +980,7 @@ public sealed partial class UseCollectionExpressionForBuilderTests
                 """ + s_arrayBuilderApi,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMoveToImmutable()
@@ -1016,7 +1016,7 @@ public sealed partial class UseCollectionExpressionForBuilderTests
                 """ + s_arrayBuilderApi,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestToImmutableAndFree()
@@ -1052,7 +1052,7 @@ public sealed partial class UseCollectionExpressionForBuilderTests
                 """ + s_arrayBuilderApi,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestToImmutableAndClear()
@@ -1088,7 +1088,7 @@ public sealed partial class UseCollectionExpressionForBuilderTests
                 """ + s_arrayBuilderApi,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory, MemberData(nameof(SuccessCreationPatterns))]
     public Task TestToArray(string pattern)
@@ -1124,7 +1124,7 @@ public sealed partial class UseCollectionExpressionForBuilderTests
                 """ + s_arrayBuilderApi,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory, MemberData(nameof(FailureCreationPatterns))]
     public Task TestNotWithOtherBuilderUsageAfter(string pattern)
@@ -1148,7 +1148,7 @@ public sealed partial class UseCollectionExpressionForBuilderTests
                 """ + s_arrayBuilderApi,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotWithOtherDisposableUsageAfter()
@@ -1172,7 +1172,7 @@ public sealed partial class UseCollectionExpressionForBuilderTests
                 """ + s_arrayBuilderApi,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory, MemberData(nameof(SuccessCreationPatterns))]
     public Task TestTrivia1(string pattern)
@@ -1210,7 +1210,7 @@ public sealed partial class UseCollectionExpressionForBuilderTests
                 """ + s_arrayBuilderApi,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory, MemberData(nameof(SuccessCreationPatterns))]
     public Task TestMultiLine1(string pattern)
@@ -1247,7 +1247,7 @@ public sealed partial class UseCollectionExpressionForBuilderTests
                 """ + s_arrayBuilderApi,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory, MemberData(nameof(SuccessCreationPatterns))]
     public Task TestMultiLine2(string pattern)
@@ -1288,7 +1288,7 @@ public sealed partial class UseCollectionExpressionForBuilderTests
                 """ + s_arrayBuilderApi,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestOnFillWithValue()
@@ -1309,7 +1309,7 @@ public sealed partial class UseCollectionExpressionForBuilderTests
                 """ + s_arrayBuilderApi,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory, MemberData(nameof(SuccessCreationPatterns))]
     public Task TestGlobalStatement1(string pattern)
@@ -1333,7 +1333,7 @@ public sealed partial class UseCollectionExpressionForBuilderTests
             {
                 OutputKind = OutputKind.ConsoleApplication,
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory, MemberData(nameof(SuccessCreationPatterns))]
     public Task TestGlobalStatement2(string pattern)
@@ -1368,7 +1368,7 @@ public sealed partial class UseCollectionExpressionForBuilderTests
             {
                 OutputKind = OutputKind.ConsoleApplication,
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNested1()
@@ -1403,7 +1403,7 @@ public sealed partial class UseCollectionExpressionForBuilderTests
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
             NumberOfFixAllIterations = 2,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory]
     [InlineData("\n")]
@@ -1440,7 +1440,7 @@ public sealed partial class UseCollectionExpressionForBuilderTests
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
             NumberOfFixAllIterations = 2,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory, MemberData(nameof(SuccessCreationPatterns))]
     [WorkItem("https://github.com/dotnet/roslyn/issues/70996")]
@@ -1475,7 +1475,7 @@ public sealed partial class UseCollectionExpressionForBuilderTests
                 """ + s_arrayBuilderApi,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory, MemberData(nameof(FailureCreationPatterns))]
     [WorkItem("https://github.com/dotnet/roslyn/issues/70996")]
@@ -1502,7 +1502,7 @@ public sealed partial class UseCollectionExpressionForBuilderTests
                 [*]
                 dotnet_style_prefer_collection_expression=when_types_exactly_match
                 """
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory, MemberData(nameof(SuccessCreationPatterns))]
     [WorkItem("https://github.com/dotnet/roslyn/issues/74208")]
@@ -1537,5 +1537,5 @@ public sealed partial class UseCollectionExpressionForBuilderTests
                 """ + s_arrayBuilderApi,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 }

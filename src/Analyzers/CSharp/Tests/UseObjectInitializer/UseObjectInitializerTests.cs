@@ -67,7 +67,7 @@ public sealed partial class UseObjectInitializerTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotForField1()
@@ -154,7 +154,7 @@ public sealed partial class UseObjectInitializerTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestDoNotUpdateAssignmentThatReferencesInitializedValue2Async()
@@ -207,7 +207,7 @@ public sealed partial class UseObjectInitializerTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestDoNotUpdateAssignmentThatReferencesInitializedValue4Async()
@@ -259,7 +259,7 @@ public sealed partial class UseObjectInitializerTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestStopOnDuplicateMember()
@@ -294,7 +294,7 @@ public sealed partial class UseObjectInitializerTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestComplexInitializer()
@@ -331,7 +331,7 @@ public sealed partial class UseObjectInitializerTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotOnCompoundAssignment()
@@ -368,7 +368,7 @@ public sealed partial class UseObjectInitializerTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/39146")]
     public Task TestWithExistingInitializer()
@@ -404,7 +404,7 @@ public sealed partial class UseObjectInitializerTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/39146")]
     public Task TestWithExistingInitializerComma()
@@ -443,7 +443,7 @@ public sealed partial class UseObjectInitializerTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/39146")]
     public Task TestWithExistingInitializerNotIfAlreadyInitialized()
@@ -484,7 +484,7 @@ public sealed partial class UseObjectInitializerTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMissingBeforeCSharp3()
@@ -551,7 +551,7 @@ public sealed partial class UseObjectInitializerTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestFixAllInDocument2()
@@ -595,7 +595,7 @@ public sealed partial class UseObjectInitializerTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestFixAllInDocument3()
@@ -640,7 +640,7 @@ public sealed partial class UseObjectInitializerTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestTrivia1()
@@ -675,7 +675,7 @@ public sealed partial class UseObjectInitializerTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/46670")]
     public Task TestTriviaRemoveLeadingBlankLinesForFirstProperty()
@@ -717,7 +717,7 @@ public sealed partial class UseObjectInitializerTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/15459")]
     public Task TestMissingInNonTopLevelObjectInitializer()
@@ -802,7 +802,7 @@ public sealed partial class UseObjectInitializerTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/19253")]
     public Task TestKeepBlankLinesAfter()
@@ -845,7 +845,7 @@ public sealed partial class UseObjectInitializerTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/23368")]
     public Task TestWithExplicitImplementedInterfaceMembers1()
@@ -943,7 +943,7 @@ public sealed partial class UseObjectInitializerTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/37675")]
     public Task TestDoNotOfferForUsingDeclaration()
@@ -996,7 +996,7 @@ public sealed partial class UseObjectInitializerTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/61066")]
     public Task TestInTopLevelStatements()
@@ -1024,7 +1024,7 @@ public sealed partial class UseObjectInitializerTests
             """,
             LanguageVersion = LanguageVersion.CSharp12,
             TestState = { OutputKind = OutputKind.ConsoleApplication },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory]
     [CombinatorialData]
@@ -1121,7 +1121,7 @@ public sealed partial class UseObjectInitializerTests
                 ]);
         }
 
-        await test.RunAsync();
+        await test.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Theory]
@@ -1176,7 +1176,7 @@ public sealed partial class UseObjectInitializerTests
             },
             FixedState = { Sources = { fixedCode } },
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -1242,7 +1242,7 @@ public sealed partial class UseObjectInitializerTests
             },
             FixedState = { Sources = { fixedCode } },
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/46665")]
@@ -1284,7 +1284,7 @@ public sealed partial class UseObjectInitializerTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/46665")]
     public Task TestIndentationOfMultiLineExpressions2()
@@ -1329,7 +1329,7 @@ public sealed partial class UseObjectInitializerTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/46665")]
     public Task TestIndentationOfMultiLineExpressions3()
@@ -1370,7 +1370,7 @@ public sealed partial class UseObjectInitializerTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/46665")]
     public Task TestIndentationOfMultiLineExpressions4()
@@ -1415,5 +1415,5 @@ public sealed partial class UseObjectInitializerTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 }

@@ -20,7 +20,7 @@ public sealed partial class ProximityExpressionsGetterTests
         //// using System.Collections.Generic;
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 0, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 0, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Null(terms);
     }
 
@@ -31,7 +31,7 @@ public sealed partial class ProximityExpressionsGetterTests
         //// using Roslyn.Compilers.CSharp;
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 35, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 35, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Null(terms);
     }
 
@@ -42,7 +42,7 @@ public sealed partial class ProximityExpressionsGetterTests
         //// using Roslyn.Services.CSharp.Utilities;
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 67, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 67, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Null(terms);
     }
 
@@ -53,7 +53,7 @@ public sealed partial class ProximityExpressionsGetterTests
         //// using Roslyn.Services.Extensions;
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 108, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 108, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Null(terms);
     }
 
@@ -64,7 +64,7 @@ public sealed partial class ProximityExpressionsGetterTests
         //// 
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 152, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 152, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Null(terms);
     }
 
@@ -75,7 +75,7 @@ public sealed partial class ProximityExpressionsGetterTests
         //// namespace Roslyn.Services.CSharp.Debugging
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 154, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 154, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Null(terms);
     }
 
@@ -86,7 +86,7 @@ public sealed partial class ProximityExpressionsGetterTests
         //// {
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 198, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 198, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Null(terms);
     }
 
@@ -97,7 +97,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////     internal partial class ProximityExpressionsGetter
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 201, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 201, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Null(terms);
     }
 
@@ -108,7 +108,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////     {
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 256, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 256, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Null(terms);
     }
 
@@ -119,7 +119,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////         private static string ConvertToString(ExpressionSyntax expression)
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 263, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 263, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Null(terms);
     }
 
@@ -130,7 +130,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////         {
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 339, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 339, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["expression"], terms);
     }
@@ -142,7 +142,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             // TODO(cyrusn): Should we strip out comments?
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 350, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 350, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["expression"], terms);
     }
@@ -154,7 +154,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             return expression.GetFullText();
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 410, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 410, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["expression"], terms);
     }
@@ -166,7 +166,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////         }
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 456, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 456, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Null(terms);
     }
 
@@ -177,7 +177,7 @@ public sealed partial class ProximityExpressionsGetterTests
         //// 
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 467, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 467, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Null(terms);
     }
 
@@ -188,7 +188,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////         private static void CollectExpressionTerms(int position, ExpressionSyntax expression, List<string> terms)
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 469, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 469, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Null(terms);
     }
 
@@ -199,7 +199,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////         {
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 584, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 584, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["position", "expression", "terms"], terms);
     }
@@ -211,7 +211,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             // Check here rather than at all the call sites...
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 595, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 595, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["expression", "position", "terms"], terms);
     }
@@ -223,7 +223,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             if (expression == null)
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 659, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 659, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["expression", "position", "terms"], terms);
     }
@@ -235,7 +235,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             {
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 696, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 696, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["expression"], terms);
     }
@@ -247,7 +247,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                 return;
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 711, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 711, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["expression"], terms);
     }
@@ -259,7 +259,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             }
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 736, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 736, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Null(terms);
     }
 
@@ -270,7 +270,7 @@ public sealed partial class ProximityExpressionsGetterTests
         //// 
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 751, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 751, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "ExpressionType.Invalid", "expression", "expressionType"], terms);
     }
@@ -282,7 +282,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             // Collect terms from this expression, which returns flags indicating the validity
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 753, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 753, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "ExpressionType.Invalid", "expression", "expressionType"], terms);
     }
@@ -294,7 +294,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             // of this expression as a whole.
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 849, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 849, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "ExpressionType.Invalid", "expression", "expressionType"], terms);
     }
@@ -306,7 +306,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             var expressionType = ExpressionType.Invalid;
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 896, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 896, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "ExpressionType.Invalid", "expression", "expressionType"], terms);
     }
@@ -318,7 +318,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             CollectExpressionTerms(position, expression, terms, ref expressionType);
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 954, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 954, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["position", "expression", "terms", "expressionType", "CollectExpressionTerms", "ExpressionType", "ExpressionType.Invalid"], terms);
     }
@@ -330,7 +330,7 @@ public sealed partial class ProximityExpressionsGetterTests
         //// 
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 1040, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 1040, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "ExpressionType.ValidTerm", "position", "expression", "terms", "expressionType", "CollectExpressionTerms"], terms);
     }
@@ -342,7 +342,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             if ((expressionType & ExpressionType.ValidTerm) == ExpressionType.ValidTerm)
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 1042, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 1042, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "ExpressionType.ValidTerm", "position", "expression", "terms", "expressionType", "CollectExpressionTerms"], terms);
     }
@@ -354,7 +354,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             {
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 1132, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 1132, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "expressionType", "ExpressionType.ValidTerm"], terms);
     }
@@ -366,7 +366,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                 // If this expression identified itself as a valid term, add it to the
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 1147, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 1147, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["expressionType", "terms", "expression", "ConvertToString", "ExpressionType", "ExpressionType.ValidTerm"], terms);
     }
@@ -378,7 +378,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                 // term table
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 1235, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 1235, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["expressionType", "terms", "expression", "ConvertToString", "ExpressionType", "ExpressionType.ValidTerm"], terms);
     }
@@ -390,7 +390,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                 terms.Add(ConvertToString(expression));
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 1266, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 1266, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["expressionType", "terms", "expression", "ConvertToString", "ExpressionType", "ExpressionType.ValidTerm"], terms);
     }
@@ -402,7 +402,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             }
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 1323, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 1323, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["terms", "expression", "ConvertToString"], terms);
     }
@@ -414,7 +414,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////         }
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 1338, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 1338, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "expressionType", "ExpressionType.ValidTerm", "terms", "expression", "ConvertToString"], terms);
     }
@@ -426,7 +426,7 @@ public sealed partial class ProximityExpressionsGetterTests
         //// 
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 1349, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 1349, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Null(terms);
     }
 
@@ -437,7 +437,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////         private static void CollectExpressionTerms(int position, ExpressionSyntax expression, IList<string> terms, ref ExpressionType expressionType)
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 1351, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 1351, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Null(terms);
     }
 
@@ -448,7 +448,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////         {
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 1502, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 1502, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["position", "expression", "terms", "expressionType"], terms);
     }
@@ -460,7 +460,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             // Check here rather than at all the call sites...
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 1513, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 1513, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["expression", "position", "terms", "expressionType"], terms);
     }
@@ -472,7 +472,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             if (expression == null)
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 1577, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 1577, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["expression", "position", "terms", "expressionType"], terms);
     }
@@ -484,7 +484,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             {
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 1614, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 1614, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["expression"], terms);
     }
@@ -496,7 +496,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                 return;
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 1629, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 1629, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["expression"], terms);
     }
@@ -508,7 +508,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             }
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 1654, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 1654, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Null(terms);
     }
 
@@ -519,7 +519,7 @@ public sealed partial class ProximityExpressionsGetterTests
         //// 
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 1669, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 1669, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["expression", "expression.Kind"], terms);
     }
@@ -531,7 +531,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             switch (expression.Kind)
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 1671, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 1671, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["expression", "expression.Kind"], terms);
     }
@@ -543,7 +543,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             {
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 1709, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 1709, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["expression", "expression.Kind"], terms);
     }
@@ -555,7 +555,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                 case SyntaxKind.ThisExpression:
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 1724, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 1724, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["expression", "expression.Kind"], terms);
     }
@@ -567,7 +567,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                 case SyntaxKind.BaseExpression:
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 1773, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 1773, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["expression", "expression.Kind"], terms);
     }
@@ -579,7 +579,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                     // an op term is ok if it's a "this" or "base" op it allows us to see
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 1822, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 1822, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "expressionType", "ExpressionType.ValidExpression", "expression", "expression.Kind"], terms);
     }
@@ -591,7 +591,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                     // "this.goo" in the autos window note: it's not a VALIDTERM since we don't
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 1913, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 1913, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "expressionType", "ExpressionType.ValidExpression", "expression", "expression.Kind"], terms);
     }
@@ -603,7 +603,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                     // want "this" showing up in the auto's window twice.
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 2010, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 2010, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "expressionType", "ExpressionType.ValidExpression", "expression", "expression.Kind"], terms);
     }
@@ -615,7 +615,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                     expressionType = ExpressionType.ValidExpression;
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 2085, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 2085, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "expressionType", "ExpressionType.ValidExpression", "expression", "expression.Kind"], terms);
     }
@@ -627,7 +627,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                     return;
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 2155, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 2155, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "expressionType", "ExpressionType.ValidExpression"], terms);
     }
@@ -639,7 +639,7 @@ public sealed partial class ProximityExpressionsGetterTests
         //// 
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 2184, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 2184, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["expression", "expression.Kind"], terms);
     }
@@ -651,7 +651,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                 case SyntaxKind.IdentifierName:
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 2186, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 2186, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["expression", "expression.Kind"], terms);
     }
@@ -663,7 +663,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                     // Name nodes are always valid terms
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 2235, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 2235, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "expressionType", "ExpressionType.ValidTerm", "expression", "expression.Kind"], terms);
     }
@@ -675,7 +675,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                     expressionType = ExpressionType.ValidTerm;
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 2293, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 2293, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "expressionType", "ExpressionType.ValidTerm", "expression", "expression.Kind"], terms);
     }
@@ -687,7 +687,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                     return;
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 2357, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 2357, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "expressionType", "ExpressionType.ValidTerm"], terms);
     }
@@ -699,7 +699,7 @@ public sealed partial class ProximityExpressionsGetterTests
         //// 
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 2386, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 2386, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["expression", "expression.Kind"], terms);
     }
@@ -711,7 +711,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                 case SyntaxKind.CharacterLiteralExpression:
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 2388, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 2388, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["expression", "expression.Kind"], terms);
     }
@@ -723,7 +723,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                 case SyntaxKind.FalseLiteralExpression:
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 2449, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 2449, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["expression", "expression.Kind"], terms);
     }
@@ -735,7 +735,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                 case SyntaxKind.NullLiteralExpression:
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 2506, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 2506, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["expression", "expression.Kind"], terms);
     }
@@ -747,7 +747,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                 case SyntaxKind.NumericLiteralExpression:
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 2562, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 2562, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["expression", "expression.Kind"], terms);
     }
@@ -759,7 +759,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                 case SyntaxKind.StringLiteralExpression:
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 2621, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 2621, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["expression", "expression.Kind"], terms);
     }
@@ -771,7 +771,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                 case SyntaxKind.TrueLiteralExpression:
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 2679, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 2679, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["expression", "expression.Kind"], terms);
     }
@@ -783,7 +783,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                     // Constants can make up a valid term, but we don't consider them valid
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 2735, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 2735, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "expressionType", "ExpressionType.ValidExpression", "expression", "expression.Kind"], terms);
     }
@@ -795,7 +795,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                     // terms themselves (since we don't want them to show up in the autos window
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 2828, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 2828, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "expressionType", "ExpressionType.ValidExpression", "expression", "expression.Kind"], terms);
     }
@@ -807,7 +807,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                     // on their own).
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 2926, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 2926, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "expressionType", "ExpressionType.ValidExpression", "expression", "expression.Kind"], terms);
     }
@@ -819,7 +819,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                     expressionType = ExpressionType.ValidExpression;
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 2965, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 2965, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "expressionType", "ExpressionType.ValidExpression", "expression", "expression.Kind"], terms);
     }
@@ -831,7 +831,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                     return;
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 3035, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 3035, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "expressionType", "ExpressionType.ValidExpression"], terms);
     }
@@ -843,7 +843,7 @@ public sealed partial class ProximityExpressionsGetterTests
         //// 
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 3064, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 3064, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["expression", "expression.Kind"], terms);
     }
@@ -855,7 +855,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                 case SyntaxKind.CastExpression:
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 3066, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 3066, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["expression", "expression.Kind"], terms);
     }
@@ -867,7 +867,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                     // For a cast, just add the nested expression.  Note: this is technically
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 3115, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 3115, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["position", "terms", "expressionType", "CollectExpressionTerms", "expression", "expression.Kind"], terms);
     }
@@ -879,7 +879,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                     // unsafe as the cast *may* have side effects.  However, in practice this is
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 3210, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 3210, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["position", "terms", "expressionType", "CollectExpressionTerms", "expression", "expression.Kind"], terms);
     }
@@ -891,7 +891,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                     // extremely rare, so we allow for this since it's ok in the common case.
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 3308, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 3308, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["position", "terms", "expressionType", "CollectExpressionTerms", "expression", "expression.Kind"], terms);
     }
@@ -903,7 +903,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                     CollectExpressionTerms(position, ((CastExpressionSyntax)expression).Expression, terms, ref expressionType);
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 3403, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 3403, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["position", "terms", "expressionType", "CollectExpressionTerms", "expression", "expression.Kind"], terms);
     }
@@ -915,7 +915,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                     return;
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 3532, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 3532, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["position", "expression", "terms", "expressionType", "CollectExpressionTerms"], terms);
     }
@@ -927,7 +927,7 @@ public sealed partial class ProximityExpressionsGetterTests
         //// 
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 3561, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 3561, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["expression", "expression.Kind"], terms);
     }
@@ -939,7 +939,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                 case SyntaxKind.MemberAccessExpression:
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 3563, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 3563, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["expression", "expression.Kind"], terms);
     }
@@ -951,7 +951,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                 case SyntaxKind.PointerMemberAccessExpression:
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 3620, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 3620, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["expression", "expression.Kind"], terms);
     }
@@ -963,7 +963,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                     CollectMemberAccessExpressionTerms(position, expression, terms, ref expressionType);
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 3684, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 3684, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["position", "expression", "terms", "expressionType", "CollectMemberAccessExpressionTerms", "expression.Kind"], terms);
     }
@@ -975,7 +975,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                     return;
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 3790, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 3790, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["position", "expression", "terms", "expressionType", "CollectMemberAccessExpressionTerms"], terms);
     }
@@ -987,7 +987,7 @@ public sealed partial class ProximityExpressionsGetterTests
         //// 
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 3819, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 3819, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["expression", "expression.Kind"], terms);
     }
@@ -999,7 +999,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                 case SyntaxKind.ObjectCreationExpression:
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 3821, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 3821, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["expression", "expression.Kind"], terms);
     }
@@ -1011,7 +1011,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                     CollectObjectCreationExpressionTerms(position, expression, terms, ref expressionType);
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 3880, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 3880, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["position", "expression", "terms", "expressionType", "CollectObjectCreationExpressionTerms", "expression.Kind"], terms);
     }
@@ -1023,7 +1023,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                     return;
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 3988, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 3988, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["position", "expression", "terms", "expressionType", "CollectObjectCreationExpressionTerms"], terms);
     }
@@ -1035,7 +1035,7 @@ public sealed partial class ProximityExpressionsGetterTests
         //// 
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 4017, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 4017, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["expression", "expression.Kind"], terms);
     }
@@ -1047,7 +1047,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                 case SyntaxKind.ArrayCreationExpression:
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 4019, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 4019, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["expression", "expression.Kind"], terms);
     }
@@ -1059,7 +1059,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                     CollectArrayCreationExpressionTerms(position, expression, terms, ref expressionType);
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 4077, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 4077, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["position", "expression", "terms", "expressionType", "CollectArrayCreationExpressionTerms", "expression.Kind"], terms);
     }
@@ -1071,7 +1071,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                     return;
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 4184, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 4184, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["position", "expression", "terms", "expressionType", "CollectArrayCreationExpressionTerms"], terms);
     }
@@ -1083,7 +1083,7 @@ public sealed partial class ProximityExpressionsGetterTests
         //// 
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 4213, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 4213, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["expression", "expression.Kind"], terms);
     }
@@ -1095,7 +1095,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                 case SyntaxKind.InvocationExpression:
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 4215, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 4215, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["expression", "expression.Kind"], terms);
     }
@@ -1107,7 +1107,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                     CollectInvocationExpressionTerms(position, expression, terms, ref expressionType);
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 4270, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 4270, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["position", "expression", "terms", "expressionType", "CollectInvocationExpressionTerms", "expression.Kind"], terms);
     }
@@ -1119,7 +1119,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                     return;
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 4374, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 4374, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["position", "expression", "terms", "expressionType", "CollectInvocationExpressionTerms"], terms);
     }
@@ -1131,7 +1131,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             }
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 4403, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 4403, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["expression", "expression.Kind"], terms);
     }
@@ -1143,7 +1143,7 @@ public sealed partial class ProximityExpressionsGetterTests
         //// 
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 4418, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 4418, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["expression", "PrefixUnaryExpressionSyntax", "expression.Kind"], terms);
     }
@@ -1155,7 +1155,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             // +, -, ++, --, !, etc.
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 4420, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 4420, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["expression", "PrefixUnaryExpressionSyntax", "expression.Kind"], terms);
     }
@@ -1167,7 +1167,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             //
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 4458, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 4458, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["expression", "PrefixUnaryExpressionSyntax", "expression.Kind"], terms);
     }
@@ -1179,7 +1179,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             // This is a valid expression if it doesn't have obvious side effects (i.e. ++, --)
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 4474, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 4474, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["expression", "PrefixUnaryExpressionSyntax", "expression.Kind"], terms);
     }
@@ -1191,7 +1191,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             if (expression is PrefixUnaryExpressionSyntax)
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 4571, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 4571, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["expression", "PrefixUnaryExpressionSyntax", "expression.Kind"], terms);
     }
@@ -1203,7 +1203,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             {
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 4631, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 4631, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["expression", "PrefixUnaryExpressionSyntax"], terms);
     }
@@ -1215,7 +1215,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                 CollectPrefixUnaryExpressionTerms(position, expression, terms, ref expressionType);
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 4646, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 4646, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["position", "expression", "terms", "expressionType", "CollectPrefixUnaryExpressionTerms", "PrefixUnaryExpressionSyntax"], terms);
     }
@@ -1227,7 +1227,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                 return;
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 4747, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 4747, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["position", "expression", "terms", "expressionType", "CollectPrefixUnaryExpressionTerms"], terms);
     }
@@ -1239,7 +1239,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             }
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 4772, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 4772, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Null(terms);
     }
 
@@ -1250,7 +1250,7 @@ public sealed partial class ProximityExpressionsGetterTests
         //// 
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 4787, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 4787, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["expression", "PostfixUnaryExpressionSyntax", "PrefixUnaryExpressionSyntax"], terms);
     }
@@ -1262,7 +1262,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             if (expression is PostfixUnaryExpressionSyntax)
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 4789, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 4789, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["expression", "PostfixUnaryExpressionSyntax", "PrefixUnaryExpressionSyntax"], terms);
     }
@@ -1274,7 +1274,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             {
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 4850, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 4850, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["expression", "PostfixUnaryExpressionSyntax"], terms);
     }
@@ -1286,7 +1286,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                 CollectPostfixUnaryExpressionTerms(position, expression, terms, ref expressionType);
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 4865, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 4865, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["position", "expression", "terms", "expressionType", "CollectPostfixUnaryExpressionTerms", "PostfixUnaryExpressionSyntax"], terms);
     }
@@ -1298,7 +1298,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                 return;
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 4967, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 4967, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["position", "expression", "terms", "expressionType", "CollectPostfixUnaryExpressionTerms"], terms);
     }
@@ -1310,7 +1310,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             }
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 4992, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 4992, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Null(terms);
     }
 
@@ -1321,7 +1321,7 @@ public sealed partial class ProximityExpressionsGetterTests
         //// 
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 5007, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 5007, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["expression", "BinaryExpressionSyntax", "PostfixUnaryExpressionSyntax"], terms);
     }
@@ -1333,7 +1333,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             if (expression is BinaryExpressionSyntax)
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 5009, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 5009, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["expression", "BinaryExpressionSyntax", "PostfixUnaryExpressionSyntax"], terms);
     }
@@ -1345,7 +1345,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             {
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 5064, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 5064, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["expression", "BinaryExpressionSyntax"], terms);
     }
@@ -1357,7 +1357,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                 CollectBinaryExpressionTerms(position, expression, terms, ref expressionType);
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 5079, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 5079, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["position", "expression", "terms", "expressionType", "CollectBinaryExpressionTerms", "BinaryExpressionSyntax"], terms);
     }
@@ -1369,7 +1369,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                 return;
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 5175, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 5175, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["position", "expression", "terms", "expressionType", "CollectBinaryExpressionTerms"], terms);
     }
@@ -1381,7 +1381,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             }
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 5200, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 5200, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Null(terms);
     }
 
@@ -1392,7 +1392,7 @@ public sealed partial class ProximityExpressionsGetterTests
         //// 
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 5215, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 5215, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "expressionType", "ExpressionType.Invalid", "expression", "BinaryExpressionSyntax"], terms);
     }
@@ -1404,7 +1404,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             expressionType = ExpressionType.Invalid;
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 5217, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 5217, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "expressionType", "ExpressionType.Invalid", "expression", "BinaryExpressionSyntax"], terms);
     }
@@ -1416,7 +1416,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////         }
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 5271, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 5271, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "expressionType", "ExpressionType.Invalid"], terms);
     }
@@ -1428,7 +1428,7 @@ public sealed partial class ProximityExpressionsGetterTests
         //// 
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 5282, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 5282, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Null(terms);
     }
 
@@ -1439,7 +1439,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////         private static void CollectMemberAccessExpressionTerms(int position, ExpressionSyntax expression, IList<string> terms, ref ExpressionType expressionType)
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 5284, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 5284, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Null(terms);
     }
 
@@ -1450,7 +1450,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////         {
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 5447, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 5447, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["position", "expression", "terms", "expressionType"], terms);
     }
@@ -1462,7 +1462,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             var flags = ExpressionType.Invalid;
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 5458, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 5458, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "ExpressionType.Invalid", "flags", "position", "expression", "terms", "expressionType"], terms);
     }
@@ -1474,7 +1474,7 @@ public sealed partial class ProximityExpressionsGetterTests
         //// 
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 5507, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 5507, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["expression", "(MemberAccessExpressionSyntax)expression", "flags", "ExpressionType", "ExpressionType.Invalid", "memberAccess"], terms);
     }
@@ -1486,7 +1486,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             // These operators always have a RHS of a name node, which we know would
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 5509, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 5509, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["expression", "(MemberAccessExpressionSyntax)expression", "flags", "ExpressionType", "ExpressionType.Invalid", "memberAccess"], terms);
     }
@@ -1498,7 +1498,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             // "claim" to be a valid term, but is not valid without the LHS present.
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 5595, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 5595, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["expression", "(MemberAccessExpressionSyntax)expression", "flags", "ExpressionType", "ExpressionType.Invalid", "memberAccess"], terms);
     }
@@ -1510,7 +1510,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             // So, we don't bother collecting anything from the RHS...
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 5681, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 5681, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["expression", "(MemberAccessExpressionSyntax)expression", "flags", "ExpressionType", "ExpressionType.Invalid", "memberAccess"], terms);
     }
@@ -1522,7 +1522,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             var memberAccess = (MemberAccessExpressionSyntax)expression;
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 5753, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 5753, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["expression", "(MemberAccessExpressionSyntax)expression", "flags", "ExpressionType", "ExpressionType.Invalid", "memberAccess"], terms);
     }
@@ -1534,7 +1534,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             CollectExpressionTerms(position, memberAccess.Expression, terms, ref flags);
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 5827, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 5827, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["position", "memberAccess", "memberAccess.Expression", "terms", "flags", "CollectExpressionTerms", "expression", "(MemberAccessExpressionSyntax)expression"], terms);
     }
@@ -1546,7 +1546,7 @@ public sealed partial class ProximityExpressionsGetterTests
         //// 
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 5917, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 5917, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "flags", "ExpressionType.ValidTerm", "expression", "SyntaxKind", "SyntaxKind.MemberAccessExpression", "SyntaxKind.PointerMemberAccessExpression", "position", "memberAccess", "memberAccess.Expression", "terms", "CollectExpressionTerms"], terms);
     }
@@ -1558,7 +1558,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             // If the LHS says it's a valid term, then we add it ONLY if our PARENT
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 5919, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 5919, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "flags", "ExpressionType.ValidTerm", "expression", "SyntaxKind", "SyntaxKind.MemberAccessExpression", "SyntaxKind.PointerMemberAccessExpression", "position", "memberAccess", "memberAccess.Expression", "terms", "CollectExpressionTerms"], terms);
     }
@@ -1570,7 +1570,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             // is NOT another dot/arrow.  This allows the expression 'a.b.c.d' to
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 6004, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 6004, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "flags", "ExpressionType.ValidTerm", "expression", "SyntaxKind", "SyntaxKind.MemberAccessExpression", "SyntaxKind.PointerMemberAccessExpression", "position", "memberAccess", "memberAccess.Expression", "terms", "CollectExpressionTerms"], terms);
     }
@@ -1582,7 +1582,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             // add both 'a.b.c.d' and 'a.b.c', but not 'a.b' and 'a'.
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 6087, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 6087, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "flags", "ExpressionType.ValidTerm", "expression", "SyntaxKind", "SyntaxKind.MemberAccessExpression", "SyntaxKind.PointerMemberAccessExpression", "position", "memberAccess", "memberAccess.Expression", "terms", "CollectExpressionTerms"], terms);
     }
@@ -1594,7 +1594,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             if ((flags & ExpressionType.ValidTerm) == ExpressionType.ValidTerm &&
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 6158, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 6158, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "flags", "ExpressionType.ValidTerm", "expression", "SyntaxKind", "SyntaxKind.MemberAccessExpression", "SyntaxKind.PointerMemberAccessExpression", "position", "memberAccess", "memberAccess.Expression", "terms", "CollectExpressionTerms"], terms);
     }
@@ -1606,7 +1606,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                 !expression.IsParentKind(SyntaxKind.MemberAccessExpression) &&
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 6241, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 6241, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "flags", "ExpressionType.ValidTerm", "expression", "SyntaxKind", "SyntaxKind.MemberAccessExpression", "SyntaxKind.PointerMemberAccessExpression", "position", "memberAccess", "memberAccess.Expression", "terms", "CollectExpressionTerms"], terms);
     }
@@ -1618,7 +1618,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                 !expression.IsParentKind(SyntaxKind.PointerMemberAccessExpression))
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 6321, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 6321, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "flags", "ExpressionType.ValidTerm", "expression", "SyntaxKind", "SyntaxKind.MemberAccessExpression", "SyntaxKind.PointerMemberAccessExpression", "position", "memberAccess", "memberAccess.Expression", "terms", "CollectExpressionTerms"], terms);
     }
@@ -1630,7 +1630,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             {
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 6406, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 6406, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "flags", "ExpressionType.ValidTerm", "expression", "SyntaxKind", "SyntaxKind.MemberAccessExpression", "SyntaxKind.PointerMemberAccessExpression"], terms);
     }
@@ -1642,7 +1642,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                 terms.Add(ConvertToString(memberAccess.Expression));
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 6421, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 6421, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["terms", "memberAccess", "memberAccess.Expression", "ConvertToString", "ExpressionType", "flags", "ExpressionType.ValidTerm", "expression", "SyntaxKind", "SyntaxKind.MemberAccessExpression", "SyntaxKind.PointerMemberAccessExpression"], terms);
     }
@@ -1654,7 +1654,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             }
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 6491, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 6491, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["terms", "memberAccess", "memberAccess.Expression", "ConvertToString"], terms);
     }
@@ -1666,7 +1666,7 @@ public sealed partial class ProximityExpressionsGetterTests
         //// 
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 6506, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 6506, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "flags", "ExpressionType.ValidExpression", "expression", "SyntaxKind", "SyntaxKind.InvocationExpression", "ExpressionType.ValidTerm", "SyntaxKind.MemberAccessExpression", "SyntaxKind.PointerMemberAccessExpression", "terms", "memberAccess", "memberAccess.Expression", "ConvertToString"], terms);
     }
@@ -1678,7 +1678,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             // And this expression itself is a valid term if the LHS is a valid
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 6508, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 6508, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "flags", "ExpressionType.ValidExpression", "expression", "SyntaxKind", "SyntaxKind.InvocationExpression", "ExpressionType.ValidTerm", "SyntaxKind.MemberAccessExpression", "SyntaxKind.PointerMemberAccessExpression", "terms", "memberAccess", "memberAccess.Expression", "ConvertToString"], terms);
     }
@@ -1690,7 +1690,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             // expression, and its PARENT is not an invocation.
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 6589, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 6589, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "flags", "ExpressionType.ValidExpression", "expression", "SyntaxKind", "SyntaxKind.InvocationExpression", "ExpressionType.ValidTerm", "SyntaxKind.MemberAccessExpression", "SyntaxKind.PointerMemberAccessExpression", "terms", "memberAccess", "memberAccess.Expression", "ConvertToString"], terms);
     }
@@ -1702,7 +1702,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             if ((flags & ExpressionType.ValidExpression) == ExpressionType.ValidExpression &&
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 6654, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 6654, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "flags", "ExpressionType.ValidExpression", "expression", "SyntaxKind", "SyntaxKind.InvocationExpression", "ExpressionType.ValidTerm", "SyntaxKind.MemberAccessExpression", "SyntaxKind.PointerMemberAccessExpression", "terms", "memberAccess", "memberAccess.Expression", "ConvertToString"], terms);
     }
@@ -1714,7 +1714,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                 !expression.IsParentKind(SyntaxKind.InvocationExpression))
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 6749, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 6749, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "flags", "ExpressionType.ValidExpression", "expression", "SyntaxKind", "SyntaxKind.InvocationExpression", "ExpressionType.ValidTerm", "SyntaxKind.MemberAccessExpression", "SyntaxKind.PointerMemberAccessExpression", "terms", "memberAccess", "memberAccess.Expression", "ConvertToString"], terms);
     }
@@ -1726,7 +1726,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             {
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 6825, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 6825, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "flags", "ExpressionType.ValidExpression", "expression", "SyntaxKind", "SyntaxKind.InvocationExpression"], terms);
     }
@@ -1738,7 +1738,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                 expressionType = ExpressionType.ValidTerm;
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 6840, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 6840, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "flags", "expressionType", "ExpressionType.ValidTerm", "ExpressionType.ValidExpression", "expression", "SyntaxKind", "SyntaxKind.InvocationExpression"], terms);
     }
@@ -1750,7 +1750,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             }
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 6900, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 6900, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "expressionType", "ExpressionType.ValidTerm"], terms);
     }
@@ -1762,7 +1762,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             else
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 6915, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 6915, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "flags", "ExpressionType.ValidExpression", "expression", "SyntaxKind", "SyntaxKind.InvocationExpression", "ExpressionType.ValidTerm", "SyntaxKind.MemberAccessExpression", "SyntaxKind.PointerMemberAccessExpression", "terms", "memberAccess", "memberAccess.Expression", "ConvertToString"], terms);
     }
@@ -1774,7 +1774,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             {
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 6933, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 6933, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "flags", "ExpressionType.ValidExpression", "expression", "SyntaxKind", "SyntaxKind.InvocationExpression"], terms);
     }
@@ -1786,7 +1786,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                 expressionType = ExpressionType.ValidExpression;
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 6948, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 6948, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "expressionType", "ExpressionType.ValidExpression", "flags", "expression", "SyntaxKind", "SyntaxKind.InvocationExpression"], terms);
     }
@@ -1798,7 +1798,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             }
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 7014, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 7014, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "expressionType", "ExpressionType.ValidExpression"], terms);
     }
@@ -1810,7 +1810,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////         }
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 7029, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 7029, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "flags", "ExpressionType.ValidExpression", "expression", "SyntaxKind", "SyntaxKind.InvocationExpression", "expressionType", "ExpressionType.ValidTerm"], terms);
     }
@@ -1822,7 +1822,7 @@ public sealed partial class ProximityExpressionsGetterTests
         //// 
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 7040, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 7040, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Null(terms);
     }
 
@@ -1833,7 +1833,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////         private static void CollectObjectCreationExpressionTerms(int position, ExpressionSyntax expression, IList<string> terms, ref ExpressionType expressionType)
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 7042, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 7042, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Null(terms);
     }
 
@@ -1844,7 +1844,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////         {
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 7207, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 7207, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["position", "expression", "terms", "expressionType"], terms);
     }
@@ -1856,7 +1856,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             // Object creation can *definitely* cause side effects.  So we initially
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 7218, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 7218, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "expressionType", "ExpressionType.Invalid", "position", "expression", "terms"], terms);
     }
@@ -1868,7 +1868,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             // mark this as something invalid.  We allow it as a valid expr if all
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 7304, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 7304, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "expressionType", "ExpressionType.Invalid", "position", "expression", "terms"], terms);
     }
@@ -1880,7 +1880,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             // the sub arguments are valid terms.
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 7388, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 7388, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "expressionType", "ExpressionType.Invalid", "position", "expression", "terms"], terms);
     }
@@ -1892,7 +1892,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             expressionType = ExpressionType.Invalid;
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 7439, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 7439, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "expressionType", "ExpressionType.Invalid", "position", "expression", "terms"], terms);
     }
@@ -1904,7 +1904,7 @@ public sealed partial class ProximityExpressionsGetterTests
         //// 
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 7493, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 7493, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["expression", "(ObjectCreationExpressionSyntax)expression", "ExpressionType", "expressionType", "ExpressionType.Invalid", "objectionCreation"], terms);
     }
@@ -1916,7 +1916,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             var objectionCreation = (ObjectCreationExpressionSyntax)expression;
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 7495, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 7495, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["expression", "(ObjectCreationExpressionSyntax)expression", "ExpressionType", "expressionType", "ExpressionType.Invalid", "objectionCreation"], terms);
     }
@@ -1928,7 +1928,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             if (objectionCreation.ArgumentListOpt != null)
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 7576, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 7576, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["objectionCreation", "objectionCreation.ArgumentListOpt", "expression", "(ObjectCreationExpressionSyntax)expression"], terms);
     }
@@ -1940,7 +1940,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             {
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 7636, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 7636, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["objectionCreation", "objectionCreation.ArgumentListOpt"], terms);
     }
@@ -1952,7 +1952,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                 var flags = ExpressionType.Invalid;
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 7651, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 7651, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "ExpressionType.Invalid", "objectionCreation", "objectionCreation.ArgumentListOpt", "flags"], terms);
     }
@@ -1964,7 +1964,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                 CollectArgumentTerms(position, objectionCreation.ArgumentList, terms, ref flags);
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 7704, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 7704, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["position", "objectionCreation", "objectionCreation.ArgumentListOpt", "terms", "flags", "CollectArgumentTerms", "ExpressionType", "ExpressionType.Invalid"], terms);
     }
@@ -1976,7 +1976,7 @@ public sealed partial class ProximityExpressionsGetterTests
         //// 
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 7806, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 7806, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "ExpressionType.ValidTerm", "position", "objectionCreation", "objectionCreation.ArgumentListOpt", "terms", "flags", "CollectArgumentTerms"], terms);
     }
@@ -1988,7 +1988,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                 // If all arguments are terms, then this is possibly a valid expr
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 7808, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 7808, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "ExpressionType.ValidTerm", "position", "objectionCreation", "objectionCreation.ArgumentListOpt", "terms", "flags", "CollectArgumentTerms"], terms);
     }
@@ -2000,7 +2000,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                 // that can be used somewhere higher in the stack.
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 7891, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 7891, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "ExpressionType.ValidTerm", "position", "objectionCreation", "objectionCreation.ArgumentListOpt", "terms", "flags", "CollectArgumentTerms"], terms);
     }
@@ -2012,7 +2012,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                 if ((flags & ExpressionType.ValidTerm) == ExpressionType.ValidTerm)
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 7959, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 7959, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "ExpressionType.ValidTerm", "position", "objectionCreation", "objectionCreation.ArgumentListOpt", "terms", "flags", "CollectArgumentTerms"], terms);
     }
@@ -2024,7 +2024,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                 {
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 8044, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 8044, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "flags", "ExpressionType.ValidTerm"], terms);
     }
@@ -2036,7 +2036,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                     expressionType = ExpressionType.ValidExpression;
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 8063, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 8063, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "expressionType", "ExpressionType.ValidExpression", "flags", "ExpressionType.ValidTerm"], terms);
     }
@@ -2048,7 +2048,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                 }
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 8133, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 8133, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "expressionType", "ExpressionType.ValidExpression"], terms);
     }
@@ -2060,7 +2060,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             }
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 8152, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 8152, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "flags", "ExpressionType.ValidTerm", "expressionType", "ExpressionType.ValidExpression"], terms);
     }
@@ -2072,7 +2072,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////         }
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 8167, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 8167, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["objectionCreation", "objectionCreation.ArgumentListOpt", "ExpressionType", "expressionType", "ExpressionType.ValidExpression"], terms);
     }
@@ -2084,7 +2084,7 @@ public sealed partial class ProximityExpressionsGetterTests
         //// 
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 8178, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 8178, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Null(terms);
     }
 
@@ -2095,7 +2095,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////         private static void CollectArrayCreationExpressionTerms(int position, ExpressionSyntax expression, IList<string> terms, ref ExpressionType expressionType)
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 8180, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 8180, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Null(terms);
     }
 
@@ -2106,7 +2106,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////         {
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 8344, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 8344, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["position", "expression", "terms", "expressionType"], terms);
     }
@@ -2118,7 +2118,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             var validTerm = true;
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 8355, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 8355, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["validTerm", "position", "expression", "terms", "expressionType"], terms);
     }
@@ -2130,7 +2130,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             var arrayCreation = (ArrayCreationExpressionSyntax)expression;
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 8390, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 8390, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["expression", "(ArrayCreationExpressionSyntax)expression", "validTerm", "arrayCreation"], terms);
     }
@@ -2142,7 +2142,7 @@ public sealed partial class ProximityExpressionsGetterTests
         //// 
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 8466, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 8466, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["arrayCreation", "arrayCreation.InitializerOpt", "expression", "(ArrayCreationExpressionSyntax)expression"], terms);
     }
@@ -2154,7 +2154,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             if (arrayCreation.InitializerOpt != null)
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 8468, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 8468, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["arrayCreation", "arrayCreation.InitializerOpt", "expression", "(ArrayCreationExpressionSyntax)expression"], terms);
     }
@@ -2166,7 +2166,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             {
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 8523, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 8523, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["arrayCreation", "arrayCreation.InitializerOpt"], terms);
     }
@@ -2178,7 +2178,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                 var flags = ExpressionType.Invalid;
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 8538, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 8538, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "ExpressionType.Invalid", "arrayCreation", "arrayCreation.InitializerOpt", "flags"], terms);
     }
@@ -2190,7 +2190,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                 arrayCreation.Initializer.Expressions.Do(e => CollectExpressionTerms(position, e, terms, ref flags));
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 8591, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 8591, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["arrayCreation.InitializerOpt.Expressions", "flags", "ExpressionType", "ExpressionType.Invalid"], terms);
     }
@@ -2202,7 +2202,7 @@ public sealed partial class ProximityExpressionsGetterTests
         //// 
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 8713, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 8713, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "flags", "ExpressionType.ValidTerm", "validTerm", "arrayCreation.InitializerOpt.Expressions"], terms);
     }
@@ -2214,7 +2214,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                 validTerm &= (flags & ExpressionType.ValidTerm) == ExpressionType.ValidTerm;
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 8715, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 8715, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "flags", "ExpressionType.ValidTerm", "validTerm", "arrayCreation.InitializerOpt.Expressions"], terms);
     }
@@ -2226,7 +2226,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             }
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 8809, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 8809, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "flags", "ExpressionType.ValidTerm", "validTerm"], terms);
     }
@@ -2238,7 +2238,7 @@ public sealed partial class ProximityExpressionsGetterTests
         //// 
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 8824, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 8824, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["validTerm", "arrayCreation", "arrayCreation.InitializerOpt", "ExpressionType", "flags", "ExpressionType.ValidTerm"], terms);
     }
@@ -2250,7 +2250,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             if (validTerm)
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 8826, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 8826, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["validTerm", "arrayCreation", "arrayCreation.InitializerOpt", "ExpressionType", "flags", "ExpressionType.ValidTerm"], terms);
     }
@@ -2262,7 +2262,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             {
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 8854, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 8854, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["validTerm"], terms);
     }
@@ -2274,7 +2274,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                 expressionType = ExpressionType.ValidExpression;
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 8869, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 8869, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "expressionType", "ExpressionType.ValidExpression", "validTerm"], terms);
     }
@@ -2286,7 +2286,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             }
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 8935, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 8935, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "expressionType", "ExpressionType.ValidExpression"], terms);
     }
@@ -2298,7 +2298,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             else
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 8950, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 8950, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["validTerm", "arrayCreation", "arrayCreation.InitializerOpt", "ExpressionType", "flags", "ExpressionType.ValidTerm"], terms);
     }
@@ -2310,7 +2310,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             {
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 8968, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 8968, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["validTerm"], terms);
     }
@@ -2322,7 +2322,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                 expressionType = ExpressionType.Invalid;
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 8983, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 8983, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "expressionType", "ExpressionType.Invalid", "validTerm"], terms);
     }
@@ -2334,7 +2334,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             }
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 9041, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 9041, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "expressionType", "ExpressionType.Invalid"], terms);
     }
@@ -2346,7 +2346,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////         }
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 9056, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 9056, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["validTerm", "ExpressionType", "expressionType", "ExpressionType.ValidExpression", "ExpressionType.Invalid"], terms);
     }
@@ -2358,7 +2358,7 @@ public sealed partial class ProximityExpressionsGetterTests
         //// 
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 9067, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 9067, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Null(terms);
     }
 
@@ -2369,7 +2369,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////         private static void CollectInvocationExpressionTerms(int position, ExpressionSyntax expression, IList<string> terms, ref ExpressionType expressionType)
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 9069, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 9069, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Null(terms);
     }
 
@@ -2380,7 +2380,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////         {
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 9230, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 9230, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["position", "expression", "terms", "expressionType"], terms);
     }
@@ -2392,7 +2392,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             // Invocations definitely have side effects.  So we assume this
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 9241, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 9241, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "expressionType", "ExpressionType.Invalid", "position", "expression", "terms"], terms);
     }
@@ -2404,7 +2404,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             // is invalid initially
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 9318, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 9318, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "expressionType", "ExpressionType.Invalid", "position", "expression", "terms"], terms);
     }
@@ -2416,7 +2416,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             expressionType = ExpressionType.Invalid;
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 9355, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 9355, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "expressionType", "ExpressionType.Invalid", "position", "expression", "terms"], terms);
     }
@@ -2428,7 +2428,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             ExpressionType leftFlags = ExpressionType.Invalid, rightFlags = ExpressionType.Invalid;
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 9409, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 9409, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "ExpressionType.Invalid", "expressionType", "leftFlags", "rightFlags"], terms);
     }
@@ -2440,7 +2440,7 @@ public sealed partial class ProximityExpressionsGetterTests
         //// 
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 9510, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 9510, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["expression", "(InvocationExpressionSyntax)expression", "leftFlags", "ExpressionType", "ExpressionType.Invalid", "rightFlags", "invocation"], terms);
     }
@@ -2452,7 +2452,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             var invocation = (InvocationExpressionSyntax)expression;
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 9512, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 9512, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["expression", "(InvocationExpressionSyntax)expression", "leftFlags", "ExpressionType", "ExpressionType.Invalid", "rightFlags", "invocation"], terms);
     }
@@ -2464,7 +2464,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             CollectExpressionTerms(position, invocation.Expression, terms, ref leftFlags);
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 9582, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 9582, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["position", "invocation", "invocation.Expression", "terms", "leftFlags", "CollectExpressionTerms", "expression", "(InvocationExpressionSyntax)expression"], terms);
     }
@@ -2476,7 +2476,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             CollectArgumentTerms(position, invocation.ArgumentList, terms, ref rightFlags);
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 9674, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 9674, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["position", "invocation", "invocation.ArgumentList", "terms", "rightFlags", "CollectArgumentTerms", "invocation.Expression", "leftFlags", "CollectExpressionTerms"], terms);
     }
@@ -2488,7 +2488,7 @@ public sealed partial class ProximityExpressionsGetterTests
         //// 
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 9767, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 9767, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "leftFlags", "ExpressionType.ValidTerm", "position", "invocation", "invocation.ArgumentList", "terms", "rightFlags", "CollectArgumentTerms"], terms);
     }
@@ -2500,7 +2500,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             if ((leftFlags & ExpressionType.ValidTerm) == ExpressionType.ValidTerm)
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 9769, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 9769, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "leftFlags", "ExpressionType.ValidTerm", "position", "invocation", "invocation.ArgumentList", "terms", "rightFlags", "CollectArgumentTerms"], terms);
     }
@@ -2512,7 +2512,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             {
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 9854, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 9854, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "leftFlags", "ExpressionType.ValidTerm"], terms);
     }
@@ -2524,7 +2524,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                 terms.Add(ConvertToString(invocation.Expression));
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 9869, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 9869, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["terms", "invocation", "invocation.Expression", "ConvertToString", "ExpressionType", "leftFlags", "ExpressionType.ValidTerm"], terms);
     }
@@ -2536,7 +2536,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             }
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 9937, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 9937, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["terms", "invocation", "invocation.Expression", "ConvertToString"], terms);
     }
@@ -2548,7 +2548,7 @@ public sealed partial class ProximityExpressionsGetterTests
         //// 
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 9952, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 9952, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "leftFlags", "rightFlags", "ExpressionType.ValidExpression", "expressionType", "ExpressionType.ValidTerm", "terms", "invocation", "invocation.Expression", "ConvertToString"], terms);
     }
@@ -2560,7 +2560,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             // We're valid if both children are...
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 9954, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 9954, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["leftFlags", "rightFlags", "ExpressionType", "ExpressionType.ValidExpression", "expressionType", "ExpressionType.ValidTerm", "terms", "invocation", "invocation.Expression", "ConvertToString"], terms);
     }
@@ -2572,7 +2572,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             expressionType = (leftFlags & rightFlags) & ExpressionType.ValidExpression;
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 10006, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 10006, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["leftFlags", "rightFlags", "ExpressionType", "ExpressionType.ValidExpression", "expressionType", "ExpressionType.ValidTerm", "terms", "invocation", "invocation.Expression", "ConvertToString"], terms);
     }
@@ -2584,7 +2584,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////         }
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 10095, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 10095, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["leftFlags", "rightFlags", "ExpressionType", "ExpressionType.ValidExpression", "expressionType"], terms);
     }
@@ -2596,7 +2596,7 @@ public sealed partial class ProximityExpressionsGetterTests
         //// 
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 10106, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 10106, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Null(terms);
     }
 
@@ -2607,7 +2607,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////         private static void CollectPrefixUnaryExpressionTerms(int position, ExpressionSyntax expression, IList<string> terms, ref ExpressionType expressionType)
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 10108, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 10108, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Null(terms);
     }
 
@@ -2618,7 +2618,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////         {
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 10270, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 10270, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["position", "expression", "terms", "expressionType"], terms);
     }
@@ -2630,7 +2630,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             expressionType = ExpressionType.Invalid;
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 10281, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 10281, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "expressionType", "ExpressionType.Invalid", "position", "expression", "terms"], terms);
     }
@@ -2642,7 +2642,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             var flags = ExpressionType.Invalid;
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 10335, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 10335, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "ExpressionType.Invalid", "expressionType", "flags"], terms);
     }
@@ -2654,7 +2654,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             var prefixUnaryExpression = (PrefixUnaryExpressionSyntax)expression;
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 10384, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 10384, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["expression", "(PrefixUnaryExpressionSyntax)expression", "flags", "ExpressionType", "ExpressionType.Invalid", "prefixUnaryExpression"], terms);
     }
@@ -2666,7 +2666,7 @@ public sealed partial class ProximityExpressionsGetterTests
         //// 
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 10466, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 10466, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["position", "prefixUnaryExpression", "prefixUnaryExpression.Operand", "terms", "flags", "CollectExpressionTerms", "expression", "(PrefixUnaryExpressionSyntax)expression"], terms);
     }
@@ -2678,7 +2678,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             // Ask our subexpression for terms
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 10468, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 10468, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["position", "prefixUnaryExpression", "prefixUnaryExpression.Operand", "terms", "flags", "CollectExpressionTerms", "expression", "(PrefixUnaryExpressionSyntax)expression"], terms);
     }
@@ -2690,7 +2690,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             CollectExpressionTerms(position, prefixUnaryExpression.Operand, terms, ref flags);
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 10516, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 10516, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["position", "prefixUnaryExpression", "prefixUnaryExpression.Operand", "terms", "flags", "CollectExpressionTerms", "expression", "(PrefixUnaryExpressionSyntax)expression"], terms);
     }
@@ -2702,7 +2702,7 @@ public sealed partial class ProximityExpressionsGetterTests
         //// 
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 10612, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 10612, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "ExpressionType.ValidTerm", "position", "prefixUnaryExpression", "prefixUnaryExpression.Operand", "terms", "flags", "CollectExpressionTerms"], terms);
     }
@@ -2714,7 +2714,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             // Is our expression a valid term?
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 10614, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 10614, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "ExpressionType.ValidTerm", "position", "prefixUnaryExpression", "prefixUnaryExpression.Operand", "terms", "flags", "CollectExpressionTerms"], terms);
     }
@@ -2726,7 +2726,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             if ((flags & ExpressionType.ValidTerm) == ExpressionType.ValidTerm)
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 10662, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 10662, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "ExpressionType.ValidTerm", "position", "prefixUnaryExpression", "prefixUnaryExpression.Operand", "terms", "flags", "CollectExpressionTerms"], terms);
     }
@@ -2738,7 +2738,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             {
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 10743, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 10743, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "flags", "ExpressionType.ValidTerm"], terms);
     }
@@ -2750,7 +2750,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                 terms.Add(ConvertToString(prefixUnaryExpression.Operand));
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 10758, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 10758, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["flags", "terms", "prefixUnaryExpression", "prefixUnaryExpression.Operand", "ConvertToString", "ExpressionType", "ExpressionType.ValidTerm"], terms);
     }
@@ -2762,7 +2762,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             }
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 10834, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 10834, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["terms", "prefixUnaryExpression", "prefixUnaryExpression.Operand", "ConvertToString"], terms);
     }
@@ -2774,7 +2774,7 @@ public sealed partial class ProximityExpressionsGetterTests
         //// 
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 10849, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 10849, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["flags", "expression", "SyntaxKind", "SyntaxKind.LogicalNotExpression", "SyntaxKind.BitwiseNotExpression", "SyntaxKind.NegateExpression", "SyntaxKind.PlusExpression", "ExpressionType", "ExpressionType.ValidTerm", "terms", "prefixUnaryExpression", "prefixUnaryExpression.Operand", "ConvertToString"], terms);
     }
@@ -2786,7 +2786,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             if (expression.MatchesKind(SyntaxKind.LogicalNotExpression, SyntaxKind.BitwiseNotExpression, SyntaxKind.NegateExpression, SyntaxKind.PlusExpression))
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 10851, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 10851, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["flags", "expression", "SyntaxKind", "SyntaxKind.LogicalNotExpression", "SyntaxKind.BitwiseNotExpression", "SyntaxKind.NegateExpression", "SyntaxKind.PlusExpression", "ExpressionType", "ExpressionType.ValidTerm", "terms", "prefixUnaryExpression", "prefixUnaryExpression.Operand", "ConvertToString"], terms);
     }
@@ -2798,7 +2798,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             {
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 11014, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 11014, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["expression", "SyntaxKind", "SyntaxKind.LogicalNotExpression", "SyntaxKind.BitwiseNotExpression", "SyntaxKind.NegateExpression", "SyntaxKind.PlusExpression"], terms);
     }
@@ -2810,7 +2810,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                 // We're a valid expression if our subexpression is...
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 11029, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 11029, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "flags", "ExpressionType.ValidExpression", "expressionType", "expression", "SyntaxKind", "SyntaxKind.LogicalNotExpression", "SyntaxKind.BitwiseNotExpression", "SyntaxKind.NegateExpression", "SyntaxKind.PlusExpression"], terms);
     }
@@ -2822,7 +2822,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                 expressionType = flags & ExpressionType.ValidExpression;
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 11101, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 11101, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "flags", "ExpressionType.ValidExpression", "expressionType", "expression", "SyntaxKind", "SyntaxKind.LogicalNotExpression", "SyntaxKind.BitwiseNotExpression", "SyntaxKind.NegateExpression", "SyntaxKind.PlusExpression"], terms);
     }
@@ -2834,7 +2834,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             }
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 11175, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 11175, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "flags", "ExpressionType.ValidExpression", "expressionType"], terms);
     }
@@ -2846,7 +2846,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////         }
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 11190, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 11190, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["expression", "SyntaxKind", "SyntaxKind.LogicalNotExpression", "SyntaxKind.BitwiseNotExpression", "SyntaxKind.NegateExpression", "SyntaxKind.PlusExpression", "ExpressionType", "flags", "ExpressionType.ValidExpression", "expressionType"], terms);
     }
@@ -2858,7 +2858,7 @@ public sealed partial class ProximityExpressionsGetterTests
         //// 
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 11201, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 11201, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Null(terms);
     }
 
@@ -2869,7 +2869,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////         private static void CollectPostfixUnaryExpressionTerms(int position, ExpressionSyntax expression, IList<string> terms, ref ExpressionType expressionType)
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 11203, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 11203, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Null(terms);
     }
 
@@ -2880,7 +2880,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////         {
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 11366, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 11366, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["position", "expression", "terms", "expressionType"], terms);
     }
@@ -2892,7 +2892,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             // ++ and -- are the only postfix operators.  Since they always have side
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 11377, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 11377, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "expressionType", "ExpressionType.Invalid", "position", "expression", "terms"], terms);
     }
@@ -2904,7 +2904,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             // effects, we never consider this an expression.
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 11464, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 11464, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "expressionType", "ExpressionType.Invalid", "position", "expression", "terms"], terms);
     }
@@ -2916,7 +2916,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             expressionType = ExpressionType.Invalid;
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 11527, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 11527, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "expressionType", "ExpressionType.Invalid", "position", "expression", "terms"], terms);
     }
@@ -2928,7 +2928,7 @@ public sealed partial class ProximityExpressionsGetterTests
         //// 
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 11581, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 11581, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "ExpressionType.Invalid", "expressionType", "flags"], terms);
     }
@@ -2940,7 +2940,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             var flags = ExpressionType.Invalid;
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 11583, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 11583, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "ExpressionType.Invalid", "expressionType", "flags"], terms);
     }
@@ -2952,7 +2952,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             var postfixUnaryExpression = (PostfixUnaryExpressionSyntax)expression;
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 11632, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 11632, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["expression", "(PostfixUnaryExpressionSyntax)expression", "flags", "ExpressionType", "ExpressionType.Invalid", "postfixUnaryExpression"], terms);
     }
@@ -2964,7 +2964,7 @@ public sealed partial class ProximityExpressionsGetterTests
         //// 
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 11716, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 11716, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["position", "postfixUnaryExpression", "postfixUnaryExpression.Operand", "terms", "flags", "CollectExpressionTerms", "expression", "(PostfixUnaryExpressionSyntax)expression"], terms);
     }
@@ -2976,7 +2976,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             // Ask our subexpression for terms
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 11718, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 11718, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["position", "postfixUnaryExpression", "postfixUnaryExpression.Operand", "terms", "flags", "CollectExpressionTerms", "expression", "(PostfixUnaryExpressionSyntax)expression"], terms);
     }
@@ -2988,7 +2988,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             CollectExpressionTerms(position, postfixUnaryExpression.Operand, terms, ref flags);
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 11766, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 11766, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["position", "postfixUnaryExpression", "postfixUnaryExpression.Operand", "terms", "flags", "CollectExpressionTerms", "expression", "(PostfixUnaryExpressionSyntax)expression"], terms);
     }
@@ -3000,7 +3000,7 @@ public sealed partial class ProximityExpressionsGetterTests
         //// 
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 11863, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 11863, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "ExpressionType.ValidTerm", "position", "postfixUnaryExpression", "postfixUnaryExpression.Operand", "terms", "flags", "CollectExpressionTerms"], terms);
     }
@@ -3012,7 +3012,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             // Is our expression a valid term?
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 11865, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 11865, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "ExpressionType.ValidTerm", "position", "postfixUnaryExpression", "postfixUnaryExpression.Operand", "terms", "flags", "CollectExpressionTerms"], terms);
     }
@@ -3024,7 +3024,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             if ((flags & ExpressionType.ValidTerm) == ExpressionType.ValidTerm)
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 11913, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 11913, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "ExpressionType.ValidTerm", "position", "postfixUnaryExpression", "postfixUnaryExpression.Operand", "terms", "flags", "CollectExpressionTerms"], terms);
     }
@@ -3036,7 +3036,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             {
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 11994, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 11994, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "flags", "ExpressionType.ValidTerm"], terms);
     }
@@ -3048,7 +3048,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                 terms.Add(ConvertToString(postfixUnaryExpression.Operand));
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 12009, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 12009, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["flags", "terms", "postfixUnaryExpression", "postfixUnaryExpression.Operand", "ConvertToString", "ExpressionType", "ExpressionType.ValidTerm"], terms);
     }
@@ -3060,7 +3060,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             }
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 12086, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 12086, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["terms", "postfixUnaryExpression", "postfixUnaryExpression.Operand", "ConvertToString"], terms);
     }
@@ -3072,7 +3072,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////         }
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 12101, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 12101, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["flags", "ExpressionType", "ExpressionType.ValidTerm", "terms", "postfixUnaryExpression", "postfixUnaryExpression.Operand", "ConvertToString"], terms);
     }
@@ -3084,7 +3084,7 @@ public sealed partial class ProximityExpressionsGetterTests
         //// 
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 12112, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 12112, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Null(terms);
     }
 
@@ -3095,7 +3095,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////         private static void CollectBinaryExpressionTerms(int position, ExpressionSyntax expression, IList<string> terms, ref ExpressionType expressionType)
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 12114, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 12114, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Null(terms);
     }
 
@@ -3106,7 +3106,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////         {
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 12271, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 12271, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["position", "expression", "terms", "expressionType"], terms);
     }
@@ -3118,7 +3118,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             ExpressionType leftFlags = ExpressionType.Invalid, rightFlags = ExpressionType.Invalid;
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 12282, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 12282, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "ExpressionType.Invalid", "leftFlags", "rightFlags", "position", "expression", "terms", "expressionType"], terms);
     }
@@ -3130,7 +3130,7 @@ public sealed partial class ProximityExpressionsGetterTests
         //// 
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 12383, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 12383, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["expression", "(BinaryExpressionSyntax)expression", "leftFlags", "ExpressionType", "ExpressionType.Invalid", "rightFlags", "binaryExpression"], terms);
     }
@@ -3142,7 +3142,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             var binaryExpression = (BinaryExpressionSyntax)expression;
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 12385, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 12385, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["expression", "(BinaryExpressionSyntax)expression", "leftFlags", "ExpressionType", "ExpressionType.Invalid", "rightFlags", "binaryExpression"], terms);
     }
@@ -3154,7 +3154,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             CollectExpressionTerms(position, binaryExpression.Left, terms, ref leftFlags);
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 12457, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 12457, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["position", "binaryExpression", "binaryExpression.Left", "terms", "leftFlags", "CollectExpressionTerms", "expression", "(BinaryExpressionSyntax)expression"], terms);
     }
@@ -3166,7 +3166,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             CollectExpressionTerms(position, binaryExpression.Right, terms, ref rightFlags);
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 12549, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 12549, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["position", "binaryExpression", "binaryExpression.Right", "terms", "rightFlags", "CollectExpressionTerms", "binaryExpression.Left", "leftFlags"], terms);
     }
@@ -3178,7 +3178,7 @@ public sealed partial class ProximityExpressionsGetterTests
         //// 
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 12643, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 12643, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "leftFlags", "ExpressionType.ValidTerm", "position", "binaryExpression", "binaryExpression.Right", "terms", "rightFlags", "CollectExpressionTerms"], terms);
     }
@@ -3190,7 +3190,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             if ((leftFlags & ExpressionType.ValidTerm) == ExpressionType.ValidTerm)
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 12645, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 12645, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "leftFlags", "ExpressionType.ValidTerm", "position", "binaryExpression", "binaryExpression.Right", "terms", "rightFlags", "CollectExpressionTerms"], terms);
     }
@@ -3202,7 +3202,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             {
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 12730, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 12730, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "leftFlags", "ExpressionType.ValidTerm"], terms);
     }
@@ -3214,7 +3214,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                 terms.Add(ConvertToString(binaryExpression.Left));
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 12745, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 12745, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["leftFlags", "terms", "binaryExpression", "binaryExpression.Left", "ConvertToString", "ExpressionType", "ExpressionType.ValidTerm"], terms);
     }
@@ -3226,7 +3226,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             }
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 12813, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 12813, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["terms", "binaryExpression", "binaryExpression.Left", "ConvertToString"], terms);
     }
@@ -3238,7 +3238,7 @@ public sealed partial class ProximityExpressionsGetterTests
         //// 
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 12828, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 12828, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["leftFlags", "rightFlags", "ExpressionType", "ExpressionType.ValidTerm", "terms", "binaryExpression", "binaryExpression.Left", "ConvertToString"], terms);
     }
@@ -3250,7 +3250,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             if ((rightFlags & ExpressionType.ValidTerm) == ExpressionType.ValidTerm)
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 12830, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 12830, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["leftFlags", "rightFlags", "ExpressionType", "ExpressionType.ValidTerm", "terms", "binaryExpression", "binaryExpression.Left", "ConvertToString"], terms);
     }
@@ -3262,7 +3262,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             {
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 12916, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 12916, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["rightFlags", "ExpressionType", "ExpressionType.ValidTerm"], terms);
     }
@@ -3274,7 +3274,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                 terms.Add(ConvertToString(binaryExpression.Right));
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 12931, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 12931, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["rightFlags", "terms", "binaryExpression", "binaryExpression.Right", "ConvertToString", "ExpressionType", "ExpressionType.ValidTerm"], terms);
     }
@@ -3286,7 +3286,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             }
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 13000, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 13000, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["terms", "binaryExpression", "binaryExpression.Right", "ConvertToString"], terms);
     }
@@ -3298,7 +3298,7 @@ public sealed partial class ProximityExpressionsGetterTests
         //// 
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 13015, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 13015, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["rightFlags", "binaryExpression", "binaryExpression.Kind", "ExpressionType", "ExpressionType.ValidTerm", "terms", "binaryExpression.Right", "ConvertToString"], terms);
     }
@@ -3310,7 +3310,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             // Many sorts of binops (like +=) will definitely have side effects.  We only
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 13017, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 13017, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["rightFlags", "binaryExpression", "binaryExpression.Kind", "ExpressionType", "ExpressionType.ValidTerm", "terms", "binaryExpression.Right", "ConvertToString"], terms);
     }
@@ -3322,7 +3322,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             // consider this valid if it's a simple expression like +, -, etc.
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 13108, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 13108, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["rightFlags", "binaryExpression", "binaryExpression.Kind", "ExpressionType", "ExpressionType.ValidTerm", "terms", "binaryExpression.Right", "ConvertToString"], terms);
     }
@@ -3334,7 +3334,7 @@ public sealed partial class ProximityExpressionsGetterTests
         //// 
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 13188, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 13188, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["rightFlags", "binaryExpression", "binaryExpression.Kind", "ExpressionType", "ExpressionType.ValidTerm", "terms", "binaryExpression.Right", "ConvertToString"], terms);
     }
@@ -3346,7 +3346,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             switch (binaryExpression.Kind)
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 13190, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 13190, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["rightFlags", "binaryExpression", "binaryExpression.Kind", "ExpressionType", "ExpressionType.ValidTerm", "terms", "binaryExpression.Right", "ConvertToString"], terms);
     }
@@ -3358,7 +3358,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             {
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 13234, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 13234, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["rightFlags", "binaryExpression", "binaryExpression.Kind", "ExpressionType", "ExpressionType.ValidTerm", "terms", "binaryExpression.Right", "ConvertToString"], terms);
     }
@@ -3370,7 +3370,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                 case SyntaxKind.AddExpression:
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 13249, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 13249, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["rightFlags", "binaryExpression", "binaryExpression.Kind", "ExpressionType", "ExpressionType.ValidTerm", "terms", "binaryExpression.Right", "ConvertToString"], terms);
     }
@@ -3382,7 +3382,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                 case SyntaxKind.SubtractExpression:
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 13297, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 13297, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["rightFlags", "binaryExpression", "binaryExpression.Kind", "ExpressionType", "ExpressionType.ValidTerm", "terms", "binaryExpression.Right", "ConvertToString"], terms);
     }
@@ -3395,7 +3395,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                 case SyntaxKind.CoalesceExpression:
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 14319, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 14319, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["rightFlags", "binaryExpression", "binaryExpression.Kind", "ExpressionType", "ExpressionType.ValidTerm", "terms", "binaryExpression.Right", "ConvertToString"], terms);
     }
@@ -3407,7 +3407,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                     // We're valid if both children are...
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 14372, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 14372, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["leftFlags", "rightFlags", "ExpressionType", "ExpressionType.ValidExpression", "expressionType", "binaryExpression", "binaryExpression.Kind"], terms);
     }
@@ -3419,7 +3419,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                     expressionType = (leftFlags & rightFlags) & ExpressionType.ValidExpression;
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 14432, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 14432, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["leftFlags", "rightFlags", "ExpressionType", "ExpressionType.ValidExpression", "expressionType", "binaryExpression", "binaryExpression.Kind"], terms);
     }
@@ -3431,7 +3431,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                     return;
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 14529, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 14529, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["leftFlags", "rightFlags", "ExpressionType", "ExpressionType.ValidExpression", "expressionType"], terms);
     }
@@ -3443,7 +3443,7 @@ public sealed partial class ProximityExpressionsGetterTests
         //// 
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 14558, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 14558, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["rightFlags", "binaryExpression", "binaryExpression.Kind", "ExpressionType", "ExpressionType.ValidTerm", "terms", "binaryExpression.Right", "ConvertToString"], terms);
     }
@@ -3455,7 +3455,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                 default:
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 14560, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 14560, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["rightFlags", "binaryExpression", "binaryExpression.Kind", "ExpressionType", "ExpressionType.ValidTerm", "terms", "binaryExpression.Right", "ConvertToString"], terms);
     }
@@ -3467,7 +3467,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                     expressionType = ExpressionType.Invalid;
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 14586, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 14586, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "expressionType", "ExpressionType.Invalid", "binaryExpression", "binaryExpression.Kind"], terms);
     }
@@ -3479,7 +3479,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                     return;
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 14648, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 14648, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "expressionType", "ExpressionType.Invalid"], terms);
     }
@@ -3491,7 +3491,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             }
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 14677, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 14677, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["rightFlags", "binaryExpression", "binaryExpression.Kind", "ExpressionType", "ExpressionType.ValidTerm", "terms", "binaryExpression.Right", "ConvertToString"], terms);
     }
@@ -3503,7 +3503,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////         }
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 14692, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 14692, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["binaryExpression", "binaryExpression.Kind"], terms);
     }
@@ -3515,7 +3515,7 @@ public sealed partial class ProximityExpressionsGetterTests
         //// 
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 14703, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 14703, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Null(terms);
     }
 
@@ -3526,7 +3526,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////         private static void CollectArgumentTerms(int position, ArgumentListSyntax argumentList, IList<string> terms, ref ExpressionType expressionType)
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 14705, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 14705, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Null(terms);
     }
 
@@ -3537,7 +3537,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////         {
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 14858, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 14858, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["position", "argumentList", "terms", "expressionType"], terms);
     }
@@ -3549,7 +3549,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             var validExpr = true;
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 14869, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 14869, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["validExpr", "position", "argumentList", "terms", "expressionType"], terms);
     }
@@ -3561,7 +3561,7 @@ public sealed partial class ProximityExpressionsGetterTests
         //// 
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 14904, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 14904, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["arg", "argumentList", "argumentList.Arguments", "validExpr"], terms);
     }
@@ -3573,7 +3573,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             // Process the list of expressions.  This is probably a list of
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 14906, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 14906, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["arg", "argumentList", "argumentList.Arguments", "validExpr"], terms);
     }
@@ -3585,7 +3585,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             // arguments to a function call(or a list of array index expressions)
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 14983, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 14983, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["arg", "argumentList", "argumentList.Arguments", "validExpr"], terms);
     }
@@ -3597,7 +3597,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             foreach (var arg in argumentList.Arguments)
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 15066, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 15066, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["arg", "argumentList", "argumentList.Arguments", "validExpr"], terms);
     }
@@ -3609,7 +3609,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             {
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 15123, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 15123, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["arg", "argumentList", "argumentList.Arguments"], terms);
     }
@@ -3621,7 +3621,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                 var flags = ExpressionType.Invalid;
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 15138, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 15138, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "ExpressionType.Invalid", "arg", "argumentList", "argumentList.Arguments", "flags"], terms);
     }
@@ -3633,7 +3633,7 @@ public sealed partial class ProximityExpressionsGetterTests
         //// 
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 15191, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 15191, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["position", "arg", "arg.Expression", "terms", "flags", "CollectExpressionTerms", "ExpressionType", "ExpressionType.Invalid"], terms);
     }
@@ -3645,7 +3645,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                 CollectExpressionTerms(position, arg.Expression, terms, ref flags);
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 15193, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 15193, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["position", "arg", "arg.Expression", "terms", "flags", "CollectExpressionTerms", "ExpressionType", "ExpressionType.Invalid"], terms);
     }
@@ -3657,7 +3657,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                 if ((flags & ExpressionType.ValidTerm) == ExpressionType.ValidTerm)
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 15278, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 15278, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "ExpressionType.ValidTerm", "position", "arg", "arg.Expression", "terms", "flags", "CollectExpressionTerms"], terms);
     }
@@ -3669,7 +3669,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                 {
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 15363, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 15363, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["flags", "ExpressionType", "ExpressionType.ValidTerm"], terms);
     }
@@ -3681,7 +3681,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                     terms.Add(ConvertToString(arg.Expression));
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 15382, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 15382, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["flags", "terms", "arg", "arg.Expression", "ConvertToString", "ExpressionType", "ExpressionType.ValidTerm"], terms);
     }
@@ -3693,7 +3693,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                 }
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 15447, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 15447, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["terms", "arg", "arg.Expression", "ConvertToString"], terms);
     }
@@ -3705,7 +3705,7 @@ public sealed partial class ProximityExpressionsGetterTests
         //// 
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 15466, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 15466, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["flags", "ExpressionType", "ExpressionType.ValidExpression", "validExpr", "ExpressionType.ValidTerm", "terms", "arg", "arg.Expression", "ConvertToString"], terms);
     }
@@ -3717,7 +3717,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                 validExpr &= (flags & ExpressionType.ValidExpression) == ExpressionType.ValidExpression;
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 15468, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 15468, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["flags", "ExpressionType", "ExpressionType.ValidExpression", "validExpr", "ExpressionType.ValidTerm", "terms", "arg", "arg.Expression", "ConvertToString"], terms);
     }
@@ -3729,7 +3729,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             }
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 15574, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 15574, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["flags", "ExpressionType", "ExpressionType.ValidExpression", "validExpr"], terms);
     }
@@ -3741,7 +3741,7 @@ public sealed partial class ProximityExpressionsGetterTests
         //// 
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 15589, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 15589, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["flags", "ExpressionType", "validExpr", "ExpressionType.ValidExpression", "expressionType", "arg", "argumentList", "argumentList.Arguments"], terms);
     }
@@ -3753,7 +3753,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             // We're never a valid term, but we're a valid expression if all
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 15591, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 15591, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["flags", "ExpressionType", "validExpr", "ExpressionType.ValidExpression", "expressionType", "arg", "argumentList", "argumentList.Arguments"], terms);
     }
@@ -3765,7 +3765,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             // the list elements are...
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 15669, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 15669, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["flags", "ExpressionType", "validExpr", "ExpressionType.ValidExpression", "expressionType", "arg", "argumentList", "argumentList.Arguments"], terms);
     }
@@ -3777,7 +3777,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             expressionType = validExpr ? ExpressionType.ValidExpression : 0;
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 15710, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 15710, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["flags", "ExpressionType", "validExpr", "ExpressionType.ValidExpression", "expressionType", "arg", "argumentList", "argumentList.Arguments"], terms);
     }
@@ -3789,7 +3789,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////         }
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 15788, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 15788, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["ExpressionType", "validExpr", "ExpressionType.ValidExpression", "expressionType"], terms);
     }
@@ -3801,7 +3801,7 @@ public sealed partial class ProximityExpressionsGetterTests
         //// 
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 15799, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 15799, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Null(terms);
     }
 
@@ -3812,7 +3812,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////         private static void CollectVariableTerms(int position, SeparatedSyntaxList<VariableDeclaratorSyntax> declarators, List<string> terms)
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 15801, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 15801, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Null(terms);
     }
 
@@ -3823,7 +3823,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////         {
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 15944, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 15944, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["position", "declarators", "terms"], terms);
     }
@@ -3835,7 +3835,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             foreach (var declarator in declarators)
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 15955, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 15955, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["declarator", "declarators", "position", "terms"], terms);
     }
@@ -3847,7 +3847,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             {
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 16008, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 16008, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["declarator", "declarators"], terms);
     }
@@ -3859,7 +3859,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                 if (declarator.InitializerOpt != null)
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 16023, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 16023, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["declarator", "declarator.InitializerOpt", "declarators"], terms);
     }
@@ -3871,7 +3871,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                 {
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 16079, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 16079, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["declarator", "declarator.InitializerOpt"], terms);
     }
@@ -3883,7 +3883,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                     CollectExpressionTerms(position, declarator.Initializer.Value, terms);
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 16098, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 16098, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["position", "declarator.InitializerOpt", "declarator.InitializerOpt.Value", "terms", "CollectExpressionTerms", "declarator"], terms);
     }
@@ -3895,7 +3895,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////                 }
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 16193, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 16193, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["position", "declarator.InitializerOpt", "declarator.InitializerOpt.Value", "terms", "CollectExpressionTerms"], terms);
     }
@@ -3907,7 +3907,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////             }
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 16212, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 16212, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["declarator", "declarator.InitializerOpt", "position", "declarator.InitializerOpt.Value", "terms", "CollectExpressionTerms"], terms);
     }
@@ -3919,7 +3919,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////         }
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 16227, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 16227, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.SetEqual(["declarator", "declarators", "position", "declarator.InitializerOpt", "declarator.InitializerOpt.Value", "terms", "CollectExpressionTerms"], terms);
     }
@@ -3931,7 +3931,7 @@ public sealed partial class ProximityExpressionsGetterTests
         ////     }
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 16238, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 16238, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Null(terms);
     }
 
@@ -3942,7 +3942,7 @@ public sealed partial class ProximityExpressionsGetterTests
         //// }
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 16245, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 16245, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Null(terms);
     }
 
@@ -3953,7 +3953,7 @@ public sealed partial class ProximityExpressionsGetterTests
         //// 
         //// ^
         var tree = GetTree();
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 16248, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 16248, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Null(terms);
     }
 }

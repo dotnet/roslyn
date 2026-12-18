@@ -110,7 +110,7 @@ public sealed class CSharpInlayHintTests : AbstractInlayHintTests
         testLspServer.TestWorkspace.GlobalOptions.SetGlobalOption(InlineHintsOptionsStorage.EnabledForTypes, LanguageNames.CSharp, true);
         var document = testLspServer.GetCurrentSolution().Projects.Single().Documents.Single();
         var textDocument = CreateTextDocumentIdentifier(document.GetURI());
-        var sourceText = await document.GetTextAsync();
+        var sourceText = await document.GetTextAsync(TestContext.Current.CancellationToken);
         var span = TextSpan.FromBounds(0, sourceText.Length);
 
         var inlayHintParams = new LSP.InlayHintParams

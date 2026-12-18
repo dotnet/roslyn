@@ -890,7 +890,7 @@ public sealed class AddImportsTests
             : await ImportAdder.AddImportsFromSyntaxesAsync(documentWithAttribute, addImportOptions, CancellationToken.None).ConfigureAwait(false);
 
         var formatted = await Formatter.FormatAsync(imported, formattingOptions, CancellationToken.None);
-        var actualText = (await formatted.GetTextAsync()).ToString();
+        var actualText = (await formatted.GetTextAsync(TestContext.Current.CancellationToken)).ToString();
 
         Assert.Equal("""
             using System;

@@ -59,7 +59,7 @@ namespace Microsoft.CodeAnalysis.Testing
                 await new CSharpReplaceThisWithBaseTest(generatedCodeAnalysisFlags: null)
                 {
                     TestCode = ReplaceThisWithBaseTestCode,
-                }.RunAsync();
+                }.RunAsync(TestContext.Current.CancellationToken);
             });
 
             var expected =
@@ -82,7 +82,7 @@ namespace Microsoft.CodeAnalysis.Testing
             await new CSharpReplaceThisWithBaseTest(GeneratedCodeAnalysisFlags.Analyze | GeneratedCodeAnalysisFlags.ReportDiagnostics)
             {
                 TestCode = ReplaceThisWithBaseTestCode,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -93,7 +93,7 @@ namespace Microsoft.CodeAnalysis.Testing
                 await new CSharpAnalyzerTest<FirstLineDiagnosticAnalyzer>
                 {
                     TestCode = CSharpFirstLineDiagnosticTestCode,
-                }.RunAsync();
+                }.RunAsync(TestContext.Current.CancellationToken);
             });
 
             var expected =
@@ -116,7 +116,7 @@ namespace Microsoft.CodeAnalysis.Testing
             await new CSharpAnalyzerTest<NotConfigurableReplaceThisWithBaseAnalyzer>
             {
                 TestCode = ReplaceThisWithBaseTestCode,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Theory]
@@ -127,7 +127,7 @@ namespace Microsoft.CodeAnalysis.Testing
             await new CSharpReplaceThisWithBaseTest(generatedCodeAnalysisFlags)
             {
                 TestCode = ReplaceThisWithBaseTestCode,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -137,7 +137,7 @@ namespace Microsoft.CodeAnalysis.Testing
             {
                 TestCode = ReplaceThisWithBaseTestCode,
                 TestBehaviors = TestBehaviors.SkipGeneratedCodeCheck,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -147,7 +147,7 @@ namespace Microsoft.CodeAnalysis.Testing
             {
                 TestCode = CSharpFirstLineDiagnosticTestCode,
                 TestBehaviors = TestBehaviors.SkipSuppressionCheck,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -159,7 +159,7 @@ namespace Microsoft.CodeAnalysis.Testing
                 await new VisualBasicReplaceThisWithBaseTest(generatedCodeAnalysisFlags: null)
                 {
                     TestCode = ReplaceMyClassWithMyBaseTestCode,
-                }.RunAsync();
+                }.RunAsync(TestContext.Current.CancellationToken);
             });
 
             var expected =
@@ -183,7 +183,7 @@ namespace Microsoft.CodeAnalysis.Testing
             await new VisualBasicReplaceThisWithBaseTest(GeneratedCodeAnalysisFlags.Analyze | GeneratedCodeAnalysisFlags.ReportDiagnostics)
             {
                 TestCode = ReplaceMyClassWithMyBaseTestCode,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -194,7 +194,7 @@ namespace Microsoft.CodeAnalysis.Testing
                 await new VisualBasicAnalyzerTest<FirstLineDiagnosticAnalyzer>
                 {
                     TestCode = VisualBasicFirstLineDiagnosticTestCode,
-                }.RunAsync();
+                }.RunAsync(TestContext.Current.CancellationToken);
             });
 
             var expected =
@@ -220,7 +220,7 @@ namespace Microsoft.CodeAnalysis.Testing
             await new VisualBasicReplaceThisWithBaseTest(generatedCodeAnalysisFlags)
             {
                 TestCode = ReplaceMyClassWithMyBaseTestCode,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -231,7 +231,7 @@ namespace Microsoft.CodeAnalysis.Testing
             {
                 TestCode = ReplaceMyClassWithMyBaseTestCode,
                 TestBehaviors = TestBehaviors.SkipGeneratedCodeCheck,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -241,7 +241,7 @@ namespace Microsoft.CodeAnalysis.Testing
             {
                 TestCode = VisualBasicFirstLineDiagnosticTestCode,
                 TestBehaviors = TestBehaviors.SkipSuppressionCheck,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -257,14 +257,14 @@ namespace Microsoft.CodeAnalysis.Testing
                 {
                     new DiagnosticResult("Brace", DiagnosticSeverity.Warning).WithLocation(0),
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
 
             // The same diagnostic is ignored when suppressed using '#pragma warning disable'
             await new CSharpAnalyzerTest<HighlightBraceSpanAnalyzer>
             {
                 TestCode = $@"#pragma warning disable Brace
 {testCode}",
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -282,14 +282,14 @@ End Class";
                 {
                     new DiagnosticResult("Brace", DiagnosticSeverity.Warning).WithLocation(0),
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
 
             // The same diagnostic is ignored when suppressed using '#Disable Warning'
             await new VisualBasicAnalyzerTest<HighlightBraceSpanAnalyzer>
             {
                 TestCode = $@"#Disable Warning Brace
 {testCode}",
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [DiagnosticAnalyzer(LanguageNames.CSharp, LanguageNames.VisualBasic)]

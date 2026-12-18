@@ -40,14 +40,14 @@ namespace Microsoft.CodeAnalysis.CSharp.Scripting.Test
         {
             var options = ScriptOptions.AddImports("System.Diagnostics");
 
-            var s0 = await CSharpScript.RunAsync("", options);
+            var s0 = await CSharpScript.RunAsync("", options, cancellationToken: TestContext.Current.CancellationToken);
 
             ScriptingTestHelpers.AssertCompilationError(s0, @"Process.GetCurrentProcess()",
                 // (2,1): error CS0103: The name 'Process' does not exist in the current context
                 Diagnostic(ErrorCode.ERR_NameNotInContext, "Process").WithArguments("Process"));
 
-            var s1 = s0.ContinueWithAsync($"#r \"{typeof(Process).Assembly.Location}\"");
-            var s2 = s1.ContinueWith("Process.GetCurrentProcess()");
+            var s1 = s0.ContinueWithAsync($"#r \"{typeof(Process).Assembly.Location}\"", cancellationToken: TestContext.Current.CancellationToken);
+            var s2 = s1.ContinueWith("Process.GetCurrentProcess()", cancellationToken: TestContext.Current.CancellationToken);
 
             Assert.NotNull(s2.Result);
         }
@@ -55,11 +55,11 @@ namespace Microsoft.CodeAnalysis.CSharp.Scripting.Test
         [Fact]
         public async Task CompilationChain_UsingRebinding_AddReference()
         {
-            var s0 = await CSharpScript.RunAsync("using System.Diagnostics;", ScriptOptions);
+            var s0 = await CSharpScript.RunAsync("using System.Diagnostics;", ScriptOptions, cancellationToken: TestContext.Current.CancellationToken);
 
             var newOptions = s0.Script.Options.AddReferences(typeof(Process).Assembly);
 
-            var s1 = s0.ContinueWithAsync(@"Process.GetCurrentProcess()", newOptions);
+            var s1 = s0.ContinueWithAsync(@"Process.GetCurrentProcess()", newOptions, cancellationToken: TestContext.Current.CancellationToken);
 
             Assert.NotNull(s1.Result);
         }
@@ -67,11 +67,11 @@ namespace Microsoft.CodeAnalysis.CSharp.Scripting.Test
         [Fact]
         public async Task CompilationChain_UsingRebinding_Directive()
         {
-            var s0 = await CSharpScript.RunAsync("using System.Diagnostics;", ScriptOptions);
+            var s0 = await CSharpScript.RunAsync("using System.Diagnostics;", ScriptOptions, cancellationToken: TestContext.Current.CancellationToken);
 
             var s1 = s0.ContinueWithAsync($@"
 #r ""{typeof(Process).Assembly.Location}""
-Process.GetCurrentProcess()");
+Process.GetCurrentProcess()", cancellationToken: TestContext.Current.CancellationToken);
 
             Assert.NotNull(s1.Result);
         }
@@ -86,11 +86,11 @@ Process.GetCurrentProcess()");
         public void CompilationChain_SubmissionSlots()
         {
             var s =
-                CSharpScript.RunAsync("using System;", ScriptOptions).
-                ContinueWith("using static System.Environment;").
-                ContinueWith("int x; x = 1;").
-                ContinueWith("using static System.Math;").
-                ContinueWith("int goo(int a) { return a + 1; } ");
+                CSharpScript.RunAsync("using System;", ScriptOptions, cancellationToken: TestContext.Current.CancellationToken).
+                ContinueWith("using static System.Environment;", cancellationToken: TestContext.Current.CancellationToken).
+                ContinueWith("int x; x = 1;", cancellationToken: TestContext.Current.CancellationToken).
+                ContinueWith("using static System.Math;", cancellationToken: TestContext.Current.CancellationToken).
+                ContinueWith("int goo(int a) { return a + 1; } ", cancellationToken: TestContext.Current.CancellationToken);
 
 #if false
             Assert.True(session.executionState.submissions.Length >= 2, "Expected two submissions");
@@ -100,16 +100,16 @@ Process.GetCurrentProcess()");
                 // (1,1): error CS0229: Ambiguity between 'System.Version' and 'System.Environment.Version'
                 Diagnostic(ErrorCode.ERR_AmbigMember, "Version").WithArguments("System.Version", "System.Environment.Version"));
 
-            s = s.ContinueWith("new System.Collections.Generic.List<Version>()");
+            s = s.ContinueWith("new System.Collections.Generic.List<Version>()", cancellationToken: TestContext.Current.CancellationToken);
             Assert.IsType<List<Version>>(s.Result.ReturnValue);
 
-            s = s.ContinueWith("Environment.Version");
+            s = s.ContinueWith("Environment.Version", cancellationToken: TestContext.Current.CancellationToken);
             Assert.Equal(Environment.Version, s.Result.ReturnValue);
 
-            s = s.ContinueWith("goo(x)");
+            s = s.ContinueWith("goo(x)", cancellationToken: TestContext.Current.CancellationToken);
             Assert.Equal(2, s.Result.ReturnValue);
 
-            s = s.ContinueWith("Sin(0)");
+            s = s.ContinueWith("Sin(0)", cancellationToken: TestContext.Current.CancellationToken);
             Assert.Equal(0.0, s.Result.ReturnValue);
         }
 
@@ -123,7 +123,7 @@ Process.GetCurrentProcess()");
 #r ""System""
 #r ""{typeof(System.Xml.Serialization.IXmlSerializable).GetTypeInfo().Assembly.Location}""
 new System.Data.DataSet()
-", options).Result;
+", options, cancellationToken: TestContext.Current.CancellationToken).Result;
 
             Assert.True(result is System.Data.DataSet, "Expected DataSet");
         }
@@ -169,7 +169,7 @@ using System.Linq;
 var x = from a in new[] { 1, 2 ,3 } select a + 1;
 ", options.WithFilePath(@"C:\dir\a.csx"));
 
-            var state = await script.RunAsync().ContinueWith<IEnumerable<int>>("x", options.WithFilePath(null));
+            var state = await script.RunAsync(cancellationToken: TestContext.Current.CancellationToken).ContinueWith<IEnumerable<int>>("x", options.WithFilePath(null), cancellationToken: TestContext.Current.CancellationToken);
 
             AssertEx.Equal(new[] { 2, 3, 4 }, state.ReturnValue);
         }
@@ -188,7 +188,7 @@ var x = from a in new[] { 1, 2 ,3 } select a + 1;
 new System.Data.DataSet();
 System.Linq.Expressions.Expression.Constant(123);
 System.Diagnostics.Process.GetCurrentProcess()
-", options0);
+", options0, cancellationToken: TestContext.Current.CancellationToken);
 
             Assert.NotNull(s0.ReturnValue);
 
@@ -196,7 +196,7 @@ System.Diagnostics.Process.GetCurrentProcess()
 
             var s1 = await s0.ContinueWithAsync<System.Xml.XmlDocument>(@"
 new System.Xml.XmlDocument()
-", options1);
+", options1, cancellationToken: TestContext.Current.CancellationToken);
 
             Assert.NotNull(s1.ReturnValue);
 
@@ -204,7 +204,7 @@ new System.Xml.XmlDocument()
 
             var s2 = await s1.ContinueWithAsync(@"
 System.Drawing.Color.Coral
-", options2);
+", options2, cancellationToken: TestContext.Current.CancellationToken);
 
             Assert.NotNull(s2.ReturnValue);
 
@@ -212,7 +212,7 @@ System.Drawing.Color.Coral
 
             var s3 = await s2.ContinueWithAsync<System.Windows.Forms.Form>(@"
 new System.Windows.Forms.Form()
-", options3);
+", options3, cancellationToken: TestContext.Current.CancellationToken);
 
             Assert.NotNull(s3.ReturnValue);
         }
@@ -230,7 +230,7 @@ new System.Windows.Forms.Form()
 new System.Data.DataSet();
 System.Linq.Expressions.Expression.Constant(123);
 System.Diagnostics.Process.GetCurrentProcess()
-", options).Result;
+", options, cancellationToken: TestContext.Current.CancellationToken).Result;
 
             Assert.NotNull(process);
         }
@@ -268,7 +268,7 @@ System.Diagnostics.Process.GetCurrentProcess()
                 "System.Data.SqlXml, Version=2.0.0.0: <superseded>",
                 "System.Security, Version=2.0.0.0: <superseded>");
 
-            Assert.NotNull(script.RunAsync().Result.ReturnValue);
+            Assert.NotNull(script.RunAsync(cancellationToken: TestContext.Current.CancellationToken).Result.ReturnValue);
         }
 
         [Fact(Skip = "https://github.com/dotnet/roslyn/issues/79923")]
@@ -330,7 +330,7 @@ System.Diagnostics.Process.GetCurrentProcess()
                 "System.Core, Version=4.0.0.0: <implicit>",
                 "System.Numerics, Version=4.0.0.0: <implicit>");
 
-            Assert.NotNull(script2.EvaluateAsync().Result);
+            Assert.NotNull(script2.EvaluateAsync(cancellationToken: TestContext.Current.CancellationToken).Result);
         }
 
         [Fact]
@@ -344,7 +344,7 @@ System.Diagnostics.Process.GetCurrentProcess()
 #r ""{c2.Path}""
 
 new C()
-", ScriptOptions).Result;
+", ScriptOptions, cancellationToken: TestContext.Current.CancellationToken).Result;
 
             Assert.NotNull(result);
         }
@@ -361,7 +361,7 @@ new C()
 #r ""{c2.Path}""
 ").ContinueWith(@"
 new C()
-").EvaluateAsync().Result;
+").EvaluateAsync(cancellationToken: TestContext.Current.CancellationToken).Result;
 
             Assert.NotNull(result);
         }
@@ -380,7 +380,7 @@ new C()
 #r ""{c2.Path}""
 
 new C()
-", ScriptOptions).Result;
+", ScriptOptions, cancellationToken: TestContext.Current.CancellationToken).Result;
 
             Assert.NotNull(result);
         }
@@ -400,7 +400,7 @@ new C()
 #r ""{c2.Path}""
 ").ContinueWith(@"
 new C()
-").EvaluateAsync().Result;
+").EvaluateAsync(cancellationToken: TestContext.Current.CancellationToken).Result;
 
             Assert.NotNull(result);
         }
@@ -447,8 +447,8 @@ c1 = c2;
         [Fact]
         public void AssemblyResolution()
         {
-            var s0 = CSharpScript.RunAsync("var x = new { a = 3 }; x", ScriptOptions);
-            var s1 = s0.ContinueWith<Type>("System.Type.GetType(x.GetType().AssemblyQualifiedName, true)");
+            var s0 = CSharpScript.RunAsync("var x = new { a = 3 }; x", ScriptOptions, cancellationToken: TestContext.Current.CancellationToken);
+            var s1 = s0.ContinueWith<Type>("System.Type.GetType(x.GetType().AssemblyQualifiedName, true)", cancellationToken: TestContext.Current.CancellationToken);
             Assert.Equal(s0.Result.ReturnValue.GetType(), s1.Result.ReturnValue);
         }
 
@@ -476,9 +476,9 @@ c1 = c2;
 
                 // we shouldn't throw while compiling:
                 var script = CSharpScript.Create("new S1()", options);
-                script.Compile();
+                script.Compile(TestContext.Current.CancellationToken);
 
-                Assert.Throws<TypeLoadException>(() => script.EvaluateAsync().GetAwaiter().GetResult());
+                Assert.Throws<TypeLoadException>(() => script.EvaluateAsync(cancellationToken: TestContext.Current.CancellationToken).GetAwaiter().GetResult());
             }
             finally
             {
@@ -494,7 +494,7 @@ c1 = c2;
             var options = ScriptOptions.
                 AddReferences(typeof(C).Assembly, typeof(C).Assembly);
 
-            var s0 = await CSharpScript.RunAsync<int>("x", options, new C());
+            var s0 = await CSharpScript.RunAsync<int>("x", options, new C(), cancellationToken: TestContext.Current.CancellationToken);
             var c0 = s0.Script.GetCompilation();
 
             // includes corlib, host type assembly by default:
@@ -512,7 +512,7 @@ c1 = c2;
 #r ""{typeof(C).Assembly.Location}""
 #r ""{typeof(C).Assembly.Location}""
 x            
-");
+", cancellationToken: TestContext.Current.CancellationToken);
             Assert.Equal(1, s1.ReturnValue);
         }
 
@@ -521,7 +521,7 @@ x
         {
             var portableLib = CSharpCompilation.Create(
                 "PortableLib",
-                new[] { SyntaxFactory.ParseSyntaxTree("public class C {}") },
+                new[] { SyntaxFactory.ParseSyntaxTree("public class C {}", cancellationToken: TestContext.Current.CancellationToken) },
                 new[] { SystemRuntimePP7Ref },
                 new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
 
@@ -530,7 +530,7 @@ x
             var loader = new InteractiveAssemblyLoader();
             loader.RegisterDependency(Assembly.Load(portableLib.EmitToArray().ToArray()));
 
-            var s0 = await CSharpScript.Create("new C()", options: ScriptOptions.AddReferences(portableLibRef), assemblyLoader: loader).RunAsync();
+            var s0 = await CSharpScript.Create("new C()", options: ScriptOptions.AddReferences(portableLibRef), assemblyLoader: loader).RunAsync(cancellationToken: TestContext.Current.CancellationToken);
             var c0 = s0.Script.GetCompilation();
 
             // includes corlib, host type assembly by default:
@@ -579,7 +579,7 @@ x
                     globalsType: globalsType,
                     assemblyLoader: loader);
 
-                int result = script.RunAsync(globals).Result.ReturnValue;
+                int result = script.RunAsync(globals, cancellationToken: TestContext.Current.CancellationToken).Result.ReturnValue;
                 Assert.Equal(3, result);
             }
         }
@@ -625,11 +625,11 @@ public class Lib2
             var file2 = dir2.CreateFile(lib2Name + ".dll").WriteAllBytes(lib2Image);
             var fileBase2 = dir2.CreateFile(libBaseName + ".dll").WriteAllBytes(libBaseImage);
 
-            var s0 = await CSharpScript.RunAsync($@"#r ""{file1.Path}""", ScriptOptions);
-            var s1 = await s0.ContinueWithAsync($@"var l1 = new Lib1();");
-            var s2 = await s1.ContinueWithAsync($@"#r ""{file2.Path}""");
-            var s3 = await s2.ContinueWithAsync($@"var l2 = new Lib2();");
-            var s4 = await s3.ContinueWithAsync($@"l2.libBase.X");
+            var s0 = await CSharpScript.RunAsync($@"#r ""{file1.Path}""", ScriptOptions, cancellationToken: TestContext.Current.CancellationToken);
+            var s1 = await s0.ContinueWithAsync($@"var l1 = new Lib1();", cancellationToken: TestContext.Current.CancellationToken);
+            var s2 = await s1.ContinueWithAsync($@"#r ""{file2.Path}""", cancellationToken: TestContext.Current.CancellationToken);
+            var s3 = await s2.ContinueWithAsync($@"var l2 = new Lib2();", cancellationToken: TestContext.Current.CancellationToken);
+            var s4 = await s3.ContinueWithAsync($@"l2.libBase.X", cancellationToken: TestContext.Current.CancellationToken);
 
             var c4 = s4.Script.GetCompilation();
             c4.VerifyAssemblyAliases(
@@ -683,11 +683,11 @@ public class Lib2
             var file2 = dir2.CreateFile(lib2Name + ".dll").WriteAllBytes(lib2Image);
             var fileBase2 = dir2.CreateFile(libBaseName + ".dll").WriteAllBytes(libBaseImage);
 
-            var s0 = await CSharpScript.RunAsync($@"#r ""{file1.Path}""", ScriptOptions);
-            var s1 = await s0.ContinueWithAsync($@"var l1 = new Lib1();");
-            var s2 = await s1.ContinueWithAsync($@"#r ""{file2.Path}""");
-            var s3 = await s2.ContinueWithAsync($@"var l2 = new Lib2();");
-            var s4 = await s3.ContinueWithAsync($@"l2.libBase.X");
+            var s0 = await CSharpScript.RunAsync($@"#r ""{file1.Path}""", ScriptOptions, cancellationToken: TestContext.Current.CancellationToken);
+            var s1 = await s0.ContinueWithAsync($@"var l1 = new Lib1();", cancellationToken: TestContext.Current.CancellationToken);
+            var s2 = await s1.ContinueWithAsync($@"#r ""{file2.Path}""", cancellationToken: TestContext.Current.CancellationToken);
+            var s3 = await s2.ContinueWithAsync($@"var l2 = new Lib2();", cancellationToken: TestContext.Current.CancellationToken);
+            var s4 = await s3.ContinueWithAsync($@"l2.libBase.X", cancellationToken: TestContext.Current.CancellationToken);
 
             var c4 = s4.Script.GetCompilation();
             c4.VerifyAssemblyAliases(
@@ -749,14 +749,14 @@ public class Lib2
             var file2 = dir2.CreateFile(lib2Name + ".dll").WriteAllBytes(lib2Image);
             var fileBase2 = dir2.CreateFile(libBaseName + ".dll").WriteAllBytes(libBase2Image);
 
-            var s0 = await CSharpScript.RunAsync($@"#r ""{file1.Path}""", ScriptOptions);
-            var s1 = await s0.ContinueWithAsync($@"var l1 = new Lib1();");
-            var s2 = await s1.ContinueWithAsync($@"#r ""{file2.Path}""");
+            var s0 = await CSharpScript.RunAsync($@"#r ""{file1.Path}""", ScriptOptions, cancellationToken: TestContext.Current.CancellationToken);
+            var s1 = await s0.ContinueWithAsync($@"var l1 = new Lib1();", cancellationToken: TestContext.Current.CancellationToken);
+            var s2 = await s1.ContinueWithAsync($@"#r ""{file2.Path}""", cancellationToken: TestContext.Current.CancellationToken);
 
             bool exceptionSeen = false;
             try
             {
-                await s2.ContinueWithAsync($@"var l2 = new Lib2();");
+                await s2.ContinueWithAsync($@"var l2 = new Lib2();", cancellationToken: TestContext.Current.CancellationToken);
             }
             catch (FileLoadException fileLoadEx) when (fileLoadEx.InnerException is InteractiveAssemblyLoaderException)
             {
@@ -817,14 +817,14 @@ public class Lib2
             var file2 = dir2.CreateFile(lib2Name + ".dll").WriteAllBytes(lib2Image);
             var fileBase2 = dir2.CreateFile(libBaseName + ".dll").WriteAllBytes(libBase2Image);
 
-            var s0 = await CSharpScript.RunAsync($@"#r ""{file1.Path}""", ScriptOptions);
-            var s1 = await s0.ContinueWithAsync($@"new Lib1().libBase.X");
-            var s2 = await s1.ContinueWithAsync($@"#r ""{file2.Path}""");
+            var s0 = await CSharpScript.RunAsync($@"#r ""{file1.Path}""", ScriptOptions, cancellationToken: TestContext.Current.CancellationToken);
+            var s1 = await s0.ContinueWithAsync($@"new Lib1().libBase.X", cancellationToken: TestContext.Current.CancellationToken);
+            var s2 = await s1.ContinueWithAsync($@"#r ""{file2.Path}""", cancellationToken: TestContext.Current.CancellationToken);
 
             bool exceptionSeen = false;
             try
             {
-                await s2.ContinueWithAsync($@"new Lib2().libBase.X");
+                await s2.ContinueWithAsync($@"new Lib2().libBase.X", cancellationToken: TestContext.Current.CancellationToken);
             }
             catch (FileLoadException fileLoadEx) when (fileLoadEx.InnerException is InteractiveAssemblyLoaderException)
             {
@@ -885,14 +885,14 @@ public class Lib2
             var file2 = dir2.CreateFile(lib2Name + ".dll").WriteAllBytes(lib2Image);
             var fileBase2 = dir2.CreateFile(libBaseName + ".dll").WriteAllBytes(libBase2Image);
 
-            var s0 = await CSharpScript.RunAsync($@"#r ""{file1.Path}""", ScriptOptions);
-            var s1 = await s0.ContinueWithAsync($@"new Lib1().libBase.X");
-            var s2 = await s1.ContinueWithAsync($@"#r ""{file2.Path}""");
+            var s0 = await CSharpScript.RunAsync($@"#r ""{file1.Path}""", ScriptOptions, cancellationToken: TestContext.Current.CancellationToken);
+            var s1 = await s0.ContinueWithAsync($@"new Lib1().libBase.X", cancellationToken: TestContext.Current.CancellationToken);
+            var s2 = await s1.ContinueWithAsync($@"#r ""{file2.Path}""", cancellationToken: TestContext.Current.CancellationToken);
 
             bool exceptionSeen = false;
             try
             {
-                await s2.ContinueWithAsync($@"new Lib2().libBase.X");
+                await s2.ContinueWithAsync($@"new Lib2().libBase.X", cancellationToken: TestContext.Current.CancellationToken);
             }
             catch (FileLoadException fileLoadEx) when (fileLoadEx.InnerException is InteractiveAssemblyLoaderException)
             {
@@ -953,14 +953,14 @@ public class Lib2
             var file2 = dir2.CreateFile(lib2Name + ".dll").WriteAllBytes(lib2Image);
             var fileBase2 = dir2.CreateFile(libBaseName + ".dll").WriteAllBytes(libBase2Image);
 
-            var s0 = await CSharpScript.RunAsync($@"#r ""{file1.Path}""", ScriptOptions);
-            var s1 = await s0.ContinueWithAsync($@"new Lib1().libBase.X");
-            var s2 = await s1.ContinueWithAsync($@"#r ""{file2.Path}""");
+            var s0 = await CSharpScript.RunAsync($@"#r ""{file1.Path}""", ScriptOptions, cancellationToken: TestContext.Current.CancellationToken);
+            var s1 = await s0.ContinueWithAsync($@"new Lib1().libBase.X", cancellationToken: TestContext.Current.CancellationToken);
+            var s2 = await s1.ContinueWithAsync($@"#r ""{file2.Path}""", cancellationToken: TestContext.Current.CancellationToken);
 
             bool exceptionSeen = false;
             try
             {
-                await s2.ContinueWithAsync($@"new Lib2().libBase.X");
+                await s2.ContinueWithAsync($@"new Lib2().libBase.X", cancellationToken: TestContext.Current.CancellationToken);
             }
             catch (FileLoadException fileLoadEx) when (fileLoadEx.InnerException is InteractiveAssemblyLoaderException)
             {
@@ -1021,14 +1021,14 @@ public class Lib2
             var file2 = dir2.CreateFile(lib2Name + ".dll").WriteAllBytes(lib2Image);
             var fileBase2 = dir2.CreateFile(libBaseName + ".dll").WriteAllBytes(libBase2Image);
 
-            var s0 = await CSharpScript.RunAsync($@"#r ""{file1.Path}""", ScriptOptions);
-            var s1 = await s0.ContinueWithAsync($@"var l1 = new Lib1().libBase.X;");
-            var s2 = await s1.ContinueWithAsync($@"#r ""{file2.Path}""");
+            var s0 = await CSharpScript.RunAsync($@"#r ""{file1.Path}""", ScriptOptions, cancellationToken: TestContext.Current.CancellationToken);
+            var s1 = await s0.ContinueWithAsync($@"var l1 = new Lib1().libBase.X;", cancellationToken: TestContext.Current.CancellationToken);
+            var s2 = await s1.ContinueWithAsync($@"#r ""{file2.Path}""", cancellationToken: TestContext.Current.CancellationToken);
 
             bool exceptionSeen = false;
             try
             {
-                await s2.ContinueWithAsync($@"var l2 = new Lib2().libBase.X;");
+                await s2.ContinueWithAsync($@"var l2 = new Lib2().libBase.X;", cancellationToken: TestContext.Current.CancellationToken);
             }
             catch (FileLoadException fileLoadEx) when (fileLoadEx.InnerException is InteractiveAssemblyLoaderException)
             {
@@ -1089,11 +1089,11 @@ public class Lib2
             var file2 = dir2.CreateFile(lib2Name + ".dll").WriteAllBytes(lib2Image);
             var fileBase2 = dir2.CreateFile(libBaseName + ".dll").WriteAllBytes(libBase2Image);
 
-            var s0 = await CSharpScript.RunAsync($@"#r ""{file1.Path}""", ScriptOptions);
-            var s1 = await s0.ContinueWithAsync($@"new Lib1().libBase.X");
+            var s0 = await CSharpScript.RunAsync($@"#r ""{file1.Path}""", ScriptOptions, cancellationToken: TestContext.Current.CancellationToken);
+            var s1 = await s0.ContinueWithAsync($@"new Lib1().libBase.X", cancellationToken: TestContext.Current.CancellationToken);
             Assert.Equal(1, s1.ReturnValue);
-            var s2 = await s1.ContinueWithAsync($@"#r ""{file2.Path}""");
-            var s3 = await s2.ContinueWithAsync($@"new Lib2().libBase.X");
+            var s2 = await s1.ContinueWithAsync($@"#r ""{file2.Path}""", cancellationToken: TestContext.Current.CancellationToken);
+            var s3 = await s2.ContinueWithAsync($@"new Lib2().libBase.X", cancellationToken: TestContext.Current.CancellationToken);
             Assert.Equal(2, s3.ReturnValue);
         }
 
@@ -1109,14 +1109,14 @@ public class C
 
             var lib = CSharpCompilation.Create(
                 "Lib",
-                new[] { SyntaxFactory.ParseSyntaxTree(source) },
+                new[] { SyntaxFactory.ParseSyntaxTree(source, cancellationToken: TestContext.Current.CancellationToken) },
                 new[] { NetFramework.mscorlib, NetFramework.System },
                 new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
 
             var libFile = Temp.CreateFile("lib").WriteAllBytes(lib.EmitToArray());
 
-            var s0 = await CSharpScript.RunAsync("C c;", ScriptOptions.WithReferences(libFile.Path));
-            await s0.ContinueWithAsync("c = new C()");
+            var s0 = await CSharpScript.RunAsync("C c;", ScriptOptions.WithReferences(libFile.Path), cancellationToken: TestContext.Current.CancellationToken);
+            await s0.ContinueWithAsync("c = new C()", cancellationToken: TestContext.Current.CancellationToken);
         }
     }
 }

@@ -35,7 +35,7 @@ public sealed class LanguageServerRequestTelemetryTests(ITestOutputHelper testOu
 
             // A request after "initialized" waits for its notification handler to complete before shutdown flushes telemetry.
             await server.ExecuteRequestAsync<WorkspaceSymbolParams, object>(
-                Methods.WorkspaceSymbolName, new WorkspaceSymbolParams { Query = "unlikely-to-match-test-symbol" }, default);
+                Methods.WorkspaceSymbolName, new WorkspaceSymbolParams { Query = "unlikely-to-match-test-symbol" }, TestContext.Current.CancellationToken);
         }
         finally
         {

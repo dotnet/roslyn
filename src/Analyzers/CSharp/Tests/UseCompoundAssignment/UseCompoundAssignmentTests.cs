@@ -243,7 +243,7 @@ public sealed class UseCompoundAssignmentTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp8
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestCoalesceExpressionCSharp7()
@@ -259,7 +259,7 @@ public sealed class UseCompoundAssignmentTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp7_3
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/36467")]
     public Task TestNotSuggestedWhenRightHandIsThrowExpression()
@@ -276,7 +276,7 @@ public sealed class UseCompoundAssignmentTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp8
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestField()
@@ -891,7 +891,7 @@ public sealed class UseCompoundAssignmentTests
             """,
             LanguageVersion = LanguageVersion.CSharp9,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net60
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/38137")]
     public Task TestParenthesizedExpression()
@@ -1103,7 +1103,7 @@ public sealed class UseCompoundAssignmentTests
                 }
                 """,
             CompilerDiagnostics = CompilerDiagnostics.None
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory, WorkItem("https://github.com/dotnet/roslyn/issues/38054")]
     [InlineData("byte")]
@@ -1133,7 +1133,7 @@ public sealed class UseCompoundAssignmentTests
                 }
                 """,
             CompilerDiagnostics = CompilerDiagnostics.None
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/38054")]
     public Task TestIncrementLoopVariable()
@@ -1498,5 +1498,5 @@ public sealed class UseCompoundAssignmentTests
                 }
                 """,
             LanguageVersion = LanguageVersion.Preview,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 }

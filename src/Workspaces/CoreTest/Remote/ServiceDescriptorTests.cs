@@ -154,10 +154,10 @@ public sealed class ServiceDescriptorTests
         var messagePackOptions = MessagePackSerializerOptions.Standard.WithResolver(MessagePackFormatters.DefaultResolver);
 
         using var stream = new MemoryStream();
-        MessagePackSerializer.Serialize(stream, original, messagePackOptions);
+        MessagePackSerializer.Serialize(stream, original, messagePackOptions, TestContext.Current.CancellationToken);
         stream.Position = 0;
 
-        var deserialized = (Encoding)MessagePackSerializer.Deserialize(typeof(Encoding), stream, messagePackOptions);
+        var deserialized = (Encoding)MessagePackSerializer.Deserialize(typeof(Encoding), stream, messagePackOptions, TestContext.Current.CancellationToken);
         EncodingTestHelpers.AssertEncodingsEqual(original, deserialized);
     }
 
@@ -181,10 +181,10 @@ public sealed class ServiceDescriptorTests
         var original = Encoding.GetEncoding(Encoding.ASCII.CodePage, new TestEncoderFallback(), new TestDecoderFallback());
 
         using var stream = new MemoryStream();
-        MessagePackSerializer.Serialize(stream, original, messagePackOptions);
+        MessagePackSerializer.Serialize(stream, original, messagePackOptions, TestContext.Current.CancellationToken);
         stream.Position = 0;
 
-        var deserialized = (Encoding)MessagePackSerializer.Deserialize(typeof(Encoding), stream, messagePackOptions);
+        var deserialized = (Encoding)MessagePackSerializer.Deserialize(typeof(Encoding), stream, messagePackOptions, TestContext.Current.CancellationToken);
         Assert.NotEqual(original, deserialized);
 
         // original throws from the custom fallback, deserialized has the default fallback:
@@ -208,10 +208,10 @@ public sealed class ServiceDescriptorTests
         foreach (var original in options)
         {
             using var stream = new MemoryStream();
-            MessagePackSerializer.Serialize(stream, original, messagePackOptions);
+            MessagePackSerializer.Serialize(stream, original, messagePackOptions, TestContext.Current.CancellationToken);
             stream.Position = 0;
 
-            var deserialized = MessagePackSerializer.Deserialize(original.GetType(), stream, messagePackOptions);
+            var deserialized = MessagePackSerializer.Deserialize(original.GetType(), stream, messagePackOptions, TestContext.Current.CancellationToken);
             Assert.Equal(original, deserialized);
         }
     }
@@ -279,10 +279,10 @@ public sealed class ServiceDescriptorTests
         foreach (var original in options)
         {
             using var stream = new MemoryStream();
-            MessagePackSerializer.Serialize(stream, original, messagePackOptions);
+            MessagePackSerializer.Serialize(stream, original, messagePackOptions, TestContext.Current.CancellationToken);
             stream.Position = 0;
 
-            var deserialized = MessagePackSerializer.Deserialize(original.GetType(), stream, messagePackOptions);
+            var deserialized = MessagePackSerializer.Deserialize(original.GetType(), stream, messagePackOptions, TestContext.Current.CancellationToken);
             Assert.Equal(original, deserialized);
         }
     }

@@ -43,7 +43,7 @@ public sealed class CSharpMakeStatementAsynchronousCodeFixTests
                 }
                 """,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net60
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task FixAllForeachDeconstruction()
@@ -70,7 +70,7 @@ public sealed class CSharpMakeStatementAsynchronousCodeFixTests
                 }
                 """,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net60
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task FixAllUsingStatement()
@@ -97,7 +97,7 @@ public sealed class CSharpMakeStatementAsynchronousCodeFixTests
                 }
                 """,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net60
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task FixAllUsingDeclaration()
@@ -124,7 +124,7 @@ public sealed class CSharpMakeStatementAsynchronousCodeFixTests
                 }
                 """,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net60
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task FixForeach()
@@ -153,7 +153,7 @@ public sealed class CSharpMakeStatementAsynchronousCodeFixTests
                 }
                 """,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net60
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task FixForeachDeconstruction()
@@ -182,7 +182,7 @@ public sealed class CSharpMakeStatementAsynchronousCodeFixTests
                 }
                 """,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net60
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task FixUsingStatement()
@@ -211,7 +211,7 @@ public sealed class CSharpMakeStatementAsynchronousCodeFixTests
                 }
                 """,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net60
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task FixUsingDeclaration()
@@ -236,5 +236,5 @@ public sealed class CSharpMakeStatementAsynchronousCodeFixTests
                 }
                 """,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net60
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 }

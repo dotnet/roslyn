@@ -791,5 +791,5 @@ public sealed class SplitIntoNestedIfStatementsTests
                 """,
             LanguageVersion = LanguageVersion.CSharp9,
             TestState = { OutputKind = OutputKind.ConsoleApplication }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 }

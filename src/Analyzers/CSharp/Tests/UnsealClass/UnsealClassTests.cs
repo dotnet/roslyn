@@ -236,7 +236,7 @@ public sealed class UnsealClassTests
             {
                 Sources = { fixedDocument1, fixedDocument2, fixedDocument3 }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -288,6 +288,6 @@ public sealed class UnsealClassTests
                     }
                 }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 }

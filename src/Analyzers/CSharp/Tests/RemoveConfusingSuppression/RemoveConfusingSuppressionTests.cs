@@ -97,7 +97,7 @@ public sealed class RemoveConfusingSuppressionTests
             """,
             CodeActionIndex = 1,
             LanguageVersion = LanguageVersion.CSharp8
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/44872")]
     public Task TestNegateWithIsPattern_CSharp8()
@@ -129,7 +129,7 @@ public sealed class RemoveConfusingSuppressionTests
             """,
             CodeActionIndex = 1,
             LanguageVersion = LanguageVersion.CSharp8,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/44872")]
     public Task TestNegateWithIsExpression_CSharp9()
@@ -161,7 +161,7 @@ public sealed class RemoveConfusingSuppressionTests
             """,
             CodeActionIndex = 1,
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/44872")]
     public Task TestNegateWithIsPattern_CSharp9()
@@ -198,7 +198,7 @@ public sealed class RemoveConfusingSuppressionTests
             },
             CodeActionIndex = 1,
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/44872")]
     public Task TestRemoveWithIsExpression_FixAll1()
@@ -236,7 +236,7 @@ public sealed class RemoveConfusingSuppressionTests
             """,
             NumberOfFixAllIterations = 1,
             CodeActionEquivalenceKey = CSharpRemoveConfusingSuppressionCodeFixProvider.RemoveOperator,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/44872")]
     public Task TestNegateWithIsExpression_FixAll1()
@@ -275,7 +275,7 @@ public sealed class RemoveConfusingSuppressionTests
             CodeActionIndex = 1,
             CodeActionEquivalenceKey = CSharpRemoveConfusingSuppressionCodeFixProvider.NegateExpression,
             NumberOfFixAllIterations = 1,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/44872")]
     public Task TestRemoveWithIsPatternExpression_FixAll1()
@@ -313,7 +313,7 @@ public sealed class RemoveConfusingSuppressionTests
             """,
             NumberOfFixAllIterations = 1,
             CodeActionEquivalenceKey = CSharpRemoveConfusingSuppressionCodeFixProvider.RemoveOperator,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/44872")]
     public Task TestNegateWithIsPatternExpression_FixAll1()
@@ -352,5 +352,5 @@ public sealed class RemoveConfusingSuppressionTests
             NumberOfFixAllIterations = 1,
             CodeActionIndex = 1,
             CodeActionEquivalenceKey = CSharpRemoveConfusingSuppressionCodeFixProvider.NegateExpression,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 }

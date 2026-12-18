@@ -660,7 +660,7 @@ class TestClass {
             {
                 TestCode = testCode,
                 ReferenceAssemblies = ReferenceAssembliesForTargetFramework(targetFramework),
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Theory]
@@ -691,7 +691,7 @@ class TestClass {
                 TestCode = testCode,
                 ReferenceAssemblies = ReferenceAssembliesForTargetFramework(targetFramework)
                     .AddPackages(ImmutableArray.Create(new PackageIdentity("System.Collections.Immutable", "8.0.0"))),
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         internal static ReferenceAssemblies ReferenceAssembliesForTargetFramework(string targetFramework)

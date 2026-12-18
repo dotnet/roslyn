@@ -73,7 +73,7 @@ public sealed partial class AdhocWorkspaceTests : TestBase
         var doc = ws.AddDocument(project.Id, name, SourceText.From(source));
 
         Assert.Equal(name, doc.Name);
-        Assert.Equal(source, (await doc.GetTextAsync()).ToString());
+        Assert.Equal(source, (await doc.GetTextAsync(TestContext.Current.CancellationToken)).ToString());
     }
 
     [Fact]
@@ -335,13 +335,13 @@ language: LanguageNames.CSharp);
         Assert.False(doc.TryGetTextVersion(out var currentVersion));
 
         // cause text to load and show that TryGet now works for text and version
-        currentText = await doc.GetTextAsync();
+        currentText = await doc.GetTextAsync(TestContext.Current.CancellationToken);
         Assert.True(doc.TryGetText(out currentText));
         Assert.True(doc.TryGetTextVersion(out currentVersion));
         Assert.Equal(version, currentVersion);
 
         // change document
-        var root = await doc.GetSyntaxRootAsync();
+        var root = await doc.GetSyntaxRootAsync(TestContext.Current.CancellationToken);
         var newRoot = root.WithAdditionalAnnotations(new SyntaxAnnotation());
         Assert.NotSame(root, newRoot);
         var newDoc = doc.WithSyntaxRoot(newRoot);
@@ -354,7 +354,7 @@ language: LanguageNames.CSharp);
         Assert.True(newDoc.TryGetTextVersion(out currentVersion));
 
         // access it the hard way
-        var actualVersion = await newDoc.GetTextVersionAsync();
+        var actualVersion = await newDoc.GetTextVersionAsync(TestContext.Current.CancellationToken);
 
         // version is the same 
         Assert.Equal(currentVersion, actualVersion);
@@ -363,8 +363,8 @@ language: LanguageNames.CSharp);
         Assert.False(newDoc.TryGetText(out currentText));
 
         // now access text directly (force it to be constructed)
-        var actualText = await newDoc.GetTextAsync();
-        actualVersion = await newDoc.GetTextVersionAsync();
+        var actualText = await newDoc.GetTextAsync(TestContext.Current.CancellationToken);
+        actualVersion = await newDoc.GetTextVersionAsync(TestContext.Current.CancellationToken);
 
         // prove constructing text did not introduce a new version
         Assert.Equal(currentVersion, actualVersion);
@@ -380,7 +380,7 @@ language: LanguageNames.CSharp);
 
         var pws = new WorkspaceWithPartialSemantics(ws.CurrentSolution);
         var proj = pws.CurrentSolution.GetProject(projid);
-        var comp = await proj.GetCompilationAsync();
+        var comp = await proj.GetCompilationAsync(TestContext.Current.CancellationToken);
 
         // change language version
         var parseOptions = proj.ParseOptions as CS.CSharpParseOptions;
@@ -434,7 +434,7 @@ language: LanguageNames.CSharp);
         var appliedDoc = ws.CurrentSolution.GetDocument(originalDoc.Id);
         Assert.Equal(newName, appliedDoc.Name);
 
-        await Task.WhenAny(tcs.Task, Task.Delay(1000));
+        await Task.WhenAny(tcs.Task, Task.Delay(1000, TestContext.Current.CancellationToken));
         Assert.True(tcs.Task.IsCompleted && tcs.Task.Result);
     }
 
@@ -469,7 +469,7 @@ language: LanguageNames.CSharp);
         Assert.Equal("A", appliedDoc.Folders[0]);
         Assert.Equal("B", appliedDoc.Folders[1]);
 
-        await Task.WhenAny(tcs.Task, Task.Delay(1000));
+        await Task.WhenAny(tcs.Task, Task.Delay(1000, TestContext.Current.CancellationToken));
         Assert.True(tcs.Task.IsCompleted && tcs.Task.Result);
     }
 
@@ -501,7 +501,7 @@ language: LanguageNames.CSharp);
         var appliedDoc = ws.CurrentSolution.GetDocument(originalDoc.Id);
         Assert.Equal(newPath, appliedDoc.FilePath);
 
-        await Task.WhenAny(tcs.Task, Task.Delay(1000));
+        await Task.WhenAny(tcs.Task, Task.Delay(1000, TestContext.Current.CancellationToken));
         Assert.True(tcs.Task.IsCompleted && tcs.Task.Result);
     }
 
@@ -532,7 +532,7 @@ language: LanguageNames.CSharp);
         var appliedDoc = ws.CurrentSolution.GetDocument(originalDoc.Id);
         Assert.Equal(SourceCodeKind.Script, appliedDoc.SourceCodeKind);
 
-        await Task.WhenAny(tcs.Task, Task.Delay(1000));
+        await Task.WhenAny(tcs.Task, Task.Delay(1000, TestContext.Current.CancellationToken));
         Assert.True(tcs.Task.IsCompleted && tcs.Task.Result);
     }
 
@@ -602,8 +602,8 @@ language: LanguageNames.CSharp);
         var vbProj = csProj.Solution.AddProject("VbProj", "VbProj", LanguageNames.VisualBasic)
             .AddProjectReference(new ProjectReference(csProj.Id));
         vbProj = vbProj.WithCompilationOptions(vbProj.CompilationOptions.WithOutputKind(OutputKind.DynamicallyLinkedLibrary));
-        var comp = (await vbProj.GetCompilationAsync())!;
-        var diagnostics = comp.GetDiagnostics();
+        var comp = (await vbProj.GetCompilationAsync(TestContext.Current.CancellationToken))!;
+        var diagnostics = comp.GetDiagnostics(TestContext.Current.CancellationToken);
         Assert.Empty(diagnostics);
     }
 }

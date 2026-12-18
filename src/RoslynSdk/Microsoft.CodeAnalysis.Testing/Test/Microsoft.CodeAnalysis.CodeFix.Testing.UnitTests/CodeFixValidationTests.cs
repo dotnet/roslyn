@@ -50,7 +50,7 @@ namespace Microsoft.CodeAnalysis.Testing
                     TestCode = ReplaceThisWithBaseTestCode,
                     FixedCode = ReplaceThisWithBaseFixedCode,
                     CodeActionValidationMode = CodeActionValidationMode.Full,
-                }.RunAsync();
+                }.RunAsync(TestContext.Current.CancellationToken);
             });
 
             Assert.Equal(
@@ -119,7 +119,7 @@ namespace Microsoft.CodeAnalysis.Testing
                     TestCode = ReplaceThisWithBaseTestCode,
                     FixedCode = ReplaceThisWithBaseFixedCode,
                     CodeActionValidationMode = CodeActionValidationMode.Full,
-                }.RunAsync();
+                }.RunAsync(TestContext.Current.CancellationToken);
             });
 
             Assert.Equal(
@@ -185,7 +185,7 @@ namespace Microsoft.CodeAnalysis.Testing
                 TestCode = ReplaceThisWithBaseTestCode,
                 FixedCode = ReplaceThisWithBaseFixedCode,
                 CodeActionValidationMode = CodeActionValidationMode.Full,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -199,7 +199,7 @@ namespace Microsoft.CodeAnalysis.Testing
                     TestCode = ReplaceThisWithBaseTestCode,
                     FixedCode = ReplaceThisWithBaseFixedCode,
                     CodeActionValidationMode = CodeActionValidationMode.SemanticStructure,
-                }.RunAsync();
+                }.RunAsync(TestContext.Current.CancellationToken);
             });
 
             Assert.Equal(
@@ -255,7 +255,7 @@ namespace Microsoft.CodeAnalysis.Testing
                 TestCode = ReplaceThisWithBaseTestCode,
                 FixedCode = ReplaceThisWithBaseFixedCode,
                 CodeActionValidationMode = CodeActionValidationMode.SemanticStructure,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -267,7 +267,7 @@ namespace Microsoft.CodeAnalysis.Testing
                 TestCode = ReplaceThisWithBaseTestCode,
                 FixedCode = ReplaceThisWithBaseFixedCode,
                 CodeActionValidationMode = CodeActionValidationMode.SemanticStructure,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -279,7 +279,7 @@ namespace Microsoft.CodeAnalysis.Testing
                 TestCode = ReplaceThisWithBaseTestCode,
                 FixedCode = ReplaceThisWithBaseFixedCode,
                 CodeActionValidationMode = CodeActionValidationMode.None,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -291,7 +291,7 @@ namespace Microsoft.CodeAnalysis.Testing
                 TestCode = ReplaceThisWithBaseTestCode,
                 FixedCode = ReplaceThisWithBaseFixedCode,
                 CodeActionValidationMode = CodeActionValidationMode.None,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -303,7 +303,7 @@ namespace Microsoft.CodeAnalysis.Testing
                 TestCode = ReplaceThisWithBaseTestCode,
                 FixedCode = ReplaceThisWithBaseFixedCode,
                 CodeActionValidationMode = CodeActionValidationMode.None,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [DiagnosticAnalyzer(LanguageNames.CSharp)]

@@ -79,7 +79,7 @@ public sealed class PreviewWorkspaceTests
         var text = "class C {}";
         var changedSolution = previewWorkspace.CurrentSolution.Projects.First().Documents.First().WithText(SourceText.From(text)).Project.Solution;
         Assert.True(previewWorkspace.TryApplyChanges(changedSolution));
-        Assert.Equal(previewWorkspace.CurrentSolution.Projects.First().Documents.First().GetTextAsync().Result.ToString(), text);
+        Assert.Equal(previewWorkspace.CurrentSolution.Projects.First().Documents.First().GetTextAsync(TestContext.Current.CancellationToken).Result.ToString(), text);
 
         var removedSolution = previewWorkspace.CurrentSolution.Projects.First()
                                             .RemoveMetadataReference(previewWorkspace.CurrentSolution.Projects.First().MetadataReferences[0])

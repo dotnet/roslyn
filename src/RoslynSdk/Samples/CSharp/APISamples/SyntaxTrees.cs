@@ -17,8 +17,8 @@ namespace APISamples
         public void FindNodeUsingMembers()
         {
             string text = "class C { void M(int i) { } }";
-            SyntaxTree tree = SyntaxFactory.ParseSyntaxTree(text);
-            CompilationUnitSyntax compilationUnit = (CompilationUnitSyntax)tree.GetRoot();
+            SyntaxTree tree = SyntaxFactory.ParseSyntaxTree(text, cancellationToken: TestContext.Current.CancellationToken);
+            CompilationUnitSyntax compilationUnit = (CompilationUnitSyntax)tree.GetRoot(TestContext.Current.CancellationToken);
             TypeDeclarationSyntax typeDeclaration = (TypeDeclarationSyntax)compilationUnit.Members[0];
             MethodDeclarationSyntax methodDeclaration = (MethodDeclarationSyntax)typeDeclaration.Members[0];
             ParameterSyntax parameter = methodDeclaration.ParameterList.Parameters[0];
@@ -42,8 +42,8 @@ namespace APISamples
         public void UpdateNode()
         {
             string text = "class C { void M() { } }";
-            SyntaxTree tree = SyntaxFactory.ParseSyntaxTree(text);
-            CompilationUnitSyntax root = (CompilationUnitSyntax)tree.GetRoot();
+            SyntaxTree tree = SyntaxFactory.ParseSyntaxTree(text, cancellationToken: TestContext.Current.CancellationToken);
+            CompilationUnitSyntax root = (CompilationUnitSyntax)tree.GetRoot(TestContext.Current.CancellationToken);
             MethodDeclarationSyntax method = root
                 .DescendantNodes()
                 .OfType<MethodDeclarationSyntax>()
@@ -63,15 +63,15 @@ namespace APISamples
 
             root = root.ReplaceNode(method, newMethod);
             tree = tree.WithRootAndOptions(root, tree.Options);
-            Assert.Equal("class C { void NewMethodName() { } }", tree.GetText().ToString());
+            Assert.Equal("class C { void NewMethodName() { } }", tree.GetText(TestContext.Current.CancellationToken).ToString());
         }
 
         [Fact]
         public void InsertNode()
         {
             string text = "class C { void M() { } }";
-            SyntaxTree tree = SyntaxFactory.ParseSyntaxTree(text);
-            CompilationUnitSyntax root = (CompilationUnitSyntax)tree.GetRoot();
+            SyntaxTree tree = SyntaxFactory.ParseSyntaxTree(text, cancellationToken: TestContext.Current.CancellationToken);
+            CompilationUnitSyntax root = (CompilationUnitSyntax)tree.GetRoot(TestContext.Current.CancellationToken);
             ClassDeclarationSyntax classNode = root.ChildNodes().First() as ClassDeclarationSyntax;
 
             MethodDeclarationSyntax newMethod = SyntaxFactory.MethodDeclaration(SyntaxFactory.ParseTypeName("int"), SyntaxFactory.Identifier("NewMethod"))
@@ -103,7 +103,7 @@ namespace APISamples
     int NewMethod()
     {
     }
-}", tree.GetText().ToString());
+}", tree.GetText(TestContext.Current.CancellationToken).ToString());
         }
 
         [Fact]
@@ -124,8 +124,8 @@ struct S
         public void TransformTreeUsingSyntaxRewriter()
         {
             string text = "class C { void M() { } int field; }";
-            SyntaxTree tree = SyntaxFactory.ParseSyntaxTree(text);
-            SyntaxNode newRoot = new RemoveMethodsRewriter().Visit(tree.GetRoot());
+            SyntaxTree tree = SyntaxFactory.ParseSyntaxTree(text, cancellationToken: TestContext.Current.CancellationToken);
+            SyntaxNode newRoot = new RemoveMethodsRewriter().Visit(tree.GetRoot(TestContext.Current.CancellationToken));
             Assert.Equal("class C { int field; }", newRoot.ToFullString());
         }
 

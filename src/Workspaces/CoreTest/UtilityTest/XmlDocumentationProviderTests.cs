@@ -38,7 +38,7 @@ public sealed class XmlDocumentationProviderTests
         var compilation = CSharpCompilation.Create(nameof(XmlDocumentationProviderReturnsEntireMemberNode), references: [portableExecutableReference]);
 
         // Verify we can parse it and it contains a single node
-        var xml = compilation.GetTypeByMetadataName("Microsoft.CodeAnalysis.AdditionalTextFile")!.GetDocumentationCommentXml();
+        var xml = compilation.GetTypeByMetadataName("Microsoft.CodeAnalysis.AdditionalTextFile")!.GetDocumentationCommentXml(cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(xml);
         var xmlDocument = XDocument.Parse(xml);
         Assert.Equal("member", xmlDocument.Root!.Name.LocalName);

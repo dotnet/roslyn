@@ -61,23 +61,23 @@ class Program
     {
         var i = 0; i += 1;
     }
-}");
+}", cancellationToken: TestContext.Current.CancellationToken);
             CSharpCompilation compilation = CSharpCompilation.Create("MyCompilation",
                 syntaxTrees: new[] { tree }, references: new[] { Mscorlib });
             SemanticModel model = compilation.GetSemanticModel(tree);
 
             // Get IdentifierNameSyntax corresponding to the identifier 'var' above.
-            IdentifierNameSyntax identifier = tree.GetRoot()
+            IdentifierNameSyntax identifier = tree.GetRoot(TestContext.Current.CancellationToken)
                 .DescendantNodes().OfType<IdentifierNameSyntax>()
                 .Single(i => i.IsVar);
 
             // Use GetTypeInfo() to get TypeSymbol corresponding to the identifier 'var' above.
-            ITypeSymbol type = model.GetTypeInfo(identifier).Type;
+            ITypeSymbol type = model.GetTypeInfo(identifier, TestContext.Current.CancellationToken).Type;
             Assert.Equal(SpecialType.System_Int32, type.SpecialType);
             Assert.Equal("int", type.ToDisplayString());
 
             // Alternately, use GetSymbolInfo() to get TypeSymbol corresponding to identifier 'var' above.
-            type = (ITypeSymbol)model.GetSymbolInfo(identifier).Symbol;
+            type = (ITypeSymbol)model.GetSymbolInfo(identifier, TestContext.Current.CancellationToken).Symbol;
             Assert.Equal(SpecialType.System_Int32, type.SpecialType);
             Assert.Equal("int", type.ToDisplayString());
         }
@@ -93,19 +93,19 @@ class Program
     {
         var i = 0; i += 1;
     }
-}");
+}", cancellationToken: TestContext.Current.CancellationToken);
             CSharpCompilation compilation = CSharpCompilation.Create("MyCompilation")
                 .AddReferences(Mscorlib)
                 .AddSyntaxTrees(tree);
             SemanticModel model = compilation.GetSemanticModel(tree);
 
             // Get VariableDeclaratorSyntax corresponding to the statement 'var i = ...' above.
-            VariableDeclaratorSyntax variableDeclarator = tree.GetRoot()
+            VariableDeclaratorSyntax variableDeclarator = tree.GetRoot(TestContext.Current.CancellationToken)
                 .DescendantNodes().OfType<VariableDeclaratorSyntax>()
                 .Single();
 
             // Get TypeSymbol corresponding to 'var i' above.
-            ITypeSymbol type = ((ILocalSymbol)model.GetDeclaredSymbol(variableDeclarator)).Type;
+            ITypeSymbol type = ((ILocalSymbol)model.GetDeclaredSymbol(variableDeclarator, TestContext.Current.CancellationToken)).Type;
             Assert.Equal(SpecialType.System_Int32, type.SpecialType);
             Assert.Equal("int", type.ToDisplayString());
         }
@@ -135,37 +135,37 @@ class Program
                 .AddMetadataReference(projectId, Mscorlib)
                 .AddDocument(documentId, "MyFile.cs", source);
             Document document = solution.GetDocument(documentId);
-            SemanticModel model = (SemanticModel)await document.GetSemanticModelAsync();
+            SemanticModel model = (SemanticModel)await document.GetSemanticModelAsync(TestContext.Current.CancellationToken);
 
             // Get BinaryExpressionSyntax corresponding to the expression 's[0] + d' above.
-            BinaryExpressionSyntax addExpression = (await document.GetSyntaxRootAsync())
+            BinaryExpressionSyntax addExpression = (await document.GetSyntaxRootAsync(TestContext.Current.CancellationToken))
                 .DescendantNodes().OfType<BinaryExpressionSyntax>().Single();
 
             // Get TypeSymbol corresponding to expression 's[0] + d' above.
-            TypeInfo expressionTypeInfo = model.GetTypeInfo(addExpression);
+            TypeInfo expressionTypeInfo = model.GetTypeInfo(addExpression, TestContext.Current.CancellationToken);
             ITypeSymbol expressionType = expressionTypeInfo.Type;
             Assert.Equal(SpecialType.System_Double, expressionType.SpecialType);
             Assert.Equal("double", expressionType.ToDisplayString());
             Assert.Equal(SpecialType.System_Double, expressionTypeInfo.ConvertedType.SpecialType);
 
-            Conversion conversion = model.GetConversion(addExpression);
+            Conversion conversion = model.GetConversion(addExpression, TestContext.Current.CancellationToken);
             Assert.True(conversion.IsIdentity);
 
             // Get IdentifierNameSyntax corresponding to the variable 'd' in expression 's[0] + d' above.
             IdentifierNameSyntax identifier = (IdentifierNameSyntax)addExpression.Right;
 
             // Use GetTypeInfo() to get TypeSymbol corresponding to variable 'd' above.
-            TypeInfo variableTypeInfo = model.GetTypeInfo(identifier);
+            TypeInfo variableTypeInfo = model.GetTypeInfo(identifier, TestContext.Current.CancellationToken);
             ITypeSymbol variableType = variableTypeInfo.Type;
             Assert.Equal(SpecialType.System_Double, variableType.SpecialType);
             Assert.Equal("double", variableType.ToDisplayString());
             Assert.Equal(SpecialType.System_Double, variableTypeInfo.ConvertedType.SpecialType);
 
-            conversion = model.GetConversion(identifier);
+            conversion = model.GetConversion(identifier, TestContext.Current.CancellationToken);
             Assert.True(conversion.IsIdentity);
 
             // Alternately, use GetSymbolInfo() to get TypeSymbol corresponding to variable 'd' above.
-            variableType = ((ILocalSymbol)model.GetSymbolInfo(identifier).Symbol).Type;
+            variableType = ((ILocalSymbol)model.GetSymbolInfo(identifier, TestContext.Current.CancellationToken).Symbol).Type;
             Assert.Equal(SpecialType.System_Double, variableType.SpecialType);
             Assert.Equal("double", variableType.ToDisplayString());
 
@@ -173,29 +173,29 @@ class Program
             ElementAccessExpressionSyntax elementAccess = (ElementAccessExpressionSyntax)addExpression.Left;
 
             // Use GetTypeInfo() to get TypeSymbol corresponding to 's[0]' above.
-            expressionTypeInfo = model.GetTypeInfo(elementAccess);
+            expressionTypeInfo = model.GetTypeInfo(elementAccess, TestContext.Current.CancellationToken);
             expressionType = expressionTypeInfo.Type;
             Assert.Equal(SpecialType.System_Int16, expressionType.SpecialType);
             Assert.Equal("short", expressionType.ToDisplayString());
             Assert.Equal(SpecialType.System_Double, expressionTypeInfo.ConvertedType.SpecialType);
 
-            conversion = model.GetConversion(elementAccess);
+            conversion = model.GetConversion(elementAccess, TestContext.Current.CancellationToken);
             Assert.True(conversion.IsImplicit && conversion.IsNumeric);
 
             // Get IdentifierNameSyntax corresponding to the parameter 's' in expression 's[0] + d' above.
             identifier = (IdentifierNameSyntax)elementAccess.Expression;
 
             // Use GetTypeInfo() to get TypeSymbol corresponding to parameter 's' above.
-            variableTypeInfo = model.GetTypeInfo(identifier);
+            variableTypeInfo = model.GetTypeInfo(identifier, TestContext.Current.CancellationToken);
             variableType = variableTypeInfo.Type;
             Assert.Equal("short[]", variableType.ToDisplayString());
             Assert.Equal("short[]", variableTypeInfo.ConvertedType.ToDisplayString());
 
-            conversion = model.GetConversion(identifier);
+            conversion = model.GetConversion(identifier, TestContext.Current.CancellationToken);
             Assert.True(conversion.IsIdentity);
 
             // Alternately, use GetSymbolInfo() to get TypeSymbol corresponding to parameter 's' above.
-            variableType = ((IParameterSymbol)model.GetSymbolInfo(identifier).Symbol).Type;
+            variableType = ((IParameterSymbol)model.GetSymbolInfo(identifier, TestContext.Current.CancellationToken).Symbol).Type;
             Assert.Equal("short[]", variableType.ToDisplayString());
             Assert.Equal(SpecialType.System_Int16, ((IArrayTypeSymbol)variableType).ElementType.SpecialType);
         }
@@ -218,7 +218,7 @@ class Program
         // What symbols are in scope here?
     }
 }";
-            SyntaxTree tree = SyntaxFactory.ParseSyntaxTree(source);
+            SyntaxTree tree = SyntaxFactory.ParseSyntaxTree(source, cancellationToken: TestContext.Current.CancellationToken);
             CSharpCompilation compilation = CSharpCompilation.Create("MyCompilation",
                 syntaxTrees: new[] { tree }, references: new[] { Mscorlib });
             SemanticModel model = compilation.GetSemanticModel(tree);
@@ -306,7 +306,7 @@ class Program
         c.ToString();
     }
 }";
-            SyntaxTree tree = SyntaxFactory.ParseSyntaxTree(source);
+            SyntaxTree tree = SyntaxFactory.ParseSyntaxTree(source, cancellationToken: TestContext.Current.CancellationToken);
             CSharpCompilation compilation = CSharpCompilation.Create("MyCompilation")
                 .AddReferences(Mscorlib)
                 .AddSyntaxTrees(tree);
@@ -316,10 +316,10 @@ class Program
             int position = source.IndexOf("c.ToString()");
 
             // Get IdentifierNameSyntax corresponding to identifier 'c' above.
-            IdentifierNameSyntax identifier = (IdentifierNameSyntax)tree.GetRoot().FindToken(position).Parent;
+            IdentifierNameSyntax identifier = (IdentifierNameSyntax)tree.GetRoot(TestContext.Current.CancellationToken).FindToken(position).Parent;
 
             // Get TypeSymbol corresponding to variable 'c' above.
-            ITypeSymbol type = model.GetTypeInfo(identifier).Type;
+            ITypeSymbol type = model.GetTypeInfo(identifier, TestContext.Current.CancellationToken).Type;
 
             // Get symbols for 'accessible' members on the above TypeSymbol.
             System.Collections.Immutable.ImmutableArray<ISymbol> symbols = model.LookupSymbols(position, container: type,
@@ -358,21 +358,21 @@ class C2
 class Program
 {
     static void Main() { }
-}");
+}", cancellationToken: TestContext.Current.CancellationToken);
             CSharpCompilation compilation = CSharpCompilation.Create("MyCompilation",
                 syntaxTrees: new[] { tree }, references: new[] { Mscorlib });
             SemanticModel model = compilation.GetSemanticModel(tree);
 
             // Get MethodDeclarationSyntax corresponding to method C1.M2() above.
-            MethodDeclarationSyntax methodDeclaration = tree.GetRoot()
+            MethodDeclarationSyntax methodDeclaration = tree.GetRoot(TestContext.Current.CancellationToken)
                 .DescendantNodes().OfType<ClassDeclarationSyntax>().Single(c => c.Identifier.ValueText == "C1")
                 .DescendantNodes().OfType<MethodDeclarationSyntax>().Single(m => m.Identifier.ValueText == "M2");
 
             // Get MethodSymbol corresponding to method C1.M2() above.
-            IMethodSymbol method = model.GetDeclaredSymbol(methodDeclaration);
+            IMethodSymbol method = model.GetDeclaredSymbol(methodDeclaration, TestContext.Current.CancellationToken);
 
             // Get all InvocationExpressionSyntax in the above code.
-            IEnumerable<InvocationExpressionSyntax> allInvocations = tree.GetRoot()
+            IEnumerable<InvocationExpressionSyntax> allInvocations = tree.GetRoot(TestContext.Current.CancellationToken)
                 .DescendantNodes().OfType<InvocationExpressionSyntax>();
 
             // Use GetSymbolInfo() to find invocations of method C1.M2() above.
@@ -437,16 +437,16 @@ class Program
             Document document1 = project1.GetDocument(document1Id);
 
             // Get MethodDeclarationSyntax corresponding to the 'MethodThatWeAreTryingToFind'.
-            MethodDeclarationSyntax methodDeclaration = (await document1.GetSyntaxRootAsync())
+            MethodDeclarationSyntax methodDeclaration = (await document1.GetSyntaxRootAsync(TestContext.Current.CancellationToken))
                 .DescendantNodes().OfType<MethodDeclarationSyntax>()
                 .Single(m => m.Identifier.ValueText == "MethodThatWeAreTryingToFind");
 
             // Get MethodSymbol corresponding to the 'MethodThatWeAreTryingToFind'.
-            IMethodSymbol method = (IMethodSymbol)(await document1.GetSemanticModelAsync())
-                .GetDeclaredSymbol(methodDeclaration);
+            IMethodSymbol method = (IMethodSymbol)(await document1.GetSemanticModelAsync(TestContext.Current.CancellationToken))
+                .GetDeclaredSymbol(methodDeclaration, TestContext.Current.CancellationToken);
 
             // Find all references to the 'MethodThatWeAreTryingToFind' in the solution.
-            IEnumerable<ReferencedSymbol> methodReferences = await SymbolFinder.FindReferencesAsync(method, solution);
+            IEnumerable<ReferencedSymbol> methodReferences = await SymbolFinder.FindReferencesAsync(method, solution, TestContext.Current.CancellationToken);
             Assert.Single(methodReferences);
             ReferencedSymbol methodReference = methodReferences.Single();
             Assert.Equal(3, methodReference.Locations.Count());
@@ -488,7 +488,7 @@ class Program
         };
         a();
     }
-}");
+}", cancellationToken: TestContext.Current.CancellationToken);
             CSharpCompilation compilation = CSharpCompilation.Create("MyCompilation")
                 .AddReferences(Mscorlib)
                 .AddSyntaxTrees(tree);
@@ -501,7 +501,7 @@ class Program
                 Namespace = "System.Threading.Tasks"
             };
 
-            walker.Visit(tree.GetRoot());
+            walker.Visit(tree.GetRoot(TestContext.Current.CancellationToken));
             Assert.Equal(@"
 Line 8: Task.Factory.StartNew(a)
 Line 9: t.Wait()
@@ -591,7 +591,7 @@ class Program
         NS1.C c = new NS1.C();
         c.ToString();
     }
-}");
+}", cancellationToken: TestContext.Current.CancellationToken);
             CSharpCompilation compilation = CSharpCompilation.Create("MyCompilation",
                 syntaxTrees: new[] { tree }, references: new[] { Mscorlib });
             StringBuilder results = new StringBuilder();
@@ -648,14 +648,14 @@ class Program
         var i = 0.0;
         i += 1 + 2L;
     }
-}");
+}", cancellationToken: TestContext.Current.CancellationToken);
             CSharpCompilation compilation = CSharpCompilation.Create("MyCompilation")
                 .AddReferences(Mscorlib)
                 .AddSyntaxTrees(tree);
             SemanticModel model = compilation.GetSemanticModel(tree);
             ExpressionWalker walker = new ExpressionWalker() { SemanticModel = model };
 
-            walker.Visit(tree.GetRoot());
+            walker.Visit(tree.GetRoot(TestContext.Current.CancellationToken));
             Assert.Equal(@"
 PredefinedTypeSyntax void has type void
 IdentifierNameSyntax var has type double
@@ -712,10 +712,10 @@ class Program
         i += 1 + 2L;
     }
 }";
-            SyntaxTree tree1 = SyntaxFactory.ParseSyntaxTree(source);
-            SyntaxTree tree2 = SyntaxFactory.ParseSyntaxTree(source);
-            SyntaxNode node1 = tree1.GetRoot();
-            SyntaxNode node2 = tree2.GetRoot();
+            SyntaxTree tree1 = SyntaxFactory.ParseSyntaxTree(source, cancellationToken: TestContext.Current.CancellationToken);
+            SyntaxTree tree2 = SyntaxFactory.ParseSyntaxTree(source, cancellationToken: TestContext.Current.CancellationToken);
+            SyntaxNode node1 = tree1.GetRoot(TestContext.Current.CancellationToken);
+            SyntaxNode node2 = tree2.GetRoot(TestContext.Current.CancellationToken);
 
             // Compare trees and nodes that are identical.
             Assert.True(tree1.IsEquivalentTo(tree2));
@@ -734,8 +734,8 @@ class Program
         var i = 0.0;
         i += 1 + 2L;
     }
-}");
-            SyntaxNode node3 = tree3.GetRoot();
+}", cancellationToken: TestContext.Current.CancellationToken);
+            SyntaxNode node3 = tree3.GetRoot(TestContext.Current.CancellationToken);
 
             // Compare trees and nodes that are identical except for trivia.
             Assert.True(tree1.IsEquivalentTo(tree3)); // Trivia differences are ignored.
@@ -750,8 +750,8 @@ class Program
     static void Main()
     {
     }
-}");
-            SyntaxNode node4 = tree4.GetRoot();
+}", cancellationToken: TestContext.Current.CancellationToken);
+            SyntaxNode node4 = tree4.GetRoot(TestContext.Current.CancellationToken);
 
             // Compare trees and nodes that are identical at the top-level.
             Assert.True(tree1.IsEquivalentTo(tree4, topLevel: true)); // Only top-level nodes are considered.
@@ -782,9 +782,9 @@ class Program
     {
         // Third Comment
     }
-}");
+}", cancellationToken: TestContext.Current.CancellationToken);
             CommentWalker walker = new CommentWalker();
-            walker.Visit(tree.GetRoot());
+            walker.Visit(tree.GetRoot(TestContext.Current.CancellationToken));
 
             Assert.Equal(@"
 /// <summary>First Comment</summary> (Parent Token: ClassKeyword) (Structured)
@@ -846,17 +846,17 @@ class Program
     {
         var c = new C(); Console.WriteLine(c.ToString());
     }
-}");
+}", cancellationToken: TestContext.Current.CancellationToken);
             CSharpCompilation compilation = CSharpCompilation.Create("MyCompilation",
                 syntaxTrees: new[] { tree }, references: new[] { Mscorlib });
             SemanticModel model = compilation.GetSemanticModel(tree);
 
             // Get VariableDeclaratorSyntax corresponding to the statement 'var c = ...' above.
-            VariableDeclaratorSyntax variableDeclarator = tree.GetRoot()
+            VariableDeclaratorSyntax variableDeclarator = tree.GetRoot(TestContext.Current.CancellationToken)
                 .DescendantNodes().OfType<VariableDeclaratorSyntax>().Single();
 
             // Get TypeSymbol corresponding to 'var c' above.
-            ITypeSymbol type = ((ILocalSymbol)model.GetDeclaredSymbol(variableDeclarator)).Type;
+            ITypeSymbol type = ((ILocalSymbol)model.GetDeclaredSymbol(variableDeclarator, TestContext.Current.CancellationToken)).Type;
 
             ITypeSymbol expectedType = compilation.GetTypeByMetadataName("C");
             Assert.True(type.Equals(expectedType));
@@ -878,16 +878,16 @@ class Program
         var c = new C(); Console.WriteLine(c.ToString());
     }
 }";
-            SyntaxTree tree = SyntaxFactory.ParseSyntaxTree(source);
-            SyntaxTree other = SyntaxFactory.ParseSyntaxTree(source);
+            SyntaxTree tree = SyntaxFactory.ParseSyntaxTree(source, cancellationToken: TestContext.Current.CancellationToken);
+            SyntaxTree other = SyntaxFactory.ParseSyntaxTree(source, cancellationToken: TestContext.Current.CancellationToken);
             CSharpCompilation compilation = CSharpCompilation.Create("MyCompilation")
                 .AddReferences(Mscorlib)
                 .AddSyntaxTrees(tree);
             SemanticModel model = compilation.GetSemanticModel(tree);
 
-            SyntaxNode nodeFromTree = tree.GetRoot();
+            SyntaxNode nodeFromTree = tree.GetRoot(TestContext.Current.CancellationToken);
             SyntaxToken tokenNotFromTree = SyntaxFactory.Token(SyntaxKind.ClassKeyword);
-            SyntaxNode nodeNotFromTree = other.GetRoot();
+            SyntaxNode nodeNotFromTree = other.GetRoot(TestContext.Current.CancellationToken);
 
             Assert.Equal(nodeFromTree.SyntaxTree, tree);
             Assert.Equal(nodeFromTree.SyntaxTree, model.SyntaxTree);
@@ -909,13 +909,13 @@ class Program
         var @long = 1L; Console.WriteLine(@long);
     }
 }";
-            SyntaxTree tree = SyntaxFactory.ParseSyntaxTree(source);
+            SyntaxTree tree = SyntaxFactory.ParseSyntaxTree(source, cancellationToken: TestContext.Current.CancellationToken);
 
             // Get token corresponding to identifier '@long' above.
-            SyntaxToken token1 = tree.GetRoot().FindToken(source.IndexOf("@long"));
+            SyntaxToken token1 = tree.GetRoot(TestContext.Current.CancellationToken).FindToken(source.IndexOf("@long"));
 
             // Get token corresponding to literal '1L' above.
-            SyntaxToken token2 = tree.GetRoot().FindToken(source.IndexOf("1L"));
+            SyntaxToken token2 = tree.GetRoot(TestContext.Current.CancellationToken).FindToken(source.IndexOf("1L"));
 
             Assert.Equal("String", token1.Value.GetType().Name);
             Assert.Equal("long", token1.Value);
@@ -938,10 +938,10 @@ class Program
     public static void Main()
     {
     }
-}", path: "MyCodeFile.cs");
+}", path: "MyCodeFile.cs", cancellationToken: TestContext.Current.CancellationToken);
 
             // Get BlockSyntax corresponding to the method block for 'void Main()' above.
-            BlockSyntax node = (BlockSyntax)tree.GetRoot().DescendantNodes().Last();
+            BlockSyntax node = (BlockSyntax)tree.GetRoot(TestContext.Current.CancellationToken).DescendantNodes().Last();
 
             // Use GetLocation() and GetLineSpan() to get file, line and column info for above BlockSyntax.
             Location location = node.GetLocation();
@@ -959,7 +959,7 @@ class Program
             Assert.Equal(4, lineSpan.StartLinePosition.Character);
 
             // Yet another way to get file, line and column info from any span.
-            lineSpan = tree.GetLineSpan(node.Span);
+            lineSpan = tree.GetLineSpan(node.Span, TestContext.Current.CancellationToken);
             Assert.Equal("MyCodeFile.cs", lineSpan.Path);
             Assert.Equal(5, lineSpan.EndLinePosition.Line);
             Assert.Equal(5, lineSpan.EndLinePosition.Character);
@@ -994,8 +994,8 @@ class Program
     {
         
     }
-}", path: "MyCodeFile.cs");
-            SourceText text = tree.GetText();
+}", path: "MyCodeFile.cs", cancellationToken: TestContext.Current.CancellationToken);
+            SourceText text = tree.GetText(TestContext.Current.CancellationToken);
             Assert.Equal(8, text.Lines.Count);
 
             // Enumerate empty lines.
@@ -1025,9 +1025,9 @@ class Program
 }
 struct S
 {
-}");
+}", cancellationToken: TestContext.Current.CancellationToken);
             IfStatementIfKeywordAndTypeDeclarationWalker walker = new IfStatementIfKeywordAndTypeDeclarationWalker();
-            walker.Visit(tree.GetRoot());
+            walker.Visit(tree.GetRoot(TestContext.Current.CancellationToken));
 
             Assert.Equal(@"
 Visiting ClassDeclarationSyntax (Kind = ClassDeclaration)
@@ -1136,15 +1136,15 @@ class Program
                 .AddMetadataReference(projectId, Mscorlib)
                 .AddDocument(documentId, "MyFile.cs", source);
             Document document = solution.GetDocument(documentId);
-            SyntaxNode root = await document.GetSyntaxRootAsync();
-            SemanticModel model = (SemanticModel)await document.GetSemanticModelAsync();
+            SyntaxNode root = await document.GetSyntaxRootAsync(TestContext.Current.CancellationToken);
+            SemanticModel model = (SemanticModel)await document.GetSemanticModelAsync(TestContext.Current.CancellationToken);
 
             // Get StructDeclarationSyntax corresponding to 'struct S' above.
             StructDeclarationSyntax structDeclaration = root.DescendantNodes()
                 .OfType<StructDeclarationSyntax>().Single();
 
             // Get TypeSymbol corresponding to 'struct S' above.
-            INamedTypeSymbol structType = model.GetDeclaredSymbol(structDeclaration);
+            INamedTypeSymbol structType = model.GetDeclaredSymbol(structDeclaration, TestContext.Current.CancellationToken);
 
             // Use ToDisplayString() to get fully qualified name.
             Assert.Equal("NS.C<T>.S<U>", structType.ToDisplayString());
@@ -1155,7 +1155,7 @@ class Program
                 .OfType<VariableDeclaratorSyntax>().Single();
 
             // Get TypeSymbol corresponding to above VariableDeclaratorSyntax.
-            ITypeSymbol variableType = ((ILocalSymbol)model.GetDeclaredSymbol(variableDeclarator)).Type;
+            ITypeSymbol variableType = ((ILocalSymbol)model.GetDeclaredSymbol(variableDeclarator, TestContext.Current.CancellationToken)).Type;
 
             Assert.False(variableType.Equals(structType)); // Type of variable is a closed generic type while that of the struct is an open generic type.
             Assert.True(variableType.OriginalDefinition.Equals(structType)); // OriginalDefinition for a closed generic type points to corresponding open generic type.
@@ -1189,27 +1189,27 @@ class Program
 }
 ";
 
-            SyntaxTree tree = SyntaxFactory.ParseSyntaxTree(source);
+            SyntaxTree tree = SyntaxFactory.ParseSyntaxTree(source, cancellationToken: TestContext.Current.CancellationToken);
             CSharpCompilation compilation = CSharpCompilation.Create("MyCompilation", new[] { tree }, new[] { Mscorlib });
             SemanticModel model = compilation.GetSemanticModel(tree);
 
-            IEnumerable<InvocationExpressionSyntax> allInvocations = tree.GetRoot().DescendantNodes().OfType<InvocationExpressionSyntax>();
+            IEnumerable<InvocationExpressionSyntax> allInvocations = tree.GetRoot(TestContext.Current.CancellationToken).DescendantNodes().OfType<InvocationExpressionSyntax>();
             // Below, we expect to find that the Method taking an int was selected.
             // We can confidently index into the invocations because we are following the source line-by-line. This is not always a safe practice.
             InvocationExpressionSyntax intInvocation = allInvocations.ElementAt(0);
-            SymbolInfo info = model.GetSymbolInfo(intInvocation);
+            SymbolInfo info = model.GetSymbolInfo(intInvocation, TestContext.Current.CancellationToken);
             Assert.NotNull(info.Symbol);
             Assert.Equal("Program.Identity(int)", info.Symbol.ToDisplayString());
 
             // Below, we expect to find that the Method taking a char was selected.
             InvocationExpressionSyntax charInvocation = allInvocations.ElementAt(1);
-            info = model.GetSymbolInfo(charInvocation);
+            info = model.GetSymbolInfo(charInvocation, TestContext.Current.CancellationToken);
             Assert.NotNull(info.Symbol);
             Assert.Equal("Program.Identity(char)", info.Symbol.ToDisplayString());
 
             // Below, we expect to find that no suitable Method was found, and therefore none were selected.
             InvocationExpressionSyntax stringInvocation = allInvocations.ElementAt(2);
-            info = model.GetSymbolInfo(stringInvocation);
+            info = model.GetSymbolInfo(stringInvocation, TestContext.Current.CancellationToken);
             Assert.Null(info.Symbol);
             Assert.Equal(2, info.CandidateSymbols.Length);
             Assert.Equal(CandidateReason.OverloadResolutionFailure, info.CandidateReason);
@@ -1247,26 +1247,26 @@ class Program
        // Perform conversion classification here.
     }
 }";
-            SyntaxTree tree = SyntaxFactory.ParseSyntaxTree(source);
+            SyntaxTree tree = SyntaxFactory.ParseSyntaxTree(source, cancellationToken: TestContext.Current.CancellationToken);
             CSharpCompilation compilation = CSharpCompilation.Create("MyCompilation")
                 .AddReferences(Mscorlib)
                 .AddSyntaxTrees(tree);
             SemanticModel model = compilation.GetSemanticModel(tree);
 
             // Get VariableDeclaratorSyntax corresponding to variable 'ii' above.
-            VariableDeclaratorSyntax variableDeclarator = (VariableDeclaratorSyntax)tree.GetRoot()
+            VariableDeclaratorSyntax variableDeclarator = (VariableDeclaratorSyntax)tree.GetRoot(TestContext.Current.CancellationToken)
                 .FindToken(source.IndexOf("ii")).Parent;
 
             // Get TypeSymbol corresponding to above VariableDeclaratorSyntax.
-            ITypeSymbol targetType = ((ILocalSymbol)model.GetDeclaredSymbol(variableDeclarator)).Type;
+            ITypeSymbol targetType = ((ILocalSymbol)model.GetDeclaredSymbol(variableDeclarator, TestContext.Current.CancellationToken)).Type;
 
             // Perform ClassifyConversion for expressions from within the above SyntaxTree.
-            ExpressionSyntax sourceExpression1 = (ExpressionSyntax)tree.GetRoot()
+            ExpressionSyntax sourceExpression1 = (ExpressionSyntax)tree.GetRoot(TestContext.Current.CancellationToken)
                 .FindToken(source.IndexOf("jj)")).Parent;
             Conversion conversion = model.ClassifyConversion(sourceExpression1, targetType);
             Assert.True(conversion.IsImplicit && conversion.IsNumeric);
 
-            ExpressionSyntax sourceExpression2 = (ExpressionSyntax)tree.GetRoot()
+            ExpressionSyntax sourceExpression2 = (ExpressionSyntax)tree.GetRoot(TestContext.Current.CancellationToken)
                 .FindToken(source.IndexOf("ss)")).Parent;
             conversion = model.ClassifyConversion(sourceExpression2, targetType);
             Assert.False(conversion.Exists);
@@ -1295,7 +1295,7 @@ class Program
 class Program
 {
     static void Main() { }
-}");
+}", cancellationToken: TestContext.Current.CancellationToken);
             CSharpCompilation compilation = CSharpCompilation.Create("MyCompilation",
                 syntaxTrees: new[] { tree }, references: new[] { Mscorlib });
 
@@ -1325,7 +1325,7 @@ class Program
 class Program
 {
     static void Main() { }
-}");
+}", cancellationToken: TestContext.Current.CancellationToken);
             CSharpCompilation compilation = CSharpCompilation.Create("MyCompilation")
                 .AddReferences(Mscorlib)
                 .AddSyntaxTrees(tree);
@@ -1358,7 +1358,7 @@ class Program
             // OR var project = Workspace.LoadStandaloneProject("<Path>").CurrentSolution.Projects.First();
 
             Project project = solution.Projects.Single();
-            Compilation compilation = await project.GetCompilationAsync();
+            Compilation compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
 
             // Get AssemblySymbols for above compilation and the assembly (mscorlib) referenced by it.
             IAssemblySymbol compilationAssembly = compilation.Assembly;
@@ -1367,7 +1367,7 @@ class Program
             Assert.True(compilation.GetTypeByMetadataName("Program").ContainingAssembly.Equals(compilationAssembly));
             Assert.True(compilation.GetTypeByMetadataName("System.Object").ContainingAssembly.Equals(referencedAssembly));
 
-            SyntaxTree tree = await project.Documents.Single().GetSyntaxTreeAsync();
+            SyntaxTree tree = await project.Documents.Single().GetSyntaxTreeAsync(TestContext.Current.CancellationToken);
             Assert.Equal("MyFile.cs", tree.FilePath);
         }
 
@@ -1383,11 +1383,11 @@ class Program
     {
         int i = 0; Console.WriteLine(i);
     }
-}");
+}", cancellationToken: TestContext.Current.CancellationToken);
 
             // Tag all tokens that contain the letter 'i'.
             MyAnnotator rewriter = new MyAnnotator();
-            SyntaxNode oldRoot = tree.GetRoot();
+            SyntaxNode oldRoot = tree.GetRoot(TestContext.Current.CancellationToken);
             SyntaxNode newRoot = rewriter.Visit(oldRoot);
 
             Assert.False(oldRoot.ContainsAnnotations);
@@ -1463,7 +1463,7 @@ class C3 : C2
 {
     public override sealed int F1(short s) { return 2; }
     public override int P1 { get; set; }
-}");
+}", cancellationToken: TestContext.Current.CancellationToken);
             CSharpCompilation compilation = CSharpCompilation.Create("MyCompilation",
                 options: new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary),
                 syntaxTrees: new[] { tree }, references: new[] { Mscorlib });
@@ -1537,7 +1537,7 @@ class C3 : C2, I1
 {
     public override int P1 { get; set; }
     int I1.P1 { get; set; }
-}");
+}", cancellationToken: TestContext.Current.CancellationToken);
             CSharpCompilation compilation = CSharpCompilation.Create("MyCompilation",
                 options: new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary),
                 syntaxTrees: new[] { tree }, references: new[] { Mscorlib });
@@ -1644,19 +1644,19 @@ class Class1
     }
 }
 ";
-            SyntaxTree tree = SyntaxFactory.ParseSyntaxTree(source);
+            SyntaxTree tree = SyntaxFactory.ParseSyntaxTree(source, cancellationToken: TestContext.Current.CancellationToken);
             CSharpCompilation compilation = CSharpCompilation.Create("MyCompilation",
                                                        options: new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary),
                                                        syntaxTrees: new[] { tree },
                                                        references: new[] { Mscorlib });
-            System.Collections.Immutable.ImmutableArray<Diagnostic> diagnostics = compilation.GetDiagnostics();
+            System.Collections.Immutable.ImmutableArray<Diagnostic> diagnostics = compilation.GetDiagnostics(TestContext.Current.CancellationToken);
             Assert.Empty(diagnostics);
             SemanticModel model = compilation.GetSemanticModel(tree);
 
             IMethodSymbol getMethod(string name) => (from declaration in tree.GetRoot().DescendantNodes().OfType<MethodDeclarationSyntax>()
                                                      where declaration.Identifier.Text.Equals(name)
                                                      select model.GetDeclaredSymbol(declaration)).Single();
-            INamedTypeSymbol attributeSymbol = (from declaration in tree.GetRoot().DescendantNodes().OfType<ClassDeclarationSyntax>()
+            INamedTypeSymbol attributeSymbol = (from declaration in tree.GetRoot(TestContext.Current.CancellationToken).DescendantNodes().OfType<ClassDeclarationSyntax>()
                                                 where declaration.Identifier.Text.Equals("ExampleAttribute")
                                                 select model.GetDeclaredSymbol(declaration)).Single();
 
@@ -1687,8 +1687,8 @@ class Class1
             SyntaxTree tree = SyntaxFactory.ParseSyntaxTree(@"
 class C
 {
-}");
-            CompilationUnitSyntax compilationUnit = (CompilationUnitSyntax)tree.GetRoot();
+}", cancellationToken: TestContext.Current.CancellationToken);
+            CompilationUnitSyntax compilationUnit = (CompilationUnitSyntax)tree.GetRoot(TestContext.Current.CancellationToken);
 
             // Get ClassDeclarationSyntax corresponding to 'class C' above.
             ClassDeclarationSyntax classDeclaration = compilationUnit.ChildNodes()
@@ -1731,8 +1731,8 @@ class Program
         int i = 0, j = 0;
         Console.WriteLine((i + j) - (i + j));
     }
-}");
-            CompilationUnitSyntax compilationUnit = (CompilationUnitSyntax)tree.GetRoot();
+}", cancellationToken: TestContext.Current.CancellationToken);
+            CompilationUnitSyntax compilationUnit = (CompilationUnitSyntax)tree.GetRoot(TestContext.Current.CancellationToken);
 
             // Get BinaryExpressionSyntax corresponding to the two addition expressions 'i + j' above.
             BinaryExpressionSyntax addExpression1 = compilationUnit.DescendantNodes()
@@ -1805,20 +1805,20 @@ class C
     {
         y = new C();
     }
-}");
+}", cancellationToken: TestContext.Current.CancellationToken);
             CSharpCompilation compilation = CSharpCompilation.Create("MyCompilation")
                 .AddReferences(Mscorlib)
                 .AddSyntaxTrees(tree);
             SemanticModel model = compilation.GetSemanticModel(tree);
 
             // Get the ClassDeclarationSyntax corresponding to 'class C' above.
-            ClassDeclarationSyntax classDeclaration = tree.GetRoot()
+            ClassDeclarationSyntax classDeclaration = tree.GetRoot(TestContext.Current.CancellationToken)
                 .DescendantNodes().OfType<ClassDeclarationSyntax>()
                 .Single(c => c.Identifier.ToString() == "C");
 
             // Get Symbol corresponding to class C above.
-            INamedTypeSymbol searchSymbol = model.GetDeclaredSymbol(classDeclaration);
-            SyntaxNode oldRoot = tree.GetRoot();
+            INamedTypeSymbol searchSymbol = model.GetDeclaredSymbol(classDeclaration, TestContext.Current.CancellationToken);
+            SyntaxNode oldRoot = tree.GetRoot(TestContext.Current.CancellationToken);
             ClassRenamer rewriter = new ClassRenamer()
             {
                 SearchSymbol = searchSymbol,
@@ -1954,8 +1954,8 @@ class Program
             x = 3;
         else x = 4;
     }
-}");
-            SyntaxNode oldRoot = tree.GetRoot();
+}", cancellationToken: TestContext.Current.CancellationToken);
+            SyntaxNode oldRoot = tree.GetRoot(TestContext.Current.CancellationToken);
             AssignmentStatementRemover rewriter = new AssignmentStatementRemover();
             SyntaxNode newRoot = rewriter.Visit(oldRoot);
 
@@ -2008,7 +2008,7 @@ class Program
 class Program
 {
     static void Main() { }
-}");
+}", cancellationToken: TestContext.Current.CancellationToken);
             CSharpCompilation compilation = CSharpCompilation.Create("MyCompilation",
                 syntaxTrees: new[] { tree }, references: new[] { Mscorlib });
 
@@ -2039,8 +2039,8 @@ class Program
 class C
 {
 }
-#endregion");
-            SyntaxNode oldRoot = tree.GetRoot();
+#endregion", cancellationToken: TestContext.Current.CancellationToken);
+            SyntaxNode oldRoot = tree.GetRoot(TestContext.Current.CancellationToken);
 
             string expected = @"
 using System;
@@ -2117,8 +2117,8 @@ class Program
 class C
 {
 }
-#endregion");
-            SyntaxNode oldRoot = tree.GetRoot();
+#endregion", cancellationToken: TestContext.Current.CancellationToken);
+            SyntaxNode oldRoot = tree.GetRoot(TestContext.Current.CancellationToken);
 
             // Get all RegionDirective and EndRegionDirective trivia.
             IEnumerable<SyntaxTrivia> trivia = oldRoot.DescendantTrivia()
@@ -2160,8 +2160,8 @@ class Program
         }
         if (true) total += 5;
     }
-}");
-            SyntaxNode oldRoot = tree.GetRoot();
+}", cancellationToken: TestContext.Current.CancellationToken);
+            SyntaxNode oldRoot = tree.GetRoot(TestContext.Current.CancellationToken);
             ConsoleWriteLineInserter rewriter = new ConsoleWriteLineInserter();
             SyntaxNode newRoot = rewriter.Visit(oldRoot);
             newRoot = newRoot.NormalizeWhitespace(); // fix up the whitespace so it is legible.
@@ -2329,7 +2329,7 @@ class Program
             Document document = solution.GetDocument(documentId);
 
             // Format the document.
-            document = await Formatter.FormatAsync(document);
+            document = await Formatter.FormatAsync(document, cancellationToken: TestContext.Current.CancellationToken);
             string expected = @"using System.Diagnostics;
 using System;
 using System.IO;
@@ -2348,15 +2348,15 @@ class Program
         Console.WriteLine(p.Id);
     }
 }";
-            string actual = (await document.GetSyntaxRootAsync()).ToString();
+            string actual = (await document.GetSyntaxRootAsync(TestContext.Current.CancellationToken)).ToString();
             Assert.Equal(expected, actual);
 
             // Simplify names used in the document i.e. remove unnecessary namespace qualifiers.
-            SyntaxNode newRoot = await document.GetSyntaxRootAsync();
+            SyntaxNode newRoot = await document.GetSyntaxRootAsync(TestContext.Current.CancellationToken);
             newRoot = new SimplifyNamesAnnotionRewriter().Visit(newRoot);
             document = document.WithSyntaxRoot(newRoot);
 
-            document = await Simplifier.ReduceAsync(document);
+            document = await Simplifier.ReduceAsync(document, cancellationToken: TestContext.Current.CancellationToken);
             expected = @"using System.Diagnostics;
 using System;
 using System.IO;
@@ -2375,7 +2375,7 @@ class Program
         Console.WriteLine(p.Id);
     }
 }";
-            actual = (await document.GetSyntaxRootAsync()).ToString();
+            actual = (await document.GetSyntaxRootAsync(TestContext.Current.CancellationToken)).ToString();
             Assert.Equal(expected, actual);
         }
         #endregion

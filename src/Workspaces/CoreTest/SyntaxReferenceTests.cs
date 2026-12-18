@@ -55,12 +55,12 @@ public sealed class SyntaxReferenceTests : TestBase
         var tree = await solution.Projects.First().Documents.First().GetRequiredSyntaxTreeAsync(CancellationToken.None);
 
         // this is an expected TypeParameterSyntax with a missing identifier token (it is zero-length w/ an error attached to it)
-        var node = tree.GetRoot().DescendantNodes().OfType<CS.Syntax.TypeParameterSyntax>().Single();
+        var node = tree.GetRoot(TestContext.Current.CancellationToken).DescendantNodes().OfType<CS.Syntax.TypeParameterSyntax>().Single();
         Assert.Equal(0, node.FullSpan.Length);
 
         var syntaxRef = tree.GetReference(node);
 
-        var refNode = syntaxRef.GetSyntax();
+        var refNode = syntaxRef.GetSyntax(TestContext.Current.CancellationToken);
 
         Assert.Equal(node, refNode);
     }
@@ -77,12 +77,12 @@ public sealed class SyntaxReferenceTests : TestBase
         var tree = await solution.Projects.First().Documents.First().GetRequiredSyntaxTreeAsync(CancellationToken.None);
 
         // this is an expected TypeParameterSyntax with a missing identifier token (it is zero-length w/ an error attached to it)
-        var node = tree.GetRoot().DescendantNodes().OfType<VB.Syntax.TypeParameterSyntax>().Single();
+        var node = tree.GetRoot(TestContext.Current.CancellationToken).DescendantNodes().OfType<VB.Syntax.TypeParameterSyntax>().Single();
         Assert.Equal(0, node.FullSpan.Length);
 
         var syntaxRef = tree.GetReference(node);
 
-        var refNode = syntaxRef.GetSyntax();
+        var refNode = syntaxRef.GetSyntax(TestContext.Current.CancellationToken);
 
         Assert.Equal(node, refNode);
     }
@@ -101,11 +101,11 @@ public sealed class SyntaxReferenceTests : TestBase
         var tree = await solution.Projects.First().Documents.First().GetRequiredSyntaxTreeAsync(CancellationToken.None);
 
         // find binary node that is part of #if directive
-        var node = tree.GetRoot().DescendantNodes(descendIntoTrivia: true).OfType<CS.Syntax.BinaryExpressionSyntax>().First();
+        var node = tree.GetRoot(TestContext.Current.CancellationToken).DescendantNodes(descendIntoTrivia: true).OfType<CS.Syntax.BinaryExpressionSyntax>().First();
 
         var syntaxRef = tree.GetReference(node);
 
-        var refNode = syntaxRef.GetSyntax();
+        var refNode = syntaxRef.GetSyntax(TestContext.Current.CancellationToken);
 
         Assert.Equal(node, refNode);
     }
@@ -124,11 +124,11 @@ public sealed class SyntaxReferenceTests : TestBase
         var tree = await solution.Projects.First().Documents.First().GetRequiredSyntaxTreeAsync(CancellationToken.None);
 
         // find binary node that is part of #if directive
-        var node = tree.GetRoot().DescendantNodes(descendIntoTrivia: true).OfType<VB.Syntax.BinaryExpressionSyntax>().First();
+        var node = tree.GetRoot(TestContext.Current.CancellationToken).DescendantNodes(descendIntoTrivia: true).OfType<VB.Syntax.BinaryExpressionSyntax>().First();
 
         var syntaxRef = tree.GetReference(node);
 
-        var refNode = syntaxRef.GetSyntax();
+        var refNode = syntaxRef.GetSyntax(TestContext.Current.CancellationToken);
 
         Assert.Equal(node, refNode);
     }
@@ -148,7 +148,7 @@ public sealed class SyntaxReferenceTests : TestBase
         var tree = await solution.Projects.First().Documents.First().GetRequiredSyntaxTreeAsync(CancellationToken.None);
 
         // find binary node that is part of #if directive
-        var binary = tree.GetRoot().DescendantNodes(descendIntoTrivia: true).OfType<CS.Syntax.BinaryExpressionSyntax>().First();
+        var binary = tree.GetRoot(TestContext.Current.CancellationToken).DescendantNodes(descendIntoTrivia: true).OfType<CS.Syntax.BinaryExpressionSyntax>().First();
 
         // right side should be missing identifier name syntax
         var node = binary.Right;
@@ -156,7 +156,7 @@ public sealed class SyntaxReferenceTests : TestBase
 
         var syntaxRef = tree.GetReference(node);
 
-        var refNode = syntaxRef.GetSyntax();
+        var refNode = syntaxRef.GetSyntax(TestContext.Current.CancellationToken);
 
         Assert.Equal(node, refNode);
     }
@@ -175,7 +175,7 @@ public sealed class SyntaxReferenceTests : TestBase
         var tree = await solution.Projects.First().Documents.First().GetRequiredSyntaxTreeAsync(CancellationToken.None);
 
         // find binary node that is part of #if directive
-        var binary = tree.GetRoot().DescendantNodes(descendIntoTrivia: true).OfType<VB.Syntax.BinaryExpressionSyntax>().First();
+        var binary = tree.GetRoot(TestContext.Current.CancellationToken).DescendantNodes(descendIntoTrivia: true).OfType<VB.Syntax.BinaryExpressionSyntax>().First();
 
         // right side should be missing identifier name syntax
         var node = binary.Right;
@@ -184,7 +184,7 @@ public sealed class SyntaxReferenceTests : TestBase
 
         var syntaxRef = tree.GetReference(node);
 
-        var refNode = syntaxRef.GetSyntax();
+        var refNode = syntaxRef.GetSyntax(TestContext.Current.CancellationToken);
 
         Assert.Equal(node, refNode);
     }

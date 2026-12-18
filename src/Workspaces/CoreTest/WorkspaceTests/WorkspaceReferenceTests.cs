@@ -28,7 +28,7 @@ metadataReferences: [PortableExecutableReference.CreateFromFile(typeof(object).A
         var project = ws.AddProject(projectInfo);
 
         // get original references
-        var compilation1 = await project.GetCompilationAsync();
+        var compilation1 = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         var references1 = compilation1.ExternalReferences;
 
         // just some arbitrary action to create new snpahost that doesnt affect references
@@ -36,7 +36,7 @@ metadataReferences: [PortableExecutableReference.CreateFromFile(typeof(object).A
         var document = ws.AddDocument(info);
 
         // get new compilation
-        var compilation2 = await document.Project.GetCompilationAsync();
+        var compilation2 = await document.Project.GetCompilationAsync(TestContext.Current.CancellationToken);
         var references2 = compilation2.ExternalReferences;
 
         Assert.Equal(references1, references2);
@@ -68,7 +68,7 @@ metadataReferences: [PortableExecutableReference.CreateFromFile(typeof(object).A
         var project = ws.AddProject(projectInfo);
 
         // get original references
-        var compilation1 = await project.GetCompilationAsync();
+        var compilation1 = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         var references1 = compilation1.ExternalReferences;
 
         // just some arbitrary action to create new snpahost that doesnt affect references
@@ -76,7 +76,7 @@ metadataReferences: [PortableExecutableReference.CreateFromFile(typeof(object).A
         var document = ws.AddDocument(info);
 
         // get new compilation
-        var compilation2 = await document.Project.GetCompilationAsync();
+        var compilation2 = await document.Project.GetCompilationAsync(TestContext.Current.CancellationToken);
         var references2 = compilation2.ExternalReferences;
 
         Assert.Equal(references1, references2);
@@ -108,7 +108,7 @@ metadataReferences: [PortableExecutableReference.CreateFromFile(typeof(object).A
         var project = ws.AddProject(projectInfo);
 
         // get original references
-        var compilation1 = await project.GetCompilationAsync();
+        var compilation1 = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         var references1 = compilation1.ExternalReferences;
 
         // just some arbitrary action to create new snpahost that doesnt affect references
@@ -116,7 +116,7 @@ metadataReferences: [PortableExecutableReference.CreateFromFile(typeof(object).A
         var document = ws.AddDocument(info);
 
         // get new compilation
-        var compilation2 = await document.Project.GetCompilationAsync();
+        var compilation2 = await document.Project.GetCompilationAsync(TestContext.Current.CancellationToken);
         var references2 = compilation2.ExternalReferences;
 
         Assert.Equal(references1, references2);
@@ -148,7 +148,7 @@ metadataReferences: [PortableExecutableReference.CreateFromFile(typeof(object).A
         var project = ws.AddProject(projectInfo);
 
         // get original references
-        var compilation1 = await project.GetCompilationAsync();
+        var compilation1 = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         var references1 = compilation1.ExternalReferences;
 
         // some random action that causes reference project to be changed.
@@ -160,7 +160,7 @@ metadataReferences: [PortableExecutableReference.CreateFromFile(typeof(object).A
         var document = ws.AddDocument(info);
 
         // get new compilation
-        var compilation2 = await document.Project.GetCompilationAsync();
+        var compilation2 = await document.Project.GetCompilationAsync(TestContext.Current.CancellationToken);
         var references2 = compilation2.ExternalReferences;
 
         Assert.NotEqual(references1, references2);
@@ -181,7 +181,7 @@ metadataReferences: [PortableExecutableReference.CreateFromFile(typeof(object).A
         var project = ws.AddProject(projectInfo);
 
         // get original references
-        var compilation1 = await project.GetCompilationAsync();
+        var compilation1 = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         var references1 = compilation1.ExternalReferences;
 
         // explicitly change references
@@ -192,7 +192,7 @@ metadataReferences: [PortableExecutableReference.CreateFromFile(typeof(object).A
         ]);
 
         // get new compilation
-        var compilation2 = await forkedProject.GetCompilationAsync();
+        var compilation2 = await forkedProject.GetCompilationAsync(TestContext.Current.CancellationToken);
         var references2 = compilation2.ExternalReferences;
 
         Assert.NotEqual(references1, references2);

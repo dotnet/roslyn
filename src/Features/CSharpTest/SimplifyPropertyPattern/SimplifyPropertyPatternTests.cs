@@ -40,7 +40,7 @@ public sealed class SimplifyPropertyPatternTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task InCSharp10()
@@ -77,7 +77,7 @@ public sealed class SimplifyPropertyPatternTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp10,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotWithoutPropertyPattern1()
@@ -99,7 +99,7 @@ public sealed class SimplifyPropertyPatternTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp10,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotWithoutPropertyPattern2()
@@ -121,7 +121,7 @@ public sealed class SimplifyPropertyPatternTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp10,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotWithTypePatterm()
@@ -143,7 +143,7 @@ public sealed class SimplifyPropertyPatternTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp10,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotWithOuterDesignation()
@@ -165,7 +165,7 @@ public sealed class SimplifyPropertyPatternTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp10,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotWithoutInnerSubpatterns()
@@ -187,7 +187,7 @@ public sealed class SimplifyPropertyPatternTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp10,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotWithMultipleInnerSubpatterns()
@@ -209,7 +209,7 @@ public sealed class SimplifyPropertyPatternTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp10,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithInnerDesignation()
@@ -246,7 +246,7 @@ public sealed class SimplifyPropertyPatternTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp10,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task Test_Permutation1()
@@ -281,7 +281,7 @@ public sealed class SimplifyPropertyPatternTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp10,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task Test_Permutation2()
@@ -316,7 +316,7 @@ public sealed class SimplifyPropertyPatternTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp10,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task Test_Permutation3()
@@ -351,7 +351,7 @@ public sealed class SimplifyPropertyPatternTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp10,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task Test_Permutation4()
@@ -386,7 +386,7 @@ public sealed class SimplifyPropertyPatternTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp10,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task Test_Permutation5()
@@ -421,7 +421,7 @@ public sealed class SimplifyPropertyPatternTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp10,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task Test_Permutation6()
@@ -456,7 +456,7 @@ public sealed class SimplifyPropertyPatternTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp10,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task Test_Permutation7()
@@ -491,7 +491,7 @@ public sealed class SimplifyPropertyPatternTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp10,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMultiLine1()
@@ -539,7 +539,7 @@ public sealed class SimplifyPropertyPatternTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp10,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestFixAll1()
@@ -586,7 +586,7 @@ public sealed class SimplifyPropertyPatternTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp10,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestOuterDiagnostic()
@@ -625,7 +625,7 @@ public sealed class SimplifyPropertyPatternTests
             LanguageVersion = LanguageVersion.CSharp10,
             CodeFixTestBehaviors = Testing.CodeFixTestBehaviors.FixOne,
             DiagnosticSelector = ds => ds[0],
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInnerDiagnostic()
@@ -675,7 +675,7 @@ public sealed class SimplifyPropertyPatternTests
             LanguageVersion = LanguageVersion.CSharp10,
             CodeFixTestBehaviors = CodeFixTestBehaviors.FixOne | CodeFixTestBehaviors.SkipFixAllCheck,
             DiagnosticSelector = ds => ds[1],
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/57674")]
     public Task TestTuplePattern()
@@ -694,7 +694,7 @@ public sealed class SimplifyPropertyPatternTests
             """,
             LanguageVersion = LanguageVersion.CSharp10,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net50,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/57674")]
     public Task TestPositionalPattern()
@@ -713,5 +713,5 @@ public sealed class SimplifyPropertyPatternTests
             """,
             LanguageVersion = LanguageVersion.CSharp10,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net50,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 }

@@ -29,7 +29,7 @@ public sealed class ConsecutiveStatementPlacementTests
             }
             """,
             Options = { { CodeStyleOptions2.AllowStatementImmediatelyAfterBlock, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotAfterMethodBlock()
@@ -43,7 +43,7 @@ public sealed class ConsecutiveStatementPlacementTests
             }
             """,
             Options = { { CodeStyleOptions2.AllowStatementImmediatelyAfterBlock, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotAfterStatementsOnSingleLine()
@@ -59,7 +59,7 @@ public sealed class ConsecutiveStatementPlacementTests
             }
             """,
             Options = { { CodeStyleOptions2.AllowStatementImmediatelyAfterBlock, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotAfterStatementsOnSingleLineWithComment()
@@ -75,7 +75,7 @@ public sealed class ConsecutiveStatementPlacementTests
             }
             """,
             Options = { { CodeStyleOptions2.AllowStatementImmediatelyAfterBlock, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotAfterStatementsOnMultipleLinesWithCommentBetween1()
@@ -94,7 +94,7 @@ public sealed class ConsecutiveStatementPlacementTests
             }
             """,
             Options = { { CodeStyleOptions2.AllowStatementImmediatelyAfterBlock, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotAfterStatementsOnMultipleLinesWithCommentBetween2()
@@ -113,7 +113,7 @@ public sealed class ConsecutiveStatementPlacementTests
             }
             """,
             Options = { { CodeStyleOptions2.AllowStatementImmediatelyAfterBlock, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotAfterStatementsWithSingleBlankLines()
@@ -133,7 +133,7 @@ public sealed class ConsecutiveStatementPlacementTests
             }
             """,
             Options = { { CodeStyleOptions2.AllowStatementImmediatelyAfterBlock, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotAfterStatementsWithSingleBlankLinesWithSpaces()
@@ -153,7 +153,7 @@ public sealed class ConsecutiveStatementPlacementTests
             }
             """,
             Options = { { CodeStyleOptions2.AllowStatementImmediatelyAfterBlock, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotAfterStatementsWithMultipleBlankLines()
@@ -173,7 +173,7 @@ public sealed class ConsecutiveStatementPlacementTests
             }
             """,
             Options = { { CodeStyleOptions2.AllowStatementImmediatelyAfterBlock, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotAfterStatementsOnMultipleLinesWithPPDirectiveBetween1()
@@ -193,7 +193,7 @@ public sealed class ConsecutiveStatementPlacementTests
             }
             """,
             Options = { { CodeStyleOptions2.AllowStatementImmediatelyAfterBlock, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotBetweenBlockAndElseClause()
@@ -214,7 +214,7 @@ public sealed class ConsecutiveStatementPlacementTests
             }
             """,
             Options = { { CodeStyleOptions2.AllowStatementImmediatelyAfterBlock, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotBetweenBlockAndOuterBlocker()
@@ -234,7 +234,7 @@ public sealed class ConsecutiveStatementPlacementTests
             }
             """,
             Options = { { CodeStyleOptions2.AllowStatementImmediatelyAfterBlock, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotBetweenBlockAndCase()
@@ -258,7 +258,7 @@ public sealed class ConsecutiveStatementPlacementTests
             }
             """,
             Options = { { CodeStyleOptions2.AllowStatementImmediatelyAfterBlock, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestBetweenBlockAndStatement1()
@@ -290,7 +290,7 @@ public sealed class ConsecutiveStatementPlacementTests
             }
             """,
             Options = { { CodeStyleOptions2.AllowStatementImmediatelyAfterBlock, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotBetweenBlockAndStatement1_WhenOptionOff()
@@ -309,7 +309,7 @@ public sealed class ConsecutiveStatementPlacementTests
             }
             """,
             Options = { { CodeStyleOptions2.AllowStatementImmediatelyAfterBlock, CodeStyleOption2.TrueWithSilentEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestBetweenSwitchAndStatement1()
@@ -341,7 +341,7 @@ public sealed class ConsecutiveStatementPlacementTests
             }
             """,
             Options = { { CodeStyleOptions2.AllowStatementImmediatelyAfterBlock, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestBetweenBlockAndStatement2()
@@ -373,7 +373,7 @@ public sealed class ConsecutiveStatementPlacementTests
             }
             """,
             Options = { { CodeStyleOptions2.AllowStatementImmediatelyAfterBlock, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestBetweenBlockAndStatement3()
@@ -401,7 +401,7 @@ public sealed class ConsecutiveStatementPlacementTests
             }
             """,
             Options = { { CodeStyleOptions2.AllowStatementImmediatelyAfterBlock, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestBetweenBlockAndStatement4()
@@ -437,7 +437,7 @@ public sealed class ConsecutiveStatementPlacementTests
             }
             """,
             Options = { { CodeStyleOptions2.AllowStatementImmediatelyAfterBlock, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestFixAll1()
@@ -478,7 +478,7 @@ public sealed class ConsecutiveStatementPlacementTests
             }
             """,
             Options = { { CodeStyleOptions2.AllowStatementImmediatelyAfterBlock, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestSA1513NegativeCases()
@@ -844,7 +844,7 @@ public sealed class ConsecutiveStatementPlacementTests
             }
             """,
             Options = { { CodeStyleOptions2.AllowStatementImmediatelyAfterBlock, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestSA1513PositiveCases()
@@ -1031,5 +1031,5 @@ public sealed class ConsecutiveStatementPlacementTests
             }
             """,
             Options = { { CodeStyleOptions2.AllowStatementImmediatelyAfterBlock, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 }

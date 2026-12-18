@@ -100,7 +100,7 @@ public sealed class ServiceBrokerFactoryTests(ITestOutputHelper testOutputHelper
             Assert.Contains(FunctionId.VSCode_Project_Load_Started, serverEvents1.Events);
             Assert.DoesNotContain(FunctionId.VSCode_Project_Load_Started, serverEvents2.Events);
 
-            var observer = await brokeredServiceClient1.InitializationObserver.WaitAsync(s_timeout);
+            var observer = await brokeredServiceClient1.InitializationObserver.WaitAsync(s_timeout, TestContext.Current.CancellationToken);
             Assert.DoesNotContain(FunctionId.VSCode_Projects_Load_Completed, serverEvents1.Events);
             observer.OnNext(new ProjectInitializationCompletionState { EnvironmentStateVersion = 1, ProjectsLoadedCount = 1 });
             await projectLoadCompleted.Task;

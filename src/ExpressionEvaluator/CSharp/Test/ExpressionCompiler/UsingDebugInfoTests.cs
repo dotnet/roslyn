@@ -697,7 +697,7 @@ class C
 }
 ";
             var comp = CreateCompilation(source, parseOptions: TestOptions.Regular7);
-            comp.GetDiagnostics().Where(d => d.Severity > DiagnosticSeverity.Info).Verify();
+            comp.GetDiagnostics(TestContext.Current.CancellationToken).Where(d => d.Severity > DiagnosticSeverity.Info).Verify();
 
             WithRuntimeInstance(comp, runtime =>
             {
@@ -732,7 +732,7 @@ class C
 }
 ";
             var comp = CreateCompilation(source, parseOptions: TestOptions.Regular7);
-            comp.GetDiagnostics().Where(d => d.Severity > DiagnosticSeverity.Info).Verify();
+            comp.GetDiagnostics(TestContext.Current.CancellationToken).Where(d => d.Severity > DiagnosticSeverity.Info).Verify();
 
             WithRuntimeInstance(comp, runtime =>
             {
@@ -777,7 +777,7 @@ namespace A
 }
 ";
             var comp = CreateCompilation(source, parseOptions: TestOptions.Regular7);
-            comp.GetDiagnostics().Where(d => d.Severity > DiagnosticSeverity.Info).Verify();
+            comp.GetDiagnostics(TestContext.Current.CancellationToken).Where(d => d.Severity > DiagnosticSeverity.Info).Verify();
 
             WithRuntimeInstance(comp, runtime =>
             {
@@ -815,7 +815,7 @@ class C
 }
 ";
             var comp = CreateCompilation(source, parseOptions: TestOptions.Regular7);
-            comp.GetDiagnostics().Where(d => d.Severity > DiagnosticSeverity.Info).Verify();
+            comp.GetDiagnostics(TestContext.Current.CancellationToken).Where(d => d.Severity > DiagnosticSeverity.Info).Verify();
 
             WithRuntimeInstance(comp, runtime =>
             {
@@ -856,7 +856,7 @@ class C
 }
 ";
             var comp = CreateCompilation(source);
-            comp.GetDiagnostics().Where(d => d.Severity > DiagnosticSeverity.Info).Verify();
+            comp.GetDiagnostics(TestContext.Current.CancellationToken).Where(d => d.Severity > DiagnosticSeverity.Info).Verify();
 
             WithRuntimeInstance(comp, runtime =>
             {
@@ -888,7 +888,7 @@ class C
 }
 ";
             var comp = CreateCompilation(source);
-            comp.GetDiagnostics().Where(d => d.Severity > DiagnosticSeverity.Info).Verify();
+            comp.GetDiagnostics(TestContext.Current.CancellationToken).Where(d => d.Severity > DiagnosticSeverity.Info).Verify();
 
             WithRuntimeInstance(comp, runtime =>
             {
@@ -944,7 +944,7 @@ class C
 }
 ";
             var comp = CreateCompilation(source);
-            comp.GetDiagnostics().Where(d => d.Severity > DiagnosticSeverity.Info).Verify();
+            comp.GetDiagnostics(TestContext.Current.CancellationToken).Where(d => d.Severity > DiagnosticSeverity.Info).Verify();
 
             WithRuntimeInstance(comp, runtime =>
             {
@@ -995,7 +995,7 @@ class C
 }
 ";
             var comp = CreateCompilation(source);
-            comp.GetDiagnostics().Where(d => d.Severity > DiagnosticSeverity.Info).Verify();
+            comp.GetDiagnostics(TestContext.Current.CancellationToken).Where(d => d.Severity > DiagnosticSeverity.Info).Verify();
 
             WithRuntimeInstance(comp, runtime =>
             {
@@ -1080,7 +1080,7 @@ class C
 }
 ";
             var comp = CreateCompilation(source, new[] { SystemXmlLinqRef.WithAliases(ImmutableArray.Create("X")) });
-            comp.GetDiagnostics().Where(d => d.Severity > DiagnosticSeverity.Info).Verify();
+            comp.GetDiagnostics(TestContext.Current.CancellationToken).Where(d => d.Severity > DiagnosticSeverity.Info).Verify();
 
             WithRuntimeInstance(comp, runtime =>
             {
@@ -1128,7 +1128,7 @@ class C
 }
 ";
             var comp = CreateCompilation(source, new[] { SystemXmlLinqRef.WithAliases(ImmutableArray.Create("global", "X")) });
-            comp.GetDiagnostics().Where(d => d.Severity > DiagnosticSeverity.Info).Verify();
+            comp.GetDiagnostics(TestContext.Current.CancellationToken).Where(d => d.Severity > DiagnosticSeverity.Info).Verify();
 
             WithRuntimeInstance(comp, runtime =>
             {
@@ -1170,7 +1170,7 @@ class C
 }
 ";
             var comp = CreateCompilation(source);
-            comp.GetDiagnostics().Where(d => d.Severity > DiagnosticSeverity.Info).Verify();
+            comp.GetDiagnostics(TestContext.Current.CancellationToken).Where(d => d.Severity > DiagnosticSeverity.Info).Verify();
 
             WithRuntimeInstance(comp, runtime =>
             {

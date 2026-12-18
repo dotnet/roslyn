@@ -48,7 +48,7 @@ public sealed class FileHeaderTests
             [*]
             {fileHeaderTemplate}
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     /// <summary>
     /// Verifies that the analyzer will report a diagnostic when the file is completely missing a header.
@@ -83,7 +83,7 @@ public sealed class FileHeaderTests
             {
                 { FormattingOptions2.NewLine, lineEnding },
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     /// <summary>
@@ -112,7 +112,7 @@ public sealed class FileHeaderTests
             }
             """,
             EditorConfig = TestSettings,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     /// <summary>
     /// Verifies that the analyzer will report a diagnostic when the file is completely missing a header.
@@ -141,7 +141,7 @@ public sealed class FileHeaderTests
             }
             """,
             EditorConfig = TestSettings,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     /// <summary>
     /// Verifies that the analyzer will report a diagnostic when the file is completely missing a header.
@@ -172,7 +172,7 @@ public sealed class FileHeaderTests
             }
             """,
             EditorConfig = TestSettings,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     /// <summary>
@@ -200,7 +200,7 @@ public sealed class FileHeaderTests
             [*.cs]
             file_header_template = {fileName} Copyright (c) SomeCorp. All rights reserved.\nLicensed under the ??? license. See LICENSE file in the project root for full license information.
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     /// <summary>
     /// Verifies that a valid file header built using single line comments will not produce a diagnostic message.
@@ -219,7 +219,7 @@ public sealed class FileHeaderTests
             }
             """,
             EditorConfig = TestSettings,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     /// <summary>
     /// Verifies that a valid file header built using multi-line comments will not produce a diagnostic message.
@@ -239,7 +239,7 @@ public sealed class FileHeaderTests
             }
             """,
             EditorConfig = TestSettings,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     /// <summary>
     /// Verifies that a valid file header built using multi-line comments will not produce a diagnostic message.
@@ -258,7 +258,7 @@ public sealed class FileHeaderTests
             }
             """,
             EditorConfig = TestSettings,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     /// <summary>
     /// Verifies that a valid file header built using unterminated multi-line comments will not produce a diagnostic
@@ -283,7 +283,7 @@ public sealed class FileHeaderTests
             },
             FixedCode = testCode,
             EditorConfig = TestSettings,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     /// <summary>
@@ -313,7 +313,7 @@ public sealed class FileHeaderTests
             }
             """,
             EditorConfig = TestSettings,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     /// <summary>
     /// Verifies that an invalid file header built using single line comments will produce the expected diagnostic message.
@@ -340,7 +340,7 @@ public sealed class FileHeaderTests
             }
             """,
             EditorConfig = TestSettings,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     /// <summary>
     /// Verifies that an invalid file header built using single line comments will produce the expected diagnostic message.
@@ -372,7 +372,7 @@ public sealed class FileHeaderTests
             }
             """,
             EditorConfig = TestSettings,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory]
     [InlineData("", "")]
@@ -392,7 +392,7 @@ public sealed class FileHeaderTests
             }
             """,
             EditorConfig = TestSettings,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory]
     [InlineData("", "")]
@@ -425,7 +425,7 @@ public sealed class FileHeaderTests
             }
             """,
             EditorConfig = TestSettings,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     /// <summary>
     /// Verifies that an invalid file header built using single line comments will produce the expected diagnostic message.
@@ -447,7 +447,7 @@ public sealed class FileHeaderTests
              * Licensed under the ??? license. See LICENSE file in the project root for full license information.
             """,
             EditorConfig = TestSettings,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     /// <summary>
     /// Verifies that an invalid file header built using single line comments will produce the expected diagnostic message.
@@ -467,7 +467,7 @@ public sealed class FileHeaderTests
             {|CS1035:|}/*/
             """,
             EditorConfig = TestSettings,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     /// <summary>
     /// Verifies that an invalid file header built using single line comments will produce the expected diagnostic message.
@@ -497,7 +497,7 @@ public sealed class FileHeaderTests
             }
             """,
             EditorConfig = TestSettings,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     /// <summary>
     /// Verifies that an invalid file header built using single line comments will produce the expected diagnostic message.
@@ -528,7 +528,7 @@ public sealed class FileHeaderTests
             }
             """,
             EditorConfig = TestSettings,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestHeaderMissingRequiredNewLinesAsync()
@@ -554,5 +554,5 @@ public sealed class FileHeaderTests
             }
             """,
             EditorConfig = TestSettingsWithEmptyLines,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 }

@@ -81,7 +81,7 @@ public sealed class MissingDiagnosticAnalyzerAttributeRuleTests
             },
             FixedState = { Sources = { fixedCode_WithCSharpAttribute } },
             CodeActionEquivalenceKey = string.Format(CodeAnalysisDiagnosticsResources.ApplyDiagnosticAnalyzerAttribute_1, LanguageNames.CSharp),
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
         var fixedCode_WithCSharpAndVBAttributes = """
             using System;
@@ -116,7 +116,7 @@ public sealed class MissingDiagnosticAnalyzerAttributeRuleTests
             FixedState = { Sources = { fixedCode_WithCSharpAndVBAttributes } },
             CodeActionIndex = 2,
             CodeActionEquivalenceKey = string.Format(CodeAnalysisDiagnosticsResources.ApplyDiagnosticAnalyzerAttribute_2, LanguageNames.CSharp, LanguageNames.VisualBasic),
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -175,7 +175,7 @@ public sealed class MissingDiagnosticAnalyzerAttributeRuleTests
             FixedState = { Sources = { fixedCode_WithVBAttribute } },
             CodeActionIndex = 1,
             CodeActionEquivalenceKey = string.Format(CodeAnalysisDiagnosticsResources.ApplyDiagnosticAnalyzerAttribute_1, LanguageNames.VisualBasic),
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
         var fixedCode_WithCSharpAndVBAttributes = """
             Imports System
@@ -207,7 +207,7 @@ public sealed class MissingDiagnosticAnalyzerAttributeRuleTests
             FixedState = { Sources = { fixedCode_WithCSharpAndVBAttributes } },
             CodeActionIndex = 2,
             CodeActionEquivalenceKey = string.Format(CodeAnalysisDiagnosticsResources.ApplyDiagnosticAnalyzerAttribute_2, LanguageNames.CSharp, LanguageNames.VisualBasic),
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]

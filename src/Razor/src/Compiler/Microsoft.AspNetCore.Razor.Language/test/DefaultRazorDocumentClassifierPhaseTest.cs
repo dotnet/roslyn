@@ -51,7 +51,7 @@ public class DefaultRazorDocumentClassifierPhaseTest
 
         // Act & Assert
         var exception = Assert.Throws<InvalidOperationException>(
-            () => phase.Execute(codeDocument));
+            () => phase.Execute(codeDocument, TestContext.Current.CancellationToken));
 
         Assert.Equal(
             $"The '{nameof(DefaultRazorDocumentClassifierPhase)}' phase requires a '{nameof(DocumentIntermediateNode)}' " +
@@ -83,7 +83,7 @@ public class DefaultRazorDocumentClassifierPhaseTest
             .Setup(m => m.Initialize(It.IsAny<RazorEngine>()))
             .Callback((RazorEngine engine) => firstPassEngine = engine);
 
-        firstPass.Setup(m => m.Execute(codeDocument, originalNode)).Callback(() =>
+        firstPass.Setup(m => m.Execute(codeDocument, originalNode, TestContext.Current.CancellationToken)).Callback(() =>
         {
             originalNode.Children.Add(firstPassNode);
         });
@@ -99,7 +99,7 @@ public class DefaultRazorDocumentClassifierPhaseTest
             .Setup(m => m.Initialize(It.IsAny<RazorEngine>()))
             .Callback((RazorEngine engine) => secondPassEngine = engine);
 
-        secondPass.Setup(m => m.Execute(codeDocument, originalNode)).Callback(() =>
+        secondPass.Setup(m => m.Execute(codeDocument, originalNode, TestContext.Current.CancellationToken)).Callback(() =>
         {
             // Works only when the first pass has run before this.
             originalNode.Children[0].Children.Add(secondPassNode);
@@ -116,7 +116,7 @@ public class DefaultRazorDocumentClassifierPhaseTest
         });
 
         // Act
-        phase.Execute(codeDocument);
+        phase.Execute(codeDocument, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Same(secondPassNode, codeDocument.GetRequiredDocumentNode().Children[0].Children[0]);

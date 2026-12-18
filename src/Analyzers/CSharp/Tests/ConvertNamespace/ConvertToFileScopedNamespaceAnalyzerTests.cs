@@ -32,7 +32,7 @@ public sealed class ConvertToFileScopedNamespaceAnalyzerTests
             {
                 { CSharpCodeStyleOptions.NamespaceDeclarations, NamespaceDeclarationPreference.FileScoped }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNoConvertToFileScopedInCSharp10WithBlockScopedPreference()
@@ -48,7 +48,7 @@ public sealed class ConvertToFileScopedNamespaceAnalyzerTests
             {
                 { CSharpCodeStyleOptions.NamespaceDeclarations, NamespaceDeclarationPreference.BlockScoped }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestConvertToFileScopedInCSharp10WithBlockScopedPreference()
@@ -67,7 +67,7 @@ public sealed class ConvertToFileScopedNamespaceAnalyzerTests
             {
                 { CSharpCodeStyleOptions.NamespaceDeclarations, NamespaceDeclarationPreference.FileScoped }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestConvertToFileScopedInCSharp10WithBlockScopedPreference_NotSilent()
@@ -86,7 +86,7 @@ public sealed class ConvertToFileScopedNamespaceAnalyzerTests
             {
                 { CSharpCodeStyleOptions.NamespaceDeclarations, NamespaceDeclarationPreference.FileScoped, NotificationOption2.Suggestion }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNoConvertWithMultipleNamespaces()
@@ -106,7 +106,7 @@ public sealed class ConvertToFileScopedNamespaceAnalyzerTests
             {
                 { CSharpCodeStyleOptions.NamespaceDeclarations, NamespaceDeclarationPreference.FileScoped }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNoConvertWithNestedNamespaces1()
@@ -125,7 +125,7 @@ public sealed class ConvertToFileScopedNamespaceAnalyzerTests
             {
                 { CSharpCodeStyleOptions.NamespaceDeclarations, NamespaceDeclarationPreference.FileScoped }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNoConvertWithTopLevelStatement1()
@@ -143,7 +143,7 @@ public sealed class ConvertToFileScopedNamespaceAnalyzerTests
             {
                 { CSharpCodeStyleOptions.NamespaceDeclarations, NamespaceDeclarationPreference.FileScoped }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNoConvertWithTopLevelStatement2()
@@ -168,7 +168,7 @@ public sealed class ConvertToFileScopedNamespaceAnalyzerTests
             {
                 { CSharpCodeStyleOptions.NamespaceDeclarations, NamespaceDeclarationPreference.FileScoped }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestConvertToFileScopedWithUsing1()
@@ -191,7 +191,7 @@ public sealed class ConvertToFileScopedNamespaceAnalyzerTests
             {
                 { CSharpCodeStyleOptions.NamespaceDeclarations, NamespaceDeclarationPreference.FileScoped }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestConvertToFileScopedWithUsing2()
@@ -213,7 +213,7 @@ public sealed class ConvertToFileScopedNamespaceAnalyzerTests
             {
                 { CSharpCodeStyleOptions.NamespaceDeclarations, NamespaceDeclarationPreference.FileScoped }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestConvertToFileScopedWithClass()
@@ -239,7 +239,7 @@ public sealed class ConvertToFileScopedNamespaceAnalyzerTests
             {
                 { CSharpCodeStyleOptions.NamespaceDeclarations, NamespaceDeclarationPreference.FileScoped }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestConvertToFileScopedWithClassWithDocComment()
@@ -267,7 +267,7 @@ public sealed class ConvertToFileScopedNamespaceAnalyzerTests
             {
                 { CSharpCodeStyleOptions.NamespaceDeclarations, NamespaceDeclarationPreference.FileScoped }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestConvertToFileScopedWithMissingCloseBrace()
@@ -294,7 +294,7 @@ public sealed class ConvertToFileScopedNamespaceAnalyzerTests
             {
                 { CSharpCodeStyleOptions.NamespaceDeclarations, NamespaceDeclarationPreference.FileScoped }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestConvertToFileScopedWithCommentOnOpenCurly()
@@ -320,7 +320,7 @@ public sealed class ConvertToFileScopedNamespaceAnalyzerTests
             {
                 { CSharpCodeStyleOptions.NamespaceDeclarations, NamespaceDeclarationPreference.FileScoped }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestConvertToFileScopedWithLeadingComment()
@@ -348,7 +348,7 @@ public sealed class ConvertToFileScopedNamespaceAnalyzerTests
             {
                 { CSharpCodeStyleOptions.NamespaceDeclarations, NamespaceDeclarationPreference.FileScoped }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestConvertToFileScopedWithDocComment()
@@ -376,7 +376,7 @@ public sealed class ConvertToFileScopedNamespaceAnalyzerTests
             {
                 { CSharpCodeStyleOptions.NamespaceDeclarations, NamespaceDeclarationPreference.FileScoped }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestConvertToFileScopedWithPPDirective1()
@@ -415,7 +415,7 @@ public sealed class ConvertToFileScopedNamespaceAnalyzerTests
             {
                 { CSharpCodeStyleOptions.NamespaceDeclarations, NamespaceDeclarationPreference.FileScoped }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestConvertToFileScopedWithBlockComment()
@@ -447,7 +447,7 @@ public sealed class ConvertToFileScopedNamespaceAnalyzerTests
             {
                 { CSharpCodeStyleOptions.NamespaceDeclarations, NamespaceDeclarationPreference.FileScoped }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestConvertToFileScopedWithBlockComment2()
@@ -479,7 +479,7 @@ public sealed class ConvertToFileScopedNamespaceAnalyzerTests
             {
                 { CSharpCodeStyleOptions.NamespaceDeclarations, NamespaceDeclarationPreference.FileScoped }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestConvertToFileScopedWithMultilineString()
@@ -525,7 +525,7 @@ public sealed class ConvertToFileScopedNamespaceAnalyzerTests
             {
                 { CSharpCodeStyleOptions.NamespaceDeclarations, NamespaceDeclarationPreference.FileScoped }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestConvertToFileScopedWithMultilineString2()
@@ -571,7 +571,7 @@ public sealed class ConvertToFileScopedNamespaceAnalyzerTests
             {
                 { CSharpCodeStyleOptions.NamespaceDeclarations, NamespaceDeclarationPreference.FileScoped }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestConvertToFileScopedWithMultilineString3()
@@ -619,7 +619,7 @@ public sealed class ConvertToFileScopedNamespaceAnalyzerTests
             {
                 { CSharpCodeStyleOptions.NamespaceDeclarations, NamespaceDeclarationPreference.FileScoped }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory, InlineData(""), InlineData("u8")]
     public Task TestConvertToFileScopedWithMultiLineRawString1(string suffix)
@@ -672,7 +672,7 @@ public sealed class ConvertToFileScopedNamespaceAnalyzerTests
             {
                 { CSharpCodeStyleOptions.NamespaceDeclarations, NamespaceDeclarationPreference.FileScoped }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory, InlineData(""), InlineData("u8")]
     public Task TestConvertToFileScopedWithMultiLineRawString2(string suffix)
@@ -725,7 +725,7 @@ public sealed class ConvertToFileScopedNamespaceAnalyzerTests
             {
                 { CSharpCodeStyleOptions.NamespaceDeclarations, NamespaceDeclarationPreference.FileScoped }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory, InlineData(""), InlineData("u8")]
     public Task TestConvertToFileScopedWithMultiLineRawString3(string suffix)
@@ -778,7 +778,7 @@ public sealed class ConvertToFileScopedNamespaceAnalyzerTests
             {
                 { CSharpCodeStyleOptions.NamespaceDeclarations, NamespaceDeclarationPreference.FileScoped }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestConvertToFileScopedSingleLineNamespace1()
@@ -795,7 +795,7 @@ public sealed class ConvertToFileScopedNamespaceAnalyzerTests
             {
                 { CSharpCodeStyleOptions.NamespaceDeclarations, NamespaceDeclarationPreference.FileScoped }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestConvertToFileScopedSingleLineNamespace2()
@@ -814,7 +814,7 @@ public sealed class ConvertToFileScopedNamespaceAnalyzerTests
             {
                 { CSharpCodeStyleOptions.NamespaceDeclarations, NamespaceDeclarationPreference.FileScoped }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/59728")]
     public Task TestConvertToFileScopedWithNoNewlineAtEnd()
@@ -840,7 +840,7 @@ public sealed class ConvertToFileScopedNamespaceAnalyzerTests
             {
                 { CSharpCodeStyleOptions.NamespaceDeclarations, NamespaceDeclarationPreference.FileScoped }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/59728")]
     public Task TestConvertToFileScopedWithNoMembersAndNoNewlineAtEnd()
@@ -859,7 +859,7 @@ public sealed class ConvertToFileScopedNamespaceAnalyzerTests
             {
                 { CSharpCodeStyleOptions.NamespaceDeclarations, NamespaceDeclarationPreference.FileScoped }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/59728")]
     public Task TestConvertToFileScopedPreserveNewlineAtEnd()
@@ -885,7 +885,7 @@ public sealed class ConvertToFileScopedNamespaceAnalyzerTests
             {
                 { CSharpCodeStyleOptions.NamespaceDeclarations, NamespaceDeclarationPreference.FileScoped }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/59728")]
     public Task TestConvertToFileScopedWithNoMembersPreserveNewlineAtEnd()
@@ -904,7 +904,7 @@ public sealed class ConvertToFileScopedNamespaceAnalyzerTests
             {
                 { CSharpCodeStyleOptions.NamespaceDeclarations, NamespaceDeclarationPreference.FileScoped }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/59728")]
     public Task TestConvertToFileScopedPPDirective1()
@@ -932,7 +932,7 @@ public sealed class ConvertToFileScopedNamespaceAnalyzerTests
             {
                 { CSharpCodeStyleOptions.NamespaceDeclarations, NamespaceDeclarationPreference.FileScoped }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/59728")]
     public Task TestConvertToFileScopedPPDirective2()
@@ -962,7 +962,7 @@ public sealed class ConvertToFileScopedNamespaceAnalyzerTests
             {
                 { CSharpCodeStyleOptions.NamespaceDeclarations, NamespaceDeclarationPreference.FileScoped }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/59728")]
     public Task TestConvertToFileScopedPPDirective3()
@@ -989,7 +989,7 @@ public sealed class ConvertToFileScopedNamespaceAnalyzerTests
             {
                 { CSharpCodeStyleOptions.NamespaceDeclarations, NamespaceDeclarationPreference.FileScoped }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/59728")]
     public Task TestConvertToFileScopedPPDirective4()
@@ -1017,7 +1017,7 @@ public sealed class ConvertToFileScopedNamespaceAnalyzerTests
             {
                 { CSharpCodeStyleOptions.NamespaceDeclarations, NamespaceDeclarationPreference.FileScoped }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInterpolatedRawString1()
@@ -1087,7 +1087,7 @@ public sealed class ConvertToFileScopedNamespaceAnalyzerTests
             {
                 { CSharpCodeStyleOptions.NamespaceDeclarations, NamespaceDeclarationPreference.FileScoped }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInterpolatedRawString2()
@@ -1155,7 +1155,7 @@ public sealed class ConvertToFileScopedNamespaceAnalyzerTests
             {
                 { CSharpCodeStyleOptions.NamespaceDeclarations, NamespaceDeclarationPreference.FileScoped }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInterpolatedRawString3()
@@ -1225,7 +1225,7 @@ public sealed class ConvertToFileScopedNamespaceAnalyzerTests
             {
                 { CSharpCodeStyleOptions.NamespaceDeclarations, NamespaceDeclarationPreference.FileScoped }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInterpolatedRawString4()
@@ -1309,7 +1309,7 @@ public sealed class ConvertToFileScopedNamespaceAnalyzerTests
             {
                 { CSharpCodeStyleOptions.NamespaceDeclarations, NamespaceDeclarationPreference.FileScoped }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInterpolatedRawString5()
@@ -1379,7 +1379,7 @@ public sealed class ConvertToFileScopedNamespaceAnalyzerTests
             {
                 { CSharpCodeStyleOptions.NamespaceDeclarations, NamespaceDeclarationPreference.FileScoped }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInterpolatedRawString6()
@@ -1449,7 +1449,7 @@ public sealed class ConvertToFileScopedNamespaceAnalyzerTests
             {
                 { CSharpCodeStyleOptions.NamespaceDeclarations, NamespaceDeclarationPreference.FileScoped }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/74214")]
     public Task TestNotWithClassAfter()
@@ -1468,7 +1468,7 @@ public sealed class ConvertToFileScopedNamespaceAnalyzerTests
             {
                 { CSharpCodeStyleOptions.NamespaceDeclarations, NamespaceDeclarationPreference.FileScoped }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/74214")]
     public Task TestNotWithClassBefore()
@@ -1487,5 +1487,5 @@ public sealed class ConvertToFileScopedNamespaceAnalyzerTests
             {
                 { CSharpCodeStyleOptions.NamespaceDeclarations, NamespaceDeclarationPreference.FileScoped }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 }

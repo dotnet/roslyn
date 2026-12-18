@@ -37,7 +37,7 @@ namespace Microsoft.CodeAnalysis.CSharp.UnitTests.MetaAnalyzers
                     // /0/Test0.cs(5,12): error RS1043: Type 'Type' should not be marked with 'file'
                     VerifyCS.Diagnostic().WithSpan(5, 12, 5, 16).WithArguments("Type"),
                 }
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
 
         [Fact]
         public Task FiresOnFileLocalType_DiagnosticAnalyzer()
@@ -60,7 +60,7 @@ namespace Microsoft.CodeAnalysis.CSharp.UnitTests.MetaAnalyzers
                     // /0/Test0.cs(4,12): error RS1043: Type 'Type' should not be marked with 'file'
                     VerifyCS.Diagnostic().WithSpan(4, 12, 4, 16).WithArguments("Type"),
                 }
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
 
         [Fact]
         public Task FiresOnFileLocalType_ISourceGenerator()
@@ -81,7 +81,7 @@ namespace Microsoft.CodeAnalysis.CSharp.UnitTests.MetaAnalyzers
                     // /0/Test0.cs(2,12): error RS1043: Type 'Type' should not be marked with 'file'
                     VerifyCS.Diagnostic().WithSpan(2, 12, 2, 16).WithArguments("Type"),
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
 
         [Fact]
         public Task FiresOnFileLocalType_IIncrementalGenerator()
@@ -101,6 +101,6 @@ namespace Microsoft.CodeAnalysis.CSharp.UnitTests.MetaAnalyzers
                     // /0/Test0.cs(2,12): error RS1043: Type 'Type' should not be marked with 'file'
                     VerifyCS.Diagnostic().WithSpan(2, 12, 2, 16).WithArguments("Type"),
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
     }
 }

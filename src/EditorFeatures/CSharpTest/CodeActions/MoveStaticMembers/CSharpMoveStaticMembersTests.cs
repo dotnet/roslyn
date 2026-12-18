@@ -665,7 +665,7 @@ public sealed class CSharpMoveStaticMembersTests
                 }
             },
             LanguageVersion = CodeAnalysis.CSharp.LanguageVersion.CSharp10
-        }.RunAsync().ConfigureAwait(false);
+        }.RunAsync(TestContext.Current.CancellationToken).ConfigureAwait(false);
     }
 
     [Fact]
@@ -1454,7 +1454,7 @@ public sealed class CSharpMoveStaticMembersTests
                     """)
                 }
             }
-        }.RunAsync().ConfigureAwait(false);
+        }.RunAsync(TestContext.Current.CancellationToken).ConfigureAwait(false);
     }
 
     [Fact]
@@ -1674,7 +1674,7 @@ public sealed class CSharpMoveStaticMembersTests
             // the test parser thinks "TestNs1.Class1Helpers" is a member access expression
             // but we made a qualified name. The text should still be the same
             CodeActionValidationMode = Testing.CodeActionValidationMode.None
-        }.RunAsync().ConfigureAwait(false);
+        }.RunAsync(TestContext.Current.CancellationToken).ConfigureAwait(false);
     }
 
     [Fact]
@@ -3191,7 +3191,7 @@ public sealed class CSharpMoveStaticMembersTests
                 }
             }
             """,
-        }.RunAsync().ConfigureAwait(false);
+        }.RunAsync(TestContext.Current.CancellationToken).ConfigureAwait(false);
     }
 
     [Fact]
@@ -3208,7 +3208,7 @@ public sealed class CSharpMoveStaticMembersTests
                 }
             }
             """,
-        }.RunAsync().ConfigureAwait(false);
+        }.RunAsync(TestContext.Current.CancellationToken).ConfigureAwait(false);
     }
 
     [Fact]
@@ -3225,7 +3225,7 @@ public sealed class CSharpMoveStaticMembersTests
                 }
             }
             """,
-        }.RunAsync().ConfigureAwait(false);
+        }.RunAsync(TestContext.Current.CancellationToken).ConfigureAwait(false);
     }
 
     [Fact]
@@ -3242,7 +3242,7 @@ public sealed class CSharpMoveStaticMembersTests
                 }
             }
             """,
-        }.RunAsync().ConfigureAwait(false);
+        }.RunAsync(TestContext.Current.CancellationToken).ConfigureAwait(false);
     }
 
     [Fact]
@@ -3259,7 +3259,7 @@ public sealed class CSharpMoveStaticMembersTests
                 }
             }
             """,
-        }.RunAsync().ConfigureAwait(false);
+        }.RunAsync(TestContext.Current.CancellationToken).ConfigureAwait(false);
     }
 
     [Fact]
@@ -3354,7 +3354,7 @@ public sealed class CSharpMoveStaticMembersTests
             {
                 OutputKind = OutputKind.ConsoleApplication
             },
-        }.RunAsync().ConfigureAwait(false);
+        }.RunAsync(TestContext.Current.CancellationToken).ConfigureAwait(false);
     }
 
     [Fact]
@@ -3372,7 +3372,7 @@ public sealed class CSharpMoveStaticMembersTests
             {
                 OutputKind = OutputKind.ConsoleApplication
             },
-        }.RunAsync().ConfigureAwait(false);
+        }.RunAsync(TestContext.Current.CancellationToken).ConfigureAwait(false);
     }
 
     [Fact]
@@ -3393,7 +3393,7 @@ public sealed class CSharpMoveStaticMembersTests
             {
                 OutputKind = OutputKind.ConsoleApplication
             },
-        }.RunAsync().ConfigureAwait(false);
+        }.RunAsync(TestContext.Current.CancellationToken).ConfigureAwait(false);
     }
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/81116")]

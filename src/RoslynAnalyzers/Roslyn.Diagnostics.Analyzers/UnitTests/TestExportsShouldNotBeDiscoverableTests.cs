@@ -47,7 +47,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                 {
                     Sources = { fixedSource },
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Theory]
@@ -79,7 +79,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                 {
                     Sources = { fixedSource },
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Theory]
@@ -102,7 +102,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                     Sources = { source },
                     AdditionalReferences = { AdditionalMetadataReferences.SystemComponentModelCompositionReference },
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Theory]
@@ -138,7 +138,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                 {
                     Sources = { fixedSource },
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Theory]
@@ -172,7 +172,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                 {
                     Sources = { fixedSource },
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Theory]
@@ -196,7 +196,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                     Sources = { source },
                     AdditionalReferences = { AdditionalMetadataReferences.SystemComponentModelCompositionReference },
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
     }
 }

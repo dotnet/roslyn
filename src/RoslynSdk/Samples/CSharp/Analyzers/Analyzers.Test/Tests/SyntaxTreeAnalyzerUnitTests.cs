@@ -37,7 +37,7 @@ class C
                         return solution.WithProjectParseOptions(projectId, parseOptions);
                     },
                 }
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
 
             await new CSharpAnalyzerTest<SyntaxTreeAnalyzer, DefaultVerifier>
             {
@@ -51,7 +51,7 @@ class C
                         return solution.WithProjectParseOptions(projectId, parseOptions);
                     },
                 }
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
 
             await new CSharpAnalyzerTest<SyntaxTreeAnalyzer, DefaultVerifier>
             {
@@ -65,7 +65,7 @@ class C
                         return solution.WithProjectParseOptions(projectId, parseOptions);
                     },
                 }
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
     }
 }

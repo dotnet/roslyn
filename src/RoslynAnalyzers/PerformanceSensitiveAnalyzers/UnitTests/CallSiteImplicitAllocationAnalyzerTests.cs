@@ -68,7 +68,7 @@ public sealed class CallSiteImplicitAllocationAnalyzerTests
 #pragma warning restore RS0030 // Do not use banned APIs
                 },
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem(3272, "https://github.com/dotnet/roslyn-analyzers/issues/3272")]
     public Task EmptyParamsWithNetFramework45Async()
@@ -105,7 +105,7 @@ public sealed class CallSiteImplicitAllocationAnalyzerTests
 #pragma warning restore RS0030 // Do not use banned APIs
                 },
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task CallSiteImplicitAllocation_NonOverridenMethodOnStructAsync()
@@ -247,5 +247,5 @@ public sealed class CallSiteImplicitAllocationAnalyzerTests
 #pragma warning restore RS0030 // Do not use banned APIs
                 },
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 }

@@ -37,7 +37,7 @@ public sealed class UseImplicitlyTypedLambdaExpressionTests
                 }
                 """,
             LanguageVersion = CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestCastedToDelegate()
@@ -55,7 +55,7 @@ public sealed class UseImplicitlyTypedLambdaExpressionTests
             }
             """,
             LanguageVersion = CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestCastedToObject()
@@ -73,7 +73,7 @@ public sealed class UseImplicitlyTypedLambdaExpressionTests
             }
             """,
             LanguageVersion = CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestAssignedToDelegate()
@@ -91,7 +91,7 @@ public sealed class UseImplicitlyTypedLambdaExpressionTests
                 }
                 """,
             LanguageVersion = CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestAssignedToVar()
@@ -109,7 +109,7 @@ public sealed class UseImplicitlyTypedLambdaExpressionTests
                 }
                 """,
             LanguageVersion = CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestAssignedToStronglyTypedDelegate()
@@ -138,7 +138,7 @@ public sealed class UseImplicitlyTypedLambdaExpressionTests
                 }
                 """,
             LanguageVersion = CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestExplicitReturnType()
@@ -156,7 +156,7 @@ public sealed class UseImplicitlyTypedLambdaExpressionTests
                 }
                 """,
             LanguageVersion = CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithDefaultVAlue()
@@ -174,7 +174,7 @@ public sealed class UseImplicitlyTypedLambdaExpressionTests
                 }
                 """,
             LanguageVersion = CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestCastToStronglyTypedDelegate()
@@ -203,7 +203,7 @@ public sealed class UseImplicitlyTypedLambdaExpressionTests
                 }
                 """,
             LanguageVersion = CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestCreationOfStronglyTypedDelegate()
@@ -232,7 +232,7 @@ public sealed class UseImplicitlyTypedLambdaExpressionTests
                 }
                 """,
             LanguageVersion = CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestArgument()
@@ -261,7 +261,7 @@ public sealed class UseImplicitlyTypedLambdaExpressionTests
                 }
                 """,
             LanguageVersion = CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestOverloadResolution()
@@ -283,7 +283,7 @@ public sealed class UseImplicitlyTypedLambdaExpressionTests
                 }
                 """,
             LanguageVersion = CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestModifier_CSharp13()
@@ -303,7 +303,7 @@ public sealed class UseImplicitlyTypedLambdaExpressionTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp13,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestModifier_CSharp14()
@@ -336,7 +336,7 @@ public sealed class UseImplicitlyTypedLambdaExpressionTests
                 }
                 """,
             LanguageVersion = CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNested()
@@ -371,7 +371,7 @@ public sealed class UseImplicitlyTypedLambdaExpressionTests
                 }
                 """,
             LanguageVersion = CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestParams()
@@ -404,7 +404,7 @@ public sealed class UseImplicitlyTypedLambdaExpressionTests
                 }
                 """,
             LanguageVersion = CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMultiLine()
@@ -439,7 +439,7 @@ public sealed class UseImplicitlyTypedLambdaExpressionTests
                 }
                 """,
             LanguageVersion = CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestAttribute()
@@ -476,5 +476,5 @@ public sealed class UseImplicitlyTypedLambdaExpressionTests
                 }
                 """,
             LanguageVersion = CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 }

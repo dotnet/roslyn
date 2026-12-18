@@ -43,15 +43,15 @@ public sealed class SymbolKeyCrossLanguageTests
         var csDocument = solution.Projects.Single(p => p.Language == LanguageNames.CSharp).Documents.Single();
         var semanticModel = await csDocument.GetRequiredSemanticModelAsync(CancellationToken.None);
         var tree = semanticModel.SyntaxTree;
-        var root = tree.GetRoot();
+        var root = tree.GetRoot(TestContext.Current.CancellationToken);
 
         var method = root.DescendantNodes().OfType<MethodDeclarationSyntax>().Single();
-        var methodSymbol = semanticModel.GetDeclaredSymbol(method);
+        var methodSymbol = semanticModel.GetDeclaredSymbol(method, cancellationToken: TestContext.Current.CancellationToken);
 
         var vbProject = solution.Projects.Single(p => p.Language == LanguageNames.VisualBasic);
         var vbCompilation = await vbProject.GetRequiredCompilationAsync(CancellationToken.None);
 
-        var resolved = SymbolKey.ResolveString(methodSymbol.GetSymbolKey().ToString(), vbCompilation, out var failureReason, CancellationToken.None);
+        var resolved = SymbolKey.ResolveString(methodSymbol.GetSymbolKey(cancellationToken: TestContext.Current.CancellationToken).ToString(), vbCompilation, out var failureReason, CancellationToken.None);
         Assert.NotNull(failureReason);
         Assert.Null(resolved.GetAnySymbol());
     }

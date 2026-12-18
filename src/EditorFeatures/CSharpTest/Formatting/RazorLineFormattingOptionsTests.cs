@@ -71,7 +71,7 @@ public sealed class RazorLineFormattingOptionsTests
         var formattedDocument = await Formatter.FormatAsync(document, spans: null, options: null, CancellationToken.None);
 #pragma warning restore RS0030 // Do not used banned APIs
 
-        var formattedText = await formattedDocument.GetTextAsync();
+        var formattedText = await formattedDocument.GetTextAsync(TestContext.Current.CancellationToken);
 
         // document options override solution options:
         AssertEx.Equal("""

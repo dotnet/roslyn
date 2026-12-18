@@ -113,7 +113,7 @@ public sealed partial class RequestOrderingTests : AbstractLanguageServerProtoco
         };
 
         await using var testLspServer = await CreateTestLspServerAsync("class C { }", mutatingLspWorkspace);
-        var waitables = StartTestRun(testLspServer, requests);
+        var waitables = StartTestRun(testLspServer, requests, TestContext.Current.CancellationToken);
 
         // first task should fail
         await Assert.ThrowsAsync<StreamJsonRpc.RemoteInvocationException>(() => waitables[0]);
@@ -170,7 +170,7 @@ public sealed partial class RequestOrderingTests : AbstractLanguageServerProtoco
         var testLspServer = await CreateTestLspServerAsync("class C { }", mutatingLspWorkspace);
         try
         {
-            var waitables = StartTestRun(testLspServer, requests);
+            var waitables = StartTestRun(testLspServer, requests, TestContext.Current.CancellationToken);
 
             // first task should fail
             await Assert.ThrowsAsync<StreamJsonRpc.RemoteInvocationException>(() => waitables[0]);

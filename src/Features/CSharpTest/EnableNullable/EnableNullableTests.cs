@@ -174,7 +174,7 @@ public sealed class EnableNullableTests
                 },
             },
             SolutionTransforms = { s_enableNullableInFixedSolution },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -270,7 +270,7 @@ public sealed class EnableNullableTests
                 },
             },
             SolutionTransforms = { s_enableNullableInFixedSolution },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -402,7 +402,7 @@ public sealed class EnableNullableTests
                 },
             },
             SolutionTransforms = { s_enableNullableInFixedSolution },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -515,7 +515,7 @@ public sealed class EnableNullableTests
                 },
             },
             SolutionTransforms = { s_enableNullableInFixedSolution },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [ConditionalFact(typeof(IsEnglishLocal))]
@@ -626,7 +626,7 @@ public sealed class EnableNullableTests
                     return solution.WithProjectCompilationOptions(projectId, compilationOptions.WithNullableContextOptions(nullableContextOptions));
                 },
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory]
     [InlineData(LanguageVersion.CSharp1)]
@@ -675,7 +675,7 @@ public sealed class EnableNullableTests
             ExpectedDiagnostics = { expected },
             FixedCode = code,
             LanguageVersion = languageVersion,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Theory]
@@ -796,7 +796,7 @@ public sealed class EnableNullableTests
                 },
             },
             SolutionTransforms = { s_enableNullableInFixedSolutionFromRestoreKeyword },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Theory]
@@ -921,6 +921,6 @@ public sealed class EnableNullableTests
                 },
             },
             SolutionTransforms = { s_enableNullableInFixedSolutionFromDisableKeyword },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 }

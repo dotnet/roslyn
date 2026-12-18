@@ -51,7 +51,7 @@ namespace Microsoft.CodeAnalysis.Testing
                 {
                     Sources = { fixedCode },
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -92,7 +92,7 @@ namespace Microsoft.CodeAnalysis.Testing
                         (typeof(LiteralValueGenerator), "Generated.g.cs", CreateExpectedGeneratedSource("// Test0.cs: 5")),
                     },
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -116,12 +116,12 @@ namespace Microsoft.CodeAnalysis.Testing
                 """;
 
             // No error is reported if generated source validation is disabled
-            await CreateTest(TestBehaviors.SkipGeneratedSourcesCheck).RunAsync();
+            await CreateTest(TestBehaviors.SkipGeneratedSourcesCheck).RunAsync(TestContext.Current.CancellationToken);
 
             // Generated sources are validated by the default behaviors
             var exception = await Assert.ThrowsAsync<InvalidOperationException>(async () =>
             {
-                await CreateTest(TestBehaviors.None).RunAsync();
+                await CreateTest(TestBehaviors.None).RunAsync(TestContext.Current.CancellationToken);
             });
 
             var expectedMessage =
@@ -177,12 +177,12 @@ namespace Microsoft.CodeAnalysis.Testing
                 """;
 
             // No error is reported if generated source validation is disabled
-            await CreateTest(TestBehaviors.SkipGeneratedSourcesCheck).RunAsync();
+            await CreateTest(TestBehaviors.SkipGeneratedSourcesCheck).RunAsync(TestContext.Current.CancellationToken);
 
             // Generated sources are validated by the default behaviors
             var exception = await Assert.ThrowsAsync<InvalidOperationException>(async () =>
             {
-                await CreateTest(TestBehaviors.None).RunAsync();
+                await CreateTest(TestBehaviors.None).RunAsync(TestContext.Current.CancellationToken);
             });
 
             var expectedMessage =

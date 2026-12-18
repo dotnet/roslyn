@@ -38,7 +38,7 @@ public sealed class ConvertToExtensionTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestRefReceiver()
@@ -60,7 +60,7 @@ public sealed class ConvertToExtensionTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInReceiver()
@@ -82,7 +82,7 @@ public sealed class ConvertToExtensionTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestRefReadonlyReceiver()
@@ -104,7 +104,7 @@ public sealed class ConvertToExtensionTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotOnCSharp13()
@@ -117,7 +117,7 @@ public sealed class ConvertToExtensionTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp13,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithMultipleParameters()
@@ -139,7 +139,7 @@ public sealed class ConvertToExtensionTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInsideNamespace1()
@@ -167,7 +167,7 @@ public sealed class ConvertToExtensionTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInsideNamespace2()
@@ -193,7 +193,7 @@ public sealed class ConvertToExtensionTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotWithNoParameters()
@@ -206,7 +206,7 @@ public sealed class ConvertToExtensionTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotInsideStruct()
@@ -227,7 +227,7 @@ public sealed class ConvertToExtensionTests
                     DiagnosticResult.CompilerError("CS1106").WithSpan(1, 8, 1, 9),
                 }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotInsideInstanceClass()
@@ -248,7 +248,7 @@ public sealed class ConvertToExtensionTests
                     DiagnosticResult.CompilerError("CS1106").WithSpan(1, 7, 1, 8),
                 }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotForInstanceMethod()
@@ -271,7 +271,7 @@ public sealed class ConvertToExtensionTests
                     DiagnosticResult.CompilerError("CS1105").WithSpan(3, 17, 3, 18),
                 }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotForNestedClass()
@@ -297,7 +297,7 @@ public sealed class ConvertToExtensionTests
                     DiagnosticResult.CompilerError("CS1109").WithSpan(5, 21, 5, 22).WithArguments("C"),
                 }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithReferencedTypeParameterInOrder1()
@@ -323,7 +323,7 @@ public sealed class ConvertToExtensionTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithReferencedTypeParameterInOrder2()
@@ -349,7 +349,7 @@ public sealed class ConvertToExtensionTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithReferencedTypeParameterInOrder3()
@@ -375,7 +375,7 @@ public sealed class ConvertToExtensionTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithReferencedTypeParameterInOrder4()
@@ -401,7 +401,7 @@ public sealed class ConvertToExtensionTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithReferencedTypeParameterNotInOrder1()
@@ -416,7 +416,7 @@ public sealed class ConvertToExtensionTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestSimpleGrouping1()
@@ -440,7 +440,7 @@ public sealed class ConvertToExtensionTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestSimpleGrouping1_A()
@@ -464,7 +464,7 @@ public sealed class ConvertToExtensionTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestSimpleGrouping2()
@@ -488,7 +488,7 @@ public sealed class ConvertToExtensionTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestSimpleGrouping2_A()
@@ -512,7 +512,7 @@ public sealed class ConvertToExtensionTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestSimpleGrouping_MatchingAttributes1()
@@ -544,7 +544,7 @@ public sealed class ConvertToExtensionTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestSimpleGrouping_MatchingAttributes2()
@@ -576,7 +576,7 @@ public sealed class ConvertToExtensionTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestSimpleGrouping_MatchingAttributes3()
@@ -614,7 +614,7 @@ public sealed class ConvertToExtensionTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestSimpleGrouping_MatchingAttributes4()
@@ -652,7 +652,7 @@ public sealed class ConvertToExtensionTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestSimpleGrouping_NonMatchingAttributes1()
@@ -684,7 +684,7 @@ public sealed class ConvertToExtensionTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestSimpleGrouping_NonMatchingAttributes2()
@@ -718,7 +718,7 @@ public sealed class ConvertToExtensionTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestSimpleGrouping_NonMatchingAttributes3()
@@ -756,7 +756,7 @@ public sealed class ConvertToExtensionTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestSimpleGrouping_NonMatchingAttributes4()
@@ -794,7 +794,7 @@ public sealed class ConvertToExtensionTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestSimpleGrouping_UnrelatedAttributes()
@@ -828,7 +828,7 @@ public sealed class ConvertToExtensionTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestSimpleGrouping_TypeParameters1()
@@ -864,7 +864,7 @@ public sealed class ConvertToExtensionTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestSimpleGrouping_TypeParameters_DifferentName()
@@ -901,7 +901,7 @@ public sealed class ConvertToExtensionTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestSimpleGrouping_TypeParameters_SameAttributes()
@@ -937,7 +937,7 @@ public sealed class ConvertToExtensionTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestSimpleGrouping_TypeParameters_DifferentAttributes()
@@ -974,7 +974,7 @@ public sealed class ConvertToExtensionTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestSimpleGrouping_TypeParameters_SameConstructorConstraint()
@@ -1004,7 +1004,7 @@ public sealed class ConvertToExtensionTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestSimpleGrouping_TypeParameters_DifferentConstructorConstraint()
@@ -1035,7 +1035,7 @@ public sealed class ConvertToExtensionTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestSimpleGrouping_TypeParameters_SameClassConstraint()
@@ -1065,7 +1065,7 @@ public sealed class ConvertToExtensionTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestSimpleGrouping_TypeParameters_DifferentClassConstraint()
@@ -1096,7 +1096,7 @@ public sealed class ConvertToExtensionTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestSimpleGrouping_TypeParameters_SameTypeConstraint()
@@ -1126,7 +1126,7 @@ public sealed class ConvertToExtensionTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestSimpleGrouping_TypeParameters_DifferentTypeConstraint()
@@ -1157,7 +1157,7 @@ public sealed class ConvertToExtensionTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestSimpleGrouping_Parameters_SameParameterRef()
@@ -1187,7 +1187,7 @@ public sealed class ConvertToExtensionTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestSimpleGrouping_Parameters_DifferentParameterRef()
@@ -1218,7 +1218,7 @@ public sealed class ConvertToExtensionTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestSimpleGrouping_Parameters_SameParameterName()
@@ -1248,7 +1248,7 @@ public sealed class ConvertToExtensionTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestSimpleGrouping_Parameters_DifferentParameterName()
@@ -1279,7 +1279,7 @@ public sealed class ConvertToExtensionTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestSimpleGrouping_Parameters_SameParameterTupleNames()
@@ -1309,7 +1309,7 @@ public sealed class ConvertToExtensionTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestSimpleGrouping_Parameters_DifferentParameterTupleNames()
@@ -1340,7 +1340,7 @@ public sealed class ConvertToExtensionTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestSimpleGrouping_Parameters_SameParameterNullability()
@@ -1374,7 +1374,7 @@ public sealed class ConvertToExtensionTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestSimpleGrouping_Parameters_DifferentParameterNullability()
@@ -1409,7 +1409,7 @@ public sealed class ConvertToExtensionTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestSimpleGrouping_Parameters_SameParameterDynamic()
@@ -1443,7 +1443,7 @@ public sealed class ConvertToExtensionTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestSimpleGrouping_Parameters_DifferentDynamic()
@@ -1478,7 +1478,7 @@ public sealed class ConvertToExtensionTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestTriviaMove1()
@@ -1510,7 +1510,7 @@ public sealed class ConvertToExtensionTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestTriviaMove2()
@@ -1544,7 +1544,7 @@ public sealed class ConvertToExtensionTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestGroupingWithNonExtension1()
@@ -1580,7 +1580,7 @@ public sealed class ConvertToExtensionTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestGroupingWithNonExtension2()
@@ -1616,7 +1616,7 @@ public sealed class ConvertToExtensionTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestGroupingWithNonExtension3()
@@ -1652,7 +1652,7 @@ public sealed class ConvertToExtensionTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestFixClass1()
@@ -1695,7 +1695,7 @@ public sealed class ConvertToExtensionTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestFixClass2()
@@ -1738,7 +1738,7 @@ public sealed class ConvertToExtensionTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestCodeBody1()
@@ -1766,7 +1766,7 @@ public sealed class ConvertToExtensionTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestCodeBody2()
@@ -1802,7 +1802,7 @@ public sealed class ConvertToExtensionTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMultipleConstraints1()
@@ -1830,7 +1830,7 @@ public sealed class ConvertToExtensionTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMultipleConstraints2()
@@ -1856,5 +1856,5 @@ public sealed class ConvertToExtensionTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 }

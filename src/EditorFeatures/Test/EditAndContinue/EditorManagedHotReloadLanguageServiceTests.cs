@@ -704,7 +704,7 @@ public sealed class EditorManagedHotReloadLanguageServiceTests : EditAndContinue
         var debuggingSession = service.GetTestAccessor().GetActiveDebuggingSessions().Single();
         var (document, state) = await debuggingSession.LastCommittedSolution.GetDocumentAndStateAsync(document1, CancellationToken.None);
         Contract.ThrowIfNull(document);
-        var text = await document.GetTextAsync();
+        var text = await document.GetTextAsync(Xunit.TestContext.Current.CancellationToken);
         Assert.Equal(CommittedSolution.DocumentState.MatchesBuildOutput, state);
         Assert.Equal(source1, document.GetTextSynchronously(CancellationToken.None).ToString());
 

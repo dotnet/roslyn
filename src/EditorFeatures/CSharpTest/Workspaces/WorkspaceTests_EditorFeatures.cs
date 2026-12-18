@@ -410,7 +410,7 @@ public sealed class WorkspaceTests_EditorFeatures : TestBase
         var snapshot = workspace.CurrentSolution;
         var id1 = snapshot.Projects.First(p => p.Name == project1.Name).Id;
 
-        var compilation = await snapshot.GetProject(id1).GetCompilationAsync();
+        var compilation = await snapshot.GetProject(id1).GetCompilationAsync(TestContext.Current.CancellationToken);
         var classC = compilation.SourceModule.GlobalNamespace.GetMembers("C").Single();
     }
 
@@ -433,7 +433,7 @@ public sealed class WorkspaceTests_EditorFeatures : TestBase
         var id1 = snapshot.Projects.First(p => p.Name == project1.Name).Id;
         var id2 = snapshot.Projects.First(p => p.Name == project2.Name).Id;
 
-        var compilation2 = await snapshot.GetProject(id2).GetCompilationAsync();
+        var compilation2 = await snapshot.GetProject(id2).GetCompilationAsync(TestContext.Current.CancellationToken);
         var classD = compilation2.SourceModule.GlobalNamespace.GetTypeMembers("D").Single();
         var classC = classD.BaseType;
     }
@@ -461,7 +461,7 @@ public sealed class WorkspaceTests_EditorFeatures : TestBase
         var id1 = snapshot.Projects.First(p => p.Name == project1.Name).Id;
         var id2 = snapshot.Projects.First(p => p.Name == project2.Name).Id;
 
-        var compilation2 = await snapshot.GetProject(id2).GetCompilationAsync();
+        var compilation2 = await snapshot.GetProject(id2).GetCompilationAsync(TestContext.Current.CancellationToken);
         var classD = compilation2.SourceModule.GlobalNamespace.GetTypeMembers("D").Single();
         var classC = classD.BaseType;
     }
@@ -498,8 +498,8 @@ public sealed class WorkspaceTests_EditorFeatures : TestBase
         var id1 = solutionY.Projects.First(p => p.Name == project1.Name).Id;
         var id2 = solutionY.Projects.First(p => p.Name == project2.Name).Id;
 
-        var compilation2 = await solutionY.GetProject(id2).GetCompilationAsync();
-        var errors = compilation2.GetDiagnostics();
+        var compilation2 = await solutionY.GetProject(id2).GetCompilationAsync(TestContext.Current.CancellationToken);
+        var errors = compilation2.GetDiagnostics(TestContext.Current.CancellationToken);
         var classD = compilation2.SourceModule.GlobalNamespace.GetTypeMembers("D").Single();
         var classC = classD.BaseType;
         Assert.NotEqual(TypeKind.Error, classC.TypeKind);
@@ -514,10 +514,10 @@ public sealed class WorkspaceTests_EditorFeatures : TestBase
         // this solution should have the change
         var solutionZ = workspace.CurrentSolution;
         var docZ = solutionZ.GetDocument(document1.Id);
-        var docZText = await docZ.GetTextAsync();
+        var docZText = await docZ.GetTextAsync(TestContext.Current.CancellationToken);
         Assert.Equal("public class X { }", docZText.ToString());
 
-        var compilation2Z = await solutionZ.GetProject(id2).GetCompilationAsync();
+        var compilation2Z = await solutionZ.GetProject(id2).GetCompilationAsync(TestContext.Current.CancellationToken);
         var classDz = compilation2Z.SourceModule.GlobalNamespace.GetTypeMembers("D").Single();
         var classCz = classDz.BaseType;
 
@@ -716,7 +716,7 @@ public sealed class WorkspaceTests_EditorFeatures : TestBase
         var doc = solution.Projects.Single().Documents.First();
 
         var syntaxTree = await doc.GetSyntaxTreeAsync(CancellationToken.None);
-        Assert.True(syntaxTree.GetRoot().Width() > 0, "syntaxTree.GetRoot().Width should be > 0");
+        Assert.True(syntaxTree.GetRoot(TestContext.Current.CancellationToken).Width() > 0, "syntaxTree.GetRoot().Width should be > 0");
 
         workspace.CloseDocument(document.Id);
         workspace.OnProjectRemoved(project1.Id);
@@ -737,14 +737,14 @@ public sealed class WorkspaceTests_EditorFeatures : TestBase
         workspace.OpenDocument(document.Id);
 
         // prove the document has the correct text
-        Assert.Equal(startText, (await workspace.CurrentSolution.GetDocument(document.Id).GetTextAsync()).ToString());
+        Assert.Equal(startText, (await workspace.CurrentSolution.GetDocument(document.Id).GetTextAsync(TestContext.Current.CancellationToken)).ToString());
 
         // fork the solution to introduce a change.
         var oldSolution = workspace.CurrentSolution;
         var newSolution = oldSolution.WithDocumentText(document.Id, SourceText.From(newText));
 
         // prove that current document text is unchanged
-        Assert.Equal(startText, (await workspace.CurrentSolution.GetDocument(document.Id).GetTextAsync()).ToString());
+        Assert.Equal(startText, (await workspace.CurrentSolution.GetDocument(document.Id).GetTextAsync(TestContext.Current.CancellationToken)).ToString());
 
         // prove buffer is unchanged too
         Assert.Equal(startText, buffer.CurrentSnapshot.GetText());
@@ -1074,7 +1074,7 @@ public sealed class WorkspaceTests_EditorFeatures : TestBase
 
         var additionalDocument = project.GetAdditionalDocument(additionalDoc.Id);
 
-        Assert.Equal("some text", (await additionalDocument.GetTextAsync()).ToString());
+        Assert.Equal("some text", (await additionalDocument.GetTextAsync(TestContext.Current.CancellationToken)).ToString());
     }
 
     [Fact]
@@ -1098,7 +1098,7 @@ public sealed class WorkspaceTests_EditorFeatures : TestBase
 
         var analyzerConfigDocument = project.GetAnalyzerConfigDocument(analyzerConfigDoc.Id);
 
-        Assert.Equal("root = true", (await analyzerConfigDocument.GetTextAsync()).ToString());
+        Assert.Equal("root = true", (await analyzerConfigDocument.GetTextAsync(TestContext.Current.CancellationToken)).ToString());
     }
 
     [Fact]
@@ -1120,7 +1120,7 @@ public sealed class WorkspaceTests_EditorFeatures : TestBase
         workspace.OpenAdditionalDocument(additionalDoc.Id);
 
         var project = workspace.CurrentSolution.Projects.Single();
-        var oldVersion = await project.GetSemanticVersionAsync();
+        var oldVersion = await project.GetSemanticVersionAsync(TestContext.Current.CancellationToken);
 
         // fork the solution to introduce a change.
         var oldSolution = workspace.CurrentSolution;
@@ -1133,8 +1133,8 @@ public sealed class WorkspaceTests_EditorFeatures : TestBase
 
         // Text changes are considered top level changes and they change the project's semantic version.
         var doc = workspace.CurrentSolution.GetAdditionalDocument(additionalDoc.Id);
-        Assert.Equal(await doc.GetTextVersionAsync(), await doc.GetTopLevelChangeTextVersionAsync());
-        Assert.NotEqual(oldVersion, await doc.Project.GetSemanticVersionAsync());
+        Assert.Equal(await doc.GetTextVersionAsync(TestContext.Current.CancellationToken), await doc.GetTopLevelChangeTextVersionAsync(TestContext.Current.CancellationToken));
+        Assert.NotEqual(oldVersion, await doc.Project.GetSemanticVersionAsync(TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -1153,7 +1153,7 @@ public sealed class WorkspaceTests_EditorFeatures : TestBase
         workspace.OpenAnalyzerConfigDocument(analyzerConfigDoc.Id);
 
         var project = workspace.CurrentSolution.Projects.Single();
-        var oldVersion = await project.GetSemanticVersionAsync();
+        var oldVersion = await project.GetSemanticVersionAsync(TestContext.Current.CancellationToken);
 
         // fork the solution to introduce a change.
         var oldSolution = workspace.CurrentSolution;
@@ -1166,8 +1166,8 @@ public sealed class WorkspaceTests_EditorFeatures : TestBase
 
         // Text changes are considered top level changes and they change the project's semantic version.
         var doc = workspace.CurrentSolution.GetAnalyzerConfigDocument(analyzerConfigDoc.Id);
-        Assert.Equal(await doc.GetTextVersionAsync(), await doc.GetTopLevelChangeTextVersionAsync());
-        Assert.NotEqual(oldVersion, await doc.Project.GetSemanticVersionAsync());
+        Assert.Equal(await doc.GetTextVersionAsync(TestContext.Current.CancellationToken), await doc.GetTopLevelChangeTextVersionAsync(TestContext.Current.CancellationToken));
+        Assert.NotEqual(oldVersion, await doc.Project.GetSemanticVersionAsync(TestContext.Current.CancellationToken));
     }
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/31540")]
@@ -1441,11 +1441,11 @@ public sealed class WorkspaceTests_EditorFeatures : TestBase
         Assert.Equal(eventArgs[0].OldSolution, eventArgs[1].OldSolution);
         Assert.Equal(eventArgs[0].NewSolution, eventArgs[1].NewSolution);
 
-        Assert.Equal(originalText, (await eventArgs[0].OldSolution.GetDocument(originalDocumentId).GetTextAsync().ConfigureAwait(false)).ToString());
-        Assert.Equal(originalText, (await eventArgs[1].OldSolution.GetDocument(originalDocumentId).GetTextAsync().ConfigureAwait(false)).ToString());
+        Assert.Equal(originalText, (await eventArgs[0].OldSolution.GetDocument(originalDocumentId).GetTextAsync(TestContext.Current.CancellationToken).ConfigureAwait(false)).ToString());
+        Assert.Equal(originalText, (await eventArgs[1].OldSolution.GetDocument(originalDocumentId).GetTextAsync(TestContext.Current.CancellationToken).ConfigureAwait(false)).ToString());
 
-        Assert.Equal(updatedText, (await eventArgs[0].NewSolution.GetDocument(originalDocumentId).GetTextAsync().ConfigureAwait(false)).ToString());
-        Assert.Equal(updatedText, (await eventArgs[1].NewSolution.GetDocument(originalDocumentId).GetTextAsync().ConfigureAwait(false)).ToString());
+        Assert.Equal(updatedText, (await eventArgs[0].NewSolution.GetDocument(originalDocumentId).GetTextAsync(TestContext.Current.CancellationToken).ConfigureAwait(false)).ToString());
+        Assert.Equal(updatedText, (await eventArgs[1].NewSolution.GetDocument(originalDocumentId).GetTextAsync(TestContext.Current.CancellationToken).ConfigureAwait(false)).ToString());
     }
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/31928")]

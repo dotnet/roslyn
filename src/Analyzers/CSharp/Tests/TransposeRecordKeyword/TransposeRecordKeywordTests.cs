@@ -24,7 +24,7 @@ public sealed class TransposeRecordKeywordTests
             TestCode = @"struct {|CS9012:record|} C { }",
             FixedCode = @"record struct C { }",
             LanguageVersion = LanguageVersion.CSharp10
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestClassRecord()
@@ -33,7 +33,7 @@ public sealed class TransposeRecordKeywordTests
             TestCode = @"class {|CS9012:record|} C { }",
             FixedCode = @"record class C { }",
             LanguageVersion = LanguageVersion.CSharp10
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithModifiers()
@@ -42,7 +42,7 @@ public sealed class TransposeRecordKeywordTests
             TestCode = @"public struct {|CS9012:record|} C { }",
             FixedCode = @"public record struct C { }",
             LanguageVersion = LanguageVersion.CSharp10
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithComment()
@@ -57,7 +57,7 @@ public sealed class TransposeRecordKeywordTests
             public record struct C { }
             """,
             LanguageVersion = LanguageVersion.CSharp10
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithDocComment()
@@ -72,7 +72,7 @@ public sealed class TransposeRecordKeywordTests
             public record struct C { }
             """,
             LanguageVersion = LanguageVersion.CSharp10
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithAttributes1()
@@ -87,7 +87,7 @@ public sealed class TransposeRecordKeywordTests
             record struct C { }
             """,
             LanguageVersion = LanguageVersion.CSharp10
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithAttributes2()
@@ -100,7 +100,7 @@ public sealed class TransposeRecordKeywordTests
             [System.CLSCompliant(false)] record struct C { }
             """,
             LanguageVersion = LanguageVersion.CSharp10
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNestedRecord()
@@ -119,7 +119,7 @@ public sealed class TransposeRecordKeywordTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp10
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNestedRecordWithComments()
@@ -142,7 +142,7 @@ public sealed class TransposeRecordKeywordTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp10
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestTriviaBeforeAfter()
@@ -161,5 +161,5 @@ public sealed class TransposeRecordKeywordTests
             class /*4*/ C { }
             """,
             LanguageVersion = LanguageVersion.CSharp10
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 }

@@ -209,7 +209,7 @@ public sealed class UseExplicitTupleNameTests
             {
                 { CodeStyleOptions2.PreferExplicitTupleNames, false, NotificationOption2.Warning }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestFalseOptionExplicitTuple()
@@ -229,7 +229,7 @@ public sealed class UseExplicitTupleNameTests
             {
                 { CodeStyleOptions2.PreferExplicitTupleNames, false, NotificationOption2.Warning }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public async Task TestOnRestField()
@@ -277,6 +277,6 @@ public sealed class UseExplicitTupleNameTests
         {
             TestCode = code,
             LanguageVersion = LanguageVersion.CSharp11
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 }

@@ -1468,7 +1468,7 @@ public sealed partial class UseConditionalExpressionForAssignmentTests
                     VerifyCS.Diagnostic().WithSpan(5, 9, 5, 11).WithSpan(5, 9, 6, 32),
                 }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestRefAssignment1()
@@ -2013,7 +2013,7 @@ public sealed partial class UseConditionalExpressionForAssignmentTests
             TestState = {
                 OutputKind = OutputKind.ConsoleApplication,
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/58897")]
     public Task TestCommentsOnElse()

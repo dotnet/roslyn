@@ -131,7 +131,7 @@ public sealed class DefinitionItemFactoryTests
 
         var solution = workspace.CurrentSolution;
         var project = solution.Projects.Single();
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         Contract.ThrowIfNull(compilation);
         var a = compilation.Assembly;
         var classificationOptions = TestOptionsProvider.Create(ClassificationOptions.Default);
@@ -142,11 +142,11 @@ public sealed class DefinitionItemFactoryTests
         VerifyDefinitionItem(item, project, symbols: [(a, nameof(a))],
             displayParts:
             [
-                (tag: "Assembly", text: "Test, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null", TaggedTextStyle.None, target: SymbolKey.CreateString(a), hint: "Test")
+                (tag: "Assembly", text: "Test, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null", TaggedTextStyle.None, target: SymbolKey.CreateString(a, TestContext.Current.CancellationToken), hint: "Test")
             ],
             nameDisplayParts:
             [
-                (tag: "Assembly", text: "Test", TaggedTextStyle.None, target: SymbolKey.CreateString(a), hint: "Test")
+                (tag: "Assembly", text: "Test", TaggedTextStyle.None, target: SymbolKey.CreateString(a, TestContext.Current.CancellationToken), hint: "Test")
             ],
             sourceSpans: [],
             tags:
@@ -167,7 +167,7 @@ public sealed class DefinitionItemFactoryTests
 
         var solution = workspace.CurrentSolution;
         var project = solution.Projects.Single();
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         Contract.ThrowIfNull(compilation);
         var m = compilation.GetReferencedAssemblySymbols().Single(a => a.Name == "mscorlib");
         var classificationOptions = TestOptionsProvider.Create(ClassificationOptions.Default);
@@ -178,11 +178,11 @@ public sealed class DefinitionItemFactoryTests
         VerifyDefinitionItem(item, project, symbols: [(m, nameof(m))],
             displayParts:
             [
-                (tag: "Assembly", text: "mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089", TaggedTextStyle.None, target: SymbolKey.CreateString(m), hint: "mscorlib")
+                (tag: "Assembly", text: "mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089", TaggedTextStyle.None, target: SymbolKey.CreateString(m, TestContext.Current.CancellationToken), hint: "mscorlib")
             ],
             nameDisplayParts:
             [
-                (tag: "Assembly", text: "mscorlib", TaggedTextStyle.None, target: SymbolKey.CreateString(m), hint: "mscorlib")
+                (tag: "Assembly", text: "mscorlib", TaggedTextStyle.None, target: SymbolKey.CreateString(m, TestContext.Current.CancellationToken), hint: "mscorlib")
             ],
             sourceSpans: [],
             metadataLocations:
@@ -195,7 +195,7 @@ public sealed class DefinitionItemFactoryTests
             ],
             properties:
             [
-                ("MetadataSymbolKey", SymbolKey.CreateString(m)),
+                ("MetadataSymbolKey", SymbolKey.CreateString(m, TestContext.Current.CancellationToken)),
                 ("MetadataSymbolOriginatingProjectIdDebugName", "Test"),
                 ("MetadataSymbolOriginatingProjectIdGuid", project.Id.Id.ToString()),
                 ("Primary", "")
@@ -209,7 +209,7 @@ public sealed class DefinitionItemFactoryTests
 
         var solution = workspace.CurrentSolution;
         var project = solution.Projects.Single();
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         Contract.ThrowIfNull(compilation);
         var m = compilation.Assembly.Modules.Single();
         var classificationOptions = TestOptionsProvider.Create(ClassificationOptions.Default);
@@ -220,11 +220,11 @@ public sealed class DefinitionItemFactoryTests
         VerifyDefinitionItem(item, project, symbols: [(m, nameof(m))],
             displayParts:
             [
-                (tag: "Module", text: "Test.dll", TaggedTextStyle.None, target: SymbolKey.CreateString(m), hint: "Test.dll")
+                (tag: "Module", text: "Test.dll", TaggedTextStyle.None, target: SymbolKey.CreateString(m, TestContext.Current.CancellationToken), hint: "Test.dll")
             ],
             nameDisplayParts:
             [
-                (tag: "Module", text: "Test.dll", TaggedTextStyle.None, target: SymbolKey.CreateString(m), hint: "Test.dll")
+                (tag: "Module", text: "Test.dll", TaggedTextStyle.None, target: SymbolKey.CreateString(m, TestContext.Current.CancellationToken), hint: "Test.dll")
             ],
             sourceSpans: [],
             tags:
@@ -245,7 +245,7 @@ public sealed class DefinitionItemFactoryTests
 
         var solution = workspace.CurrentSolution;
         var project = solution.Projects.Single();
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         Contract.ThrowIfNull(compilation);
         var m = compilation.GetReferencedAssemblySymbols().Single(a => a.Name == "mscorlib").Modules.Single();
         var classificationOptions = TestOptionsProvider.Create(ClassificationOptions.Default);
@@ -256,11 +256,11 @@ public sealed class DefinitionItemFactoryTests
         VerifyDefinitionItem(item, project, symbols: [(m, nameof(m))],
             displayParts:
             [
-                (tag: "Module", text: "CommonLanguageRuntimeLibrary", TaggedTextStyle.None, target: SymbolKey.CreateString(m), hint: "CommonLanguageRuntimeLibrary")
+                (tag: "Module", text: "CommonLanguageRuntimeLibrary", TaggedTextStyle.None, target: SymbolKey.CreateString(m, TestContext.Current.CancellationToken), hint: "CommonLanguageRuntimeLibrary")
             ],
             nameDisplayParts:
             [
-                (tag: "Module", text: "CommonLanguageRuntimeLibrary", TaggedTextStyle.None, target: SymbolKey.CreateString(m), hint: "CommonLanguageRuntimeLibrary")
+                (tag: "Module", text: "CommonLanguageRuntimeLibrary", TaggedTextStyle.None, target: SymbolKey.CreateString(m, TestContext.Current.CancellationToken), hint: "CommonLanguageRuntimeLibrary")
             ],
             sourceSpans: [],
             metadataLocations:
@@ -273,7 +273,7 @@ public sealed class DefinitionItemFactoryTests
             ],
             properties:
             [
-                ("MetadataSymbolKey", SymbolKey.CreateString(m)),
+                ("MetadataSymbolKey", SymbolKey.CreateString(m, TestContext.Current.CancellationToken)),
                 ("MetadataSymbolOriginatingProjectIdDebugName", "Test"),
                 ("MetadataSymbolOriginatingProjectIdGuid", project.Id.Id.ToString()),
                 ("Primary", "")
@@ -287,7 +287,7 @@ public sealed class DefinitionItemFactoryTests
 
         var solution = workspace.CurrentSolution;
         var project = solution.Projects.Single();
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         Contract.ThrowIfNull(compilation);
         var symbol = compilation.GetMember("N");
         var classificationOptions = TestOptionsProvider.Create(ClassificationOptions.Default);
@@ -329,7 +329,7 @@ public sealed class DefinitionItemFactoryTests
 
         var solution = workspace.CurrentSolution;
         var project = solution.Projects.Single();
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         Contract.ThrowIfNull(compilation);
         var n = compilation.GetMember("System");
         var classificationOptions = TestOptionsProvider.Create(ClassificationOptions.Default);
@@ -364,7 +364,7 @@ public sealed class DefinitionItemFactoryTests
             ],
             properties:
             [
-                ("MetadataSymbolKey", SymbolKey.CreateString(n)),
+                ("MetadataSymbolKey", SymbolKey.CreateString(n, TestContext.Current.CancellationToken)),
                 ("MetadataSymbolOriginatingProjectIdGuid", project.Id.Id.ToString()),
                 ("MetadataSymbolOriginatingProjectIdDebugName", "Test"),
                 ("Primary", ""),
@@ -382,7 +382,7 @@ public sealed class DefinitionItemFactoryTests
 
         var solution = workspace.CurrentSolution;
         var project = solution.Projects.Single();
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         Contract.ThrowIfNull(compilation);
         var n = compilation.GetMember("System");
         var classificationOptions = TestOptionsProvider.Create(ClassificationOptions.Default);
@@ -421,7 +421,7 @@ public sealed class DefinitionItemFactoryTests
             ],
             properties:
             [
-                ("MetadataSymbolKey", SymbolKey.CreateString(n)),
+                ("MetadataSymbolKey", SymbolKey.CreateString(n, TestContext.Current.CancellationToken)),
                 ("MetadataSymbolOriginatingProjectIdDebugName", "Test"),
                 ("MetadataSymbolOriginatingProjectIdGuid", project.Id.Id.ToString()),
                 ("Primary", ""),
@@ -436,7 +436,7 @@ public sealed class DefinitionItemFactoryTests
 
         var solution = workspace.CurrentSolution;
         var project = solution.Projects.Single();
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         Contract.ThrowIfNull(compilation);
         var symbol = compilation.Assembly.GlobalNamespace;
         var classificationOptions = TestOptionsProvider.Create(ClassificationOptions.Default);
@@ -450,11 +450,11 @@ public sealed class DefinitionItemFactoryTests
             [
                 (tag: "Keyword", text: "namespace", TaggedTextStyle.None, target: null, hint: null),
                 (tag: "Space", text: " ", TaggedTextStyle.None, target: null, hint: null),
-                (tag: "Text", text: "<global namespace>", TaggedTextStyle.None, target: SymbolKey.CreateString(symbol), hint: "")
+                (tag: "Text", text: "<global namespace>", TaggedTextStyle.None, target: SymbolKey.CreateString(symbol, TestContext.Current.CancellationToken), hint: "")
             ],
             nameDisplayParts:
             [
-                (tag: "Text", text: "<global namespace>", TaggedTextStyle.None, target: SymbolKey.CreateString(symbol), hint: "")
+                (tag: "Text", text: "<global namespace>", TaggedTextStyle.None, target: SymbolKey.CreateString(symbol, TestContext.Current.CancellationToken), hint: "")
             ],
             sourceSpans: [],
             tags:
@@ -476,7 +476,7 @@ public sealed class DefinitionItemFactoryTests
 
         var solution = workspace.CurrentSolution;
         var project = solution.Projects.Single();
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         Contract.ThrowIfNull(compilation);
         var symbol = compilation.GlobalNamespace;
         var classificationOptions = TestOptionsProvider.Create(ClassificationOptions.Default);
@@ -490,11 +490,11 @@ public sealed class DefinitionItemFactoryTests
             [
                 (tag: "Keyword", text: "namespace", TaggedTextStyle.None, target: null, hint: null),
                 (tag: "Space", text: " ", TaggedTextStyle.None, target: null, hint: null),
-                (tag: "Text", text: "<global namespace>", TaggedTextStyle.None, target: SymbolKey.CreateString(symbol), hint: "")
+                (tag: "Text", text: "<global namespace>", TaggedTextStyle.None, target: SymbolKey.CreateString(symbol, TestContext.Current.CancellationToken), hint: "")
             ],
             nameDisplayParts:
             [
-                (tag: "Text", text: "<global namespace>", TaggedTextStyle.None, target: SymbolKey.CreateString(symbol), hint: "")
+                (tag: "Text", text: "<global namespace>", TaggedTextStyle.None, target: SymbolKey.CreateString(symbol, TestContext.Current.CancellationToken), hint: "")
             ],
             sourceSpans: [],
             tags:
@@ -516,7 +516,7 @@ public sealed class DefinitionItemFactoryTests
 
         var solution = workspace.CurrentSolution;
         var project = solution.Projects.Single();
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         Contract.ThrowIfNull(compilation);
         var c = compilation.GetMember("C");
         var classificationOptions = TestOptionsProvider.Create(ClassificationOptions.Default);
@@ -529,11 +529,11 @@ public sealed class DefinitionItemFactoryTests
             [
                 (tag: "Keyword", text: "class", TaggedTextStyle.None, target: null, hint: null),
                 (tag: "Space", text: " ", TaggedTextStyle.None, target: null, hint: null),
-                (tag: "Class", text: "C", TaggedTextStyle.None, target: SymbolKey.CreateString(c), hint: "C")
+                (tag: "Class", text: "C", TaggedTextStyle.None, target: SymbolKey.CreateString(c, TestContext.Current.CancellationToken), hint: "C")
             ],
             nameDisplayParts:
             [
-                (tag: "Class", text: "C", TaggedTextStyle.None, target: SymbolKey.CreateString(c), hint: "C")
+                (tag: "Class", text: "C", TaggedTextStyle.None, target: SymbolKey.CreateString(c, TestContext.Current.CancellationToken), hint: "C")
             ],
             sourceSpans:
             [
@@ -558,7 +558,7 @@ public sealed class DefinitionItemFactoryTests
 
         var solution = workspace.CurrentSolution;
         var project = solution.Projects.Single();
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         Contract.ThrowIfNull(compilation);
         var c = compilation.GetMember("System.Activator");
         var classificationOptions = TestOptionsProvider.Create(ClassificationOptions.Default);
@@ -571,11 +571,11 @@ public sealed class DefinitionItemFactoryTests
             [
                 (tag: "Keyword", text: "class", TaggedTextStyle.None, target: null, hint: null),
                 (tag: "Space", text: " ", TaggedTextStyle.None, target: null, hint: null),
-                (tag: "Class", text: "Activator", TaggedTextStyle.None, target: SymbolKey.CreateString(c), hint: "Activator")
+                (tag: "Class", text: "Activator", TaggedTextStyle.None, target: SymbolKey.CreateString(c, TestContext.Current.CancellationToken), hint: "Activator")
             ],
             nameDisplayParts:
             [
-                (tag: "Class", text: "Activator", TaggedTextStyle.None, target: SymbolKey.CreateString(c), hint: "Activator")
+                (tag: "Class", text: "Activator", TaggedTextStyle.None, target: SymbolKey.CreateString(c, TestContext.Current.CancellationToken), hint: "Activator")
             ],
             sourceSpans: [],
             metadataLocations:
@@ -589,7 +589,7 @@ public sealed class DefinitionItemFactoryTests
             ],
             properties:
             [
-                ("MetadataSymbolKey", SymbolKey.CreateString(c)),
+                ("MetadataSymbolKey", SymbolKey.CreateString(c, TestContext.Current.CancellationToken)),
                 ("MetadataSymbolOriginatingProjectIdDebugName", "Test"),
                 ("MetadataSymbolOriginatingProjectIdGuid", project.Id.Id.ToString()),
                 ("Primary", ""),
@@ -616,7 +616,7 @@ public sealed class DefinitionItemFactoryTests
 
         var solution = workspace.CurrentSolution;
         var project = solution.Projects.Single(p => p.Name == "P1");
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         Contract.ThrowIfNull(compilation);
         var c = compilation.GetMember("C");
         var classificationOptions = TestOptionsProvider.Create(ClassificationOptions.Default);
@@ -629,11 +629,11 @@ public sealed class DefinitionItemFactoryTests
             [
                 (tag: "Keyword", text: "class", TaggedTextStyle.None, target: null, hint: null),
                 (tag: "Space", text: " ", TaggedTextStyle.None, target: null, hint: null),
-                (tag: "Class", text: "C", TaggedTextStyle.None, target: SymbolKey.CreateString(c), hint: "C")
+                (tag: "Class", text: "C", TaggedTextStyle.None, target: SymbolKey.CreateString(c, TestContext.Current.CancellationToken), hint: "C")
             ],
             nameDisplayParts:
             [
-                (tag: "Class", text: "C", TaggedTextStyle.None, target: SymbolKey.CreateString(c), hint: "C")
+                (tag: "Class", text: "C", TaggedTextStyle.None, target: SymbolKey.CreateString(c, TestContext.Current.CancellationToken), hint: "C")
             ],
             sourceSpans: [],
             metadataLocations:
@@ -647,7 +647,7 @@ public sealed class DefinitionItemFactoryTests
             ],
             properties:
             [
-                ("MetadataSymbolKey", SymbolKey.CreateString(c)),
+                ("MetadataSymbolKey", SymbolKey.CreateString(c, TestContext.Current.CancellationToken)),
                 ("MetadataSymbolOriginatingProjectIdDebugName", "P1"),
                 ("MetadataSymbolOriginatingProjectIdGuid", project.Id.Id.ToString()),
                 ("Primary", ""),
@@ -662,7 +662,7 @@ public sealed class DefinitionItemFactoryTests
 
         var solution = workspace.CurrentSolution;
         var project = solution.Projects.Single();
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         Contract.ThrowIfNull(compilation);
         var c = compilation.GetMember<IFieldSymbol>("C.F").Type;
         var classificationOptions = TestOptionsProvider.Create(ClassificationOptions.Default);
@@ -673,11 +673,11 @@ public sealed class DefinitionItemFactoryTests
         VerifyDefinitionItem(item, project, [(c, nameof(c))],
             displayParts:
             [
-                (tag: "Keyword", text: "dynamic", TaggedTextStyle.None, target: SymbolKey.CreateString(c), hint: "dynamic")
+                (tag: "Keyword", text: "dynamic", TaggedTextStyle.None, target: SymbolKey.CreateString(c, TestContext.Current.CancellationToken), hint: "dynamic")
             ],
             nameDisplayParts:
             [
-                (tag: "Keyword", text: "dynamic", TaggedTextStyle.None, target: SymbolKey.CreateString(c), hint: "dynamic")
+                (tag: "Keyword", text: "dynamic", TaggedTextStyle.None, target: SymbolKey.CreateString(c, TestContext.Current.CancellationToken), hint: "dynamic")
             ],
             sourceSpans: [],
             tags:
@@ -699,7 +699,7 @@ public sealed class DefinitionItemFactoryTests
 
         var solution = workspace.CurrentSolution;
         var project = solution.Projects.Single();
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         Contract.ThrowIfNull(compilation);
         var tuple = (INamedTypeSymbol)compilation.GetMember<IFieldSymbol>("C.F").Type;
         var t1 = tuple.TypeParameters[0];
@@ -714,19 +714,19 @@ public sealed class DefinitionItemFactoryTests
             displayParts:
             [
                 (tag: "Punctuation", text: "(", TaggedTextStyle.None, target: null, hint: null),
-                (tag: "TypeParameter", text: "T1", TaggedTextStyle.None, target: SymbolKey.CreateString(t1), hint: "T1"),
+                (tag: "TypeParameter", text: "T1", TaggedTextStyle.None, target: SymbolKey.CreateString(t1, TestContext.Current.CancellationToken), hint: "T1"),
                 (tag: "Punctuation", text: ",", TaggedTextStyle.None, target: null, hint: null),
                 (tag: "Space", text: " ", TaggedTextStyle.None, target: null, hint: null),
-                (tag: "TypeParameter", text: "T2", TaggedTextStyle.None, target: SymbolKey.CreateString(t2), hint: "T2"),
+                (tag: "TypeParameter", text: "T2", TaggedTextStyle.None, target: SymbolKey.CreateString(t2, TestContext.Current.CancellationToken), hint: "T2"),
                 (tag: "Punctuation", text: ")", TaggedTextStyle.None, target: null, hint: null)
             ],
             nameDisplayParts:
             [
                 (tag: "Punctuation", text: "(", TaggedTextStyle.None, target: null, hint: null),
-                (tag: "TypeParameter", text: "T1", TaggedTextStyle.None, target: SymbolKey.CreateString(t1), hint: "T1"),
+                (tag: "TypeParameter", text: "T1", TaggedTextStyle.None, target: SymbolKey.CreateString(t1, TestContext.Current.CancellationToken), hint: "T1"),
                 (tag: "Punctuation", text: ",", TaggedTextStyle.None, target: null, hint: null),
                 (tag: "Space", text: " ", TaggedTextStyle.None, target: null, hint: null),
-                (tag: "TypeParameter", text: "T2", TaggedTextStyle.None, target: SymbolKey.CreateString(t2), hint: "T2"),
+                (tag: "TypeParameter", text: "T2", TaggedTextStyle.None, target: SymbolKey.CreateString(t2, TestContext.Current.CancellationToken), hint: "T2"),
                 (tag: "Punctuation", text: ")", TaggedTextStyle.None, target: null, hint: null)
             ],
             // the symbol has source location because it defines names for items in source:
@@ -749,7 +749,7 @@ public sealed class DefinitionItemFactoryTests
                 ("MetadataSymbolOriginatingProjectIdDebugName", "Test"),
                 ("RQNameKey1", "Agg(NsName(System),AggName(ValueTuple,TypeVarCnt(2)))"),
                 ("Primary", ""),
-                ("MetadataSymbolKey", SymbolKey.CreateString(genericTuple)),
+                ("MetadataSymbolKey", SymbolKey.CreateString(genericTuple, TestContext.Current.CancellationToken)),
                 ("MetadataSymbolOriginatingProjectIdGuid", project.Id.Id.ToString())
             ]);
     }
@@ -761,7 +761,7 @@ public sealed class DefinitionItemFactoryTests
 
         var solution = workspace.CurrentSolution;
         var project = solution.Projects.Single();
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         Contract.ThrowIfNull(compilation);
         var tuple = (INamedTypeSymbol)compilation.GetMember<IFieldSymbol>("C.F").Type;
         var t1 = tuple.TypeParameters[0];
@@ -776,19 +776,19 @@ public sealed class DefinitionItemFactoryTests
             displayParts:
             [
                 (tag: "Punctuation", text: "(", TaggedTextStyle.None, target: null, hint: null),
-                (tag: "TypeParameter", text: "T1", TaggedTextStyle.None, target: SymbolKey.CreateString(t1), hint: "T1"),
+                (tag: "TypeParameter", text: "T1", TaggedTextStyle.None, target: SymbolKey.CreateString(t1, TestContext.Current.CancellationToken), hint: "T1"),
                 (tag: "Punctuation", text: ",", TaggedTextStyle.None, target: null, hint: null),
                 (tag: "Space", text: " ", TaggedTextStyle.None, target: null, hint: null),
-                (tag: "TypeParameter", text: "T2", TaggedTextStyle.None, target: SymbolKey.CreateString(t2), hint: "T2"),
+                (tag: "TypeParameter", text: "T2", TaggedTextStyle.None, target: SymbolKey.CreateString(t2, TestContext.Current.CancellationToken), hint: "T2"),
                 (tag: "Punctuation", text: ")", TaggedTextStyle.None, target: null, hint: null)
             ],
             nameDisplayParts:
             [
                 (tag: "Punctuation", text: "(", TaggedTextStyle.None, target: null, hint: null),
-                (tag: "TypeParameter", text: "T1", TaggedTextStyle.None, target: SymbolKey.CreateString(t1), hint: "T1"),
+                (tag: "TypeParameter", text: "T1", TaggedTextStyle.None, target: SymbolKey.CreateString(t1, TestContext.Current.CancellationToken), hint: "T1"),
                 (tag: "Punctuation", text: ",", TaggedTextStyle.None, target: null, hint: null),
                 (tag: "Space", text: " ", TaggedTextStyle.None, target: null, hint: null),
-                (tag: "TypeParameter", text: "T2", TaggedTextStyle.None, target: SymbolKey.CreateString(t2), hint: "T2"),
+                (tag: "TypeParameter", text: "T2", TaggedTextStyle.None, target: SymbolKey.CreateString(t2, TestContext.Current.CancellationToken), hint: "T2"),
                 (tag: "Punctuation", text: ")", TaggedTextStyle.None, target: null, hint: null)
             ],
             metadataLocations:
@@ -805,7 +805,7 @@ public sealed class DefinitionItemFactoryTests
                 ("MetadataSymbolOriginatingProjectIdDebugName", "Test"),
                 ("RQNameKey1", "Agg(NsName(System),AggName(ValueTuple,TypeVarCnt(2)))"),
                 ("Primary", ""),
-                ("MetadataSymbolKey", SymbolKey.CreateString(genericTuple)),
+                ("MetadataSymbolKey", SymbolKey.CreateString(genericTuple, TestContext.Current.CancellationToken)),
                 ("MetadataSymbolOriginatingProjectIdGuid", project.Id.Id.ToString())
             ]);
     }
@@ -817,7 +817,7 @@ public sealed class DefinitionItemFactoryTests
 
         var solution = workspace.CurrentSolution;
         var project = solution.Projects.Single();
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         Contract.ThrowIfNull(compilation);
         var type = (INamedTypeSymbol)compilation.GetMember<IFieldSymbol>("C.F").Type;
         var t1 = type.TypeParameters[0];
@@ -833,17 +833,17 @@ public sealed class DefinitionItemFactoryTests
             [
                 (tag: "Keyword", text: "class", TaggedTextStyle.None, target: null, hint: null),
                 (tag: "Space", text: " ", TaggedTextStyle.None, target: null, hint: null),
-                (tag: "Class", text: "C", TaggedTextStyle.None, target: SymbolKey.CreateString(genericType), hint: "C<T1, T2>"),
+                (tag: "Class", text: "C", TaggedTextStyle.None, target: SymbolKey.CreateString(genericType, TestContext.Current.CancellationToken), hint: "C<T1, T2>"),
                 (tag: "Punctuation", text: "<", TaggedTextStyle.None, target: null, hint: null),
-                (tag: "TypeParameter", text: "T1", TaggedTextStyle.None, target: SymbolKey.CreateString(t1), hint: "T1"),
+                (tag: "TypeParameter", text: "T1", TaggedTextStyle.None, target: SymbolKey.CreateString(t1, TestContext.Current.CancellationToken), hint: "T1"),
                 (tag: "Punctuation", text: ",", TaggedTextStyle.None, target: null, hint: null),
                 (tag: "Space", text: " ", TaggedTextStyle.None, target: null, hint: null),
-                (tag: "TypeParameter", text: "T2", TaggedTextStyle.None, target: SymbolKey.CreateString(t2), hint: "T2"),
+                (tag: "TypeParameter", text: "T2", TaggedTextStyle.None, target: SymbolKey.CreateString(t2, TestContext.Current.CancellationToken), hint: "T2"),
                 (tag: "Punctuation", text: ">", TaggedTextStyle.None, target: null, hint: null)
             ],
             nameDisplayParts:
             [
-                (tag: "Class", text: "C", TaggedTextStyle.None, target: SymbolKey.CreateString(genericType), hint: "C<T1, T2>")
+                (tag: "Class", text: "C", TaggedTextStyle.None, target: SymbolKey.CreateString(genericType, TestContext.Current.CancellationToken), hint: "C<T1, T2>")
             ],
             sourceSpans:
             [
@@ -871,7 +871,7 @@ public sealed class DefinitionItemFactoryTests
 
         var solution = workspace.CurrentSolution;
         var project = solution.Projects.Single();
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         Contract.ThrowIfNull(compilation);
         var type = (INamedTypeSymbol)compilation.GetMember<IFieldSymbol>("C.F").Type;
         var t1 = type.TypeParameters[0];
@@ -887,17 +887,17 @@ public sealed class DefinitionItemFactoryTests
             [
                 (tag: "Keyword", text: "class", TaggedTextStyle.None, target: null, hint: null),
                 (tag: "Space", text: " ", TaggedTextStyle.None, target: null, hint: null),
-                (tag: "Class", text: "Dictionary", TaggedTextStyle.None, target: SymbolKey.CreateString(genericType), hint: "Dictionary<TKey, TValue>"),
+                (tag: "Class", text: "Dictionary", TaggedTextStyle.None, target: SymbolKey.CreateString(genericType, TestContext.Current.CancellationToken), hint: "Dictionary<TKey, TValue>"),
                 (tag: "Punctuation", text: "<", TaggedTextStyle.None, target: null, hint: null),
-                (tag: "TypeParameter", text: "TKey", TaggedTextStyle.None, target: SymbolKey.CreateString(t1), hint: "TKey"),
+                (tag: "TypeParameter", text: "TKey", TaggedTextStyle.None, target: SymbolKey.CreateString(t1, TestContext.Current.CancellationToken), hint: "TKey"),
                 (tag: "Punctuation", text: ",", TaggedTextStyle.None, target: null, hint: null),
                 (tag: "Space", text: " ", TaggedTextStyle.None, target: null, hint: null),
-                (tag: "TypeParameter", text: "TValue", TaggedTextStyle.None, target: SymbolKey.CreateString(t2), hint: "TValue"),
+                (tag: "TypeParameter", text: "TValue", TaggedTextStyle.None, target: SymbolKey.CreateString(t2, TestContext.Current.CancellationToken), hint: "TValue"),
                 (tag: "Punctuation", text: ">", TaggedTextStyle.None, target: null, hint: null)
             ],
             nameDisplayParts:
             [
-                (tag: "Class", text: "Dictionary", TaggedTextStyle.None, target: SymbolKey.CreateString(genericType), hint: "Dictionary<TKey, TValue>")
+                (tag: "Class", text: "Dictionary", TaggedTextStyle.None, target: SymbolKey.CreateString(genericType, TestContext.Current.CancellationToken), hint: "Dictionary<TKey, TValue>")
             ],
             sourceSpans: [],
             metadataLocations:
@@ -911,7 +911,7 @@ public sealed class DefinitionItemFactoryTests
             ],
             properties:
             [
-                ("MetadataSymbolKey", SymbolKey.CreateString(genericType)),
+                ("MetadataSymbolKey", SymbolKey.CreateString(genericType, TestContext.Current.CancellationToken)),
                 ("MetadataSymbolOriginatingProjectIdDebugName", "Test"),
                 ("MetadataSymbolOriginatingProjectIdGuid", project.Id.Id.ToString()),
                 ("Primary", ""),
@@ -928,13 +928,13 @@ public sealed class DefinitionItemFactoryTests
         var project = solution.Projects.Single();
 
         var document = project.Documents.Single();
-        var tree = await document.GetSyntaxTreeAsync();
+        var tree = await document.GetSyntaxTreeAsync(TestContext.Current.CancellationToken);
         Contract.ThrowIfNull(tree);
 
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         Contract.ThrowIfNull(compilation);
 
-        Assert.Empty(compilation.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error));
+        Assert.Empty(compilation.GetDiagnostics(TestContext.Current.CancellationToken).Where(d => d.Severity == DiagnosticSeverity.Error));
         var c = compilation.GetMember("C");
         var p = c.GetTypeParameters().Single();
 
@@ -945,11 +945,11 @@ public sealed class DefinitionItemFactoryTests
         VerifyDefinitionItem(item, project, symbols: [(c, nameof(c)), (p, nameof(p))],
             displayParts:
             [
-                (tag: "TypeParameter", text: "T", TaggedTextStyle.None, target: SymbolKey.CreateString(p), hint: "T")
+                (tag: "TypeParameter", text: "T", TaggedTextStyle.None, target: SymbolKey.CreateString(p, TestContext.Current.CancellationToken), hint: "T")
             ],
             nameDisplayParts:
             [
-                (tag: "TypeParameter", text: "T", TaggedTextStyle.None, target: SymbolKey.CreateString(p), hint: "T")
+                (tag: "TypeParameter", text: "T", TaggedTextStyle.None, target: SymbolKey.CreateString(p, TestContext.Current.CancellationToken), hint: "T")
             ],
             sourceSpans:
             [
@@ -976,7 +976,7 @@ public sealed class DefinitionItemFactoryTests
 
         var solution = workspace.CurrentSolution;
         var project = solution.Projects.Single();
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         Contract.ThrowIfNull(compilation);
         var m = compilation.GetMember("C.M");
         var c = m.ContainingType;
@@ -991,18 +991,18 @@ public sealed class DefinitionItemFactoryTests
             [
                 (tag: "Keyword", text: "void", TaggedTextStyle.None, target: null, hint: null),
                 (tag: "Space", text: " ", TaggedTextStyle.None, target: null, hint: null),
-                (tag: "Class", text: "C", TaggedTextStyle.None, target: SymbolKey.CreateString(c), hint: "C"),
+                (tag: "Class", text: "C", TaggedTextStyle.None, target: SymbolKey.CreateString(c, TestContext.Current.CancellationToken), hint: "C"),
                 (tag: "Punctuation", text: ".", TaggedTextStyle.None, target: null, hint: null),
-                (tag: "Method", text: "M", TaggedTextStyle.None, target: SymbolKey.CreateString(m), hint: "void C.M(int x)"),
+                (tag: "Method", text: "M", TaggedTextStyle.None, target: SymbolKey.CreateString(m, TestContext.Current.CancellationToken), hint: "void C.M(int x)"),
                 (tag: "Punctuation", text: "(", TaggedTextStyle.None, target: null, hint: null),
-                (tag: "Keyword", text: "int", TaggedTextStyle.None, target: SymbolKey.CreateString(i), hint: "int"),
+                (tag: "Keyword", text: "int", TaggedTextStyle.None, target: SymbolKey.CreateString(i, TestContext.Current.CancellationToken), hint: "int"),
                 (tag: "Punctuation", text: ")", TaggedTextStyle.None, target: null, hint: null)
             ],
             nameDisplayParts:
             [
-                (tag: "Class", text: "C", TaggedTextStyle.None, target: SymbolKey.CreateString(c), hint: "C"),
+                (tag: "Class", text: "C", TaggedTextStyle.None, target: SymbolKey.CreateString(c, TestContext.Current.CancellationToken), hint: "C"),
                 (tag: "Punctuation", text: ".", TaggedTextStyle.None, target: null, hint: null),
-                (tag: "Method", text: "M", TaggedTextStyle.None, target: SymbolKey.CreateString(m), hint: "void C.M(int x)")
+                (tag: "Method", text: "M", TaggedTextStyle.None, target: SymbolKey.CreateString(m, TestContext.Current.CancellationToken), hint: "void C.M(int x)")
             ],
             sourceSpans:
             [
@@ -1031,7 +1031,7 @@ public sealed class DefinitionItemFactoryTests
 
         var solution = workspace.CurrentSolution;
         var project = solution.Projects.Single();
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         Contract.ThrowIfNull(compilation);
         var m = compilation.GetMember("C.M");
         var c = m.ContainingType;
@@ -1044,17 +1044,17 @@ public sealed class DefinitionItemFactoryTests
         VerifyDefinitionItem(item, project, symbols: [(c, nameof(c)), (m, nameof(m)), (i, nameof(i))],
             displayParts:
             [
-                (tag: "Keyword", text: "int", TaggedTextStyle.None, target: SymbolKey.CreateString(i), hint: "int"),
+                (tag: "Keyword", text: "int", TaggedTextStyle.None, target: SymbolKey.CreateString(i, TestContext.Current.CancellationToken), hint: "int"),
                 (tag: "Space", text: " ", TaggedTextStyle.None, target: null, hint: null),
-                (tag: "Class", text: "C", TaggedTextStyle.None, target: SymbolKey.CreateString(c), hint: "C"),
+                (tag: "Class", text: "C", TaggedTextStyle.None, target: SymbolKey.CreateString(c, TestContext.Current.CancellationToken), hint: "C"),
                 (tag: "Punctuation", text: ".", TaggedTextStyle.None, target: null, hint: null),
-                (tag: "Field", text: "M", TaggedTextStyle.None, target: SymbolKey.CreateString(m), hint: "int C.M")
+                (tag: "Field", text: "M", TaggedTextStyle.None, target: SymbolKey.CreateString(m, TestContext.Current.CancellationToken), hint: "int C.M")
             ],
             nameDisplayParts:
             [
-                (tag: "Class", text: "C", TaggedTextStyle.None, target: SymbolKey.CreateString(c), hint: "C"),
+                (tag: "Class", text: "C", TaggedTextStyle.None, target: SymbolKey.CreateString(c, TestContext.Current.CancellationToken), hint: "C"),
                 (tag: "Punctuation", text: ".", TaggedTextStyle.None, target: null, hint: null),
-                (tag: "Field", text: "M", TaggedTextStyle.None, target: SymbolKey.CreateString(m), hint: "int C.M")
+                (tag: "Field", text: "M", TaggedTextStyle.None, target: SymbolKey.CreateString(m, TestContext.Current.CancellationToken), hint: "int C.M")
             ],
             sourceSpans:
             [
@@ -1083,7 +1083,7 @@ public sealed class DefinitionItemFactoryTests
 
         var solution = workspace.CurrentSolution;
         var project = solution.Projects.Single();
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         Contract.ThrowIfNull(compilation);
         var p = compilation.GetMember("C.P");
         var c = p.ContainingType;
@@ -1096,11 +1096,11 @@ public sealed class DefinitionItemFactoryTests
         VerifyDefinitionItem(item, project, symbols: [(c, nameof(c)), (p, nameof(p)), (i, nameof(i))],
             displayParts:
             [
-                (tag: "Keyword", text: "int", TaggedTextStyle.None, target: SymbolKey.CreateString(i), hint: "int"),
+                (tag: "Keyword", text: "int", TaggedTextStyle.None, target: SymbolKey.CreateString(i, TestContext.Current.CancellationToken), hint: "int"),
                 (tag: "Space", text: " ", TaggedTextStyle.None, target: null, hint: null),
-                (tag: "Class", text: "C", TaggedTextStyle.None, target: SymbolKey.CreateString(c), hint: "C"),
+                (tag: "Class", text: "C", TaggedTextStyle.None, target: SymbolKey.CreateString(c, TestContext.Current.CancellationToken), hint: "C"),
                 (tag: "Punctuation", text: ".", TaggedTextStyle.None, target: null, hint: null),
-                (tag: "Property", text: "P", TaggedTextStyle.None, target: SymbolKey.CreateString(p), hint: "int C.P"),
+                (tag: "Property", text: "P", TaggedTextStyle.None, target: SymbolKey.CreateString(p, TestContext.Current.CancellationToken), hint: "int C.P"),
                 (tag: "Space", text: " ", TaggedTextStyle.None, target: null, hint: null),
                 (tag: "Punctuation", text: "{", TaggedTextStyle.None, target: null, hint: null),
                 (tag: "Space", text: " ", TaggedTextStyle.None, target: null, hint: null),
@@ -1114,9 +1114,9 @@ public sealed class DefinitionItemFactoryTests
             ],
             nameDisplayParts:
             [
-                (tag: "Class", text: "C", TaggedTextStyle.None, target: SymbolKey.CreateString(c), hint: "C"),
+                (tag: "Class", text: "C", TaggedTextStyle.None, target: SymbolKey.CreateString(c, TestContext.Current.CancellationToken), hint: "C"),
                 (tag: "Punctuation", text: ".", TaggedTextStyle.None, target: null, hint: null),
-                (tag: "Property", text: "P", TaggedTextStyle.None, target: SymbolKey.CreateString(p), hint: "int C.P")
+                (tag: "Property", text: "P", TaggedTextStyle.None, target: SymbolKey.CreateString(p, TestContext.Current.CancellationToken), hint: "int C.P")
             ],
             sourceSpans:
             [
@@ -1145,7 +1145,7 @@ public sealed class DefinitionItemFactoryTests
 
         var solution = workspace.CurrentSolution;
         var project = solution.Projects.Single();
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         Contract.ThrowIfNull(compilation);
         var p = compilation.GetMember<IPropertySymbol>("C.P");
         var g = p.GetMethod;
@@ -1160,19 +1160,19 @@ public sealed class DefinitionItemFactoryTests
         VerifyDefinitionItem(item, project, symbols: [(c, nameof(c)), (p, nameof(p)), (g, nameof(g)), (i, nameof(i))],
             displayParts:
             [
-                (tag: "Keyword", text: "int", TaggedTextStyle.None, target: SymbolKey.CreateString(i), hint: "int"),
+                (tag: "Keyword", text: "int", TaggedTextStyle.None, target: SymbolKey.CreateString(i, TestContext.Current.CancellationToken), hint: "int"),
                 (tag: "Space", text: " ", TaggedTextStyle.None, target: null, hint: null),
-                (tag: "Class", text: "C", TaggedTextStyle.None, target: SymbolKey.CreateString(c), hint: "C"),
+                (tag: "Class", text: "C", TaggedTextStyle.None, target: SymbolKey.CreateString(c, TestContext.Current.CancellationToken), hint: "C"),
                 (tag: "Punctuation", text: ".", TaggedTextStyle.None, target: null, hint: null),
-                (tag: "Property", text: "P", TaggedTextStyle.None, target: SymbolKey.CreateString(p), hint: "int C.P"),
+                (tag: "Property", text: "P", TaggedTextStyle.None, target: SymbolKey.CreateString(p, TestContext.Current.CancellationToken), hint: "int C.P"),
                 (tag: "Punctuation", text: ".", TaggedTextStyle.None, target: null, hint: null),
                 (tag: "Keyword", text: "get", TaggedTextStyle.None, target: null, hint: null)
             ],
             nameDisplayParts:
             [
-                (tag: "Class", text: "C", TaggedTextStyle.None, target: SymbolKey.CreateString(c), hint: "C"),
+                (tag: "Class", text: "C", TaggedTextStyle.None, target: SymbolKey.CreateString(c, TestContext.Current.CancellationToken), hint: "C"),
                 (tag: "Punctuation", text: ".", TaggedTextStyle.None, target: null, hint: null),
-                (tag: "Property", text: "P", TaggedTextStyle.None, target: SymbolKey.CreateString(p), hint: "int C.P"),
+                (tag: "Property", text: "P", TaggedTextStyle.None, target: SymbolKey.CreateString(p, TestContext.Current.CancellationToken), hint: "int C.P"),
                 (tag: "Punctuation", text: ".", TaggedTextStyle.None, target: null, hint: null),
                 (tag: "Keyword", text: "get", TaggedTextStyle.None, target: null, hint: null)
             ],
@@ -1202,7 +1202,7 @@ public sealed class DefinitionItemFactoryTests
 
         var solution = workspace.CurrentSolution;
         var project = solution.Projects.Single();
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         Contract.ThrowIfNull(compilation);
         var p = compilation.GetMember<IPropertySymbol>("C.P");
         var g = p.SetMethod;
@@ -1219,17 +1219,17 @@ public sealed class DefinitionItemFactoryTests
             [
                 (tag: "Keyword", text: "void", TaggedTextStyle.None, target: null, hint: null),
                 (tag: "Space", text: " ", TaggedTextStyle.None, target: null, hint: null),
-                (tag: "Class", text: "C", TaggedTextStyle.None, target: SymbolKey.CreateString(c), hint: "C"),
+                (tag: "Class", text: "C", TaggedTextStyle.None, target: SymbolKey.CreateString(c, TestContext.Current.CancellationToken), hint: "C"),
                 (tag: "Punctuation", text: ".", TaggedTextStyle.None, target: null, hint: null),
-                (tag: "Property", text: "P", TaggedTextStyle.None, target: SymbolKey.CreateString(p), hint: "int C.P"),
+                (tag: "Property", text: "P", TaggedTextStyle.None, target: SymbolKey.CreateString(p, TestContext.Current.CancellationToken), hint: "int C.P"),
                 (tag: "Punctuation", text: ".", TaggedTextStyle.None, target: null, hint: null),
                 (tag: "Keyword", text: "set", TaggedTextStyle.None, target: null, hint: null)
             ],
             nameDisplayParts:
             [
-                (tag: "Class", text: "C", TaggedTextStyle.None, target: SymbolKey.CreateString(c), hint: "C"),
+                (tag: "Class", text: "C", TaggedTextStyle.None, target: SymbolKey.CreateString(c, TestContext.Current.CancellationToken), hint: "C"),
                 (tag: "Punctuation", text: ".", TaggedTextStyle.None, target: null, hint: null),
-                (tag: "Property", text: "P", TaggedTextStyle.None, target: SymbolKey.CreateString(p), hint: "int C.P"),
+                (tag: "Property", text: "P", TaggedTextStyle.None, target: SymbolKey.CreateString(p, TestContext.Current.CancellationToken), hint: "int C.P"),
                 (tag: "Punctuation", text: ".", TaggedTextStyle.None, target: null, hint: null),
                 (tag: "Keyword", text: "set", TaggedTextStyle.None, target: null, hint: null)
             ],
@@ -1259,7 +1259,7 @@ public sealed class DefinitionItemFactoryTests
 
         var solution = workspace.CurrentSolution;
         var project = solution.Projects.Single();
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         Contract.ThrowIfNull(compilation);
         var p = compilation.GetMember("C.this[]");
         var c = p.ContainingType;
@@ -1274,13 +1274,13 @@ public sealed class DefinitionItemFactoryTests
             [
                 (tag: "Keyword", text: "abstract", TaggedTextStyle.None, target: null, hint: null),
                 (tag: "Space", text: " ", TaggedTextStyle.None, target: null, hint: null),
-                (tag: "Keyword", text: "int", TaggedTextStyle.None, target: SymbolKey.CreateString(i), hint: "int"),
+                (tag: "Keyword", text: "int", TaggedTextStyle.None, target: SymbolKey.CreateString(i, TestContext.Current.CancellationToken), hint: "int"),
                 (tag: "Space", text: " ", TaggedTextStyle.None, target: null, hint: null),
-                (tag: "Class", text: "C", TaggedTextStyle.None, target: SymbolKey.CreateString(c), hint: "C"),
+                (tag: "Class", text: "C", TaggedTextStyle.None, target: SymbolKey.CreateString(c, TestContext.Current.CancellationToken), hint: "C"),
                 (tag: "Punctuation", text: ".", TaggedTextStyle.None, target: null, hint: null),
                 (tag: "Keyword", text: "this", TaggedTextStyle.None, target: null, hint: null),
                 (tag: "Punctuation", text: "[", TaggedTextStyle.None, target: null, hint: null),
-                (tag: "Keyword", text: "int", TaggedTextStyle.None, target: SymbolKey.CreateString(i), hint: "int"),
+                (tag: "Keyword", text: "int", TaggedTextStyle.None, target: SymbolKey.CreateString(i, TestContext.Current.CancellationToken), hint: "int"),
                 (tag: "Punctuation", text: "]", TaggedTextStyle.None, target: null, hint: null),
                 (tag: "Space", text: " ", TaggedTextStyle.None, target: null, hint: null),
                 (tag: "Punctuation", text: "{", TaggedTextStyle.None, target: null, hint: null),
@@ -1295,7 +1295,7 @@ public sealed class DefinitionItemFactoryTests
             ],
             nameDisplayParts:
             [
-                (tag: "Class", text: "C", TaggedTextStyle.None, target: SymbolKey.CreateString(c), hint: "C"),
+                (tag: "Class", text: "C", TaggedTextStyle.None, target: SymbolKey.CreateString(c, TestContext.Current.CancellationToken), hint: "C"),
                 (tag: "Punctuation", text: ".", TaggedTextStyle.None, target: null, hint: null),
                 (tag: "Keyword", text: "this", TaggedTextStyle.None, target: null, hint: null)
             ],
@@ -1333,13 +1333,13 @@ public sealed class DefinitionItemFactoryTests
         var project = solution.Projects.Single();
 
         var document = project.Documents.Single();
-        var tree = await document.GetSyntaxTreeAsync();
+        var tree = await document.GetSyntaxTreeAsync(TestContext.Current.CancellationToken);
         Contract.ThrowIfNull(tree);
 
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         Contract.ThrowIfNull(compilation);
 
-        Assert.Empty(compilation.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error));
+        Assert.Empty(compilation.GetDiagnostics(TestContext.Current.CancellationToken).Where(d => d.Severity == DiagnosticSeverity.Error));
         var m = compilation.GetMember("C.M");
         var c = m.ContainingType;
         var p = m.GetParameters().Single();
@@ -1352,13 +1352,13 @@ public sealed class DefinitionItemFactoryTests
         VerifyDefinitionItem(item, project, symbols: [(c, nameof(c)), (p, nameof(p)), (i, nameof(i))],
             displayParts:
             [
-                (tag: "Keyword", text: "int", TaggedTextStyle.None, target: SymbolKey.CreateString(i), hint: "int"),
+                (tag: "Keyword", text: "int", TaggedTextStyle.None, target: SymbolKey.CreateString(i, TestContext.Current.CancellationToken), hint: "int"),
                 (tag: "Space", text: " ", TaggedTextStyle.None, target: null, hint: null),
-                (tag: "Parameter", text: "p", TaggedTextStyle.None, target: SymbolKey.CreateString(p), hint: "int p")
+                (tag: "Parameter", text: "p", TaggedTextStyle.None, target: SymbolKey.CreateString(p, TestContext.Current.CancellationToken), hint: "int p")
             ],
             nameDisplayParts:
             [
-                (tag: "Parameter", text: "p", TaggedTextStyle.None, target: SymbolKey.CreateString(p), hint: "int p")
+                (tag: "Parameter", text: "p", TaggedTextStyle.None, target: SymbolKey.CreateString(p, TestContext.Current.CancellationToken), hint: "int p")
             ],
             sourceSpans:
             [
@@ -1393,13 +1393,13 @@ public sealed class DefinitionItemFactoryTests
         var project = solution.Projects.Single();
 
         var document = project.Documents.Single();
-        var tree = await document.GetSyntaxTreeAsync();
+        var tree = await document.GetSyntaxTreeAsync(TestContext.Current.CancellationToken);
         Contract.ThrowIfNull(tree);
 
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         Contract.ThrowIfNull(compilation);
 
-        Assert.Empty(compilation.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error));
+        Assert.Empty(compilation.GetDiagnostics(TestContext.Current.CancellationToken).Where(d => d.Severity == DiagnosticSeverity.Error));
         var m = compilation.GetMember("C.M");
         var c = m.ContainingType;
         var p = m.GetTypeParameters().Single();
@@ -1411,11 +1411,11 @@ public sealed class DefinitionItemFactoryTests
         VerifyDefinitionItem(item, project, symbols: [(c, nameof(c)), (p, nameof(p))],
             displayParts:
             [
-                (tag: "TypeParameter", text: "T", TaggedTextStyle.None, target: SymbolKey.CreateString(p), hint: "T")
+                (tag: "TypeParameter", text: "T", TaggedTextStyle.None, target: SymbolKey.CreateString(p, TestContext.Current.CancellationToken), hint: "T")
             ],
             nameDisplayParts:
             [
-                (tag: "TypeParameter", text: "T", TaggedTextStyle.None, target: SymbolKey.CreateString(p), hint: "T")
+                (tag: "TypeParameter", text: "T", TaggedTextStyle.None, target: SymbolKey.CreateString(p, TestContext.Current.CancellationToken), hint: "T")
             ],
             sourceSpans:
             [
@@ -1444,14 +1444,14 @@ public sealed class DefinitionItemFactoryTests
         var solution = workspace.CurrentSolution;
         var project = solution.Projects.Single();
         var document = project.Documents.Single();
-        var tree = await document.GetSyntaxTreeAsync();
+        var tree = await document.GetSyntaxTreeAsync(TestContext.Current.CancellationToken);
         Contract.ThrowIfNull(tree);
 
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         Contract.ThrowIfNull(compilation);
         var model = compilation.GetSemanticModel(tree);
 
-        var f = model.GetDeclaredSymbol(tree.GetRoot().DescendantNodes().Single(n => n is LocalFunctionStatementSyntax));
+        var f = model.GetDeclaredSymbol(tree.GetRoot(TestContext.Current.CancellationToken).DescendantNodes().Single(n => n is LocalFunctionStatementSyntax), cancellationToken: TestContext.Current.CancellationToken);
         Contract.ThrowIfNull(f);
 
         var c = compilation.GetMember("C");
@@ -1465,13 +1465,13 @@ public sealed class DefinitionItemFactoryTests
             [
                 (tag: "Keyword", text: "void", TaggedTextStyle.None, target: null, hint: null),
                 (tag: "Space", text: " ", TaggedTextStyle.None, target: null, hint: null),
-                (tag: "Method", text: "F", TaggedTextStyle.None, target: SymbolKey.CreateString(f), hint: "void F()"),
+                (tag: "Method", text: "F", TaggedTextStyle.None, target: SymbolKey.CreateString(f, TestContext.Current.CancellationToken), hint: "void F()"),
                 (tag: "Punctuation", text: "(", TaggedTextStyle.None, target: null, hint: null),
                 (tag: "Punctuation", text: ")", TaggedTextStyle.None, target: null, hint: null)
             ],
             nameDisplayParts:
             [
-                (tag: "Method", text: "F", TaggedTextStyle.None, target: SymbolKey.CreateString(f), hint: "void F()")
+                (tag: "Method", text: "F", TaggedTextStyle.None, target: SymbolKey.CreateString(f, TestContext.Current.CancellationToken), hint: "void F()")
             ],
             sourceSpans:
             [
@@ -1508,16 +1508,16 @@ public sealed class DefinitionItemFactoryTests
         var project = solution.Projects.Single();
 
         var document = project.Documents.Single();
-        var tree = await document.GetSyntaxTreeAsync();
+        var tree = await document.GetSyntaxTreeAsync(TestContext.Current.CancellationToken);
         Contract.ThrowIfNull(tree);
 
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         Contract.ThrowIfNull(compilation);
 
-        Assert.Empty(compilation.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error));
+        Assert.Empty(compilation.GetDiagnostics(TestContext.Current.CancellationToken).Where(d => d.Severity == DiagnosticSeverity.Error));
         var model = compilation.GetSemanticModel(tree);
 
-        var x = model.GetDeclaredSymbol(tree.GetRoot().DescendantNodes().Single(n => n is VariableDeclaratorSyntax));
+        var x = model.GetDeclaredSymbol(tree.GetRoot(TestContext.Current.CancellationToken).DescendantNodes().Single(n => n is VariableDeclaratorSyntax), cancellationToken: TestContext.Current.CancellationToken);
         Contract.ThrowIfNull(x);
 
         var c = compilation.GetMember("C");
@@ -1530,13 +1530,13 @@ public sealed class DefinitionItemFactoryTests
         VerifyDefinitionItem(item, project, symbols: [(c, nameof(c)), (x, nameof(x)), (i, nameof(i))],
             displayParts:
             [
-                (tag: "Keyword", text: "int", TaggedTextStyle.None, target: SymbolKey.CreateString(i), hint: "int"),
+                (tag: "Keyword", text: "int", TaggedTextStyle.None, target: SymbolKey.CreateString(i, TestContext.Current.CancellationToken), hint: "int"),
                 (tag: "Space", text: " ", TaggedTextStyle.None, target: null, hint: null),
-                (tag: "Local", text: "x", TaggedTextStyle.None, target: SymbolKey.CreateString(x), hint: "int x")
+                (tag: "Local", text: "x", TaggedTextStyle.None, target: SymbolKey.CreateString(x, TestContext.Current.CancellationToken), hint: "int x")
             ],
             nameDisplayParts:
             [
-                (tag: "Local", text: "x", TaggedTextStyle.None, target: SymbolKey.CreateString(x), hint: "int x")
+                (tag: "Local", text: "x", TaggedTextStyle.None, target: SymbolKey.CreateString(x, TestContext.Current.CancellationToken), hint: "int x")
             ],
             sourceSpans:
             [
@@ -1579,16 +1579,16 @@ public sealed class DefinitionItemFactoryTests
         var project = solution.Projects.Single();
 
         var document = project.Documents.Single();
-        var tree = await document.GetSyntaxTreeAsync();
+        var tree = await document.GetSyntaxTreeAsync(TestContext.Current.CancellationToken);
         Contract.ThrowIfNull(tree);
 
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         Contract.ThrowIfNull(compilation);
 
-        Assert.Empty(compilation.GetDiagnostics());
+        Assert.Empty(compilation.GetDiagnostics(TestContext.Current.CancellationToken));
         var model = compilation.GetSemanticModel(tree);
 
-        var r = model.GetDeclaredSymbol(tree.GetRoot().DescendantNodes().Single(n => n is FromClauseSyntax));
+        var r = model.GetDeclaredSymbol(tree.GetRoot(TestContext.Current.CancellationToken).DescendantNodes().Single(n => n is FromClauseSyntax), cancellationToken: TestContext.Current.CancellationToken);
         Contract.ThrowIfNull(r);
 
         var c = compilation.GetMember("C");
@@ -1601,13 +1601,13 @@ public sealed class DefinitionItemFactoryTests
         VerifyDefinitionItem(item, project, symbols: [(c, nameof(c)), (r, nameof(r)), (i, nameof(i))],
             displayParts:
             [
-                (tag: "Keyword", text: "int", TaggedTextStyle.None, target: SymbolKey.CreateString(i), hint: "int"),
+                (tag: "Keyword", text: "int", TaggedTextStyle.None, target: SymbolKey.CreateString(i, TestContext.Current.CancellationToken), hint: "int"),
                 (tag: "Space", text: " ", TaggedTextStyle.None, target: null, hint: null),
-                (tag: "RangeVariable", text: "x", TaggedTextStyle.None, target: SymbolKey.CreateString(r), hint: "? x")
+                (tag: "RangeVariable", text: "x", TaggedTextStyle.None, target: SymbolKey.CreateString(r, TestContext.Current.CancellationToken), hint: "? x")
             ],
             nameDisplayParts:
             [
-                (tag: "RangeVariable", text: "x", TaggedTextStyle.None, target: SymbolKey.CreateString(r), hint: "? x")
+                (tag: "RangeVariable", text: "x", TaggedTextStyle.None, target: SymbolKey.CreateString(r, TestContext.Current.CancellationToken), hint: "? x")
             ],
             sourceSpans:
             [

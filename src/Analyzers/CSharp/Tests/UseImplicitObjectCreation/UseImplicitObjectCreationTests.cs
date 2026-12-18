@@ -32,7 +32,7 @@ public sealed class UseImplicitObjectCreationTests
                     C c = new C();
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestAfterCSharp9()
@@ -51,7 +51,7 @@ public sealed class UseImplicitObjectCreationTests
                 }
                 """,
             LanguageVersion = CodeAnalysis.CSharp.LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithObjectInitializer()
@@ -70,7 +70,7 @@ public sealed class UseImplicitObjectCreationTests
                 }
                 """,
             LanguageVersion = CodeAnalysis.CSharp.LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithObjectInitializerWithoutArguments()
@@ -89,7 +89,7 @@ public sealed class UseImplicitObjectCreationTests
                 }
                 """,
             LanguageVersion = CodeAnalysis.CSharp.LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithTriviaAfterNew()
@@ -108,7 +108,7 @@ public sealed class UseImplicitObjectCreationTests
                 }
                 """,
             LanguageVersion = CodeAnalysis.CSharp.LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotWithDifferentTypes()
@@ -121,7 +121,7 @@ public sealed class UseImplicitObjectCreationTests
                 }
                 """,
             LanguageVersion = CodeAnalysis.CSharp.LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotWithErrorTypes()
@@ -146,7 +146,7 @@ public sealed class UseImplicitObjectCreationTests
                 }
             },
             LanguageVersion = CodeAnalysis.CSharp.LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotWithDynamic()
@@ -159,7 +159,7 @@ public sealed class UseImplicitObjectCreationTests
                 }
                 """,
             LanguageVersion = CodeAnalysis.CSharp.LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotWithArrayTypes()
@@ -172,7 +172,7 @@ public sealed class UseImplicitObjectCreationTests
                 }
                 """,
             LanguageVersion = CodeAnalysis.CSharp.LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithTypeParameter()
@@ -191,7 +191,7 @@ public sealed class UseImplicitObjectCreationTests
                 }
                 """,
             LanguageVersion = CodeAnalysis.CSharp.LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithLocalWhenUserDoesNotPreferVar()
@@ -220,7 +220,7 @@ public sealed class UseImplicitObjectCreationTests
             {
                 { CSharpCodeStyleOptions.VarWhenTypeIsApparent, CodeStyleOption2.FalseWithSuggestionEnforcement },
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotWithLocalWhenUserDoesPreferVar()
@@ -240,7 +240,7 @@ public sealed class UseImplicitObjectCreationTests
             {
                 { CSharpCodeStyleOptions.VarWhenTypeIsApparent, CodeStyleOption2.TrueWithSuggestionEnforcement },
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithForVariable()
@@ -269,7 +269,7 @@ public sealed class UseImplicitObjectCreationTests
                 }
                 """,
             LanguageVersion = CodeAnalysis.CSharp.LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithLocalFunctionExpressionBody()
@@ -294,7 +294,7 @@ public sealed class UseImplicitObjectCreationTests
                 }
                 """,
             LanguageVersion = CodeAnalysis.CSharp.LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithMethodExpressionBody()
@@ -313,7 +313,7 @@ public sealed class UseImplicitObjectCreationTests
                 }
                 """,
             LanguageVersion = CodeAnalysis.CSharp.LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithConversionExpressionBody()
@@ -332,7 +332,7 @@ public sealed class UseImplicitObjectCreationTests
                 }
                 """,
             LanguageVersion = CodeAnalysis.CSharp.LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithOperatorExpressionBody()
@@ -351,7 +351,7 @@ public sealed class UseImplicitObjectCreationTests
                 }
                 """,
             LanguageVersion = CodeAnalysis.CSharp.LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithPropertyExpressionBody()
@@ -370,7 +370,7 @@ public sealed class UseImplicitObjectCreationTests
                 }
                 """,
             LanguageVersion = CodeAnalysis.CSharp.LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithPropertyAccessorExpressionBody()
@@ -389,7 +389,7 @@ public sealed class UseImplicitObjectCreationTests
                 }
                 """,
             LanguageVersion = CodeAnalysis.CSharp.LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotWithPropertySetAccessorExpressionBody()
@@ -402,7 +402,7 @@ public sealed class UseImplicitObjectCreationTests
                 }
                 """,
             LanguageVersion = CodeAnalysis.CSharp.LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithIndexerExpressionBody()
@@ -421,7 +421,7 @@ public sealed class UseImplicitObjectCreationTests
                 }
                 """,
             LanguageVersion = CodeAnalysis.CSharp.LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithIndexerAccessorExpressionBody()
@@ -440,7 +440,7 @@ public sealed class UseImplicitObjectCreationTests
                 }
                 """,
             LanguageVersion = CodeAnalysis.CSharp.LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotWithMethodBlockBody()
@@ -453,7 +453,7 @@ public sealed class UseImplicitObjectCreationTests
                 }
                 """,
             LanguageVersion = CodeAnalysis.CSharp.LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotInNonApparentCode1()
@@ -467,7 +467,7 @@ public sealed class UseImplicitObjectCreationTests
                 }
                 """,
             LanguageVersion = CodeAnalysis.CSharp.LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotInNonApparentCode2()
@@ -484,7 +484,7 @@ public sealed class UseImplicitObjectCreationTests
                 }
                 """,
             LanguageVersion = CodeAnalysis.CSharp.LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestQualifiedUnqualified1()
@@ -505,7 +505,7 @@ public sealed class UseImplicitObjectCreationTests
                 }
                 """,
             LanguageVersion = CodeAnalysis.CSharp.LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestQualifiedUnqualified2()
@@ -526,7 +526,7 @@ public sealed class UseImplicitObjectCreationTests
                 }
                 """,
             LanguageVersion = CodeAnalysis.CSharp.LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestAlias()
@@ -549,7 +549,7 @@ public sealed class UseImplicitObjectCreationTests
                 }
                 """,
             LanguageVersion = CodeAnalysis.CSharp.LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestFixAll1()
@@ -582,7 +582,7 @@ public sealed class UseImplicitObjectCreationTests
                 }
                 """,
             LanguageVersion = CodeAnalysis.CSharp.LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/49291")]
     public Task TestListOfTuplesWithLabels()
@@ -603,7 +603,7 @@ public sealed class UseImplicitObjectCreationTests
                 }
                 """,
             LanguageVersion = CodeAnalysis.CSharp.LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/49291")]
     public Task TestListOfTuplesWithoutLabels()
@@ -624,7 +624,7 @@ public sealed class UseImplicitObjectCreationTests
                 }
                 """,
             LanguageVersion = CodeAnalysis.CSharp.LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/49291")]
     public Task TestListOfTuplesWithoutLabelsAsLocal()
@@ -651,7 +651,7 @@ public sealed class UseImplicitObjectCreationTests
                 }
                 """,
             LanguageVersion = CodeAnalysis.CSharp.LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/57777")]
     public Task TestMissingOnNullableStruct()
@@ -664,7 +664,7 @@ public sealed class UseImplicitObjectCreationTests
                     int? i = new int?();
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/57777")]
     public Task TestOnNullableReferenceType()
@@ -685,7 +685,7 @@ public sealed class UseImplicitObjectCreationTests
                 }
                 """,
             LanguageVersion = CodeAnalysis.CSharp.LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/57789")]
     public Task TestOnSingleDimensionalCollectionConstruction1()
@@ -708,7 +708,7 @@ public sealed class UseImplicitObjectCreationTests
                 }
                 """,
             LanguageVersion = CodeAnalysis.CSharp.LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/57789")]
     public Task TestOnSingleDimensionalCollectionConstruction2()
@@ -731,7 +731,7 @@ public sealed class UseImplicitObjectCreationTests
                 }
                 """,
             LanguageVersion = CodeAnalysis.CSharp.LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/57789")]
     public Task TestOnSingleDimensionalCollectionConstruction3()
@@ -754,7 +754,7 @@ public sealed class UseImplicitObjectCreationTests
                 }
                 """,
             LanguageVersion = CodeAnalysis.CSharp.LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/57789")]
     public Task TestNotOnSingleDimensionalImplicitCollectionConstruction2()
@@ -769,7 +769,7 @@ public sealed class UseImplicitObjectCreationTests
                 }
                 """,
             LanguageVersion = CodeAnalysis.CSharp.LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/57789")]
     public Task TestNotOnMultiDimensionalImplicitCollectionConstruction2()
@@ -784,7 +784,7 @@ public sealed class UseImplicitObjectCreationTests
                 }
                 """,
             LanguageVersion = CodeAnalysis.CSharp.LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/57789")]
     public Task TestOnSingleDimensionalArrayConstruction1()
@@ -807,7 +807,7 @@ public sealed class UseImplicitObjectCreationTests
                 }
                 """,
             LanguageVersion = CodeAnalysis.CSharp.LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/57789")]
     public Task TestOnSingleDimensionalArrayConstruction2()
@@ -830,7 +830,7 @@ public sealed class UseImplicitObjectCreationTests
                 }
                 """,
             LanguageVersion = CodeAnalysis.CSharp.LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/57789")]
     public Task TestNotOnSingleDimensionalImplicitArrayConstruction2()
@@ -845,7 +845,7 @@ public sealed class UseImplicitObjectCreationTests
                 }
                 """,
             LanguageVersion = CodeAnalysis.CSharp.LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/57789")]
     public Task TestNotOnTwoDimensionalArrayConstruction1()
@@ -860,7 +860,7 @@ public sealed class UseImplicitObjectCreationTests
                 }
                 """,
             LanguageVersion = CodeAnalysis.CSharp.LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/57789")]
     public Task TestOnInnerJaggedArray1()
@@ -883,7 +883,7 @@ public sealed class UseImplicitObjectCreationTests
                 }
                 """,
             LanguageVersion = CodeAnalysis.CSharp.LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/77670")]
     public Task TestWithTask1()
@@ -906,7 +906,7 @@ public sealed class UseImplicitObjectCreationTests
                 }
                 """,
             LanguageVersion = CodeAnalysis.CSharp.LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/77670")]
     public Task TestWithValueTask1()
@@ -930,7 +930,7 @@ public sealed class UseImplicitObjectCreationTests
                 """,
             LanguageVersion = CodeAnalysis.CSharp.LanguageVersion.CSharp9,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net90,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/77670")]
     public Task TestWithValueTask2()
@@ -954,5 +954,5 @@ public sealed class UseImplicitObjectCreationTests
                 """,
             LanguageVersion = CodeAnalysis.CSharp.LanguageVersion.CSharp9,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net90,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 }

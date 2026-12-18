@@ -45,7 +45,7 @@ namespace Microsoft.CodeAnalysis.Testing
                         },
                     },
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -72,7 +72,7 @@ namespace Microsoft.CodeAnalysis.Testing
                         },
                     },
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -99,7 +99,7 @@ namespace Microsoft.CodeAnalysis.Testing
                         },
                     },
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -126,7 +126,7 @@ namespace Microsoft.CodeAnalysis.Testing
                         },
                     },
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -173,7 +173,7 @@ namespace Microsoft.CodeAnalysis.Testing
                         VerifyCS.Diagnostic().WithLocation(5),
                     },
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -202,7 +202,7 @@ namespace Microsoft.CodeAnalysis.Testing
                         },
                     },
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -231,7 +231,7 @@ namespace Microsoft.CodeAnalysis.Testing
                         },
                     },
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -260,7 +260,7 @@ namespace Microsoft.CodeAnalysis.Testing
                         },
                     },
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -289,7 +289,7 @@ namespace Microsoft.CodeAnalysis.Testing
                         },
                     },
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -318,7 +318,7 @@ namespace Microsoft.CodeAnalysis.Testing
                         },
                     },
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -347,7 +347,7 @@ namespace Microsoft.CodeAnalysis.Testing
                         },
                     },
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -376,7 +376,7 @@ namespace Microsoft.CodeAnalysis.Testing
                         },
                     },
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -405,7 +405,7 @@ namespace Microsoft.CodeAnalysis.Testing
                         },
                     },
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -433,7 +433,7 @@ namespace Microsoft.CodeAnalysis.Testing
                             },
                         },
                     },
-                }.RunAsync();
+                }.RunAsync(TestContext.Current.CancellationToken);
             });
 
             var expected =
@@ -456,8 +456,8 @@ namespace Microsoft.CodeAnalysis.Testing
         public async Task TwoProjectsWithAdditionalReferences()
         {
             MetadataReference additionalReference = CSharpCompilation
-                .Create("ExtraAssembly", references: await ReferenceAssemblies.Default.ResolveAsync(LanguageNames.CSharp, cancellationToken: default))
-                .AddSyntaxTrees(CSharpSyntaxTree.ParseText(@"public class Base {}"))
+                .Create("ExtraAssembly", references: await ReferenceAssemblies.Default.ResolveAsync(LanguageNames.CSharp, cancellationToken: TestContext.Current.CancellationToken))
+                .AddSyntaxTrees(CSharpSyntaxTree.ParseText(@"public class Base {}", cancellationToken: TestContext.Current.CancellationToken))
                 .ToMetadataReference();
 
             await new CSharpAnalyzerTest<EmptyDiagnosticAnalyzer>
@@ -487,7 +487,7 @@ namespace Microsoft.CodeAnalysis.Testing
                         },
                     },
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
     }
 }

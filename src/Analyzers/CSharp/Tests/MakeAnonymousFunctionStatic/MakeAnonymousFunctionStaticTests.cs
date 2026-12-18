@@ -50,7 +50,7 @@ public sealed class MakeAnonymousFunctionStaticTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp8
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory]
     [InlineData("i => { }")]
@@ -79,7 +79,7 @@ public sealed class MakeAnonymousFunctionStaticTests
             {
                 { CSharpCodeStyleOptions.PreferStaticAnonymousFunction, false }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory]
     [InlineData("i => { }")]
@@ -452,5 +452,5 @@ public sealed class MakeAnonymousFunctionStaticTests
             {
                 { CSharpCodeStyleOptions.PreferStaticAnonymousFunction, true, NotificationOption2.Warning },
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 }

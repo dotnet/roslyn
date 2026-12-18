@@ -102,14 +102,14 @@ End Class
 ";
             var compilation = VB.VisualBasicCompilation.Create(
                 "goo",
-                new[] { VB.VisualBasicSyntaxTree.ParseText(source) },
+                new[] { VB.VisualBasicSyntaxTree.ParseText(source, cancellationToken: TestContext.Current.CancellationToken) },
                 new[] { reference },
                 new VB.VisualBasicCompilationOptions(OutputKind.DynamicallyLinkedLibrary, optimizationLevel: OptimizationLevel.Debug));
 
             Assembly a;
             using (var stream = new MemoryStream())
             {
-                var result = compilation.Emit(stream);
+                var result = compilation.Emit(stream, cancellationToken: TestContext.Current.CancellationToken);
                 a = Assembly.Load(stream.ToArray());
             }
 
