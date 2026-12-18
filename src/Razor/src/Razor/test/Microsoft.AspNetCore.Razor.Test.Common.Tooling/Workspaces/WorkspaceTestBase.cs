@@ -2,7 +2,6 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 
 using System.Diagnostics.CodeAnalysis;
-using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Razor.Language;
 using Microsoft.CodeAnalysis;
@@ -116,6 +115,6 @@ public abstract class WorkspaceTestBase(ITestOutputHelper testOutput) : ToolingT
 
     private sealed class TestWorkspaceProvider(Workspace workspace) : IWorkspaceProvider
     {
-        public async ValueTask<Workspace> GetWorkspaceAsync(CancellationToken cancellationToken) => workspace;
+        public Workspace GetWorkspace() => workspace;
     }
 }

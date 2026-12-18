@@ -8,7 +8,6 @@ using System.Linq;
 using System.Reflection;
 using System.Text;
 using System.Threading;
-using System.Threading.Tasks;
 using BenchmarkDotNet.Attributes;
 using Microsoft.AspNetCore.Razor.Language;
 using Microsoft.CodeAnalysis;
@@ -183,7 +182,7 @@ public class DocumentFormattingBenchmark
 
     private sealed class WorkspaceProvider(Workspace workspace) : IWorkspaceProvider
     {
-        public async ValueTask<Workspace> GetWorkspaceAsync(CancellationToken cancellationToken) => workspace;
+        public Workspace GetWorkspace() => workspace;
     }
 
     private sealed class AnalyzerAssemblyLoader : IAnalyzerAssemblyLoader

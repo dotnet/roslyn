@@ -22,10 +22,7 @@ internal static class UnitTestingBrokeredServiceImplementation
     [Obsolete("Use TryRegisterNewAnalyzerProviderAsync instead.")]
     public static NewUnitTestingIncrementalAnalyzerProvider? TryRegisterNewAnalyzerProvider(string analyzerName, INewUnitTestingIncrementalAnalyzerProviderImplementation provider)
     {
-#pragma warning disable VSTHRD002 // Avoid problematic synchronous waits
-        var workspaceManager = RemoteWorkspaceManager.GetDefaultAsync(CancellationToken.None).AsTask().GetAwaiter().GetResult();
-#pragma warning restore VSTHRD002
-        return RegisterAnalyzerProvider(workspaceManager, analyzerName, provider);
+        return RegisterAnalyzerProvider(RemoteWorkspaceManager.GetAlreadyCreatedDefault(), analyzerName, provider);
     }
 
     public static async ValueTask<NewUnitTestingIncrementalAnalyzerProvider?> TryRegisterNewAnalyzerProviderAsync(

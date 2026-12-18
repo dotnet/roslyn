@@ -9,7 +9,6 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Razor;
 using Microsoft.CodeAnalysis.Razor.Logging;
 using Microsoft.CodeAnalysis.Razor.Remote;
-using Microsoft.CodeAnalysis.Remote.Host;
 using Microsoft.CodeAnalysis.Remote.Razor.Logging;
 using Microsoft.ServiceHub.Framework;
 using Microsoft.ServiceHub.Framework.Services;
@@ -87,13 +86,6 @@ internal abstract partial class RazorBrokeredServiceBase
 
             var workspaceProvider = brokeredServiceData?.WorkspaceProvider ?? RemoteWorkspaceProvider.Instance;
 
-            // RemoteWorkspaceProvider initializes the remote workspace through the first service broker registered in
-            // this process, which may be ours if a Razor service is the first one created.
-            if (serviceBroker is not null)
-            {
-                RemoteServiceBrokerProvider.RegisterServiceBroker(serviceBroker);
-            }
-
             // Update the MEF composition's IHostServicesAccessor to the target workspace
             var hostServicesProvider = exportProvider.GetExportedValue<RemoteHostServicesProvider>();
             hostServicesProvider.SetWorkspaceProvider(workspaceProvider);
@@ -123,9 +115,13 @@ internal abstract partial class RazorBrokeredServiceBase
                 remoteLoggerFactory.AddLoggerProvider(new ThrowingErrorLoggerProvider());
             }
 
+            // Ensure the workspace exists now, so later calls to GetWorkspace() will find it.
+            var remoteServiceBroker = serviceBroker.AssumeNotNull();
+            await RemoteWorkspaceManager.GetDefaultAsync(remoteServiceBroker, traceLogger, CancellationToken.None).ConfigureAwait(false);
+
             var serverConnection = CreateServerConnection(stream, traceSource);
 
-            var args = new ServiceArgs(serviceBroker.AssumeNotNull(), exportProvider, targetLoggerFactory, workspaceProvider, traceLogger, serverConnection, brokeredServiceData?.Interceptor);
+            var args = new ServiceArgs(remoteServiceBroker, exportProvider, targetLoggerFactory, workspaceProvider, traceLogger, serverConnection, brokeredServiceData?.Interceptor);
             var service = CreateService(in args);
 
             ConnectService(serverConnection, service);

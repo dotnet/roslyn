@@ -25,11 +25,8 @@ internal sealed class RemoteWorkspaceProvider : IWorkspaceProvider
     ///
     /// This should be used sparingly and carefully, and no updates should be made to the workspace.
     /// </remarks>
-    public async ValueTask<Workspace> GetWorkspaceAsync(CancellationToken cancellationToken)
-    {
-        var workspaceManager = await RemoteWorkspaceManager.GetDefaultAsync(cancellationToken).ConfigureAwait(false);
-        return workspaceManager.GetWorkspace();
-    }
+    public Workspace GetWorkspace()
+        => RemoteWorkspaceManager.GetAlreadyCreatedDefault().GetWorkspace();
 
     /// <summary>
     /// Exposes remote workspace initialization for Razor tests.
@@ -47,11 +44,5 @@ internal sealed class RemoteWorkspaceProvider : IWorkspaceProvider
             // Initialize the default workspace manager; the return value is not needed here.
             await RemoteWorkspaceManager.GetDefaultAsync(_ => new(settings), traceLogger, cancellationToken).ConfigureAwait(false);
         }
-
-        /// <summary>
-        /// Returns the remote workspace for tests that can't await, after <see cref="InitializeWorkspaceManagerAsync"/> has run.
-        /// </summary>
-        public static Workspace GetInitializedWorkspace()
-            => Instance.GetWorkspaceAsync(CancellationToken.None).AsTask().GetAwaiter().GetResult();
     }
 }

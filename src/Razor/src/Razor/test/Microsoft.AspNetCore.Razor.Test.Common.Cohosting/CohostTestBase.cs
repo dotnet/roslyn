@@ -97,7 +97,6 @@ public abstract class CohostTestBase(ITestOutputHelper testOutputHelper) : Tooli
         var traceSource = new TraceSource("Cohost test remote initialization");
         traceSource.Listeners.Add(new XunitTraceListener(TestOutputHelper));
         await RemoteWorkspaceProvider.TestAccessor.InitializeWorkspaceManagerAsync(TempRoot.Root, traceSource, DisposalToken);
-        _ = await RemoteWorkspaceProvider.Instance.GetWorkspaceAsync(DisposalToken);
 
         _localWorkspace = CreateLocalWorkspace();
 
