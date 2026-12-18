@@ -193,6 +193,15 @@ public partial class CohostDocumentCompletionEndpointTest
                 TriggerKind = CompletionTriggerKind.TriggerCharacter
             },
             expectedItemLabels: ["FormName", "OnValidSubmit", "@...", "style"],
+            itemToResolve: "FormName",
+            expected: """
+                This is a Razor document.
+
+                <EditForm FormName=$0></EditForm>
+
+                The end.
+                """,
+            expectedResolvedItemDescription: "string Microsoft.AspNetCore.Components.Forms.EditForm.FormName",
             autoInsertAttributeQuotes: false);
     }
 
