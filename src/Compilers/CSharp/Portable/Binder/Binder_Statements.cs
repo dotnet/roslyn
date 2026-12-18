@@ -1190,7 +1190,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             if (declarator.ArgumentList != null)
             {
                 AnalyzedArguments analyzedArguments = AnalyzedArguments.GetInstance();
-                BindArgumentsAndNames(declarator.ArgumentList, diagnostics, analyzedArguments);
+                BindArgumentsAndNamesAndFreeze(declarator.ArgumentList, diagnostics, analyzedArguments);
                 arguments = BuildArgumentsForErrorRecovery(analyzedArguments);
                 analyzedArguments.Free();
             }
@@ -4249,7 +4249,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                 //       containing method can be invoked in normal form which allows
                 //       us to skip some work during the lookup.
 
-                var analyzedArguments = AnalyzedArguments.GetInstance();
+                var analyzedArguments = AnalyzedArguments.GetInstanceAndFreeze();
                 var patternMethodCall = BindMethodGroupInvocation(
                     syntaxNode,
                     syntaxNode,
