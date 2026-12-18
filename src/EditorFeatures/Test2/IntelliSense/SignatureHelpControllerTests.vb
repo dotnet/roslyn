@@ -34,7 +34,7 @@ Namespace Microsoft.CodeAnalysis.Editor.UnitTests.IntelliSense
 
             GetMocks(controller).PresenterSession.Setup(Sub(p) p.Dismiss())
 
-            Await controller.WaitForModelComputation_ForTestingPurposesOnlyAsync()
+            Await controller.WaitForModelComputationAndPresentation_ForTestingPurposesOnlyAsync()
 
             Assert.Equal(0, GetMocks(controller).Provider.GetItemsCount)
         End Function
@@ -82,7 +82,7 @@ Namespace Microsoft.CodeAnalysis.Editor.UnitTests.IntelliSense
             Dim controller = Await CreateController(CreateWorkspace(), waitForPresentation:=True)
 
             Mock.Get(GetMocks(controller).View.Object.Caret).Raise(Sub(c) AddHandler c.PositionChanged, Nothing, New CaretPositionChangedEventArgs(Nothing, Nothing, Nothing))
-            Await controller.WaitForModelComputation_ForTestingPurposesOnlyAsync()
+            Await controller.WaitForModelComputationAndPresentation_ForTestingPurposesOnlyAsync()
 
             ' GetItemsAsync is called once initially, and then once as a result of handling the PositionChanged event
             Assert.Equal(2, GetMocks(controller).Provider.GetItemsCount)
@@ -95,7 +95,7 @@ Namespace Microsoft.CodeAnalysis.Editor.UnitTests.IntelliSense
             DirectCast(controller, IChainedCommandHandler(Of TypeCharCommandArgs)).ExecuteCommand(
                 New TypeCharCommandArgs(CreateMock(Of ITextView), CreateMock(Of ITextBuffer), ")"c),
                 Sub() GetMocks(controller).Buffer.Insert(0, ")"), TestCommandExecutionContext.Create())
-            Await controller.WaitForModelComputation_ForTestingPurposesOnlyAsync()
+            Await controller.WaitForModelComputationAndPresentation_ForTestingPurposesOnlyAsync()
 
             ' GetItemsAsync is called once initially, and then once as a result of handling the typechar command
             Assert.Equal(2, GetMocks(controller).Provider.GetItemsCount)
@@ -187,7 +187,7 @@ Namespace Microsoft.CodeAnalysis.Editor.UnitTests.IntelliSense
                 DirectCast(controller, IChainedCommandHandler(Of InvokeSignatureHelpCommandArgs)).ExecuteCommand(
                     New InvokeSignatureHelpCommandArgs(view.Object, buffer), Nothing, TestCommandExecutionContext.Create())
                 If waitForPresentation Then
-                    Await controller.WaitForModelComputation_ForTestingPurposesOnlyAsync()
+                    Await controller.WaitForModelComputationAndPresentation_ForTestingPurposesOnlyAsync()
                 End If
             End If
 

@@ -23,38 +23,23 @@ internal static partial class IParameterSymbolExtensions
         }
     }
 
-    public static IPropertySymbol? GetAssociatedSynthesizedRecordProperty(this IParameterSymbol parameter, CancellationToken cancellationToken)
+#if !OLDER_ROSLYN
+    public static IPropertySymbol? GetAssociatedSynthesizedRecordProperty(this IParameterSymbol parameter)
     {
-        if (parameter is
-            {
-                DeclaringSyntaxReferences.Length: > 0,
-                ContainingSymbol: IMethodSymbol
-                {
-                    MethodKind: MethodKind.Constructor,
-                    DeclaringSyntaxReferences.Length: > 0,
-                    ContainingType: { IsRecord: true } containingType,
-                } constructor,
-            })
+        if (parameter.ContainingSymbol is IMethodSymbol { MethodKind: MethodKind.Constructor } constructor)
         {
-            // ok, we have a record constructor.  This might be the primary constructor or not.
-            var parameterSyntax = parameter.DeclaringSyntaxReferences[0].GetSyntax(cancellationToken);
-            var constructorSyntax = constructor.DeclaringSyntaxReferences[0].GetSyntax(cancellationToken);
-            if (containingType.DeclaringSyntaxReferences.Any(static (r, arg) => r.GetSyntax(arg.cancellationToken) == arg.constructorSyntax, (constructorSyntax, cancellationToken)))
+            foreach (var member in constructor.ContainingType.GetMembers(parameter.Name))
             {
-                // this was a primary constructor. see if we can map this parameter to a corresponding synthesized property 
-                foreach (var member in containingType.GetMembers(parameter.Name))
+                if (member is IPropertySymbol property && SymbolEqualityComparer.Default.Equals(parameter, property.AssociatedSymbol))
                 {
-                    if (member is IPropertySymbol { DeclaringSyntaxReferences.Length: > 0 } property &&
-                        property.DeclaringSyntaxReferences[0].GetSyntax(cancellationToken) == parameterSyntax)
-                    {
-                        return property;
-                    }
+                    return property;
                 }
             }
         }
 
         return null;
     }
+#endif
 
     public static bool IsPrimaryConstructor(this IParameterSymbol parameter, CancellationToken cancellationToken)
     {

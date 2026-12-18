@@ -603,9 +603,9 @@ public class TagHelpersIntegrationTest() : IntegrationTestBase(layer: TestProjec
     }
 
     [Fact]
-    public void ParentTagConstraint_BindsTagHelperWithEscapedParentTag()
+    public void ParentTagConstraint_DoesNotBindTagHelperWithEscapedParentTag()
     {
-        // Verifies that a Tag Helper requiring ParentTag="div" correctly binds
+        // Verifies that a Tag Helper requiring ParentTag="div" does not bind
         // to a <span> element nested inside an escaped <!div> element.
         TagHelperCollection tagHelpers =
         [

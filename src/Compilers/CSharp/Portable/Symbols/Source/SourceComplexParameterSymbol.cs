@@ -518,11 +518,6 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
         {
             get
             {
-                if (ContainingSymbol is SynthesizedUnionCtor)
-                {
-                    return default;
-                }
-
                 var syntax = this.ParameterSyntax;
                 return (syntax != null) ? syntax.AttributeLists : default(SyntaxList<AttributeListSyntax>);
             }
@@ -635,7 +630,7 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
 
             // NOTE: OptionalAttribute is decoded specially before any of the other attributes and stored in the parameter
             // symbol (rather than in the EarlyWellKnownAttributeData) because it is needed during overload resolution.
-            if (CSharpAttributeData.IsTargetEarlyAttribute(attributeType, attributeSyntax, AttributeDescription.OptionalAttribute))
+            if (ContainingSymbol is not SynthesizedUnionCtor && CSharpAttributeData.IsTargetEarlyAttribute(attributeType, attributeSyntax, AttributeDescription.OptionalAttribute))
             {
                 _lazyHasOptionalAttribute = ThreeState.True;
             }
@@ -747,6 +742,11 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
                 description.Equals(AttributeDescription.DecimalConstantAttribute) ||
                 description.Equals(AttributeDescription.DateTimeConstantAttribute));
 
+            if (ContainingSymbol is SynthesizedUnionCtor)
+            {
+                return (null, null);
+            }
+
             bool hasAnyDiagnostics;
             var (attributeData, boundAttribute) = arguments.Binder.GetAttribute(arguments.AttributeSyntax, arguments.AttributeType, beforeAttributePartBound: null, afterAttributePartBound: null, out hasAnyDiagnostics);
             ConstantValue value;
@@ -797,12 +797,20 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
             }
             else if (attribute.IsTargetAttribute(AttributeDescription.OptionalAttribute))
             {
-                Debug.Assert(_lazyHasOptionalAttribute == ThreeState.True);
-
-                if (HasDefaultArgumentSyntax)
+                if (ContainingSymbol is SynthesizedUnionCtor)
                 {
-                    // error CS1745: Cannot specify default parameter value in conjunction with DefaultParameterAttribute or OptionalAttribute
-                    diagnostics.Add(ErrorCode.ERR_DefaultValueUsedWithAttributes, arguments.AttributeSyntaxOpt.Name.Location);
+                    Debug.Assert(_lazyHasOptionalAttribute == ThreeState.False);
+                    diagnostics.Add(ErrorCode.ERR_UnionCaseOptionalOrDefaultValueAttributes, arguments.AttributeSyntaxOpt.Name.Location);
+                }
+                else
+                {
+                    Debug.Assert(_lazyHasOptionalAttribute == ThreeState.True);
+
+                    if (HasDefaultArgumentSyntax)
+                    {
+                        // error CS1745: Cannot specify default parameter value in conjunction with DefaultParameterAttribute or OptionalAttribute
+                        diagnostics.Add(ErrorCode.ERR_DefaultValueUsedWithAttributes, arguments.AttributeSyntaxOpt.Name.Location);
+                    }
                 }
             }
             else if (attribute.IsTargetAttribute(AttributeDescription.ParamArrayAttribute) || attribute.IsTargetAttribute(AttributeDescription.ParamCollectionAttribute))
@@ -873,6 +881,11 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
             else if (attribute.IsTargetAttribute(AttributeDescription.NotNullAttribute))
             {
                 arguments.GetOrCreateData<ParameterWellKnownAttributeData>().HasNotNullAttribute = true;
+
+                if (ContainingSymbol is SynthesizedUnionCtor)
+                {
+                    diagnostics.Add(ErrorCode.ERR_UnionCaseForbiddenAttribute, arguments.AttributeSyntaxOpt.Location);
+                }
             }
             else if (attribute.IsTargetAttribute(AttributeDescription.NotNullWhenAttribute))
             {
@@ -935,6 +948,12 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
             Debug.Assert(syntax != null);
             Debug.Assert(diagnostics != null);
 
+            if (ContainingSymbol is SynthesizedUnionCtor)
+            {
+                diagnostics.Add(ErrorCode.ERR_UnionCaseOptionalOrDefaultValueAttributes, arguments.AttributeSyntaxOpt.Name.Location);
+                return;
+            }
+
             var value = DecodeDefaultParameterValueAttribute(description, attribute, syntax, diagnose: true, diagnosticsOpt: diagnostics);
             if (!value.IsBad)
             {
@@ -971,6 +990,7 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
         private ConstantValue DecodeDefaultParameterValueAttribute(AttributeDescription description, CSharpAttributeData attribute, AttributeSyntax node, bool diagnose, BindingDiagnosticBag diagnosticsOpt)
         {
             Debug.Assert(!attribute.HasErrors);
+            Debug.Assert(ContainingSymbol is not SynthesizedUnionCtor);
 
             if (description.Equals(AttributeDescription.DefaultParameterValueAttribute))
             {
@@ -1269,7 +1289,7 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
         {
             if (needsReporting())
             {
-                diagnostics.Add(ErrorCode.WRN_UnconsumedEnumeratorCancellationAttributeUsage, node.Name.Location, ParameterSyntax.Identifier.ValueText);
+                diagnostics.Add(ErrorCode.WRN_UnconsumedEnumeratorCancellationAttributeUsage, node.Name.Location, Name);
             }
 
             bool needsReporting()

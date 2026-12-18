@@ -32,6 +32,14 @@ internal sealed partial class RemoteKeepAliveService : BrokeredServiceBase, IRem
     private TaskCompletionSource<bool> GetSessionCompletionSource(long sessionId)
         => _sessionIdToCompletionSource.GetOrAdd(sessionId, static _ => new());
 
+    private void RemoveSessionCompletionSource(long sessionId, TaskCompletionSource<bool> completionSource)
+    {
+        // KeepAliveAsync and WaitForSessionIdAsync both call this when they finish, in either order, so the entry may
+        // already be gone.
+        if (_sessionIdToCompletionSource.TryRemove(sessionId, out var foundSource))
+            Contract.ThrowIfFalse(foundSource == completionSource);
+    }
+
     public async ValueTask KeepAliveAsync(
         Checksum solutionChecksum,
         long sessionId,
@@ -60,14 +68,7 @@ internal sealed partial class RemoteKeepAliveService : BrokeredServiceBase, IRem
         }
         finally
         {
-            // Now that we've been cancelled, remove the completion source from our map.  Note: this cancellationToken
-            // is the one owned by RemoteKeepAliveSession, and only triggered in its Dispose method.  We only get to
-            // that point once the RemoteKeepAliveSession is fully created, returned back out to the caller, and then
-            // eventually Disposed of.  That means that by the time we get here, WaitForSessionIdAsync already must have
-            // returned, so there is no concern about racing at this point, and we are certain to clear out the value
-            // and not leave around stale entries.
-            Contract.ThrowIfFalse(_sessionIdToCompletionSource.TryRemove(sessionId, out var foundSource));
-            Contract.ThrowIfFalse(foundSource == completionSource);
+            RemoveSessionCompletionSource(sessionId, completionSource);
         }
     }
 
@@ -80,6 +81,13 @@ internal sealed partial class RemoteKeepAliveService : BrokeredServiceBase, IRem
 
         // Now, wait for KeepAliveAsync to finally signal us to proceed.  We also listen for cancellation so that the
         // host can bail out if needed, without waiting on the full solution (or project cone) to sync over.
-        await completionSource.Task.WithCancellation(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            await completionSource.Task.WithCancellation(cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            RemoveSessionCompletionSource(sessionId, completionSource);
+        }
     }
 }

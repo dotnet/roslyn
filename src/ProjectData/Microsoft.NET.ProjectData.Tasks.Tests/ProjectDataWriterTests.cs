@@ -13,7 +13,7 @@ namespace Microsoft.NET.ProjectData.Tasks.Tests;
 
 public class ProjectDataWriterTests
 {
-	private const string CurrentVersion = "version=2.5";
+	private const string CurrentVersion = "version=2.6";
 
 	[Theory]
 	[InlineData("CSharp")]
