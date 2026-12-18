@@ -135,13 +135,13 @@
     </Dependency>
   </ProductDependencies>
   <ToolsetDependencies>
-    <Dependency Name="Microsoft.DotNet.Arcade.Sdk" Version="12.0.0-beta.26616.1">
+    <Dependency Name="Microsoft.DotNet.Arcade.Sdk" Version="12.0.0-beta.26617.3">
       <Uri>https://github.com/dotnet/arcade</Uri>
-      <Sha>f591bc696b3c2f2d1cebf27763b9a015042707ad</Sha>
+      <Sha>7ae78694fe311ef3477f05bf828e1edf50ba00c7</Sha>
     </Dependency>
-    <Dependency Name="Microsoft.DotNet.XliffTasks" Version="12.0.0-beta.26616.1">
+    <Dependency Name="Microsoft.DotNet.XliffTasks" Version="12.0.0-beta.26617.3">
       <Uri>https://github.com/dotnet/arcade</Uri>
-      <Sha>f591bc696b3c2f2d1cebf27763b9a015042707ad</Sha>
+      <Sha>7ae78694fe311ef3477f05bf828e1edf50ba00c7</Sha>
     </Dependency>
     <Dependency Name="Microsoft.DiaSymReader" Version="12.0.0-alpha.1.26564.104">
       <Uri>https://github.com/dotnet/dotnet</Uri>
@@ -151,9 +151,9 @@
       <Uri>https://github.com/dotnet/roslyn</Uri>
       <Sha>6f6afc7f47bee1ccee853a08504dbda122f0ad6a</Sha>
     </Dependency>
-    <Dependency Name="Microsoft.DotNet.Helix.Sdk" Version="12.0.0-beta.26616.1">
+    <Dependency Name="Microsoft.DotNet.Helix.Sdk" Version="12.0.0-beta.26617.3">
       <Uri>https://github.com/dotnet/arcade</Uri>
-      <Sha>f591bc696b3c2f2d1cebf27763b9a015042707ad</Sha>
+      <Sha>7ae78694fe311ef3477f05bf828e1edf50ba00c7</Sha>
     </Dependency>
     <!-- Entries below are necessary for source-build. This allows the packages to be retrieved from previously-source-built
          artifacts and flow in as dependencies of the packages produced by roslyn. -->
@@ -173,9 +173,9 @@
       <Uri>https://github.com/dotnet/roslyn</Uri>
       <Sha>6f6afc7f47bee1ccee853a08504dbda122f0ad6a</Sha>
     </Dependency>
-    <Dependency Name="Microsoft.DotNet.Helix.JobMonitor" Version="12.0.0-beta.26616.1">
+    <Dependency Name="Microsoft.DotNet.Helix.JobMonitor" Version="12.0.0-beta.26617.3">
       <Uri>https://github.com/dotnet/arcade</Uri>
-      <Sha>f591bc696b3c2f2d1cebf27763b9a015042707ad</Sha>
+      <Sha>7ae78694fe311ef3477f05bf828e1edf50ba00c7</Sha>
     </Dependency>
   </ToolsetDependencies>
 </Dependencies>
