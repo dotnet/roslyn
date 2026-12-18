@@ -114,6 +114,7 @@ namespace Microsoft.CodeAnalysis.ExpressionEvaluator
         /// </summary>
         public readonly DkmEvaluationResultGroupKind GroupKind;
 
+#pragma warning disable CS8524
         private static DkmEvaluationResultGroupKind GetGroupKind(ExpansionKind kind) => kind switch
         {
             ExpansionKind.StaticMembers => DkmEvaluationResultGroupKind.StaticMembers,
@@ -124,8 +125,8 @@ namespace Microsoft.CodeAnalysis.ExpressionEvaluator
             ExpansionKind.NativeView => DkmEvaluationResultGroupKind.NativeView,
             ExpansionKind.Default or ExpansionKind.Explicit or ExpansionKind.Error or
                 ExpansionKind.PointerDereference or ExpansionKind.TypeVariable => DkmEvaluationResultGroupKind.None,
-            _ => DkmEvaluationResultGroupKind.None,
         };
+#pragma warning restore CS8524
 
         public string FullName
         {
