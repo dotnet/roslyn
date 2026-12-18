@@ -97,6 +97,35 @@ public sealed class TargetsFileSmokeTests : IDisposable
 		Assert.Contains(expected, result.Output, StringComparison.OrdinalIgnoreCase);
 	}
 
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	[WorkItem("https://github.com/microsoft/vscode-dotnettools/issues/3929")]
+	public async Task ProjectFolderCache_IsExcludedFromDefaultItems(bool multiTargeting)
+	{
+		// Cache rewrites must not change default item globs; for example, Web SDK static web
+		// asset discovery hashes @(None) and @(Content) and would otherwise rerun.
+		string projectFile = this.WriteProject("App.csproj", multiTargeting, writeAssetsFile: false);
+		await File.WriteAllTextAsync(projectFile + ".lscache", "existing cache", TestContext.Current.CancellationToken);
+		await File.WriteAllTextAsync(Path.Combine(this.workDir, "notes.txt"), "control", TestContext.Current.CancellationToken);
+
+		ProcessResult result = await RunDotnetMsbuildAsync(
+			projectFile,
+			extraArgs:
+			[
+				"/getItem:None",
+				"/getItem:Content",
+				"/getItem:EmbeddedResource",
+				"/getItem:Compile",
+				// The cross-targeting outer build has no default items; evaluate an inner build instead.
+				.. multiTargeting ? ["/p:TargetFramework=net8.0"] : Array.Empty<string>(),
+			]);
+
+		Assert.True(result.ExitCode == 0, result.Output);
+		Assert.Contains("notes.txt", result.Output, StringComparison.OrdinalIgnoreCase);
+		Assert.DoesNotContain(".lscache", result.Output, StringComparison.OrdinalIgnoreCase);
+	}
+
 	[Fact]
 	public async Task DefaultMode_DisablesProjectFolderStorage()
 	{
