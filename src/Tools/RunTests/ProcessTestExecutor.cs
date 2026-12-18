@@ -199,7 +199,9 @@ namespace RunTests
                         displayWindow: false,
                         captureOutput: true,
                         environmentVariables: environmentVariables),
-                    lowPriority: false);
+                    lowPriority: false,
+                    createJob: true);
+                using var job = dotnetProcessInfo.Job;
                 Logger.Log($"Create xunit process with id {dotnetProcessInfo.Id} for test {workItemInfo.DisplayName}");
 
                 var (xunitProcessResult, timeoutMessage) = await waitForCompletionAsync(resultsFilePath);
@@ -207,6 +209,9 @@ namespace RunTests
 
                 Logger.Log($"Exit xunit process with id {dotnetProcessInfo.Id} for test {workItemInfo.DisplayName} with code {xunitProcessResult.ExitCode}");
                 processResultList.Add(xunitProcessResult);
+
+                if (timeoutMessage is null && xunitProcessResult.OutputDrainTimedOut)
+                    await handleLeakedProcessesAsync().ConfigureAwait(false);
 
                 if ((timeoutMessage is not null || xunitProcessResult.ExitCode != 0) &&
                     removeEmptyResultsFile(resultsFilePath))
@@ -278,7 +283,22 @@ namespace RunTests
                         if (_userCancellationToken.IsCancellationRequested)
                             return;
 
-                        processes.AddRange(await getChildProcessesAsync(dotnetProcessInfo.Process).ConfigureAwait(false));
+                        // The job also finds descendants whose parent has exited, which the process tree cannot.
+                        if (job is not null)
+                        {
+                            foreach (var process in getJobProcesses())
+                            {
+                                if (process.Id == dotnetProcessInfo.Id)
+                                    process.Dispose();
+                                else
+                                    processes.Add(process);
+                            }
+                        }
+                        else
+                        {
+                            processes.AddRange(await getChildProcessesAsync(dotnetProcessInfo.Process).ConfigureAwait(false));
+                        }
+
                         await DumpCollector.CollectAsync(processes, options, workItemDirectory).ConfigureAwait(false);
                     }
                     catch (Exception ex)
@@ -293,6 +313,8 @@ namespace RunTests
                             if (process != dotnetProcessInfo.Process)
                                 process.Dispose();
                         }
+
+                        terminateJob();
                     }
 
                     static async Task<List<Process>> getChildProcessesAsync(Process root)
@@ -313,6 +335,67 @@ namespace RunTests
                             return new List<Process>();
                         }
                     }
+                }
+
+                async Task handleLeakedProcessesAsync()
+                {
+                    ConsoleUtil.Warning($"{workItemInfo.DisplayName}: the test process exited but its output did not close within {ProcessRunner.DefaultOutputDrainTimeout.TotalSeconds} seconds. A process it started is still running and holding the output pipe open.");
+                    var processes = getJobProcesses();
+                    try
+                    {
+                        if (processes.Count == 0)
+                            ConsoleUtil.WriteLine("No processes from this work item were found still running.");
+
+                        foreach (var process in processes)
+                            ConsoleUtil.WriteLine($"Leaked process: {describeProcess(process)}");
+
+                        await DumpCollector.CollectAsync(processes, options, workItemDirectory).ConfigureAwait(false);
+                    }
+                    catch (Exception ex)
+                    {
+                        ConsoleUtil.Warning($"Unable to collect leaked process dumps: {ex.Message}");
+                    }
+                    finally
+                    {
+                        terminateJob();
+                        foreach (var process in processes)
+                            process.Dispose();
+                    }
+
+                    static string describeProcess(Process process)
+                    {
+                        try
+                        {
+                            var commandLine = OperatingSystem.IsWindows() ? ProcessJob.TryGetCommandLine(process) : null;
+                            return $"{process.ProcessName} ({process.Id}) started {process.StartTime:O}: {commandLine ?? "<command line unavailable>"}";
+                        }
+                        catch (Exception ex)
+                        {
+                            return $"{process.Id}: {ex.Message}";
+                        }
+                    }
+                }
+
+                List<Process> getJobProcesses()
+                {
+                    if (job is null || !OperatingSystem.IsWindows())
+                        return new List<Process>();
+
+                    try
+                    {
+                        return job.GetProcesses();
+                    }
+                    catch (Exception ex)
+                    {
+                        ConsoleUtil.Warning($"Unable to enumerate job processes: {ex.Message}");
+                        return new List<Process>();
+                    }
+                }
+
+                void terminateJob()
+                {
+                    if (job is not null && OperatingSystem.IsWindows())
+                        job.Terminate();
                 }
 
                 static bool removeEmptyResultsFile(string resultsFilePath)
