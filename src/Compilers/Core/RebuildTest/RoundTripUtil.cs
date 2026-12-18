@@ -99,6 +99,9 @@ namespace Microsoft.CodeAnalysis.Rebuild.UnitTests
 
             Assert.IsType<TCompilation>(rebuild);
 
+            // A feature flag can enable v2 without changing the original compilation option.
+            // Rebuild restores the effective version rather than the flag.
+            // https://github.com/dotnet/roslyn/issues/82789: remove this normalization when the flag is removed.
             var expectedOptions = original is CSharpCompilation csharp
                 ? csharp.Options.WithMemorySafetyRulesVersion(csharp.SourceModule.MemorySafetyRulesVersion)
                 : original.Options;

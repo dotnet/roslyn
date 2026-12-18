@@ -97,8 +97,7 @@ End Class",
         }
 
         [Theory]
-        [InlineData(false)]
-        [InlineData(true)]
+        [CombinatorialData]
         public void MemorySafetyRulesVersion_Version2_RoundTrip(bool useFeatureFlag)
         {
             var parseOptions = TestOptions.RegularPreview;
@@ -109,9 +108,8 @@ End Class",
                 parseOptions = parseOptions.WithFeature(Feature.UpdatedMemorySafetyRules);
                 expectedDiagnostics =
                 [
-                    Diagnostic(ErrorCode.WRN_DeprecatedFeatureFlag)
-                        .WithArguments(Feature.UpdatedMemorySafetyRules, "MemorySafetyRulesVersion=2", "/memorysafetyrulesversion:2")
-                        .WithLocation(1, 1)
+                    // warning CS9402: Feature flag 'updated-memory-safety-rules' is deprecated and will be removed in a future version. Use MSBuild property 'MemorySafetyRulesVersion=2' or compiler option '/memorysafetyrulesversion:2' instead.
+                    Diagnostic(ErrorCode.WRN_DeprecatedFeatureFlag).WithArguments(Feature.UpdatedMemorySafetyRules, "MemorySafetyRulesVersion=2", "/memorysafetyrulesversion:2").WithLocation(1, 1)
                 ];
             }
             else

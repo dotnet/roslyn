@@ -123,8 +123,10 @@ namespace Microsoft.CodeAnalysis.Rebuild
                 publicSign: false,
 
                 metadataImportOptions: MetadataImportOptions.Public,
-                nullableContextOptions: nullableOptions)
-                .WithMemorySafetyRulesVersion(memorySafetyRulesVersion);
+                nullableContextOptions: nullableOptions);
+
+            // https://github.com/dotnet/roslyn/issues/82789: use constructor option for this when available
+            compilationOptions = compilationOptions.WithMemorySafetyRulesVersion(memorySafetyRulesVersion);
             compilationOptions.DebugPlusMode = plus;
 
             return (compilationOptions, parseOptions);
