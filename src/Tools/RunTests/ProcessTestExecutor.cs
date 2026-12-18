@@ -284,10 +284,9 @@ namespace RunTests
                             return;
 
                         // The job also finds descendants whose parent has exited, which the process tree cannot.
-                        var jobProcesses = getJobProcesses();
-                        if (jobProcesses is not null)
+                        if (job is not null)
                         {
-                            foreach (var process in jobProcesses)
+                            foreach (var process in getJobProcesses())
                             {
                                 if (process.Id == dotnetProcessInfo.Id)
                                     process.Dispose();
@@ -341,7 +340,7 @@ namespace RunTests
                 async Task handleLeakedProcessesAsync()
                 {
                     ConsoleUtil.Warning($"{workItemInfo.DisplayName}: the test process exited but its output did not close within {ProcessRunner.DefaultOutputDrainTimeout.TotalSeconds} seconds. A process it started is still running and holding the output pipe open.");
-                    var processes = getJobProcesses() ?? new List<Process>();
+                    var processes = getJobProcesses();
                     try
                     {
                         if (processes.Count == 0)
@@ -377,10 +376,10 @@ namespace RunTests
                     }
                 }
 
-                List<Process>? getJobProcesses()
+                List<Process> getJobProcesses()
                 {
                     if (job is null || !OperatingSystem.IsWindows())
-                        return null;
+                        return new List<Process>();
 
                     try
                     {
@@ -389,7 +388,7 @@ namespace RunTests
                     catch (Exception ex)
                     {
                         ConsoleUtil.Warning($"Unable to enumerate job processes: {ex.Message}");
-                        return null;
+                        return new List<Process>();
                     }
                 }
 
