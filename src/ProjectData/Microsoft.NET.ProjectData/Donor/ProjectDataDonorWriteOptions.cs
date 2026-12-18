@@ -13,9 +13,12 @@ public sealed class ProjectDataDonorWriteOptions
 
 	internal ProjectDataDonorWriteOptions(ProjectDataEnvironment environment)
 	{
+		this.Environment = environment ?? throw new ArgumentNullException(nameof(environment));
 		this.Enabled = ProjectDataDonorConfiguration.IsEnabledByEnvironmentValue(
 			environment.GetEnvironmentVariable(ProjectDataDonorConfiguration.EnabledEnvironmentVariableName));
 	}
+
+	internal ProjectDataEnvironment Environment { get; }
 
 	public bool Enabled { get; set; }
 

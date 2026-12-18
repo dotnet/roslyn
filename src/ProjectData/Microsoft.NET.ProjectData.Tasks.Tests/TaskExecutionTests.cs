@@ -1573,6 +1573,105 @@ public class TaskExecutionTests
 	}
 
 	[Fact]
+	public void WriteTask_NormalizesRelativeDonorIndexEntryAgainstTaskEnvironment()
+	{
+		string tempRoot = CreateTempRoot();
+		try
+		{
+			string workspaceRoot = Path.Combine(tempRoot, "worktree");
+			string projectDirectory = Path.Combine(workspaceRoot, "src", "App");
+			string projectFile = Path.Combine(projectDirectory, "App.csproj");
+			string indexPath = Path.Combine(tempRoot, "index", "lscache-donor-index.json");
+			Directory.CreateDirectory(projectDirectory);
+			Directory.CreateDirectory(Path.GetDirectoryName(indexPath)!);
+			File.WriteAllText(
+				indexPath,
+				"""{"version":2,"entries":[{"path":"sibling-donor"}]}""");
+
+			TaskEnvironment taskEnvironment = TaskEnvironment.CreateWithProjectDirectoryAndEnvironment(
+				projectDirectory,
+				new Dictionary<string, string>());
+			WriteProjectDataSliceTask task = new()
+			{
+				BuildEngine = new BuildEngineStub(),
+				TaskEnvironment = taskEnvironment,
+				ProjectFilePath = projectFile,
+				OutputPath = projectFile + ".lscache",
+				DonorCacheIndexPath = indexPath,
+				DonorCacheWorkspaceRoot = workspaceRoot,
+				WriteHeader = true,
+				IsPrimary = true,
+				LastDtbSucceeded = true,
+				CommandLineArguments = ["/noconfig"],
+			};
+
+			Assert.True(task.Execute());
+			Assert.True(task.Succeeded);
+			using JsonDocument index = JsonDocument.Parse(File.ReadAllText(indexPath));
+			string[] paths = index.RootElement.GetProperty("entries")
+				.EnumerateArray()
+				.Select(static entry => entry.GetProperty("path").GetString()!)
+				.ToArray();
+			Assert.Contains(Path.GetFullPath(Path.Combine(projectDirectory, "sibling-donor")), paths);
+			Assert.Contains(Path.GetFullPath(workspaceRoot), paths);
+		}
+		finally
+		{
+			DeleteTempRoot(tempRoot);
+		}
+	}
+
+	[Fact]
+	public void MergeTask_NormalizesRelativeDonorIndexEntryAgainstTaskEnvironment()
+	{
+		string tempRoot = CreateTempRoot();
+		try
+		{
+			string workspaceRoot = Path.Combine(tempRoot, "worktree");
+			string projectDirectory = Path.Combine(workspaceRoot, "src", "App");
+			string projectFile = Path.Combine(projectDirectory, "App.csproj");
+			string outputPath = projectFile + ".lscache";
+			string slicePath = Path.Combine(workspaceRoot, "obj", "Debug", "App.csproj.slice");
+			string indexPath = Path.Combine(tempRoot, "index", "lscache-donor-index.json");
+			Directory.CreateDirectory(projectDirectory);
+			Directory.CreateDirectory(Path.GetDirectoryName(indexPath)!);
+			WriteSlice(slicePath, "MergedAssembly", "net10.0");
+			File.WriteAllText(
+				indexPath,
+				"""{"version":2,"entries":[{"path":"sibling-donor"}]}""");
+
+			TaskEnvironment taskEnvironment = TaskEnvironment.CreateWithProjectDirectoryAndEnvironment(
+				projectDirectory,
+				new Dictionary<string, string>());
+			MergeProjectDataSlicesTask task = new()
+			{
+				BuildEngine = new BuildEngineStub(),
+				TaskEnvironment = taskEnvironment,
+				ProjectFilePath = projectFile,
+				OutputPath = outputPath,
+				SliceFiles = [new Microsoft.Build.Utilities.TaskItem(slicePath)],
+				DonorCacheIndexPath = indexPath,
+				DonorCacheWorkspaceRoot = workspaceRoot,
+				TargetFrameworks = "net10.0",
+			};
+
+			Assert.True(task.Execute());
+			Assert.True(task.Succeeded);
+			using JsonDocument index = JsonDocument.Parse(File.ReadAllText(indexPath));
+			string[] paths = index.RootElement.GetProperty("entries")
+				.EnumerateArray()
+				.Select(static entry => entry.GetProperty("path").GetString()!)
+				.ToArray();
+			Assert.Contains(Path.GetFullPath(Path.Combine(projectDirectory, "sibling-donor")), paths);
+			Assert.Contains(Path.GetFullPath(workspaceRoot), paths);
+		}
+		finally
+		{
+			DeleteTempRoot(tempRoot);
+		}
+	}
+
+	[Fact]
 	public void MergeTask_DoesNotRecordDonorIndex_WhenNoSlicesAreMerged()
 	{
 		string tempRoot = CreateTempRoot();

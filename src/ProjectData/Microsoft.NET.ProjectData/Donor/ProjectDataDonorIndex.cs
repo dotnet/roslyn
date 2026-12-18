@@ -59,7 +59,7 @@ public static partial class ProjectDataDonorIndex
 			lock (WriteGate)
 			{
 				using FileStream indexLock = AcquireIndexLock(indexPath);
-				ProjectDataDonorIndexFile index = ReadIndexForWrite(indexPath, out string? recoveryMessage);
+				ProjectDataDonorIndexFile index = ReadIndexForWrite(indexPath, options.Environment, out string? recoveryMessage);
 				ProjectDataDonorIndexEntry entry = CreateWrittenEntry(workspaceRoot, cacheFilePath);
 
 				index.UpsertEntry(entry);
