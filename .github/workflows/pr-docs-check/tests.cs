@@ -11,7 +11,7 @@
 
 var tests = new (string Name, Func<Task> Run)[]
 {
-    ("Checkout App tokens request only contents read while split publication grants remain unchanged", () =>
+    ("Destination tokens stay read-only and fork-only publishing grants remain unchanged", () =>
     {
         var narrowed = DocsWorkflowCompiler.ApplyPolicy(CompiledWorkflow());
         Equal(true, narrowed.Contains("""
@@ -22,13 +22,22 @@ var tests = new (string Name, Func<Task> Run)[]
                     with:
                       permission-contents: read
                       permission-pull-requests: write
+                      repositories: docs
                   - name: Mint docs fork token
                     with:
                       permission-contents: write
             """.Replace("\r\n", "\n"), StringComparison.Ordinal));
         return Task.CompletedTask;
     }),
-    ("Compilation narrows source permissions without changing shared App grants", () =>
+    ("Compilation rejects a runtime without the split-token fork fix", () =>
+    {
+        Throws(() => DocsWorkflowCompiler.ApplyPolicy(CompiledWorkflow().Replace(
+            "github/gh-aw/actions/setup@0c390c499d31d380ad20b7c03a3b10b4d26f49bd",
+            "github/gh-aw-actions/setup@77d9990c6365a3aec005be071518ac236abafce5",
+            StringComparison.Ordinal)));
+        return Task.CompletedTask;
+    }),
+    ("Compilation narrows source permissions and disables shared-token fallbacks", () =>
     {
         var narrowed = DocsWorkflowCompiler.ApplyPolicy(CompiledWorkflow());
         Equal(true, narrowed.Contains("""
@@ -64,13 +73,15 @@ var tests = new (string Name, Func<Task> Run)[]
             compiled.Replace("      contents: read", "      contents: read\n      contents: read", StringComparison.Ordinal),
             compiled.Replace("    permissions:\n      contents: write", "    permissions: write-all", StringComparison.Ordinal),
             compiled.Replace("  safe_outputs:", "  conclusion:", StringComparison.Ordinal),
+            compiled.Replace("Mint docs destination token", "Unrecognized docs token", StringComparison.Ordinal),
+            compiled.Replace("repositories: docs,docs.Automation", "repositories: docs,docs.Automation,another", StringComparison.Ordinal),
             compiled.Replace("secrets.GH_AW_GITHUB_TOKEN || secrets.GITHUB_TOKEN", "secrets.GH_AW_GITHUB_TOKEN || secrets.OTHER", StringComparison.Ordinal),
             compiled[..compiled.IndexOf("  conclusion:", StringComparison.Ordinal)],
         })
             Throws(() => DocsWorkflowCompiler.ApplyPolicy(changed));
         return Task.CompletedTask;
     }),
-    ("Checked-in shared workflow retains the source permission policy", async () =>
+    ("Checked-in shared workflow retains the source and destination permission policy", async () =>
     {
         var yaml = await File.ReadAllTextAsync(Path.Combine("..", "pr-docs-check.lock.yml"));
         Equal(yaml.Replace("\r\n", "\n"), DocsWorkflowCompiler.ApplyPolicy(yaml));
@@ -92,6 +103,8 @@ static string CompiledWorkflow() => """
         permissions:
           contents: read
         steps:
+          - name: Setup pinned runtime
+            uses: github/gh-aw/actions/setup@0c390c499d31d380ad20b7c03a3b10b4d26f49bd
           - uses: actions/github-script@pinned
             env:
               GH_TOKEN: ${{ secrets.GH_AW_GITHUB_TOKEN || github.token }}
@@ -115,8 +128,9 @@ static string CompiledWorkflow() => """
               permission-pull-requests: read
           - name: Mint docs destination token
             with:
-              permission-contents: read
+              permission-contents: write
               permission-pull-requests: write
+              repositories: docs,docs.Automation
           - name: Mint docs fork token
             with:
               permission-contents: write

@@ -48,7 +48,7 @@ env:
 
 imports:
   # Keep the import, helpers-ref, and orchestrator pins at the same commit.
-  - uses: dotnet/arcade-skills/workflows/pr-docs-check/pr-docs-check.md@d2cfe91126aa9d766e6c019c5371873ec6cd4217
+  - uses: dotnet/arcade-skills/workflows/pr-docs-check/pr-docs-check.md@788171a952e00c2680e9b063637744b85ffdddca
     with:
       source-repository: "${{ github.repository }}"
       source-base-branch: main
@@ -67,7 +67,7 @@ imports:
       docs-fork-app-private-key: ${{ secrets.PR_DOCS_FORK_APP_PRIVATE_KEY }}
       main-version: "${{ vars.PR_DOCS_MAIN_VERSION }}"
       release-branch-pattern: "${{ vars.PR_DOCS_RELEASE_BRANCH_PATTERN }}"
-      helpers-ref: "d2cfe91126aa9d766e6c019c5371873ec6cd4217"
+      helpers-ref: "788171a952e00c2680e9b063637744b85ffdddca"
 ---
 
 ## Roslyn guidance

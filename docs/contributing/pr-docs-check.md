@@ -4,16 +4,20 @@
 polls for PRs merged into `main` and dispatches
 [PR Documentation Check](../../.github/workflows/pr-docs-check.md).
 Both use pinned assets from
-[`dotnet/arcade-skills`](https://github.com/dotnet/arcade-skills/tree/d2cfe91126aa9d766e6c019c5371873ec6cd4217/workflows/pr-docs-check):
+[`dotnet/arcade-skills`](https://github.com/dotnet/arcade-skills/tree/788171a952e00c2680e9b063637744b85ffdddca/workflows/pr-docs-check):
 the reusable orchestrator discovers work, and the imported worker owns
 preparation, analysis, publication, and source notifications. Roslyn's
 wrapper adds product-specific documentation guidance.
 
 The worker proposes **ready-for-review** PRs in `dotnet/docs`, with branches hosted in
 `dotnet/docs.Automation`. It can edit only `docs/**`. It neither reviews nor
-merges PRs. Trusted post-processing mentions the human source PR author in a
-managed section of the docs PR description and requests their review when
-eligible. It does not configure a separate documentation-owner reviewer.
+merges PRs. Trusted post-processing mentions the human source PR author and
+current human approving reviewers in a managed section of the docs PR description.
+If there are no current approving reviewers, it uses the human merger instead.
+Review requests and assignments are attempted separately for each participant;
+an ineligible contributor does not block requests to maintainers. Failures log
+warnings and retain the mentions. It does not configure a separate
+documentation-owner reviewer.
 Humans review and merge; the workflow neither approves nor merges proposals.
 
 ## Configuration
@@ -70,7 +74,9 @@ PR metadata: the local compilation guard removes gh-aw's inferred publishing
 grants from `safe_outputs` and `conclusion` and disables optional shared-token
 fallbacks. The guard also limits generated docs checkout App tokens to
 Contents: read; gh-aw otherwise derives unnecessary scopes from the source
-job permissions. Explicit split-App publishing grants remain unchanged.
+job permissions. The guard narrows the shared template's publishing token back
+to Contents: read on the destination only, preserving separate fork credentials.
+It rejects compilation without the pinned runtime fix described below.
 
 ## Operation and recovery
 
@@ -82,6 +88,12 @@ dispatches at most ten workers per run, and stops after two unsuccessful attempt
 without an accepted outcome. In-flight runs, successful runs, and outcome
 comments posted by `github-actions[bot]` with `<!-- roslyn-pr-docs-check -->`
 prevent automatic redispatch.
+
+Before publication, the worker attempts to sync the automation fork's `main`
+branch with upstream using the fork App. A sync failure logs a warning and
+publication continues against the existing fork state. When upstream changes
+include `.github/workflows/**`, manually sync the fork if its App lacks
+Workflows: write; no additional App permission is required by this configuration.
 
 Dispatch **PR docs check orchestrator** with `dry_run: true` to inspect decisions
 without starting workers. Use `pr_numbers` to retry specific PRs regardless of
@@ -119,6 +131,17 @@ tests continue to use .NET 11.
 
 Use the installed **gh-aw v1.4.8** extension. Pass GitHub App credentials as
 secret expressions in the import inputs.
+
+The guard pins the runtime to
+[`0c390c499d31d380ad20b7c03a3b10b4d26f49bd`](https://github.com/github/gh-aw/commit/0c390c499d31d380ad20b7c03a3b10b4d26f49bd)
+through `--gh-aw-ref`. This unreleased runtime includes
+[github/gh-aw#89425](https://github.com/github/gh-aw/pull/89425), which sends
+`maintainer_can_modify: false` when creating a fork-backed PR with split tokens.
+Without that fix, GitHub can reject creation with a `fork_collab` HTTP 422.
+This avoids the shared template's alternative workaround of granting the docs
+App Contents: write on both repositories. Maintainers cannot edit the proposal
+branch through the PR; automation still updates it using the fork App.
+Keep this runtime pin until a released runtime with the fix has been validated.
 
 From the repository root, compile through the guard, then run its focused tests:
 

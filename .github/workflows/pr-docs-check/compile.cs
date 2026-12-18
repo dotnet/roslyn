@@ -16,6 +16,9 @@ return await DocsWorkflowCompiler.RunAsync(args);
 
 public static class DocsWorkflowCompiler
 {
+    // https://github.com/github/gh-aw/pull/89425 disables maintainer edits for split-token fork PRs.
+    private const string RuntimeRevision = "0c390c499d31d380ad20b7c03a3b10b4d26f49bd";
+
     private static readonly Dictionary<string, Dictionary<string, string>> s_permissions = new()
     {
         ["activation"] = new()
@@ -72,7 +75,7 @@ public static class DocsWorkflowCompiler
             var start = new ProcessStartInfo(args.Length == 0 ? "gh" : args[0]) { WorkingDirectory = root };
             if (args.Length == 0)
                 start.ArgumentList.Add("aw");
-            foreach (var argument in new[] { "compile", "pr-docs-check", "--no-check-update" })
+            foreach (var argument in new[] { "compile", "pr-docs-check", "--no-check-update", "--gh-aw-ref", RuntimeRevision })
                 start.ArgumentList.Add(argument);
             using var compiler = Process.Start(start) ?? throw new InvalidOperationException("Could not start gh-aw.");
             await compiler.WaitForExitAsync();
@@ -102,6 +105,11 @@ public static class DocsWorkflowCompiler
         yaml = yaml.Replace("\r\n", "\n");
         if (!Regex.IsMatch(yaml, @"\A# gh-aw-metadata: \{[^\n]*""compiler_version"":""v1\.4\.8"""))
             throw new InvalidOperationException("The shared documentation workflow requires gh-aw v1.4.8.");
+        var runtimes = Regex.Matches(yaml, @"(?m)^        uses: (?<action>github/gh-aw(?:-actions)?/(?:actions/)?setup)@(?<revision>[^\s]+)");
+        if (runtimes.Count == 0 || runtimes.Any(runtime =>
+            runtime.Groups["action"].Value != "github/gh-aw/actions/setup" ||
+            runtime.Groups["revision"].Value != RuntimeRevision))
+            throw new InvalidOperationException("The documentation workflow requires the pinned split-token fork runtime.");
         if (Regex.Matches(yaml, @"(?m)^permissions: \{\}$").Count != 1 ||
             Regex.Matches(yaml, @"(?m)^jobs:$").Count != 1)
             throw new InvalidOperationException("Expected compiler-generated YAML with default-deny permissions.");
@@ -124,6 +132,22 @@ public static class DocsWorkflowCompiler
                     throw new InvalidOperationException($"Unexpected or duplicate generated job: {id}.");
 
                 var body = job.Groups["body"].Value;
+                if (id == "safe_outputs")
+                {
+                    // The pinned runtime fixes fork_collab without the shared template's broader destination token.
+                    var tokens = Regex.Matches(body, @"(?ms)^      - name: Mint docs destination token\n.*?(?=^      - |\z)");
+                    if (tokens.Count != 1)
+                        throw new InvalidOperationException("Expected one generated docs destination token.");
+                    var token = tokens[0];
+                    var contents = Regex.Matches(token.Value, @"(?m)^          permission-contents: (read|write)\n");
+                    var repositories = Regex.Matches(token.Value,
+                        @"(?m)^          repositories: (?<destination>[A-Za-z0-9_.-]+)(?:,[A-Za-z0-9_.-]+)?\n");
+                    if (contents.Count != 1 || repositories.Count != 1)
+                        throw new InvalidOperationException("Unexpected docs destination token permissions or repositories.");
+                    var narrowed = token.Value.Replace(contents[0].Value, "          permission-contents: read\n", StringComparison.Ordinal)
+                        .Replace(repositories[0].Value, $"          repositories: {repositories[0].Groups["destination"].Value}\n", StringComparison.Ordinal);
+                    body = body[..token.Index] + narrowed + body[(token.Index + token.Length)..];
+                }
                 // gh-aw derives checkout App scopes from source permissions, but checkout only reads docs contents.
                 body = Regex.Replace(body,
                     @"(?ms)^      - name: Generate GitHub App token for checkout \(0\)\n.*?(?=^      - |\z)",
