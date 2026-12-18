@@ -200,7 +200,7 @@ public sealed class VisualStudioMSBuildWorkspaceTests : MSBuildWorkspaceTestBase
     private static Metadata GetMetadata(MetadataReference metadataReference)
         => ((PortableExecutableReference)metadataReference).GetMetadata();
 
-    [ConditionalFact(typeof(VisualStudioMSBuildInstalled), AlwaysSkip = "https://github.com/microsoft/vs-solutionpersistence/issues/95")]
+    [ConditionalFact(typeof(VisualStudioMSBuildInstalled))]
     [WorkItem("http://vstfdevdiv:8080/DevDiv2/DevDiv/_workitems/edit/552981")]
     public async Task TestOpenSolution_DuplicateProjectGuids()
     {
@@ -356,7 +356,7 @@ public sealed class VisualStudioMSBuildWorkspaceTests : MSBuildWorkspaceTestBase
         Assert.NotNull(pref);
     }
 
-    [ConditionalFact(typeof(VisualStudioMSBuildInstalled), AlwaysSkip = "https://github.com/dotnet/roslyn/issues/54818")]
+    [ConditionalFact(typeof(VisualStudioMSBuildInstalled))]
     public async Task TestInternalsVisibleToSigned()
     {
         var solution = await SolutionAsync(
@@ -2654,37 +2654,7 @@ public sealed class VisualStudioMSBuildWorkspaceTests : MSBuildWorkspaceTestBase
         var solution = await workspace.OpenSolutionAsync(solutionFilePath);
     }
 
-    [ConditionalFact(typeof(VisualStudioMSBuildInstalled), AlwaysSkip = "MSBuild parsing API throws InvalidProjectFileException")]
-    [WorkItem(531283, "DevDiv")]
-    public async Task TestOpenSolution_SolutionFileHasMissingEndProject()
-    {
-        var files = new FileSet(
-            (@"TestSolution1.sln", Resources.SolutionFiles.MissingEndProject1),
-            (@"TestSolution2.sln", Resources.SolutionFiles.MissingEndProject2),
-            (@"TestSolution3.sln", Resources.SolutionFiles.MissingEndProject3));
-
-        CreateFiles(files);
-
-        using (var workspace = CreateMSBuildWorkspace())
-        {
-            var solutionFilePath = GetSolutionFileName("TestSolution1.sln");
-            var solution = await workspace.OpenSolutionAsync(solutionFilePath);
-        }
-
-        using (var workspace = CreateMSBuildWorkspace())
-        {
-            var solutionFilePath = GetSolutionFileName("TestSolution2.sln");
-            var solution = await workspace.OpenSolutionAsync(solutionFilePath);
-        }
-
-        using (var workspace = CreateMSBuildWorkspace())
-        {
-            var solutionFilePath = GetSolutionFileName("TestSolution3.sln");
-            var solution = await workspace.OpenSolutionAsync(solutionFilePath);
-        }
-    }
-
-    [ConditionalFact(typeof(VisualStudioMSBuildInstalled), AlwaysSkip = "https://github.com/microsoft/vs-solutionpersistence/issues/95")]
+    [ConditionalFact(typeof(VisualStudioMSBuildInstalled))]
     [WorkItem("http://vstfdevdiv:8080/DevDiv2/DevDiv/_workitems/edit/792912")]
     public async Task TestOpenSolution_WithDuplicatedGuidsBecomeSelfReferential()
     {
@@ -2710,7 +2680,7 @@ public sealed class VisualStudioMSBuildWorkspaceTests : MSBuildWorkspaceTestBase
         Assert.Empty(libraryProject.AllProjectReferences);
     }
 
-    [ConditionalFact(typeof(VisualStudioMSBuildInstalled), AlwaysSkip = "https://github.com/microsoft/vs-solutionpersistence/issues/95")]
+    [ConditionalFact(typeof(VisualStudioMSBuildInstalled))]
     [WorkItem("http://vstfdevdiv:8080/DevDiv2/DevDiv/_workitems/edit/792912")]
     public async Task TestOpenSolution_WithDuplicatedGuidsBecomeCircularReferential()
     {
