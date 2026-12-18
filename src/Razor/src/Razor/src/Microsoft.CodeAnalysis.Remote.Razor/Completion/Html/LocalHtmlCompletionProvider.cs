@@ -25,9 +25,9 @@ internal static partial class LocalHtmlCompletionProvider
 {
 
     /// <summary>
-    /// Commit characters for HTML attribute completions. The '=' commits without inserting
-    /// because in all cases '=' is already present — either in the snippet insert text
-    /// (e.g., class="$0") or in the existing document text being preserved by the edit range.
+    /// Commit characters for HTML attribute completions where '=' is already present — either
+    /// in the snippet insert text (e.g., class="$0") or in the existing document text being
+    /// preserved by the edit range.
     /// Space allows quickly committing and starting the next attribute.
     /// Uses the shared <see cref="DefaultCommitCharacters"/> to ensure reference-equal arrays
     /// with directive attribute items, enabling optimizer promotion to list-level defaults.
@@ -107,7 +107,7 @@ internal static partial class LocalHtmlCompletionProvider
         {
             PositionKind.None => s_emptyCompletionList,
             PositionKind.Element => GetElementCompletionList(completionContext.Options, context, out resolveContext),
-            PositionKind.Attribute => GetAttributeCompletionList(context, out resolveContext),
+            PositionKind.Attribute => GetAttributeCompletionList(completionContext.Options, context, out resolveContext),
             PositionKind.AttributeValue => GetAttributeValueCompletionList(context),
             PositionKind.CloseTag => GetCloseTagCompletionList(completionContext.Options, context),
             PositionKind.Entity => EntityCompletion.BuildCompletionList(context.ReplacementRange),
@@ -553,7 +553,9 @@ internal static partial class LocalHtmlCompletionProvider
         return false;
     }
 
-    private static RazorVSInternalCompletionList? GetAttributeCompletionList(PositionContext context,
+    private static RazorVSInternalCompletionList? GetAttributeCompletionList(
+        RazorCompletionOptions completionOptions,
+        PositionContext context,
         out LocalHtmlCompletionResolveContext resolveContext)
     {
         var tagName = context.TagName!;
@@ -596,8 +598,22 @@ internal static partial class LocalHtmlCompletionProvider
         // over globals with the same name (which may have different values/semantics).
         using var _2 = SpecializedPools.StringHashSet.OrdinalIgnoreCase.GetPooledObject(out var seenNames);
 
-        AddAttributeItems(items, elementAttributes, expandedPrefix, existingAttributeHasValue, attrRange, seenNames);
-        AddAttributeItems(items, globalAttributes, expandedPrefix, existingAttributeHasValue, attrRange, seenNames);
+        AddAttributeItems(
+            items,
+            elementAttributes,
+            expandedPrefix,
+            existingAttributeHasValue,
+            completionOptions.AutoInsertAttributeQuotes,
+            attrRange,
+            seenNames);
+        AddAttributeItems(
+            items,
+            globalAttributes,
+            expandedPrefix,
+            existingAttributeHasValue,
+            completionOptions.AutoInsertAttributeQuotes,
+            attrRange,
+            seenNames);
 
         // Add synthetic group items only when no group is expanded
         if (expandedPrefix == null)
@@ -624,6 +640,7 @@ internal static partial class LocalHtmlCompletionProvider
         ImmutableArray<HtmlAttributeInfo> attributes,
         string? expandedPrefix,
         bool existingAttributeHasValue,
+        bool autoInsertAttributeQuotes,
         LspRange range,
         HashSet<string> seenNames)
     {
@@ -647,7 +664,7 @@ internal static partial class LocalHtmlCompletionProvider
                 continue;
             }
 
-            items.Add(CreateAttributeItem(attr, existingAttributeHasValue, range));
+            items.Add(CreateAttributeItem(attr, existingAttributeHasValue, autoInsertAttributeQuotes, range));
         }
     }
 
@@ -669,7 +686,11 @@ internal static partial class LocalHtmlCompletionProvider
             TextEdit = new TextEdit { Range = range, NewText = name },
         };
 
-    private static VSInternalCompletionItem CreateAttributeItem(HtmlAttributeInfo attr, bool existingAttributeHasValue, LspRange range)
+    private static VSInternalCompletionItem CreateAttributeItem(
+        HtmlAttributeInfo attr,
+        bool existingAttributeHasValue,
+        bool autoInsertAttributeQuotes,
+        LspRange range)
     {
         var icon = attr.Kind switch
         {
@@ -679,9 +700,11 @@ internal static partial class LocalHtmlCompletionProvider
         };
 
         // When replacing an existing attribute that already has ="value", only insert the name.
-        // Otherwise, add ="$0" snippet to let the user type a value immediately.
+        // Otherwise, add a snippet to let the user type a value immediately, with quotes based on
+        // the AutoInsertAttributeQuotes setting.
         var useSnippet = !attr.IsBoolean && !existingAttributeHasValue;
-        var newText = useSnippet ? $"{attr.Name}=\"$0\"" : attr.Name;
+        var snippetSuffix = autoInsertAttributeQuotes ? "=\"$0\"" : "=$0";
+        var newText = useSnippet ? attr.Name + snippetSuffix : attr.Name;
 
         return new VSInternalCompletionItem
         {

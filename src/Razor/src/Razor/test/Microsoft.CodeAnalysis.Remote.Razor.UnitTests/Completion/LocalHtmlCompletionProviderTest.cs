@@ -163,6 +163,25 @@ public class LocalHtmlCompletionProviderTest
     }
 
     [Fact]
+    [WorkItem("https://github.com/dotnet/roslyn/issues/86908")]
+    public void AttributeCompletion_AutoInsertAttributeQuotesDisabled()
+    {
+        var completionList = GetCompletionList("<div cl$$></div>", autoInsertAttributeQuotes: false);
+        Assert.NotNull(completionList);
+
+        var item = Assert.Single(completionList.Items, static item => item.Label == "class");
+        Assert.NotNull(item.VsCommitCharacters);
+        Assert.True(item.VsCommitCharacters.Value.TryGetSecond(out var commitCharacters));
+        Assert.Contains(commitCharacters, static character => character.Character == "=" && !character.Insert);
+        Assert.Contains(commitCharacters, static character => character.Character == " " && !character.Insert);
+        Assert.Equal(InsertTextFormat.Snippet, item.InsertTextFormat);
+
+        var result = ApplyCompletion("<div cl$$></div>", "class", autoInsertAttributeQuotes: false);
+
+        Assert.Equal("<div class=$0></div>", result);
+    }
+
+    [Fact]
     public void AttributeCompletion_ExistingTagHelperAttribute_NoEqualsInInsertText()
     {
         // When the cursor is inside an existing tag helper attribute that already has a value,
@@ -734,10 +753,10 @@ public class LocalHtmlCompletionProviderTest
     /// to the source text, and returns the resulting document text.
     /// Handles both TextEdit (explicit range) and InsertText (insert at cursor) items.
     /// </summary>
-    private static string ApplyCompletion(string markup, string itemLabel)
+    private static string ApplyCompletion(string markup, string itemLabel, bool autoInsertAttributeQuotes = true)
     {
         var testCode = new TestCode(markup);
-        var context = CreateContext(testCode.Text, testCode.Position);
+        var context = CreateContext(testCode.Text, testCode.Position, autoInsertAttributeQuotes: autoInsertAttributeQuotes);
         LocalHtmlCompletionProvider.TryGetHtmlCompletionList(context, out var completionList, out _);
 
         Assert.NotNull(completionList);
@@ -763,10 +782,10 @@ public class LocalHtmlCompletionProviderTest
         }
     }
 
-    private static RazorVSInternalCompletionList? GetCompletionList(string markup)
+    private static RazorVSInternalCompletionList? GetCompletionList(string markup, bool autoInsertAttributeQuotes = true)
     {
         var testCode = new TestCode(markup);
-        var context = CreateContext(testCode.Text, testCode.Position);
+        var context = CreateContext(testCode.Text, testCode.Position, autoInsertAttributeQuotes: autoInsertAttributeQuotes);
         return LocalHtmlCompletionProvider.TryGetHtmlCompletionList(context, out var completionList, out _)
             ? completionList
             : null;
@@ -871,7 +890,11 @@ public class LocalHtmlCompletionProviderTest
 
     #endregion
 
-    private static RazorCompletionContext CreateContext(string text, int absoluteIndex, TagHelperDescriptor[]? tagHelpers = null)
+    private static RazorCompletionContext CreateContext(
+        string text,
+        int absoluteIndex,
+        TagHelperDescriptor[]? tagHelpers = null,
+        bool autoInsertAttributeQuotes = true)
     {
         var sourceDocument = TestRazorSourceDocument.Create(text, filePath: "C:/path/to/document.cshtml");
         var codeDocument = RazorCodeDocument.Create(sourceDocument);
@@ -889,7 +912,7 @@ public class LocalHtmlCompletionProviderTest
             codeDocument,
             absoluteIndex,
             new VSInternalCompletionContext(),
-            s_defaultOptions);
+            s_defaultOptions with { AutoInsertAttributeQuotes = autoInsertAttributeQuotes });
     }
 
     #endregion
