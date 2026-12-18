@@ -81,20 +81,14 @@ namespace RunTests
             string? workingDirectory = null,
             bool captureOutput = false,
             bool displayWindow = true,
-            Dictionary<string, string>? environmentVariables = null,
-            Action<Process>? onProcessStartHandler = null,
-            Action<DataReceivedEventArgs>? onOutputDataReceived = null)
+            Dictionary<string, string>? environmentVariables = null)
             => CreateProcess(
                 CreateProcessStartInfo(executable, arguments, workingDirectory, captureOutput, displayWindow, environmentVariables),
-                lowPriority: lowPriority,
-                onProcessStartHandler: onProcessStartHandler,
-                onOutputDataReceived: onOutputDataReceived);
+                lowPriority: lowPriority);
 
         public static ProcessInfo CreateProcess(
             ProcessStartInfo processStartInfo,
             bool lowPriority = false,
-            Action<Process>? onProcessStartHandler = null,
-            Action<DataReceivedEventArgs>? onOutputDataReceived = null,
             TimeSpan? outputDrainTimeout = null,
             bool createJob = false)
         {
@@ -113,7 +107,6 @@ namespace RunTests
             {
                 if (e.Data != null)
                 {
-                    onOutputDataReceived?.Invoke(e);
                     lock (outputLines)
                     {
                         outputLines.Add(e.Data);
@@ -136,7 +129,6 @@ namespace RunTests
 
             // Job objects are Windows-only; elsewhere callers fall back to walking the process tree.
             var job = createJob && OperatingSystem.IsWindows() ? ProcessJob.TryCreate(process) : null;
-            onProcessStartHandler?.Invoke(process);
 
             if (lowPriority)
             {
