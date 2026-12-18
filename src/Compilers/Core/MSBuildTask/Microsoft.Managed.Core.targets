@@ -157,6 +157,10 @@
    
       <CompilerVisibleProperty Include="PropertyNameToEval" />
       <CompilerVisibleItemMetadata Include="ItemType" MetadataName="MetadataToRetrieve" />
+
+    Path-valued properties/metadata can specify ConfigRelativePath="true"
+    which makes rooted values emitted relative to the generated config file
+    unless GenerateMSBuildEditorConfigFileUseRelativePaths is false.
     -->
   <UsingTask TaskName="Microsoft.CodeAnalysis.BuildTasks.GenerateMSBuildEditorConfig" AssemblyFile="$(_BuildTasksDirectory)$(_BuildTasksAssemblyName).dll" />
 
@@ -168,6 +172,7 @@
     <PropertyGroup>
       <GeneratedMSBuildEditorConfigFile Condition="'$(GeneratedMSBuildEditorConfigFile)' == ''">$(IntermediateOutputPath)$(MSBuildProjectName).GeneratedMSBuildEditorConfig.editorconfig</GeneratedMSBuildEditorConfigFile>
       <GenerateMSBuildEditorConfigFile Condition="'$(GenerateMSBuildEditorConfigFile)' == ''">true</GenerateMSBuildEditorConfigFile>
+      <GenerateMSBuildEditorConfigFileUseRelativePaths Condition="'$(GenerateMSBuildEditorConfigFileUseRelativePaths)' == ''">true</GenerateMSBuildEditorConfigFileUseRelativePaths>
       <_GeneratedEditorConfigHasItems Condition="'@(CompilerVisibleItemMetadata->Count())' != '0'">true</_GeneratedEditorConfigHasItems>
       <_GeneratedEditorConfigShouldRun Condition="'$(GenerateMSBuildEditorConfigFile)' == 'true' and ('$(_GeneratedEditorConfigHasItems)' == 'true' or '@(CompilerVisibleProperty->Count())' != '0')">true</_GeneratedEditorConfigShouldRun>
     </PropertyGroup>
@@ -187,6 +192,7 @@
       <_GeneratedEditorConfigMetadata Include="@(%(CompilerVisibleItemMetadata.Identity))" Condition="'$(_GeneratedEditorConfigHasItems)' == 'true'">
         <ItemType>%(Identity)</ItemType>
         <MetadataName>%(CompilerVisibleItemMetadata.MetadataName)</MetadataName>
+        <ConfigRelativePath Condition="'%(CompilerVisibleItemMetadata.ConfigRelativePath)' != ''">%(CompilerVisibleItemMetadata.ConfigRelativePath)</ConfigRelativePath>
       </_GeneratedEditorConfigMetadata>
 
       <!-- Record that we'll write a file, and add it to the analyzerconfig inputs -->
@@ -198,7 +204,8 @@
     <GenerateMSBuildEditorConfig
       PropertyItems="@(_GeneratedEditorConfigProperty)"
       MetadataItems="@(_GeneratedEditorConfigMetadata)"
-      FileName="$(GeneratedMSBuildEditorConfigFile)">
+      FileName="$(GeneratedMSBuildEditorConfigFile)"
+      UseRelativePaths="$(GenerateMSBuildEditorConfigFileUseRelativePaths)">
     </GenerateMSBuildEditorConfig>
 
   </Target>

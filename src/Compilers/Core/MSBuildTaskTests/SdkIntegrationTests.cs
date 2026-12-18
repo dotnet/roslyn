@@ -671,4 +671,50 @@ public sealed class SdkIntegrationTests : IDisposable
         Assert.Equal(analyzerGlobalConfigText, embeddedText);
         ArtifactUploadUtil.SetSucceeded();
     }
+
+    [ConditionalFact(typeof(DotNetSdkAvailable), typeof(CoreClrOnly))]
+    [WorkItem("https://github.com/dotnet/roslyn/issues/86593")]
+    public void GeneratedMSBuildEditorConfig_LocationIndependentAcrossWorktrees()
+    {
+        var firstWorktree = ProjectDir.CreateDirectory("first");
+        var secondWorktree = ProjectDir.CreateDirectory("second");
+
+        foreach (var worktree in new[] { firstWorktree, secondWorktree })
+        {
+            worktree.CreateFile("test.csproj").WriteAllText($"""
+                <Project Sdk="Microsoft.NET.Sdk.Razor">
+                  <PropertyGroup>
+                    <TargetFramework>{NetCoreTfm}</TargetFramework>
+                  </PropertyGroup>
+                  <ItemGroup>
+                    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+                    <CompilerVisibleProperty Include="ProjectDir" ConfigRelativePath="true" />
+                    <CompilerVisibleProperty Include="MSBuildProjectDirectory" ConfigRelativePath="true" />
+                  </ItemGroup>
+                </Project>
+                """);
+            worktree.CreateDirectory("Components").CreateFile("Counter.razor").WriteAllText("<h1>Counter</h1>");
+            worktree.CreateFile("C.cs").WriteAllText("""
+                public static class C
+                {
+                    public static System.Type CounterType => typeof(test.Components.Counter);
+                }
+                """);
+
+            RunBuild(Path.Combine(worktree.Path, "test.csproj"), additionalArguments: "-p:UseSharedCompilation=false -nodeReuse:false");
+        }
+
+        var relativeConfigPath = Path.Combine("obj", "Debug", NetCoreTfm, "test.GeneratedMSBuildEditorConfig.editorconfig");
+        var firstConfig = File.ReadAllText(Path.Combine(firstWorktree.Path, relativeConfigPath));
+        var secondConfig = File.ReadAllText(Path.Combine(secondWorktree.Path, relativeConfigPath));
+
+        Assert.Equal(firstConfig, secondConfig);
+        Assert.DoesNotContain(firstWorktree.Path, firstConfig, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(firstWorktree.Path.Replace('\\', '/'), firstConfig, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("[../../../Components/Counter.razor]", firstConfig, StringComparison.Ordinal);
+        Assert.Contains("config_relative_path.build_property.ProjectDir = ../../../", firstConfig, StringComparison.Ordinal);
+        Assert.Contains("config_relative_path.build_property.MSBuildProjectDirectory = ../../..", firstConfig, StringComparison.Ordinal);
+
+        ArtifactUploadUtil.SetSucceeded();
+    }
 }
