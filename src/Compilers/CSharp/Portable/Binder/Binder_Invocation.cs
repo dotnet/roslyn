@@ -803,7 +803,6 @@ namespace Microsoft.CodeAnalysis.CSharp
 
                     var argsBuilder = analyzedArguments.GetArgumentsArrayBuilderInstance();
                     ArrayBuilder<string?>? namesBuilder = analyzedArguments.GetNamesArrayBuilderInstanceOrNull();
-                    ArrayBuilder<RefKind>? refKindsBuilder = analyzedArguments.GetRefKindsArrayBuilderInstanceOrNull();
 
                     result = CreateBadCall(
                         syntax,
@@ -812,14 +811,13 @@ namespace Microsoft.CodeAnalysis.CSharp
                         originalMethods,
                         resultKind,
                         typeArguments,
-                        argsBuilder, refKindsBuilder, namesBuilder,
+                        argsBuilder, analyzedArguments.RefKinds.AsNotEmptyOrNull(), namesBuilder,
                         invokedAsExtensionMethod: resolution.IsExtensionMethodGroup,
                         isDelegate: false,
                         BindingDiagnosticBag.Discarded);
 
                     argsBuilder.Free();
                     namesBuilder?.Free();
-                    refKindsBuilder?.Free();
                 }
                 else if (!resolution.IsEmpty)
                 {
@@ -1221,7 +1219,6 @@ namespace Microsoft.CodeAnalysis.CSharp
             // In those three situations we might give an additional error.
             var argsBuilder = analyzedArguments.GetArgumentsArrayBuilderInstance();
             ArrayBuilder<string?>? namesBuilder = analyzedArguments.GetNamesArrayBuilderInstanceOrNull();
-            ArrayBuilder<RefKind>? refKindsBuilder = analyzedArguments.GetRefKindsArrayBuilderInstanceOrNull();
 
             if (!result.Succeeded)
             {
@@ -1249,12 +1246,11 @@ namespace Microsoft.CodeAnalysis.CSharp
                     node, methodGroup.Name,
                     invokedAsExtensionMethod && argsBuilder.Count > 0 && (object)methodGroup.Receiver == (object)argsBuilder[0] ? null : methodGroup.Receiver,
                     GetOriginalMethods(result), methodGroup.ResultKind, methodGroup.TypeArguments.ToImmutable(),
-                    argsBuilder, refKindsBuilder, namesBuilder,
+                    argsBuilder, analyzedArguments.RefKinds.AsNotEmptyOrNull(), namesBuilder,
                     invokedAsExtensionMethod: invokedAsExtensionMethod, isDelegate: (delegateTypeOpt is not null),
                     buildArgumentsForErrorRecoveryDiagnostics);
 
                 argsBuilder.Free();
-                refKindsBuilder?.Free();
                 namesBuilder?.Free();
 
                 return badCall;
@@ -1262,6 +1258,7 @@ namespace Microsoft.CodeAnalysis.CSharp
 
             // Otherwise, there were no dynamic arguments and overload resolution found a unique best candidate. 
             // We still have to determine if it passes final validation.
+            ArrayBuilder<RefKind>? refKindsBuilder = analyzedArguments.GetRefKindsArrayBuilderInstanceOrNull();
 
             var methodResult = result.ValidResult;
             var method = methodResult.Member;
@@ -2130,8 +2127,8 @@ namespace Microsoft.CodeAnalysis.CSharp
             LookupResultKind resultKind,
             ImmutableArray<TypeWithAnnotations> typeArgumentsWithAnnotations,
             ArrayBuilder<BoundExpression> arguments,
-            ArrayBuilder<RefKind>? refKinds,
-            ArrayBuilder<string?>? names,
+            ArgumentsInfo<RefKind>? refKinds,
+            ArgumentsInfo<string?>? names,
             bool invokedAsExtensionMethod,
             bool isDelegate,
             BindingDiagnosticBag buildArgumentsForErrorRecoveryDiagnostics)
@@ -2177,7 +2174,7 @@ namespace Microsoft.CodeAnalysis.CSharp
 
             BuildArgumentsForErrorRecovery(arguments, names, methods, buildArgumentsForErrorRecoveryDiagnostics);
             receiver = BindToTypeForErrorRecovery(receiver);
-            return BoundCall.ErrorCall(node, receiver, method, arguments.ToImmutable(), names?.ToImmutable() ?? default, refKinds?.ToImmutable() ?? default, isDelegate, invokedAsExtensionMethod: invokedAsExtensionMethod, originalMethods: methods, resultKind: resultKind, binder: this);
+            return BoundCall.ErrorCall(node, receiver, method, arguments.ToImmutable(), names?.ToImmutableOrNull() ?? default, refKinds?.ToImmutableOrNull() ?? default, isDelegate, invokedAsExtensionMethod: invokedAsExtensionMethod, originalMethods: methods, resultKind: resultKind, binder: this);
         }
 #nullable disable
 
@@ -2202,7 +2199,7 @@ namespace Microsoft.CodeAnalysis.CSharp
         internal const int MaxParameterListsForErrorRecovery = 10;
 
 #nullable enable
-        private void BuildArgumentsForErrorRecovery(ArrayBuilder<BoundExpression> arguments, ArrayBuilder<string?>? names, ImmutableArray<MethodSymbol> methods, BindingDiagnosticBag diagnostics)
+        private void BuildArgumentsForErrorRecovery(ArrayBuilder<BoundExpression> arguments, ArgumentsInfo<string?>? names, ImmutableArray<MethodSymbol> methods, BindingDiagnosticBag diagnostics)
         {
             var parameterListList = ArrayBuilder<ImmutableArray<ParameterSymbol>>.GetInstance();
             foreach (var m in methods)
@@ -2221,7 +2218,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             parameterListList.Free();
         }
 
-        private void BuildArgumentsForErrorRecovery(ArrayBuilder<BoundExpression> arguments, ArrayBuilder<string?>? names, ImmutableArray<PropertySymbol> properties)
+        private void BuildArgumentsForErrorRecovery(ArrayBuilder<BoundExpression> arguments, ArgumentsInfo<string?>? names, ImmutableArray<PropertySymbol> properties)
         {
             var parameterListList = ArrayBuilder<ImmutableArray<ParameterSymbol>>.GetInstance();
             foreach (var p in properties)
@@ -2241,7 +2238,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             parameterListList.Free();
         }
 
-        private void BuildArgumentsForErrorRecovery(ArrayBuilder<BoundExpression> arguments, ArrayBuilder<string?>? names, IEnumerable<ImmutableArray<ParameterSymbol>> parameterListList, BindingDiagnosticBag diagnostics)
+        private void BuildArgumentsForErrorRecovery(ArrayBuilder<BoundExpression> arguments, ArgumentsInfo<string?>? names, IEnumerable<ImmutableArray<ParameterSymbol>> parameterListList, BindingDiagnosticBag diagnostics)
         {
             int argumentCount = arguments.Count;
             for (int i = 0; i < argumentCount; i++)
@@ -2375,9 +2372,9 @@ namespace Microsoft.CodeAnalysis.CSharp
         /// <param name="i">The index of the argument</param>
         /// <param name="parameterList">The parameter list to match against</param>
         /// <returns>The type of the corresponding parameter.</returns>
-        private static TypeSymbol? GetCorrespondingParameterType(ArrayBuilder<string?>? names, int i, ImmutableArray<ParameterSymbol> parameterList)
+        private static TypeSymbol? GetCorrespondingParameterType(ArgumentsInfo<string?>? names, int i, ImmutableArray<ParameterSymbol> parameterList)
         {
-            string? name = names is { Count: not 0 } ? names[i] : null;
+            string? name = names is { Count: not 0 } namesInfo ? namesInfo[i] : null;
             if (name != null)
             {
                 // look for a parameter by that name

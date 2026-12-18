@@ -458,5 +458,25 @@ namespace Microsoft.CodeAnalysis.CSharp
         {
             return _builder.SelectAsArray(map, arg);
         }
+
+        public ArgumentsInfo<T>? AsNotEmptyOrNull()
+        {
+            if (IsEmpty)
+            {
+                return null;
+            }
+
+            return this;
+        }
+
+        public static implicit operator ArgumentsInfo<T>?(ArrayBuilder<T>? builder)
+        {
+            if (builder is null)
+            {
+                return null;
+            }
+
+            return new ArgumentsInfo<T>(builder);
+        }
     }
 }
