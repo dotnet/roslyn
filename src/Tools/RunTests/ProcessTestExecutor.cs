@@ -159,7 +159,6 @@ namespace RunTests
 
         public async Task<TestResult> RunTestAsync(WorkItemInfo workItemInfo, Options options, CancellationToken cancellationToken)
         {
-            ProcessJob? job = null;
             try
             {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -201,11 +200,8 @@ namespace RunTests
                         captureOutput: true,
                         environmentVariables: environmentVariables),
                     lowPriority: false,
-                    onProcessStartHandler: process =>
-                    {
-                        if (OperatingSystem.IsWindows())
-                            job = ProcessJob.TryCreate(process);
-                    });
+                    createJob: true);
+                using var job = dotnetProcessInfo.Job;
                 Logger.Log($"Create xunit process with id {dotnetProcessInfo.Id} for test {workItemInfo.DisplayName}");
 
                 var (xunitProcessResult, timeoutMessage) = await waitForCompletionAsync(resultsFilePath);
@@ -465,10 +461,6 @@ namespace RunTests
             catch (Exception ex)
             {
                 throw new Exception($"Unable to run {workItemInfo.DisplayName} with {options.DotnetFilePath}. {ex}");
-            }
-            finally
-            {
-                job?.Dispose();
             }
         }
 

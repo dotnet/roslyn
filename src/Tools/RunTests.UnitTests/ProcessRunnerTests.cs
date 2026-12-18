@@ -30,24 +30,23 @@ public sealed class ProcessRunnerTests
     [SupportedOSPlatform("windows")]
     public async Task OrphanedDescendantHoldingOutputDoesNotBlockCompletion()
     {
-        ProcessJob? job = null;
+        // The first ping delays starting the orphan until after the job is assigned. The
+        // second inherits cmd's output pipe and outlives cmd.
+        var info = ProcessRunner.CreateProcess(
+            ProcessRunner.CreateProcessStartInfo(
+                "cmd.exe",
+                "/c ping -n 2 127.0.0.1 >nul & start \"\" /b ping -n 120 127.0.0.1",
+                captureOutput: true,
+                displayWindow: false),
+            outputDrainTimeout: TimeSpan.FromSeconds(2),
+            createJob: true);
+        var job = info.Job;
+        Assert.NotNull(job);
         try
         {
-            // The first ping delays starting the orphan until after the job is assigned. The
-            // second inherits cmd's output pipe and outlives cmd.
-            var info = ProcessRunner.CreateProcess(
-                ProcessRunner.CreateProcessStartInfo(
-                    "cmd.exe",
-                    "/c ping -n 2 127.0.0.1 >nul & start \"\" /b ping -n 120 127.0.0.1",
-                    captureOutput: true,
-                    displayWindow: false),
-                onProcessStartHandler: process => job = ProcessJob.TryCreate(process),
-                outputDrainTimeout: TimeSpan.FromSeconds(2));
-
             var result = await info.Result.WaitAsync(TimeSpan.FromSeconds(60));
 
             Assert.True(result.OutputDrainTimedOut);
-            Assert.NotNull(job);
             var processes = job.GetProcesses();
             try
             {
@@ -66,8 +65,8 @@ public sealed class ProcessRunnerTests
         }
         finally
         {
-            job?.Terminate();
-            job?.Dispose();
+            job.Terminate();
+            job.Dispose();
         }
     }
 }

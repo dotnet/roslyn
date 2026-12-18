@@ -42,13 +42,25 @@ namespace RunTests
         public ProcessStartInfo StartInfo { get; }
         public Task<ProcessResult> Result { get; }
 
+        /// <summary>
+        /// The job tracking the process and its descendants, when one was requested and could be created.
+        /// The caller owns it.
+        /// </summary>
+        internal ProcessJob? Job { get; }
+
         public int Id => Process.Id;
 
         public ProcessInfo(Process process, ProcessStartInfo startInfo, Task<ProcessResult> result)
+            : this(process, startInfo, result, job: null)
+        {
+        }
+
+        internal ProcessInfo(Process process, ProcessStartInfo startInfo, Task<ProcessResult> result, ProcessJob? job)
         {
             Process = process;
             StartInfo = startInfo;
             Result = result;
+            Job = job;
         }
     }
 
@@ -88,7 +100,8 @@ namespace RunTests
             bool lowPriority = false,
             Action<Process>? onProcessStartHandler = null,
             Action<DataReceivedEventArgs>? onOutputDataReceived = null,
-            TimeSpan? outputDrainTimeout = null)
+            TimeSpan? outputDrainTimeout = null,
+            bool createJob = false)
         {
             var errorLines = new List<string>();
             var outputLines = new List<string>();
@@ -125,6 +138,9 @@ namespace RunTests
             };
 
             process.Start();
+
+            // Job objects are Windows-only; elsewhere callers fall back to walking the process tree.
+            var job = createJob && OperatingSystem.IsWindows() ? ProcessJob.TryCreate(process) : null;
             onProcessStartHandler?.Invoke(process);
 
             if (lowPriority)
@@ -142,7 +158,7 @@ namespace RunTests
                 process.BeginErrorReadLine();
             }
 
-            return new ProcessInfo(process, processStartInfo, CompleteAsync());
+            return new ProcessInfo(process, processStartInfo, CompleteAsync(), job);
 
             async Task<ProcessResult> CompleteAsync()
             {
