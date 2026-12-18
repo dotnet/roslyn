@@ -11,7 +11,15 @@ using Microsoft.CodeAnalysis.PooledObjects;
 
 namespace Microsoft.CodeAnalysis.CSharp
 {
-    // Note: instances of this object are pooled
+    /// <summary>
+    /// Instances of this object are pooled.
+    /// The expected usage patter is:
+    ///     1. Get instance from the pool by using suitable GetIntance* helper of the class.
+    ///     2. Fill the instance with information about arguments.
+    ///     3. Freeze the instance to prevent further modifications.
+    ///     4. Now the instance can be used for binding operations. It is unexpected to do so
+    ///        with an instance that is not frozen.
+    /// </summary>
     internal sealed class AnalyzedArguments
     {
         private readonly ArrayBuilder<BoundExpression> _arguments;
@@ -107,8 +115,6 @@ namespace Microsoft.CodeAnalysis.CSharp
                 // The common case is no named arguments. So we defer all work until the first named argument is seen.
                 if (!hasNames)
                 {
-                    hasNames = true;
-
                     int argCount = _arguments.Count;
                     for (int i = 0; i < argCount; ++i)
                     {
@@ -191,6 +197,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             Debug.Assert(_arguments.Count == 0);
             Debug.Assert(_names.Count == 0);
             Debug.Assert(_refKinds.Count == 0);
+            Debug.Assert(refKinds.Count == 0 || refKinds.Count == arguments.Count);
 
             if (_frozen)
             {
@@ -414,7 +421,7 @@ namespace Microsoft.CodeAnalysis.CSharp
         #endregion
     }
 
-    internal struct ArgumentsInfo<T>
+    internal readonly struct ArgumentsInfo<T>
     {
         private readonly ArrayBuilder<T> _builder;
         public ArgumentsInfo(ArrayBuilder<T> builder)

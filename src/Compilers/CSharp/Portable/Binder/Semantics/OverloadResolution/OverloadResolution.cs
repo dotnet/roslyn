@@ -101,6 +101,7 @@ namespace Microsoft.CodeAnalysis.CSharp
         public void ObjectCreationOverloadResolution(ImmutableArray<MethodSymbol> constructors, AnalyzedArguments arguments, OverloadResolutionResult<MethodSymbol> result, bool dynamicResolution, bool isEarlyAttributeBinding, ref CompoundUseSiteInfo<AssemblySymbol> useSiteInfo)
         {
             Debug.Assert(!dynamicResolution || arguments.HasDynamicArgument);
+            Debug.Assert(arguments.IsFrozen);
 
             var results = result.ResultsBuilder;
 
