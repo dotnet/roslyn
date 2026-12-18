@@ -341,7 +341,7 @@ internal sealed class TagHelperCompletionProvider(ITagHelperCompletionService ta
             return;
         }
 
-        if (TryGetEditorRequiredAttributesSnippet(tagHelpers, displayText, out var snippetText))
+        if (TryGetEditorRequiredAttributesSnippet(tagHelpers, displayText, context.Options.AutoInsertAttributeQuotes, out var snippetText))
         {
             var snippetCompletionItem = RazorCompletionItem.CreateTagHelperElement(
                 displayText: SR.FormatComponentCompletionWithRequiredAttributesLabel(displayText),
@@ -357,6 +357,7 @@ internal sealed class TagHelperCompletionProvider(ITagHelperCompletionService ta
     private static bool TryGetEditorRequiredAttributesSnippet(
         IEnumerable<TagHelperDescriptor> tagHelpers,
         string tagName,
+        bool autoInsertAttributeQuotes,
         [NotNullWhen(true)] out string? snippetText)
     {
         // For components, there should only be one tag helper descriptor per component name
@@ -384,9 +385,18 @@ internal sealed class TagHelperCompletionProvider(ITagHelperCompletionService ta
         {
             builder.Append(' ');
             builder.Append(attribute.Name);
-            builder.Append("=\"$");
+            builder.Append('=');
+            if (autoInsertAttributeQuotes)
+            {
+                builder.Append('"');
+            }
+
+            builder.Append('$');
             builder.Append(tabStopIndex);
-            builder.Append('"');
+            if (autoInsertAttributeQuotes)
+            {
+                builder.Append('"');
+            }
 
             tabStopIndex++;
         }

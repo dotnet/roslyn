@@ -2322,6 +2322,40 @@ public partial class CohostDocumentCompletionEndpointTest(ITestOutputHelper test
     }
 
     [Fact]
+    [WorkItem("https://github.com/dotnet/roslyn/issues/86908")]
+    public async Task ComponentWithEditorRequiredAttributes_AutoInsertAttributeQuotesDisabled()
+    {
+        await VerifyCompletionListAsync(
+            input: """
+                This is a Razor document.
+
+                <$$
+
+                The end.
+                """,
+            completionContext: new VSInternalCompletionContext()
+            {
+                InvokeKind = VSInternalCompletionInvokeKind.Typing,
+                TriggerCharacter = "<",
+                TriggerKind = CompletionTriggerKind.TriggerCharacter
+            },
+            expectedItemLabels: ["LayoutView", "EditForm", "ValidationMessage", "div", "Router", SR.FormatComponentCompletionWithRequiredAttributesLabel("Router")],
+#if VSCODE
+            htmlItemLabels: ["div"],
+#endif
+            itemToResolve: SR.FormatComponentCompletionWithRequiredAttributesLabel("Router"),
+            expectedResolvedItemDescription: "Microsoft.AspNetCore.Components.Routing.Router",
+            expected: """
+                This is a Razor document.
+
+                <Router AppAssembly=$1 Found=$2>$0</Router>
+
+                The end.
+                """,
+            autoInsertAttributeQuotes: false);
+    }
+
+    [Fact]
     [WorkItem("https://github.com/dotnet/razor/issues/9378")]
     public async Task BlazorDataEnhanceAttributeCompletion_OnFormElement()
     {
