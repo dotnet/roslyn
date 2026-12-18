@@ -152,7 +152,7 @@ public class CohostEndpointTest(ITestOutputHelper testOutputHelper) : ToolingTes
     [Export(typeof(IWorkspaceProvider)), PartNotDiscoverable]
     private class TestWorkspaceProvider : IWorkspaceProvider
     {
-        public ValueTask<CodeAnalysis.Workspace> GetWorkspaceAsync(CancellationToken cancellationToken) => throw new NotImplementedException();
+        public CodeAnalysis.Workspace GetWorkspace() => throw new NotImplementedException();
     }
 
     [Export(typeof(ILspEditorFeatureDetector)), PartNotDiscoverable]

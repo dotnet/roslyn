@@ -77,7 +77,7 @@ public abstract class CohostEndpointTestBase(ITestOutputHelper testOutputHelper)
     {
         if (remoteOnly)
         {
-            var remoteWorkspace = RemoteWorkspaceProvider.TestAccessor.GetInitializedWorkspace();
+            var remoteWorkspace = RemoteWorkspaceProvider.Instance.GetWorkspace();
             return base.CreateProjectAndRazorDocument(remoteWorkspace, contents, fileKind: null, documentFilePath: null, additionalFiles: null, inGlobalNamespace: false, miscellaneousFile: false);
         }
 
@@ -94,7 +94,7 @@ public abstract class CohostEndpointTestBase(ITestOutputHelper testOutputHelper)
         bool addDefaultImports = true,
         Action<RazorProjectBuilder>? projectConfigure = null)
     {
-        var remoteWorkspace = RemoteWorkspaceProvider.TestAccessor.GetInitializedWorkspace();
+        var remoteWorkspace = RemoteWorkspaceProvider.Instance.GetWorkspace();
         var remoteDocument = base.CreateProjectAndRazorDocument(remoteWorkspace, contents, fileKind, documentFilePath, additionalFiles, inGlobalNamespace, miscellaneousFile, addDefaultImports, projectConfigure);
 
         // In this project we simulate remote services running OOP by creating a different workspace with a different
