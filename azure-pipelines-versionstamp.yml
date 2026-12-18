@@ -1,0 +1,39 @@
+# Non-publishing pipeline for developing Roslyn version stamping.
+# It never publishes, inserts, or signs with real certificates.
+trigger: none
+pr: none
+
+resources:
+  repositories:
+  - repository: 1ESPipelineTemplates
+    type: git
+    name: 1ESPipelineTemplates/1ESPipelineTemplates
+    ref: refs/tags/release
+
+variables:
+- template: /eng/common/templates-official/variables/pool-providers.yml@self
+
+extends:
+  template: v1/1ES.Official.PipelineTemplate.yml@1ESPipelineTemplates
+  parameters:
+    sdl:
+      sourceAnalysisPool:
+        name: $(DncEngInternalBuildPool)
+        image: 1es-windows-2022
+        os: windows
+    pool:
+      name: $(DncEngInternalBuildPool)
+      image: windows.vs2026.amd64
+      os: windows
+    stages:
+    - stage: VersionStamping
+      displayName: Version stamping
+      jobs:
+      - job: Placeholder
+        displayName: Placeholder
+        steps:
+        - checkout: self
+        - powershell: |
+            Write-Host "Source: $(Build.SourceBranch) @ $(Build.SourceVersion)"
+            Write-Host "Build: $(Build.BuildNumber)"
+          displayName: Report source identity
