@@ -50,12 +50,7 @@ namespace RunTests
 
         public int Id => Process.Id;
 
-        public ProcessInfo(Process process, ProcessStartInfo startInfo, Task<ProcessResult> result)
-            : this(process, startInfo, result, job: null)
-        {
-        }
-
-        internal ProcessInfo(Process process, ProcessStartInfo startInfo, Task<ProcessResult> result, ProcessJob? job)
+        internal ProcessInfo(Process process, ProcessStartInfo startInfo, Task<ProcessResult> result, ProcessJob? job = null)
         {
             Process = process;
             StartInfo = startInfo;
