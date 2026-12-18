@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for more information.
 
 using System.Runtime.InteropServices;
+using Roslyn.Test.Utilities;
 using Roslyn.Utilities;
 
 namespace Microsoft.NET.ProjectData.Tests;
@@ -74,14 +75,9 @@ public sealed class UserFolderCachePathTests
 		}
 	}
 
-	[Fact]
+	[ConditionalFact(typeof(WindowsOnly))]
 	public void GetCacheBaseDirectory_DefaultsUnderWindowsLocalAppData()
 	{
-		if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
-		{
-			return;
-		}
-
 		string? previousCacheRoot = Environment.GetEnvironmentVariable("DOTNET_PROJECTDATA_CACHE_DIR");
 		Environment.SetEnvironmentVariable("DOTNET_PROJECTDATA_CACHE_DIR", null);
 		try
@@ -95,14 +91,9 @@ public sealed class UserFolderCachePathTests
 		}
 	}
 
-	[Fact]
+	[ConditionalFact(typeof(LinuxOnly))]
 	public void GetCacheBaseDirectory_DefaultsUnderXdgCacheHomeOnLinux()
 	{
-		if (!RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
-		{
-			return;
-		}
-
 		string xdgCacheHome = Path.Combine(TempPathUtilities.GetTempPath(), "projectdata-xdg-cache-" + Guid.NewGuid().ToString("N"));
 		string? previousCacheRoot = Environment.GetEnvironmentVariable("DOTNET_PROJECTDATA_CACHE_DIR");
 		string? previousXdgCacheHome = Environment.GetEnvironmentVariable("XDG_CACHE_HOME");

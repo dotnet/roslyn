@@ -6882,7 +6882,7 @@ End Module
             ' the username. 
             ' https://github.com/dotnet/roslyn/issues/28836
             If StringComparer.OrdinalIgnoreCase.Equals(Environment.UserDomainName, "WORKGROUP") Then
-                Return
+                Assert.Skip("icacls fails for WORKGROUP users: https://github.com/dotnet/roslyn/issues/28836")
             End If
 
             Dim folder = Temp.CreateDirectory()
