@@ -242,7 +242,10 @@ namespace Microsoft.CodeAnalysis.CSharp.Syntax
                     {
                         var child1 = before.GetSlot(i);
                         var child2 = after.GetSlot(i);
-                        stack.Push((child1, child2, ignoreChildNode));
+                        if (child1 != child2)
+                        {
+                            stack.Push((child1, child2, ignoreChildNode));
+                        }
                     }
                 }
 
