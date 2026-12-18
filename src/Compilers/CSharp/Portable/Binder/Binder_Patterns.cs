@@ -451,9 +451,10 @@ namespace Microsoft.CodeAnalysis.CSharp
                 out BoundListPatternIndexPlaceholder argumentPlaceholder, BindingDiagnosticBag diagnostics,
                 SyntaxNode node)
             {
-                var analyzedArguments = AnalyzedArguments.GetInstance();
                 var systemIndexType = GetWellKnownType(WellKnownType.System_Index, diagnostics, node);
                 argumentPlaceholder = new BoundListPatternIndexPlaceholder(node, isInUnsafeRegion: InUnsafeRegion, systemIndexType) { WasCompilerGenerated = true };
+
+                var analyzedArguments = AnalyzedArguments.GetInstance();
                 analyzedArguments.Add(name: null, RefKind.None, argumentPlaceholder);
                 analyzedArguments.Freeze();
 

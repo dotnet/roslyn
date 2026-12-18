@@ -126,11 +126,10 @@ namespace Microsoft.CodeAnalysis.CSharp
             boundExpression = CheckValue(boundExpression, BindValueKind.RValueOrMethodGroup, diagnostics);
             boundExpression.WasCompilerGenerated = true;
 
-            var analyzedArguments = AnalyzedArguments.GetInstance();
             Debug.Assert(!args.Any(static e => e.Kind == BoundKind.OutVariablePendingInference ||
                                         e.Kind == BoundKind.OutDeconstructVarPendingInference ||
                                         e.Kind == BoundKind.DiscardExpression && !e.HasExpressionType()));
-            analyzedArguments.InitializeAndFreeze(args, names);
+            var analyzedArguments = AnalyzedArguments.GetInstanceAndFreeze(args, names);
 
             BoundExpression result = BindInvocationExpression(
                 node, node, methodName, boundExpression, analyzedArguments, diagnostics, acceptOnlyMethods: !allowFieldsAndProperties,
@@ -191,7 +190,7 @@ namespace Microsoft.CodeAnalysis.CSharp
 
             if (isArglist)
             {
-                BindArgumentsAndNames(node.ArgumentList, diagnostics, analyzedArguments, allowArglist: false);
+                BindArgumentsAndNamesAndFreeze(node.ArgumentList, diagnostics, analyzedArguments, allowArglist: false);
                 result = BindArgListOperator(node, diagnostics, analyzedArguments);
             }
             else if (receiverIsInvocation(node, out InvocationExpressionSyntax nested))
@@ -240,7 +239,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             {
                 boundExpression = CheckValue(boundExpression, BindValueKind.RValueOrMethodGroup, diagnostics);
                 string name = boundExpression.Kind == BoundKind.MethodGroup ? GetName(node.Expression) : null;
-                BindArgumentsAndNames(node.ArgumentList, diagnostics, analyzedArguments, allowArglist: true);
+                BindArgumentsAndNamesAndFreeze(node.ArgumentList, diagnostics, analyzedArguments, allowArglist: true);
                 return BindInvocationExpression(node, node.Expression, name, boundExpression, analyzedArguments, diagnostics, acceptOnlyMethods: false);
             }
 

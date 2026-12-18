@@ -3124,7 +3124,7 @@ namespace Microsoft.CodeAnalysis.CSharp
 
         // Given a list of arguments, create arrays of the bound arguments and the names of those
         // arguments.
-        private void BindArgumentsAndNames(BaseArgumentListSyntax argumentListOpt, BindingDiagnosticBag diagnostics, AnalyzedArguments result, bool allowArglist = false, bool isDelegateCreation = false)
+        private void BindArgumentsAndNamesAndFreeze(BaseArgumentListSyntax argumentListOpt, BindingDiagnosticBag diagnostics, AnalyzedArguments result, bool allowArglist = false, bool isDelegateCreation = false)
         {
             if (argumentListOpt is null)
             {
@@ -4924,7 +4924,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                 // : this(__arglist()) is legal
                 if (initializerArgumentListOpt != null)
                 {
-                    this.BindArgumentsAndNames(initializerArgumentListOpt, diagnostics, analyzedArguments, allowArglist: true);
+                    this.BindArgumentsAndNamesAndFreeze(initializerArgumentListOpt, diagnostics, analyzedArguments, allowArglist: true);
                 }
                 else
                 {
@@ -5278,7 +5278,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             MessageID.IDS_FeatureImplicitObjectCreation.CheckFeatureAvailability(diagnostics, node.NewKeyword);
 
             var arguments = AnalyzedArguments.GetInstance();
-            BindArgumentsAndNames(node.ArgumentList, diagnostics, arguments, allowArglist: true);
+            BindArgumentsAndNamesAndFreeze(node.ArgumentList, diagnostics, arguments, allowArglist: true);
             var result = new BoundUnconvertedObjectCreationExpression(
                 node,
                 isInUnsafeRegion: InUnsafeRegion,
@@ -5473,8 +5473,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                 // was in the proper position.
 
                 var analyzedArguments = AnalyzedArguments.GetInstance();
-
-                @this.BindArgumentsAndNames(withElementSyntax.ArgumentList, diagnostics, analyzedArguments, allowArglist: true);
+                @this.BindArgumentsAndNamesAndFreeze(withElementSyntax.ArgumentList, diagnostics, analyzedArguments, allowArglist: true);
 
                 var arguments = analyzedArguments.GetArgumentsArrayBuilderInstance();
 
@@ -5527,7 +5526,7 @@ namespace Microsoft.CodeAnalysis.CSharp
         private BoundExpression BindDelegateCreationExpression(ObjectCreationExpressionSyntax node, NamedTypeSymbol type, BindingDiagnosticBag diagnostics)
         {
             AnalyzedArguments analyzedArguments = AnalyzedArguments.GetInstance();
-            BindArgumentsAndNames(node.ArgumentList, diagnostics, analyzedArguments, isDelegateCreation: true);
+            BindArgumentsAndNamesAndFreeze(node.ArgumentList, diagnostics, analyzedArguments, isDelegateCreation: true);
             var result = BindDelegateCreationExpression(node, type, analyzedArguments, node.Initializer, wasTargetTyped: false, diagnostics);
             analyzedArguments.Free();
             return result;
@@ -5709,7 +5708,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             try
             {
                 // new C(__arglist()) is legal
-                BindArgumentsAndNames(node.ArgumentList, diagnostics, analyzedArguments, allowArglist: true);
+                BindArgumentsAndNamesAndFreeze(node.ArgumentList, diagnostics, analyzedArguments, allowArglist: true);
 
                 // No point in performing overload resolution if the type is static or a tuple literal.  
                 // Just return a bad expression containing the arguments.
@@ -5744,12 +5743,10 @@ namespace Microsoft.CodeAnalysis.CSharp
             BindingDiagnosticBag diagnostics)
         {
             Debug.Assert(type.TypeKind is TypeKind.Class or TypeKind.Struct);
-            var analyzedArguments = AnalyzedArguments.GetInstance();
+            var analyzedArguments = AnalyzedArguments.GetInstanceAndFreeze(arguments, refKinds);
 
             try
             {
-                analyzedArguments.InitializeAndFreeze(arguments, refKinds);
-
                 if (type.IsStatic)
                 {
                     diagnostics.Add(ErrorCode.ERR_InstantiatingStaticClass, node.Location, type);
@@ -5768,7 +5765,7 @@ namespace Microsoft.CodeAnalysis.CSharp
 
         internal BoundExpression BindObjectCreationForErrorRecovery(BoundUnconvertedObjectCreationExpression node, BindingDiagnosticBag diagnostics)
         {
-            var arguments = AnalyzedArguments.GetInstance(node.Arguments, node.ArgumentRefKindsOpt, node.ArgumentNamesOpt);
+            var arguments = AnalyzedArguments.GetInstanceAndFreeze(node.Arguments, node.ArgumentRefKindsOpt, node.ArgumentNamesOpt);
             var result = MakeBadExpressionForObjectCreation(node.Syntax, CreateErrorType(), arguments, node.InitializerOpt, typeSyntax: node.Syntax, diagnostics);
             arguments.Free();
             return result;
@@ -7121,7 +7118,7 @@ namespace Microsoft.CodeAnalysis.CSharp
         private BoundExpression BindInterfaceCreationExpression(ObjectCreationExpressionSyntax node, NamedTypeSymbol type, BindingDiagnosticBag diagnostics)
         {
             AnalyzedArguments analyzedArguments = AnalyzedArguments.GetInstance();
-            BindArgumentsAndNames(node.ArgumentList, diagnostics, analyzedArguments);
+            BindArgumentsAndNamesAndFreeze(node.ArgumentList, diagnostics, analyzedArguments);
             var result = BindInterfaceCreationExpression(node, type, diagnostics, node.Type, analyzedArguments, node.Initializer, wasTargetTyped: false);
             analyzedArguments.Free();
             return result;
@@ -7279,7 +7276,7 @@ namespace Microsoft.CodeAnalysis.CSharp
         private BoundExpression BindTypeParameterCreationExpression(ObjectCreationExpressionSyntax node, TypeParameterSymbol typeParameter, BindingDiagnosticBag diagnostics)
         {
             AnalyzedArguments analyzedArguments = AnalyzedArguments.GetInstance();
-            BindArgumentsAndNames(node.ArgumentList, diagnostics, analyzedArguments);
+            BindArgumentsAndNamesAndFreeze(node.ArgumentList, diagnostics, analyzedArguments);
             var result = BindTypeParameterCreationExpression(node, typeParameter, analyzedArguments, node.Initializer, node.Type, wasTargetTyped: false, diagnostics);
             analyzedArguments.Free();
             return result;
@@ -9090,8 +9087,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             if (actualMethodArguments == null)
             {
                 // Create a set of arguments for overload resolution including the receiver.
-                actualMethodArguments = AnalyzedArguments.GetInstance();
-                actualMethodArguments.InitializeExtensionMethodArgumentsAndFreeze(left, analyzedArguments);
+                actualMethodArguments = AnalyzedArguments.GetInstanceWithExtensionReceiverAndFreeze(left, analyzedArguments);
             }
 
             var overloadResolutionResult = OverloadResolutionResult<MethodSymbol>.GetInstance();
@@ -9123,8 +9119,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             if (actualArguments == null)
             {
                 // Create a set of arguments for overload resolution including the receiver.
-                actualArguments = AnalyzedArguments.GetInstance();
-                actualArguments.InitializeExtensionMethodArgumentsAndFreeze(receiver, analyzedArguments);
+                actualArguments = AnalyzedArguments.GetInstanceWithExtensionReceiverAndFreeze(receiver, analyzedArguments);
             }
 
             var overloadResolutionResult = OverloadResolutionResult<PropertySymbol>.GetInstance();
@@ -9615,9 +9610,11 @@ namespace Microsoft.CodeAnalysis.CSharp
                 if (analyzedArguments is null)
                 {
                     var intPlaceholder = new BoundImplicitIndexerValuePlaceholder(syntax, isInUnsafeRegion: binder.InUnsafeRegion, binder.GetSpecialType(SpecialType.System_Int32, diagnostics, syntax)) { WasCompilerGenerated = true };
+
                     analyzedArguments = AnalyzedArguments.GetInstance();
                     analyzedArguments.Add(name: null, RefKind.None, intPlaceholder);
                     analyzedArguments.Freeze();
+
                     argumentPlaceholders = [intPlaceholder];
                 }
 
@@ -10304,7 +10301,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             AnalyzedArguments analyzedArguments = AnalyzedArguments.GetInstance();
             try
             {
-                BindArgumentsAndNames(argumentList, diagnostics, analyzedArguments);
+                BindArgumentsAndNamesAndFreeze(argumentList, diagnostics, analyzedArguments);
 
                 if (receiver.Kind == BoundKind.PropertyGroup)
                 {
@@ -11044,8 +11041,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                     properties);
             }
 
-            var arguments = AnalyzedArguments.GetInstance();
-            arguments.Freeze();
+            var arguments = AnalyzedArguments.GetInstanceAndFreeze();
             var result = BindIndexedPropertyAccess(syntax, receiver, properties, arguments, diagnostics);
             arguments.Free();
             return result;
@@ -11428,9 +11424,10 @@ namespace Microsoft.CodeAnalysis.CSharp
             var methodName = WellKnownMemberNames.SliceMethodName;
             if (analyzedArguments is null)
             {
-                analyzedArguments = AnalyzedArguments.GetInstance();
                 var startArgumentPlaceholder = new BoundImplicitIndexerValuePlaceholder(syntax, isInUnsafeRegion: InUnsafeRegion, GetSpecialType(SpecialType.System_Int32, diagnostics, syntax)) { WasCompilerGenerated = true };
                 var lengthArgumentPlaceholder = new BoundImplicitIndexerValuePlaceholder(syntax, isInUnsafeRegion: InUnsafeRegion, GetSpecialType(SpecialType.System_Int32, diagnostics, syntax)) { WasCompilerGenerated = true };
+
+                analyzedArguments = AnalyzedArguments.GetInstance();
                 analyzedArguments.Add(name: null, RefKind.None, startArgumentPlaceholder);
                 analyzedArguments.Add(name: null, RefKind.None, lengthArgumentPlaceholder);
                 analyzedArguments.Freeze();

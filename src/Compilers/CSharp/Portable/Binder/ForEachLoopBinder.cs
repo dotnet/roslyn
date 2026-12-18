@@ -1458,8 +1458,7 @@ namespace Microsoft.CodeAnalysis.CSharp
         /// </summary>
         private MethodArgumentInfo PerformForEachPatternOverloadResolution(SyntaxNode syntax, SyntaxNode collectionSyntax, TypeSymbol patternType, ArrayBuilder<MethodSymbol> candidateMethods, bool warningsOnly, BindingDiagnosticBag diagnostics, bool isAsync)
         {
-            var analyzedArguments = AnalyzedArguments.GetInstance();
-            analyzedArguments.Freeze();
+            var analyzedArguments = AnalyzedArguments.GetInstanceAndFreeze();
             var typeArguments = ArrayBuilder<TypeWithAnnotations>.GetInstance();
             var overloadResolutionResult = OverloadResolutionResult<MethodSymbol>.GetInstance();
 
@@ -1540,8 +1539,7 @@ namespace Microsoft.CodeAnalysis.CSharp
 
         private MethodArgumentInfo FindForEachPatternMethodViaExtension(SyntaxNode syntax, SyntaxNode collectionSyntax, BoundExpression collectionExpr, string methodName, BindingDiagnosticBag diagnostics)
         {
-            var analyzedArguments = AnalyzedArguments.GetInstance();
-            analyzedArguments.Freeze();
+            var analyzedArguments = AnalyzedArguments.GetInstanceAndFreeze();
 
             CompoundUseSiteInfo<AssemblySymbol> extensionUseSiteInfo = this.GetNewCompoundUseSiteInfo(diagnostics);
 

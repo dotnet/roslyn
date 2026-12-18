@@ -157,80 +157,68 @@ namespace Microsoft.CodeAnalysis.CSharp
         /// invocation into a single argument list to allow overload resolution
         /// to treat the invocation as a static method invocation with no receiver.
         /// </summary>
-        public void InitializeExtensionMethodArgumentsAndFreeze(BoundExpression receiver, AnalyzedArguments? originalArguments)
+        public static AnalyzedArguments GetInstanceWithExtensionReceiverAndFreeze(BoundExpression receiver, AnalyzedArguments? originalArguments)
         {
             Debug.Assert(receiver != null);
-            Debug.Assert(_arguments.Count == 0);
-            Debug.Assert(_names.Count == 0);
-            Debug.Assert(_refKinds.Count == 0);
 
-            if (_frozen)
-            {
-                throw ExceptionUtilities.Unreachable();
-            }
+            var instance = GetInstance();
 
-            _includesReceiverAsArgument = true;
-            _arguments.Add(receiver);
+            instance._includesReceiverAsArgument = true;
+            ArrayBuilder<BoundExpression> arguments = instance._arguments;
+            arguments.Add(receiver);
 
             if (originalArguments is not null)
             {
-                _arguments.AddRange(originalArguments._arguments);
+                arguments.AddRange(originalArguments._arguments);
             }
 
             if (originalArguments?._names.Count > 0)
             {
-                _names.Add(null);
-                _names.AddRange(originalArguments._names);
+                ArrayBuilder<(string Name, Location Location)?> names = instance._names;
+                names.Add(null);
+                names.AddRange(originalArguments._names);
             }
 
             if (originalArguments?._refKinds.Count > 0)
             {
-                _refKinds.Add(CodeAnalysis.RefKind.None);
-                _refKinds.AddRange(originalArguments._refKinds);
+                ArrayBuilder<RefKind> refKinds = instance._refKinds;
+                refKinds.Add(CodeAnalysis.RefKind.None);
+                refKinds.AddRange(originalArguments._refKinds);
             }
 
-            Freeze();
+            instance.Freeze();
+            return instance;
         }
 
-        public void InitializeAndFreeze(ArrayBuilder<BoundExpression> arguments, ArrayBuilder<RefKind> refKinds)
+        public static AnalyzedArguments GetInstanceAndFreeze(ArrayBuilder<BoundExpression> arguments, ArrayBuilder<RefKind> refKinds)
         {
-            Debug.Assert(_arguments.Count == 0);
-            Debug.Assert(_names.Count == 0);
-            Debug.Assert(_refKinds.Count == 0);
             Debug.Assert(refKinds.Count == 0 || refKinds.Count == arguments.Count);
 
-            if (_frozen)
-            {
-                throw ExceptionUtilities.Unreachable();
-            }
+            var instance = GetInstance();
 
-            _arguments.AddRange(arguments);
-            _refKinds.AddRange(refKinds);
+            instance._arguments.AddRange(arguments);
+            instance._refKinds.AddRange(refKinds);
 
-            Freeze();
+            instance.Freeze();
+            return instance;
         }
 
-        public void InitializeAndFreeze(ImmutableArray<BoundExpression> args, ImmutableArray<(string Name, Location Location)?> names)
+        public static AnalyzedArguments GetInstanceAndFreeze(ImmutableArray<BoundExpression> args, ImmutableArray<(string Name, Location Location)?> names)
         {
-            Debug.Assert(_arguments.Count == 0);
-            Debug.Assert(_names.Count == 0);
-            Debug.Assert(_refKinds.Count == 0);
             Debug.Assert(names.IsDefaultOrEmpty || names.Length == args.Length);
 
-            if (_frozen)
-            {
-                throw ExceptionUtilities.Unreachable();
-            }
+            var instance = GetInstance();
 
-            _arguments.AddRange(args);
-            _argumentsAsImmutable = args;
+            instance._arguments.AddRange(args);
+            instance._argumentsAsImmutable = args;
 
             if (!names.IsDefault)
             {
-                _names.AddRange(names);
+                instance._names.AddRange(names);
             }
 
-            Freeze();
+            instance.Freeze();
+            return instance;
         }
 
         public string? Name(int i)
@@ -368,6 +356,13 @@ namespace Microsoft.CodeAnalysis.CSharp
             return Pool.Allocate();
         }
 
+        public static AnalyzedArguments GetInstanceAndFreeze()
+        {
+            var instance = GetInstance();
+            instance.Freeze();
+            return instance;
+        }
+
         public static AnalyzedArguments GetInstanceAndFreeze(AnalyzedArguments original)
         {
             var instance = GetInstance();
@@ -381,7 +376,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             return instance;
         }
 
-        public static AnalyzedArguments GetInstance(
+        public static AnalyzedArguments GetInstanceAndFreeze(
             ImmutableArray<BoundExpression> arguments,
             ImmutableArray<RefKind> argumentRefKindsOpt,
             ImmutableArray<(string, Location)?> argumentNamesOpt)
@@ -398,6 +393,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                 instance._names.AddRange(argumentNamesOpt);
             }
 
+            instance.Freeze();
             return instance;
         }
 

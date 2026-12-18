@@ -243,8 +243,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             var typeArguments = ArrayBuilder<TypeWithAnnotations>.GetInstance(0);
 
             // We do not have any arguments when determining unique signature.
-            var arguments = AnalyzedArguments.GetInstance();
-            arguments.Freeze();
+            var arguments = AnalyzedArguments.GetInstanceAndFreeze();
 
             // Avoid passing reduced methods to overload resolution.
             var unreducedMethods = methods;

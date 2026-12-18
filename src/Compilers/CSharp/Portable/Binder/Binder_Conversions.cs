@@ -834,7 +834,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             SyntaxNode syntax, BoundUnconvertedObjectCreationExpression node, Conversion conversion, bool isCast, TypeSymbol destination,
             ConversionGroup? conversionGroupOpt, InConversionGroupFlags inConversionGroupFlags, bool wasCompilerGenerated, BindingDiagnosticBag diagnostics)
         {
-            var arguments = AnalyzedArguments.GetInstance(node.Arguments, node.ArgumentRefKindsOpt, node.ArgumentNamesOpt);
+            var arguments = AnalyzedArguments.GetInstanceAndFreeze(node.Arguments, node.ArgumentRefKindsOpt, node.ArgumentNamesOpt);
             BoundExpression expr = bindObjectCreationExpression(node.Syntax, node.InitializerOpt, node.Binder, destination.StrippedType(), arguments, diagnostics);
             arguments.Free();
 
@@ -1115,9 +1115,8 @@ namespace Microsoft.CodeAnalysis.CSharp
 
                     var withElement = @this._node.WithElement;
                     var analyzedArguments = withElement is null
-                        ? AnalyzedArguments.GetInstance()
-                        : AnalyzedArguments.GetInstance(withElement.Arguments, withElement.ArgumentRefKindsOpt, withElement.ArgumentNamesOpt);
-                    analyzedArguments.Freeze();
+                        ? AnalyzedArguments.GetInstanceAndFreeze()
+                        : AnalyzedArguments.GetInstanceAndFreeze(withElement.Arguments, withElement.ArgumentRefKindsOpt, withElement.ArgumentNamesOpt);
 
                     BoundExpression collectionCreation;
                     if (@this._targetType is NamedTypeSymbol namedType)
@@ -1323,7 +1322,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                     candidateConstructorsBuilder.AddIfNotNull(list_T__ctorInt32?.AsMember(constructedListType));
                     var candidateConstructors = candidateConstructorsBuilder.ToImmutableAndFree();
 
-                    var analyzedArguments = AnalyzedArguments.GetInstance(
+                    var analyzedArguments = AnalyzedArguments.GetInstanceAndFreeze(
                         withElement.Arguments, withElement.ArgumentRefKindsOpt, withElement.ArgumentNamesOpt);
 
                     // Now perform overload resolution given only those two constructors and no others.
@@ -1392,9 +1391,8 @@ namespace Microsoft.CodeAnalysis.CSharp
                     }
 
                     var analyzedArguments = @this._node.WithElement is null
-                        ? AnalyzedArguments.GetInstance()
-                        : AnalyzedArguments.GetInstance(@this._node.WithElement.Arguments, @this._node.WithElement.ArgumentRefKindsOpt, @this._node.WithElement.ArgumentNamesOpt);
-                    analyzedArguments.Freeze();
+                        ? AnalyzedArguments.GetInstanceAndFreeze()
+                        : AnalyzedArguments.GetInstanceAndFreeze(@this._node.WithElement.Arguments, @this._node.WithElement.ArgumentRefKindsOpt, @this._node.WithElement.ArgumentNamesOpt);
 
                     var useSiteInfo = @this._binder.GetNewCompoundUseSiteInfo(@this._diagnostics);
                     var overloadResolutionResult = OverloadResolutionResult<MethodSymbol>.GetInstance();
@@ -1741,9 +1739,8 @@ namespace Microsoft.CodeAnalysis.CSharp
 
                 // This is the 'a' case, and the error recovery path for the 'b' case as well.
                 var analyzedArguments = withElement is null
-                    ? AnalyzedArguments.GetInstance()
-                    : AnalyzedArguments.GetInstance(withElement.Arguments, withElement.ArgumentRefKindsOpt, withElement.ArgumentNamesOpt);
-                analyzedArguments.Freeze();
+                    ? AnalyzedArguments.GetInstanceAndFreeze()
+                    : AnalyzedArguments.GetInstanceAndFreeze(withElement.Arguments, withElement.ArgumentRefKindsOpt, withElement.ArgumentNamesOpt);
 
                 var binder = new ParamsCollectionTypeInProgressBinder(
                     namedType, this, bindingCollectionExpressionWithArguments: hasWithElement);
@@ -2822,7 +2819,7 @@ namespace Microsoft.CodeAnalysis.CSharp
 
             if (analysis.Operator.MethodKind == MethodKind.Constructor)
             {
-                var analyzedArguments = AnalyzedArguments.GetInstance([convertedOperand], argumentNamesOpt: default, argumentRefKindsOpt: default);
+                var analyzedArguments = AnalyzedArguments.GetInstanceAndFreeze([convertedOperand], argumentNamesOpt: default, argumentRefKindsOpt: default);
                 var instantiatedType = analysis.Operator.ContainingType;
 
                 if (instantiatedType.IsAbstract)
