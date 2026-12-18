@@ -16,7 +16,7 @@ internal readonly record struct RazorCommitCharacter(string Character, bool Inse
     // Shared array instances enable CompletionListOptimizer's ReferenceEquals-based grouping.
     // Both representations are cached independently since a source may be requested as
     // string[] (non-VS clients) or VSInternalCommitCharacter[] (VS clients) depending on capabilities.
-    private static readonly Dictionary<ImmutableArray<RazorCommitCharacter>, (string[]? Strings, VSInternalCommitCharacter[]? VsChars)> s_cache = [];
+    private static readonly Dictionary<ImmutableArray<RazorCommitCharacter>, (string[]? Strings, SumType<string[], VSInternalCommitCharacter[]>? VsChars)> s_cache = [];
 
     public static ImmutableArray<RazorCommitCharacter> CreateArray(ReadOnlySpan<string> characters, bool insert = true)
     {
@@ -41,11 +41,9 @@ internal readonly record struct RazorCommitCharacter(string Character, bool Inse
     {
         lock (s_cache)
         {
-            if (s_cache.TryGetValue(source, out var entry))
+            if (s_cache.TryGetValue(source, out var entry) && entry.VsChars is { } cachedVsChars)
             {
-                return entry.VsChars is not null
-                    ? entry.VsChars
-                    : entry.Strings!;
+                return cachedVsChars;
             }
 
             foreach (var ch in source)
@@ -53,13 +51,16 @@ internal readonly record struct RazorCommitCharacter(string Character, bool Inse
                 if (!ch.Insert)
                 {
                     var vsChars = source.SelectAsPlainArray(static c => new VSInternalCommitCharacter() { Character = c.Character, Insert = c.Insert });
-                    s_cache[source] = (null, vsChars);
+                    s_cache[source] = (entry.Strings, vsChars);
 
                     return vsChars;
                 }
             }
 
-            return ToStringCommitCharacters(source);
+            var strings = ToStringCommitCharacters(source);
+            s_cache[source] = (strings, strings);
+
+            return strings;
         }
     }
 
