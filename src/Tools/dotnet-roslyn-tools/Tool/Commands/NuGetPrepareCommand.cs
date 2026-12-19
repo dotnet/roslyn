@@ -14,11 +14,29 @@ internal class NuGetPrepareCommand
 {
     private static readonly NuGetPrepareCommandDefaultHandler s_nuGetPrepareCommandHandler = new();
 
+    internal static readonly Option<string> PackagesDirectoryOption = new("--packages-dir")
+    {
+        Description = "The directory that contains the packages. The current directory is used by default.",
+        DefaultValueFactory = _ => Environment.CurrentDirectory,
+    };
+    internal static readonly Option<string?> OutputDirectoryOption = new("--output")
+    {
+        Description = "Copy the selected packages to this directory and leave the packages directory unchanged.",
+    };
+    internal static readonly Option<string[]> PackageIdsOption = new("--package-id")
+    {
+        Description = "Select this package ID instead of the default Roslyn package list. Can be specified multiple times.",
+        DefaultValueFactory = _ => [],
+    };
+
     public static Command GetCommand()
     {
         var command = new Command("nuget-prepare", "Prepares packages built from the Roslyn repo for validation.")
         {
-            VerbosityOption
+            PackagesDirectoryOption,
+            OutputDirectoryOption,
+            PackageIdsOption,
+            VerbosityOption,
         };
         command.Action = s_nuGetPrepareCommandHandler;
         return command;
@@ -29,8 +47,17 @@ internal class NuGetPrepareCommand
         public override Task<int> InvokeAsync(ParseResult parseResult, CancellationToken cancellationToken)
         {
             var logger = parseResult.SetupLogging();
+            var packagesDirectory = parseResult.GetValue(PackagesDirectoryOption)!;
+            var outputDirectory = parseResult.GetValue(OutputDirectoryOption);
+            var packageIds = parseResult.GetValue(PackageIdsOption);
+            ArgumentNullException.ThrowIfNull(packageIds);
 
-            return NuGetPrepare.PrepareAsync(logger);
+            return NuGetPrepare.PrepareAsync(
+                packagesDirectory,
+                outputDirectory,
+                packageIds,
+                logger,
+                cancellationToken: cancellationToken);
         }
     }
 }

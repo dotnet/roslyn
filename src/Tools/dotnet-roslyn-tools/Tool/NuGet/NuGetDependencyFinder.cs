@@ -2,8 +2,6 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for more information.
 
-using System.Collections.Immutable;
-using System.Text.RegularExpressions;
 using Microsoft.Extensions.Logging;
 using NuGet.Packaging.Core;
 using NuGet.Protocol;
@@ -13,7 +11,25 @@ using NuGetLogger = NuGet.Common.NullLogger;
 
 namespace Microsoft.RoslynTools.NuGet;
 
-internal static partial class NuGetDependencyFinder
+internal interface INuGetPackageLookup
+{
+    Task<IReadOnlyList<NuGetVersion>> GetAllVersionsAsync(string packageId, CancellationToken cancellationToken);
+}
+
+internal sealed class NuGetOrgPackageLookup(FindPackageByIdResource packageFinder, SourceCacheContext cache) : INuGetPackageLookup
+{
+    public static async Task<NuGetOrgPackageLookup> CreateAsync(CancellationToken cancellationToken)
+    {
+        var nugetOrg = Repository.Factory.GetCoreV3("https://api.nuget.org/v3/index.json");
+        var packageFinder = await nugetOrg.GetResourceAsync<FindPackageByIdResource>(cancellationToken).ConfigureAwait(false);
+        return new(packageFinder, new SourceCacheContext());
+    }
+
+    public async Task<IReadOnlyList<NuGetVersion>> GetAllVersionsAsync(string packageId, CancellationToken cancellationToken)
+        => [.. await packageFinder.GetAllVersionsAsync(packageId, cache, NuGetLogger.Instance, cancellationToken).ConfigureAwait(false)];
+}
+
+internal static class NuGetDependencyFinder
 {
     internal enum DependencyResult
     {
@@ -24,56 +40,70 @@ internal static partial class NuGetDependencyFinder
         ReleasePackageAvailable,
     }
 
-    public static async Task<int> FindDependenciesAsync(string packageFolder, ILogger logger)
+    public static async Task<int> FindDependenciesAsync(string packageFolder, ILogger logger, CancellationToken cancellationToken = default)
     {
-        var nugetLogger = NuGetLogger.Instance;
-        var cache = new SourceCacheContext();
+        var packages = NuGetPackageInfo.ReadFromDirectory(packageFolder);
+        var result = await FindDependenciesAsync(packages, logger, packageLookup: null, cancellationToken).ConfigureAwait(false);
+        return result == NuGetPrepare.MissingDependenciesExitCode ? 0 : result;
+    }
 
-        var packages = (from file in Directory.EnumerateFiles(packageFolder, "*.nupkg", SearchOption.TopDirectoryOnly)
-                        let fileName = Path.GetFileName(file)
-                        let packageVersion = PackageVersion().Match(fileName)
-                        where packageVersion.Success
-                        select packageVersion.Groups[1].Value).ToImmutableHashSet();
-
-        var nugetOrg = Repository.Factory.GetCoreV3("https://api.nuget.org/v3/index.json");
-        var nugetOrgFinder = await nugetOrg.GetResourceAsync<FindPackageByIdResource>().ConfigureAwait(false);
-
+    public static async Task<int> FindDependenciesAsync(
+        IReadOnlyCollection<NuGetPackageInfo> selectedPackages,
+        ILogger logger,
+        INuGetPackageLookup? packageLookup,
+        CancellationToken cancellationToken)
+    {
         try
         {
             logger.LogInformation("Finding dependencies...");
 
             var dependencies = new Dictionary<DependencyResult, List<(PackageDependency Dependency, NuGetVersion? DesiredVersion)>>();
+            var selectedVersions = selectedPackages.ToDictionary(
+                package => package.Identity.Id,
+                package => package.Identity.Version,
+                StringComparer.OrdinalIgnoreCase);
+            var packageVersions = new Dictionary<string, IReadOnlyList<NuGetVersion>>(StringComparer.OrdinalIgnoreCase);
 
-            await foreach (var dependency in GetAllDependenciesAsync())
+            foreach (var dependency in GetAllDependencies())
             {
                 DependencyResult result;
                 NuGetVersion? desiredVersion = null;
 
-                if (packages.Contains(dependency.Id))
+                if (selectedVersions.TryGetValue(dependency.Id, out var selectedVersion) &&
+                    dependency.VersionRange.Satisfies(selectedVersion))
                 {
                     result = DependencyResult.SiblingPackage;
                 }
-                else if (!dependency.VersionRange.MinVersion!.IsPrerelease)
-                {
-                    result = DependencyResult.ReleasedPackage;
-                }
-
-                else if (!await nugetOrgFinder.DoesPackageExistAsync(dependency.Id, dependency.VersionRange.MinVersion, cache, nugetLogger, CancellationToken.None).ConfigureAwait(false))
-                {
-                    result = DependencyResult.MissingPackage;
-                }
                 else
                 {
-                    var versions = await nugetOrgFinder.GetAllVersionsAsync(dependency.Id, cache, nugetLogger, CancellationToken.None).ConfigureAwait(false);
+                    packageLookup ??= await NuGetOrgPackageLookup.CreateAsync(cancellationToken).ConfigureAwait(false);
+                    if (!packageVersions.TryGetValue(dependency.Id, out var versions))
+                    {
+                        versions = await packageLookup.GetAllVersionsAsync(dependency.Id, cancellationToken).ConfigureAwait(false);
+                        packageVersions.Add(dependency.Id, versions);
+                    }
 
-                    desiredVersion = (from v in versions
-                                      where !v.IsPrerelease
-                                      where v.Version > dependency.VersionRange.MinVersion.Version
-                                      select v).FirstOrDefault();
+                    var dependencyVersionExists = versions.Any(dependency.VersionRange.Satisfies);
 
-                    result = desiredVersion is null
-                        ? DependencyResult.ReleasePackageUnavailable
-                        : DependencyResult.ReleasePackageAvailable;
+                    if (!dependencyVersionExists)
+                    {
+                        result = DependencyResult.MissingPackage;
+                    }
+                    else if (dependency.VersionRange.MinVersion is not { IsPrerelease: true } minimumVersion)
+                    {
+                        result = DependencyResult.ReleasedPackage;
+                    }
+                    else
+                    {
+                        desiredVersion = (from version in versions
+                                          where !version.IsPrerelease
+                                          where version.Version > minimumVersion.Version
+                                          select version).FirstOrDefault();
+
+                        result = desiredVersion is null
+                            ? DependencyResult.ReleasePackageUnavailable
+                            : DependencyResult.ReleasePackageAvailable;
+                    }
                 }
 
                 var list = dependencies.TryGetValue(result, out var value) ? value : [];
@@ -133,39 +163,31 @@ internal static partial class NuGetDependencyFinder
                 }
             }
 
-            return 0;
+            return dependencies.ContainsKey(DependencyResult.MissingPackage)
+                ? NuGetPrepare.MissingDependenciesExitCode
+                : 0;
         }
         catch (Exception ex)
         {
             logger.LogError(ex, "{Message}", ex.Message);
-            return 1;
+            return NuGetPrepare.FailureExitCode;
         }
 
-        async IAsyncEnumerable<PackageDependency> GetAllDependenciesAsync()
+        IEnumerable<PackageDependency> GetAllDependencies()
         {
-            var local = Repository.Factory.GetCoreV3(packageFolder);
-            var localFinder = await local.GetResourceAsync<FindPackageByIdResource>().ConfigureAwait(false);
-            var foundPackages = new HashSet<string>();
+            var foundDependencies = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-            foreach (var package in packages)
+            foreach (var package in selectedPackages)
             {
-                var localVersions = await localFinder.GetAllVersionsAsync(package, cache, nugetLogger, CancellationToken.None).ConfigureAwait(false);
-                var dependencies = await localFinder.GetDependencyInfoAsync(package, localVersions.First(), cache, nugetLogger, CancellationToken.None).ConfigureAwait(false);
-
-                foreach (var group in dependencies.DependencyGroups)
+                foreach (var dependency in package.Dependencies)
                 {
-                    foreach (var dependency in group.Packages)
+                    var dependencyKey = $"{dependency.Id}\0{dependency.VersionRange.ToNormalizedString()}";
+                    if (foundDependencies.Add(dependencyKey))
                     {
-                        if (foundPackages.Add(dependency.Id))
-                        {
-                            yield return dependency;
-                        }
+                        yield return dependency;
                     }
                 }
             }
         }
     }
-
-    [GeneratedRegex(@"^(.*?)\.((?:\.?[0-9]+){3,}(?:[-a-z0-9]+)?)(\.final)?\.nupkg$")]
-    private static partial Regex PackageVersion();
 }

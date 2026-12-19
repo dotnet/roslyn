@@ -38,6 +38,24 @@ For example:
 dotnet roslyn-tools vsbranchinfo
 ```
 
+### Prepare NuGet packages
+
+`nuget-prepare` selects the Roslyn packages that are ready for validation. By default, it reads the current directory and moves unselected packages into `NotPublished`.
+
+Use `--packages-dir` to read another directory. Use `--output` to copy the selected packages and leave the source directory unchanged:
+
+```console
+roslyn-tools nuget-prepare --packages-dir artifacts\packages --output artifacts\publish
+```
+
+Repeat `--package-id` to replace the default package list:
+
+```console
+roslyn-tools nuget-prepare --package-id Microsoft.CodeAnalysis.Common --package-id Microsoft.CodeAnalysis.CSharp
+```
+
+When a selected .NET tool lists runtime identifier packages in `DotnetToolSettings.xml`, the command selects those packages at the same version.
+
 ## Build from source
 
 From the Roslyn repository root:

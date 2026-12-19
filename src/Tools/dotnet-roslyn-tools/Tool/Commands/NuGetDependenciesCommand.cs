@@ -31,7 +31,7 @@ internal class NuGetDependenciesCommand
             var logger = parseResult.SetupLogging();
             var packageFolder = Environment.CurrentDirectory;
 
-            return NuGetDependencyFinder.FindDependenciesAsync(packageFolder, logger);
+            return NuGetDependencyFinder.FindDependenciesAsync(packageFolder, logger, cancellationToken);
         }
     }
 }
