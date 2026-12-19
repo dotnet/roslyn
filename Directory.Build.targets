@@ -5,6 +5,11 @@
   <Import Project="eng\targets\Imports.targets" />
   <Import Project="eng\targets\TargetFrameworks.targets" />
 
+  <!-- Forward the opt-in through Features for SDK compiler tasks without a MemorySafetyRulesVersion parameter. -->
+  <PropertyGroup Condition="'$(Language)' == 'C#' and '$(MemorySafetyRulesVersion)' == '2' and '$(BootstrapBuildPath)' == ''">
+    <Features>$(Features);updated-memory-safety-rules</Features>
+  </PropertyGroup>
+
   <!-- BenchmarkDotNet's weaver runs after CoreCompile and reads the compiled assembly from obj.
        Design-time builds don't write that assembly, so the weaver fails. Skip weaving in design-time builds. -->
   <PropertyGroup Condition="'$(DesignTimeBuild)' == 'true'">

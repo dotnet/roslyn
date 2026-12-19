@@ -158,12 +158,17 @@ public class WindowsAssemblyFileOperationBenchmarks
 
     private void CreateHardLink(string path)
     {
-        if (!CreateHardLink(path, _sourcePath, IntPtr.Zero))
+        // SAFETY: The reserved security-attributes pointer is null and both paths are marshalled strings.
+        unsafe
         {
-            throw new Win32Exception(Marshal.GetLastWin32Error());
+            if (!CreateHardLink(path, _sourcePath, lpSecurityAttributes: IntPtr.Zero))
+            {
+                throw new Win32Exception(Marshal.GetLastWin32Error());
+            }
         }
     }
 
+    /// <safety><paramref name="lpSecurityAttributes"/> must be null or point to a live initialized SECURITY_ATTRIBUTES structure during the call.</safety>
     [DllImport("Kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
-    private static extern bool CreateHardLink(string lpFileName, string lpExistingFileName, IntPtr lpSecurityAttributes);
+    private static extern unsafe bool CreateHardLink(string lpFileName, string lpExistingFileName, IntPtr lpSecurityAttributes);
 }

@@ -4,6 +4,7 @@
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <TargetFramework>$(NetRoslyn)</TargetFramework>
     <IsShipping>false</IsShipping>
     <ProduceReferenceAssembly>False</ProduceReferenceAssembly>
