@@ -46,6 +46,11 @@ internal static class AddImportDiagnosticIds
     public const string CS1061 = nameof(CS1061);
 
     /// <summary>
+    /// The type arguments for the method cannot be inferred from the usage.
+    /// </summary>
+    public const string CS0411 = nameof(CS0411);
+
+    /// <summary>
     /// cannot find implementation of query pattern
     /// </summary>
     public const string CS1935 = nameof(CS1935);
@@ -169,6 +174,7 @@ internal static class AddImportDiagnosticIds
         CS1580,
         CS1581,
         CS8129,
+        CS0411,
         CS1061,
         CS1935,
         CS1501,
