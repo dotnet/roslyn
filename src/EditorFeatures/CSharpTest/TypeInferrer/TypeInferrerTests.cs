@@ -1458,7 +1458,7 @@ public sealed partial class TypeInferrerTests : TypeInferrerTestBase<CSharpTestW
     public async Task TestForEach(TestMode mode)
         => await TestInMethodAsync(@"foreach (int v in [|Goo()|]) { }", "global::System.Collections.Generic.IEnumerable<global::System.Int32>", mode);
 
-    [Theory(Skip = "https://github.com/dotnet/roslyn/issues/37309"), CombinatorialData]
+    [Theory, CombinatorialData]
     public Task TestForEachNullableElements(TestMode mode)
         => TestInMethodAsync(
             """
