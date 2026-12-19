@@ -47,9 +47,9 @@ For trying various Roslyn versions, you can create a new project with your code,
 To run all Core tests on Windows, you can use `Build.cmd -testCoreClr`.
 
 To run a specific test, here's an example of command that can be used and adjusted: 
-`dotnet test D:\repos\roslyn\src\Compilers\CSharp\Test\Symbol\Microsoft.CodeAnalysis.CSharp.Symbol.UnitTests.csproj -f net10.0 --filter "FullyQualifiedName~MyTestMethod"`.
+`dotnet test --project D:\repos\roslyn\src\Compilers\CSharp\Test\Symbol\Microsoft.CodeAnalysis.CSharp.Symbol.UnitTests.csproj -f net10.0 --filter-method "*MyTestMethod*"`.
 
-Test projects are also executables, so you can run the built test assembly directly with xUnit's command-line options, for example `dotnet exec D:\repos\roslyn\artifacts\bin\Microsoft.CodeAnalysis.CSharp.Symbol.UnitTests\Debug\net10.0\Microsoft.CodeAnalysis.CSharp.Symbol.UnitTests.dll -method "*.MyTestMethod"`.
+Test projects are also executables, so you can run the built test assembly directly with Microsoft.Testing.Platform command-line options, for example `dotnet exec D:\repos\roslyn\artifacts\bin\Microsoft.CodeAnalysis.CSharp.Symbol.UnitTests\Debug\net10.0\Microsoft.CodeAnalysis.CSharp.Symbol.UnitTests.dll --filter-method "*MyTestMethod*"`.
 
 Such test can be debugged by opening `C:\Program Files\dotnet\dotnet.exe` as a project in Visual Studio, then configuring the debug arguments and engine (pick CoreCLR).
 

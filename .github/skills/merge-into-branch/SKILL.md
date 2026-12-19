@@ -108,7 +108,7 @@ If baseline-backed Razor compiler tests or their `TestFiles` change:
 2. Regenerate those baselines on one CoreCLR target framework to avoid concurrent writers:
 
    ```bash
-   dotnet test <test-project> --framework <coreclr-tfm> --filter "<affected-tests>" -p:GenerateBaselines=true
+   dotnet test --project <test-project> --framework <coreclr-tfm> --filter-class "<affected-test-class>" /p:GenerateBaselines=true
    ```
 
    Always use a targeted filter when generating baselines because the unfiltered suite includes `GenerateBaselinesMustBeFalse`, which intentionally fails while generation is enabled.
@@ -117,7 +117,7 @@ If baseline-backed Razor compiler tests or their `TestFiles` change:
 5. Run the complete affected test project normally so newly added or auto-merged tests are not missed:
 
    ```bash
-   dotnet test <test-project>
+   dotnet test --project <test-project>
    ```
 
 Common Razor compiler test projects include:

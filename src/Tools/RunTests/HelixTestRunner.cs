@@ -19,14 +19,12 @@ namespace RunTests;
 
 public sealed class HelixWorkItem(
     int id,
-    ImmutableArray<string> assemblyFilePaths,
-    ImmutableArray<string> testMethodNames,
+    ImmutableArray<(string AssemblyPath, ImmutableArray<string> MethodNames)> assemblies,
     TimeSpan? estimatedExecutionTime)
 {
     public string DisplayName { get; } = $"workitem_{id}";
     public int Id { get; } = id;
-    public ImmutableArray<string> AssemblyFilePaths { get; } = assemblyFilePaths;
-    public ImmutableArray<string> TestMethodNames { get; } = testMethodNames;
+    public ImmutableArray<(string AssemblyPath, ImmutableArray<string> MethodNames)> Assemblies { get; } = assemblies;
     public TimeSpan? EstimatedExecutionTime { get; } = estimatedExecutionTime;
 
     public override string ToString() => DisplayName;
@@ -54,9 +52,9 @@ internal sealed class HelixTestRunner
     internal static TimeSpan WorkItemExecutionTimeout { get; } = WorkItemScheduleTime * 3;
 
     /// <summary>
-    /// This is the timeout value for _individual tests_ that we pass to vstest.
+    /// Maximum time the test application can go without reporting activity.
     /// </summary>
-    internal static TimeSpan TestMethodTimeout { get; } = TimeSpan.FromMinutes(15);
+    internal static TimeSpan TestIdleTimeout { get; } = TimeSpan.FromMinutes(15);
 
     internal enum TestOS
     {
@@ -315,23 +313,23 @@ internal sealed class HelixTestRunner
             _ = Directory.CreateDirectory(workItemPayloadDir);
 
             var binDir = Path.Combine(artifactsDir, "bin");
-            var assemblyRelativeFilePaths = helixWorkItem.AssemblyFilePaths
-                .Select(x => Path.GetRelativePath(binDir, x))
-                .ToList();
-
-            foreach (var assemblyRelativePath in assemblyRelativeFilePaths)
+            var applications = new List<(string AssemblyPath, string ResponseFile)>();
+            for (var index = 0; index < helixWorkItem.Assemblies.Length; index++)
             {
+                var (assemblyPath, methodNames) = helixWorkItem.Assemblies[index];
+                var assemblyRelativePath = Path.GetRelativePath(binDir, assemblyPath);
                 var name = Path.GetDirectoryName(assemblyRelativePath)!;
                 var targetDir = Path.Combine(workItemPayloadDir, name);
                 var sourceDir = Path.Combine(binDir, name);
                 _ = Directory.CreateDirectory(Path.GetDirectoryName(targetDir)!);
                 Directory.CreateSymbolicLink(targetDir, sourceDir);
-            }
 
-            var rspFileName = $"vstest.rsp";
-            File.WriteAllText(
-                Path.Combine(workItemPayloadDir, rspFileName),
-                GetRspFileContent(assemblyRelativeFilePaths, helixWorkItem.TestMethodNames, platform));
+                var rspFileName = $"mtp-{index}.rsp";
+                File.WriteAllLines(
+                    Path.Combine(workItemPayloadDir, rspFileName),
+                    GetModuleArguments(index, methodNames, testOS != TestOS.Mac && Path.GetExtension(assemblyPath) == ".dll"));
+                applications.Add((assemblyRelativePath, rspFileName));
+            }
 
             Directory.CreateSymbolicLink(
                 path: Path.Combine(workItemPayloadDir, "eng"),
@@ -348,7 +346,7 @@ internal sealed class HelixTestRunner
                 File.Copy(FindCorFlagsExe(), Path.Combine(workItemPayloadDir, CorFlagsExeFileName), overwrite: true);
             }
 
-            var (commandFileName, commandContent) = GetHelixCommandContent(assemblyRelativeFilePaths, rspFileName, testOS, platform, environmentVariables);
+            var (commandFileName, commandContent) = GetHelixCommandContent(applications, testOS, platform, environmentVariables);
             File.WriteAllText(Path.Combine(workItemPayloadDir, commandFileName), commandContent);
 
             var (postCommandFileName, postCommandContent) = GetHelixPostCommandContent(testOS);
@@ -367,8 +365,7 @@ internal sealed class HelixTestRunner
         }
 
         static (string FileName, string Content) GetHelixCommandContent(
-            IEnumerable<string> assemblyRelativeFilePaths,
-            string vstestRspFileName,
+            List<(string AssemblyPath, string ResponseFile)> applications,
             TestOS testOS,
             string platform,
             Dictionary<string, string> environmentVariables)
@@ -411,7 +408,7 @@ internal sealed class HelixTestRunner
             command.AppendLine("powershell -ExecutionPolicy ByPass -NoProfile -File ./eng/enable-preview-sdks.ps1");
 
             // Rehydrate assemblies that we need to run as part of this work item.
-            foreach (var assemblyRelativeFilePath in assemblyRelativeFilePaths)
+            foreach (var (assemblyRelativeFilePath, _) in applications)
             {
                 var directoryName = Path.GetDirectoryName(assemblyRelativeFilePath);
                 if (isUnix)
@@ -423,8 +420,7 @@ internal sealed class HelixTestRunner
                 command.AppendLine(isUnix ? $"./{directoryName}/rehydrate.sh" : $@"call {directoryName}\rehydrate.cmd");
                 command.AppendLine(isUnix ? $"ls -l {directoryName}" : $"dir {directoryName}");
 
-                // Only net472 test assemblies are discovered as .exe files (see Program.cs).
-                // xUnit v3 launches those directly, independently of VSTest's /Platform.
+                // .NET Framework test executables run directly; mark AnyCPU executables as x86.
                 if (!isUnix && platform == "x86" &&
                     Path.GetExtension(assemblyRelativeFilePath) == ".exe")
                 {
@@ -434,30 +430,30 @@ internal sealed class HelixTestRunner
                 }
             }
 
-            // Build the command to run the rsp file. dotnet test does not pass rsp files correctly the vs test 
-            // console, so we have to manually invoke vs test console.
-            // See https://github.com/microsoft/vstest/issues/3513
-            // The dotnet sdk includes the vstest.console.dll executable in the sdk folder in the installed version, 
-            // so we look it up using the/ DOTNET_ROOT environment variable set by helix.
-            if (isUnix)
-            {
-                // $ is a special character in msbuild so we replace it with %24 in the helix project.
-                // https://docs.microsoft.com/en-us/visualstudio/msbuild/msbuild-special-characters?view=vs-2022
-                command.AppendLine("vstestConsolePath=$(find ${DOTNET_ROOT} -name \"vstest.console.dll\")");
-                command.AppendLine("echo ${vstestConsolePath}");
-                command.AppendLine($"dotnet exec \"${{vstestConsolePath}}\" @{vstestRspFileName}");
-            }
-            else
+            if (!isUnix)
             {
                 command.AppendLine(@"powershell -NoProfile -Command { Set-MpPreference -DisableRealtimeMonitoring $true }");
                 command.AppendLine(@"powershell -NoProfile -Command { Set-MpPreference -ExclusionPath (Resolve-Path 'artifacts') }");
-                // Windows cmd doesn't have an easy way to set the output of a command to a variable.
-                // So send the output of the command to a file, then set the variable based on the file.
-                command.AppendLine("where /r %DOTNET_ROOT% vstest.console.dll > temp.txt");
-                command.AppendLine("set /p vstestConsolePath=<temp.txt");
-                command.AppendLine("echo %vstestConsolePath%");
-                command.AppendLine($"dotnet exec \"%vstestConsolePath%\" @{vstestRspFileName}");
+                if (platform == "x86")
+                    command.AppendLine("if not defined DOTNET_ROOT_X86 set \"DOTNET_ROOT_X86=%ProgramFiles(x86)%\\dotnet\"");
             }
+
+            // Run all modules even if one fails, but never let a later success hide that failure.
+            command.AppendLine(isUnix ? "testExitCode=0" : "set testExitCode=0");
+            foreach (var (assemblyPath, responseFile) in applications)
+            {
+                var runner = Path.GetExtension(assemblyPath) == ".exe"
+                    ? $"\"{assemblyPath}\""
+                    : !isUnix && platform == "x86"
+                        ? $"\"%DOTNET_ROOT_X86%\\dotnet.exe\" \"{assemblyPath}\""
+                        : $"dotnet \"{assemblyPath}\"";
+                command.AppendLine(isUnix
+                    ? $"{runner} @{responseFile} || testExitCode=$?"
+                    : $"{runner} @{responseFile}");
+                if (!isUnix)
+                    command.AppendLine("if not \"%errorlevel%\"==\"0\" set \"testExitCode=%errorlevel%\"");
+            }
+            command.AppendLine(isUnix ? "exit \"$testExitCode\"" : "exit /b %testExitCode%");
 
             return (isUnix ? "command.sh" : "command.cmd", command.ToString());
         }
@@ -475,8 +471,8 @@ internal sealed class HelixTestRunner
             //  - *.dmp: crash dump files. This is still necessary even with us setting
             //    DOTNET_DbgMiniDumpName because the system can create non .NET Core dump files that
             //    aren't controlled by that value.
-            //  - Sequence_*.xml: xunit sequence files that track the order of tests executed and which
-            //    ones were active when the test host crashed.
+            //  - *.sequence.log: Microsoft.Testing.Platform crash journals that record which tests were
+            //    running when the test host crashed.
             string command;
 
             if (isUnix)
@@ -485,14 +481,14 @@ internal sealed class HelixTestRunner
                 // for the command to work causes too much escaping issues in MSBuild.
                 command = """
                     find . -name '*.dmp' -exec cp {} $HELIX_DUMP_FOLDER \;
-                    find . -name 'Sequence_*.xml' -exec cp {} $HELIX_DUMP_FOLDER \;
+                    find . -name '*.sequence.log' -exec cp {} $HELIX_DUMP_FOLDER \;
                     """;
             }
             else
             {
                 command = """
                     for /r %%f in (*.dmp) do copy %%f %HELIX_DUMP_FOLDER%
-                    for /r %%f in (Sequence_*.xml) do copy %%f %HELIX_DUMP_FOLDER%
+                    for /r %%f in (*.sequence.log) do copy %%f %HELIX_DUMP_FOLDER%
                     """;
             }
 
@@ -578,62 +574,20 @@ internal sealed class HelixTestRunner
         }
     }
 
-    /// <summary>
-    /// Build an rsp file to send to dotnet test that contains all the assemblies and tests to run.
-    /// This gets around command line length limitations and avoids weird escaping issues.
-    /// See https://docs.microsoft.com/en-us/dotnet/standard/commandline/syntax#response-files
-    /// </summary>
-    private static string GetRspFileContent(
-        List<string> assemblyRelativeFilePaths,
-        IEnumerable<string> testMethodNames,
-        string platform)
+    private static IEnumerable<string> GetModuleArguments(int index, ImmutableArray<string> methodNames, bool collectCrashDumps)
     {
-        var builder = new StringBuilder();
-
-        // Add each assembly we want to test on a new line.
-        foreach (var filePath in assemblyRelativeFilePaths)
-        {
-            builder.AppendLine($"\"{filePath}\"");
-        }
-
-        builder.AppendLine($@"/Platform:{platform}");
-
         // The xml file must end in test-results.xml for the Azure Pipelines reporter to pick it up.
-        builder.AppendLine($@"/Logger:xunit;LogFilePath=test-results.xml");
-
-        // Also add a console logger so that the helix log reports results as we go.
-        builder.AppendLine($@"/Logger:console;verbosity=detailed");
-
-        // Specifies the results directory - this is where dumps from the blame options will get published. 
-        builder.AppendLine($"/ResultsDirectory:.");
-
-        var blameOption = "CollectDump;CollectHangDump";
-        builder.AppendLine($"/Blame:{blameOption};TestTimeout={(int)TestMethodTimeout.TotalMinutes}minutes;DumpType=full");
-
-        // Build the filter string
-        if (testMethodNames.Any())
+        foreach (var argument in MtpTestArguments.Create(
+            ".", $"{index}-test-results.xml", htmlFileName: null, (int)TestIdleTimeout.TotalMinutes, collectCrashDumps))
         {
-            builder.Append("/TestCaseFilter:\"");
-            var any = false;
-            foreach (var testMethodName in testMethodNames)
-            {
-                MaybeAddSeparator();
-                builder.Append($"FullyQualifiedName={testMethodName}");
-            }
-            builder.AppendLine("\"");
-
-            void MaybeAddSeparator(char separator = '|')
-            {
-                if (any)
-                {
-                    builder.Append(separator);
-                }
-
-                any = true;
-            }
+            yield return argument;
         }
 
-        return builder.ToString();
+        yield return "--output";
+        yield return "Detailed";
+        yield return "--filter-method";
+        foreach (var methodName in methodNames)
+            yield return $"\"{methodName}\"";
     }
 
     /// <summary>

@@ -110,7 +110,7 @@ Tests that fail because the content in `Assert` statements has different line en
 After modifying tests, run them on .NET Core:
 
 ```bash
-dotnet test src/Compilers/CSharp/Test/Emit2/Microsoft.CodeAnalysis.CSharp.Emit2.UnitTests.csproj -f net10.0 --filter "FullyQualifiedName~ClassName.MethodName" --nologo -v minimal --blame-hang --blame-hang-timeout 5min
+dotnet test --project src/Compilers/CSharp/Test/Emit2/Microsoft.CodeAnalysis.CSharp.Emit2.UnitTests.csproj -f net10.0 --filter-method "*ClassName.MethodName" --no-banner -v minimal --hangdump --hangdump-timeout 5m
 ```
 
 ## Rules

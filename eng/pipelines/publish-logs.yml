@@ -24,7 +24,7 @@ steps:
       contents: |
         $(Build.SourcesDirectory)/artifacts/bin/**/*.dmp
         $(Build.SourcesDirectory)/artifacts/TestResults/**/*.dmp
-        $(Build.SourcesDirectory)/artifacts/TestResults/**/Sequence_*.xml
+        $(Build.SourcesDirectory)/artifacts/TestResults/**/*.sequence.log
       targetFolder: '$(Build.SourcesDirectory)/artifacts/log/${{ parameters.configuration }}'
     continueOnError: true
     condition: always()

@@ -14,19 +14,19 @@ using System.Threading.Tasks;
 
 namespace RunTests
 {
-    internal record struct WorkItemInfo(ImmutableSortedDictionary<AssemblyInfo, ImmutableArray<TestMethodInfo>> Filters, int PartitionIndex)
+    internal record struct WorkItemInfo(AssemblyInfo Assembly, int PartitionIndex)
     {
         internal readonly string DisplayName
         {
             get
             {
-                var assembliesString = string.Join("_", Filters.Keys.Select(a => Path.GetFileNameWithoutExtension(a.AssemblyName)));
+                var name = Path.GetFileNameWithoutExtension(Assembly.AssemblyName);
 
                 // Currently some helix APIs don't work when the work item friendly name is more than 200 characters.
                 // Until that is fixed we manually truncate the name ourselves to a reasonable limit.
                 // https://github.com/dotnet/arcade/issues/11079
-                assembliesString = assembliesString.Length > 150 ? $"{assembliesString[..150]}..." : assembliesString;
-                return $"{assembliesString}_{PartitionIndex}";
+                name = name.Length > 150 ? $"{name[..150]}..." : name;
+                return $"{name}_{PartitionIndex}";
             }
         }
     }
@@ -56,25 +56,11 @@ namespace RunTests
             _options = options;
         }
 
-        private static ImmutableArray<WorkItemInfo> CreateWorkItemsForFullAssemblies(ImmutableArray<AssemblyInfo> assemblies)
-        {
-            var workItems = new List<WorkItemInfo>();
-            var partitionIndex = 0;
-            foreach (var assembly in assemblies)
-            {
-                var currentWorkItem = ImmutableSortedDictionary<AssemblyInfo, ImmutableArray<TestMethodInfo>>.Empty.Add(assembly, ImmutableArray<TestMethodInfo>.Empty);
-                workItems.Add(new WorkItemInfo(currentWorkItem, partitionIndex++));
-            }
-
-            return workItems.ToImmutableArray();
-        }
-
         internal async Task<RunAllResult> RunAllAsync(ImmutableArray<AssemblyInfo> assemblies, CancellationToken cancellationToken)
         {
             // Limit concurrency to one only when sequential execution is explicitly requested.
             var max = _options.Sequential ? 1 : (int)(Environment.ProcessorCount * 1.5);
-            var workItems = CreateWorkItemsForFullAssemblies(assemblies);
-            var waiting = new Stack<WorkItemInfo>(workItems);
+            var waiting = new Stack<WorkItemInfo>(assemblies.Select((assembly, index) => new WorkItemInfo(assembly, index)));
             var running = new List<Task<TestResult>>();
             var completed = new List<TestResult>();
             var failures = 0;
@@ -98,7 +84,7 @@ namespace RunTests
                         try
                         {
                             var testResult = await task.ConfigureAwait(false);
-                            if (!testResult.Succeeded)
+                            if (!testResult.Succeeded && !IsUnmatchedModule(testResult))
                             {
                                 failures++;
                                 if (testResult.ResultsDisplayFilePath is string resultsPath)
@@ -162,14 +148,23 @@ namespace RunTests
                 processResults.AddRange(c.ProcessResults);
             }
 
-            return new RunAllResult((failures == 0), completed.ToImmutableArray(), processResults.ToImmutable());
+            if (failures == 0 && completed.Count > 0 && completed.All(IsUnmatchedModule))
+            {
+                ConsoleUtil.Error($"No tests matched the xUnit query '{_options.TestFilter}'.");
+                failures++;
+            }
+
+            return new RunAllResult(failures == 0, completed.ToImmutableArray(), processResults.ToImmutable());
         }
+
+        private bool IsUnmatchedModule(TestResult result)
+            => result.ExitCode == MtpTestArguments.ZeroTestsExitCode && !string.IsNullOrWhiteSpace(_options.TestFilter);
 
         private void Print(List<TestResult> testResults)
         {
             testResults.Sort((x, y) => x.Elapsed.CompareTo(y.Elapsed));
 
-            foreach (var testResult in testResults.Where(x => !x.Succeeded))
+            foreach (var testResult in testResults.Where(x => !x.Succeeded && !IsUnmatchedModule(x)))
             {
                 PrintFailedTestResult(testResult);
             }
@@ -179,9 +174,10 @@ namespace RunTests
             foreach (var testResult in testResults)
             {
                 line.Length = 0;
-                var color = testResult.Succeeded ? Console.ForegroundColor : ConsoleColor.Red;
+                var unmatched = IsUnmatchedModule(testResult);
+                var color = testResult.Succeeded || unmatched ? Console.ForegroundColor : ConsoleColor.Red;
                 line.Append($"{testResult.DisplayName,-75}");
-                line.Append($" {(testResult.Succeeded ? "PASSED" : "FAILED")}");
+                line.Append($" {(testResult.Succeeded ? "PASSED" : unmatched ? "NO MATCH" : "FAILED")}");
                 line.Append($" {testResult.Elapsed}");
                 line.Append($" {(!string.IsNullOrEmpty(testResult.Diagnostics) ? "?" : "")}");
 

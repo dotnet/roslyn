@@ -4,6 +4,8 @@
 
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
+using System.Reflection.PortableExecutable;
 using RunTests;
 
 namespace RunTests.UnitTests;
@@ -58,5 +60,57 @@ public sealed class ProcessTestExecutorTests
             _ => null);
 
         Assert.Equal(Path.GetDirectoryName(dotnetPath), environmentVariables["DOTNET_ROOT_X86"]);
+    }
+
+    [Fact]
+    public void GetRunningTestsFromSequenceLogReturnsTestsWithoutEndEvent()
+    {
+        string[] lines =
+        [
+            "# MTP CrashDump test sequence v1 (format: <event>\\t<isoTimestamp>\\t<uid>\\t<displayName-or-state>)",
+            "STARTED\t2026-12-19T00:00:00Z\tuid1\tPasses",
+            "STARTED\t2026-12-19T00:00:01Z\tuid2\tCrashes(value: \"a\tb\")",
+            "ENDED\t2026-12-19T00:00:02Z\tuid1\tPassed",
+            "STARTED\t2026-12-19T00:00:03Z\tuid3\tAlsoRunning",
+        ];
+
+        Assert.Equal("Crashes(value: \"a\tb\"), AlsoRunning", ProcessTestExecutor.GetRunningTestsFromSequenceLog(lines));
+        Assert.Null(ProcessTestExecutor.GetRunningTestsFromSequenceLog(lines[..2].Append("ENDED\tt\tuid1\tPassed")));
+    }
+
+    [Fact]
+    public void CreateX86ExecutableRequires32BitOnlyInTheCopy()
+    {
+        var directory = Directory.CreateTempSubdirectory();
+        try
+        {
+            var executablePath = Path.Combine(directory.FullName, "Sample.exe");
+            File.Copy(typeof(ProcessTestExecutorTests).Assembly.Location, executablePath);
+            File.WriteAllText(executablePath + ".config", "<configuration />");
+
+            var x86Path = ProcessTestExecutor.CreateX86Executable(executablePath);
+
+            Assert.Equal(Path.Combine(directory.FullName, "Sample.x86.exe"), x86Path);
+            Assert.True(File.Exists(x86Path + ".config"));
+            Assert.False(getCorFlags(executablePath).HasFlag(CorFlags.Requires32Bit));
+            Assert.True(getCorFlags(x86Path).HasFlag(CorFlags.Requires32Bit));
+            Assert.True(getCorFlags(x86Path).HasFlag(CorFlags.ILOnly));
+
+            // A later run reuses the patched copy rather than overwriting it.
+            var patchedTime = File.GetLastWriteTimeUtc(x86Path);
+            Assert.Equal(x86Path, ProcessTestExecutor.CreateX86Executable(executablePath));
+            Assert.Equal(patchedTime, File.GetLastWriteTimeUtc(x86Path));
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+
+        static CorFlags getCorFlags(string path)
+        {
+            using var stream = File.OpenRead(path);
+            using var reader = new PEReader(stream);
+            return reader.PEHeaders.CorHeader!.Flags;
+        }
     }
 }

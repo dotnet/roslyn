@@ -40,7 +40,7 @@ function Print-Usage() {
   Write-Host "  -oop64bit                 Run OOP in 64-bit mode (default: true)"
   Write-Host "  -lspEditor                Use LSP editor (default: false)"
   Write-Host "  -testPlatform             Test host architecture: x86 or x64 (default: x64; independent of -oop64bit)"
-  Write-Host "  -testFilter               Filter tests to run (maps to --filter parameter of xunit)"
+  Write-Host "  -testFilter               xUnit query passed to --filter-query"
   Write-Host "  -testResultsDirectory     Directory where test result files are written"
   Write-Host "  -testResultsFormat        Test result format: xunit or trx (default: xunit)"
   Write-Host "  -help                     Print help and exit"
@@ -273,26 +273,24 @@ function TestUsingRunTests() {
   if ($testResultsDirectory -ne "") {
     $args += " --out `"$testResultsDirectory`""
   }
-  $testFilters = @()
-
   $args += " --testFramework:core --testFramework:desktop"
   $args += " --sequential"
   $args += " --include '\.IntegrationTests'"
 
   if ($lspEditor) {
-    $testFilters += "Editor=LanguageServerProtocol"
+    if ($testFilter -eq "") {
+      $testFilter = "/*/*/*/*[Editor=LanguageServerProtocol]"
+    }
+    elseif ($testFilter -match '^(?<path>[^\[]+)\[(?<traits>.+)\]$') {
+      $testFilter = "$($Matches.path)[($($Matches.traits))&Editor=LanguageServerProtocol]"
+    }
+    else {
+      $testFilter += "[Editor=LanguageServerProtocol]"
+    }
   }
 
   if ($testFilter -ne "") {
-    $testFilters += $testFilter
-  }
-
-  if ($testFilters.Count -eq 1) {
-    $args += " --testfilter $($testFilters[0])"
-  }
-  elseif ($testFilters.Count -gt 1) {
-    $combinedTestFilter = ($testFilters | ForEach-Object { "($_)" }) -join "&"
-    $args += " --testfilter $combinedTestFilter"
+    $args += " --testfilter `"$testFilter`""
   }
 
   if ($collectDumps) {

@@ -10,6 +10,13 @@ using BenchmarkDotNet.Diagnostics.Windows;
 using BenchmarkDotNet.Toolchains.InProcess.NoEmit;
 using Microsoft.Diagnostics.Tracing.Session;
 
+// Keep BenchmarkDotNet as the default entry point, but allow dotnet test and Test Explorer to launch the MTP host.
+if (args.Any(static arg => arg is "--internal-msbuild-node" or "--server" or "--list-tests"))
+{
+    return await Xunit.MicrosoftTestingPlatform.TestPlatformTestFramework.RunAsync(
+        args, Microsoft.AspNetCore.Razor.Microbenchmarks.Generator.SelfRegisteredExtensions.AddSelfRegisteredExtensions);
+}
+
 var validate = args.Contains("--validate", StringComparer.Ordinal);
 if (validate)
 {

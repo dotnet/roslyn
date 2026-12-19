@@ -38,10 +38,10 @@ Use this skill when compiler unit tests fail because the emitted IL differs from
 
 ```powershell
 # Run one test exactly as reported
-dotnet test <path-to-test-project.csproj> --filter "FullyQualifiedName=<fully-qualified-test-name>"
+dotnet test --project <path-to-test-project.csproj> --filter-method "<fully-qualified-test-name>"
 
 # Run a captured set from one test class only when every selected test was reported failed
-dotnet test <path-to-test-project.csproj> --filter "FullyQualifiedName~<captured-prefix>"
+dotnet test --project <path-to-test-project.csproj> --filter-method "*<captured-prefix>*"
 ```
 
 Use the Visual Studio Test Explorer runner when available so its Test Output contains the complete Expected/Actual comparison.

@@ -18,9 +18,13 @@ if (-not (Test-Path $CurrentTestResultsDir)) {
 }
 
 $env:XUNIT_LOGS = $CurrentTestResultsDir
-dotnet test /bl:$binlog --logger trx --results-directory $CurrentTestResultsDir $PSScriptRoot\EqualException.csproj
-if ($LASTEXITCODE -ne 1) {
-    Write-Host "Expected 'dotnet test' to exit with code 1, but was $LASTEXITCODE"
+$testArguments = @("--project", "$PSScriptRoot\EqualException.csproj", "--report-trx", "--results-directory", $CurrentTestResultsDir)
+if ($binlog) {
+    $testArguments += "/bl:$binlog"
+}
+dotnet test @testArguments
+if ($LASTEXITCODE -ne 2) {
+    Write-Host "Expected 'dotnet test' to exit with code 2 (test failures), but was $LASTEXITCODE"
     Exit 1
 }
 
