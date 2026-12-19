@@ -252,7 +252,8 @@ internal partial class CSharpFormattingPass
                         }
 
                         var lineInfo = Visit(_currentToken.Parent);
-                        _lineInfoBuilder.Add(EmitCloseBracesForEndTagsLaterInLine(lineInfo, line.LineNumber));
+                        lineInfo = EmitCloseBracesForEndTagsLaterInLine(lineInfo, line.LineNumber);
+                        _lineInfoBuilder.Add(EmitOpenBracesForStartTagsLaterInLine(lineInfo));
                         Debug.Assert(_builder.Length > length, "Didn't output any generated code!");
                     }
                     else if (DocumentMappingHelper.IsInStringLiteral(_codeDocument, _csharpSyntaxRoot, _declSyntaxRoot, line.Start, multilineOnly: false))
@@ -791,12 +792,25 @@ internal partial class CSharpFormattingPass
 
             private LineInfo? TryVisitSiblingStartTagOnSameLine(BaseMarkupEndTagSyntax endTag)
             {
+                if (FindSiblingStartTagToVisitOnSameLine(endTag) is { } startTag)
+                {
+                    // Capture the end tag's indentation before visiting the sibling, which can change formatting state.
+                    var lineInfo = CreateLineInfo(skipNextLines: 1);
+                    VisitStartTag(startTag);
+                    return lineInfo;
+                }
+
+                return null;
+            }
+
+            private BaseMarkupStartTagSyntax? FindSiblingStartTagToVisitOnSameLine(BaseMarkupEndTagSyntax endTag)
+            {
                 // The Html formatter can leave sibling elements on the same line as this end tag. Skip any single-line
-                // siblings, then visit the first multiline start tag so its contents get the right indentation. eg:
+                // siblings, then find the first multiline start tag so its contents get the right indentation. eg:
                 //
                 // </section><span>hi</span><section>
                 //    ^         ^               ^
-                //    |         |               The multiline start tag we visit
+                //    |         |               The multiline start tag we find
                 //    |         A single-line sibling we skip
                 //    The end tag we're looking at
                 var nextToken = endTag.CloseAngle.GetNextToken();
@@ -817,10 +831,7 @@ internal partial class CSharpFormattingPass
                     {
                         if (!HtmlFormattingFacts.HasSignificantWhitespace(startTag))
                         {
-                            // Capture the end tag's indentation before visiting the sibling, which can change formatting state.
-                            var lineInfo = CreateLineInfo(skipNextLines: 1);
-                            VisitStartTag(startTag);
-                            return lineInfo;
+                            return startTag;
                         }
 
                         break;
@@ -877,6 +888,76 @@ internal partial class CSharpFormattingPass
                 }
 
                 return lineInfo with { SkipNextLines = lineInfo.SkipNextLines + closeBraceCount };
+            }
+
+            private LineInfo EmitOpenBracesForStartTagsLaterInLine(LineInfo lineInfo)
+            {
+                // The Visit methods only ever see the first node on a line, so a start tag that comes later in the line, eg:
+                //
+                // <div>
+                //     text <span>
+                //         a
+                //     </span>
+                // </div>
+                //
+                // won't be visited, and won't emit the open brace that its end tag will close. Without it, the contents of the
+                // element, and everything after it, would be indented one level too shallow. Lines that might be followed by an
+                // open brace, depending on how Roslyn formats them, are left alone for the same reason as close braces are, and so
+                // are lines we're not formatting.
+                if (lineInfo.SkipNextLineIfBrace ||
+                    _ignoreUntilLine is { } ignoreUntilLine && ignoreUntilLine > _currentLine.LineNumber)
+                {
+                    return lineInfo;
+                }
+
+                // A line that starts with an end tag already visits a multiline sibling start tag after it, so we leave that one alone.
+                var siblingVisited = _currentToken.Parent is BaseMarkupEndTagSyntax endTag
+                    ? FindSiblingStartTagToVisitOnSameLine(endTag)
+                    : null;
+
+                var openBraceCount = 0;
+                for (var token = _currentToken.GetNextToken();
+                    token.Kind != SyntaxKind.None && token.Position < _currentLine.End;
+                    token = token.GetNextToken())
+                {
+                    if (token.Parent is CSharpStatementLiteralSyntax or MarkupTransitionSyntax ||
+                        token.Parent is RazorMetaCodeSyntax { Parent: not CSharpExplicitExpressionBodySyntax })
+                    {
+                        // Markup after C# code on the same line, or in a template, is handled by the C# formatting, so we stop. The
+                        // parentheses of an explicit expression are the exception, because the expression is only a comment in the
+                        // generated document, so what follows it is still markup.
+                        break;
+                    }
+
+                    if (token.Kind == SyntaxKind.OpenAngle &&
+                        token.Parent is BaseMarkupStartTagSyntax startTag &&
+                        startTag != siblingVisited &&
+                        !CloseAngleStartsItsLine(startTag) &&
+                        !HtmlFormattingFacts.HasSignificantWhitespace(startTag) &&
+                        ElementCausesIndentation(startTag))
+                    {
+                        openBraceCount++;
+                        RecordEndTagNotStartingALine(startTag);
+                    }
+                }
+
+                // We emit the open braces on lines after this one, which leaves this line indented as content of the element's
+                // parent, and skip those lines when mapping the formatted document back.
+                for (var i = 0; i < openBraceCount; i++)
+                {
+                    _builder.AppendLine("{");
+                }
+
+                return lineInfo with { SkipNextLines = lineInfo.SkipNextLines + openBraceCount };
+            }
+
+            private bool CloseAngleStartsItsLine(BaseMarkupStartTagSyntax startTag)
+            {
+                // A start tag that continues onto later lines emits its own open brace when we visit a line that starts with its
+                // close angle bracket, so it must not also be emitted here, or the element would be opened twice.
+                var closeAngleLine = _sourceText.Lines.GetLineFromPosition(startTag.CloseAngle.SpanStart);
+                return closeAngleLine.LineNumber > _currentLine.LineNumber &&
+                    closeAngleLine.GetFirstNonWhitespacePosition() == startTag.CloseAngle.SpanStart;
             }
 
             private bool ElementCausesIndentation(BaseMarkupStartTagSyntax node)
