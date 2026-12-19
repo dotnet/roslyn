@@ -2085,6 +2085,94 @@ public sealed class InvocationExpressionSignatureHelpProviderTests : AbstractCSh
             new SignatureHelpTestItem("void C.Goo<string>(string a)", string.Empty, string.Empty, currentParameterIndex: 0),
             new SignatureHelpTestItem("void C.Goo<T, U>(T a, U b)", string.Empty)]);
 
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/79733")]
+    public Task NoSignatureHelpInsideParenthesizedLambdaBlock()
+        => TestAsync("""
+            using System;
+
+            class C
+            {
+                void M1(Action a) { }
+                void M2()
+                {
+                    M1(() =>
+                    {
+                        $$
+                    });
+                }
+            }
+            """, []);
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/79733")]
+    public Task NoSignatureHelpInsideSimpleLambdaBlock()
+        => TestAsync("""
+            using System;
+
+            class C
+            {
+                void M1(Action<int> a) { }
+                void M2()
+                {
+                    M1(a =>
+                    {
+                        $$
+                    });
+                }
+            }
+            """, []);
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/79733")]
+    public Task NoSignatureHelpInsideAnonymousMethodBlock()
+        => TestAsync("""
+            using System;
+
+            class C
+            {
+                void M1(Action a) { }
+                void M2()
+                {
+                    M1(delegate
+                    {
+                        $$
+                    });
+                }
+            }
+            """, []);
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/79733")]
+    public Task TestInvocationInsideLambdaBlock()
+        => TestAsync("""
+            using System;
+
+            class C
+            {
+                void M1(Action a) { }
+                void M2()
+                {
+                    M1(() =>
+                    {
+                        [|M3($$|]);
+                    });
+                }
+                void M3(int x) { }
+            }
+            """, [new SignatureHelpTestItem("void C.M3(int x)", currentParameterIndex: 0)]);
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/79733")]
+    public Task TestInvocationAfterLambdaBlock()
+        => TestAsync("""
+            using System;
+
+            class C
+            {
+                void M1(Action a, int b) { }
+                void M2()
+                {
+                    [|M1(() => { }, $$|]);
+                }
+            }
+            """, [new SignatureHelpTestItem("void C.M1(Action a, int b)", currentParameterIndex: 1)]);
+
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/699")]
     [WorkItem("http://vstfdevdiv:8080/DevDiv2/DevDiv/_workitems/edit/1068424")]
     public Task TestGenericParameters2()
