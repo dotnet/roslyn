@@ -86,6 +86,7 @@ internal sealed class FindUsagesLSPContext : FindUsagesContext
         IGlobalOptionService globalOptions,
         bool supportsVSExtensions,
         bool includeDeclaration,
+        TimeSpan reportingDelay,
         CancellationToken cancellationToken)
     {
         _progress = progress;
@@ -97,7 +98,7 @@ internal sealed class FindUsagesLSPContext : FindUsagesContext
         _supportsVSExtensions = supportsVSExtensions;
         _includeDeclaration = includeDeclaration;
         _workQueue = new AsyncBatchingWorkQueue<SumType<VSInternalReferenceItem, LSP.Location>>(
-            DelayTimeSpan.Medium, ReportReferencesAsync, asyncListener, cancellationToken);
+            reportingDelay, ReportReferencesAsync, asyncListener, cancellationToken);
     }
 
     // After all definitions/references have been found, wait here until all results have been reported.
