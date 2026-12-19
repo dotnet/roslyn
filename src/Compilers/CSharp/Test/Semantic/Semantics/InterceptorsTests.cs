@@ -4350,6 +4350,441 @@ public class InterceptorsTests : CSharpTestBase
             );
     }
 
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86696")]
+    public void ScopedMismatch_This_01()
+    {
+        var source = """
+            struct S
+            {
+                public int F;
+                static int s_dummy;
+                public ref int GetRef() => ref s_dummy;
+            }
+
+            static class Program
+            {
+                static ref int Leak()
+                {
+                    S local = new S { F = 42 };
+                    return ref local.GetRef();
+                }
+
+                public static void Main()
+                {
+                    _ = ref Leak();
+                }
+            }
+            """;
+        var locations = GetInterceptableLocations(source);
+        var interceptor = $$"""
+            using System.Runtime.CompilerServices;
+
+            static class D
+            {
+                [InterceptsLocation({{GetAttributeArgs(locations[0]!)}})] // 1
+                public static ref int Intercept(this ref S s) => ref s.F;
+            }
+            """;
+        var comp = CreateCompilation([source, interceptor, s_attributesSource], parseOptions: RegularWithInterceptors, options: WithNullableEnable());
+        comp.VerifyEmitDiagnostics(
+            // (5,6): error CS9156: Cannot intercept call to 'S.GetRef()' with 'S.Intercept()' because of a difference in 'scoped' modifiers or '[UnscopedRef]' attributes.
+            Diagnostic(ErrorCode.ERR_InterceptorScopedMismatch, "InterceptsLocation").WithArguments("S.GetRef()", "S.Intercept()").WithLocation(5, 6));
+    }
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86696")]
+    public void ScopedMismatch_This_02()
+    {
+        // Returning a ref struct
+        var source = """
+            using System;
+
+            struct S
+            {
+                public Span<int> GetSpan() => default;
+            }
+
+            static class Program
+            {
+                static Span<int> Leak()
+                {
+                    S local = default;
+                    return local.GetSpan();
+                }
+
+                public static void Main()
+                {
+                    _ = Leak();
+                }
+            }
+            """;
+        var locations = GetInterceptableLocations(CSharpTestSource.Parse(source, options: RegularWithInterceptors));
+        var interceptor = $$"""
+            using System;
+            using System.Runtime.CompilerServices;
+
+            static class D
+            {
+                [InterceptsLocation({{GetAttributeArgs(locations[0]!)}})] // 1
+                public static Span<int> Intercept(this ref S s) => default;
+            }
+            """;
+        var comp = CreateCompilation([source, interceptor, s_attributesSource], targetFramework: TargetFramework.Net90, parseOptions: RegularWithInterceptors, options: WithNullableEnable());
+        comp.VerifyEmitDiagnostics(
+            // (6,6): error CS9156: Cannot intercept call to 'S.GetSpan()' with 'S.Intercept()' because of a difference in 'scoped' modifiers or '[UnscopedRef]' attributes.
+            Diagnostic(ErrorCode.ERR_InterceptorScopedMismatch, "InterceptsLocation").WithArguments("S.GetSpan()", "S.Intercept()").WithLocation(6, 6));
+    }
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86696")]
+    public void ScopedMismatch_This_03()
+    {
+        // readonly instance method (this is scoped in S) intercepted by 'this in S' (unscoped)
+        var source = """
+            struct S
+            {
+                public int F;
+                static int s_dummy;
+                public readonly ref readonly int GetRef() => ref s_dummy;
+            }
+
+            static class Program
+            {
+                static ref readonly int Leak()
+                {
+                    S local = new S { F = 42 };
+                    return ref local.GetRef();
+                }
+
+                public static void Main()
+                {
+                    _ = ref Leak();
+                }
+            }
+            """;
+        var locations = GetInterceptableLocations(source);
+        var interceptor = $$"""
+            using System.Runtime.CompilerServices;
+
+            static class D
+            {
+                [InterceptsLocation({{GetAttributeArgs(locations[0]!)}})] // 1
+                public static ref readonly int Intercept(this in S s) => ref s.F;
+            }
+            """;
+        var comp = CreateCompilation([source, interceptor, s_attributesSource], parseOptions: RegularWithInterceptors, options: WithNullableEnable());
+        comp.VerifyEmitDiagnostics(
+            // (5,6): error CS9156: Cannot intercept call to 'S.GetRef()' with 'S.Intercept()' because of a difference in 'scoped' modifiers or '[UnscopedRef]' attributes.
+            Diagnostic(ErrorCode.ERR_InterceptorScopedMismatch, "InterceptsLocation").WithArguments("S.GetRef()", "S.Intercept()").WithLocation(5, 6));
+    }
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86696")]
+    public void ScopedMismatch_This_04()
+    {
+        // void return with ref/out ref-struct parameter
+        var source = """
+            ref struct RS
+            {
+                public ref int Ptr;
+                public RS(ref int ptr) => Ptr = ref ptr;
+            }
+
+            struct S
+            {
+                public void M1(ref RS r) { }
+                public void M2(out RS r) { r = default; }
+            }
+
+            static class Program
+            {
+                public static void Main()
+                {
+                    S s = default;
+                    int x = 0;
+                    RS r = new RS(ref x);
+                    s.M1(ref r);
+                    s.M2(out r);
+                }
+            }
+            """;
+        var locations = GetInterceptableLocations(CSharpTestSource.Parse(source, options: RegularWithInterceptors));
+        var interceptor = $$"""
+            using System.Runtime.CompilerServices;
+
+            static class D
+            {
+                [InterceptsLocation({{GetAttributeArgs(locations[0]!)}})] // 1
+                public static void Intercept1(this ref S s, ref RS r) { }
+
+                [InterceptsLocation({{GetAttributeArgs(locations[1]!)}})] // 2
+                public static void Intercept2(this ref S s, out RS r) { r = default; }
+            }
+            """;
+        var comp = CreateCompilation([source, interceptor, s_attributesSource], targetFramework: TargetFramework.Net90, parseOptions: RegularWithInterceptors, options: WithNullableEnable());
+        comp.VerifyEmitDiagnostics(
+            // (5,6): error CS9156: Cannot intercept call to 'S.M1(ref RS)' with 'S.Intercept1(ref RS)' because of a difference in 'scoped' modifiers or '[UnscopedRef]' attributes.
+            Diagnostic(ErrorCode.ERR_InterceptorScopedMismatch, "InterceptsLocation").WithArguments("S.M1(ref RS)", "S.Intercept1(ref RS)").WithLocation(5, 6),
+            // (8,6): error CS9156: Cannot intercept call to 'S.M2(out RS)' with 'S.Intercept2(out RS)' because of a difference in 'scoped' modifiers or '[UnscopedRef]' attributes.
+            Diagnostic(ErrorCode.ERR_InterceptorScopedMismatch, "InterceptsLocation").WithArguments("S.M2(out RS)", "S.Intercept2(out RS)").WithLocation(8, 6));
+    }
+
+    [Fact, CompilerTrait(CompilerFeature.Extensions), WorkItem("https://github.com/dotnet/roslyn/issues/86696")]
+    public void ScopedMismatch_This_05()
+    {
+        // Extension block interceptors and extension block targets
+        var source = """
+            S s = default;
+            _ = ref s.GetRef();
+            _ = ref s.GetExtRef();
+
+            RS rs = default;
+            _ = rs.GetValue();
+
+            struct S
+            {
+                public static int s_dummy;
+                public int F;
+                public ref int GetRef() => ref s_dummy;
+            }
+
+            ref struct RS
+            {
+                public int F;
+                public RS(int f) => F = f;
+            }
+
+            static class E
+            {
+                extension(scoped ref S s)
+                {
+                    public ref int GetExtRef() => ref S.s_dummy;
+                }
+
+                extension(scoped RS rs)
+                {
+                    public RS GetValue() => default;
+                }
+            }
+            """;
+        var locations = GetInterceptableLocations(CSharpTestSource.Parse(source, options: RegularPreviewWithInterceptors));
+        var interceptor = $$"""
+            using System.Runtime.CompilerServices;
+
+            static class Interceptors
+            {
+                extension(ref S s)
+                {
+                    [InterceptsLocation({{GetAttributeArgs(locations[0]!)}})] // 1
+                    public ref int Intercept1() => ref s.F;
+
+                    [InterceptsLocation({{GetAttributeArgs(locations[1]!)}})] // 2
+                    public ref int Intercept2() => ref s.F;
+                }
+
+                extension(RS rs)
+                {
+                    [InterceptsLocation({{GetAttributeArgs(locations[2]!)}})] // 3
+                    public RS Intercept3() => rs;
+                }
+            }
+            """;
+        var comp = CreateCompilation([source, interceptor, s_attributesSource], parseOptions: RegularPreviewWithInterceptors, options: TestOptions.DebugExe.WithNullableContextOptions(NullableContextOptions.Enable));
+        comp.VerifyEmitDiagnostics(
+            // (7,10): error CS9156: Cannot intercept call to 'S.GetRef()' with 'S.Intercept1()' because of a difference in 'scoped' modifiers or '[UnscopedRef]' attributes.
+            Diagnostic(ErrorCode.ERR_InterceptorScopedMismatch, "InterceptsLocation").WithArguments("S.GetRef()", "S.Intercept1()").WithLocation(7, 10),
+            // (10,10): error CS9156: Cannot intercept call to 'E.extension(scoped ref S).GetExtRef()' with 'S.Intercept2()' because of a difference in 'scoped' modifiers or '[UnscopedRef]' attributes.
+            Diagnostic(ErrorCode.ERR_InterceptorScopedMismatch, "InterceptsLocation").WithArguments("E.extension(scoped ref S).GetExtRef()", "S.Intercept2()").WithLocation(10, 10),
+            // (16,10): error CS9156: Cannot intercept call to 'E.extension(scoped RS).GetValue()' with 'RS.Intercept3()' because of a difference in 'scoped' modifiers or '[UnscopedRef]' attributes.
+            Diagnostic(ErrorCode.ERR_InterceptorScopedMismatch, "InterceptsLocation").WithArguments("E.extension(scoped RS).GetValue()", "RS.Intercept3()").WithLocation(16, 10));
+    }
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86696")]
+    public void ScopedMismatch_This_06()
+    {
+        // Adding [UnscopedRef] on a ref 'this' of a ref struct allows cyclic self-assignment
+        var source = """
+            ref struct RS
+            {
+                public ref int Ptr;
+                public int Inline;
+                public RS(ref int ptr, int inline) { Ptr = ref ptr; Inline = inline; }
+                public void M() { }
+            }
+
+            static class Program
+            {
+                public static void Main()
+                {
+                    int dummy = 0;
+                    RS rs = new RS(ref dummy, 42);
+                    rs.M();
+                }
+            }
+            """;
+        var locations = GetInterceptableLocations(CSharpTestSource.Parse(source, options: RegularWithInterceptors));
+        var interceptor = $$"""
+            using System.Diagnostics.CodeAnalysis;
+            using System.Runtime.CompilerServices;
+
+            static class D
+            {
+                [InterceptsLocation({{GetAttributeArgs(locations[0]!)}})] // 1
+                public static void Intercept([UnscopedRef] this ref RS s)
+                {
+                    s.Ptr = ref s.Inline;
+                }
+            }
+            """;
+        var comp = CreateCompilation([source, interceptor, s_attributesSource], targetFramework: TargetFramework.Net90, parseOptions: RegularWithInterceptors, options: WithNullableEnable());
+        comp.VerifyEmitDiagnostics(
+            // (6,6): error CS9156: Cannot intercept call to 'RS.M()' with 'RS.Intercept()' because of a difference in 'scoped' modifiers or '[UnscopedRef]' attributes.
+            Diagnostic(ErrorCode.ERR_InterceptorScopedMismatch, "InterceptsLocation").WithArguments("RS.M()", "RS.Intercept()").WithLocation(6, 6));
+    }
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86696")]
+    public void ScopedMismatch_This_07_Allowed()
+    {
+        var source = """
+            using System;
+            using System.Diagnostics.CodeAnalysis;
+
+            struct S
+            {
+                public int F;
+                static int s_dummy;
+
+                public ref int GetRef() => ref s_dummy;
+                [UnscopedRef] public ref int GetUnscopedRef() => ref F;
+                public void WithIntRef(ref int x) { }
+            }
+
+            static class Program
+            {
+                public static void Main()
+                {
+                    S s = new S { F = 1 };
+                    ref int r1 = ref s.GetRef();
+                    ref int r2 = ref s.GetUnscopedRef();
+                    ref int r3 = ref s.GetUnscopedRef();
+                    int x = 0;
+                    s.WithIntRef(ref x);
+                    Console.Write($"{r1}{r2}{r3}{x}");
+                }
+            }
+            """;
+        var locations = GetInterceptableLocations(source);
+        var interceptor = $$"""
+            using System.Runtime.CompilerServices;
+
+            static class D
+            {
+                static int s_other = 2;
+
+                // Safe: scoped ref S -> scoped ref S on GetRef
+                [InterceptsLocation({{GetAttributeArgs(locations[0]!)}})]
+                public static ref int Intercept1(this scoped ref S s) => ref s_other;
+
+                // Safe: matching [UnscopedRef] with unscoped 'this ref S'
+                [InterceptsLocation({{GetAttributeArgs(locations[1]!)}})]
+                public static ref int Intercept2(this ref S s) => ref s.F;
+
+                // Safe: narrowing [UnscopedRef] -> 'scoped ref S'
+                [InterceptsLocation({{GetAttributeArgs(locations[2]!)}})]
+                public static ref int Intercept3(this scoped ref S s) => ref s_other;
+
+                // Safe: void return and non-ref-struct 'ref int' parameter
+                [InterceptsLocation({{GetAttributeArgs(locations[3]!)}})]
+                public static void Intercept4(this ref S s, ref int x) { x = s.F + 3; }
+            }
+            """;
+        var verifier = CompileAndVerify([source, interceptor, s_attributesSource, UnscopedRefAttributeDefinition], parseOptions: RegularWithInterceptors, expectedOutput: "2124", verify: Verification.Fails);
+        verifier.VerifyDiagnostics();
+    }
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86696")]
+    public void ScopedMismatch_This_08_ByValueRefStruct()
+    {
+        // A by-value receiver of a ref struct follows the same rules as a by-value ref struct parameter in an override.
+        var source = """
+            ref struct RS
+            {
+            }
+
+            static class E
+            {
+                extension(scoped RS rs)
+                {
+                    public void M1(ref int x) { }
+                    public void M2(in int x) { }
+                    public void M3(RS other) { }
+                    public void M4(ref RS other) { }
+                }
+            }
+
+            static class Program
+            {
+                public static void Main()
+                {
+                    RS rs = default;
+                    int x = 0;
+                    RS other = default;
+                    rs.M1(ref x);
+                    rs.M2(in x);
+                    rs.M3(other);
+                    rs.M4(ref other);
+                }
+            }
+            """;
+        var locations = GetInterceptableLocations(CSharpTestSource.Parse(source, options: RegularWithInterceptors));
+        var interceptor = $$"""
+            using System.Runtime.CompilerServices;
+
+            static class D
+            {
+                [InterceptsLocation({{GetAttributeArgs(locations[0]!)}})]
+                public static void Intercept1(this RS rs, ref int x) { }
+
+                [InterceptsLocation({{GetAttributeArgs(locations[1]!)}})]
+                public static void Intercept2(this RS rs, in int x) { }
+
+                [InterceptsLocation({{GetAttributeArgs(locations[2]!)}})]
+                public static void Intercept3(this RS rs, RS other) { }
+
+                [InterceptsLocation({{GetAttributeArgs(locations[3]!)}})] // 1
+                public static void Intercept4(this RS rs, ref RS other) { }
+            }
+            """;
+        var comp = CreateCompilation([source, interceptor, s_attributesSource], parseOptions: RegularPreviewWithInterceptors, options: WithNullableEnable());
+        comp.VerifyEmitDiagnostics(
+            // (14,6): error CS9156: Cannot intercept call to 'E.extension(scoped RS).M4(ref RS)' with 'RS.Intercept4(ref RS)' because of a difference in 'scoped' modifiers or '[UnscopedRef]' attributes.
+            Diagnostic(ErrorCode.ERR_InterceptorScopedMismatch, "InterceptsLocation").WithArguments("E.extension(scoped RS).M4(ref RS)", "RS.Intercept4(ref RS)").WithLocation(14, 6));
+
+        // Same results for the equivalent overrides.
+        var overrides = """
+            ref struct RS
+            {
+            }
+
+            abstract class B
+            {
+                public abstract void M1(scoped RS rs, ref int x);
+                public abstract void M2(scoped RS rs, in int x);
+                public abstract void M3(scoped RS rs, RS other);
+                public abstract void M4(scoped RS rs, ref RS other);
+            }
+
+            class C : B
+            {
+                public override void M1(RS rs, ref int x) { }
+                public override void M2(RS rs, in int x) { }
+                public override void M3(RS rs, RS other) { }
+                public override void M4(RS rs, ref RS other) { }
+            }
+            """;
+        CreateCompilation(overrides).VerifyDiagnostics(
+            // (18,26): error CS8987: The 'scoped' modifier of parameter 'rs' doesn't match overridden or implemented member.
+            //     public override void M4(RS rs, ref RS other) { }
+            Diagnostic(ErrorCode.ERR_ScopedMismatchInParameterOfOverrideOrImplementation, "M4").WithArguments("rs").WithLocation(18, 26));
+    }
+
     [Fact]
     public void ReferenceEquals_01()
     {
