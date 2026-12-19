@@ -414,5 +414,354 @@ build_property.Property2 = def456
                 File.Delete(currentDirectoryTarget);
             }
         }
+
+        [Fact]
+        [WorkItem("https://github.com/dotnet/roslyn/issues/86593")]
+        public void RelativeSectionsAndConfigRelativePathOptionsRoundTrip()
+        {
+            using var temp = new TempRoot();
+            var projectDir = temp.CreateDirectory();
+            var objDir = projectDir.CreateDirectory("obj");
+            var componentsDir = projectDir.CreateDirectory("Components");
+            var resourcesDir = projectDir.CreateDirectory("Resources");
+            var configPath = Path.Combine(objDir.Path, "test.GeneratedMSBuildEditorConfig.editorconfig");
+
+            var counterFile = Path.Combine(componentsDir.Path, "Counter.razor");
+            var specialFile = Path.Combine(componentsDir.Path, "{My#Comp}[1].razor");
+            var generatedInObj = Path.Combine(objDir.Path, "Generated.cs");
+            var manifestFile = Path.Combine(projectDir.Path, "app.manifest");
+            var projectDirWithSlash = projectDir.Path + Path.DirectorySeparatorChar;
+            var objDirWithSlash = objDir.Path + Path.DirectorySeparatorChar;
+            var resourcesDirWithSlash = resourcesDir.Path + Path.DirectorySeparatorChar;
+
+            var propertyItems = new ITaskItem[]
+            {
+                MSBuildUtil.CreateTaskItem("ProjectDir", new Dictionary<string, string>
+                {
+                    ["Value"] = projectDirWithSlash,
+                    ["ConfigRelativePath"] = "true",
+                }),
+                MSBuildUtil.CreateTaskItem("MSBuildProjectDirectory", new Dictionary<string, string>
+                {
+                    ["Value"] = projectDir.Path,
+                    ["ConfigRelativePath"] = "true",
+                }),
+                MSBuildUtil.CreateTaskItem("IntermediateOutputPath", new Dictionary<string, string>
+                {
+                    ["Value"] = objDirWithSlash,
+                    ["ConfigRelativePath"] = "true",
+                }),
+                MSBuildUtil.CreateTaskItem("IntermediateOutputDirNoSlash", new Dictionary<string, string>
+                {
+                    ["Value"] = objDir.Path,
+                    ["ConfigRelativePath"] = "true",
+                }),
+                MSBuildUtil.CreateTaskItem("ApplicationManifest", new Dictionary<string, string>
+                {
+                    ["Value"] = manifestFile,
+                    ["ConfigRelativePath"] = "true",
+                }),
+                MSBuildUtil.CreateTaskItem("EmptyPath", new Dictionary<string, string>
+                {
+                    ["Value"] = string.Empty,
+                    ["ConfigRelativePath"] = "true",
+                }),
+                MSBuildUtil.CreateTaskItem("RelativeManifest", new Dictionary<string, string>
+                {
+                    ["Value"] = "app.manifest",
+                    ["ConfigRelativePath"] = "true",
+                }),
+                MSBuildUtil.CreateTaskItem("UnmarkedPath", new Dictionary<string, string>
+                {
+                    ["Value"] = projectDirWithSlash,
+                }),
+            };
+
+            var metadataItems = new ITaskItem[]
+            {
+                new TaskItem(counterFile, new Dictionary<string, string>
+                {
+                    ["ItemType"] = "AdditionalFiles",
+                    ["MetadataName"] = "TargetPath",
+                    ["TargetPath"] = "Components/Counter.razor",
+                }),
+                new TaskItem(Path.Combine(componentsDir.Path, "sub", "..", "Counter.razor"), new Dictionary<string, string>
+                {
+                    ["ItemType"] = "AdditionalFiles",
+                    ["MetadataName"] = "CustomDir",
+                    ["CustomDir"] = resourcesDirWithSlash,
+                    ["ConfigRelativePath"] = "true",
+                }),
+                new TaskItem(specialFile, new Dictionary<string, string>
+                {
+                    ["ItemType"] = "AdditionalFiles",
+                    ["MetadataName"] = "CustomDir",
+                    ["CustomDir"] = "Components/",
+                    ["ConfigRelativePath"] = "true",
+                }),
+                new TaskItem(generatedInObj, new Dictionary<string, string>
+                {
+                    ["ItemType"] = "Compile",
+                    ["MetadataName"] = "Custom",
+                    ["Custom"] = "val",
+                }),
+            };
+
+            var configTask = new GenerateMSBuildEditorConfig
+            {
+                PropertyItems = propertyItems,
+                MetadataItems = metadataItems,
+                FileName = new TaskItem(configPath),
+            };
+            Assert.True(configTask.Execute());
+
+            Assert.Equal($"""
+                is_global = true
+                config_relative_path.build_property.ProjectDir = ../
+                config_relative_path.build_property.MSBuildProjectDirectory = ..
+                config_relative_path.build_property.IntermediateOutputPath = ./
+                config_relative_path.build_property.IntermediateOutputDirNoSlash = .
+                config_relative_path.build_property.ApplicationManifest = ../app.manifest
+                build_property.EmptyPath ={" "}
+                build_property.RelativeManifest = app.manifest
+                build_property.UnmarkedPath = {projectDirWithSlash}
+
+                [../Components/Counter.razor]
+                build_metadata.AdditionalFiles.TargetPath = Components/Counter.razor
+                config_relative_path.build_metadata.AdditionalFiles.CustomDir = ../Resources/
+
+                [../Components/{"\\{My\\#Comp\\}\\[1\\]"}.razor]
+                build_metadata.AdditionalFiles.CustomDir = Components/
+
+                [Generated.cs]
+                build_metadata.Compile.Custom = val
+
+                """, configTask.ConfigFileContents);
+
+            var parsed = AnalyzerConfig.Parse(configTask.ConfigFileContents, configPath);
+            var set = AnalyzerConfigSet.Create(new[] { parsed }, out var diagnostics);
+            Assert.Empty(diagnostics);
+
+            var globalOptions = set.GlobalConfigOptions.AnalyzerOptions;
+            Assert.Equal(projectDirWithSlash, globalOptions["build_property.projectdir"]);
+            Assert.Equal(projectDir.Path, globalOptions["build_property.msbuildprojectdirectory"]);
+            Assert.Equal(objDirWithSlash, globalOptions["build_property.intermediateoutputpath"]);
+            Assert.Equal(objDir.Path, globalOptions["build_property.intermediateoutputdirnoslash"]);
+            Assert.Equal(manifestFile, globalOptions["build_property.applicationmanifest"]);
+            Assert.Equal(string.Empty, globalOptions["build_property.emptypath"]);
+            Assert.Equal("app.manifest", globalOptions["build_property.relativemanifest"]);
+            Assert.Equal(projectDirWithSlash, globalOptions["build_property.unmarkedpath"]);
+
+            var counterOptions = set.GetOptionsForSourcePath(counterFile).AnalyzerOptions;
+            Assert.Equal("Components/Counter.razor", counterOptions["build_metadata.additionalfiles.targetpath"]);
+            Assert.Equal(resourcesDirWithSlash, counterOptions["build_metadata.additionalfiles.customdir"]);
+
+            var specialOptions = set.GetOptionsForSourcePath(specialFile).AnalyzerOptions;
+            Assert.Equal("Components/", specialOptions["build_metadata.additionalfiles.customdir"]);
+
+            var generatedOptions = set.GetOptionsForSourcePath(generatedInObj).AnalyzerOptions;
+            Assert.Equal("val", generatedOptions["build_metadata.compile.custom"]);
+        }
+
+        [Fact]
+        [WorkItem("https://github.com/dotnet/roslyn/issues/86593")]
+        public void UseRelativePathsFalseEmitsFullPaths()
+        {
+            using var temp = new TempRoot();
+            var projectDir = temp.CreateDirectory();
+            var objDir = projectDir.CreateDirectory("obj");
+            var configPath = Path.Combine(objDir.Path, "test.GeneratedMSBuildEditorConfig.editorconfig");
+            var sourceFile = Path.Combine(projectDir.Path, "File.cs");
+            var projectDirWithSlash = projectDir.Path + Path.DirectorySeparatorChar;
+
+            var configTask = new GenerateMSBuildEditorConfig
+            {
+                UseRelativePaths = false,
+                FileName = new TaskItem(configPath),
+                PropertyItems = new[]
+                {
+                    MSBuildUtil.CreateTaskItem("ProjectDir", new Dictionary<string, string>
+                    {
+                        ["Value"] = projectDirWithSlash,
+                        ["ConfigRelativePath"] = "true",
+                    }),
+                },
+                MetadataItems = new[]
+                {
+                    new TaskItem(sourceFile, new Dictionary<string, string>
+                    {
+                        ["ItemType"] = "AdditionalFiles",
+                        ["MetadataName"] = "RelativeDir",
+                        ["RelativeDir"] = projectDirWithSlash,
+                        ["ConfigRelativePath"] = "true",
+                    }),
+                },
+            };
+            Assert.True(configTask.Execute());
+
+            var expectedSection = sourceFile.Replace('\\', '/');
+            Assert.Equal($"""
+                is_global = true
+                build_property.ProjectDir = {projectDirWithSlash}
+
+                [{expectedSection}]
+                build_metadata.AdditionalFiles.RelativeDir = {projectDirWithSlash}
+
+                """, configTask.ConfigFileContents);
+        }
+
+        [Fact]
+        [WorkItem("https://github.com/dotnet/roslyn/issues/86593")]
+        public void DuplicatePropertyAndMetadataUseConfigRelativePathWhenAnyRegistrationOptsIn()
+        {
+            using var temp = new TempRoot();
+            var projectDir = temp.CreateDirectory();
+            var objDir = projectDir.CreateDirectory("obj");
+            var configPath = Path.Combine(objDir.Path, "test.GeneratedMSBuildEditorConfig.editorconfig");
+            var sourceFile = Path.Combine(projectDir.Path, "File.resx");
+            var projectDirWithSlash = projectDir.Path + Path.DirectorySeparatorChar;
+
+            var configTask = new GenerateMSBuildEditorConfig
+            {
+                FileName = new TaskItem(configPath),
+                PropertyItems = new[]
+                {
+                    // Duplicate registration where one omits ConfigRelativePath: both emit config_relative_path.
+                    MSBuildUtil.CreateTaskItem("ProjectDir", new Dictionary<string, string>
+                    {
+                        ["Value"] = projectDirWithSlash,
+                        ["ConfigRelativePath"] = "true",
+                    }),
+                    MSBuildUtil.CreateTaskItem("ProjectDir", new Dictionary<string, string>
+                    {
+                        ["Value"] = projectDirWithSlash,
+                    }),
+                    MSBuildUtil.CreateTaskItem("MixedOptInDir", new Dictionary<string, string>
+                    {
+                        ["Value"] = projectDirWithSlash,
+                        ["ConfigRelativePath"] = "true",
+                    }),
+                    MSBuildUtil.CreateTaskItem("MixedOptInDir", new Dictionary<string, string>
+                    {
+                        ["Value"] = projectDirWithSlash,
+                        ["ConfigRelativePath"] = "false",
+                    }),
+                },
+                MetadataItems = new[]
+                {
+                    new TaskItem(sourceFile, new Dictionary<string, string>
+                    {
+                        ["ItemType"] = "AdditionalFiles",
+                        ["MetadataName"] = "RelativeDir",
+                        ["RelativeDir"] = projectDirWithSlash,
+                        ["ConfigRelativePath"] = "true",
+                    }),
+                    new TaskItem(sourceFile, new Dictionary<string, string>
+                    {
+                        ["ItemType"] = "AdditionalFiles",
+                        ["MetadataName"] = "RelativeDir",
+                        ["RelativeDir"] = projectDirWithSlash,
+                    }),
+                },
+            };
+            Assert.True(configTask.Execute());
+
+            Assert.Equal($"""
+                is_global = true
+                config_relative_path.build_property.ProjectDir = ../
+                config_relative_path.build_property.ProjectDir = ../
+                config_relative_path.build_property.MixedOptInDir = ../
+                config_relative_path.build_property.MixedOptInDir = ../
+
+                [../File.resx]
+                config_relative_path.build_metadata.AdditionalFiles.RelativeDir = ../
+                config_relative_path.build_metadata.AdditionalFiles.RelativeDir = ../
+
+                """, configTask.ConfigFileContents);
+        }
+
+        [ConditionalFact(typeof(WindowsOnly))]
+        [WorkItem("https://github.com/dotnet/roslyn/issues/86593")]
+        public void WindowsCrossDriveAndCasingBehavior()
+        {
+            using var temp = new TempRoot();
+            var rootDir = temp.CreateDirectory();
+            var repoDir = rootDir.CreateDirectory("repo");
+            var objDir = repoDir.CreateDirectory("obj");
+            var rawConfigPath = Path.Combine(objDir.Path, "test.GeneratedMSBuildEditorConfig.editorconfig");
+            var lowerDriveConfigPath = char.ToLowerInvariant(rawConfigPath[0]) + rawConfigPath.Substring(1);
+            var upperDriveRepoPath = char.ToUpperInvariant(repoDir.Path[0]) + repoDir.Path.Substring(1);
+            var upperCaseRepoSegmentPath = Path.Combine(
+                char.ToUpperInvariant(rootDir.Path[0]) + rootDir.Path.Substring(1),
+                "Repo",
+                "File2.cs");
+            var otherDriveLetter = char.ToUpperInvariant(rawConfigPath[0]) == 'Z' ? 'Y' : 'Z';
+            var otherDriveDir = $@"{otherDriveLetter}:\other\proj\";
+            var otherDriveFile = $@"{otherDriveLetter}:\other\File3.cs";
+            var file1 = Path.Combine(upperDriveRepoPath, "File1.cs");
+
+            var configTask = new GenerateMSBuildEditorConfig
+            {
+                FileName = new TaskItem(lowerDriveConfigPath),
+                PropertyItems = new[]
+                {
+                    MSBuildUtil.CreateTaskItem("SameDriveDifferentLetterCase", new Dictionary<string, string>
+                    {
+                        ["Value"] = upperDriveRepoPath + @"\",
+                        ["ConfigRelativePath"] = "true",
+                    }),
+                    MSBuildUtil.CreateTaskItem("OtherDrive", new Dictionary<string, string>
+                    {
+                        ["Value"] = otherDriveDir,
+                        ["ConfigRelativePath"] = "true",
+                    }),
+                },
+                MetadataItems = new[]
+                {
+                    MSBuildUtil.CreateTaskItem(file1, new Dictionary<string, string>
+                    {
+                        ["ItemType"] = "Compile",
+                        ["MetadataName"] = "Meta",
+                        ["Meta"] = "v1",
+                    }),
+                    MSBuildUtil.CreateTaskItem(upperCaseRepoSegmentPath, new Dictionary<string, string>
+                    {
+                        ["ItemType"] = "Compile",
+                        ["MetadataName"] = "Meta",
+                        ["Meta"] = "v2",
+                    }),
+                    MSBuildUtil.CreateTaskItem(otherDriveFile, new Dictionary<string, string>
+                    {
+                        ["ItemType"] = "Compile",
+                        ["MetadataName"] = "Meta",
+                        ["Meta"] = "v3",
+                    }),
+                },
+            };
+            Assert.True(configTask.Execute());
+
+            Assert.Equal($"""
+                is_global = true
+                config_relative_path.build_property.SameDriveDifferentLetterCase = ../
+                build_property.OtherDrive = {otherDriveDir}
+
+                [../File1.cs]
+                build_metadata.Compile.Meta = v1
+
+                [../../Repo/File2.cs]
+                build_metadata.Compile.Meta = v2
+
+                [{otherDriveLetter}:/other/File3.cs]
+                build_metadata.Compile.Meta = v3
+
+                """, configTask.ConfigFileContents);
+
+            var parsed = AnalyzerConfig.Parse(configTask.ConfigFileContents, lowerDriveConfigPath);
+            var set = AnalyzerConfigSet.Create(new[] { parsed }, out var diagnostics);
+            Assert.Empty(diagnostics);
+            Assert.Equal("v1", set.GetOptionsForSourcePath(file1).AnalyzerOptions["build_metadata.compile.meta"]);
+            Assert.Equal("v2", set.GetOptionsForSourcePath(upperCaseRepoSegmentPath).AnalyzerOptions["build_metadata.compile.meta"]);
+            Assert.Equal("v3", set.GetOptionsForSourcePath(otherDriveFile).AnalyzerOptions["build_metadata.compile.meta"]);
+        }
     }
 }

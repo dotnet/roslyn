@@ -444,6 +444,76 @@ namespace Microsoft.CodeAnalysis.BuildTasks.UnitTests
         }
 
         [Theory]
+        [CombinatorialData]
+        [WorkItem("https://github.com/dotnet/roslyn/issues/86593")]
+        public void GenerateEditorConfigWritesRelativePathsByDefaultAndCanOptOut(bool? useRelativePaths)
+        {
+            var projectDir = Temp.CreateDirectory();
+            var objDir = projectDir.CreateDirectory("obj");
+            var resourcesDir = projectDir.CreateDirectory("Resources");
+            var sourceFile = Path.Combine(projectDir.Path, "Component.razor");
+            var configFile = Path.Combine(objDir.Path, "TestProj.GeneratedMSBuildEditorConfig.editorconfig");
+            var projectDirWithSlash = projectDir.Path + Path.DirectorySeparatorChar;
+            var objDirWithSlash = objDir.Path + Path.DirectorySeparatorChar;
+            var resourcesDirWithSlash = resourcesDir.Path + Path.DirectorySeparatorChar;
+            var optOutProperty = useRelativePaths.HasValue
+                ? $"<GenerateMSBuildEditorConfigFileUseRelativePaths>{useRelativePaths.Value}</GenerateMSBuildEditorConfigFileUseRelativePaths>"
+                : string.Empty;
+
+            using var xmlReader = XmlReader.Create(new StringReader($"""
+                <Project>
+                    <PropertyGroup>
+                        <IntermediateOutputPath>{objDirWithSlash}</IntermediateOutputPath>
+                        <GeneratedMSBuildEditorConfigFile>{configFile}</GeneratedMSBuildEditorConfigFile>
+                        <ProjectDir>{projectDirWithSlash}</ProjectDir>
+                        <PlainProp>hello</PlainProp>
+                        {optOutProperty}
+                    </PropertyGroup>
+                    <Import Project="Microsoft.Managed.Core.targets" />
+                    <ItemGroup>
+                        <AdditionalFiles Include="{sourceFile}" TargetPath="Component.razor" CustomDir="{resourcesDirWithSlash}" />
+                        <CompilerVisibleProperty Include="ProjectDir" ConfigRelativePath="true" />
+                        <CompilerVisibleProperty Include="PlainProp" />
+                        <CompilerVisibleItemMetadata Include="AdditionalFiles" MetadataName="TargetPath" />
+                        <CompilerVisibleItemMetadata Include="AdditionalFiles" MetadataName="CustomDir" ConfigRelativePath="true" />
+                    </ItemGroup>
+                </Project>
+                """));
+
+            var instance = CreateProjectInstance(xmlReader);
+            Assert.True(instance.Build(target: "GenerateMSBuildEditorConfigFile", GetTestLoggers()));
+
+            var actual = File.ReadAllText(configFile);
+            if (useRelativePaths != false)
+            {
+                Assert.Equal("""
+                    is_global = true
+                    config_relative_path.build_property.ProjectDir = ../
+                    build_property.PlainProp = hello
+
+                    [../Component.razor]
+                    build_metadata.AdditionalFiles.TargetPath = Component.razor
+                    config_relative_path.build_metadata.AdditionalFiles.CustomDir = ../Resources/
+
+                    """, actual);
+            }
+            else
+            {
+                var expectedSection = sourceFile.Replace('\\', '/');
+                Assert.Equal($"""
+                    is_global = true
+                    build_property.ProjectDir = {projectDirWithSlash}
+                    build_property.PlainProp = hello
+
+                    [{expectedSection}]
+                    build_metadata.AdditionalFiles.TargetPath = Component.razor
+                    build_metadata.AdditionalFiles.CustomDir = {resourcesDirWithSlash}
+
+                    """, actual);
+            }
+        }
+
+        [Theory]
         [InlineData(".NETFramework", "4.5", "7.3")]
         [InlineData(".NETFramework", "4.7.2", "7.3")]
         [InlineData(".NETFramework", "4.8", "7.3")]
@@ -980,7 +1050,13 @@ namespace Microsoft.CodeAnalysis.BuildTasks.UnitTests
 
         private static ProjectInstance CreateProjectInstance(XmlReader reader)
         {
-            Project proj = new Project(reader);
+            Project proj = new Project(
+                reader,
+                new Dictionary<string, string>
+                {
+                    ["RoslynTargetsPath"] = SdkIntegrationTests.GetRoslynTargetsPath(),
+                },
+                toolsVersion: null);
 
             // add a dummy prepare for build target
             proj.Xml.AddTarget("PrepareForBuild");
