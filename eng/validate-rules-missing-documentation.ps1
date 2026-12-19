@@ -11,7 +11,6 @@ $ErrorActionPreference="Stop"
 Write-Host "Building Microsoft.CodeAnalysis.Features"
 try {
   $configuration = "Release"
-  $msbuildEngine = "dotnet"
   $disablePipelineSetResult = $true
   . (Join-Path $PSScriptRoot "build-utils.ps1")
   Push-Location $RepoRoot

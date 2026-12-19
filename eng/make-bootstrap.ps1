@@ -14,14 +14,7 @@ param (
 Set-StrictMode -version 2.0
 $ErrorActionPreference="Stop"
 
-# Bootstrap uses dotnet MSBuild without changing the caller's cached build engine.
-$previousBuildTool = if (Test-Path variable:global:_BuildTool) { $global:_BuildTool } else { $null }
-if ($null -ne $previousBuildTool) {
-  Remove-Item variable:global:_BuildTool
-}
-
 try {
-  $msbuildEngine = "dotnet"
   # Do not reuse nodes that may have loaded a different C#/VB toolset.
   # https://github.com/dotnet/roslyn/issues/6211
   $nodeReuse = $false
@@ -101,11 +94,5 @@ catch {
   ExitWithExitCode 1
 }
 finally {
-  if ($null -ne $previousBuildTool) {
-    $global:_BuildTool = $previousBuildTool
-  }
-  elseif (Test-Path variable:global:_BuildTool) {
-    Remove-Item variable:global:_BuildTool
-  }
   Pop-Location
 }

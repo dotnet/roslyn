@@ -1,6 +1,5 @@
 [CmdletBinding(PositionalBinding=$false)]
 param([string]$configuration = "Debug",
-      [string]$msbuildEngine = "vs",
       [ValidatePattern('^[a-zA-Z]:$')][string]$baselineRootDrive = "p:",
       [ValidatePattern('^[a-zA-Z]:$')][string]$altRootDrive = "q:",
       [string]$bootstrapDir = "",
@@ -14,7 +13,6 @@ $ErrorActionPreference = "Stop"
 function Print-Usage() {
   Write-Host "Usage: test-determinism.ps1"
   Write-Host "  -configuration <value>    Build configuration ('Debug' or 'Release')"
-  Write-Host "  -msbuildEngine <value>    Msbuild engine to use to run build ('dotnet', 'vs', or unspecified)."
   Write-Host "  -bootstrapDir             Directory containing the bootstrap compiler"
   Write-Host "  -baselineRootDrive        The drive for the baseline and same-location repeat (via subst, default: p:)"
   Write-Host "  -altRootDrive             The drive we build on (via subst) for verifying pathmap implementation"
