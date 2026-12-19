@@ -1,0 +1,22 @@
+﻿RazorDocument - [0..29)::29 - [@using @class = System.String]
+    MarkupBlock - [0..29)::29
+        MarkupTextLiteral - [0..0)::0 - [] - Gen<Markup>
+            Marker;[];
+        CSharpCodeBlock - [0..29)::29
+            RazorUsingDirective - [0..29)::29
+                CSharpTransition - [0..1)::1 - Gen<None>
+                    Transition;[@];
+                RazorDirectiveBody - [1..29)::28
+                    CSharpStatementLiteral - [1..29)::28 - [using @class = System.String] - Gen<Import: @class = System.String;>
+                        Keyword;[using];
+                        Whitespace;[ ];
+                        Identifier;[@class];
+                        Whitespace;[ ];
+                        Assign;[=];
+                        Whitespace;[ ];
+                        Identifier;[System];
+                        Dot;[.];
+                        Identifier;[String];
+        MarkupTextLiteral - [29..29)::0 - [] - Gen<Markup>
+            Marker;[];
+    EndOfFile;[];
