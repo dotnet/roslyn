@@ -4253,7 +4253,6 @@ namespace Microsoft.CodeAnalysis.CSharp
                 var patternMethodCall = BindMethodGroupInvocation(
                     syntaxNode,
                     syntaxNode,
-                    methodName,
                     (BoundMethodGroup)boundAccess,
                     analyzedArguments,
                     bindingDiagnostics,

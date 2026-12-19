@@ -11467,7 +11467,7 @@ namespace Microsoft.CodeAnalysis.CSharp
 
                 foundApplicable = resolution.HasAnyApplicableMethod;
 
-                sliceAccess = BindMethodGroupInvocationCore(syntax, syntax, methodName, boundMethodGroup, analyzedArguments,
+                sliceAccess = BindMethodGroupInvocationCore(syntax, syntax, boundMethodGroup, analyzedArguments,
                     resolution, diagnostics, queryClause: null, out bool _)
                     .MakeCompilerGenerated();
 
@@ -11475,7 +11475,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             }
             else
             {
-                sliceAccess = BindMethodGroupInvocation(syntax, syntax, methodName, boundMethodGroup, analyzedArguments,
+                sliceAccess = BindMethodGroupInvocation(syntax, syntax, boundMethodGroup, analyzedArguments,
                     diagnostics, queryClause: null, ignoreNormalFormIfHasValidParamsParameter: true, anyApplicableCandidates: out foundApplicable,
                     disallowExpandedNonArrayParams: false,
                     acceptOnlyMethods: true)
@@ -11644,7 +11644,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                                       OverloadResolution.Options.InferWithDynamic)) == 0);
 
             return ResolveMethodGroup(
-                node, node.Syntax, node.Name, analyzedArguments, ref useSiteInfo,
+                node, node.Syntax, analyzedArguments, ref useSiteInfo,
                 options,
                 acceptOnlyMethods: acceptOnlyMethods,
                 returnRefKind: returnRefKind, returnType: returnType,
@@ -11654,7 +11654,6 @@ namespace Microsoft.CodeAnalysis.CSharp
         internal MethodGroupResolution ResolveMethodGroup(
             BoundMethodGroup node,
             SyntaxNode expression,
-            string memberName,
             AnalyzedArguments analyzedArguments,
             ref CompoundUseSiteInfo<AssemblySymbol> useSiteInfo,
             OverloadResolution.Options options,
@@ -11664,7 +11663,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             in CallingConventionInfo callingConventionInfo = default)
         {
             var methodResolution = ResolveMethodGroupInternal(
-                node, expression, memberName, analyzedArguments, ref useSiteInfo,
+                node, expression, analyzedArguments, ref useSiteInfo,
                 options,
                 acceptOnlyMethods: acceptOnlyMethods,
                 returnRefKind: returnRefKind, returnType: returnType,
@@ -11686,7 +11685,6 @@ namespace Microsoft.CodeAnalysis.CSharp
         private MethodGroupResolution ResolveMethodGroupInternal(
             BoundMethodGroup methodGroup,
             SyntaxNode expression,
-            string memberName,
             AnalyzedArguments analyzedArguments,
             ref CompoundUseSiteInfo<AssemblySymbol> useSiteInfo,
             OverloadResolution.Options options,
@@ -11708,7 +11706,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             }
 
             var extensionMethodResolution = ResolveExtension(
-                expression, memberName, analyzedArguments, methodGroup.ReceiverOpt, methodGroup.TypeArgumentsOpt, options,
+                expression, methodGroup.Name, analyzedArguments, methodGroup.ReceiverOpt, methodGroup.TypeArgumentsOpt, options,
                 returnRefKind: returnRefKind, returnType: returnType, ref useSiteInfo,
                 acceptOnlyMethods: acceptOnlyMethods,
                 in callingConvention);
