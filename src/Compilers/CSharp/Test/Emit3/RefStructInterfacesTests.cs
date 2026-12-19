@@ -29711,5 +29711,384 @@ public static class TestClass
 
             AssertEx.Equal("void TestStruct.TestExtensionMethod<TestStruct>()", extensionMethodSymbol.ReduceExtensionMethod(testStruct, null).ToTestDisplayString());
         }
+
+        [Fact]
+        [WorkItem("https://github.com/dotnet/roslyn/issues/86918")]
+        public void ClassConstraintWithAllowRefStruct_01()
+        {
+            var src = @"
+class B
+{
+    public void Deconstruct(out int x, out int y)
+    {
+        x = y = 0;
+        System.Console.Write(""Deconstruct"");
+    }
+}
+ 
+class Base<U>
+{
+    public virtual void M<T>(T value) where T : U, allows ref struct { }
+}
+ 
+class C : Base<B>
+{
+    public override void M<T>(T value)
+    {
+        value.Deconstruct(out _, out _);
+    }
+
+    static void Main()
+    {
+        new C().M(new D());
+    }
+}
+
+class D : B;
+";
+            var comp = CreateCompilation(src, targetFramework: s_targetFrameworkSupportingByRefLikeGenerics, options: TestOptions.ReleaseExe);
+            comp.VerifyDiagnostics(
+                // (20,9): error CS0029: Cannot implicitly convert type 'T' to 'B'
+                //         value.Deconstruct(out _, out _);
+                Diagnostic(ErrorCode.ERR_NoImplicitConv, "value").WithArguments("T", "B").WithLocation(20, 9)
+                );
+
+//            var verifier = CompileAndVerify(comp, expectedOutput: ExecutionConditionUtil.IsMonoOrCoreClr ? @"Deconstruct" : null, verify: ExecutionConditionUtil.IsMonoOrCoreClr ? Verification.Passes : Verification.Skipped).VerifyDiagnostics();
+//            verifier.VerifyIL("C.M<T>(T)",
+//@"
+//{
+//  // Code size       16 (0x10)
+//  .maxstack  3
+//  .locals init (int V_0,
+//            int V_1)
+//  IL_0000:  ldarg.1
+//  IL_0001:  box        ""T""
+//  IL_0006:  ldloca.s   V_0
+//  IL_0008:  ldloca.s   V_1
+//  IL_000a:  callvirt   ""void B.Deconstruct(out int, out int)""
+//  IL_000f:  ret
+//}
+//");
+        }
+
+        [Fact]
+        [WorkItem("https://github.com/dotnet/roslyn/issues/86918")]
+        public void ClassConstraintWithAllowRefStruct_02()
+        {
+            var src = @"
+class B
+{
+    public void Deconstruct(out int x, out int y)
+    {
+        x = y = 0;
+        System.Console.Write(""Deconstruct"");
+    }
+}
+ 
+class Base<U>
+{
+    public virtual void M<T>(T value) where T : U, allows ref struct { }
+}
+ 
+class C : Base<B>
+{
+    public override void M<T>(T value)
+    {
+        var (x, y) = value;
+    }
+
+    static void Main()
+    {
+        new C().M(new D());
+    }
+}
+
+class D : B;
+";
+            var comp = CreateCompilation(src, targetFramework: s_targetFrameworkSupportingByRefLikeGenerics, options: TestOptions.ReleaseExe);
+
+            static void verify(ModuleSymbol module)
+            {
+                var m = (MethodSymbol)module.GlobalNamespace.GetMember("C.M");
+                Assert.True(m.TypeParameters[0].AllowsRefLikeType);
+                Assert.True(m.TypeParameters[0].GetPublicSymbol().AllowsRefLikeType);
+            }
+
+            var verifier = CompileAndVerify(comp,
+                symbolValidator: verify, sourceSymbolValidator: verify,
+                expectedOutput: ExecutionConditionUtil.IsMonoOrCoreClr ? @"Deconstruct" : null,
+                verify: ExecutionConditionUtil.IsMonoOrCoreClr ? Verification.Passes : Verification.Skipped).VerifyDiagnostics();
+            verifier.VerifyIL("C.M<T>(T)",
+@"
+{
+  // Code size       16 (0x10)
+  .maxstack  3
+  .locals init (int V_0,
+            int V_1)
+  IL_0000:  ldarg.1
+  IL_0001:  box        ""T""
+  IL_0006:  ldloca.s   V_0
+  IL_0008:  ldloca.s   V_1
+  IL_000a:  callvirt   ""void B.Deconstruct(out int, out int)""
+  IL_000f:  ret
+}
+");
+        }
+
+        [Fact]
+        [WorkItem("https://github.com/dotnet/roslyn/issues/86918")]
+        public void ClassConstraintWithAllowRefStruct_03_Foreach()
+        {
+            var src = @"
+using System.Collections;
+using System.Collections.Generic;
+
+class B : IEnumerable<int>
+{
+    public IEnumerator<int> GetEnumerator()
+    {
+        yield return 42;
+    }
+
+    IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+}
+
+class Base<U>
+{
+    public virtual void M<T>(T value) where T : U, allows ref struct { }
+}
+
+class C : Base<B>
+{
+    public override void M<T>(T value)
+    {
+        foreach (var x in value)
+        {
+            System.Console.Write(x);
+        }
+    }
+
+    static void Main()
+    {
+        new C().M(new D());
+    }
+}
+
+class D : B;
+";
+
+            var comp = CreateCompilation(
+                src,
+                targetFramework: s_targetFrameworkSupportingByRefLikeGenerics,
+                options: TestOptions.ReleaseExe);
+
+            var verifier = CompileAndVerify(
+                comp,
+                expectedOutput: ExecutionConditionUtil.IsMonoOrCoreClr ? @"42" : null,
+                verify: ExecutionConditionUtil.IsMonoOrCoreClr
+                    ? Verification.Passes
+                    : Verification.Skipped).VerifyDiagnostics();
+
+            //Assert.DoesNotContain("box", verifier.VisualizeIL("C.M<T>(T)", realIL: true));
+        }
+
+        [Fact]
+        [WorkItem("https://github.com/dotnet/roslyn/issues/86918")]
+        public void ClassConstraintWithAllowRefStruct_04_Foreach()
+        {
+            var src = @"
+using System.Collections;
+using System.Collections.Generic;
+
+class B : IEnumerable<int>
+{
+    IEnumerator<int> IEnumerable<int>.GetEnumerator()
+    {
+        yield return 42;
+    }
+
+    IEnumerator IEnumerable.GetEnumerator() => ((IEnumerable<int>)this).GetEnumerator();
+}
+
+class Base<U>
+{
+    public virtual void M<T>(T value) where T : U, allows ref struct { }
+}
+
+class C : Base<B>
+{
+    public override void M<T>(T value)
+    {
+        foreach (var x in value)
+        {
+            System.Console.Write(x);
+        }
+    }
+
+    static void Main()
+    {
+        new C().M(new D());
+    }
+}
+
+class D : B;
+";
+            var comp = CreateCompilation(src, targetFramework: s_targetFrameworkSupportingByRefLikeGenerics, options: TestOptions.ReleaseExe);
+
+            CompileAndVerify(comp, expectedOutput: ExecutionConditionUtil.IsMonoOrCoreClr ? @"42" : null, verify: ExecutionConditionUtil.IsMonoOrCoreClr ? Verification.Passes : Verification.Skipped).VerifyDiagnostics();
+        }
+
+        [Fact]
+        public void ClassConstraintWithAllowRefStruct_05_ScopedOverride()
+        {
+            var src = @"
+class B { }
+
+class Base<U>
+{
+    public virtual ref int M<T>(scoped T value, ref int result) where T : U, allows ref struct
+        => ref result;
+}
+
+class C : Base<B>
+{
+    public override ref int M<T>(scoped T value, ref int result) => ref result;
+
+    static void Main()
+    {
+        int result = 42;
+        System.Console.Write(new C().M(new B(), ref result));
+    }
+}
+";
+            var comp = CreateCompilation(src, targetFramework: s_targetFrameworkSupportingByRefLikeGenerics, options: TestOptions.ReleaseExe);
+
+            CompileAndVerify(comp, expectedOutput: ExecutionConditionUtil.IsMonoOrCoreClr ? @"42" : null, verify: Verification.Skipped).VerifyDiagnostics();
+        }
+
+        [Fact]
+        public void ClassConstraintWithAllowRefStruct_06_ScopedOverride()
+        {
+            var src = @"
+class B { }
+
+class Base<U>
+{
+    public virtual ref int M<T>(scoped T value, ref int result) where T : U, allows ref struct
+        => ref result;
+}
+
+class C : Base<B>
+{
+    public override ref int M<T>(T value, ref int result) => ref result;
+
+    static void Main()
+    {
+        int result = 42;
+        System.Console.Write(new C().M(new B(), ref result));
+    }
+}
+";
+            var comp = CreateCompilation(src, targetFramework: s_targetFrameworkSupportingByRefLikeGenerics, options: TestOptions.ReleaseExe);
+            comp.VerifyDiagnostics(
+                // (12,29): error CS8987: The 'scoped' modifier of parameter 'value' doesn't match overridden or implemented member.
+                //     public override ref int M<T>(T value, ref int result) => ref result;
+                Diagnostic(ErrorCode.ERR_ScopedMismatchInParameterOfOverrideOrImplementation, "M").WithArguments("value").WithLocation(12, 29)
+                );
+
+            //CompileAndVerify(comp, expectedOutput: ExecutionConditionUtil.IsMonoOrCoreClr ? @"42" : null, verify: Verification.Skipped).VerifyDiagnostics();
+        }
+
+        [Fact]
+        public void ClassConstraintWithAllowRefStruct_07_ScopedImplementation()
+        {
+            var src = @"
+class B { }
+
+interface IBase<U>
+{
+    ref int M<T>(scoped T value, ref int result) where T : U, allows ref struct;
+}
+
+class C1 : IBase<B>
+{
+#line 100
+    public ref int M<T>(scoped T value, ref int result) where T : B => ref result;
+}
+
+class C2 : IBase<B>
+{
+#line 200
+    public ref int M<T>(scoped T value, ref int result) where T : B, allows ref struct => ref result;
+}
+
+class C3 : IBase<B>
+{
+#line 300
+    ref int IBase<B>.M<T>(scoped T value, ref int result) => ref result;
+}
+";
+            var comp = CreateCompilation(src, targetFramework: s_targetFrameworkSupportingByRefLikeGenerics);
+            comp.VerifyDiagnostics(
+                // (100,20): error CS0425: The constraints for type parameter 'T' of method 'C1.M<T>(scoped T, ref int)' must match the constraints for type parameter 'T' of interface method 'IBase<B>.M<T>(scoped T, ref int)'. Consider using an explicit interface implementation instead.
+                //     public ref int M<T>(scoped T value, ref int result) where T : B => ref result;
+                Diagnostic(ErrorCode.ERR_ImplBadConstraints, "M").WithArguments("T", "C1.M<T>(scoped T, ref int)", "T", "IBase<B>.M<T>(scoped T, ref int)").WithLocation(100, 20),
+                // (100,25): error CS9048: The 'scoped' modifier can be used for refs and ref struct values only.
+                //     public ref int M<T>(scoped T value, ref int result) where T : B => ref result;
+                Diagnostic(ErrorCode.ERR_ScopedRefAndRefStructOnly, "scoped T value").WithLocation(100, 25),
+                // (200,22): error CS9243: Cannot allow ref structs for a type parameter known from other constraints to be a class
+                //     public ref int M<T>(scoped T value, ref int result) where T : B, allows ref struct => ref result;
+                Diagnostic(ErrorCode.ERR_ClassIsCombinedWithRefStruct, "T").WithLocation(200, 22)
+                );
+        }
+
+        [Fact]
+        public void ClassConstraintWithAllowRefStruct_08_ScopedImplementation()
+        {
+            var src = @"
+class B { }
+
+interface IBase<U>
+{
+    ref int M<T>(scoped T value, ref int result) where T : U, allows ref struct;
+}
+
+class C1 : IBase<B>
+{
+#line 100
+    public ref int M<T>(T value, ref int result) where T : B => ref result;
+}
+
+class C2 : IBase<B>
+{
+#line 200
+    public ref int M<T>(T value, ref int result) where T : B, allows ref struct => ref result;
+}
+
+class C3 : IBase<B>
+{
+#line 300
+    ref int IBase<B>.M<T>(T value, ref int result) => ref result;
+}
+";
+            var comp = CreateCompilation(src, targetFramework: s_targetFrameworkSupportingByRefLikeGenerics);
+            comp.VerifyDiagnostics(
+                // (100,20): error CS0425: The constraints for type parameter 'T' of method 'C1.M<T>(T, ref int)' must match the constraints for type parameter 'T' of interface method 'IBase<B>.M<T>(scoped T, ref int)'. Consider using an explicit interface implementation instead.
+                //     public ref int M<T>(T value, ref int result) where T : B => ref result;
+                Diagnostic(ErrorCode.ERR_ImplBadConstraints, "M").WithArguments("T", "C1.M<T>(T, ref int)", "T", "IBase<B>.M<T>(scoped T, ref int)").WithLocation(100, 20),
+                // (100,20): error CS8987: The 'scoped' modifier of parameter 'value' doesn't match overridden or implemented member.
+                //     public ref int M<T>(T value, ref int result) where T : B => ref result;
+                Diagnostic(ErrorCode.ERR_ScopedMismatchInParameterOfOverrideOrImplementation, "M").WithArguments("value").WithLocation(100, 20),
+                // (200,20): error CS8987: The 'scoped' modifier of parameter 'value' doesn't match overridden or implemented member.
+                //     public ref int M<T>(T value, ref int result) where T : B, allows ref struct => ref result;
+                Diagnostic(ErrorCode.ERR_ScopedMismatchInParameterOfOverrideOrImplementation, "M").WithArguments("value").WithLocation(200, 20),
+                // (200,22): error CS9243: Cannot allow ref structs for a type parameter known from other constraints to be a class
+                //     public ref int M<T>(T value, ref int result) where T : B, allows ref struct => ref result;
+                Diagnostic(ErrorCode.ERR_ClassIsCombinedWithRefStruct, "T").WithLocation(200, 22),
+                // (300,22): error CS8987: The 'scoped' modifier of parameter 'value' doesn't match overridden or implemented member.
+                //     ref int IBase<B>.M<T>(T value, ref int result) => ref result;
+                Diagnostic(ErrorCode.ERR_ScopedMismatchInParameterOfOverrideOrImplementation, "M").WithArguments("value").WithLocation(300, 22)
+                );
+        }
     }
 }
