@@ -101,6 +101,39 @@ internal abstract class AbstractRemoveUnnecessaryAsyncModifierDiagnosticAnalyzer
 
             var seenAwait = false;
 
+            // An expression body is the single returned value.
+            var expressionBody = methodLike switch
+            {
+                AnonymousFunctionExpressionSyntax anonymousFunction => anonymousFunction.ExpressionBody,
+                MethodDeclarationSyntax methodDeclaration => methodDeclaration.ExpressionBody?.Expression,
+                LocalFunctionStatementSyntax localFunction => localFunction.ExpressionBody?.Expression,
+                _ => null,
+            };
+
+            // Removing 'async' wraps each returned value in a task (for example 'Task.FromResult<T>(value)').  If the
+            // return type contains an anonymous type, 'T' can't be written, so it has to be inferred from the returned
+            // values instead.  This is the type those values must have, or null if 'T' can be written.
+            ITypeSymbol? inferredResultType = null;
+            var cannotWrapReturnedValues = false;
+
+            var methodSymbol = methodLike is AnonymousFunctionExpressionSyntax
+                ? semanticModel.GetSymbolInfo(methodLike, cancellationToken).Symbol as IMethodSymbol
+                : semanticModel.GetDeclaredSymbol(methodLike, cancellationToken) as IMethodSymbol;
+            var returnType = methodSymbol?.ReturnType;
+            if (returnType.ContainsAnonymousType())
+            {
+                // Only 'Task<T>' has a wrapping method whose type argument can be inferred ('Task.FromResult').
+                if (returnType is INamedTypeSymbol { TypeArguments: [var unwrappedReturnType] } namedReturnType &&
+                    namedReturnType.OriginalDefinition.Equals(semanticModel.Compilation.TaskOfTType()))
+                {
+                    inferredResultType = unwrappedReturnType;
+                }
+                else
+                {
+                    cannotWrapReturnedValues = true;
+                }
+            }
+
             while (currentMethodStack.TryPop(out var current))
             {
                 if (current != methodLike && IsMethodLike(current))
@@ -115,6 +148,17 @@ internal abstract class AbstractRemoveUnnecessaryAsyncModifierDiagnosticAnalyzer
                     // still need to see if we run into nested methods that need to be analyzed.
                     seenAwait = seenAwait || IsAwait(current);
 
+                    // 'Task<T>' is invariant, so the inferred type argument is only 'T' if every returned value has
+                    // exactly the type 'T'.
+                    var returnedValue = current == expressionBody
+                        ? expressionBody
+                        : (current as ReturnStatementSyntax)?.Expression;
+                    if (!seenAwait && !cannotWrapReturnedValues && inferredResultType != null && returnedValue != null &&
+                        !inferredResultType.Equals(semanticModel.GetTypeInfo(returnedValue, cancellationToken).Type))
+                    {
+                        cannotWrapReturnedValues = true;
+                    }
+
                     foreach (var child in current.ChildNodesAndTokens().Reverse())
                     {
                         if (child.AsNode(out var childNode))
@@ -123,7 +167,7 @@ internal abstract class AbstractRemoveUnnecessaryAsyncModifierDiagnosticAnalyzer
                 }
             }
 
-            if (!seenAwait)
+            if (!seenAwait && !cannotWrapReturnedValues)
             {
                 context.ReportDiagnostic(Diagnostic.Create(
                     this.Descriptor,
