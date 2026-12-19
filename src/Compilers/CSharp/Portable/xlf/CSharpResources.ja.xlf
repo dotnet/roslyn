@@ -2819,12 +2819,12 @@
       </trans-unit>
       <trans-unit id="ERR_UnionCaseForbiddenAttribute">
         <source>Cannot use this attribute on a union case value parameter.</source>
-        <target state="new">Cannot use this attribute on a union case value parameter.</target>
+        <target state="translated">この属性は、共用体ケース値パラメーターでは使用できません。</target>
         <note />
       </trans-unit>
       <trans-unit id="ERR_UnionCaseOptionalOrDefaultValueAttributes">
         <source>Cannot use an attribute that would make a union case value parameter optional or have a default value.</source>
-        <target state="new">Cannot use an attribute that would make a union case value parameter optional or have a default value.</target>
+        <target state="translated">共用体ケース値パラメーターを省略可能にしたり、既定値を設定したりする属性は使用できません。</target>
         <note />
       </trans-unit>
       <trans-unit id="ERR_UnionConstructorCallsDefaultConstructor">
@@ -3289,7 +3289,7 @@
       </trans-unit>
       <trans-unit id="IDS_FeatureUnionCaseAttributes">
         <source>attributes on union case types</source>
-        <target state="new">attributes on union case types</target>
+        <target state="translated">共用体ケース型の属性</target>
         <note />
       </trans-unit>
       <trans-unit id="IDS_FeatureUnions">
