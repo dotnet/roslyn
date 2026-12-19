@@ -5,6 +5,7 @@
 using System;
 using System.Collections.Frozen;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.CodeAnalysis.Classification;
@@ -118,6 +119,12 @@ internal static class QuickInfoContentBuilder
             {
                 foreach (var section in remainingSections)
                 {
+                    if (context.CollapsibleExceptions && section.Kind == QuickInfoSectionKinds.Exception)
+                    {
+                        elements.Add(CreateCollapsibleElement(section, navigationActionFactory));
+                        continue;
+                    }
+
                     foreach (var element in section.TaggedParts.ToInteractiveTextElements(navigationActionFactory))
                     {
                         elements.Add(element);
@@ -183,6 +190,20 @@ internal static class QuickInfoContentBuilder
         {
             elements.Dispose();
         }
+    }
+
+    private static QuickInfoCollapsibleElement CreateCollapsibleElement(QuickInfoSection section, INavigationActionFactory? navigationActionFactory)
+    {
+        // The section starts with its header text, and the lines after it go inside.
+        var parts = section.TaggedParts;
+        var headerIndex = 0;
+        while (headerIndex < parts.Length - 1 && parts[headerIndex].Tag != TextTags.Text)
+            headerIndex++;
+
+        var content = ImmutableArray.Create(parts, headerIndex + 1, parts.Length - headerIndex - 1);
+        return new QuickInfoCollapsibleElement(
+            parts[headerIndex].Text,
+            new QuickInfoContainerElement(QuickInfoContainerStyle.Stacked, content.ToInteractiveTextElements(navigationActionFactory)));
     }
 
     private static (Glyph symbolGlyph, bool addWarningGlyph) ComputeGlyphs(QuickInfoItem quickInfoItem)

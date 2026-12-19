@@ -24,7 +24,7 @@ internal static class IntellisenseQuickInfoBuilder
         INavigationActionFactory navigationActionFactory,
         CancellationToken cancellationToken)
     {
-        var context = new QuickInfoContentBuilderContext(document, classificationOptions, lineFormattingOptions, navigationActionFactory);
+        var context = new QuickInfoContentBuilderContext(document, classificationOptions, lineFormattingOptions, navigationActionFactory, collapsibleExceptions: true);
         var content = await QuickInfoContentBuilder.BuildInteractiveContentAsync(quickInfoItem, context, cancellationToken).ConfigureAwait(false);
 
         return new IntellisenseQuickInfoItem(trackingSpan, content.ToVsElement());

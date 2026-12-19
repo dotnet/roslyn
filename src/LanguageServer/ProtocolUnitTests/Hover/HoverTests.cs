@@ -90,6 +90,69 @@ public sealed class HoverTests(ITestOutputHelper testOutputHelper) : AbstractLan
     }
 
     [Theory, CombinatorialData]
+    public async Task TestGetHoverAsync_MarksExceptions(bool mutatingLspWorkspace, bool clientSupport)
+    {
+        var markup = """
+            class C
+            {
+                /// <summary>A great method</summary>
+                /// <exception cref="System.ArgumentNullException">value is null.</exception>
+                /// <exception cref="System.InvalidOperationException">The state is wrong.</exception>
+                void {|caret:M|}(string value) { }
+            }
+            """;
+        var clientCapabilities = new LSP.ClientCapabilities
+        {
+            TextDocument = new LSP.TextDocumentClientCapabilities { Hover = new RoslynHoverSetting { ContentFormat = [LSP.MarkupKind.Markdown], SupportsCollapsibleExceptions = clientSupport } }
+        };
+        await using var testLspServer = await CreateTestLspServerAsync(
+            markup, mutatingLspWorkspace, new InitializationOptions { ClientCapabilities = clientCapabilities });
+        var result = await RunGetHoverAsync(testLspServer, testLspServer.GetLocations("caret").Single());
+
+        var marker = clientSupport ? "\u200C" : "";
+        var expected =
+            "```csharp\nvoid C.M(string value)\n```\n  \n" +
+            "A great method  \n  \n" +
+            $"{marker}{WorkspacesResources.Exceptions_colon}  \n" +
+            "&nbsp;&nbsp;**System\\.ArgumentNullException**:&nbsp;value is null\\.  \n" +
+            $"&nbsp;&nbsp;**System\\.InvalidOperationException**:&nbsp;The state is wrong\\.{marker}  \n";
+
+        Assert.Equal(LSP.MarkupKind.Markdown, result.Contents.Fourth.Kind);
+        Assert.Equal(expected, result.Contents.Fourth.Value.ReplaceLineEndings("\n"));
+    }
+
+    [Theory, CombinatorialData]
+    public async Task TestGetHoverAsync_DoesNotMarkExceptionsWithoutMarkdown(bool mutatingLspWorkspace)
+    {
+        var markup = """
+            class C
+            {
+                /// <exception cref="System.ArgumentNullException">value is null.</exception>
+                void {|caret:M|}(string value) { }
+            }
+            """;
+        var clientCapabilities = new LSP.ClientCapabilities
+        {
+            TextDocument = new LSP.TextDocumentClientCapabilities { Hover = new RoslynHoverSetting { ContentFormat = [LSP.MarkupKind.PlainText], SupportsCollapsibleExceptions = true } }
+        };
+        await using var testLspServer = await CreateTestLspServerAsync(
+            markup, mutatingLspWorkspace, new InitializationOptions { ClientCapabilities = clientCapabilities });
+        var result = await RunGetHoverAsync(testLspServer, testLspServer.GetLocations("caret").Single());
+
+        var expected = $"""
+            void C.M(string value)
+
+            {WorkspacesResources.Exceptions_colon}
+              System.ArgumentNullException: value is null.
+
+            """;
+
+        var content = result.Contents.Fourth;
+        Assert.Equal(LSP.MarkupKind.PlainText, content.Kind);
+        Assert.Equal(expected.ReplaceLineEndings("\n"), content.Value.ReplaceLineEndings("\n"));
+    }
+
+    [Theory, CombinatorialData]
     public async Task TestGetHoverAsync(bool mutatingLspWorkspace)
     {
         var markup =
@@ -132,7 +195,7 @@ public sealed class HoverTests(ITestOutputHelper testOutputHelper) : AbstractLan
         var expectedLocation = testLspServer.GetLocations("caret").Single();
 
         var results = await RunGetHoverAsync(testLspServer, expectedLocation).ConfigureAwait(false);
-        VerifyVSContent(results, $"string A.Method(int i)|A great method|{WorkspacesResources.Exceptions_colon}|  System.NullReferenceException");
+        VerifyVSContent(results, $"string A.Method(int i)|A great method|{WorkspacesResources.Exceptions_colon}|  |System.NullReferenceException: Oh no!");
     }
 
     [Theory, CombinatorialData]
@@ -330,7 +393,7 @@ Remarks are cool too\.
 &nbsp;&nbsp;a string  
   
 {WorkspacesResources.Exceptions_colon}  
-&nbsp;&nbsp;System\.NullReferenceException  
+&nbsp;&nbsp;**System\.NullReferenceException**:&nbsp;Oh no\!  
 "), results.Contents.Fourth.Value);
     }
 
@@ -394,7 +457,7 @@ Remarks are cool too.
   a string
 
 {WorkspacesResources.Exceptions_colon}
-  System.NullReferenceException
+  System.NullReferenceException: Oh no!
 ".ReplaceLineEndings(), results.Contents.Fourth.Value.ReplaceLineEndings());
     }
 

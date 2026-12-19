@@ -20,4 +20,12 @@ internal sealed class RoslynHoverSetting : HoverSetting
     [JsonPropertyName("_roslyn_supportsCSharpDeclarationMarkers")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool SupportsCSharpDeclarationMarkers { get; set; }
+
+    /// <summary>
+    /// Whether the client recognizes the exceptions section of hover markdown wrapped in U+200C (zero-width non-joiner)
+    /// characters, and uses them to show the section collapsed.
+    /// </summary>
+    [JsonPropertyName("_roslyn_supportsCollapsibleExceptions")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool SupportsCollapsibleExceptions { get; set; }
 }
