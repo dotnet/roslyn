@@ -29711,5 +29711,113 @@ public static class TestClass
 
             AssertEx.Equal("void TestStruct.TestExtensionMethod<TestStruct>()", extensionMethodSymbol.ReduceExtensionMethod(testStruct, null).ToTestDisplayString());
         }
+
+        [Fact]
+        [WorkItem("https://github.com/dotnet/roslyn/issues/86918")]
+        public void ClassConstraintWithAllowRefStruct_01()
+        {
+            var src = @"
+class B
+{
+    public void Deconstruct(out int x, out int y)
+    {
+        x = y = 0;
+        System.Console.Write(""Deconstruct"");
+    }
+}
+ 
+class Base<U>
+{
+    public virtual void M<T>(T value) where T : U, allows ref struct { }
+}
+ 
+class C : Base<B>
+{
+    public override void M<T>(T value)
+    {
+        value.Deconstruct(out _, out _);
+    }
+
+    static void Main()
+    {
+        new C().M(new D());
+    }
+}
+
+class D : B;
+";
+            var comp = CreateCompilation(src, targetFramework: s_targetFrameworkSupportingByRefLikeGenerics, options: TestOptions.ReleaseExe);
+
+            var verifier = CompileAndVerify(comp, expectedOutput: ExecutionConditionUtil.IsMonoOrCoreClr ? @"Deconstruct" : null, verify: ExecutionConditionUtil.IsMonoOrCoreClr ? Verification.Passes : Verification.Skipped).VerifyDiagnostics();
+            verifier.VerifyIL("C.M<T>(T)",
+@"
+{
+  // Code size       16 (0x10)
+  .maxstack  3
+  .locals init (int V_0,
+            int V_1)
+  IL_0000:  ldarg.1
+  IL_0001:  box        ""T""
+  IL_0006:  ldloca.s   V_0
+  IL_0008:  ldloca.s   V_1
+  IL_000a:  callvirt   ""void B.Deconstruct(out int, out int)""
+  IL_000f:  ret
+}
+");
+        }
+
+        [Fact]
+        [WorkItem("https://github.com/dotnet/roslyn/issues/86918")]
+        public void ClassConstraintWithAllowRefStruct_02()
+        {
+            var src = @"
+class B
+{
+    public void Deconstruct(out int x, out int y)
+    {
+        x = y = 0;
+        System.Console.Write(""Deconstruct"");
+    }
+}
+ 
+class Base<U>
+{
+    public virtual void M<T>(T value) where T : U, allows ref struct { }
+}
+ 
+class C : Base<B>
+{
+    public override void M<T>(T value)
+    {
+        var (x, y) = value;
+    }
+
+    static void Main()
+    {
+        new C().M(new D());
+    }
+}
+
+class D : B;
+";
+            var comp = CreateCompilation(src, targetFramework: s_targetFrameworkSupportingByRefLikeGenerics, options: TestOptions.ReleaseExe);
+
+            var verifier = CompileAndVerify(comp, expectedOutput: ExecutionConditionUtil.IsMonoOrCoreClr ? @"Deconstruct" : null, verify: ExecutionConditionUtil.IsMonoOrCoreClr ? Verification.Passes : Verification.Skipped).VerifyDiagnostics();
+            verifier.VerifyIL("C.M<T>(T)",
+@"
+{
+  // Code size       16 (0x10)
+  .maxstack  3
+  .locals init (int V_0,
+            int V_1)
+  IL_0000:  ldarg.1
+  IL_0001:  box        ""T""
+  IL_0006:  ldloca.s   V_0
+  IL_0008:  ldloca.s   V_1
+  IL_000a:  callvirt   ""void B.Deconstruct(out int, out int)""
+  IL_000f:  ret
+}
+");
+        }
     }
 }

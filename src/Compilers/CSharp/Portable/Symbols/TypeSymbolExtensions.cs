@@ -584,7 +584,7 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
 
         internal static bool IsRefLikeOrAllowsRefLikeType(this TypeSymbol type)
         {
-            return type is { IsRefLikeType: true } or TypeParameterSymbol { AllowsRefLikeType: true };
+            return type is { IsRefLikeType: true } or TypeParameterSymbol { AllowsRefLikeType: true, IsReferenceType: false };
         }
 
         private static readonly string[] s_expressionsNamespaceName = { "Expressions", "Linq", MetadataHelpers.SystemString, "" };
