@@ -168,30 +168,34 @@ namespace Microsoft.NET.Sdk.Razor.SourceGenerators
                 .WithTrackingName("DiscoverySyntaxTrees")
                 .Collect();
 
-            var compilationForDiscovery = compilation.Combine(discoverySyntaxTrees);
+            // Share the reference comparison between source and metadata-reference discovery.
+            var referencesCompilation = compilation
+                .WithLambdaComparer(static (oldCompilation, newCompilation) =>
+                    oldCompilation is not null && newCompilation is not null &&
+                    AreMetadataReferencesEquivalentForTagHelperDiscovery(oldCompilation, newCompilation))
+                .WithTrackingName("TagHelperDiscoveryReferences");
+
+            // Everything source discovery depends on. The references and syntax tree stages keep their previous
+            // instances when an edit doesn't affect discovery, so default equality is enough to compare the key.
+            var compilationForDiscovery = referencesCompilation
+                .Combine(discoverySyntaxTrees)
+                .Combine(compilation.Select(static (compilation, _) =>
+                    (compilation.AssemblyName, compilation.Options, Script: compilation.ScriptCompilationInfo is null ? null : compilation)))
+                .Combine(compilation)
+                .WithLambdaComparer(static (a, b) => a.Left.Equals(b.Left))
+                .Select(static (pair, _) => pair.Right)
+                .WithTrackingName("TagHelperDiscoveryCompilation");
 
             // fastDiscovery: tag helpers in the standard compilation, which -- once the split decls are
             // added via pre-compilation output -- already contains every splittable component. It only runs
             // when nothing fell back: a fallback type's pre-compilation shell has no base type or members,
             // so components that inherit from it (or use its nested types) would be discovered wrongly
             // here. slowDiscovery owns the whole assembly in that case.
-            // Compare before discovery so body-only edits can reuse the existing descriptors.
             var fastTagHelpers = compilationForDiscovery
-                .Combine(razorSourceGeneratorOptions)
                 .Combine(fallbackDeclTrees)
-                .WithLambdaComparer(static (a, b) =>
-                {
-                    var (((oldCompilation, oldSyntaxTrees), oldOptions), oldFallbackTrees) = a;
-                    var (((newCompilation, newSyntaxTrees), newOptions), newFallbackTrees) = b;
-
-                    return oldOptions == newOptions &&
-                        oldFallbackTrees.SequenceEqual(newFallbackTrees) &&
-                        (!oldFallbackTrees.IsDefaultOrEmpty ||
-                            AreCompilationsEquivalentForTagHelperDiscovery(oldCompilation, newCompilation, oldSyntaxTrees, newSyntaxTrees));
-                })
                 .Select(static (pair, cancellationToken) =>
                 {
-                    var (((compilation, _), _), fallbackTrees) = pair;
+                    var (compilation, fallbackTrees) = pair;
 
                     if (!fallbackTrees.IsDefaultOrEmpty)
                     {
@@ -216,18 +220,9 @@ namespace Microsoft.NET.Sdk.Razor.SourceGenerators
             // falls back, rather than mixing descriptors from the two compilations.
             var slowTagHelpers = fallbackDeclTrees
                 .Combine(compilationForDiscovery)
-                .WithLambdaComparer(static (a, b) =>
-                {
-                    var (oldFallbackTrees, (oldCompilation, oldSyntaxTrees)) = a;
-                    var (newFallbackTrees, (newCompilation, newSyntaxTrees)) = b;
-
-                    return oldFallbackTrees.SequenceEqual(newFallbackTrees) &&
-                        (oldFallbackTrees.IsDefaultOrEmpty ||
-                            AreCompilationsEquivalentForTagHelperDiscovery(oldCompilation, newCompilation, oldSyntaxTrees, newSyntaxTrees));
-                })
                 .Select(static (pair, cancellationToken) =>
                 {
-                    var (fallbackTrees, (compilation, _)) = pair;
+                    var (fallbackTrees, compilation) = pair;
 
                     if (fallbackTrees.IsDefaultOrEmpty)
                     {
@@ -253,21 +248,11 @@ namespace Microsoft.NET.Sdk.Razor.SourceGenerators
                 })
                 .WithTrackingName("TagHelpersFromCompilation");
 
-            var tagHelpersFromReferences = compilation
-                .Combine(razorSourceGeneratorOptions)
+            var tagHelpersFromReferences = referencesCompilation
                 .Combine(hasRazorFiles)
-                .WithLambdaComparer(static (a, b) =>
-                {
-                    var ((oldCompilation, oldOptions), oldHasRazorFiles) = a;
-                    var ((newCompilation, newOptions), newHasRazorFiles) = b;
-
-                    return AreMetadataReferencesEquivalentForTagHelperDiscovery(oldCompilation, newCompilation) &&
-                        oldOptions == newOptions &&
-                        oldHasRazorFiles == newHasRazorFiles;
-                })
                 .Select(static (pair, cancellationToken) =>
                 {
-                    var ((compilation, _), hasRazorFiles) = pair;
+                    var (compilation, hasRazorFiles) = pair;
 
                     if (!hasRazorFiles)
                     {

@@ -22,30 +22,6 @@ namespace Microsoft.NET.Sdk.Razor.SourceGenerators
     {
         private const int MaxSyntaxTreeDepthForTagHelperDiscovery = 256;
 
-        private static bool AreCompilationsEquivalentForTagHelperDiscovery(
-            Compilation oldCompilation,
-            Compilation newCompilation,
-            ImmutableArray<SyntaxTree> oldSyntaxTrees,
-            ImmutableArray<SyntaxTree> newSyntaxTrees)
-        {
-            if (ReferenceEquals(oldCompilation, newCompilation))
-            {
-                return true;
-            }
-
-            // A body-only edit is safe to skip only if the rest of the compilation still binds the same way.
-            if (oldCompilation.ScriptCompilationInfo is not null || newCompilation.ScriptCompilationInfo is not null ||
-                oldCompilation.AssemblyName != newCompilation.AssemblyName ||
-                !oldCompilation.Options.Equals(newCompilation.Options) ||
-                !AreMetadataReferencesEquivalentForTagHelperDiscovery(oldCompilation, newCompilation))
-            {
-                return false;
-            }
-
-            // The tree stage keeps the previous instance when an edit doesn't affect discovery.
-            return oldSyntaxTrees.SequenceEqual(newSyntaxTrees);
-        }
-
         private static bool AreSyntaxTreesEquivalentForTagHelperDiscovery(SyntaxTree? oldTree, SyntaxTree? newTree)
         {
             if (ReferenceEquals(oldTree, newTree))
