@@ -404,7 +404,7 @@
       </trans-unit>
       <trans-unit id="ERR_RecordPrintMembersRefStructProperty">
         <source>Record member '{0}' must be declared explicitly because property '{1}' has type '{2}', which is a ref struct or a type parameter allowing ref structs that cannot be printed automatically unless it overrides ToString.</source>
-        <target state="new">Record member '{0}' must be declared explicitly because property '{1}' has type '{2}', which is a ref struct or a type parameter allowing ref structs that cannot be printed automatically unless it overrides ToString.</target>
+        <target state="translated">I '{0}' dei membri del record devono essere dichiarati in modo esplicito perché la proprietà '{1}' ha un tipo '{2}', ovvero uno struct ref o un parametro di tipo che consente struct ref che non possono essere stampati automaticamente a meno che non esegua l'override di ToString.</target>
         <note />
       </trans-unit>
       <trans-unit id="ERR_RequiresUnsafeExplicitlyImplementingSafe">
