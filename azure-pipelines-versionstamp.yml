@@ -36,4 +36,6 @@ extends:
         - powershell: |
             Write-Host "Source: $(Build.SourceBranch) @ $(Build.SourceVersion)"
             Write-Host "Build: $(Build.BuildNumber)"
+            Write-Host "Reason: $(Build.Reason)"
+            Write-Host "Triggered by: definition $(Build.TriggeredBy.DefinitionId), build $(Build.TriggeredBy.BuildId) ($(Build.TriggeredBy.BuildNumber))"
           displayName: Report source identity
