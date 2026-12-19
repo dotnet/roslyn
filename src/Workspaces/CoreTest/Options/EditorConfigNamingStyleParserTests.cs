@@ -335,8 +335,8 @@ public sealed class EditorConfigNamingStyleParserTests
     [InlineData("namespace", new object[] { SymbolKind.Namespace })]
     [InlineData("type_parameter", new object[] { SymbolKind.TypeParameter })]
     [InlineData("interface", new object[] { TypeKind.Interface })]
-    [InlineData("*", new object[] { SymbolKind.Namespace, TypeKind.Class, TypeKind.Struct, TypeKind.Interface, TypeKind.Enum, SymbolKind.Property, MethodKind.Ordinary, MethodKind.LocalFunction, SymbolKind.Field, SymbolKind.Event, TypeKind.Delegate, SymbolKind.Parameter, SymbolKind.TypeParameter, SymbolKind.Local })]
-    [InlineData(null, new object[] { SymbolKind.Namespace, TypeKind.Class, TypeKind.Struct, TypeKind.Interface, TypeKind.Enum, SymbolKind.Property, MethodKind.Ordinary, MethodKind.LocalFunction, SymbolKind.Field, SymbolKind.Event, TypeKind.Delegate, SymbolKind.Parameter, SymbolKind.TypeParameter, SymbolKind.Local })]
+    [InlineData("*", new object[] { SymbolKind.Namespace, SymbolKindOrTypeKind.SymbolCategory.TupleElement, TypeKind.Class, TypeKind.Struct, TypeKind.Interface, TypeKind.Enum, SymbolKind.Property, MethodKind.Ordinary, MethodKind.LocalFunction, SymbolKind.Field, SymbolKind.Event, TypeKind.Delegate, SymbolKind.Parameter, SymbolKind.TypeParameter, SymbolKind.Local })]
+    [InlineData(null, new object[] { SymbolKind.Namespace, SymbolKindOrTypeKind.SymbolCategory.TupleElement, TypeKind.Class, TypeKind.Struct, TypeKind.Interface, TypeKind.Enum, SymbolKind.Property, MethodKind.Ordinary, MethodKind.LocalFunction, SymbolKind.Field, SymbolKind.Event, TypeKind.Delegate, SymbolKind.Parameter, SymbolKind.TypeParameter, SymbolKind.Local })]
     [InlineData("property,method,invalid", new object[] { SymbolKind.Property, MethodKind.Ordinary })]
     [InlineData("invalid", new object[] { })]
     [InlineData("", new object[] { })]
@@ -463,6 +463,35 @@ public sealed class EditorConfigNamingStyleParserTests
             var editorConfigString = EditorConfigNamingStyleParser.ToEditorConfigString([applicableSymbolKind]);
             Assert.True(!string.IsNullOrEmpty(editorConfigString));
         }
+    }
+
+    /// <summary>
+    /// The editorconfig tuple-element kind parses, serializes, and round-trips with naming preferences.
+    /// </summary>
+    [Fact]
+    public void TestTupleElementSymbolKind()
+    {
+        var result = OptionsTestHelpers.ParseNamingStylePreferences(new Dictionary<string, string>()
+        {
+            ["dotnet_naming_rule.tuple_elements.severity"] = "warning",
+            ["dotnet_naming_rule.tuple_elements.symbols"] = "tuple_elements",
+            ["dotnet_naming_rule.tuple_elements.style"] = "pascal_case",
+            ["dotnet_naming_symbols.tuple_elements.applicable_kinds"] = "tuple_element",
+            ["dotnet_naming_style.pascal_case.capitalization"] = "pascal_case",
+        });
+
+        var symbolSpecification = Assert.Single(result.SymbolSpecifications);
+        var tupleElementKind = Assert.Single(symbolSpecification.ApplicableSymbolKindList);
+        Assert.Equal(SymbolKindOrTypeKind.SymbolCategory.TupleElement, tupleElementKind.Category);
+        Assert.Equal("tuple_element", EditorConfigNamingStyleParser.ToEditorConfigString([tupleElementKind]));
+        Assert.Contains(
+            SymbolKindOrTypeKind.SymbolCategory.TupleElement,
+            CreateDefaultSymbolSpecification().ApplicableSymbolKindList.Select(static kind => kind.Category));
+
+        var roundTripped = NamingStylePreferences.FromXElement(result.CreateXElement());
+        Assert.Equal(
+            SymbolKindOrTypeKind.SymbolCategory.TupleElement,
+            Assert.Single(Assert.Single(roundTripped.SymbolSpecifications).ApplicableSymbolKindList).Category);
     }
 
     [Theory]

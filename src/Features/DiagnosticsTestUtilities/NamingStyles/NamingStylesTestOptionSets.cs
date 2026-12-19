@@ -17,6 +17,9 @@ namespace Microsoft.CodeAnalysis.Editor.UnitTests.Diagnostics.NamingStyles;
 
 internal sealed class NamingStylesTestOptionSets
 {
+    private static readonly SymbolSpecification.SymbolKindOrTypeKind s_tupleElementKind =
+        new(SymbolSpecification.SymbolKindOrTypeKind.SymbolCategory.TupleElement, 0);
+
     private readonly string _languageName;
 
     public NamingStylesTestOptionSets(string languageName)
@@ -96,6 +99,12 @@ internal sealed class NamingStylesTestOptionSets
 
     internal OptionsCollection AsyncFunctionNamesEndWithAsync
         => new(_languageName) { { NamingStyleOptions.NamingPreferences, AsyncFunctionNamesEndWithAsyncOption() } };
+
+    internal OptionsCollection TupleElementNamesArePascalCase
+        => new(_languageName) { { NamingStyleOptions.NamingPreferences, SymbolKindsAreCasedOption([s_tupleElementKind], Capitalization.PascalCase) } };
+
+    internal OptionsCollection TupleElementNamesAreCamelCase
+        => new(_languageName) { { NamingStyleOptions.NamingPreferences, SymbolKindsAreCasedOption([s_tupleElementKind], Capitalization.CamelCase) } };
 
     internal OptionsCollection MethodNamesWithAccessibilityArePascalCase(ImmutableArray<Accessibility> accessibilities)
         => new(_languageName) { { NamingStyleOptions.NamingPreferences, MethodNamesArePascalCaseOption(accessibilities) } };
@@ -389,6 +398,9 @@ internal sealed class NamingStylesTestOptionSets
     }
 
     private static NamingStylePreferences SymbolKindsArePascalCaseOption(ImmutableArray<SymbolSpecification.SymbolKindOrTypeKind> symbolKinds)
+        => SymbolKindsAreCasedOption(symbolKinds, Capitalization.PascalCase);
+
+    private static NamingStylePreferences SymbolKindsAreCasedOption(ImmutableArray<SymbolSpecification.SymbolKindOrTypeKind> symbolKinds, Capitalization capitalization)
     {
         var symbolSpecification = new SymbolSpecification(
             Guid.NewGuid(),
@@ -399,7 +411,7 @@ internal sealed class NamingStylesTestOptionSets
 
         var namingStyle = new NamingStyle(
             Guid.NewGuid(),
-            capitalizationScheme: Capitalization.PascalCase,
+            capitalizationScheme: capitalization,
             name: "Name",
             prefix: "",
             suffix: "",

@@ -4,6 +4,7 @@
 
 using System.Collections.Immutable;
 using System.Linq;
+using System.Threading;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Diagnostics.Analyzers.NamingStyles;
@@ -20,10 +21,56 @@ internal sealed class CSharpNamingStyleDiagnosticAnalyzer : NamingStyleDiagnosti
             SyntaxKind.ForEachStatement,
             SyntaxKind.CatchDeclaration,
             SyntaxKind.SingleVariableDesignation,
+            SyntaxKind.TupleElement,
+            SyntaxKind.Argument,
             SyntaxKind.LocalFunctionStatement,
             SyntaxKind.Parameter,
             SyntaxKind.TypeParameter,
         ];
+
+    protected override bool ShouldAnalyzeNode(SyntaxNode node)
+        // Of all arguments, only explicitly named tuple literal arguments declare a symbol (a tuple element).
+        => node is not ArgumentSyntax || TryGetTupleLiteral(node, out _) is not null;
+
+    protected override SyntaxNode? TryGetTupleLiteral(SyntaxNode node, out int elementIndex)
+    {
+        if (node is ArgumentSyntax { NameColon: not null, Parent: TupleExpressionSyntax tupleExpression } argument)
+        {
+            elementIndex = tupleExpression.Arguments.IndexOf(argument);
+            return tupleExpression;
+        }
+
+        elementIndex = -1;
+        return null;
+    }
+
+    protected override bool IsTupleElementNameConstrained(
+        SyntaxNode declaration, SemanticModel semanticModel, CancellationToken cancellationToken)
+    {
+        // Find the member whose signature contains the tuple type.
+        var current = declaration.Parent;
+        while (current is TypeSyntax or TupleElementSyntax or TypeArgumentListSyntax)
+            current = current.Parent;
+
+        // A positional record parameter declares a property with the same type.
+        if (current is ParameterSyntax { Parent: ParameterListSyntax { Parent: RecordDeclarationSyntax } } recordParameter)
+        {
+            return semanticModel.GetDeclaredSymbol(recordParameter, cancellationToken) is { } parameter &&
+                parameter.ContainingType.GetMembers(parameter.Name).Any(member => member is IPropertySymbol && IsOverrideOrInterfaceImplementation(member));
+        }
+
+        if (current is ParameterSyntax { Parent: BaseParameterListSyntax { Parent: { } parameterListOwner } })
+            current = parameterListOwner;
+
+        return current switch
+        {
+            BaseMethodDeclarationSyntax or BasePropertyDeclarationSyntax
+                => IsOverrideOrInterfaceImplementation(semanticModel.GetDeclaredSymbol(current, cancellationToken)),
+            VariableDeclarationSyntax { Parent: EventFieldDeclarationSyntax } eventVariables
+                => eventVariables.Variables.Any(variable => IsOverrideOrInterfaceImplementation(semanticModel.GetDeclaredSymbol(variable, cancellationToken))),
+            _ => false,
+        };
+    }
 
     protected override bool ShouldIgnore(ISymbol symbol)
     {
