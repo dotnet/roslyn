@@ -34,6 +34,13 @@ public sealed class ExtensionMemberImportCompletionProviderTests : AbstractCShar
     internal override Type GetCompletionProviderType()
         => typeof(ExtensionMemberImportCompletionProvider);
 
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86862")]
+    public Task NoInstanceExtensionOnTypeBeforeInvocationInScript()
+        => VerifyItemIsAbsentAsync("""
+            System.String.S$$
+            System.Console.WriteLine();
+            """, "Select", sourceCodeKind: SourceCodeKind.Script, displayTextSuffix: "<>", inlineDescription: "System.Linq");
+
     public enum ReferenceType
     {
         None,

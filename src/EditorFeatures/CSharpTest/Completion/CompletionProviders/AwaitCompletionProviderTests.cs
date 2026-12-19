@@ -276,6 +276,16 @@ public sealed class AwaitCompletionProviderTests : AbstractCSharpCompletionProvi
     public Task TestAwaitInLock_TopLevel()
         => VerifyKeywordAsync("lock($$", LanguageVersion.CSharp9);
 
+    [Theory, WorkItem("https://github.com/dotnet/roslyn/issues/86862")]
+    [InlineData(CompletionDisplayTextAwait)]
+    [InlineData(CompletionDisplayTextAwaitAndConfigureAwait)]
+    public Task NoDotAwaitBeforeInvocationInScript(string item)
+        => VerifyItemIsAbsentAsync("""
+            var t = System.Threading.Tasks.Task.Delay(1);
+            t.a$$
+            t.Wait();
+            """, item, sourceCodeKind: SourceCodeKind.Script);
+
     [Fact]
     public Task TestDotAwaitSuggestAfterDotOnTask()
         => VerifyKeywordAsync("""
