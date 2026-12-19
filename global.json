@@ -4,6 +4,9 @@
     "allowPrerelease": true,
     "rollForward": "patch"
   },
+  "test": {
+    "runner": "Microsoft.Testing.Platform"
+  },
   "tools": {
     "runtimes": {
       "dotnet": [

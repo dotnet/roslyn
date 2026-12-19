@@ -159,14 +159,12 @@
     <UsingToolVisualStudioIbcTraining Condition="$([MSBuild]::IsOSPlatform('Windows'))">true</UsingToolVisualStudioIbcTraining>
     <UsingToolXliff>true</UsingToolXliff>
     <UsingToolXUnit>false</UsingToolXUnit>
-    <UseVSTestRunner>true</UseVSTestRunner>
+    <ExcludeMicrosoftNetTestSdk>true</ExcludeMicrosoftNetTestSdk>
   </PropertyGroup>
 
   <PropertyGroup>
     <!--
-      Test SDK should match the version of TestPlatform packages required by this repo and defined
-      in Directory.Packages.props - Microsoft.TestPlatform.TranslationLayer and Microsoft.TestPlatform.ObjectModel.
-      This version needs to match the Test SDK version consumed by Arcade.
+      Keep the VSTest packages used by the language server on the same version.
     -->
     <MicrosoftNETTestSdkVersion>17.14.1</MicrosoftNETTestSdkVersion>
   </PropertyGroup>

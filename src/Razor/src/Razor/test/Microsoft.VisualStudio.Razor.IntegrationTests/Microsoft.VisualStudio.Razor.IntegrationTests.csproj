@@ -7,10 +7,6 @@
     <TargetFramework>$(NetFxVS)</TargetFramework>
     <Nullable>enable</Nullable>
     <RootNamespace>Microsoft.VisualStudio.Razor.IntegrationTests</RootNamespace>
-
-    <!-- Must use "dotnet test" to get blame-hang options -->
-    <UseVSTestRunner>true</UseVSTestRunner>
-    <TestRunnerAdditionalArguments>"--blame-hang-dump-type:full" "--blame-hang-timeout:20m"</TestRunnerAdditionalArguments>
   </PropertyGroup>
 
   <ItemGroup>

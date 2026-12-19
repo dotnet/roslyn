@@ -26,7 +26,7 @@ Repeat `--testFramework:<name>` to forward multiple framework selections, for ex
 
 Pass other test options to `test.sh`. For example, `./test.sh --testFramework:core --testConfiguration Release --testSet:compiler` tests the Release compiler binaries. Use `--testKind:ioperation`, `--testKind:runtimeasync --testFramework:core`, or `--testKind:usedassemblies` for additional validation, and `--env:KEY=VALUE` to set an environment variable in test processes. Runtime-async validation requires Core-only selection; the default selection includes desktop and is rejected. Run `./test.sh --help` for all options.
 
-To run all tests in a single project, it's recommended to use the `dotnet test path/to/project` command.
+To run all tests in a single project, use `dotnet test --project path/to/project`.
 
 ## GitHub
 The best way to clone and push is to use SSH. On Windows you typically use HTTPS and this is not directly compatible

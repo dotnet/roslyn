@@ -110,7 +110,7 @@ namespace RunTests
         public string TestResultsDirectory { get; set; }
 
         /// <summary>
-        /// VSTest logger format used for test results.
+        /// Report format used by the test application.
         /// </summary>
         public string TestResultsFormat { get; set; } = "xunit";
 
@@ -197,7 +197,7 @@ namespace RunTests
                 { "helix", "Submit tests to Helix for the external job monitor", o => helix = o is object },
                 { "helixQueueName=", "Name of the Helix queue to run tests on", s => helixQueueName = s },
                 { "helixApiAccessToken=", "Access token for internal helix queues", s => helixApiAccessToken = s },
-                { "testfilter=", "xUnit string to pass to --filter, e.g. FullyQualifiedName~TestClass1|Category=CategoryA", s => testFilter = s },
+                { "testfilter=", "xUnit query passed to --filter-query, e.g. /*/*/*TestClass*/", s => testFilter = s },
                 { "timeout=", "Minute timeout to limit the tests to (default: 90, not supported with --helix)", (int i) => timeout = i },
                 { "out=", "Test result file directory (when running on Helix, this is relative to the Helix work item directory)", s => resultFileDirectory = s },
                 { "logs=", "Log file directory (when running on Helix, this is relative to the Helix work item directory)", s => logFileDirectory = s },

@@ -14,7 +14,6 @@
     <ILDAsmPackageVersion>11.0.0</ILDAsmPackageVersion>
     <MicrosoftILVerificationVersion>7.0.0-alpha.1.22060.1</MicrosoftILVerificationVersion>
     <_xunitVersion>4.0.4</_xunitVersion>
-    <_xunitRunnerVisualStudioVersion>4.0.2</_xunitRunnerVisualStudioVersion>
     <!--
       VS .NET Runtime
 
@@ -199,6 +198,9 @@
     <PackageVersion Include="NuGet.Versioning" Version="$(NuGetVersioningVersion)" />
     <PackageVersion Include="MSTest.TestAdapter" Version="3.10.4" />
     <PackageVersion Include="MSTest.TestFramework" Version="3.10.4" />
+    <PackageVersion Include="Microsoft.Testing.Extensions.CrashDump" Version="2.5.3" />
+    <PackageVersion Include="Microsoft.Testing.Extensions.HangDump" Version="2.5.3" />
+    <PackageVersion Include="Microsoft.Testing.Extensions.TrxReport" Version="2.5.3" />
     <PackageVersion Include="Microsoft.Testing.Platform.ServerMode.Client.Sources" Version="2.5.0-preview.26452.10" />
     <PackageVersion Include="Microsoft.TestPlatform.TranslationLayer" Version="$(MicrosoftNETTestSdkVersion)" />
     <PackageVersion Include="Microsoft.TestPlatform.ObjectModel" Version="$(MicrosoftNETTestSdkVersion)" />
@@ -327,10 +329,8 @@
     <PackageVersion Include="xunit.v3.common" Version="$(_xunitVersion)" />
     <PackageVersion Include="Xunit.Combinatorial" Version="2.1.41" />
     <PackageVersion Include="xunit.v3.extensibility.core" Version="$(_xunitVersion)" />
-    <PackageVersion Include="xunit.v3.mtp-off" Version="$(_xunitVersion)" />
-    <PackageVersion Include="xunit.runner.visualstudio" Version="$(_xunitRunnerVisualStudioVersion)" />
+    <PackageVersion Include="xunit.v3.mtp-v2" Version="$(_xunitVersion)" />
     <PackageVersion Include="xunit.v3.runner.common" Version="$(_xunitVersion)" />
-    <PackageVersion Include="XunitXml.TestLogger" Version="8.0.0" />
     <PackageVersion Include="runtime.win-x64.Microsoft.NETCore.ILDAsm" Version="$(ILDAsmPackageVersion)" />
     <PackageVersion Include="runtime.linux-arm64.Microsoft.NETCore.ILDAsm" Version="$(ILDAsmPackageVersion)" />
     <PackageVersion Include="runtime.linux-x64.Microsoft.NETCore.ILDAsm" Version="$(ILDAsmPackageVersion)" />

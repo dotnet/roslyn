@@ -2,14 +2,14 @@
 
 A test runner tool for the Roslyn repository that executes **already-built** test assemblies from the `artifacts/bin` directory. It does not build anything — you must build test projects before running this tool.
 
-The purpose of RunTests is to run large batches of test assemblies efficiently by saturating the machine with multiple concurrent `dotnet test` processes. For running a single test assembly, just use `dotnet test` directly.
+RunTests runs batches of Microsoft.Testing.Platform test applications directly, without invoking MSBuild. For a single test project, use `dotnet test --project <project>`.
 
 ## How It Works
 
 1. Scans `artifacts/bin/` for project directories matching `--include` regex patterns (default: `.*UnitTests.*`)
 2. Within each matching project, finds assemblies under `<Configuration>/<TargetFramework>/`
 3. Filters by target framework based on `--testFramework` (core or desktop, repeatable)
-4. Executes tests via multiple concurrent `dotnet test` processes, either locally or on Helix
+4. Executes test applications locally or schedules method-filtered applications on Helix
 
 ## Quick Start
 
@@ -27,7 +27,7 @@ dotnet run --project src/Tools/RunTests/RunTests.csproj -- --testFramework core 
 dotnet run --project src/Tools/RunTests/RunTests.csproj -- --include "CSharp\.Emit"
 
 # Filter to specific test methods
-dotnet run --project src/Tools/RunTests/RunTests.csproj -- --testfilter "FullyQualifiedName~MyTestClass"
+dotnet run --project src/Tools/RunTests/RunTests.csproj -- --testfilter "/*/*/*MyTestClass*/*"
 ```
 
 ## Build and test together
@@ -77,7 +77,7 @@ Key options:
 | `--testFramework` | `core` or `desktop` (repeatable, defaults to both) |
 | `--testSet` | `compiler` adds compiler test assembly patterns to any `--include` patterns |
 | `--testKind` | `ioperation`, `runtimeasync`, or `usedassemblies`; `runtimeasync` requires `--testFramework:core` |
-| `--testfilter` | xUnit filter expression passed to `dotnet test --filter` |
+| `--testfilter` | [xUnit query filter](https://xunit.net/docs/query-filter-language) passed to `--filter-query` (local only) |
 | `--testResultsFormat` | `xunit` or `trx` (default: xunit) |
 | `--timeout` | Minutes before killing tests (default: 90) |
 | `--html` / `--html-` | Enable/disable HTML reports and opening failed results (default: on locally, off with `--ci` or `--helix`) |
@@ -101,6 +101,13 @@ Helix submission returns after the jobs are submitted; the pipeline's **Monitor
 Helix Jobs** job monitors completion and retries. Test-run names distinguish
 configuration, runtime, architecture, and the test kinds selected through
 `--testKind` or `--env`.
+
+Test applications run with Microsoft.Testing.Platform hang dumps. Crash dumps
+(`--crashdump`) are only collected for .NET test applications because the
+CrashDump extension does not support .NET Framework; desktop crash dumps require
+Windows Error Reporting (for example `--collectdumps` locally). For local x86
+desktop runs, RunTests launches a side-by-side `<name>.x86.exe` copy marked as
+32-bit, because the test executables are AnyCPU.
 
 Historical timing data for Helix partitioning can be selected with `--accessToken`,
 `--projectUri`, `--pipelineDefinitionId`, and `--targetBranchName`. When omitted,
