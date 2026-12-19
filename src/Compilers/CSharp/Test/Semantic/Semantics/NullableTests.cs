@@ -2266,5 +2266,75 @@ class C
                 //     X<Y?> M2() => new();
                 Diagnostic(ErrorCode.ERR_PredefinedTypeNotFound, "new()").WithArguments("System.Nullable`1").WithLocation(5, 19));
         }
+
+        [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/82919")]
+        public void DiscardRef_NotnullTypeParameter_NoWarning()
+        {
+            var source = @"
+#nullable enable
+class Gen<T> where T : notnull
+{
+    public static void Func(ref T t)
+    {
+        _ = ref t;
+    }
+}";
+            var compilation = CreateCompilation(source);
+
+            compilation.VerifyDiagnostics();
+        }
+
+        [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/82919")]
+        public void DiscardRef_UnconstrainedTypeParameter_NoWarning()
+        {
+            var source = @"
+#nullable enable
+class Gen<T>
+{
+    public static void Func(ref T t)
+    {
+        _ = ref t;
+    }
+}";
+            var compilation = CreateCompilation(source);
+
+            compilation.VerifyDiagnostics();
+        }
+
+        [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/82919")]
+        public void DiscardRef_ReferenceTypes_NoWarning()
+        {
+            var source = @"
+#nullable enable
+class C
+{
+    void F(ref string s, ref string? n)
+    {
+        _ = ref s;
+        _ = ref n;
+    }
+}";
+            var compilation = CreateCompilation(source);
+
+            compilation.VerifyDiagnostics();
+        }
+
+        [Fact]
+        public void RefReassignment_NullabilityMismatch_StillWarns()
+        {
+            var source = @"
+#nullable enable
+class D
+{
+    void F(ref string? a, ref string b)
+    {
+        a = ref b;
+    }
+}";
+            var compilation = CreateCompilation(source);
+
+            compilation.VerifyDiagnostics(
+                Diagnostic(ErrorCode.WRN_NullabilityMismatchInAssignment, "b").WithArguments("string", "string?").WithLocation(7, 17));
+        }
     }
 }
