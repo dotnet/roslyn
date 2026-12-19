@@ -28,5 +28,9 @@ Namespace Microsoft.CodeAnalysis.VisualBasic.ConvertToInterpolatedString
         Protected Overrides Function ParseExpression(text As String) As ExpressionSyntax
             Return SyntaxFactory.ParseExpression(text)
         End Function
+
+        Protected Overrides Function GetTextWithoutQuotes(text As String, isVerbatim As Boolean, isCharacterLiteral As Boolean) As String
+            Return VisualBasicConvertConcatenationToInterpolatedStringRefactoringProvider.RemoveQuotes(text, isCharacterLiteral)
+        End Function
     End Class
 End Namespace

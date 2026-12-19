@@ -143,7 +143,7 @@ End Module</File>.ConvertTestSourceTag()
 Imports System
 Module T
     Sub M()
-        Dim a = $"{0.5 }{"Hello" }{3 }"
+        Dim a = $"{0.5 }Hello{3 }"
     End Sub
 End Module</File>.ConvertTestSourceTag()
 
@@ -164,7 +164,7 @@ End Module</File>.ConvertTestSourceTag()
 Imports System
 Module T
     Sub M()
-        Dim a = $"{0.5 }{"Hello" }{3 }"
+        Dim a = $"{0.5 }Hello{3 }"
     End Sub
 End Module</File>.ConvertTestSourceTag()
 
@@ -471,7 +471,7 @@ End Module</File>.ConvertTestSourceTag()
 Imports System
 Module T
     Sub M()
-        Dim a = $"This {"test" } {"also" } works"
+        Dim a = "This test also works"
     End Sub
 End Module</File>.ConvertTestSourceTag()
 
@@ -492,7 +492,7 @@ End Module</File>.ConvertTestSourceTag()
 Imports System
 Module T
     Sub M()
-        Dim a = $"{"10" } {"11" } {"12" }"
+        Dim a = "10 11 12"
     End Sub
 End Module</File>.ConvertTestSourceTag()
 
@@ -513,7 +513,7 @@ End Module</File>.ConvertTestSourceTag()
 Imports System
 Module T
     Sub M()
-        Dim a = $"{"10" } {"11" } {"12" }"
+        Dim a = "10 11 12"
     End Sub
 End Module</File>.ConvertTestSourceTag()
 
@@ -534,7 +534,7 @@ End Module</File>.ConvertTestSourceTag()
 Imports System
 Module T
     Sub M()
-        Dim a = $"{"10" } {"11" } {"12" } {3}"
+        Dim a = $"10 11 12 {3}"
     End Sub
 End Module</File>.ConvertTestSourceTag()
 
@@ -555,7 +555,154 @@ End Module</File>.ConvertTestSourceTag()
 Imports System
 Module T
     Sub M()
-        Dim a = $"{"10" } {"11" } {"12" }"
+        Dim a = "10 11 12"
+    End Sub
+End Module</File>.ConvertTestSourceTag()
+
+            Await TestInRegularAndScriptAsync(text, expected)
+        End Function
+
+        <Fact, WorkItem("https://github.com/dotnet/roslyn/issues/77023")>
+        Public Async Function TestInlineStringAndNothingArguments() As Task
+            Dim text = <File>
+Imports System
+Module T
+    Sub M(x As Integer)
+        Dim a = [|String.Format("{0}={1}", "Key", Nothing)|]
+    End Sub
+End Module</File>.ConvertTestSourceTag()
+
+            Dim expected = <File>
+Imports System
+Module T
+    Sub M(x As Integer)
+        Dim a = "Key="
+    End Sub
+End Module</File>.ConvertTestSourceTag()
+
+            Await TestInRegularAndScriptAsync(text, expected)
+        End Function
+
+        <Fact, WorkItem("https://github.com/dotnet/roslyn/issues/77023")>
+        Public Async Function TestInlineStringArgumentNextToHole() As Task
+            Dim text = <File>
+Imports System
+Module T
+    Sub M(x As Integer)
+        Dim a = [|String.Format("{0} is {1}", "Name", x)|]
+    End Sub
+End Module</File>.ConvertTestSourceTag()
+
+            Dim expected = <File>
+Imports System
+Module T
+    Sub M(x As Integer)
+        Dim a = $"Name is {x }"
+    End Sub
+End Module</File>.ConvertTestSourceTag()
+
+            Await TestInRegularAndScriptAsync(text, expected)
+        End Function
+
+        <Fact, WorkItem("https://github.com/dotnet/roslyn/issues/77023")>
+        Public Async Function TestInlineArgumentWithBraces() As Task
+            Dim text = <File>
+Imports System
+Module T
+    Sub M(x As Integer)
+        Dim a = [|String.Format("{0}{1}", "{a}", x)|]
+    End Sub
+End Module</File>.ConvertTestSourceTag()
+
+            Dim expected = <File>
+Imports System
+Module T
+    Sub M(x As Integer)
+        Dim a = $"{{a}}{x }"
+    End Sub
+End Module</File>.ConvertTestSourceTag()
+
+            Await TestInRegularAndScriptAsync(text, expected)
+        End Function
+
+        <Fact, WorkItem("https://github.com/dotnet/roslyn/issues/77023")>
+        Public Async Function TestInlineArgumentWithQuotes() As Task
+            Dim text = <File>
+Imports System
+Module T
+    Sub M(x As Integer)
+        Dim a = [|String.Format("{0}{1}", "a""b", x)|]
+    End Sub
+End Module</File>.ConvertTestSourceTag()
+
+            Dim expected = <File>
+Imports System
+Module T
+    Sub M(x As Integer)
+        Dim a = $"a""b{x }"
+    End Sub
+End Module</File>.ConvertTestSourceTag()
+
+            Await TestInRegularAndScriptAsync(text, expected)
+        End Function
+
+        <Fact, WorkItem("https://github.com/dotnet/roslyn/issues/77023")>
+        Public Async Function TestInlineAllArgumentsWithBraces() As Task
+            Dim text = <File>
+Imports System
+Module T
+    Sub M(x As Integer)
+        Dim a = [|String.Format("{{{0}}}", "{a}")|]
+    End Sub
+End Module</File>.ConvertTestSourceTag()
+
+            Dim expected = <File>
+Imports System
+Module T
+    Sub M(x As Integer)
+        Dim a = "{{a}}"
+    End Sub
+End Module</File>.ConvertTestSourceTag()
+
+            Await TestInRegularAndScriptAsync(text, expected)
+        End Function
+
+        <Fact, WorkItem("https://github.com/dotnet/roslyn/issues/77023")>
+        Public Async Function TestInlineCharacterArguments() As Task
+            Dim text = <File>
+Imports System
+Module T
+    Sub M(x As Integer)
+        Dim a = [|String.Format("{0}{1}{2}", "a"c, """"c, x)|]
+    End Sub
+End Module</File>.ConvertTestSourceTag()
+
+            Dim expected = <File>
+Imports System
+Module T
+    Sub M(x As Integer)
+        Dim a = $"a""{x }"
+    End Sub
+End Module</File>.ConvertTestSourceTag()
+
+            Await TestInRegularAndScriptAsync(text, expected)
+        End Function
+
+        <Fact, WorkItem("https://github.com/dotnet/roslyn/issues/77023")>
+        Public Async Function TestKeepArgumentsWithAlignmentOrFormat() As Task
+            Dim text = <File>
+Imports System
+Module T
+    Sub M(x As Integer)
+        Dim a = [|String.Format("{0,5}{1:X}{2}", "a", "b"c, x)|]
+    End Sub
+End Module</File>.ConvertTestSourceTag()
+
+            Dim expected = <File>
+Imports System
+Module T
+    Sub M(x As Integer)
+        Dim a = $"{"a",5}{"b"c:X}{x }"
     End Sub
 End Module</File>.ConvertTestSourceTag()
 

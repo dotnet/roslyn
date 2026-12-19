@@ -354,7 +354,7 @@ public sealed class ConvertPlaceholderToInterpolatedStringTests : AbstractCSharp
             {
                 void M()
                 {
-                    var a = $"{0.5}{"Hello"}{3}";
+                    var a = $"{0.5}Hello{3}";
                 }
             }
             """);
@@ -926,7 +926,7 @@ public sealed class ConvertPlaceholderToInterpolatedStringTests : AbstractCSharp
             {
                 void M()
                 {
-                    var a = $"This {"test"} {"also"} works";
+                    var a = "This test also works";
                 }
             }
             """);
@@ -952,7 +952,7 @@ public sealed class ConvertPlaceholderToInterpolatedStringTests : AbstractCSharp
             {
                 void M()
                 {
-                    var a = $"{"10"} {"11"} {"12"}";
+                    var a = "10 11 12";
                 }
             }
             """);
@@ -978,7 +978,7 @@ public sealed class ConvertPlaceholderToInterpolatedStringTests : AbstractCSharp
             {
                 void M()
                 {
-                    var a = $"{"10"} {"11"} {"12"}";
+                    var a = "10 11 12";
                 }
             }
             """);
@@ -1004,7 +1004,7 @@ public sealed class ConvertPlaceholderToInterpolatedStringTests : AbstractCSharp
             {
                 void M()
                 {
-                    var a = $"{"10"} {"11"} {"12"} {3}";
+                    var a = $"10 11 12 {3}";
                 }
             }
             """);
@@ -1198,6 +1198,249 @@ public sealed class ConvertPlaceholderToInterpolatedStringTests : AbstractCSharp
                 {
                     {{after}};
                     {{after}};
+                }
+            }
+            """);
+
+    private Task TestConstantArgumentsAsync(string before, string after)
+        => TestInRegularAndScriptAsync(
+            $$"""
+            using System;
+
+            class T
+            {
+                const string C = "c";
+
+                void M(int x)
+                {
+                    var a = [|{{before}}|];
+                }
+            }
+            """,
+            $$"""
+            using System;
+
+            class T
+            {
+                const string C = "c";
+
+                void M(int x)
+                {
+                    var a = {{after}};
+                }
+            }
+            """);
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/77023")]
+    public Task TestInlineStringAndNullArguments()
+        => TestConstantArgumentsAsync(
+            """string.Format("{0}={1}", "Key", null)""",
+            """
+            "Key="
+            """);
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/77023")]
+    public Task TestInlineStringArgumentNextToHole()
+        => TestConstantArgumentsAsync(
+            """string.Format("{0} is {1}", "Name", x)""",
+            """
+            $"Name is {x}"
+            """);
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/77023")]
+    public Task TestInlineNullArgument()
+        => TestConstantArgumentsAsync(
+            """string.Format("{0}{1}", x, null)""",
+            """
+            $"{x}"
+            """);
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/77023")]
+    public Task TestInlineEmptyStringArgument()
+        => TestConstantArgumentsAsync(
+            """string.Format("{0}{1}", "", x)""",
+            """
+            $"{x}"
+            """);
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/77023")]
+    public Task TestInlineArgumentUsedTwice()
+        => TestConstantArgumentsAsync(
+            """string.Format("{0}-{0}-{1}", "a", x)""",
+            """
+            $"a-a-{x}"
+            """);
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/77023")]
+    public Task TestInlineArgumentWithBraces()
+        => TestConstantArgumentsAsync(
+            """string.Format("{0}{1}", "{a}", x)""",
+            """
+            $"{{a}}{x}"
+            """);
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/77023")]
+    public Task TestInlineArgumentWithEscapes()
+        => TestConstantArgumentsAsync(
+            """string.Format("{0}{1}", "a\"b\n", x)""",
+            """
+            $"a\"b\n{x}"
+            """);
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/77023")]
+    public Task TestInlineVerbatimArgumentIntoVerbatimString()
+        => TestConstantArgumentsAsync(
+            """"string.Format(@"{0}\{1}", @"C:\""dir""", x)"""",
+            """
+            $@"C:\""dir""\{x}"
+            """);
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/77023")]
+    public Task TestInlineAllArgumentsWithEscapedBracesInFormat()
+        => TestConstantArgumentsAsync(
+            """string.Format("{{{0}}}", "x")""",
+            """
+            "{x}"
+            """);
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/77023")]
+    public Task TestInlineAllArgumentsWithBracesInArgument()
+        => TestConstantArgumentsAsync(
+            """string.Format("{0}", "{a}")""",
+            """
+            "{a}"
+            """);
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/77023")]
+    public Task TestInlineAllArgumentsIntoVerbatimString()
+        => TestConstantArgumentsAsync(
+            """string.Format(@"{0}\{1}", @"a""b", null)""",
+            """
+            @"a""b\"
+            """);
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/77023")]
+    public Task TestInlineCharacterArgument()
+        => TestConstantArgumentsAsync(
+            """string.Format("{0}{1}", 'a', x)""",
+            """
+            $"a{x}"
+            """);
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/77023")]
+    public Task TestInlineCharacterArgumentsWithEscapes()
+        => TestConstantArgumentsAsync(
+            """string.Format("{0}{1}{2}{3}{4}", '"', '{', '\n', '\'', x)""",
+            """
+            $"\"{{\n\'{x}"
+            """);
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/77023")]
+    public Task TestKeepRegularArgumentInVerbatimString()
+        => TestConstantArgumentsAsync(
+            """string.Format(@"{0}\{1}", "a", x)""",
+            """
+            $@"{"a"}\{x}"
+            """);
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/77023")]
+    public Task TestKeepVerbatimArgumentInRegularString()
+        => TestConstantArgumentsAsync(
+            """string.Format("{0}{1}", @"a", x)""",
+            """
+            $"{@"a"}{x}"
+            """);
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/77023")]
+    public Task TestKeepCharacterArgumentInVerbatimString()
+        => TestConstantArgumentsAsync(
+            """string.Format(@"{0}{1}", 'a', x)""",
+            """
+            $@"{'a'}{x}"
+            """);
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/77023")]
+    public Task TestKeepArgumentsInRawString()
+        => TestConstantArgumentsAsync(
+            """"string.Format("""{0}{1}""", "a", x)"""",
+            """"
+            $"""{"a"}{x}"""
+            """");
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/77023")]
+    public Task TestKeepRawStringArgument()
+        => TestConstantArgumentsAsync(
+            """"string.Format("{0}{1}", """a""", x)"""",
+            """"
+            $"{"""a"""}{x}"
+            """");
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/77023")]
+    public Task TestKeepArgumentsWithAlignmentOrFormat()
+        => TestConstantArgumentsAsync(
+            """string.Format("{0,5}{1:X}{2}", "a", 'b', x)""",
+            """
+            $"{"a",5}{'b':X}{x}"
+            """);
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/77023")]
+    public Task TestKeepNonLiteralConstants()
+        => TestConstantArgumentsAsync(
+            """string.Format("{0}{1}{2}", C, nameof(x), (string)null)""",
+            """
+            $"{C}{nameof(x)}{(string)null}"
+            """);
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/77023")]
+    public Task TestInlineAllArgumentsInCompositeFormatMethod()
+        => TestInRegularAndScriptAsync(
+            """
+            using System;
+
+            class T
+            {
+                void M()
+                {
+                    [|Console.WriteLine("{0}", "a")|];
+                }
+            }
+            """,
+            """
+            using System;
+
+            class T
+            {
+                void M()
+                {
+                    Console.WriteLine("a");
+                }
+            }
+            """);
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/77023")]
+    public Task TestInlineConstantArguments_FixAll()
+        => TestInRegularAndScriptAsync(
+            """
+            using System;
+
+            class T
+            {
+                void M(int x)
+                {
+                    var a = {|FixAllInDocument:string.Format("{0}{1}", "a", x)|};
+                    var b = string.Format("{0}{1}", "b", null);
+                }
+            }
+            """,
+            """
+            using System;
+
+            class T
+            {
+                void M(int x)
+                {
+                    var a = $"a{x}";
+                    var b = "b";
                 }
             }
             """);
