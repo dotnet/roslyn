@@ -127,7 +127,7 @@ namespace Microsoft.CodeAnalysis.CSharp.Syntax.InternalSyntax
                 throw ExceptionUtilities.Unreachable();
             }
 
-            public Cursor MoveToFirstChild()
+            public Cursor MoveToFirstChild(CSharpParseOptions options)
             {
                 Debug.Assert(this.CurrentNodeOrToken.IsNode);
 
@@ -145,7 +145,7 @@ namespace Microsoft.CodeAnalysis.CSharp.Syntax.InternalSyntax
                 // interpolated string token.
                 if (node.Kind() == SyntaxKind.InterpolatedStringExpression)
                 {
-                    var greenToken = Lexer.RescanInterpolatedString((InterpolatedStringExpressionSyntax)node.Green);
+                    var greenToken = Lexer.RescanInterpolatedString((InterpolatedStringExpressionSyntax)node.Green, options);
                     var redToken = new CodeAnalysis.SyntaxToken(node.Parent, greenToken, node.Position, _indexInParent);
                     return new Cursor(redToken, _indexInParent);
                 }
@@ -174,14 +174,14 @@ namespace Microsoft.CodeAnalysis.CSharp.Syntax.InternalSyntax
                 return new Cursor();
             }
 
-            public Cursor MoveToFirstToken()
+            public Cursor MoveToFirstToken(CSharpParseOptions options)
             {
                 var cursor = this;
                 if (!cursor.IsFinished)
                 {
                     for (var node = cursor.CurrentNodeOrToken; node.Kind() != SyntaxKind.None && !SyntaxFacts.IsAnyToken(node.Kind()); node = cursor.CurrentNodeOrToken)
                     {
-                        cursor = cursor.MoveToFirstChild();
+                        cursor = cursor.MoveToFirstChild(options);
                     }
                 }
 
