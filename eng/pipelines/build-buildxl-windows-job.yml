@@ -1,0 +1,114 @@
+# Builds Roslyn.slnx with BuildXL (eng\buildxl.ps1) and runs the unit tests from its outputs.
+# Enabled from azure-pipelines.yml with the EnableBuildXL parameter.
+parameters:
+- name: configuration
+  type: string
+- name: poolParameters
+  type: object
+# Removes only the unit-test step; the BuildXL build still runs.
+- name: skipTests
+  type: boolean
+  default: false
+
+jobs:
+- job: BuildXL_Windows_${{ parameters.configuration }}
+  displayName: Windows BuildXL ${{ parameters.configuration }}
+  timeoutInMinutes: 210
+  cancelTimeoutInMinutes: 5
+  pool: ${{ parameters.poolParameters }}
+  variables:
+    # The CodeQL tracer writes outside the BuildXL sandbox.
+    Codeql.SkipTaskAutoInjection: true
+    ${{ if eq(variables['System.TeamProject'], 'public') }}:
+      skipComponentGovernanceDetection: true
+    BuildXLArtifacts: $(Build.ArtifactStagingDirectory)\buildxl-${{ parameters.configuration }}-Attempt$(System.JobAttempt)
+    # BuildXL mounts the package folder read-only; keep its path stable across runs so cached actions stay valid.
+    NUGET_PACKAGES: $(Build.SourcesDirectory)\.packages
+  steps:
+  - checkout: self
+    fetchDepth: 1
+    fetchTags: false
+    clean: true
+
+  # Provision only the CI workspace volume; the local driver never changes volume settings.
+  - pwsh: |
+      $PSNativeCommandUseErrorActionPreference = $false
+      $volume = [IO.Path]::GetPathRoot($env:BUILD_SOURCESDIRECTORY).TrimEnd('\')
+      $queryOutput = (& fsutil.exe usn queryjournal $volume 2>&1) -join [Environment]::NewLine
+      $queryExitCode = $LASTEXITCODE
+      Write-Host $queryOutput
+      if ($queryExitCode -ne 0) {
+        # fsutil reuses exit 1; only ERROR_JOURNAL_NOT_ACTIVE (1179) permits creation.
+        if ($queryOutput -notmatch '(?m)^[^:\r\n]+\s+1179\s*:') {
+          throw "Cannot query the BuildXL change journal on $volume (exit $queryExitCode). No journal changes were made."
+        }
+
+        & fsutil.exe usn createjournal m=0x20000000 a=0x8000000 $volume
+        if ($LASTEXITCODE -ne 0) {
+          throw "Failed to enable the BuildXL change journal on $volume (exit $LASTEXITCODE). The CI agent must run elevated."
+        }
+      }
+    displayName: Initialize BuildXL change journal
+
+  # Cache@2 enforces branch isolation. Each snapshot restores the latest compatible actions, while BuildXL still
+  # validates every action's actual inputs.
+  - task: Cache@2
+    displayName: Cache BuildXL actions
+    inputs:
+      key: '"buildxl-actions-v1" | "$(Agent.OS)" | "${{ parameters.configuration }}" | global.json | eng\buildxl.ps1,eng\buildxl\config.dsc,eng\buildxl\msbuild.targets | "$(Build.BuildId)" | "$(System.JobAttempt)"'
+      restoreKeys: |
+        "buildxl-actions-v1" | "$(Agent.OS)" | "${{ parameters.configuration }}" | global.json | eng\buildxl.ps1,eng\buildxl\config.dsc,eng\buildxl\msbuild.targets
+      path: $(Build.SourcesDirectory)\artifacts\buildxl\cache
+
+  - pwsh: |
+      .\eng\buildxl.ps1 -Configuration '${{ parameters.configuration }}' -CI -WarnAsError
+      exit $LASTEXITCODE
+    displayName: Build Roslyn.slnx with BuildXL
+    # Backstop for tool teardown races that BuildXL reports as surviving child processes.
+    retryCountOnTaskFailure: 1
+
+  - ${{ if eq(parameters.skipTests, false) }}:
+    - pwsh: |
+        .\eng\buildxl\test-output-validation.ps1 -Configuration '${{ parameters.configuration }}'
+        exit $LASTEXITCODE
+      displayName: Verify BuildXL output validation
+
+    # Same suites as the single-machine CoreCLR test leg, run from the BuildXL outputs.
+    - pwsh: |
+        .\eng\buildxl\run-unit-tests.ps1 -Configuration '${{ parameters.configuration }}' -CI '--collectdumps'
+        exit $LASTEXITCODE
+      displayName: Run CoreCLR unit tests
+      timeoutInMinutes: 120
+
+    - task: PublishTestResults@2
+      displayName: Publish xUnit test results
+      condition: always()
+      inputs:
+        testRunner: XUnit
+        testResultsFiles: '$(Build.SourcesDirectory)/artifacts/buildxl/TestResults/${{ parameters.configuration }}/*.xml'
+        mergeTestResults: true
+        testRunTitle: Test Windows CoreClr ${{ parameters.configuration }} BuildXL
+
+  - pwsh: |
+      $root = '$(Build.SourcesDirectory)\artifacts\buildxl'
+      $evidence = '$(BuildXLArtifacts)'
+      $hasEvidence = $false
+      foreach ($relativePath in @('toolchain.json', 'config.dsc', 'logs', 'Out\Logs\MSBuild', "TestResults\${{ parameters.configuration }}")) {
+        $source = Join-Path $root $relativePath
+        if (Test-Path -LiteralPath $source) {
+          $destination = Join-Path $evidence $relativePath
+          New-Item -ItemType Directory -Path (Split-Path $destination -Parent) -Force | Out-Null
+          Copy-Item -LiteralPath $source -Destination (Split-Path $destination -Parent) -Recurse -Force
+          $hasEvidence = $true
+        }
+      }
+      Write-Host "##vso[task.setvariable variable=BuildXLHasEvidence]$hasEvidence"
+    displayName: Collect BuildXL logs
+    condition: always()
+
+  - task: PublishPipelineArtifact@1
+    displayName: Publish BuildXL logs
+    condition: and(always(), eq(variables.BuildXLHasEvidence, 'True'))
+    inputs:
+      targetPath: $(BuildXLArtifacts)
+      artifact: buildxl-${{ parameters.configuration }}-Attempt$(System.JobAttempt)
