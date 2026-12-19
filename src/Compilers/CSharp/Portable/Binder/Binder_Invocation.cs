@@ -138,7 +138,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             }
 
             BoundExpression result = BindInvocationExpression(
-                node, node, methodName, boundExpression, analyzedArguments, diagnostics, acceptOnlyMethods: !allowFieldsAndProperties,
+                node, node, boundExpression, analyzedArguments, diagnostics, acceptOnlyMethods: !allowFieldsAndProperties,
                 queryClause, ignoreNormalFormIfHasValidParamsParameter: ignoreNormalFormIfHasValidParamsParameter,
                 disallowExpandedNonArrayParams: disallowExpandedNonArrayParams);
 
@@ -244,9 +244,8 @@ namespace Microsoft.CodeAnalysis.CSharp
             BoundExpression bindArgumentsAndInvocation(InvocationExpressionSyntax node, BoundExpression boundExpression, AnalyzedArguments analyzedArguments, BindingDiagnosticBag diagnostics)
             {
                 boundExpression = CheckValue(boundExpression, BindValueKind.RValueOrMethodGroup, diagnostics);
-                string name = boundExpression.Kind == BoundKind.MethodGroup ? GetName(node.Expression) : null;
                 BindArgumentsAndNames(node.ArgumentList, diagnostics, analyzedArguments, allowArglist: true);
-                return BindInvocationExpression(node, node.Expression, name, boundExpression, analyzedArguments, diagnostics, acceptOnlyMethods: false);
+                return BindInvocationExpression(node, node.Expression, boundExpression, analyzedArguments, diagnostics, acceptOnlyMethods: false);
             }
 
             static bool receiverIsInvocation(InvocationExpressionSyntax node, out InvocationExpressionSyntax nested)
@@ -327,7 +326,6 @@ namespace Microsoft.CodeAnalysis.CSharp
         private BoundExpression BindInvocationExpression(
             SyntaxNode node,
             SyntaxNode expression,
-            string methodName,
             BoundExpression boundExpression,
             AnalyzedArguments analyzedArguments,
             BindingDiagnosticBag diagnostics,
@@ -359,7 +357,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             {
                 ReportSuppressionIfNeeded(boundExpression, diagnostics);
                 result = BindMethodGroupInvocation(
-                    node, expression, methodName, (BoundMethodGroup)boundExpression, analyzedArguments,
+                    node, expression, (BoundMethodGroup)boundExpression, analyzedArguments,
                     diagnostics, queryClause,
                     ignoreNormalFormIfHasValidParamsParameter: ignoreNormalFormIfHasValidParamsParameter,
                     disallowExpandedNonArrayParams: disallowExpandedNonArrayParams,
@@ -373,7 +371,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                     return CreateBadCall(node, boundExpression, LookupResultKind.NotInvocable, analyzedArguments);
                 }
 
-                result = BindDelegateInvocation(node, expression, methodName, boundExpression, analyzedArguments, diagnostics, queryClause, delegateType);
+                result = BindDelegateInvocation(node, expression, boundExpression, analyzedArguments, diagnostics, queryClause, delegateType);
             }
             else if (boundExpression.Type?.Kind == SymbolKind.FunctionPointerType)
             {
@@ -630,7 +628,6 @@ namespace Microsoft.CodeAnalysis.CSharp
         private BoundExpression BindDelegateInvocation(
             SyntaxNode node,
             SyntaxNode expression,
-            string methodName,
             BoundExpression boundExpression,
             AnalyzedArguments analyzedArguments,
             BindingDiagnosticBag diagnostics,
@@ -663,7 +660,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             }
             else
             {
-                result = BindInvocationExpressionContinued(node, expression, methodName, overloadResolutionResult, analyzedArguments, methodGroup, delegateType, diagnostics, queryClause);
+                result = BindInvocationExpressionContinued(node, expression, overloadResolutionResult, analyzedArguments, methodGroup, delegateType, diagnostics, queryClause);
             }
 
             overloadResolutionResult.Free();
@@ -699,7 +696,6 @@ namespace Microsoft.CodeAnalysis.CSharp
         private BoundExpression BindMethodGroupInvocation(
             SyntaxNode syntax,
             SyntaxNode expression,
-            string methodName,
             BoundMethodGroup methodGroup,
             AnalyzedArguments analyzedArguments,
             BindingDiagnosticBag diagnostics,
@@ -719,7 +715,7 @@ namespace Microsoft.CodeAnalysis.CSharp
 
             CompoundUseSiteInfo<AssemblySymbol> useSiteInfo = GetNewCompoundUseSiteInfo(diagnostics);
             var resolution = this.ResolveMethodGroup(
-                methodGroup, expression, methodName, analyzedArguments,
+                methodGroup, expression, analyzedArguments,
                 useSiteInfo: ref useSiteInfo,
                 options: (ignoreNormalFormIfHasValidParamsParameter ? OverloadResolution.Options.IgnoreNormalFormIfHasValidParamsParameter : OverloadResolution.Options.None) |
                          (disallowExpandedNonArrayParams ? OverloadResolution.Options.DisallowExpandedNonArrayParams : OverloadResolution.Options.None) |
@@ -727,7 +723,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                 acceptOnlyMethods: acceptOnlyMethods);
             diagnostics.Add(expression, useSiteInfo);
 
-            return BindMethodGroupInvocationCore(syntax, expression, methodName, methodGroup, analyzedArguments, resolution, diagnostics, queryClause, out anyApplicableCandidates);
+            return BindMethodGroupInvocationCore(syntax, expression, methodGroup, analyzedArguments, resolution, diagnostics, queryClause, out anyApplicableCandidates);
         }
 
         /// <summary>
@@ -736,7 +732,6 @@ namespace Microsoft.CodeAnalysis.CSharp
         private BoundExpression BindMethodGroupInvocationCore(
             SyntaxNode syntax,
             SyntaxNode expression,
-            string methodName,
             BoundMethodGroup methodGroup,
             AnalyzedArguments analyzedArguments,
             MethodGroupResolution resolution,
@@ -744,13 +739,13 @@ namespace Microsoft.CodeAnalysis.CSharp
             CSharpSyntaxNode queryClause,
             out bool anyApplicableCandidates)
         {
-            BoundExpression result = bindMethodGroupInvocationCore(syntax, expression, methodName, methodGroup, analyzedArguments,
+            BoundExpression result = bindMethodGroupInvocationCore(syntax, expression, methodGroup, analyzedArguments,
                 resolution, diagnostics, queryClause, out anyApplicableCandidates);
 
             resolution.Free();
             return result;
 
-            BoundExpression bindMethodGroupInvocationCore(SyntaxNode syntax, SyntaxNode expression, string methodName, BoundMethodGroup methodGroup, AnalyzedArguments analyzedArguments, MethodGroupResolution resolution, BindingDiagnosticBag diagnostics, CSharpSyntaxNode queryClause, out bool anyApplicableCandidates)
+            BoundExpression bindMethodGroupInvocationCore(SyntaxNode syntax, SyntaxNode expression, BoundMethodGroup methodGroup, AnalyzedArguments analyzedArguments, MethodGroupResolution resolution, BindingDiagnosticBag diagnostics, CSharpSyntaxNode queryClause, out bool anyApplicableCandidates)
             {
                 if (resolution.IsNonMethodExtensionMember(out Symbol extensionMember))
                 {
@@ -760,7 +755,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                     Debug.Assert(extensionMemberAccess.Kind != BoundKind.MethodGroup);
 
                     extensionMemberAccess = CheckValue(extensionMemberAccess, BindValueKind.RValue, diagnostics);
-                    BoundExpression extensionMemberInvocation = BindInvocationExpression(syntax, expression, methodName: null, extensionMemberAccess, analyzedArguments, diagnostics, acceptOnlyMethods: false);
+                    BoundExpression extensionMemberInvocation = BindInvocationExpression(syntax, expression, extensionMemberAccess, analyzedArguments, diagnostics, acceptOnlyMethods: false);
                     anyApplicableCandidates = !extensionMemberInvocation.HasAnyErrors;
                     return extensionMemberInvocation;
                 }
@@ -806,7 +801,7 @@ namespace Microsoft.CodeAnalysis.CSharp
 
                     result = CreateBadCall(
                         syntax,
-                        methodName,
+                        methodGroup.Name,
                         receiverOpt,
                         originalMethods,
                         resultKind,
@@ -829,7 +824,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                         {
                             // we want to force any unbound lambda arguments to cache an appropriate conversion if possible; see 9448.
                             result = BindInvocationExpressionContinued(
-                                syntax, expression, methodName, resolution.OverloadResolutionResult, resolution.AnalyzedArguments,
+                                syntax, expression, resolution.OverloadResolutionResult, resolution.AnalyzedArguments,
                                 resolution.MethodGroup, delegateTypeOpt: null, diagnostics: BindingDiagnosticBag.Discarded, queryClause: queryClause);
                         }
 
@@ -861,7 +856,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                             {
                                 Debug.Assert(finalApplicableCandidates[0].IsApplicable);
 
-                                result = TryEarlyBindSingleCandidateInvocationWithDynamicArgument(syntax, expression, methodName, methodGroup, diagnostics, queryClause, resolution, finalApplicableCandidates[0]);
+                                result = TryEarlyBindSingleCandidateInvocationWithDynamicArgument(syntax, expression, methodGroup, diagnostics, queryClause, resolution, finalApplicableCandidates[0]);
 
                                 if (result is null && finalApplicableCandidates[0].LeastOverriddenMember.MethodKind != MethodKind.LocalFunction)
                                 {
@@ -896,7 +891,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                         else
                         {
                             result = BindInvocationExpressionContinued(
-                                syntax, expression, methodName, resolution.OverloadResolutionResult, resolution.AnalyzedArguments,
+                                syntax, expression, resolution.OverloadResolutionResult, resolution.AnalyzedArguments,
                                 resolution.MethodGroup, delegateTypeOpt: null, diagnostics: diagnostics, queryClause: queryClause);
                         }
                     }
@@ -1000,7 +995,6 @@ namespace Microsoft.CodeAnalysis.CSharp
         private BoundExpression TryEarlyBindSingleCandidateInvocationWithDynamicArgument(
             SyntaxNode syntax,
             SyntaxNode expression,
-            string methodName,
             BoundMethodGroup boundMethodGroup,
             BindingDiagnosticBag diagnostics,
             CSharpSyntaxNode queryClause,
@@ -1020,7 +1014,6 @@ namespace Microsoft.CodeAnalysis.CSharp
             BoundExpression result = BindInvocationExpressionContinued(
                 node: syntax,
                 expression: expression,
-                methodName: methodName,
                 result: resultWithSingleCandidate,
                 analyzedArguments: resolution.AnalyzedArguments,
                 methodGroup: resolution.MethodGroup,
@@ -1154,7 +1147,6 @@ namespace Microsoft.CodeAnalysis.CSharp
         /// </summary>
         /// <param name="node">Invocation syntax node.</param>
         /// <param name="expression">The syntax for the invoked method, including receiver.</param>
-        /// <param name="methodName">Name of the invoked method.</param>
         /// <param name="result">Overload resolution result for method group executed by caller.</param>
         /// <param name="analyzedArguments">Arguments bound by the caller.</param>
         /// <param name="methodGroup">Method group if the invocation represents a potentially overloaded member.</param>
@@ -1165,7 +1157,6 @@ namespace Microsoft.CodeAnalysis.CSharp
         private BoundCall BindInvocationExpressionContinued(
             SyntaxNode node,
             SyntaxNode expression,
-            string methodName,
             OverloadResolutionResult<MethodSymbol> result,
             AnalyzedArguments analyzedArguments,
             MethodGroup methodGroup,
@@ -1218,7 +1209,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                     buildArgumentsForErrorRecoveryDiagnostics = BindingDiagnosticBag.Discarded;
 
                     // Since there were no argument errors to report, we report an error on the invocation itself.
-                    string name = (object)delegateTypeOpt == null ? methodName : null;
+                    string name = (object)delegateTypeOpt == null ? methodGroup.Name : null;
                     result.ReportDiagnostics(
                         binder: this, location: GetLocationForOverloadResolutionDiagnostic(node, expression), nodeOpt: node, diagnostics: diagnostics, name: name,
                         receiver: methodGroup.Receiver, invokedExpression: expression, arguments: analyzedArguments, memberGroup: methodGroup.Methods.ToImmutable(),

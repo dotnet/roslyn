@@ -162338,5 +162338,69 @@ class C
                 //         if (c.F is { } v)
                 Diagnostic(ErrorCode.ERR_PredefinedTypeNotFound, "F").WithArguments("System.Nullable`1").WithLocation(6, 15));
         }
+
+        [Fact]
+        [WorkItem("https://github.com/dotnet/roslyn/issues/86920")]
+        public void NullableSuppressedReceiver_01()
+        {
+            var source = @"
+#nullable enable
+
+namespace N
+{
+    static class Extensions
+    {
+        public static void Ext(this C c) { }
+    }
+
+    class C
+    {
+        void M()
+        {
+            this.Ext!();
+        }
+    }
+}
+";
+            var comp = CreateCompilation(source);
+            comp.VerifyDiagnostics(
+                // (15,13): error CS8598: The suppression operator is not allowed in this context
+                //             this.Ext!();
+                Diagnostic(ErrorCode.ERR_IllegalSuppression, "this.Ext").WithLocation(15, 13)
+                );
+
+            var tree = comp.SyntaxTrees.Single();
+            var model = comp.GetSemanticModel(tree);
+
+            var call = tree.GetRoot().DescendantNodes().OfType<InvocationExpressionSyntax>().Single();
+            AssertEx.Equal("void N.C.Ext()", model.GetSymbolInfo(call).Symbol.ToTestDisplayString());
+        }
+
+        [Fact]
+        [WorkItem("https://github.com/dotnet/roslyn/issues/86920")]
+        public void NullableSuppressedReceiver_02()
+        {
+            var source = @"
+#nullable enable
+
+class C
+{
+    void M() { }
+    void Test()
+    {
+        M!(1);
+    }
+}
+";
+            var comp = CreateCompilation(source);
+            comp.VerifyDiagnostics(
+                // (9,9): error CS8598: The suppression operator is not allowed in this context
+                //         M!(1);
+                Diagnostic(ErrorCode.ERR_IllegalSuppression, "M").WithLocation(9, 9),
+                // (9,9): error CS1501: No overload for method 'M' takes 1 arguments
+                //         M!(1);
+                Diagnostic(ErrorCode.ERR_BadArgCount, "M!").WithArguments("M", "1").WithLocation(9, 9)
+                );
+        }
     }
 }
