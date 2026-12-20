@@ -371,7 +371,7 @@ internal sealed partial class ProjectSystemProject
     internal string? GeneratedFilesOutputDirectory
     {
         get;
-        set => ChangeProjectOutputPath(
+        set => ChangeProjectProperty(
             ref field,
             value,
             s => s.WithProjectCompilationOutputInfo(Id, s.GetRequiredProject(Id).CompilationOutputInfo.WithGeneratedFilesOutputDirectory(value)));
@@ -1192,56 +1192,56 @@ internal sealed partial class ProjectSystemProject
     {
         using (useAsync ? await _gate.DisposableWaitAsync().ConfigureAwait(false) : _gate.DisposableWait())
         {
-            if (!_projectSystemProjectFactory.Workspace.CurrentSolution.ContainsProject(Id))
+            if (HasBeenRemoved)
             {
                 throw new InvalidOperationException("The project has already been removed.");
             }
 
             _fileChangesToProcess.Dispose();
+
+            _documentFileChangeContext.FileChanged -= DocumentFileChangeContext_FileChanged;
+            _documentFileChangeContext.Dispose();
+
+            IReadOnlyList<MetadataReference>? remainingMetadataReferences = null;
+            IReadOnlyList<AnalyzerReference>? remainingAnalyzerReferences = null;
+
+            await _projectSystemProjectFactory.ApplyChangeToWorkspaceMaybeAsync(useAsync, w =>
+            {
+                // Acquire the remaining metadata references inside the workspace lock. This is critical
+                // as another project being removed at the same time could result in project to project
+                // references being converted to metadata references (or vice versa) and we might either
+                // miss stopping a file watcher or might end up double-stopping a file watcher.
+                //
+                // It's also critical we remove ourselves from all our tracking first. There is an edge case where
+                // if we have a metadata reference to ourselves, then removing us might try to convert that reference
+                // to a project reference to some other project.
+                _projectSystemProjectFactory.RemoveProjectFromTrackingMaps_NoLock(Id);
+
+                var project = w.CurrentSolution.GetRequiredProject(Id);
+
+                remainingMetadataReferences = project.MetadataReferences;
+                remainingAnalyzerReferences = project.AnalyzerReferences;
+
+                // If this is our last project, clear the entire solution.
+                if (w.CurrentSolution.ProjectIds.Count == 1)
+                {
+                    _projectSystemProjectFactory.RemoveSolution_NoLock();
+                }
+                else
+                {
+                    _projectSystemProjectFactory.Workspace.OnProjectRemoved(Id);
+                }
+            }).ConfigureAwait(false);
+
+            Contract.ThrowIfNull(remainingMetadataReferences);
+            Contract.ThrowIfNull(remainingAnalyzerReferences);
+
+            foreach (var reference in remainingMetadataReferences.OfType<PortableExecutableReference>())
+                _projectSystemProjectFactory.PortableExecutableReferenceFileChangeTracker.StopWatchingReference(reference.FilePath!);
+
+            foreach (var reference in remainingAnalyzerReferences)
+                _projectSystemProjectFactory.AnalyzerReferenceFileChangeTracker.StopWatchingReference(reference.FullPath!);
         }
-
-        _documentFileChangeContext.FileChanged -= DocumentFileChangeContext_FileChanged;
-        _documentFileChangeContext.Dispose();
-
-        IReadOnlyList<MetadataReference>? remainingMetadataReferences = null;
-        IReadOnlyList<AnalyzerReference>? remainingAnalyzerReferences = null;
-
-        await _projectSystemProjectFactory.ApplyChangeToWorkspaceMaybeAsync(useAsync, w =>
-        {
-            // Acquire the remaining metadata references inside the workspace lock. This is critical
-            // as another project being removed at the same time could result in project to project
-            // references being converted to metadata references (or vice versa) and we might either
-            // miss stopping a file watcher or might end up double-stopping a file watcher.
-            //
-            // It's also critical we remove ourselves from all our tracking first. There is an edge case where
-            // if we have a metadata reference to ourselves, then removing us might try to convert that reference
-            // to a project reference to some other project.
-            _projectSystemProjectFactory.RemoveProjectFromTrackingMaps_NoLock(Id);
-
-            var project = w.CurrentSolution.GetRequiredProject(Id);
-
-            remainingMetadataReferences = project.MetadataReferences;
-            remainingAnalyzerReferences = project.AnalyzerReferences;
-
-            // If this is our last project, clear the entire solution.
-            if (w.CurrentSolution.ProjectIds.Count == 1)
-            {
-                _projectSystemProjectFactory.RemoveSolution_NoLock();
-            }
-            else
-            {
-                _projectSystemProjectFactory.Workspace.OnProjectRemoved(Id);
-            }
-        }).ConfigureAwait(false);
-
-        Contract.ThrowIfNull(remainingMetadataReferences);
-        Contract.ThrowIfNull(remainingAnalyzerReferences);
-
-        foreach (var reference in remainingMetadataReferences.OfType<PortableExecutableReference>())
-            _projectSystemProjectFactory.PortableExecutableReferenceFileChangeTracker.StopWatchingReference(reference.FilePath!);
-
-        foreach (var reference in remainingAnalyzerReferences)
-            _projectSystemProjectFactory.AnalyzerReferenceFileChangeTracker.StopWatchingReference(reference.FullPath!);
     }
 
     public void ReorderSourceFiles(ImmutableArray<string> filePaths)

@@ -20,7 +20,6 @@ using System.Security.Cryptography;
 using System.Threading;
 using System.Threading.Tasks;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace Microsoft.CodeAnalysis.CompilerServer.UnitTests
 {
@@ -98,8 +97,9 @@ namespace Microsoft.CodeAnalysis.CompilerServer.UnitTests
             [WorkItem(217709, "https://devdiv.visualstudio.com/DevDiv/_workitems/edit/217709")]
             public async Task ShadowCopyAnalyzerAssemblyLoaderMissingDirectory()
             {
-                var baseDirectory = Path.Combine(Path.GetTempPath(), TestBase.GetUniqueName());
+                var baseDirectory = Path.Combine(TempPathUtilities.GetTempPath(), TestBase.GetUniqueName());
                 Debug.Assert(RuntimeInformation.IsOSPlatform(OSPlatform.Windows));
+
                 var shadowResolver = new ShadowCopyAnalyzerPathResolver(baseDirectory);
                 var task = shadowResolver.DeleteLeftoverDirectoriesTask;
                 await task;

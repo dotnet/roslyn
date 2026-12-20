@@ -7,6 +7,7 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Microsoft.DotNet.DarcLib.Helpers;
 using Microsoft.Extensions.Logging;
+using Roslyn.Utilities;
 
 namespace Microsoft.RoslynTools.Authentication.PopUps;
 
@@ -36,7 +37,7 @@ internal class UxManager
         try
         {
             // File to write from stdin to, which will be processed by the popup closing handler
-            var path = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName(), popUp.Path);
+            var path = Path.Combine(TempPathUtilities.GetTempPath(), Path.GetRandomFileName(), popUp.Path);
             var dirPath = Path.GetDirectoryName(path)!;
 
             Directory.CreateDirectory(dirPath);
@@ -90,7 +91,7 @@ internal class UxManager
 
         try
         {
-            var path = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName(), popUp.Path);
+            var path = Path.Combine(TempPathUtilities.GetTempPath(), Path.GetRandomFileName(), popUp.Path);
             var dirPath = Path.GetDirectoryName(path)!;
 
             Directory.CreateDirectory(dirPath);

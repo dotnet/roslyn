@@ -6,12 +6,47 @@ using System.Text;
 using Microsoft.Build.Framework;
 using Moq;
 using Roslyn.Test.Utilities;
+using Roslyn.Utilities;
 using Xunit;
 
 namespace Microsoft.NET.ProjectData.Tasks.Tests;
 
 public class ProjectDataWriterTests
 {
+	private const string CurrentVersion = "version=2.6";
+
+	[Theory]
+	[InlineData("CSharp")]
+	[InlineData("VB")]
+	public void EmbeddedResource_WritesGenerationOwnershipWhenLanguageIsSet(string language)
+	{
+		Mock<ITaskItem> resource = new();
+		resource.Setup(item => item.ItemSpec).Returns("Assets/Resources.resx");
+		resource.Setup(item => item.GetMetadata("Generator")).Returns("ResXFileCodeGenerator");
+		resource.Setup(item => item.GetMetadata("LastGenOutput")).Returns("Assets/Resources.Designer.cs");
+		resource.Setup(item => item.GetMetadata("StronglyTypedLanguage")).Returns(language);
+
+		string content = Build(embeddedResources: [resource.Object]);
+
+		Assert.Contains("@Generator=ResXFileCodeGenerator", content);
+		Assert.Contains("@LastGenOutput=Assets/Resources.Designer.cs", content);
+		Assert.Contains("@StronglyTypedLanguage=" + language + "\n", content);
+	}
+
+	[Fact]
+	public void EmbeddedResource_DoesNotWriteEmptyGenerationLanguage()
+	{
+		Mock<ITaskItem> resource = new();
+		resource.Setup(item => item.ItemSpec).Returns("Assets/Resources.resx");
+		resource.Setup(item => item.GetMetadata("Generator")).Returns("ResXFileCodeGenerator");
+		resource.Setup(item => item.GetMetadata("LastGenOutput")).Returns("Assets/Resources.Designer.cs");
+		resource.Setup(item => item.GetMetadata("StronglyTypedLanguage")).Returns(string.Empty);
+
+		string content = Build(embeddedResources: [resource.Object]);
+
+		Assert.DoesNotContain("@StronglyTypedLanguage=", content);
+	}
+
 	private static string Build(
 		string? projectPath = null,
 		bool writeHeader = true,
@@ -32,7 +67,7 @@ public class ProjectDataWriterTests
 		ITaskItem[]? sdkAnalyzerConfigPolicy = null,
 		Action<ProjectDataDuplicateItemDiagnostic>? duplicateItemReporter = null)
 		=> ProjectDataWriter.BuildContent(
-			projectPath ?? Path.Combine(Path.GetTempPath(), "projectdata-writer-tests", "App.csproj"), writeHeader, isPrimary, lastDtbSucceeded,
+			projectPath ?? Path.Combine(TempPathUtilities.GetTempPath(), "projectdata-writer-tests", "App.csproj"), writeHeader, isPrimary, lastDtbSucceeded,
 			sliceDimensions, properties, commandLineArguments,
 			sourceFiles, metadataReferences, analyzerReferences,
 			analyzerConfigFiles, additionalFiles, embeddedResources, projectReferences, capabilities, sdkKnownAnalyzerPacks, sdkAnalyzerConfigPolicy, duplicateItemReporter);
@@ -163,7 +198,7 @@ public class ProjectDataWriterTests
 	{
 		string content = Build();
 
-		Assert.StartsWith("version=2.3", content);
+		Assert.StartsWith(CurrentVersion, content);
 		Assert.Contains("aka.ms/lscache", content);
 		Assert.Contains("dotnet.projectsystem.cacheInProjectFolder", content);
 	}
@@ -201,7 +236,7 @@ public class ProjectDataWriterTests
 	[Fact]
 	public void ProjectReferences_EmitsReferenceOutputAssemblyFalseMetadata()
 	{
-		string projectPath = Path.Combine(Path.GetTempPath(), "projectdata-writer-tests", "App.csproj");
+		string projectPath = Path.Combine(TempPathUtilities.GetTempPath(), "projectdata-writer-tests", "App.csproj");
 		string referencePath = Path.Combine(Path.GetDirectoryName(projectPath)!, "BuildOnly", "BuildOnly.csproj");
 		string content = Build(
 			projectPath,
@@ -578,8 +613,8 @@ public class ProjectDataWriterTests
 	[Fact]
 	public void EmitCompressed_RoundTripsThroughReader()
 	{
-		var paths = new List<string>
-		{
+		AssertRoundTrips(
+		[
 			"Contracts/CultureInfoFormatter.cs",
 			"Contracts/DataModel/DataModelReadiness.cs",
 			"Contracts/DataModel/Project.cs",
@@ -587,7 +622,25 @@ public class ProjectDataWriterTests
 			"Program.cs",
 			"<NUGET>/foo/1.0/lib/net8.0/Foo.dll",
 			"<NUGET>/foo/1.0/lib/net8.0/Bar.dll",
-		};
+		]);
+	}
+
+	[Fact]
+	public void EmitCompressed_RoundTripsRootedPaths()
+	{
+		AssertRoundTrips(
+		[
+			"//server/share/lib/Bar.dll",
+			"//server/share/lib/Foo.dll",
+			"//other/share/Baz.dll",
+			"/usr/lib/Foo.dll",
+			"C:/Program Files/Unity/netstandard.dll",
+			"Program.cs",
+		]);
+	}
+
+	private static void AssertRoundTrips(List<string> paths)
+	{
 		paths.Sort(StringComparer.OrdinalIgnoreCase);
 		var sb = new StringBuilder();
 		ProjectDataWriter.EmitCompressed(sb, paths, 0);
@@ -637,7 +690,7 @@ public class ProjectDataWriterTests
 	[Fact]
 	public void AtomicWrite_TmpFileGoneAfterSuccess()
 	{
-		string dir = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
+		string dir = Path.Combine(TempPathUtilities.GetTempPath(), Guid.NewGuid().ToString());
 		string outputPath = Path.Combine(dir, "test.lscache");
 		try
 		{
@@ -656,7 +709,7 @@ public class ProjectDataWriterTests
 	[Fact]
 	public void AtomicWrite_PlacesTempFileInRequestedDirectory_NotNextToOutput()
 	{
-		string root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
+		string root = Path.Combine(TempPathUtilities.GetTempPath(), Guid.NewGuid().ToString());
 		string outputDir = Path.Combine(root, "src");
 		string tempDir = Path.Combine(root, "obj"); // does not exist yet
 		string outputPath = Path.Combine(outputDir, "test.lscache");
@@ -682,7 +735,7 @@ public class ProjectDataWriterTests
 	[Fact]
 	public void AtomicWriteStreamed_PlacesTempFileInRequestedDirectory_NotNextToOutput()
 	{
-		string root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
+		string root = Path.Combine(TempPathUtilities.GetTempPath(), Guid.NewGuid().ToString());
 		string outputDir = Path.Combine(root, "src");
 		string tempDir = Path.Combine(root, "obj"); // does not exist yet
 		string outputPath = Path.Combine(outputDir, "test.lscache");
@@ -706,7 +759,7 @@ public class ProjectDataWriterTests
 	[Fact]
 	public void AtomicWrite_FallsBackToOutputDirectory_WhenTempDirectoryUnusable()
 	{
-		string dir = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
+		string dir = Path.Combine(TempPathUtilities.GetTempPath(), Guid.NewGuid().ToString());
 		string outputPath = Path.Combine(dir, "test.lscache");
 		try
 		{
@@ -728,7 +781,7 @@ public class ProjectDataWriterTests
 	[Fact]
 	public void AtomicWrite_ReplacesExistingFile()
 	{
-		string dir = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
+		string dir = Path.Combine(TempPathUtilities.GetTempPath(), Guid.NewGuid().ToString());
 		string outputPath = Path.Combine(dir, "test.lscache");
 		try
 		{
@@ -751,7 +804,7 @@ public class ProjectDataWriterTests
 	[InlineData(true)]
 	public void AtomicWrite_ReplacesFileThroughCrossVolumeDirectoryLink(bool streamed)
 	{
-		string root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+		string root = Path.Combine(TempPathUtilities.GetTempPath(), Guid.NewGuid().ToString("N"));
 		string target = Path.Combine(CrossVolumeSymbolicLinksAvailable.OtherDriveRoot!, Guid.NewGuid().ToString("N"));
 		string link = Path.Combine(root, "link");
 		string tempDir = Path.Combine(root, "obj");
@@ -802,7 +855,7 @@ public class ProjectDataWriterTests
 		{
 			get
 			{
-				string tempRoot = Path.GetFullPath(Path.GetTempPath());
+				string tempRoot = Path.GetFullPath(TempPathUtilities.GetTempPath());
 				StringComparison comparison = OperatingSystem.IsWindows()
 					? StringComparison.OrdinalIgnoreCase
 					: StringComparison.Ordinal;
@@ -820,7 +873,7 @@ public class ProjectDataWriterTests
 						continue;
 					}
 
-					string root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+					string root = Path.Combine(TempPathUtilities.GetTempPath(), Guid.NewGuid().ToString("N"));
 					string target = Path.Combine(drive.Name, Guid.NewGuid().ToString("N"));
 					string link = Path.Combine(root, "link");
 					try
@@ -873,7 +926,7 @@ public class ProjectDataWriterTests
 	[ConditionalFact(typeof(WindowsOnly))]
 	public void AtomicWrite_CleansUpAndPreservesOutput_WhenReplacementFails()
 	{
-		string root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+		string root = Path.Combine(TempPathUtilities.GetTempPath(), Guid.NewGuid().ToString("N"));
 		string outputDir = Path.Combine(root, "src");
 		string tempDir = Path.Combine(root, "obj");
 		string outputPath = Path.Combine(outputDir, "test.lscache");
@@ -882,7 +935,13 @@ public class ProjectDataWriterTests
 		try
 		{
 			using (File.Open(outputPath, FileMode.Open, FileAccess.Read, FileShare.None))
-				Assert.Throws<IOException>(() => ProjectDataWriter.AtomicWrite(outputPath, "new", tempDir));
+			{
+				Exception exception = Assert.IsAssignableFrom<Exception>(
+					Record.Exception(() => ProjectDataWriter.AtomicWrite(outputPath, "new", tempDir)));
+				Assert.True(
+					exception is IOException or UnauthorizedAccessException,
+					$"Expected an I/O failure when replacing the locked file, got {exception.GetType().Name}.");
+			}
 
 			Assert.Equal("old", File.ReadAllText(outputPath));
 			Assert.Empty(Directory.GetFiles(outputDir, "*.tmp"));
@@ -897,7 +956,7 @@ public class ProjectDataWriterTests
 	[Fact]
 	public void AtomicWrite_SkipsRewrite_WhenContentMatches()
 	{
-		string dir = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
+		string dir = Path.Combine(TempPathUtilities.GetTempPath(), Guid.NewGuid().ToString());
 		string outputPath = Path.Combine(dir, "test.lscache");
 		try
 		{
@@ -918,7 +977,7 @@ public class ProjectDataWriterTests
 	[Fact]
 	public void AtomicWriteStreamed_SkipsRewrite_WhenOnlyMinorVersionIncreases()
 	{
-		string dir = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
+		string dir = Path.Combine(TempPathUtilities.GetTempPath(), Guid.NewGuid().ToString());
 		string outputPath = Path.Combine(dir, "test.lscache");
 		const string ExistingContent = "version=2.1\n[project]\nlanguage=C#\n";
 		try
@@ -947,7 +1006,7 @@ public class ProjectDataWriterTests
 	[Fact]
 	public void AtomicWriteStreamed_Rewrites_WhenNewMinorAddsData()
 	{
-		string dir = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
+		string dir = Path.Combine(TempPathUtilities.GetTempPath(), Guid.NewGuid().ToString());
 		string outputPath = Path.Combine(dir, "test.lscache");
 		try
 		{
@@ -975,7 +1034,7 @@ public class ProjectDataWriterTests
 	[Fact]
 	public void AtomicWrite_StripsLegacyHashHeader_ThenStable()
 	{
-		string dir = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
+		string dir = Path.Combine(TempPathUtilities.GetTempPath(), Guid.NewGuid().ToString());
 		string outputPath = Path.Combine(dir, "test.lscache");
 		try
 		{
@@ -1002,7 +1061,7 @@ public class ProjectDataWriterTests
 	[Fact]
 	public void AtomicWrite_NormalizesLineEndingsBeforeWriting()
 	{
-		string dir = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
+		string dir = Path.Combine(TempPathUtilities.GetTempPath(), Guid.NewGuid().ToString());
 		string outputPath = Path.Combine(dir, "test.lscache");
 		try
 		{
@@ -1019,7 +1078,7 @@ public class ProjectDataWriterTests
 	[Fact]
 	public void AtomicWriteStreamed_UsesLfLineEndings_NoHashHeader()
 	{
-		string dir = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
+		string dir = Path.Combine(TempPathUtilities.GetTempPath(), Guid.NewGuid().ToString());
 		string outputPath = Path.Combine(dir, "test.lscache");
 		try
 		{
@@ -1046,7 +1105,7 @@ public class ProjectDataWriterTests
 	[InlineData("", "")]                         // empty
 	public void AtomicWriteStreamed_NormalizesEmbeddedLineEndings(string input, string expected)
 	{
-		string dir = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
+		string dir = Path.Combine(TempPathUtilities.GetTempPath(), Guid.NewGuid().ToString());
 		string outputPath = Path.Combine(dir, "test.lscache");
 		try
 		{
@@ -1071,7 +1130,7 @@ public class ProjectDataWriterTests
 		string input = sb.ToString();
 		string expected = input.Replace("\r\n", "\n");
 
-		string dir = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
+		string dir = Path.Combine(TempPathUtilities.GetTempPath(), Guid.NewGuid().ToString());
 		string outputPath = Path.Combine(dir, "test.lscache");
 		try
 		{
@@ -1089,7 +1148,7 @@ public class ProjectDataWriterTests
 	[Fact]
 	public void AtomicWriteStreamed_StripsLegacyHashHeader()
 	{
-		string dir = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
+		string dir = Path.Combine(TempPathUtilities.GetTempPath(), Guid.NewGuid().ToString());
 		string outputPath = Path.Combine(dir, "test.lscache");
 		string body = "version=2\n[project]\n";
 		try
@@ -1146,7 +1205,7 @@ public class ProjectDataWriterTests
 		// items differing only in casing on a case-insensitive file system). Without
 		// deduplication the same path is emitted twice — bloating the cache and causing
 		// the reader to materialize duplicate ``CachedSourceFile`` entries.
-		string projectPath = Path.Combine(Path.GetTempPath(), "projectdata-writer-tests", "App.csproj");
+		string projectPath = Path.Combine(TempPathUtilities.GetTempPath(), "projectdata-writer-tests", "App.csproj");
 		string projectDir = Path.GetDirectoryName(projectPath)!;
 		ITaskItem first = MakeItem(Path.Combine(projectDir, "Program.cs"));
 		ITaskItem duplicate = MakeItem(Path.Combine(projectDir, "program.cs"));
@@ -1177,7 +1236,7 @@ public class ProjectDataWriterTests
 		// collapse to the same portable form should be emitted only once. While
 		// ``PrepareMetadataRefs`` upstream handles most dedup, ``EmitMetadataRefSection``
 		// is the wire-format boundary and must not assume its caller dedups.
-		string projectDir = Path.GetDirectoryName(Path.Combine(Path.GetTempPath(), "projectdata-writer-tests", "App.csproj"))!;
+		string projectDir = Path.GetDirectoryName(Path.Combine(TempPathUtilities.GetTempPath(), "projectdata-writer-tests", "App.csproj"))!;
 		ITaskItem first = MakeItem(Path.Combine(projectDir, "ref", "Foo.dll"));
 		ITaskItem duplicate = MakeItem(Path.Combine(projectDir, "ref", "foo.dll"));
 
@@ -1191,7 +1250,7 @@ public class ProjectDataWriterTests
 	[Fact]
 	public void WriteAnalyzerReferenceSection_DedupesItemsCollapsingToSamePortableForm()
 	{
-		string projectDir = Path.GetDirectoryName(Path.Combine(Path.GetTempPath(), "projectdata-writer-tests", "App.csproj"))!;
+		string projectDir = Path.GetDirectoryName(Path.Combine(TempPathUtilities.GetTempPath(), "projectdata-writer-tests", "App.csproj"))!;
 		ITaskItem first = MakeItem(Path.Combine(projectDir, "analyzers", "PolyType.SourceGenerator.dll"));
 		ITaskItem duplicate = MakeItem(Path.Combine(projectDir, "analyzers", "PolyType.SourceGenerator.dll"));
 
@@ -1205,7 +1264,7 @@ public class ProjectDataWriterTests
 	[Fact]
 	public void WriteAnalyzerReferenceSection_ReportsDuplicateItems()
 	{
-		string projectPath = Path.Combine(Path.GetTempPath(), "projectdata-writer-tests", "App.csproj");
+		string projectPath = Path.Combine(TempPathUtilities.GetTempPath(), "projectdata-writer-tests", "App.csproj");
 		string projectDir = Path.GetDirectoryName(projectPath)!;
 		ITaskItem first = MakeItem(Path.Combine(projectDir, "analyzers", "PolyType.SourceGenerator.dll"));
 		ITaskItem duplicate = MakeItem(Path.Combine(projectDir, "analyzers", "PolyType.SourceGenerator.dll"));
@@ -1222,7 +1281,7 @@ public class ProjectDataWriterTests
 	[Fact]
 	public void WriteAnalyzerReferenceSection_UsesPlatformPathCaseSensitivityForDedupe()
 	{
-		string projectPath = Path.Combine(Path.GetTempPath(), "projectdata-writer-tests", "App.csproj");
+		string projectPath = Path.Combine(TempPathUtilities.GetTempPath(), "projectdata-writer-tests", "App.csproj");
 		string projectDir = Path.GetDirectoryName(projectPath)!;
 		ITaskItem first = MakeItem(Path.Combine(projectDir, "analyzers", "CaseSensitive.dll"));
 		ITaskItem second = MakeItem(Path.Combine(projectDir, "analyzers", "casesensitive.dll"));
@@ -1247,7 +1306,7 @@ public class ProjectDataWriterTests
 	[Fact]
 	public void WriteAnalyzerReferenceSection_UsesPlatformPathCaseSensitivityForCompressedDirectories()
 	{
-		string projectPath = Path.Combine(Path.GetTempPath(), "projectdata-writer-tests", "App.csproj");
+		string projectPath = Path.Combine(TempPathUtilities.GetTempPath(), "projectdata-writer-tests", "App.csproj");
 		string projectDir = Path.GetDirectoryName(projectPath)!;
 		ITaskItem first = MakeItem(Path.Combine(projectDir, "Analyzers", "CaseSensitive.dll"));
 		ITaskItem second = MakeItem(Path.Combine(projectDir, "analyzers", "casesensitive.dll"));
@@ -1404,7 +1463,7 @@ public class ProjectDataWriterTests
 	[InlineData(null)]
 	public void ToPortable_PreservesNullOrEmptyInput(string? inputPath)
 	{
-		var resolver = new CachePathResolver(Path.Combine(Path.GetTempPath(), "proj"), [], [], null);
+		var resolver = new CachePathResolver(Path.Combine(TempPathUtilities.GetTempPath(), "proj"), [], [], null);
 
 		Assert.Equal(inputPath, resolver.ToPortable(inputPath!));
 	}
@@ -1412,7 +1471,7 @@ public class ProjectDataWriterTests
 	[Fact]
 	public void PrepareMetadataRefs_DivertsPackEntriesAndKeepsOthers()
 	{
-		string projectDir = Path.Combine(Path.GetTempPath(), "proj");
+		string projectDir = Path.Combine(TempPathUtilities.GetTempPath(), "proj");
 		(CachePathResolver resolver, string dotnetRoot) = MakeSyntheticResolver(projectDir);
 		ITaskItem[] items =
 		[
@@ -1433,7 +1492,7 @@ public class ProjectDataWriterTests
 	[Fact]
 	public void PrepareMetadataRefs_KeepsWorkloadPackEntriesExplicit()
 	{
-		string projectDir = Path.Combine(Path.GetTempPath(), "proj");
+		string projectDir = Path.Combine(TempPathUtilities.GetTempPath(), "proj");
 		(CachePathResolver resolver, string dotnetRoot) = MakeSyntheticResolver(projectDir);
 		ITaskItem[] items =
 		[
@@ -1455,7 +1514,7 @@ public class ProjectDataWriterTests
 	[Fact]
 	public void PrepareAnalyzerRefs_DivertsPackEntriesAndKeepsOthers()
 	{
-		string projectDir = Path.Combine(Path.GetTempPath(), "proj");
+		string projectDir = Path.Combine(TempPathUtilities.GetTempPath(), "proj");
 		(CachePathResolver resolver, string dotnetRoot) = MakeSyntheticResolver(projectDir);
 		ITaskItem[] items =
 		[
@@ -1482,7 +1541,7 @@ public class ProjectDataWriterTests
 		// <DOTNET>/packs/ (SDK install) or <NUGET>/ (NuGet download). Otherwise
 		// the cache contents would depend on which dotnet SDKs are installed
 		// on the writer's machine, producing environment-dependent churn.
-		string projectDir = Path.Combine(Path.GetTempPath(), "proj-" + Guid.NewGuid().ToString("N"));
+		string projectDir = Path.Combine(TempPathUtilities.GetTempPath(), "proj-" + Guid.NewGuid().ToString("N"));
 		Directory.CreateDirectory(projectDir);
 		try
 		{
@@ -1513,7 +1572,7 @@ public class ProjectDataWriterTests
 	[Fact]
 	public void PrepareRefs_ClassifiesNuGetResolvedFrameworkPacksAsFrameworkPacks()
 	{
-		string projectDir = Path.Combine(Path.GetTempPath(), "proj-" + Guid.NewGuid().ToString("N"));
+		string projectDir = Path.Combine(TempPathUtilities.GetTempPath(), "proj-" + Guid.NewGuid().ToString("N"));
 		Directory.CreateDirectory(projectDir);
 		try
 		{
@@ -1555,7 +1614,7 @@ public class ProjectDataWriterTests
 	[Fact]
 	public void PrepareRefs_ClassifiesNuGetResolvedFrameworkPacksAsFrameworkPacks_WhenFrameworkReferenceMetadataIsMissing()
 	{
-		string projectDir = Path.Combine(Path.GetTempPath(), "proj-" + Guid.NewGuid().ToString("N"));
+		string projectDir = Path.Combine(TempPathUtilities.GetTempPath(), "proj-" + Guid.NewGuid().ToString("N"));
 		Directory.CreateDirectory(projectDir);
 		try
 		{
@@ -1592,7 +1651,7 @@ public class ProjectDataWriterTests
 		// cache reintroduces the very environment dependence this PR is eliminating.
 		// `TryExtractNuGetRefPackName` must always emit the canonical pack id regardless
 		// of what `NuGetPackageId` metadata supplies.
-		string projectDir = Path.Combine(Path.GetTempPath(), "proj-" + Guid.NewGuid().ToString("N"));
+		string projectDir = Path.Combine(TempPathUtilities.GetTempPath(), "proj-" + Guid.NewGuid().ToString("N"));
 		Directory.CreateDirectory(projectDir);
 		try
 		{
@@ -1629,7 +1688,7 @@ public class ProjectDataWriterTests
 	[Fact]
 	public void PrepareRefs_ClassifiesNuGetResolvedFrameworkPacksAsFrameworkPacks_WhenTargetFrameworkUsesCompactTfm()
 	{
-		string projectDir = Path.Combine(Path.GetTempPath(), "proj-" + Guid.NewGuid().ToString("N"));
+		string projectDir = Path.Combine(TempPathUtilities.GetTempPath(), "proj-" + Guid.NewGuid().ToString("N"));
 		Directory.CreateDirectory(projectDir);
 		try
 		{
@@ -1657,7 +1716,7 @@ public class ProjectDataWriterTests
 	[Fact]
 	public void BuildContent_NuGetResolvedFrameworkPacksAppearInFrameworkPacksSectionBeforeMetadataReferences_AndPackEntriesAreFiltered()
 	{
-		string projectDir = Path.Combine(Path.GetTempPath(), "lscache-nuget-fpacks-" + Guid.NewGuid().ToString("N"));
+		string projectDir = Path.Combine(TempPathUtilities.GetTempPath(), "lscache-nuget-fpacks-" + Guid.NewGuid().ToString("N"));
 		Directory.CreateDirectory(projectDir);
 		string previousNuGet = Environment.GetEnvironmentVariable("NUGET_PACKAGES") ?? string.Empty;
 		try
@@ -1704,7 +1763,7 @@ public class ProjectDataWriterTests
 	[Fact]
 	public void PrepareMetadataRefs_CanonicalizesNetFrameworkReferenceAssembliesToNetFxRefMetadata()
 	{
-		string projectDir = Path.Combine(Path.GetTempPath(), "proj-" + Guid.NewGuid().ToString("N"));
+		string projectDir = Path.Combine(TempPathUtilities.GetTempPath(), "proj-" + Guid.NewGuid().ToString("N"));
 		Directory.CreateDirectory(projectDir);
 		try
 		{
@@ -1734,7 +1793,7 @@ public class ProjectDataWriterTests
 	[Fact]
 	public void BuildContent_NetFrameworkReferenceAssembliesAreCanonicalMetadataReferences()
 	{
-		string projectDir = Path.Combine(Path.GetTempPath(), "lscache-netfx-refs-" + Guid.NewGuid().ToString("N"));
+		string projectDir = Path.Combine(TempPathUtilities.GetTempPath(), "lscache-netfx-refs-" + Guid.NewGuid().ToString("N"));
 		Directory.CreateDirectory(projectDir);
 		try
 		{
@@ -1775,7 +1834,7 @@ public class ProjectDataWriterTests
 	[Fact]
 	public void TryValidateNetFrameworkReferences_RejectsMissingBareFrameworkReferences()
 	{
-		string projectDir = Path.Combine(Path.GetTempPath(), "lscache-netfx-validation-" + Guid.NewGuid().ToString("N"));
+		string projectDir = Path.Combine(TempPathUtilities.GetTempPath(), "lscache-netfx-validation-" + Guid.NewGuid().ToString("N"));
 		string projectFile = Path.Combine(projectDir, "App.csproj");
 		Directory.CreateDirectory(projectDir);
 		try
@@ -1799,7 +1858,7 @@ public class ProjectDataWriterTests
 	[Fact]
 	public void TryValidateNetFrameworkReferences_AcceptsExistingCanonicalReferences()
 	{
-		string projectDir = Path.Combine(Path.GetTempPath(), "lscache-netfx-validation-" + Guid.NewGuid().ToString("N"));
+		string projectDir = Path.Combine(TempPathUtilities.GetTempPath(), "lscache-netfx-validation-" + Guid.NewGuid().ToString("N"));
 		string projectFile = Path.Combine(projectDir, "App.csproj");
 		string reference = Path.Combine(projectDir, "refs", ".NETFramework", "v4.7.2", "mscorlib.dll");
 		Directory.CreateDirectory(Path.GetDirectoryName(reference)!);
@@ -1825,7 +1884,7 @@ public class ProjectDataWriterTests
 	[Fact]
 	public void PrepareAnalyzerRefs_DivertsSdkKnownAnalyzerPacks_WithoutRequiringSdkKnownVersionMatch()
 	{
-		string projectDir = Path.Combine(Path.GetTempPath(), "proj-" + Guid.NewGuid().ToString("N"));
+		string projectDir = Path.Combine(TempPathUtilities.GetTempPath(), "proj-" + Guid.NewGuid().ToString("N"));
 		Directory.CreateDirectory(projectDir);
 		try
 		{
@@ -1861,7 +1920,7 @@ public class ProjectDataWriterTests
 	[Fact]
 	public void PrepareAnalyzerRefs_KeepsNuGetAnalyzerPackage_WhenNotSdkKnown()
 	{
-		string projectDir = Path.Combine(Path.GetTempPath(), "proj-" + Guid.NewGuid().ToString("N"));
+		string projectDir = Path.Combine(TempPathUtilities.GetTempPath(), "proj-" + Guid.NewGuid().ToString("N"));
 		Directory.CreateDirectory(projectDir);
 		try
 		{
@@ -1892,7 +1951,7 @@ public class ProjectDataWriterTests
 	[Fact]
 	public void BuildContent_SdkAnalyzerPacksAppearsBeforeAnalyzerReferences_AndPackEntriesAreFiltered()
 	{
-		string projectDir = Path.Combine(Path.GetTempPath(), "lscache-sdk-apacks-" + Guid.NewGuid().ToString("N"));
+		string projectDir = Path.Combine(TempPathUtilities.GetTempPath(), "lscache-sdk-apacks-" + Guid.NewGuid().ToString("N"));
 		Directory.CreateDirectory(projectDir);
 		string previousNuGet = Environment.GetEnvironmentVariable("NUGET_PACKAGES") ?? string.Empty;
 		try
@@ -1943,7 +2002,7 @@ public class ProjectDataWriterTests
 	[Fact]
 	public void BuildContent_SdkAnalyzerConfigPolicyAppearsBeforeAnalyzerConfigFiles()
 	{
-		string projectDir = Path.Combine(Path.GetTempPath(), "lscache-sdk-configs-" + Guid.NewGuid().ToString("N"));
+		string projectDir = Path.Combine(TempPathUtilities.GetTempPath(), "lscache-sdk-configs-" + Guid.NewGuid().ToString("N"));
 		Directory.CreateDirectory(projectDir);
 		string fakeDotnet = Path.Combine(projectDir, "dotnet");
 		Directory.CreateDirectory(fakeDotnet);
@@ -2229,7 +2288,7 @@ public class ProjectDataWriterTests
 	[Fact]
 	public void BuildContent_SdkAnalyzerConfigPolicyIsStableWhenSdkAddsCodeStyleConfig()
 	{
-		string projectDir = Path.Combine(Path.GetTempPath(), "lscache-sdk-config-policy-" + Guid.NewGuid().ToString("N"));
+		string projectDir = Path.Combine(TempPathUtilities.GetTempPath(), "lscache-sdk-config-policy-" + Guid.NewGuid().ToString("N"));
 		Directory.CreateDirectory(projectDir);
 		string fakeDotnet = Path.Combine(projectDir, "dotnet");
 		Directory.CreateDirectory(fakeDotnet);
@@ -2297,7 +2356,7 @@ public class ProjectDataWriterTests
 	[Fact]
 	public void PrepareRefs_SharedPackBetweenMetadataAndAnalyzersIsDeduplicated()
 	{
-		string projectDir = Path.Combine(Path.GetTempPath(), "proj");
+		string projectDir = Path.Combine(TempPathUtilities.GetTempPath(), "proj");
 		(CachePathResolver resolver, string dotnetRoot) = MakeSyntheticResolver(projectDir);
 		ITaskItem[] meta = [MakeItem(Path.Combine(dotnetRoot, "packs", "Microsoft.NETCore.App.Ref", "10.0.7", "ref", "net10.0", "System.Runtime.dll"))];
 		ITaskItem[] analyzers = [MakeItem(Path.Combine(dotnetRoot, "packs", "Microsoft.NETCore.App.Ref", "10.0.7", "analyzers", "dotnet", "cs", "x.dll"))];
@@ -2313,7 +2372,7 @@ public class ProjectDataWriterTests
 	public void BuildContent_FrameworkPacksAppearsBeforeMetadataReferences_AndPackEntriesAreFiltered()
 	{
 		// Use a custom DOTNET_ROOT so the live writer's resolver picks up our fake pack paths.
-		string projectDir = Path.Combine(Path.GetTempPath(), "lscache-fpacks-" + Guid.NewGuid().ToString("N"));
+		string projectDir = Path.Combine(TempPathUtilities.GetTempPath(), "lscache-fpacks-" + Guid.NewGuid().ToString("N"));
 		Directory.CreateDirectory(projectDir);
 		string fakeDotnet = Path.Combine(projectDir, "dotnet");
 		Directory.CreateDirectory(fakeDotnet);

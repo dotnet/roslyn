@@ -4,6 +4,7 @@
 
 using System.Buffers;
 using System.Collections.Frozen;
+using System.Diagnostics.CodeAnalysis;
 using System.Runtime.InteropServices;
 using System.Text;
 using Microsoft.Build.Framework;
@@ -17,6 +18,7 @@ namespace Microsoft.NET.ProjectData.Tasks;
 /// without mocking MSBuild infrastructure; <see cref="AtomicWrite"/> is the only
 /// member that does file I/O.
 /// </summary>
+[SuppressMessage("MSBuild.TaskAuthoring", "MSBuildTask0005", Justification = "Callers resolve every path against TaskEnvironment before calling into this type, so its file-system APIs only see absolute paths.")]
 internal static class ProjectDataWriter
 {
 	private const string NewLine = "\n";
@@ -160,9 +162,10 @@ internal static class ProjectDataWriter
 		string[]? capabilities = null,
 		ITaskItem[]? sdkKnownAnalyzerPacks = null,
 		ITaskItem[]? sdkAnalyzerConfigPolicy = null,
-		Action<ProjectDataDuplicateItemDiagnostic>? duplicateItemReporter = null)
+		Action<ProjectDataDuplicateItemDiagnostic>? duplicateItemReporter = null,
+		ProjectDataEnvironment? environment = null)
 	{
-		CachePathResolver resolver = new CachePathResolver(projectFilePath);
+		CachePathResolver resolver = new CachePathResolver(projectFilePath, environment ?? ProjectDataEnvironment.Process);
 
 		if (writeHeader)
 		{
@@ -198,7 +201,7 @@ internal static class ProjectDataWriter
 			}
 		}
 
-		// [properties] — sorted OrdinalIgnoreCase; values MakePortable'd.
+		// [properties] — sorted OrdinalIgnoreCase; the launch properties have their own encoding.
 		// Empty / unset values are skipped for optional properties, but required
 		// properties (from project-data-schema.json) are always written — even when
 		// empty — so the reader can distinguish "not set" from "set to empty".
@@ -221,7 +224,14 @@ internal static class ProjectDataWriter
 				}
 				writer.Write(kvp.Key);
 				writer.Write('=');
-				writer.WriteLine(resolver.MakePortable(value));
+				writer.WriteLine(kvp.Key switch
+				{
+					ProjectProperties.RunCommand or ProjectProperties.RunWorkingDirectory => Path.IsPathFullyQualified(value)
+						? "path:" + Uri.EscapeDataString(resolver.ToPortable(value))
+						: Uri.EscapeDataString(value),
+					ProjectProperties.RunArguments => EncodeRunArguments(value, properties, resolver),
+					_ => resolver.MakePortable(value),
+				});
 			}
 		}
 
@@ -232,8 +242,8 @@ internal static class ProjectDataWriter
 
 		// [commandLineArguments] — order preserved; file-based args filtered out
 		// Required item type — always write header even if empty.
+		var filtered = new List<string>();
 		{
-			var filtered = new List<string>();
 			if (commandLineArguments != null)
 			{
 				foreach (var arg in commandLineArguments)
@@ -263,6 +273,7 @@ internal static class ProjectDataWriter
 		// FrameworkList.xml. Workload-pack entries remain explicit because their
 		// versions do not follow the target framework's version scheme.
 		SortedSet<string> frameworkPacks = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
+		SortedSet<string> frameworkAnalyzerReferences = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
 		SortedSet<string> sdkAnalyzerPacks = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
 		SortedSet<string> sdkAnalyzerConfigPolicyLines = BuildSdkAnalyzerConfigPolicy(sdkAnalyzerConfigPolicy, targetFramework);
 		List<KeyValuePair<string, ITaskItem>> preparedMetadataRefs = PrepareMetadataRefs(
@@ -278,7 +289,8 @@ internal static class ProjectDataWriter
 			sdkKnownAnalyzerPacks,
 			targetFramework,
 			projectFilePath,
-			duplicateItemReporter);
+			duplicateItemReporter,
+			frameworkAnalyzerReferences);
 		List<string> preparedAnalyzerConfigFiles = AnalyzerConfigFileFilter.Prepare(
 			analyzerConfigFiles,
 			resolver,
@@ -292,6 +304,21 @@ internal static class ProjectDataWriter
 
 		EmitSourceFileSection(writer, sourceFiles, resolver, projectFilePath, duplicateItemReporter);
 		WriteFrameworkPacksSection(writer, frameworkPacks);
+		if (frameworkPacks.Count > 0)
+		{
+			// Pack manifests also contain off-by-default generators and analyzers removed by
+			// project targets. Preserve the evaluated subset rather than enabling them on read,
+			// fingerprinted so the reader can detect an allow-list an older writer carried forward.
+			writer.WriteLine();
+			writer.WriteLine(CacheFormat.SectionHeader(CacheFormat.Sections.FrameworkAnalyzerReferences));
+			foreach (string fingerprint in FrameworkAnalyzerSelection.GetFingerprintLines(
+				FrameworkAnalyzerSelection.GetInterceptorsNamespaces(filtered), frameworkPacks))
+			{
+				writer.WriteLine(fingerprint);
+			}
+			foreach (string analyzer in frameworkAnalyzerReferences)
+				writer.WriteLine(analyzer);
+		}
 		EmitMetadataRefSection(writer, preparedMetadataRefs);
 		WriteSdkAnalyzerPacksSection(writer, sdkAnalyzerPacks);
 		EmitSimplePathSectionRequired(writer, CacheFormat.SectionHeader(CacheFormat.Sections.AnalyzerReferences), preparedAnalyzerRefs);
@@ -553,13 +580,16 @@ internal static class ProjectDataWriter
 	/// Chooses the directory for the atomic-write temp side-file. Prefers <paramref name="tempDirectory"/>
 	/// (the project's intermediate output directory) so transient <c>.tmp</c> files never appear next
 	/// to committed source. Falls back to the output directory when no temp directory is requested,
-	/// when it is on a different volume (so <see cref="File.Move(string, string, bool)"/> performs an
+	/// when it is relative, when it is on a different volume (so <see cref="File.Move(string, string, bool)"/> performs an
 	/// atomic same-volume rename rather than a cross-volume copy), or when it cannot be created.
 	/// </summary>
 	private static string ResolveTempDirectory(string? tempDirectory, string? outputDir)
 	{
 		string fallback = string.IsNullOrEmpty(outputDir) ? "." : outputDir!;
-		if (string.IsNullOrEmpty(tempDirectory))
+
+		// A relative temp directory would resolve against the process working directory, which is shared
+		// between projects when MSBuild runs tasks in multithreaded mode. Callers pass an absolute path.
+		if (string.IsNullOrEmpty(tempDirectory) || !Path.IsPathRooted(tempDirectory))
 			return fallback;
 
 		try
@@ -668,7 +698,8 @@ internal static class ProjectDataWriter
 		ITaskItem[]? sliceDimensions,
 		ITaskItem[]? properties,
 		ITaskItem[]? metadataReferences,
-		out string unsupportedReason)
+		out string unsupportedReason,
+		ProjectDataEnvironment? environment = null)
 	{
 		unsupportedReason = string.Empty;
 		var targetFramework = new TargetFramework(
@@ -687,7 +718,7 @@ internal static class ProjectDataWriter
 		}
 
 		string projectDirectory = Path.GetDirectoryName(projectFilePath) ?? string.Empty;
-		CachePathResolver resolver = new CachePathResolver(projectFilePath);
+		CachePathResolver resolver = new CachePathResolver(projectFilePath, environment ?? ProjectDataEnvironment.Process);
 		bool foundCanonicalReferenceAssembly = false;
 
 		foreach (ITaskItem item in metadataReferences)
@@ -992,7 +1023,8 @@ internal static class ProjectDataWriter
 		ITaskItem[]? sdkKnownAnalyzerPacks,
 		TargetFramework targetFramework,
 		string projectFilePath = "",
-		Action<ProjectDataDuplicateItemDiagnostic>? duplicateItemReporter = null)
+		Action<ProjectDataDuplicateItemDiagnostic>? duplicateItemReporter = null,
+		SortedSet<string>? frameworkAnalyzerReferences = null)
 	{
 		if (items == null || items.Length == 0) return [];
 
@@ -1008,6 +1040,7 @@ internal static class ProjectDataWriter
 			if (packName != null)
 			{
 				frameworkPacks.Add(packName);
+				frameworkAnalyzerReferences?.Add(packName + "/" + portable[(portable.LastIndexOf('/') + 1)..]);
 				continue;
 			}
 			packName = TryExtractNuGetRefPackName(item, portable, targetFramework);
@@ -1016,6 +1049,7 @@ internal static class ProjectDataWriter
 				// See PrepareMetadataRefs for rationale: classify by canonical pack name,
 				// not resolution location.
 				frameworkPacks.Add(packName);
+				frameworkAnalyzerReferences?.Add(packName + "/" + portable[(portable.LastIndexOf('/') + 1)..]);
 				continue;
 			}
 			string? sdkAnalyzerPackName = TryExtractSdkAnalyzerPackName(item, portable, sdkKnownAnalyzerPacks, targetFramework);
@@ -1756,6 +1790,39 @@ internal static class ProjectDataWriter
 		}
 	}
 
+	private static string EncodeRunArguments(string arguments, ITaskItem[]? properties, CachePathResolver resolver)
+	{
+		// Only rebase the entry assembly in the SDK's no-apphost command, whose host may be
+		// bare or fully qualified. Leave other arguments unchanged, including path-shaped
+		// substrings, backslashes, or newlines.
+		if (IsDotNetHost(GetItemValue(properties, ProjectProperties.RunCommand)) &&
+			GetItemValue(properties, ProjectProperties.TargetPath) is string targetPath &&
+			Path.IsPathFullyQualified(targetPath))
+		{
+			string prefix = $"exec \"{targetPath}\"";
+			if (arguments.StartsWith(prefix, StringComparison.Ordinal) &&
+				(arguments.Length == prefix.Length || char.IsWhiteSpace(arguments[prefix.Length])))
+			{
+				return $"exec \"{Uri.EscapeDataString(resolver.ToPortable(targetPath))}\"{Uri.EscapeDataString(arguments.AsSpan(prefix.Length))}";
+			}
+		}
+
+		return Uri.EscapeDataString(arguments);
+	}
+
+	private static bool IsDotNetHost(string? command)
+	{
+		if (command == "dotnet")
+			return true;
+
+		if (command is null || !Path.IsPathFullyQualified(command))
+			return false;
+
+		string fileName = Path.GetFileName(command);
+		return string.Equals(fileName, "dotnet", StringComparison.OrdinalIgnoreCase)
+			|| string.Equals(fileName, "dotnet.exe", StringComparison.OrdinalIgnoreCase);
+	}
+
 	private static string? GetItemValue(ITaskItem[]? items, string itemSpec)
 	{
 		if (items == null) return null;
@@ -1832,6 +1899,16 @@ internal static class ProjectDataWriter
 		{
 			if (string.IsNullOrEmpty(path)) continue;
 			string[] segments = path.Split('/');
+
+			// Keep the root of absolute paths ("/usr/..." or "//server/share/...")
+			// on the first segment so the reader can still recognize them as rooted.
+			int rootLength = 0;
+			while (rootLength < path.Length && path[rootLength] == '/') rootLength++;
+			if (rootLength > 0 && rootLength < segments.Length && segments[rootLength].Length > 0)
+			{
+				segments[rootLength] = path[..rootLength] + segments[rootLength];
+			}
+
 			PathTrieNode node = root;
 			for (int i = 0; i < segments.Length; i++)
 			{
@@ -2042,6 +2119,14 @@ internal static class ProjectDataWriter
 			WriteIndent(writer, indent);
 			writer.Write("@CustomToolNamespace=");
 			writer.WriteLine(customToolNamespace);
+		}
+
+		string stronglyTypedLanguage = item.GetMetadata(ProjectItems.EmbeddedResource.StronglyTypedLanguage);
+		if (!string.IsNullOrEmpty(stronglyTypedLanguage))
+		{
+			WriteIndent(writer, indent);
+			writer.Write("@StronglyTypedLanguage=");
+			writer.WriteLine(stronglyTypedLanguage);
 		}
 	}
 

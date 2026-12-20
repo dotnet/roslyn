@@ -386,7 +386,8 @@ namespace Microsoft.CodeAnalysis.ExpressionEvaluator
                 editableValue: null,
                 inspectionContext: inspectionContext,
                 displayName: displayName,
-                displayType: displayType);
+                displayType: displayType,
+                groupKind: DkmEvaluationResultGroupKind.RawView);
         }
     }
 }

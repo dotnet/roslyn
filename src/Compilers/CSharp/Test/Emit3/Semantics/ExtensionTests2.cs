@@ -31457,10 +31457,7 @@ unsafe static class E
 }
 """;
         var comp = CreateCompilation(src, options: TestOptions.UnsafeDebugDll);
-        comp.VerifyEmitDiagnostics(
-            // (5,15): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('object')
-            //     extension(object?*[])
-            Diagnostic(ErrorCode.WRN_ManagedAddr, "object?*[]").WithArguments("object").WithLocation(5, 15));
+        comp.VerifyEmitDiagnostics();
 
         var extension = (SourceNamedTypeSymbol)comp.GetMember<NamedTypeSymbol>("E").GetTypeMembers().Single();
         AssertEx.Equal("extension(System.Object*[])", extension.ComputeExtensionGroupingRawName());
@@ -32308,11 +32305,7 @@ unsafe public static class E
     [Fact]
     public void MarkerTypeRawName_66()
     {
-        if (ExecutionConditionUtil.IsWindowsDesktop)
-        {
-            // Can't build this IL on older ilasm
-            return;
-        }
+        Assert.SkipWhen(ExecutionConditionUtil.IsWindowsDesktop, "Can't build this IL on older ilasm.");
 
         // attribute with modifiers, function pointer type with modifiers
         // parameter is: `delegate* unmanaged[Stdcall, SuppressGCTransition]<ref readonly int>` with a modopt on `int`
@@ -32365,11 +32358,7 @@ unsafe public static class E
     [Fact]
     public void MarkerTypeRawName_67()
     {
-        if (ExecutionConditionUtil.IsWindowsDesktop)
-        {
-            // Can't build this IL on older ilasm
-            return;
-        }
+        Assert.SkipWhen(ExecutionConditionUtil.IsWindowsDesktop, "Can't build this IL on older ilasm.");
 
         // attribute with modifiers, function pointer type with modifiers
         // parameter is: `delegate* unmanaged[Stdcall, SuppressGCTransition]<void>` with a modopt on `void`

@@ -21,7 +21,6 @@ using Microsoft.CodeAnalysis.VisualBasic;
 using Roslyn.Test.Utilities;
 using Roslyn.Utilities;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace Microsoft.CodeAnalysis.MSBuild.UnitTests;
 
@@ -543,6 +542,43 @@ public sealed class NetCoreTests : MSBuildWorkspaceTestBase, IClassFixture<Proje
             {
                 Assert.Fail("OutputFilePath with expected TFM not found.");
             }
+        }
+    }
+
+    [ConditionalFact(typeof(DotNetSdkMSBuildInstalled))]
+    [Trait(Traits.Feature, Traits.Features.MSBuildWorkspace)]
+    [Trait(Traits.Feature, Traits.Features.NetCore)]
+    public async Task TestOpenProject_TargetFrameworksWhitespaceAndSeparators()
+    {
+        string[] expectedTfms = ["net8.0", "net10.0"];
+
+        var files = new FileSet(
+            ("Project.csproj", """
+                                <Project Sdk="Microsoft.NET.Sdk">
+                                  <PropertyGroup>
+                                    <OutputType>Exe</OutputType>
+                                    <TargetFrameworks>net8.0; net10.0</TargetFrameworks>
+                                  </PropertyGroup>
+                                </Project>
+                                """),
+            ("Program.cs", """
+                           System.Console.WriteLine("ok");
+                           """));
+
+        CreateFiles(files);
+
+        var projectFilePath = GetSolutionFileName("Project.csproj");
+        DotNetRestore("Project.csproj");
+
+        using var workspace = CreateMSBuildWorkspace();
+        await workspace.OpenProjectAsync(projectFilePath);
+
+        Assert.Empty(workspace.Diagnostics);
+        Assert.Equal(expectedTfms.Length, workspace.CurrentSolution.ProjectIds.Count);
+
+        foreach (var project in workspace.CurrentSolution.Projects)
+        {
+            Assert.NotEmpty(project.MetadataReferences);
         }
     }
 

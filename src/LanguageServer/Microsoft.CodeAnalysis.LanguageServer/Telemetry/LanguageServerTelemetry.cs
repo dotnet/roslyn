@@ -15,6 +15,7 @@ using Microsoft.CodeAnalysis.Telemetry;
 using Microsoft.Extensions.Logging;
 using Microsoft.VisualStudio.Telemetry;
 using Microsoft.VisualStudio.Telemetry.Metrics.Events;
+using Roslyn.LanguageServer.Protocol;
 
 namespace Microsoft.CodeAnalysis.LanguageServer.Telemetry;
 
@@ -31,6 +32,7 @@ internal sealed class LanguageServerTelemetry : IDisposable
     internal const string ServerPackageVersionPropertyName = CommonPropertyPrefix + "serverPackageVersion";
     internal const string ServerPlatformPropertyName = CommonPropertyPrefix + "serverPlatform";
     internal const string ClientNamePropertyName = CommonPropertyPrefix + "clientName";
+    internal const string ClientVersionPropertyName = CommonPropertyPrefix + "clientVersion";
     internal const string CopilotSessionIdPropertyName = CommonPropertyPrefix + "copilotSessionId";
 
     /// <summary>
@@ -153,13 +155,17 @@ internal sealed class LanguageServerTelemetry : IDisposable
     public RoslynTelemetry Telemetry => _telemetry;
     public string? SessionId => _telemetrySession?.SessionId;
 
-    internal void SetClientName(string? clientName)
+    internal void SetClientInfo(ClientInfo? clientInfo)
     {
         var session = _telemetrySession;
         Contract.ThrowIfNull(session);
 
+        var clientName = clientInfo?.Name;
         Contract.ThrowIfFalse(session.TryAddCommonProperty(
             ClientNamePropertyName, string.IsNullOrWhiteSpace(clientName) ? "unknown" : clientName));
+
+        if (!string.IsNullOrWhiteSpace(clientInfo?.Version))
+            Contract.ThrowIfFalse(session.TryAddCommonProperty(ClientVersionPropertyName, clientInfo.Version));
     }
 
     internal static string GetServerVersion()

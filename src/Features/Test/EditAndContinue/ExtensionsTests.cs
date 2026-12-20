@@ -5,6 +5,7 @@
 using System.IO;
 using System.Linq;
 using Microsoft.CodeAnalysis.Test.Utilities;
+using Roslyn.Utilities;
 using Xunit;
 
 namespace Microsoft.CodeAnalysis.EditAndContinue.UnitTests;
@@ -98,8 +99,8 @@ public sealed class ExtensionsTests
         string sourceExtension)
     {
         using var workspace = new AdhocWorkspace();
-        var venusPath = Path.Combine(Path.GetTempPath(), "1_Default.aspx" + sourceExtension + "proj");
-        var ordinaryPath = Path.Combine(Path.GetTempPath(), "ClassLibrary" + sourceExtension + "proj");
+        var venusPath = Path.Combine(TempPathUtilities.GetTempPath(), "1_Default.aspx" + sourceExtension + "proj");
+        var ordinaryPath = Path.Combine(TempPathUtilities.GetTempPath(), "ClassLibrary" + sourceExtension + "proj");
 
         var venus = CreateProject(
             "1_Default.aspx",

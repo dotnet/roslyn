@@ -657,6 +657,12 @@ Namespace Microsoft.CodeAnalysis.VisualBasic.Symbols
             End Get
         End Property
 
+        Private ReadOnly Property IPropertySymbol_AssociatedSymbol As ISymbol Implements IPropertySymbol.AssociatedSymbol
+            Get
+                Return Nothing
+            End Get
+        End Property
+
         Public ReadOnly Property IPropertySymbolInternal_PartialImplementationPart As IPropertySymbolInternal Implements IPropertySymbolInternal.PartialImplementationPart
             Get
                 ' Feature not supported in VB

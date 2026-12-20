@@ -29,8 +29,6 @@ When a feature is merged to the `main` branch, its entry should be moved to the 
 | [Type Parameter Inference from Constraints](https://github.com/dotnet/csharplang/issues/9453) | [PR](https://github.com/dotnet/roslyn/pull/84655) | [In progress](https://github.com/dotnet/roslyn/issues/84868) | [agocke](https://github.com/agocke) | [333fred](https://github.com/333fred), [jjonescz](https://github.com/jjonescz) | TBD | [333fred](https://github.com/333fred) |
 | ------- | ------ | ----- | --------- | -------- | --------- | --------- |
 | [Unsafe evolution](https://github.com/dotnet/csharplang/issues/9704) | [UnsafeEvolution](https://github.com/dotnet/roslyn/tree/features/UnsafeEvolution) | [Merged as preview feature into .NET 11p2 and VS 18.6](https://github.com/dotnet/roslyn/issues/81207) | [jjonescz](https://github.com/jjonescz) | [333fred](https://github.com/333fred), [jcouv](https://github.com/jcouv) | TBD | [agocke](https://github.com/agocke) |
-| Runtime Async | main | [Main feature merged into main in preview](https://github.com/dotnet/roslyn/issues/75960) | [333fred](https://github.com/333fred) | [jcouv](https://github.com/jcouv), [RikkiGibson](https://github.com/RikkiGibson) |  |  |
-
 
 # Working Set VB
 
@@ -45,6 +43,7 @@ When a feature is merged to the `main` branch, its entry should be moved to the 
 | [Closed class hierarchies](https://github.com/dotnet/csharplang/blob/main/proposals/csharp-15.0/closed-hierarchies.md) | [closed-class](https://github.com/dotnet/roslyn/tree/features/closed-class) | [C# 15](https://github.com/dotnet/roslyn/issues/81039) | [RikkiGibson](https://github.com/RikkiGibson) | [AlekseyTs](https://github.com/AlekseyTs), [jjonescz](https://github.com/jjonescz) | TBD | [mattwar](https://github.com/mattwar) |
 | [Extension indexers](https://github.com/dotnet/csharplang/blob/main/proposals/csharp-15.0/extension-indexers.md) | [extensions](https://github.com/dotnet/roslyn/tree/features/extensions) | [C# 15](https://github.com/dotnet/roslyn/issues/81505) | [jcouv](https://github.com/jcouv) | [AlekseyTs](https://github.com/AlekseyTs), [CyrusNajmabadi](https://github.com/CyrusNajmabadi) | [CyrusNajmabadi](https://github.com/CyrusNajmabadi) | [jcouv](https://github.com/jcouv) |
 | [Labeled break/continue](https://github.com/dotnet/csharplang/blob/main/proposals/csharp-15.0/labeled-break-continue.md) | [labeled-break-and-continue](https://github.com/dotnet/roslyn/tree/features/labeled-break-and-continue) | [C# 15](https://github.com/dotnet/roslyn/pull/84271) | [CyrusNajmabadi](https://github.com/CyrusNajmabadi) | [jcouv](https://github.com/jcouv), [jjonescz](https://github.com/jjonescz) | [jcouv](https://github.com/jcouv) | [CyrusNajmabadi](https://github.com/CyrusNajmabadi) |
+| Runtime Async | main | [Merged (with opt-in flag)](https://github.com/dotnet/roslyn/issues/75960) | [333fred](https://github.com/333fred) | [jcouv](https://github.com/jcouv), [RikkiGibson](https://github.com/RikkiGibson) |  |  |
 
 # C# 14.0
 

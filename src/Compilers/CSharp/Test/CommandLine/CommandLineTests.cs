@@ -4812,7 +4812,7 @@ C:\*.cs(100,7): error CS0103: The name 'Goo' does not exist in the current conte
             var match = Regex.Match(output, pattern);
             Assert.True(match.Success, $"Expected pattern:{Environment.NewLine}{pattern}{Environment.NewLine}Actual:{Environment.NewLine}{output}");
             Assert.Equal(filePath, match.Groups["path"].Value);
-            Assert.Contains("testhost", match.Groups["app"].Value);
+            Assert.Equal(typeof(CommandLineTests).Assembly.GetName().Name, match.Groups["app"].Value);
             Assert.Equal(currentProcess.Id, int.Parse(match.Groups["pid"].Value));
 
             CleanupAllGeneratedFiles(src.Path);
@@ -6121,7 +6121,7 @@ class A                                                               \
                 // note: in Unix we can "close" fd0 by appending `0>&-` in the `sh -c` command below,
                 // but that will also not impact the result of isatty(), and in turn causes a different
                 // compiler error.
-                return;
+                Assert.Skip("The test process has standard input redirected, which the child compiler process would inherit.");
             }
 
             string tempDir = Temp.CreateDirectory().Path;
@@ -6382,22 +6382,12 @@ public class CS1698_a {}
         [ConditionalFact(typeof(WindowsOnly), typeof(IsEnglishLocal))]
         public void Bug15538()
         {
-            // Several Jenkins VMs are still running with local systems permissions.  This suite won't run properly
-            // in that environment.  Removing this check is being tracked by issue #79.
-            using (var identity = System.Security.Principal.WindowsIdentity.GetCurrent())
+            // The icacls command fails on our Helix machines and it appears to be related to the use of the $ in
+            // the username.
+            // https://github.com/dotnet/roslyn/issues/28836
+            if (StringComparer.OrdinalIgnoreCase.Equals(Environment.UserDomainName, "WORKGROUP"))
             {
-                if (identity.IsSystem)
-                {
-                    return;
-                }
-
-                // The icacls command fails on our Helix machines and it appears to be related to the use of the $ in
-                // the username.
-                // https://github.com/dotnet/roslyn/issues/28836
-                if (StringComparer.OrdinalIgnoreCase.Equals(Environment.UserDomainName, "WORKGROUP"))
-                {
-                    return;
-                }
+                Assert.Skip("icacls fails for WORKGROUP users: https://github.com/dotnet/roslyn/issues/28836");
             }
 
             var folder = Temp.CreateDirectory();
@@ -12268,7 +12258,7 @@ class C
             result = ProcessUtilities.Run(cscPath, arguments: "/nologo /t:library unknown.cs", workingDirectory: dir.Path);
             Assert.Equal(1, result.ExitCode);
             AssertEx.Equal(
-                $"Could not load file or assembly '{typeof(ImmutableArray).Assembly.FullName.Replace(".10", ".0")}' or one of its dependencies. The system cannot find the file specified.",
+                $"Could not load file or assembly '{typeof(ImmutableArray).Assembly.FullName.Replace(".16", ".0")}' or one of its dependencies. The system cannot find the file specified.",
                 result.Output.Trim());
         }
 
@@ -15530,6 +15520,55 @@ key3 = value3");
             Assert.False(options.TryGetValue("key2", out _));
             Assert.True(options.TryGetValue("key3", out val));
             Assert.Equal("value3", val);
+        }
+
+        [Fact]
+        public void GlobalAnalyzerConfigConfigRelativePathsAreExposedToGenerator()
+        {
+            var dir = Temp.CreateDirectory();
+            var src = dir.CreateFile("test.cs").WriteAllText("class C { }");
+            var configDirectory = dir.CreateDirectory("config");
+            var globalConfig = configDirectory.CreateFile(".globalconfig").WriteAllText("""
+                is_global = true
+                config_relative_path.build_property.ProjectDir = ./
+                config_relative_path.build_property.MSBuildProjectDirectory = .
+                config_relative_path.build_property.IntermediateOutputPath = obj/Debug/
+                config_relative_path.build_property.OutDir = bin/Debug/
+                config_relative_path.build_property.ApplicationManifest = obj/app.manifest
+                """);
+            var generatorExecuted = false;
+            var generator = new CallbackGenerator((_) => { }, context =>
+            {
+                generatorExecuted = true;
+                var options = context.AnalyzerConfigOptions.GlobalOptions;
+                Assert.Empty(options.Keys.Where(key => key.StartsWith("config_relative_path", StringComparison.Ordinal)));
+                Assert.True(options.TryGetValue("build_property.ProjectDir", out var projectDir));
+                Assert.Equal(PathUtilities.EnsureTrailingSeparator(configDirectory.Path), projectDir);
+                Assert.True(options.TryGetValue("build_property.MSBuildProjectDirectory", out var msbuildProjectDirectory));
+                Assert.Equal(PathUtilities.TrimTrailingSeparators(configDirectory.Path), msbuildProjectDirectory);
+                Assert.True(options.TryGetValue("build_property.IntermediateOutputPath", out var intermediateOutputPath));
+                Assert.Equal(PathUtilities.EnsureTrailingSeparator(Path.Combine(configDirectory.Path, "obj", "Debug")), intermediateOutputPath);
+                Assert.True(options.TryGetValue("build_property.OutDir", out var outDir));
+                Assert.Equal(PathUtilities.EnsureTrailingSeparator(Path.Combine(configDirectory.Path, "bin", "Debug")), outDir);
+                Assert.True(options.TryGetValue("build_property.ApplicationManifest", out var applicationManifest));
+                Assert.Equal(Path.Combine(configDirectory.Path, "obj", "app.manifest"), applicationManifest);
+            });
+
+            var cmd = CreateCSharpCompiler(
+                responseFile: null,
+                dir.Path,
+                [
+                    "/nologo",
+                    "/t:library",
+                    "/analyzerconfig:" + globalConfig.Path,
+                    src.Path,
+                ],
+                generators: [generator]);
+            var outWriter = new StringWriter(CultureInfo.InvariantCulture);
+
+            Assert.Equal(0, cmd.Run(outWriter));
+            Assert.Equal("", outWriter.ToString());
+            Assert.True(generatorExecuted);
         }
 
         [Fact]

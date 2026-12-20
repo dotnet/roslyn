@@ -2,6 +2,7 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for more information.
 
+using System.Diagnostics.CodeAnalysis;
 using System.Text;
 
 namespace Microsoft.NET.ProjectData.Tasks;
@@ -13,6 +14,7 @@ namespace Microsoft.NET.ProjectData.Tasks;
 /// <c>---</c> separators. Invoked from the outer multi-TFM build after all
 /// inner builds have completed.
 /// </summary>
+[SuppressMessage("MSBuild.TaskAuthoring", "MSBuildTask0005", Justification = "Callers resolve every path against TaskEnvironment before calling into this type, so its file-system APIs only see absolute paths.")]
 internal static class ProjectDataMerger
 {
 	// The major version this merger emits, parsed once from the canonical version header. Used to
@@ -27,6 +29,7 @@ internal static class ProjectDataMerger
 		"commandLineArguments",
 		"sourceFiles",
 		"frameworkPacks",
+		"frameworkAnalyzerReferences",
 		"metadataReferences",
 		"sdkAnalyzerPacks",
 		"analyzerReferences",
@@ -267,6 +270,23 @@ internal static class ProjectDataMerger
 				: IntersectAllOrdered(allLists);
 		}
 
+		// The reader applies [frameworkAnalyzerReferences] only to packs expanded in the same
+		// slice, so the allow-list must never be split from its [frameworkPacks]. Hoist both
+		// only when every slice agrees on both; otherwise write both in full per slice.
+		bool hasFrameworkAnalyzerAllowList = slices.Any(static s => s.ListSections.ContainsKey(CacheFormat.Sections.FrameworkAnalyzerReferences));
+		bool hoistFrameworkPacks = !hasFrameworkAnalyzerAllowList
+			|| (AllSlicesHaveSameSection(slices, CacheFormat.Sections.FrameworkPacks)
+				&& AllSlicesHaveSameSection(slices, CacheFormat.Sections.FrameworkAnalyzerReferences));
+		if (hasFrameworkAnalyzerAllowList)
+		{
+			sharedSections[CacheFormat.Sections.FrameworkPacks] = hoistFrameworkPacks
+				? GetSection(slices[0], CacheFormat.Sections.FrameworkPacks) ?? []
+				: [];
+			sharedSections[CacheFormat.Sections.FrameworkAnalyzerReferences] = hoistFrameworkPacks
+				? GetSection(slices[0], CacheFormat.Sections.FrameworkAnalyzerReferences) ?? []
+				: [];
+		}
+
 		// Write shared [project] (no [sliceDimensions]).
 		writer.WriteLine();
 		WriteProjectSection(writer, sharedProjectLines);
@@ -394,6 +414,19 @@ internal static class ProjectDataMerger
 			writer.WriteLine(CacheFormat.PrimaryMarker);
 		foreach (string line in lines.Where(static l => !l.StartsWith(CacheFormat.ProjectHeaderPrefix, StringComparison.Ordinal)))
 			writer.WriteLine(line);
+	}
+
+	private static List<string>? GetSection(SliceData slice, string section)
+		=> slice.ListSections.TryGetValue(section, out List<string>? lines) ? lines : null;
+
+	private static bool AllSlicesHaveSameSection(List<SliceData> slices, string section)
+	{
+		List<string>? first = GetSection(slices[0], section);
+		return slices.All(slice =>
+		{
+			List<string>? lines = GetSection(slice, section);
+			return first is null ? lines is null : lines is not null && lines.SequenceEqual(first, StringComparer.Ordinal);
+		});
 	}
 
 	private static void StampPrimarySlice(List<SliceData> slices, string? targetFrameworks)

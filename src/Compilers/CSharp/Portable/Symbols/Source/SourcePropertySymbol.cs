@@ -644,7 +644,7 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
 
             SyntaxToken arglistToken;
             var parameters = ParameterHelpers.MakeParameters(
-                binder, owner, parameterSyntaxOpt, out arglistToken,
+                binder, owner, parameterSyntaxOpt.Parameters, out arglistToken,
                 allowRefOrOut: false,
                 allowThis: false,
                 addRefReadOnlyModifier: addRefReadOnlyModifier,
@@ -867,6 +867,8 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
 
         internal sealed override PropertySymbol? PartialDefinitionPart => SourcePartialDefinitionPart;
         internal sealed override PropertySymbol? PartialImplementationPart => SourcePartialImplementationPart;
+
+        internal override Symbol? AssociatedSymbol => null;
 
         internal static void InitializePartialPropertyParts(SourcePropertySymbol definition, SourcePropertySymbol implementation)
         {

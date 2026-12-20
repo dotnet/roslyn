@@ -10,25 +10,33 @@
 -->
 <Project>
 
+  <!-- The tasks target .NET. Desktop MSBuild runs them in the .NET TaskHost; .NET MSBuild treats Runtime="NET" as the current runtime and runs them in-process. -->
   <UsingTask TaskName="Microsoft.NET.ProjectData.Tasks.WriteProjectDataSliceTask"
+             Runtime="NET"
              AssemblyFile="$(MSBuildThisFileDirectory)Microsoft.NET.ProjectData.Tasks.dll" />
 
   <UsingTask TaskName="Microsoft.NET.ProjectData.Tasks.MergeProjectDataSlicesTask"
+             Runtime="NET"
              AssemblyFile="$(MSBuildThisFileDirectory)Microsoft.NET.ProjectData.Tasks.dll" />
 
   <UsingTask TaskName="Microsoft.NET.ProjectData.Tasks.WriteUnsupportedProjectDataMarkerTask"
+             Runtime="NET"
              AssemblyFile="$(MSBuildThisFileDirectory)Microsoft.NET.ProjectData.Tasks.dll" />
 
   <UsingTask TaskName="Microsoft.NET.ProjectData.Tasks.ValidateProjectDataPackagesTask"
+             Runtime="NET"
              AssemblyFile="$(MSBuildThisFileDirectory)Microsoft.NET.ProjectData.Tasks.dll" />
 
   <UsingTask TaskName="Microsoft.NET.ProjectData.Tasks.WriteProjectDataBuildReceiptTask"
+             Runtime="NET"
              AssemblyFile="$(MSBuildThisFileDirectory)Microsoft.NET.ProjectData.Tasks.dll" />
 
   <UsingTask TaskName="Microsoft.NET.ProjectData.Tasks.GetProjectDataBuildProjectIdTask"
+             Runtime="NET"
              AssemblyFile="$(MSBuildThisFileDirectory)Microsoft.NET.ProjectData.Tasks.dll" />
 
   <UsingTask TaskName="Microsoft.NET.ProjectData.Tasks.GetProjectDataCachePathTask"
+             Runtime="NET"
              AssemblyFile="$(MSBuildThisFileDirectory)Microsoft.NET.ProjectData.Tasks.dll" />
 
   <!-- Track the task DLL as a property so it can be included in Inputs for incremental build. -->

@@ -18,7 +18,6 @@ using Microsoft.VisualStudio.LanguageServer.Client;
 using Microsoft.VisualStudio.LanguageServer.ContainedLanguage;
 using Microsoft.VisualStudio.Text;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace Microsoft.VisualStudio.Razor.LanguageClient.Cohost;
 
@@ -153,16 +152,14 @@ public class CohostEndpointTest(ITestOutputHelper testOutputHelper) : ToolingTes
     [Export(typeof(IWorkspaceProvider)), PartNotDiscoverable]
     private class TestWorkspaceProvider : IWorkspaceProvider
     {
-        public CodeAnalysis.Workspace GetWorkspace() => throw new NotImplementedException();
+        public ValueTask<CodeAnalysis.Workspace> GetWorkspaceAsync(CancellationToken cancellationToken) => throw new NotImplementedException();
     }
 
     [Export(typeof(ILspEditorFeatureDetector)), PartNotDiscoverable]
     private class TestLspEditorFeatureDetector : ILspEditorFeatureDetector
     {
-        public bool IsLiveShareHost() => throw new NotImplementedException();
         public bool IsLspEditorSupported(string documentFilePath) => throw new NotImplementedException();
         public CapabilityCheckResult IsDotNetCoreProject(string documentFilePath) => throw new NotImplementedException();
-        public bool IsRemoteClient() => throw new NotImplementedException();
     }
 
     [Export(typeof(IRazorSemanticTokensRefreshQueue)), PartNotDiscoverable]

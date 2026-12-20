@@ -95,9 +95,6 @@ public static class Resources
         public static string Issue29122_Solution => GetText("Issue29122.TestVB2.sln");
         public static string Issue30174_Solution => GetText("Issue30174.Solution.sln");
         public static string InvalidProjectPath => GetText("SolutionFiles.InvalidProjectPath.sln");
-        public static string MissingEndProject1 => GetText("SolutionFiles.MissingEndProject1.sln");
-        public static string MissingEndProject2 => GetText("SolutionFiles.MissingEndProject2.sln");
-        public static string MissingEndProject3 => GetText("SolutionFiles.MissingEndProject3.sln");
         public static string NetCoreMultiTFM_ProjectReferenceToFSharp = GetText("NetCoreMultiTFM_ProjectReferenceToFSharp.Solution.sln");
         public static string NonExistentProject => GetText("SolutionFiles.NonExistentProject.sln");
         public static string ProjectLoadErrorOnMissingDebugType => GetText("SolutionFiles.ProjectLoadErrorOnMissingDebugType.sln");

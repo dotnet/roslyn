@@ -486,12 +486,7 @@ namespace Microsoft.CodeAnalysis
             Debug.Assert(searchInsideCurrentTokenTrailingTrivia == false || stepInto != null);
             if (current.Parent != null)
             {
-                // ShebangDirectiveTriviaSyntax.Content is not among its parent's children
-                // (https://github.com/dotnet/roslyn/issues/86561).
-                if (!ChildSyntaxList.TryGetSlotData(current, out ChildSyntaxList.SlotData slotData))
-                {
-                    return default;
-                }
+                var slotData = new ChildSyntaxList.SlotData(current.Parent);
 
                 // look inside trailing trivia for structure
                 if (searchInsideCurrentTokenTrailingTrivia)
@@ -523,12 +518,7 @@ namespace Microsoft.CodeAnalysis
             Debug.Assert(searchInsideCurrentTokenLeadingTrivia == false || stepInto != null);
             if (current.Parent != null)
             {
-                // ShebangDirectiveTriviaSyntax.Content is not among its parent's children
-                // (https://github.com/dotnet/roslyn/issues/86561).
-                if (!ChildSyntaxList.TryGetSlotData(current, out ChildSyntaxList.SlotData slotData))
-                {
-                    return default;
-                }
+                var slotData = new ChildSyntaxList.SlotData(current.Parent);
 
                 // look inside trailing trivia for structure
                 if (searchInsideCurrentTokenLeadingTrivia)

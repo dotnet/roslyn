@@ -2,6 +2,7 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for more information.
 
+using System.Diagnostics.CodeAnalysis;
 using Microsoft.NET.ProjectData;
 
 namespace Microsoft.NET.ProjectData.Tasks;
@@ -13,6 +14,7 @@ namespace Microsoft.NET.ProjectData.Tasks;
 /// sections (<see cref="ToPortable"/>) and for absolute paths embedded inside
 /// property values or command-line arguments (<see cref="MakePortable"/>).
 /// </summary>
+[SuppressMessage("MSBuild.TaskAuthoring", "MSBuildTask0005", Justification = "Callers resolve every path against TaskEnvironment before calling into this type, so its file-system APIs only see absolute paths.")]
 internal sealed class CachePathResolver
 {
 	private readonly string[] nugetFolders;
@@ -20,20 +22,28 @@ internal sealed class CachePathResolver
 	private readonly string? netFxRefRoot;
 	private readonly string projectDir;
 	private readonly StringComparison pathsComparison;
+	private readonly ProjectDataEnvironment environment;
 
 	public CachePathResolver(string projectFilePath)
+		: this(projectFilePath, ProjectDataEnvironment.Process)
 	{
+	}
+
+	public CachePathResolver(string projectFilePath, ProjectDataEnvironment environment)
+	{
+		this.environment = environment;
 		this.projectDir = Path.GetDirectoryName(projectFilePath) ?? string.Empty;
 		bool caseInsensitive = Path.DirectorySeparatorChar == '\\';
 		this.pathsComparison = caseInsensitive ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
-		this.nugetFolders = ResolveNuGetFolders();
-		this.dotnetRoots = ResolveDotNetRoots();
-		this.netFxRefRoot = ResolveNetFxRefRoot();
+		this.nugetFolders = ResolveNuGetFolders(this.environment);
+		this.dotnetRoots = ResolveDotNetRoots(this.environment);
+		this.netFxRefRoot = ResolveNetFxRefRoot(this.environment);
 	}
 
 	// For testing — allows injecting roots directly.
 	internal CachePathResolver(string projectDir, string[] nugetFolders, string[] dotnetRoots, string? netFxRefRoot)
 	{
+		this.environment = ProjectDataEnvironment.Process;
 		this.projectDir = projectDir;
 		bool caseInsensitive = Path.DirectorySeparatorChar == '\\';
 		this.pathsComparison = caseInsensitive ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
@@ -70,15 +80,23 @@ internal sealed class CachePathResolver
 			return PathSentinels.NetFxRef + "/" + absolutePath.Substring(this.netFxRefRoot.Length).Replace('\\', '/');
 
 		string relative = MakeRelative(this.projectDir, absolutePath).Replace('\\', '/');
+
+		// A path on a different drive or UNC share comes back absolute. The NuGet
+		// preprocessor output that <NUGETPP> denotes lives under this project's obj
+		// directory, which is always on the project's root, so a matching
+		// "/NuGet/<hash>/" segment here is a coincidence and must not be rewritten.
+		if (IsRootedPortablePath(relative))
+			return relative;
+
 		return TryRewriteAsNuGetPp(relative) ?? relative;
 	}
 
 	internal string ToAbsolutePath(string inputPath)
 	{
 		if (string.IsNullOrEmpty(inputPath)) return inputPath;
-		return Path.IsPathRooted(inputPath)
-			? Path.GetFullPath(inputPath)
-			: Path.GetFullPath(Path.Combine(this.projectDir, inputPath));
+		return this.environment.GetFullPath(Path.IsPathRooted(inputPath)
+			? inputPath
+			: Path.Combine(this.projectDir, inputPath));
 	}
 
 	/// <summary>
@@ -172,7 +190,11 @@ internal sealed class CachePathResolver
 			string prefix = text.Substring(0, pathStart);
 			string absolutePath = text.Substring(pathStart);
 			string relativePath = MakeRelative(this.projectDir, absolutePath).Replace('\\', '/');
-			return prefix + PathSentinels.Path + relativePath;
+			// A path on a different root stays absolute without ``<PATH>``, which readers
+			// would otherwise resolve against the project directory.
+			return IsRootedPortablePath(relativePath)
+				? prefix + relativePath
+				: prefix + PathSentinels.Path + relativePath;
 		}
 
 		return text.Replace('\\', '/');
@@ -255,13 +277,21 @@ internal sealed class CachePathResolver
 	}
 
 	// netstandard2.0-compatible MakeRelative. Both paths must be absolute.
-	// Output is '/'-normalized by callers.
+	// Output is '/'-normalized by callers. When the paths have different roots
+	// (Windows drives or UNC shares), no relative path exists, so the '/'-normalized
+	// absolute path is returned instead.
 	internal static string MakeRelative(string basePath, string fullPath)
 	{
 		if (string.IsNullOrEmpty(basePath)) return fullPath;
-		string normalizedBase = basePath.Replace('\\', '/');
+		string normalizedBase = StripDevicePrefix(basePath.Replace('\\', '/'));
 		if (!normalizedBase.EndsWith("/")) normalizedBase += "/";
-		string normalizedFull = fullPath.Replace('\\', '/');
+		string normalizedFull = StripDevicePrefix(fullPath.Replace('\\', '/'));
+
+		ReadOnlySpan<char> baseRoot = GetPortableRoot(normalizedBase);
+		ReadOnlySpan<char> fullRoot = GetPortableRoot(normalizedFull);
+		if (!baseRoot.IsEmpty && !fullRoot.IsEmpty && !baseRoot.Equals(fullRoot, StringComparison.OrdinalIgnoreCase))
+			return normalizedFull;
+
 		bool ci = Path.DirectorySeparatorChar == '\\';
 		StringComparison cmp = ci ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
 
@@ -286,37 +316,78 @@ internal sealed class CachePathResolver
 		return rel.Length == 0 ? "." : rel.ToString();
 	}
 
-	private static string[] ResolveNuGetFolders()
-	{
-		string? envVal = Environment.GetEnvironmentVariable("NUGET_PACKAGES");
-		if (!string.IsNullOrWhiteSpace(envVal))
-			return [NormalizeFolderPath(envVal)];
+	// True for '/'-normalized absolute paths (``C:/...``, ``//server/share/...``, ``/...``)
+	// that MakeRelative returns when no relative path exists.
+	internal static bool IsRootedPortablePath(string path)
+		=> path.StartsWith('/') || HasDriveLetter(path);
 
-		string userProfile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+	// Returns the root of a '/'-normalized path: ``C:`` for a drive, ``//server/share``
+	// for a UNC path, ``/`` for any other rooted path, or empty for a relative path.
+	private static ReadOnlySpan<char> GetPortableRoot(ReadOnlySpan<char> path)
+	{
+		if (HasDriveLetter(path))
+			return path[..2];
+
+		if (path.StartsWith("//"))
+		{
+			int serverEnd = path[2..].IndexOf('/');
+			if (serverEnd < 0) return path;
+			serverEnd += 2;
+			int shareEnd = path[(serverEnd + 1)..].IndexOf('/');
+			return shareEnd < 0 ? path : path[..(serverEnd + 1 + shareEnd)];
+		}
+
+		return path.StartsWith('/') ? path[..1] : [];
+	}
+
+	// ``//?/C:/x`` and ``//./C:/x`` -> ``C:/x``; ``//?/UNC/server/share/x`` -> ``//server/share/x``.
+	private static string StripDevicePrefix(string path)
+	{
+		if (!path.StartsWith("//?/", StringComparison.Ordinal) && !path.StartsWith("//./", StringComparison.Ordinal))
+			return path;
+
+		ReadOnlySpan<char> rest = path.AsSpan(4);
+		if (rest.StartsWith("UNC/", StringComparison.OrdinalIgnoreCase))
+			return string.Concat("//", rest[4..]);
+
+		return HasDriveLetter(rest) ? path.Substring(4) : path;
+	}
+
+	private static bool HasDriveLetter(ReadOnlySpan<char> path)
+		=> path.Length >= 2 && path[1] == ':' && char.IsAsciiLetter(path[0]);
+
+	private static string[] ResolveNuGetFolders(ProjectDataEnvironment environment)
+	{
+		string? envVal = environment.GetEnvironmentVariable("NUGET_PACKAGES");
+		if (!string.IsNullOrWhiteSpace(envVal))
+			return [NormalizeFolderPath(envVal, environment)];
+
+		string userProfile = environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
 		if (!string.IsNullOrEmpty(userProfile))
-			return [NormalizeFolderPath(Path.Combine(userProfile, ".nuget", "packages"))];
+			return [NormalizeFolderPath(Path.Combine(userProfile, ".nuget", "packages"), environment)];
 
 		return [];
 	}
 
-	private static string[] ResolveDotNetRoots()
+	private static string[] ResolveDotNetRoots(ProjectDataEnvironment environment)
 	{
 		var list = new List<string>();
 		void Add(string? candidate)
 		{
-			if (string.IsNullOrEmpty(candidate) || !Directory.Exists(candidate)) return;
-			string norm = NormalizeFolderPath(candidate!);
+			if (string.IsNullOrEmpty(candidate)) return;
+			string norm = NormalizeFolderPath(candidate!, environment);
+			if (!Directory.Exists(norm)) return;
 			foreach (var existing in list)
 				if (string.Equals(existing, norm, StringComparison.OrdinalIgnoreCase)) return;
 			list.Add(norm);
 		}
 
-		Add(Environment.GetEnvironmentVariable("DOTNET_ROOT"));
-		Add(TryGetDotNetRootFromHostPath(Environment.GetEnvironmentVariable("DOTNET_HOST_PATH")));
-		Add(TryGetDotNetRootFromSdkPath(AppContext.BaseDirectory));
+		Add(environment.GetEnvironmentVariable("DOTNET_ROOT"));
+		Add(TryGetDotNetRootFromHostPath(environment.GetEnvironmentVariable("DOTNET_HOST_PATH"), environment));
+		Add(TryGetDotNetRootFromSdkPath(AppContext.BaseDirectory, environment));
 		if (Path.DirectorySeparatorChar == '\\')
 		{
-			string programFiles = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
+			string programFiles = environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
 			if (!string.IsNullOrEmpty(programFiles)) Add(Path.Combine(programFiles, "dotnet"));
 		}
 		else
@@ -324,40 +395,49 @@ internal sealed class CachePathResolver
 			Add("/usr/share/dotnet");
 			Add("/usr/local/share/dotnet");
 		}
-		string userHome = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-		if (string.IsNullOrEmpty(userHome)) userHome = Environment.GetEnvironmentVariable("HOME") ?? string.Empty;
+		string userHome = environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+		if (string.IsNullOrEmpty(userHome)) userHome = environment.GetEnvironmentVariable("HOME") ?? string.Empty;
 		if (!string.IsNullOrEmpty(userHome)) Add(Path.Combine(userHome, ".dotnet"));
 		return list.ToArray();
 	}
 
 	internal static string? TryGetDotNetRootFromHostPath(string? hostPath)
+		=> TryGetDotNetRootFromHostPath(hostPath, ProjectDataEnvironment.Process);
+
+	private static string? TryGetDotNetRootFromHostPath(string? hostPath, ProjectDataEnvironment environment)
 	{
 		if (string.IsNullOrWhiteSpace(hostPath) || !Path.IsPathRooted(hostPath)) return null;
-		return Path.GetDirectoryName(Path.GetFullPath(hostPath));
+		return Path.GetDirectoryName(environment.GetFullPath(hostPath));
 	}
 
 	internal static string? TryGetDotNetRootFromSdkPath(string? sdkPath)
+		=> TryGetDotNetRootFromSdkPath(sdkPath, ProjectDataEnvironment.Process);
+
+	private static string? TryGetDotNetRootFromSdkPath(string? sdkPath, ProjectDataEnvironment environment)
 	{
 		if (string.IsNullOrWhiteSpace(sdkPath)) return null;
 
-		DirectoryInfo sdkVersionDirectory = new DirectoryInfo(Path.GetFullPath(sdkPath));
+		DirectoryInfo sdkVersionDirectory = new DirectoryInfo(environment.GetFullPath(sdkPath));
 		DirectoryInfo? sdkDirectory = sdkVersionDirectory.Parent;
 		if (sdkDirectory is null || !string.Equals(sdkDirectory.Name, "sdk", StringComparison.OrdinalIgnoreCase)) return null;
 		return sdkDirectory.Parent?.FullName;
 	}
 
-	private static string? ResolveNetFxRefRoot()
+	private static string? ResolveNetFxRefRoot(ProjectDataEnvironment environment)
 	{
 		if (Path.DirectorySeparatorChar != '\\') return null;
-		string pfx86 = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
+		string pfx86 = environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
 		if (string.IsNullOrEmpty(pfx86)) return null;
 		string candidate = Path.Combine(pfx86, "Reference Assemblies", "Microsoft", "Framework", ".NETFramework");
 		return Directory.Exists(candidate) ? NormalizeFolderPath(candidate) : null;
 	}
 
 	internal static string NormalizeFolderPath(string path)
+		=> NormalizeFolderPath(path, ProjectDataEnvironment.Process);
+
+	private static string NormalizeFolderPath(string path, ProjectDataEnvironment environment)
 	{
-		string full = Path.GetFullPath(path);
+		string full = environment.GetFullPath(path);
 		if (full.Length == 0 || full[full.Length - 1] != Path.DirectorySeparatorChar)
 			full += Path.DirectorySeparatorChar;
 		return full;

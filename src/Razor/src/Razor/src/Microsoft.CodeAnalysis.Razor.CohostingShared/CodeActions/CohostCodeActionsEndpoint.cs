@@ -77,8 +77,9 @@ internal sealed class CohostCodeActionsEndpoint(
             (service, solutionInfo, cancellationToken) => service.GetCodeActionRequestInfoAsync(solutionInfo, razorDocument.Id, request, cancellationToken),
             cancellationToken).ConfigureAwait(false);
 
-        if (requestInfo is null ||
-            requestInfo is { LanguageKind: RazorLanguageKind.CSharp, CSharpRequest: null, CSharpDeclRequest: null })
+        // A selection that starts in C# can also include markup, so it may not map to either C# document.
+        // We still need to ask Razor for code actions, such as extracting the selection to a component.
+        if (requestInfo is null)
         {
             return null;
         }
