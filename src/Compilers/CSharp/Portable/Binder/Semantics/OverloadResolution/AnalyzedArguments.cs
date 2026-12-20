@@ -13,7 +13,7 @@ namespace Microsoft.CodeAnalysis.CSharp
 {
     /// <summary>
     /// Instances of this object are pooled.
-    /// The expected usage patter is:
+    /// The expected usage pattern is:
     ///     1. Get instance from the pool by using suitable GetIntance* helper of the class.
     ///     2. Fill the instance with information about arguments.
     ///     3. Freeze the instance to prevent further modifications.
@@ -263,13 +263,7 @@ namespace Microsoft.CodeAnalysis.CSharp
 
         private static int GetDestinationBuilderCapacity<T>(ArrayBuilder<T> source, int? capacity)
         {
-            int result = capacity.GetValueOrDefault();
-            if (result == 0)
-            {
-                return source.Count;
-            }
-
-            return Math.Max(result, source.Count);
+            return Math.Max(capacity.GetValueOrDefault(), source.Count);
         }
 
         public ArrayBuilder<string?>? GetNamesArrayBuilderInstanceOrNull(int? capacity = null)
