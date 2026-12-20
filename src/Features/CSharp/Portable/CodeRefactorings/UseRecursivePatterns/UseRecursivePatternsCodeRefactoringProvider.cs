@@ -170,7 +170,14 @@ internal sealed class UseRecursivePatternsCodeRefactoringProvider : SyntaxEditor
         return root =>
         {
             var editor = new SyntaxEditor(root, CSharpSyntaxGenerator.Instance);
-            switch (receiver.GetRequiredParent().Parent)
+            // The consumed expression is the leftmost operand of the when-clause condition.
+            // Its parent is either the logical-and expression to simplify, or the when-clause itself
+            // if nothing else remains. This also handles bare boolean conditions, e.g. when w.HasValue,
+            // whose receiver is the condition itself.
+            var consumedExpression = condition;
+            while (consumedExpression is BinaryExpressionSyntax(LogicalAndExpression) leftLogicalAnd)
+                consumedExpression = leftLogicalAnd.Left;
+            switch (consumedExpression.Parent)
             {
                 // This is the leftmost `&&` operand in a when-clause. Remove the left-hand-side which we've just morphed in the switch pattern.
                 // For instance, `case { p: var v } when v.q == 1 && expr:` would be converted to `case { p: { q: 1 } } v when expr:`
