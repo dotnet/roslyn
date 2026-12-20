@@ -1420,7 +1420,7 @@ namespace Microsoft.CodeAnalysis.CSharp
 
                     var projectionInvocationExpression = @this._binder.BindInvocationExpression(
                         syntax, syntax, methodName, methodGroup,
-                        analyzedArguments, @this._diagnostics, acceptOnlyMethods: true);
+                        analyzedArguments, @this._diagnostics, acceptOnlyMethodsFromExtensions: true);
 
                     if (projectionInvocationExpression is not BoundCall
                         {
@@ -1979,7 +1979,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                     methodGroup, expression, WellKnownMemberNames.CollectionInitializerAddMethodName, analyzedArguments,
                     useSiteInfo: ref useSiteInfo,
                     options: OverloadResolution.Options.DynamicResolution | OverloadResolution.Options.DynamicConvertsToAnything,
-                    acceptOnlyMethods: true);
+                    acceptOnlyMethodsFromExtensions: true);
 
                 diagnostics.Add(expression, useSiteInfo);
 
