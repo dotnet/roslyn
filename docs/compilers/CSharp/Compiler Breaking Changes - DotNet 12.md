@@ -194,6 +194,38 @@ application.
 
 See also https://github.com/dotnet/roslyn/issues/81679.
 
+## The `scoped ` modifier is not permitted on a reference type even when it is a type parameter with inherited `allows ref struct` constraint
+
+The compiler now reports "CS9048: The 'scoped' modifier can be used for refs and ref struct values only"
+for a by-value `scoped` parameter of type parameter type `T`
+when `T` is known to be a reference type, even if `T` inherits an
+`allows ref struct` anti-constraint. This can occur in an override or explicit
+interface implementation when a type argument makes an inherited constraint a
+class constraint.
+
+```cs
+class B { }
+
+class Base<U>
+{
+    public virtual ref int M<T>(scoped T value, ref int result)
+        where T : U, allows ref struct => ref result;
+}
+
+class Derived : Base<B>
+{
+    public override ref int M<T>(scoped T value, ref int result) // CS9048
+        => ref result;
+}
+```
+
+Remove `scoped` from the by-value parameter in the override or implementation.
+In this example, `T` must be `B` or derive from it, so it cannot be a ref struct. The base
+declaration can keep `scoped` because its constraint does not guarantee that
+`T` is a reference type. This change does not affect `scoped ref` parameters.
+
+See also https://github.com/dotnet/roslyn/issues/86918.
+
 ## Taking the address of an element of a captured inline array is disallowed
 
 ***Introduced in Visual Studio 2026 version 18.15***

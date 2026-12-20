@@ -568,7 +568,7 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols.Metadata.PE
             }
         }
 
-        public override bool AllowsRefLikeType
+        public override bool HasAllowsRefLikeTypeConstraint
         {
             get
             {

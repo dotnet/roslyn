@@ -338,7 +338,7 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols.Metadata.PE
                     {
                         scope = ScopedKind.ScopedValue;
                     }
-                    else
+                    else if (typeWithAnnotations.Type is not TypeParameterSymbol { HasAllowsRefLikeTypeConstraint: true, IsReferenceType: true }) // Relax check for metadata produced with compiler version before https://github.com/dotnet/roslyn/issues/86918 is fixed
                     {
                         isBad = true;
                     }

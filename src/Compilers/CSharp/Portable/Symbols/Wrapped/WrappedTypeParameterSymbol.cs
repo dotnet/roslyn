@@ -119,11 +119,11 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
             }
         }
 
-        public override bool AllowsRefLikeType
+        public override bool HasAllowsRefLikeTypeConstraint
         {
             get
             {
-                return _underlyingTypeParameter.AllowsRefLikeType;
+                return _underlyingTypeParameter.HasAllowsRefLikeTypeConstraint;
             }
         }
 
