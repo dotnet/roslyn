@@ -55,7 +55,7 @@ stages:
     sha: ${{ parameters.sha }}
     EnforceLatestCommit: ${{ parameters.EnforceLatestCommit }}
     visualStudioBootstrapperURI: ${{ parameters.visualStudioBootstrapperURI }}
-    testCaseFilter: ${{ iif(eq(parameters.testCaseFilter, '(default)'), '/*/*/*/*[TestGate=RoslynVSIntegration]', iif(eq(parameters.testCaseFilter, '(all)'), '', parameters.testCaseFilter)) }}
+    testCaseFilter: ${{ iif(eq(parameters.testCaseFilter, '(default)'), '/[TestGate=RoslynVSIntegration]', iif(eq(parameters.testCaseFilter, '(all)'), '', parameters.testCaseFilter)) }}
     skipCustomRoslynDeploy: ${{ parameters.skipCustomRoslynDeploy }}
     testsCommitHash: ${{ parameters.testsCommitHash }}
     testsCommitFromVisualStudioBuild: ${{ parameters.testsCommitFromVisualStudioBuild }}

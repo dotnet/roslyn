@@ -103,7 +103,8 @@ internal class TestDiscovery
             foreach (var test in root.GetProperty("tests").EnumerateArray())
             {
                 var type = test.GetProperty("type");
-                var ns = type.GetProperty("namespace").GetString();
+                // MTP omits "namespace" for types in the global namespace.
+                var ns = type.TryGetProperty("namespace", out var namespaceElement) ? namespaceElement.GetString() : null;
                 var typeName = type.GetProperty("typeName").GetString();
                 var methodName = type.GetProperty("methodName").GetString();
                 if (string.IsNullOrEmpty(typeName) || string.IsNullOrEmpty(methodName))

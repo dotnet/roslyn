@@ -278,14 +278,15 @@ function TestUsingRunTests() {
   $args += " --include '\.IntegrationTests'"
 
   if ($lspEditor) {
+    # xUnit query filters only apply a trait expression that follows a '/'.
     if ($testFilter -eq "") {
-      $testFilter = "/*/*/*/*[Editor=LanguageServerProtocol]"
+      $testFilter = "/[Editor=LanguageServerProtocol]"
     }
     elseif ($testFilter -match '^(?<path>[^\[]+)\[(?<traits>.+)\]$') {
-      $testFilter = "$($Matches.path)[($($Matches.traits))&Editor=LanguageServerProtocol]"
+      $testFilter = "$($Matches.path.TrimEnd('/'))/[($($Matches.traits))&(Editor=LanguageServerProtocol)]"
     }
     else {
-      $testFilter += "[Editor=LanguageServerProtocol]"
+      $testFilter = "$($testFilter.TrimEnd('/'))/[Editor=LanguageServerProtocol]"
     }
   }
 

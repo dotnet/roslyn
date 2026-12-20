@@ -96,10 +96,13 @@ public sealed class ProcessTestExecutorTests
             Assert.True(getCorFlags(x86Path).HasFlag(CorFlags.Requires32Bit));
             Assert.True(getCorFlags(x86Path).HasFlag(CorFlags.ILOnly));
 
-            // A later run reuses the patched copy rather than overwriting it.
+            // A later run reuses the patched copy rather than overwriting it, but still refreshes a changed config.
             var patchedTime = File.GetLastWriteTimeUtc(x86Path);
+            File.WriteAllText(executablePath + ".config", "<configuration><runtime /></configuration>");
+            File.SetLastWriteTimeUtc(executablePath + ".config", patchedTime.AddMinutes(1));
             Assert.Equal(x86Path, ProcessTestExecutor.CreateX86Executable(executablePath));
             Assert.Equal(patchedTime, File.GetLastWriteTimeUtc(x86Path));
+            Assert.Equal("<configuration><runtime /></configuration>", File.ReadAllText(x86Path + ".config"));
         }
         finally
         {

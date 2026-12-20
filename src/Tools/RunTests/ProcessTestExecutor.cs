@@ -62,6 +62,14 @@ namespace RunTests
             }
         }
 
+        private static Architecture? GetRequestedArchitecture(string architecture)
+            => architecture.ToLowerInvariant() switch
+            {
+                "x64" => Architecture.X64,
+                "arm64" => Architecture.Arm64,
+                _ => null,
+            };
+
         public static string GetResultsFilePath(WorkItemInfo workItemInfo, Options options, string? suffix = null)
         {
             suffix ??= options.TestResultsFormat == "trx" ? "trx" : "xml";
@@ -101,6 +109,16 @@ namespace RunTests
                         dotnetPath = Path.Combine(x86Root, "dotnet.exe");
                     else if (RuntimeInformation.ProcessArchitecture != Architecture.X86)
                         dotnetPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), "dotnet", "dotnet.exe");
+                }
+                else if (!isDesktop && GetRequestedArchitecture(options.Architecture) is { } requestedArchitecture && requestedArchitecture != RuntimeInformation.ProcessArchitecture)
+                {
+                    // The test host runs with the architecture of the dotnet that launches it.
+                    var variableName = $"DOTNET_ROOT_{options.Architecture.ToUpperInvariant()}";
+                    var root = environmentVariables.GetValueOrDefault(variableName) ?? Environment.GetEnvironmentVariable(variableName);
+                    if (string.IsNullOrEmpty(root))
+                        throw new InvalidOperationException($"Cannot run {options.Architecture} tests from a {RuntimeInformation.ProcessArchitecture} process without setting {variableName} to a {options.Architecture} .NET installation.");
+
+                    dotnetPath = Path.Combine(root, OperatingSystem.IsWindows() ? "dotnet.exe" : "dotnet");
                 }
 
                 AddDotNetRootEnvironmentVariables(environmentVariables, dotnetPath, options.Architecture, Environment.GetEnvironmentVariable);
@@ -348,15 +366,25 @@ namespace RunTests
         {
             var x86Path = Path.ChangeExtension(executablePath, ".x86.exe");
 
+            // The config can change without the executable being rebuilt, so keep it in sync even when reusing the copy.
+            var configPath = executablePath + ".config";
+            var x86ConfigPath = x86Path + ".config";
+            if (File.Exists(configPath))
+            {
+                if (!File.Exists(x86ConfigPath) || File.GetLastWriteTimeUtc(x86ConfigPath) != File.GetLastWriteTimeUtc(configPath))
+                    File.Copy(configPath, x86ConfigPath, overwrite: true);
+            }
+            else
+            {
+                File.Delete(x86ConfigPath);
+            }
+
             // File.Copy preserves the source timestamp and patching makes the copy newer, so a newer copy is
             // already patched. Reusing it avoids overwriting an executable another RunTests process is running.
             if (File.Exists(x86Path) && File.GetLastWriteTimeUtc(x86Path) > File.GetLastWriteTimeUtc(executablePath))
                 return x86Path;
 
             File.Copy(executablePath, x86Path, overwrite: true);
-            var configPath = executablePath + ".config";
-            if (File.Exists(configPath))
-                File.Copy(configPath, x86Path + ".config", overwrite: true);
 
             int flagsOffset;
             using (var stream = File.OpenRead(x86Path))
