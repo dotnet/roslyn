@@ -196,6 +196,8 @@ See also https://github.com/dotnet/roslyn/issues/81679.
 
 ## The `scoped ` modifier is not permitted on a reference type even when it is a type parameter with inherited `allows ref struct` constraint
 
+***Introduced in Visual Studio 2026 version 18.15***
+
 The compiler now reports "CS9048: The 'scoped' modifier can be used for refs and ref struct values only"
 for a by-value `scoped` parameter of type parameter type `T`
 when `T` is known to be a reference type, even if `T` inherits an
