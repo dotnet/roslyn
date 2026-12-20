@@ -91,6 +91,46 @@ public class CohostFindAllReferencesEndpointTest(ITestOutputHelper testOutputHel
             """, RazorFileKind.Legacy);
 
     [Fact]
+    public Task FindCSharpMember_EventHandlerAttribute()
+        => VerifyFindAllReferencesAsync("""
+            <button class="btn btn-primary" @onclick="[|IncrementCount|]">Click me</button>
+
+            @code {
+                private void [|Increment$$Count|]()
+                {
+                }
+            }
+            """);
+
+    [Fact]
+    public async Task ComponentAttribute_DeclaredInCodeBehind()
+    {
+        TestCode input = """
+            <p>@[|My$$Property|]</p>
+            """;
+
+        // lang=c#-test
+        TestCode codeBehind = """
+            using Microsoft.AspNetCore.Components;
+
+            namespace SomeProject;
+
+            public partial class File1
+            {
+                [Parameter] public string? [|MyProperty|] { get; set; }
+            }
+            """;
+
+        TestCode myPage = """
+            <File1 [|MyProperty|]="123" />
+            """;
+
+        await VerifyFindAllReferencesAsync(input,
+            (FilePath("File1.razor.cs"), codeBehind),
+            (FilePath("MyPage.razor"), myPage));
+    }
+
+    [Fact]
     public async Task ComponentAttribute()
     {
         TestCode input = """

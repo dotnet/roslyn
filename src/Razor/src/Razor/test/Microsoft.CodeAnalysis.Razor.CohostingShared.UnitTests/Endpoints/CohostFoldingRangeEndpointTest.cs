@@ -280,6 +280,19 @@ public class CohostFoldingRangeEndpointTest(ITestOutputHelper testOutputHelper) 
            fileKind: RazorFileKind.Legacy);
 
     [Fact]
+    public Task CSharpRegionInCodeBlock()
+        => VerifyFoldingRangesAsync("""
+            <h1>Test</h1>
+
+            @code {[|
+                #region Methods{|region:
+                void M1() { }
+                void M2() { }
+                #endregion|}
+            }|]
+            """);
+
+    [Fact]
     public Task HtmlAndCSharp()
       => VerifyFoldingRangesAsync("""
             <div>{|html:

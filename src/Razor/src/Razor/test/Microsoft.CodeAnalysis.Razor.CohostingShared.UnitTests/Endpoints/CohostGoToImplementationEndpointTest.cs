@@ -244,6 +244,35 @@ public class CohostGoToImplementationEndpointTest(ITestOutputHelper testOutputHe
         Assert.Equal(range, location.Range);
     }
 
+    [Fact]
+    public async Task CSharp_ClassInOtherFile()
+    {
+        TestCode input = """
+            <SurveyPrompt Title="@nameof(Weather$$Forecast)" />
+            """;
+
+        // lang=c#-test
+        TestCode weatherForecast = """
+            namespace SomeProject;
+
+            public class [||]WeatherForecast
+            {
+            }
+            """;
+
+        var result = await GetGoToImplementationResultAsync(input,
+            additionalFiles: (FilePath("WeatherForecast.cs"), weatherForecast.Text));
+
+        Assert.NotNull(result);
+        var locations = result.Value.First;
+        var location = Assert.Single(locations);
+
+        Assert.Equal(FileUri("WeatherForecast.cs"), location.DocumentUri);
+        var text = SourceText.From(weatherForecast.Text);
+        var range = text.GetRange(weatherForecast.Span);
+        Assert.Equal(range, location.Range);
+    }
+
     private async Task VerifyGoToImplementationAsync(
         TestCode input,
         TextDocument? document = null,
