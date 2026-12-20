@@ -18,6 +18,7 @@ namespace Microsoft.NET.ProjectData.Tasks;
 /// without mocking MSBuild infrastructure; <see cref="AtomicWrite"/> is the only
 /// member that does file I/O.
 /// </summary>
+[SuppressMessage("MSBuild.TaskAuthoring", "MSBuildTask0005", Justification = "Callers resolve every path against TaskEnvironment before calling into this type, so its file-system APIs only see absolute paths.")]
 internal static class ProjectDataWriter
 {
 	private const string NewLine = "\n";
@@ -164,7 +165,7 @@ internal static class ProjectDataWriter
 		Action<ProjectDataDuplicateItemDiagnostic>? duplicateItemReporter = null,
 		ProjectDataEnvironment? environment = null)
 	{
-		CachePathResolver resolver = new CachePathResolver(projectFilePath, environment ?? ProjectDataEnvironment.Default);
+		CachePathResolver resolver = new CachePathResolver(projectFilePath, environment ?? ProjectDataEnvironment.Process);
 
 		if (writeHeader)
 		{
@@ -200,7 +201,7 @@ internal static class ProjectDataWriter
 			}
 		}
 
-		// [properties] — sorted OrdinalIgnoreCase; values MakePortable'd.
+		// [properties] — sorted OrdinalIgnoreCase; the launch properties have their own encoding.
 		// Empty / unset values are skipped for optional properties, but required
 		// properties (from project-data-schema.json) are always written — even when
 		// empty — so the reader can distinguish "not set" from "set to empty".
@@ -223,7 +224,14 @@ internal static class ProjectDataWriter
 				}
 				writer.Write(kvp.Key);
 				writer.Write('=');
-				writer.WriteLine(resolver.MakePortable(value));
+				writer.WriteLine(kvp.Key switch
+				{
+					ProjectProperties.RunCommand or ProjectProperties.RunWorkingDirectory => Path.IsPathFullyQualified(value)
+						? "path:" + Uri.EscapeDataString(resolver.ToPortable(value))
+						: Uri.EscapeDataString(value),
+					ProjectProperties.RunArguments => EncodeRunArguments(value, properties, resolver),
+					_ => resolver.MakePortable(value),
+				});
 			}
 		}
 
@@ -365,7 +373,7 @@ internal static class ProjectDataWriter
 	{
 		string normalized = NormalizeLineEndings(content);
 		byte[] bytes = Utf8NoBom.GetBytes(normalized);
-		WriteAtomicallyCore(outputPath, bytes, bytes.Length, preserveUnknownData: false, candidateTextFactory: null, tempDirectory, ProjectDataEnvironment.Default);
+		WriteAtomicallyCore(outputPath, bytes, bytes.Length, preserveUnknownData: false, candidateTextFactory: null, tempDirectory, ProjectDataEnvironment.Process);
 	}
 
 	/// <summary>
@@ -385,7 +393,7 @@ internal static class ProjectDataWriter
 	public static void AtomicWriteStreamed(string outputPath, Action<TextWriter> writeContent, string? tempDirectory = null, ProjectDataEnvironment? environment = null)
 	{
 		using PooledCacheRender render = PooledCacheRender.Create(writeContent);
-		WriteAtomicallyCore(outputPath, render.Bytes, render.ByteLength, preserveUnknownData: true, candidateTextFactory: render.GetText, tempDirectory, environment ?? ProjectDataEnvironment.Default);
+		WriteAtomicallyCore(outputPath, render.Bytes, render.ByteLength, preserveUnknownData: true, candidateTextFactory: render.GetText, tempDirectory, environment ?? ProjectDataEnvironment.Process);
 	}
 
 	/// <summary>
@@ -576,14 +584,17 @@ internal static class ProjectDataWriter
 	/// Chooses the directory for the atomic-write temp side-file. Prefers <paramref name="tempDirectory"/>
 	/// (the project's intermediate output directory) so transient <c>.tmp</c> files never appear next
 	/// to committed source. Falls back to the output directory when no temp directory is requested,
-	/// when it is on a different volume (so <see cref="File.Move(string, string, bool)"/> performs an
+	/// when it is relative, when it is on a different volume (so <see cref="File.Move(string, string, bool)"/> performs an
 	/// atomic same-volume rename rather than a cross-volume copy), or when it cannot be created.
 	/// </summary>
 	[SuppressMessage("MSBuild.TaskAuthoring", "MSBuildTask0005", Justification = "The staging directory is resolved through the supplied ProjectDataEnvironment before file I/O.")]
 	private static string ResolveTempDirectory(string? tempDirectory, string? outputDir, ProjectDataEnvironment environment)
 	{
 		string fallback = string.IsNullOrEmpty(outputDir) ? "." : outputDir!;
-		if (string.IsNullOrEmpty(tempDirectory))
+
+		// A relative temp directory would resolve against the process working directory, which is shared
+		// between projects when MSBuild runs tasks in multithreaded mode. Callers pass an absolute path.
+		if (string.IsNullOrEmpty(tempDirectory) || !Path.IsPathRooted(tempDirectory))
 			return fallback;
 
 		try
@@ -712,7 +723,7 @@ internal static class ProjectDataWriter
 			return false;
 		}
 
-		CachePathResolver resolver = new CachePathResolver(projectFilePath, environment ?? ProjectDataEnvironment.Default);
+		CachePathResolver resolver = new CachePathResolver(projectFilePath, environment ?? ProjectDataEnvironment.Process);
 		bool foundCanonicalReferenceAssembly = false;
 
 		foreach (ITaskItem item in metadataReferences)
@@ -1780,6 +1791,39 @@ internal static class ProjectDataWriter
 				this.Version = Version.TryParse(this.VersionString, out Version? v) ? v : null;
 			}
 		}
+	}
+
+	private static string EncodeRunArguments(string arguments, ITaskItem[]? properties, CachePathResolver resolver)
+	{
+		// Only rebase the entry assembly in the SDK's no-apphost command, whose host may be
+		// bare or fully qualified. Leave other arguments unchanged, including path-shaped
+		// substrings, backslashes, or newlines.
+		if (IsDotNetHost(GetItemValue(properties, ProjectProperties.RunCommand)) &&
+			GetItemValue(properties, ProjectProperties.TargetPath) is string targetPath &&
+			Path.IsPathFullyQualified(targetPath))
+		{
+			string prefix = $"exec \"{targetPath}\"";
+			if (arguments.StartsWith(prefix, StringComparison.Ordinal) &&
+				(arguments.Length == prefix.Length || char.IsWhiteSpace(arguments[prefix.Length])))
+			{
+				return $"exec \"{Uri.EscapeDataString(resolver.ToPortable(targetPath))}\"{Uri.EscapeDataString(arguments.AsSpan(prefix.Length))}";
+			}
+		}
+
+		return Uri.EscapeDataString(arguments);
+	}
+
+	private static bool IsDotNetHost(string? command)
+	{
+		if (command == "dotnet")
+			return true;
+
+		if (command is null || !Path.IsPathFullyQualified(command))
+			return false;
+
+		string fileName = Path.GetFileName(command);
+		return string.Equals(fileName, "dotnet", StringComparison.OrdinalIgnoreCase)
+			|| string.Equals(fileName, "dotnet.exe", StringComparison.OrdinalIgnoreCase);
 	}
 
 	private static string? GetItemValue(ITaskItem[]? items, string itemSpec)

@@ -2,6 +2,7 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for more information.
 
+using System.Diagnostics.CodeAnalysis;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
@@ -11,6 +12,7 @@ namespace Microsoft.NET.ProjectData;
 /// <summary>
 /// Reads and writes the user-cache sidecar that records projects known not to produce ProjectData.
 /// </summary>
+[SuppressMessage("MSBuild.TaskAuthoring", "MSBuildTask0005", Justification = "Callers resolve every path against TaskEnvironment before calling into this type, so its file-system APIs only see absolute paths.")]
 public static class UnsupportedProjectDataMarker
 {
 	public const int SchemaVersion = 1;
@@ -26,9 +28,9 @@ public static class UnsupportedProjectDataMarker
 		"global.json",
 	];
 
-	public static string GetMarkerFilePath(string projectFilePath) => UserFolderCachePath.Compute(projectFilePath) + MarkerExtension;
+	public static string GetMarkerFilePath(string projectFilePath) => GetMarkerFilePath(projectFilePath, ProjectDataEnvironment.Process);
 
-	private static string GetMarkerFilePath(string projectFilePath, ProjectDataEnvironment environment)
+	internal static string GetMarkerFilePath(string projectFilePath, ProjectDataEnvironment environment)
 		=> UserFolderCachePath.Compute(projectFilePath, environment) + MarkerExtension;
 
 	public static bool TryReadValid(
@@ -100,7 +102,7 @@ public static class UnsupportedProjectDataMarker
 	}
 
 	public static string Write(string projectFilePath, string reason)
-		=> Write(projectFilePath, reason, ProjectDataEnvironment.Default);
+		=> Write(projectFilePath, reason, ProjectDataEnvironment.Process);
 
 	internal static string Write(string projectFilePath, string reason, ProjectDataEnvironment environment)
 	{
@@ -142,7 +144,7 @@ public static class UnsupportedProjectDataMarker
 	}
 
 	public static void Delete(string projectFilePath)
-		=> Delete(projectFilePath, ProjectDataEnvironment.Default);
+		=> Delete(projectFilePath, ProjectDataEnvironment.Process);
 
 	internal static void Delete(string projectFilePath, ProjectDataEnvironment environment)
 	{
@@ -161,13 +163,13 @@ public static class UnsupportedProjectDataMarker
 	}
 
 	public static string ComputeProjectFingerprint(string projectFilePath, CancellationToken cancellationToken)
-		=> ComputeFileFingerprint(ProjectDataEnvironment.Default.GetFileInfo(projectFilePath), cancellationToken);
+		=> ComputeFileFingerprint(ProjectDataEnvironment.Process.GetFileInfo(projectFilePath), cancellationToken);
 
 	public static string ComputeAncestorInputsFingerprint(string projectFilePath, CancellationToken cancellationToken)
 		=> ComputeAncestorInputsFingerprintCore(projectFilePath, cancellationToken);
 
 	private static string ComputeAncestorInputsFingerprintCore(string projectFilePath, CancellationToken cancellationToken)
-		=> ComputeAncestorInputsFingerprintCore(projectFilePath, ProjectDataEnvironment.Default, cancellationToken);
+		=> ComputeAncestorInputsFingerprintCore(projectFilePath, ProjectDataEnvironment.Process, cancellationToken);
 
 	private static string ComputeAncestorInputsFingerprintCore(string projectFilePath, ProjectDataEnvironment environment, CancellationToken cancellationToken)
 	{

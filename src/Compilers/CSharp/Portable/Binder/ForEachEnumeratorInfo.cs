@@ -30,6 +30,12 @@ namespace Microsoft.CodeAnalysis.CSharp
         public readonly MethodArgumentInfo MoveNextInfo;
         public readonly BoundAwaitableInfo? MoveNextAwaitableInfo;
 
+        /// <summary>
+        /// Whether the collection is subject to cloning when used as the receiver of an instance <see cref="GetEnumeratorInfo"/> method.
+        /// Only computed for <see langword="foreach"/> statements that call an instance method on the collection itself.
+        /// </summary>
+        public readonly ThreeState GetEnumeratorReceiverIsSubjectToCloning;
+
         // True if the enumerator needs disposal once used. 
         // Will be either IDisposable/IAsyncDisposable, or use DisposeMethod below if set
         // Computed during initial binding so that we can expose it in the semantic model.
@@ -62,6 +68,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             MethodSymbol currentPropertyGetter,
             MethodArgumentInfo moveNextInfo,
             BoundAwaitableInfo? moveNextAwaitableInfo,
+            ThreeState getEnumeratorReceiverIsSubjectToCloning,
             bool isAsync,
             bool needsDisposal,
             BoundAwaitableInfo? disposeAwaitableInfo,
@@ -90,6 +97,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             this.CurrentPropertyGetter = currentPropertyGetter;
             this.MoveNextInfo = moveNextInfo;
             this.MoveNextAwaitableInfo = moveNextAwaitableInfo;
+            this.GetEnumeratorReceiverIsSubjectToCloning = getEnumeratorReceiverIsSubjectToCloning;
             this.IsAsync = isAsync;
             this.NeedsDisposal = needsDisposal;
             this.DisposeAwaitableInfo = disposeAwaitableInfo;
@@ -113,6 +121,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             public MethodSymbol CurrentPropertyGetter;
             public MethodArgumentInfo? MoveNextInfo;
             public BoundAwaitableInfo? MoveNextAwaitableInfo;
+            public ThreeState GetEnumeratorReceiverIsSubjectToCloning;
 
             public bool IsAsync;
             public bool NeedsDisposal;
@@ -140,6 +149,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                     CurrentPropertyGetter,
                     MoveNextInfo,
                     MoveNextAwaitableInfo,
+                    GetEnumeratorReceiverIsSubjectToCloning,
                     IsAsync,
                     NeedsDisposal,
                     DisposeAwaitableInfo,

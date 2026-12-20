@@ -78,7 +78,7 @@ namespace Microsoft.CodeAnalysis.CompilerServer
                 return null;
             }
 
-            logger.Log($"Compilation cache enabled at: {cachePath}");
+            logger.LogTrace($"Compilation cache enabled at: {cachePath}");
             return new CompilationCache(cachePath);
         }
 
@@ -110,7 +110,7 @@ namespace Microsoft.CodeAnalysis.CompilerServer
             var cachePath = PathUtilities.GetTempCachePath(DefaultCacheDirectoryName);
             if (cachePath is null)
             {
-                logger.Log("Compilation cache disabled because LocalApplicationData is unavailable.");
+                logger.LogTrace("Compilation cache disabled because LocalApplicationData is unavailable.");
             }
 
             return cachePath;
@@ -171,7 +171,7 @@ namespace Microsoft.CodeAnalysis.CompilerServer
                             : CompilationCacheMissReason.NotFound;
                         if (entryMutex is null)
                         {
-                            logger.Log($"Cache miss because entry is being populated: {dllName} [{hashKey}]");
+                            logger.LogTrace($"Cache miss because entry is being populated: {dllName} [{hashKey}]");
                         }
 
                         return false;
@@ -183,7 +183,7 @@ namespace Microsoft.CodeAnalysis.CompilerServer
                 if (!HasRequiredOutputFiles(entryDir, outputFiles))
                 {
                     missReason = CompilationCacheMissReason.MissingOutputs;
-                    logger.Log($"Cache miss because entry is missing required output files: {dllName} [{hashKey}]");
+                    logger.LogTrace($"Cache miss because entry is missing required output files: {dllName} [{hashKey}]");
                     return false;
                 }
 
@@ -194,19 +194,19 @@ namespace Microsoft.CodeAnalysis.CompilerServer
                     {
                         missReason = CompilationCacheMissReason.InvalidDiagnostics;
                         var exceptionDetails = exception is null ? "" : $": {exception.Message}";
-                        logger.Log($"Cache miss because entry has invalid diagnostic data: {dllName} [{hashKey}]{exceptionDetails}");
+                        logger.LogTrace($"Cache miss because entry has invalid diagnostic data: {dllName} [{hashKey}]{exceptionDetails}");
                         return false;
                     }
 
                     if (cachedDiagnosticOutput.Length > 0 && cachedContext != diagnosticContext)
                     {
                         missReason = CompilationCacheMissReason.DiagnosticContextMismatch;
-                        logger.Log($"Cache miss because diagnostic context changed: {dllName} [{hashKey}]");
+                        logger.LogTrace($"Cache miss because diagnostic context changed: {dllName} [{hashKey}]");
                         return false;
                     }
                 }
 
-                logger.Log($"Cache hit: {dllName} [{hashKey}]");
+                logger.LogTrace($"Cache hit: {dllName} [{hashKey}]");
                 TouchLastUsed(entryDir, logger);
                 copyAndUpdateTimestamp(cachedAssemblyPath, outputFiles.AssemblyPath, outputTimestampUtc);
                 copyIfNeeded(entryDir, PdbFileName, outputFiles.PdbPath, outputTimestampUtc);
@@ -217,7 +217,7 @@ namespace Microsoft.CodeAnalysis.CompilerServer
             catch (Exception ex)
             {
                 missReason = CompilationCacheMissReason.RestoreFailed;
-                logger.Log($"Cache hit restore failed, falling through to compilation: {ex.Message}");
+                logger.LogTrace($"Cache hit restore failed, falling through to compilation: {ex.Message}");
                 return false;
             }
 
@@ -299,12 +299,12 @@ namespace Microsoft.CodeAnalysis.CompilerServer
             string currentKey,
             ICompilerServerLogger logger)
         {
-            if (!logger.IsLogging)
+            if (!logger.IsEnabled(CompilerServerLogKind.Trace))
             {
                 return;
             }
 
-            logger.Log($"Cache miss: {dllName} [{hashKey}]");
+            logger.LogTrace($"Cache miss: {dllName} [{hashKey}]");
 
             var dllCacheDir = Path.Combine(_cachePath, dllName);
             if (!Directory.Exists(dllCacheDir))
@@ -342,7 +342,7 @@ namespace Microsoft.CodeAnalysis.CompilerServer
                 {
                     var oldKey = File.ReadAllText(keyPath, Encoding.UTF8);
                     var diff = ComputeDiff(currentKey, oldKey);
-                    logger.Log($"Cache miss {dllName} [{hashKey}] diff vs entry [{entryName}]:{Environment.NewLine}{diff}");
+                    logger.LogTrace($"Cache miss {dllName} [{hashKey}] diff vs entry [{entryName}]:{Environment.NewLine}{diff}");
                 }
                 catch (IOException)
                 {
@@ -374,7 +374,7 @@ namespace Microsoft.CodeAnalysis.CompilerServer
                 using var entryMutex = TryAcquireEntryMutex(dllName, hashKey);
                 if (entryMutex is null)
                 {
-                    logger.Log($"Cache store skipped because another writer is populating: {dllName} [{hashKey}]");
+                    logger.LogTrace($"Cache store skipped because another writer is populating: {dllName} [{hashKey}]");
                     return CompilationCacheStoreResult.SkippedRace;
                 }
 
@@ -383,11 +383,11 @@ namespace Microsoft.CodeAnalysis.CompilerServer
                 {
                     if (HasRequiredOutputFiles(cacheDir, outputFiles) && HasValidDiagnostics(cacheDir))
                     {
-                        logger.Log($"Cache store skipped because entry already exists: {dllName} [{hashKey}]");
+                        logger.LogTrace($"Cache store skipped because entry already exists: {dllName} [{hashKey}]");
                         return CompilationCacheStoreResult.SkippedExists;
                     }
 
-                    logger.Log($"Cache store replacing incomplete or invalid entry: {dllName} [{hashKey}]");
+                    logger.LogTrace($"Cache store replacing incomplete or invalid entry: {dllName} [{hashKey}]");
                 }
 
                 // Populate a unique staging directory and publish it with a single rename so readers only
@@ -413,7 +413,7 @@ namespace Microsoft.CodeAnalysis.CompilerServer
 
                 if (!HasRequiredOutputFiles(stagingDir, outputFiles))
                 {
-                    logger.Log($"Cache store failed for {dllName} [{hashKey}]: missing required output files.");
+                    logger.LogTrace($"Cache store failed for {dllName} [{hashKey}]: missing required output files.");
                     return CompilationCacheStoreResult.Failed;
                 }
 
@@ -428,12 +428,12 @@ namespace Microsoft.CodeAnalysis.CompilerServer
                 stagingDir = null;
 
                 TouchLastUsed(cacheDir, logger);
-                logger.Log($"Cache stored: {dllName} [{hashKey}]");
+                logger.LogTrace($"Cache stored: {dllName} [{hashKey}]");
                 return replacedEntry ? CompilationCacheStoreResult.ReplacedEntry : CompilationCacheStoreResult.Stored;
             }
             catch (Exception ex)
             {
-                logger.Log($"Cache store failed for {dllName} [{hashKey}]: {ex.Message}");
+                logger.LogTrace($"Cache store failed for {dllName} [{hashKey}]: {ex.Message}");
                 return CompilationCacheStoreResult.Failed;
             }
             finally
@@ -449,11 +449,11 @@ namespace Microsoft.CodeAnalysis.CompilerServer
                     }
                     catch (IOException ex)
                     {
-                        logger.Log($"Cache cleanup failed for {dllName} [{hashKey}]: {ex.Message}");
+                        logger.LogTrace($"Cache cleanup failed for {dllName} [{hashKey}]: {ex.Message}");
                     }
                     catch (UnauthorizedAccessException ex)
                     {
-                        logger.Log($"Cache cleanup failed for {dllName} [{hashKey}]: {ex.Message}");
+                        logger.LogTrace($"Cache cleanup failed for {dllName} [{hashKey}]: {ex.Message}");
                     }
                 }
             }
@@ -556,7 +556,7 @@ namespace Microsoft.CodeAnalysis.CompilerServer
             catch (Exception ex)
             {
                 // Best effort — don't fail a compilation because of bookkeeping.
-                logger.LogException(ex, $"Failed to update last-used for {entryDir}");
+                logger.LogTraceException(ex, $"Failed to update last-used for {entryDir}");
             }
         }
 
@@ -604,12 +604,12 @@ namespace Microsoft.CodeAnalysis.CompilerServer
                             {
                                 Directory.Delete(entryDir, recursive: true);
                                 totalDeleted++;
-                                logger.Log($"Cache purge: deleted {dllName}/{dirName} (last used {lastUsed:u})");
+                                logger.LogTrace($"Cache purge: deleted {dllName}/{dirName} (last used {lastUsed:u})");
                             }
                             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
                             {
                                 totalErrors++;
-                                logger.Log($"Cache purge: failed to delete {dllName}/{dirName}: {ex.Message}");
+                                logger.LogTrace($"Cache purge: failed to delete {dllName}/{dirName}: {ex.Message}");
                             }
                         }
                     }
@@ -620,22 +620,22 @@ namespace Microsoft.CodeAnalysis.CompilerServer
                         if (Directory.Exists(dllDir) && !Directory.EnumerateFileSystemEntries(dllDir).Any())
                         {
                             Directory.Delete(dllDir);
-                            logger.Log($"Cache purge: removed empty directory {dllName}");
+                            logger.LogTrace($"Cache purge: removed empty directory {dllName}");
                         }
                     }
                     catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
                     {
-                        logger.Log($"Cache purge: failed to remove empty directory {dllName}: {ex.Message}");
+                        logger.LogTrace($"Cache purge: failed to remove empty directory {dllName}: {ex.Message}");
                     }
                 }
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                logger.Log($"Cache purge: error enumerating {cachePath}: {ex.Message}");
+                logger.LogTrace($"Cache purge: error enumerating {cachePath}: {ex.Message}");
             }
 
             var summary = $"Cache purge complete. Deleted: {totalDeleted}, Kept: {totalKept}, Errors: {totalErrors}";
-            logger.Log(summary);
+            logger.LogTrace(summary);
             return summary;
         }
 
@@ -661,7 +661,7 @@ namespace Microsoft.CodeAnalysis.CompilerServer
             catch (Exception ex)
             {
                 // Fall through to directory time.
-                logger.Log($"Failed to read last-used for {entryDir}: {ex.Message}");
+                logger.LogTrace($"Failed to read last-used for {entryDir}: {ex.Message}");
             }
 
             return new DateTimeOffset(Directory.GetCreationTimeUtc(entryDir), TimeSpan.Zero);
@@ -689,7 +689,7 @@ namespace Microsoft.CodeAnalysis.CompilerServer
             catch (Exception ex)
             {
                 // Fall through to directory time.
-                logger.Log($"Failed to read created time for {entryDir}: {ex.Message}");
+                logger.LogTrace($"Failed to read created time for {entryDir}: {ex.Message}");
             }
 
             return new DateTimeOffset(Directory.GetCreationTimeUtc(entryDir), TimeSpan.Zero);
@@ -747,7 +747,7 @@ namespace Microsoft.CodeAnalysis.CompilerServer
             catch (Exception ex)
             {
                 // Best effort.
-                logger.Log($"Failed to enumerate cache stats for {cachePath}: {ex.Message}");
+                logger.LogTrace($"Failed to enumerate cache stats for {cachePath}: {ex.Message}");
             }
 
             return stats;

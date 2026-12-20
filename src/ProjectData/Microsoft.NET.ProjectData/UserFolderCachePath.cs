@@ -2,6 +2,7 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for more information.
 
+using System.Diagnostics.CodeAnalysis;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
@@ -33,7 +34,7 @@ public static class UserFolderCachePath
 	/// filesystems (Windows / macOS) and the original casing on Linux.
 	/// </summary>
 	public static string Compute(string projectFilePath)
-		=> Compute(projectFilePath, ProjectDataEnvironment.Default);
+		=> Compute(projectFilePath, ProjectDataEnvironment.Process);
 
 	internal static string Compute(string projectFilePath, ProjectDataEnvironment environment)
 	{
@@ -63,7 +64,7 @@ public static class UserFolderCachePath
 	{
 		try
 		{
-			cacheFilePath = Compute(projectFilePath);
+			cacheFilePath = Compute(projectFilePath, ProjectDataEnvironment.Process);
 			return true;
 		}
 		catch (InvalidOperationException)
@@ -76,19 +77,21 @@ public static class UserFolderCachePath
 	/// <summary>
 	/// Returns the cache root directory used by <see cref="Compute(string)"/>.
 	///
-	/// <para>Set <c>DOTNET_PROJECTDATA_CACHE_DIR</c> to override the cache root
-	/// exactly. Otherwise the cache is stored under the platform's user-local
-	/// cache directory.</para>
+	/// <para>Set <c>DOTNET_PROJECTDATA_CACHE_DIR</c> to a fully qualified path to
+	/// override the cache root exactly. Otherwise the cache is stored under the
+	/// platform's user-local cache directory. Relative values of the override (and
+	/// of <c>XDG_CACHE_HOME</c>) are ignored with a warning: build tasks and readers
+	/// run with different working directories, so a relative root would not resolve
+	/// to the same location for both.</para>
 	/// </summary>
 	public static string GetCacheBaseDirectory()
-		=> GetCacheBaseDirectory(ProjectDataEnvironment.Default);
+		=> GetCacheBaseDirectory(ProjectDataEnvironment.Process);
 
 	internal static string GetCacheBaseDirectory(ProjectDataEnvironment environment)
 	{
-		string? envOverride = environment.GetEnvironmentVariable(CacheBaseDirectoryEnvVar);
-		if (!string.IsNullOrWhiteSpace(envOverride))
+		if (TryGetFullyQualifiedEnvironmentPath(environment, CacheBaseDirectoryEnvVar, out string? envOverride))
 		{
-			return envOverride!;
+			return envOverride;
 		}
 
 		if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
@@ -96,7 +99,7 @@ public static class UserFolderCachePath
 			string localAppData = environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
 			if (!string.IsNullOrWhiteSpace(localAppData))
 			{
-				return Path.Combine(localAppData, "Microsoft", CacheDirectoryName);
+				return Path.Combine(environment.GetFullPath(localAppData), "Microsoft", CacheDirectoryName);
 			}
 		}
 		else if (RuntimeInformation.IsOSPlatform(OSPlatform.OSX))
@@ -104,25 +107,47 @@ public static class UserFolderCachePath
 			string home = environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
 			if (!string.IsNullOrWhiteSpace(home))
 			{
-				return Path.Combine(home, "Library", "Caches", CacheDirectoryName);
+				return Path.Combine(environment.GetFullPath(home), "Library", "Caches", CacheDirectoryName);
 			}
 		}
 		else
 		{
-			string? xdgCacheHome = environment.GetEnvironmentVariable(XdgCacheHomeEnvVar);
-			if (!string.IsNullOrWhiteSpace(xdgCacheHome))
+			if (TryGetFullyQualifiedEnvironmentPath(environment, XdgCacheHomeEnvVar, out string? xdgCacheHome))
 			{
-				return Path.Combine(xdgCacheHome!, CacheDirectoryName);
+				return Path.Combine(xdgCacheHome, CacheDirectoryName);
 			}
 
 			string home = environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
 			if (!string.IsNullOrWhiteSpace(home))
 			{
-				return Path.Combine(home, ".cache", CacheDirectoryName);
+				return Path.Combine(environment.GetFullPath(home), ".cache", CacheDirectoryName);
 			}
 		}
 
 		throw new InvalidOperationException($"Unable to determine the ProjectData cache root. Set {CacheBaseDirectoryEnvVar}.");
+	}
+
+	private static bool TryGetFullyQualifiedEnvironmentPath(
+		ProjectDataEnvironment environment,
+		string variableName,
+		[NotNullWhen(true)] out string? path)
+	{
+		path = null;
+		string? value = environment.GetEnvironmentVariable(variableName);
+		if (string.IsNullOrWhiteSpace(value))
+		{
+			return false;
+		}
+
+		if (!Path.IsPathFullyQualified(value))
+		{
+			environment.ReportWarning(
+				$"Ignoring {variableName}='{value}' because it is not a fully qualified path; using the default ProjectData cache location.");
+			return false;
+		}
+
+		path = environment.GetFullPath(value);
+		return true;
 	}
 
 	/// <summary>The cache file extension (currently <c>.lscache</c>).</summary>

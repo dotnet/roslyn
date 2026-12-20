@@ -23,22 +23,22 @@ jobs:
         uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
         with:
           global-json-file: global.json
-      - name: Discover target branches and matching SDKs
+      - name: Discover target branches and their SDK branches
         id: branches
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: dotnet run --file eng/update-fba-sources.cs -- discover
-      - name: Report SDK main without a matching Roslyn branch
+      - name: Report discovery errors
         if: steps.branches.outputs.error != ''
         env:
           ERROR: ${{ steps.branches.outputs.error }}
         run: |
-          echo "::error::$ERROR"
+          while IFS= read -r line; do echo "::error::$line"; done <<< "$ERROR"
           exit 1
 
   update:
     needs: discover
-    # Run even if discovery reported an error for SDK main. Discovery leaves the matrix unset when every branch is skipped.
+    # Run even if discovery reported errors. Discovery leaves the matrix unset when every branch is skipped.
     if: ${{ !cancelled() && needs.discover.outputs.matrix != '' }}
     runs-on: ubuntu-latest
     permissions:
@@ -73,7 +73,6 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           TARGET_BRANCH: ${{ matrix.branch }}
-          ROSLYN_VERSION: ${{ matrix.version }}
           SDK_BRANCH: ${{ matrix.sdkBranch }}
           SDK_COMMIT: ${{ matrix.sdkCommit }}
         run: dotnet run --file eng/update-fba-sources.cs -- sync ../target

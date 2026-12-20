@@ -868,6 +868,8 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
         internal sealed override PropertySymbol? PartialDefinitionPart => SourcePartialDefinitionPart;
         internal sealed override PropertySymbol? PartialImplementationPart => SourcePartialImplementationPart;
 
+        internal override Symbol? AssociatedSymbol => null;
+
         internal static void InitializePartialPropertyParts(SourcePropertySymbol definition, SourcePropertySymbol implementation)
         {
             Debug.Assert(definition.IsPartialDefinition);

@@ -8,6 +8,7 @@ using Microsoft.NET.ProjectData;
 
 namespace Microsoft.NET.ProjectData.Tasks;
 
+[SuppressMessage("MSBuild.TaskAuthoring", "MSBuildTask0005", Justification = "Callers resolve every path against TaskEnvironment before calling into this type, so its file-system APIs only see absolute paths.")]
 internal static class AnalyzerConfigFileFilter
 {
 	public static List<string> Prepare(

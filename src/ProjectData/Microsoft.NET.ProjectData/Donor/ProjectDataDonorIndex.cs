@@ -11,6 +11,7 @@ namespace Microsoft.NET.ProjectData;
 /// <summary>
 /// Reads and writes the repo-scoped donor index used to bootstrap ProjectData caches across sibling worktrees.
 /// </summary>
+[SuppressMessage("MSBuild.TaskAuthoring", "MSBuildTask0005", Justification = "Callers resolve every path against TaskEnvironment before calling into this type, so its file-system APIs only see absolute paths.")]
 public static partial class ProjectDataDonorIndex
 {
 	private const int CurrentVersion = 2;
@@ -30,7 +31,7 @@ public static partial class ProjectDataDonorIndex
 		string cacheFilePath,
 		ProjectDataDonorWriteOptions? options,
 		out string? message)
-		=> TryRecordWrite(projectFilePath, cacheFilePath, options, out message, ProjectDataEnvironment.Default);
+		=> TryRecordWrite(projectFilePath, cacheFilePath, options, out message, options?.Environment ?? ProjectDataEnvironment.Process);
 
 	[SuppressMessage("MSBuild.TaskAuthoring", "MSBuildTask0005", Justification = "The task resolves cacheFilePath before recording the write; index and workspace paths use the supplied environment.")]
 	internal static bool TryRecordWrite(
@@ -110,7 +111,7 @@ public static partial class ProjectDataDonorIndex
 
 	internal static string? TryResolveDefaultIndexPath(string projectFilePath)
 	{
-		return TryFindRepositoryInfo(projectFilePath, out _, out string? gitCommonDirectory, ProjectDataEnvironment.Default)
+		return TryFindRepositoryInfo(projectFilePath, out _, out string? gitCommonDirectory, ProjectDataEnvironment.Process)
 			? Path.Combine(gitCommonDirectory, IndexDirectoryName, IndexFileName)
 			: null;
 	}
@@ -121,7 +122,7 @@ public static partial class ProjectDataDonorIndex
 		string? indexPathOverride,
 		out string workspaceRoot,
 		out string indexPath)
-		=> TryResolveIndexContext(projectFilePath, workspaceRootOverride, indexPathOverride, out workspaceRoot, out indexPath, ProjectDataEnvironment.Default);
+		=> TryResolveIndexContext(projectFilePath, workspaceRootOverride, indexPathOverride, out workspaceRoot, out indexPath, ProjectDataEnvironment.Process);
 
 	private static bool TryResolveIndexContext(
 		string projectFilePath,
@@ -189,7 +190,7 @@ public static partial class ProjectDataDonorIndex
 		=> string.Equals(NormalizePath(left, environment), NormalizePath(right, environment), PathComparison);
 
 	private static string NormalizePath(string path)
-		=> NormalizePath(path, ProjectDataEnvironment.Default);
+		=> NormalizePath(path, ProjectDataEnvironment.Process);
 
 	private static string NormalizePath(string path, ProjectDataEnvironment environment)
 	{
@@ -244,7 +245,7 @@ public static partial class ProjectDataDonorIndex
 	}
 
 	private static bool TryReadGitFile(string gitFilePath, out string gitDirectory)
-		=> TryReadGitFile(gitFilePath, out gitDirectory, ProjectDataEnvironment.Default);
+		=> TryReadGitFile(gitFilePath, out gitDirectory, ProjectDataEnvironment.Process);
 
 	private static bool TryReadGitFile(string gitFilePath, out string gitDirectory, ProjectDataEnvironment environment)
 	{
@@ -269,7 +270,7 @@ public static partial class ProjectDataDonorIndex
 	}
 
 	private static string ResolveCommonGitDirectory(string gitDirectory)
-		=> ResolveCommonGitDirectory(gitDirectory, ProjectDataEnvironment.Default);
+		=> ResolveCommonGitDirectory(gitDirectory, ProjectDataEnvironment.Process);
 
 	private static string ResolveCommonGitDirectory(string gitDirectory, ProjectDataEnvironment environment)
 	{

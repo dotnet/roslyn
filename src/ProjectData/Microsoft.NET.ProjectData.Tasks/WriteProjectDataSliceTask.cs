@@ -16,6 +16,7 @@ namespace Microsoft.NET.ProjectData.Tasks;
 [MSBuildMultiThreadableTask]
 public sealed class WriteProjectDataSliceTask : Microsoft.Build.Utilities.Task, IMultiThreadableTask
 {
+	/// <inheritdoc/>
 	public TaskEnvironment TaskEnvironment { get; set; } = TaskEnvironment.Fallback;
 
 	[Required]
@@ -97,10 +98,7 @@ public sealed class WriteProjectDataSliceTask : Microsoft.Build.Utilities.Task, 
 		try
 		{
 			this.Succeeded = false;
-			ProjectDataEnvironment environment = new(
-				this.TaskEnvironment.GetEnvironmentVariable,
-				this.GetFolderPath,
-				this.GetFullPath);
+			ProjectDataEnvironment environment = this.TaskEnvironment.ToProjectDataEnvironment(this.Log, this.GetFolderPath);
 			string projectFilePath = environment.GetFullPath(this.ProjectFilePath);
 			this.ResolvedOutputPath = this.ResolveOutputPath(projectFilePath, environment);
 			AbsolutePath outputPath = this.TaskEnvironment.GetAbsolutePath(this.ResolvedOutputPath);
@@ -184,7 +182,7 @@ public sealed class WriteProjectDataSliceTask : Microsoft.Build.Utilities.Task, 
 					this.SdkAnalyzerConfigPolicy,
 					this.ReportDuplicateItem,
 					environment),
-				this.IntermediateOutputPath,
+				this.TaskEnvironment.TryGetFullPath(this.IntermediateOutputPath),
 				environment);
 			this.Succeeded = true;
 			UnsupportedProjectDataMarker.Delete(projectFilePath, environment);
@@ -217,9 +215,6 @@ public sealed class WriteProjectDataSliceTask : Microsoft.Build.Utilities.Task, 
 			? UserFolderCachePath.Compute(projectFilePath, environment)
 			: this.OutputPath;
 
-	private string GetFullPath(string path)
-		=> Path.GetFullPath(this.TaskEnvironment.GetAbsolutePath(path).Value);
-
 	[SuppressMessage("MSBuild.TaskAuthoring", "MSBuildTask0002", Justification = "Known-folder environment fallbacks are treated as process-invariant; Unix task-local HOME is checked first.")]
 	private string GetFolderPath(Environment.SpecialFolder folder)
 	{
@@ -247,8 +242,8 @@ public sealed class WriteProjectDataSliceTask : Microsoft.Build.Utilities.Task, 
 	{
 		ProjectDataDonorWriteOptions options = new(environment)
 		{
-			IndexPath = string.IsNullOrEmpty(this.DonorCacheIndexPath) ? null : this.DonorCacheIndexPath,
-			WorkspaceRoot = string.IsNullOrEmpty(this.DonorCacheWorkspaceRoot) ? null : this.DonorCacheWorkspaceRoot,
+			IndexPath = this.TaskEnvironment.TryGetFullPath(this.DonorCacheIndexPath),
+			WorkspaceRoot = this.TaskEnvironment.TryGetFullPath(this.DonorCacheWorkspaceRoot),
 		};
 
 		bool recorded = ProjectDataDonorIndex.TryRecordWrite(projectFilePath, outputPath, options, out string? message, environment);
@@ -272,7 +267,7 @@ public sealed class WriteProjectDataSliceTask : Microsoft.Build.Utilities.Task, 
 			MessageImportance.Low,
 			"ProjectData: duplicate {0} item in {1}: {2}. The duplicate entry was omitted from {3}.",
 			diagnostic.Section,
-			this.ProjectFilePath,
+			diagnostic.ProjectFilePath,
 			diagnostic.ItemSpec,
 			this.ResolvedOutputPath);
 	}

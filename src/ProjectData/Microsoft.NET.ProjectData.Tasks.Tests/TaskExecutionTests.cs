@@ -94,7 +94,7 @@ public class TaskExecutionTests
 						projectDirectory,
 						new Dictionary<string, string>
 						{
-							["DOTNET_PROJECTDATA_CACHE_DIR"] = relativeRoots ? "cache" : Path.Combine(projectDirectory, "cache"),
+							["DOTNET_PROJECTDATA_CACHE_DIR"] = Path.Combine(projectDirectory, "cache"),
 							["NUGET_PACKAGES"] = relativeRoots ? "packages" : Path.Combine(projectDirectory, "packages"),
 							["DOTNET_ROOT"] = relativeRoots ? "dotnet" : dotnetRoot,
 							["DOTNET_PROJECTDATA_DONOR_ENABLED"] = donorEnabled.ToString(),
@@ -116,7 +116,7 @@ public class TaskExecutionTests
 			{
 				string projectDirectory = Path.GetDirectoryName(task.ProjectFilePath)!;
 				Assert.True(task.Succeeded);
-				string cacheRoot = relativeRoots ? "cache" : Path.Combine(projectDirectory, "cache");
+				string cacheRoot = Path.Combine(projectDirectory, "cache");
 				Assert.StartsWith(cacheRoot + Path.DirectorySeparatorChar, task.ResolvedOutputPath);
 				string content = File.ReadAllText(Path.Combine(projectDirectory, task.ResolvedOutputPath));
 				Assert.Contains("<NUGET>/test/1.0/test.dll", content);
@@ -199,7 +199,7 @@ public class TaskExecutionTests
 				BuildEngine = engine,
 				TaskEnvironment = TaskEnvironment.CreateWithProjectDirectoryAndEnvironment(
 					projectDirectory,
-					new Dictionary<string, string> { ["DOTNET_PROJECTDATA_CACHE_DIR"] = "cache" }),
+					new Dictionary<string, string> { ["DOTNET_PROJECTDATA_CACHE_DIR"] = Path.Combine(projectDirectory, "cache") }),
 				ProjectFilePath = "App.csproj",
 				OutputPath = "App.csproj.lscache",
 				WriteHeader = true,
@@ -624,6 +624,248 @@ public class TaskExecutionTests
 		{
 			Directory.Delete(root, recursive: true);
 		}
+	}
+
+	[Fact]
+	public void AllTasksAreMarkedAsMultiThreadable()
+	{
+		Type[] taskTypes =
+		[
+			typeof(WriteProjectDataSliceTask),
+			typeof(MergeProjectDataSlicesTask),
+			typeof(WriteUnsupportedProjectDataMarkerTask),
+			typeof(ValidateProjectDataPackagesTask),
+			typeof(WriteProjectDataBuildReceiptTask),
+			typeof(GetProjectDataBuildProjectIdTask),
+			typeof(GetProjectDataCachePathTask),
+		];
+
+		foreach (Type taskType in taskTypes)
+		{
+			Assert.True(typeof(IMultiThreadableTask).IsAssignableFrom(taskType), taskType.FullName);
+			Assert.NotNull(taskType.GetCustomAttribute<MSBuildMultiThreadableTaskAttribute>());
+		}
+	}
+
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	public void WriteTask_UsesProjectRelativeStagingOrFallsBackWhenMalformed(bool malformed)
+	{
+		string root = CreateTempRoot();
+		try
+		{
+			string projectDirectory = Path.Combine(root, "project");
+			Directory.CreateDirectory(projectDirectory);
+			string intermediateOutputPath = Path.Combine("obj", "Debug", "net10.0");
+			TaskEnvironment taskEnvironment = TaskEnvironment.CreateWithProjectDirectoryAndEnvironment(
+				projectDirectory,
+				new Dictionary<string, string>());
+			var task = new WriteProjectDataSliceTask
+			{
+				BuildEngine = new BuildEngineStub(),
+				TaskEnvironment = taskEnvironment,
+				ProjectFilePath = "App.csproj",
+				OutputPath = Path.Combine(projectDirectory, "out", "App.csproj.slice"),
+				IntermediateOutputPath = malformed ? "bad\0dir" : intermediateOutputPath,
+				CommandLineArguments = ["/noconfig"],
+			};
+
+			Assert.True(task.Execute());
+			Assert.True(task.Succeeded);
+			Assert.Equal(Path.GetFullPath(task.OutputPath), task.ResolvedOutputPath);
+			Assert.True(File.Exists(task.ResolvedOutputPath));
+			Assert.Equal(!malformed, Directory.Exists(Path.Combine(projectDirectory, intermediateOutputPath)));
+		}
+		finally
+		{
+			DeleteTempRoot(root);
+		}
+	}
+
+	[Theory]
+	[InlineData("")]
+	[InlineData("bad\0dir")]
+	public void MergeTask_ResolvesRelativeSliceInputsEvenWithMalformedStaging(string intermediateOutputPath)
+	{
+		string root = CreateTempRoot();
+		try
+		{
+			string projectDirectory = Path.Combine(root, "project");
+			Directory.CreateDirectory(projectDirectory);
+			string relativeSlicePath = Path.Combine("obj", "Debug", "App.csproj.slice");
+			WriteSlice(Path.Combine(projectDirectory, relativeSlicePath), "MergedAssembly", "net10.0");
+			TaskEnvironment taskEnvironment = TaskEnvironment.CreateWithProjectDirectoryAndEnvironment(
+				projectDirectory,
+				new Dictionary<string, string>());
+			var task = new MergeProjectDataSlicesTask
+			{
+				BuildEngine = new BuildEngineStub(),
+				TaskEnvironment = taskEnvironment,
+				ProjectFilePath = "App.csproj",
+				OutputPath = Path.Combine("obj", "App.csproj.lscache"),
+				IntermediateOutputPath = intermediateOutputPath,
+				SliceFiles = [new Microsoft.Build.Utilities.TaskItem(relativeSlicePath)],
+				SliceGlob = Path.Combine("obj", "**", "*.slice"),
+				TargetFrameworks = "net10.0",
+			};
+
+			Assert.True(task.Execute());
+			Assert.True(task.Succeeded);
+			Assert.True(task.FoundSlices);
+			Assert.True(File.Exists(Path.Combine(projectDirectory, "obj", "App.csproj.lscache")));
+		}
+		finally
+		{
+			DeleteTempRoot(root);
+		}
+	}
+
+	[Fact]
+	public void CachePathTask_UsesTaskEnvironmentVariables()
+	{
+		string root = CreateTempRoot();
+		try
+		{
+			string projectDirectory = Path.Combine(root, "project");
+			string cacheDirectory = Path.Combine(root, "task-cache");
+			Directory.CreateDirectory(projectDirectory);
+			TaskEnvironment taskEnvironment = TaskEnvironment.CreateWithProjectDirectoryAndEnvironment(
+				projectDirectory,
+				new Dictionary<string, string>
+				{
+					["DOTNET_PROJECTDATA_CACHE_DIR"] = cacheDirectory,
+				});
+			var engine = new BuildEngineStub();
+			var task = new GetProjectDataCachePathTask
+			{
+				BuildEngine = engine,
+				TaskEnvironment = taskEnvironment,
+				ProjectFilePath = "App.csproj",
+			};
+
+			Assert.True(task.Execute());
+			Assert.Empty(engine.Warnings);
+			Assert.StartsWith(cacheDirectory + Path.DirectorySeparatorChar, task.CachePath, StringComparison.OrdinalIgnoreCase);
+			Assert.StartsWith(cacheDirectory + Path.DirectorySeparatorChar, task.UnsupportedMarkerPath, StringComparison.OrdinalIgnoreCase);
+		}
+		finally
+		{
+			DeleteTempRoot(root);
+		}
+	}
+
+	[Theory]
+	[InlineData("project-cache")]
+	[InlineData("./project-cache")]
+	public void CachePathTask_IgnoresRelativeCacheDirectoryOverrideWithOneWarning(string relativeCacheDirectory)
+	{
+		string root = CreateTempRoot();
+		try
+		{
+			string projectDirectory = Path.Combine(root, "project");
+			Directory.CreateDirectory(projectDirectory);
+			Dictionary<string, string> environment = GetProcessEnvironment();
+			environment.Remove("DOTNET_PROJECTDATA_CACHE_DIR");
+			string expectedCachePath = UserFolderCachePath.Compute(
+				Path.Combine(projectDirectory, "App.csproj"),
+				new ProjectDataEnvironment(name => environment.TryGetValue(name, out string? value) ? value : null));
+			environment["DOTNET_PROJECTDATA_CACHE_DIR"] = relativeCacheDirectory;
+			var engine = new BuildEngineStub();
+			var task = new GetProjectDataCachePathTask
+			{
+				BuildEngine = engine,
+				TaskEnvironment = TaskEnvironment.CreateWithProjectDirectoryAndEnvironment(projectDirectory, environment),
+				ProjectFilePath = "App.csproj",
+			};
+
+			Assert.True(task.Execute());
+			Assert.Equal(expectedCachePath, task.CachePath);
+			Assert.DoesNotContain(projectDirectory, task.CachePath, StringComparison.OrdinalIgnoreCase);
+			BuildWarningEventArgs warning = Assert.Single(engine.Warnings);
+			Assert.Contains("DOTNET_PROJECTDATA_CACHE_DIR", warning.Message);
+			Assert.Contains("not a fully qualified path", warning.Message);
+		}
+		finally
+		{
+			DeleteTempRoot(root);
+		}
+	}
+
+	[Theory]
+	[InlineData("project-cache")]
+	[InlineData("./project-cache")]
+	public void WriteTask_IgnoresRelativeCacheDirectoryOverrideWithOneWarning(string relativeCacheDirectory)
+	{
+		using var tempRoot = new TempRoot();
+		string projectDirectory = tempRoot.CreateDirectory().Path;
+		string projectFilePath = Path.Combine(projectDirectory, "App.csproj");
+		Dictionary<string, string> environment = GetProcessEnvironment();
+		environment.Remove("DOTNET_PROJECTDATA_CACHE_DIR");
+		string expectedCachePath = UserFolderCachePath.Compute(
+			projectFilePath,
+			new ProjectDataEnvironment(name => environment.TryGetValue(name, out string? value) ? value : null));
+		environment["DOTNET_PROJECTDATA_CACHE_DIR"] = relativeCacheDirectory;
+		var engine = new BuildEngineStub();
+		var task = new WriteProjectDataSliceTask
+		{
+			BuildEngine = engine,
+			TaskEnvironment = TaskEnvironment.CreateWithProjectDirectoryAndEnvironment(projectDirectory, environment),
+			ProjectFilePath = "App.csproj",
+			CommandLineArguments = ["/noconfig"],
+		};
+
+		try
+		{
+			Assert.True(task.Execute());
+			Assert.True(task.Succeeded);
+			Assert.Equal(expectedCachePath, task.ResolvedOutputPath);
+			Assert.True(File.Exists(expectedCachePath));
+			Assert.Empty(Directory.EnumerateFileSystemEntries(projectDirectory));
+			BuildWarningEventArgs warning = Assert.Single(engine.Warnings);
+			Assert.Contains("DOTNET_PROJECTDATA_CACHE_DIR", warning.Message);
+			Assert.Contains("not a fully qualified path", warning.Message);
+		}
+		finally
+		{
+			if (File.Exists(expectedCachePath))
+			{
+				File.Delete(expectedCachePath);
+			}
+		}
+	}
+
+	private static Dictionary<string, string> GetProcessEnvironment()
+	{
+		Dictionary<string, string> environment = new(StringComparer.OrdinalIgnoreCase);
+		foreach (System.Collections.DictionaryEntry entry in Environment.GetEnvironmentVariables())
+		{
+			environment[(string)entry.Key] = (string?)entry.Value ?? string.Empty;
+		}
+
+		return environment;
+	}
+
+	[Fact]
+	public void ProjectDataEnvironment_DoesNotUseProcessHomeWhenTaskHomeIsMissing()
+	{
+		if (!OperatingSystem.IsWindows())
+		{
+			ProjectDataEnvironment environment = new(_ => null);
+
+			Assert.Empty(environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
+		}
+	}
+
+	[Fact]
+	public void ProjectDataDonorWriteOptions_UsesInjectedEnvironment()
+	{
+		ProjectDataEnvironment environment = new(
+			name => name == ProjectDataDonorConfiguration.EnabledEnvironmentVariableName ? "false" : null);
+
+		ProjectDataDonorWriteOptions options = new(environment);
+
+		Assert.False(options.Enabled);
 	}
 
 	[Fact]
@@ -1687,6 +1929,45 @@ public class TaskExecutionTests
 	}
 
 	[Fact]
+	public void WriteTask_UsesTaskEnvironmentToDisableDonorIndex()
+	{
+		string root = CreateTempRoot();
+		try
+		{
+			string workspaceRoot = Path.Combine(root, "worktree");
+			string projectFile = Path.Combine(workspaceRoot, "src", "App", "App.csproj");
+			string indexPath = Path.Combine(root, "index", "lscache-donor-index.json");
+			TaskEnvironment taskEnvironment = TaskEnvironment.CreateWithProjectDirectoryAndEnvironment(
+				workspaceRoot,
+				new Dictionary<string, string>
+				{
+					[ProjectDataDonorConfiguration.EnabledEnvironmentVariableName] = "false",
+				});
+			var task = new WriteProjectDataSliceTask
+			{
+				BuildEngine = new BuildEngineStub(),
+				TaskEnvironment = taskEnvironment,
+				ProjectFilePath = projectFile,
+				OutputPath = projectFile + ".lscache",
+				DonorCacheIndexPath = indexPath,
+				DonorCacheWorkspaceRoot = workspaceRoot,
+				WriteHeader = true,
+				IsPrimary = true,
+				LastDtbSucceeded = true,
+				CommandLineArguments = ["/noconfig"],
+			};
+
+			Assert.True(task.Execute());
+			Assert.True(task.Succeeded);
+			Assert.False(File.Exists(indexPath));
+		}
+		finally
+		{
+			DeleteTempRoot(root);
+		}
+	}
+
+	[Fact]
 	public void WriteTask_DoesNotRecordDonorIndex_ForNonPrimaryHeaderWrites()
 	{
 		string tempRoot = CreateTempRoot();
@@ -1755,6 +2036,105 @@ public class TaskExecutionTests
 			using JsonDocument index = JsonDocument.Parse(File.ReadAllText(indexPath));
 			JsonElement entry = Assert.Single(index.RootElement.GetProperty("entries").EnumerateArray());
 			Assert.Equal(Path.GetFullPath(workspaceRoot), entry.GetProperty("path").GetString());
+		}
+		finally
+		{
+			DeleteTempRoot(tempRoot);
+		}
+	}
+
+	[Fact]
+	public void WriteTask_NormalizesRelativeDonorIndexEntryAgainstTaskEnvironment()
+	{
+		string tempRoot = CreateTempRoot();
+		try
+		{
+			string workspaceRoot = Path.Combine(tempRoot, "worktree");
+			string projectDirectory = Path.Combine(workspaceRoot, "src", "App");
+			string projectFile = Path.Combine(projectDirectory, "App.csproj");
+			string indexPath = Path.Combine(tempRoot, "index", "lscache-donor-index.json");
+			Directory.CreateDirectory(projectDirectory);
+			Directory.CreateDirectory(Path.GetDirectoryName(indexPath)!);
+			File.WriteAllText(
+				indexPath,
+				"""{"version":2,"entries":[{"path":"sibling-donor"}]}""");
+
+			TaskEnvironment taskEnvironment = TaskEnvironment.CreateWithProjectDirectoryAndEnvironment(
+				projectDirectory,
+				new Dictionary<string, string>());
+			WriteProjectDataSliceTask task = new()
+			{
+				BuildEngine = new BuildEngineStub(),
+				TaskEnvironment = taskEnvironment,
+				ProjectFilePath = projectFile,
+				OutputPath = projectFile + ".lscache",
+				DonorCacheIndexPath = indexPath,
+				DonorCacheWorkspaceRoot = workspaceRoot,
+				WriteHeader = true,
+				IsPrimary = true,
+				LastDtbSucceeded = true,
+				CommandLineArguments = ["/noconfig"],
+			};
+
+			Assert.True(task.Execute());
+			Assert.True(task.Succeeded);
+			using JsonDocument index = JsonDocument.Parse(File.ReadAllText(indexPath));
+			string[] paths = index.RootElement.GetProperty("entries")
+				.EnumerateArray()
+				.Select(static entry => entry.GetProperty("path").GetString()!)
+				.ToArray();
+			Assert.Contains(Path.GetFullPath(Path.Combine(projectDirectory, "sibling-donor")), paths);
+			Assert.Contains(Path.GetFullPath(workspaceRoot), paths);
+		}
+		finally
+		{
+			DeleteTempRoot(tempRoot);
+		}
+	}
+
+	[Fact]
+	public void MergeTask_NormalizesRelativeDonorIndexEntryAgainstTaskEnvironment()
+	{
+		string tempRoot = CreateTempRoot();
+		try
+		{
+			string workspaceRoot = Path.Combine(tempRoot, "worktree");
+			string projectDirectory = Path.Combine(workspaceRoot, "src", "App");
+			string projectFile = Path.Combine(projectDirectory, "App.csproj");
+			string outputPath = projectFile + ".lscache";
+			string slicePath = Path.Combine(workspaceRoot, "obj", "Debug", "App.csproj.slice");
+			string indexPath = Path.Combine(tempRoot, "index", "lscache-donor-index.json");
+			Directory.CreateDirectory(projectDirectory);
+			Directory.CreateDirectory(Path.GetDirectoryName(indexPath)!);
+			WriteSlice(slicePath, "MergedAssembly", "net10.0");
+			File.WriteAllText(
+				indexPath,
+				"""{"version":2,"entries":[{"path":"sibling-donor"}]}""");
+
+			TaskEnvironment taskEnvironment = TaskEnvironment.CreateWithProjectDirectoryAndEnvironment(
+				projectDirectory,
+				new Dictionary<string, string>());
+			MergeProjectDataSlicesTask task = new()
+			{
+				BuildEngine = new BuildEngineStub(),
+				TaskEnvironment = taskEnvironment,
+				ProjectFilePath = projectFile,
+				OutputPath = outputPath,
+				SliceFiles = [new Microsoft.Build.Utilities.TaskItem(slicePath)],
+				DonorCacheIndexPath = indexPath,
+				DonorCacheWorkspaceRoot = workspaceRoot,
+				TargetFrameworks = "net10.0",
+			};
+
+			Assert.True(task.Execute());
+			Assert.True(task.Succeeded);
+			using JsonDocument index = JsonDocument.Parse(File.ReadAllText(indexPath));
+			string[] paths = index.RootElement.GetProperty("entries")
+				.EnumerateArray()
+				.Select(static entry => entry.GetProperty("path").GetString()!)
+				.ToArray();
+			Assert.Contains(Path.GetFullPath(Path.Combine(projectDirectory, "sibling-donor")), paths);
+			Assert.Contains(Path.GetFullPath(workspaceRoot), paths);
 		}
 		finally
 		{

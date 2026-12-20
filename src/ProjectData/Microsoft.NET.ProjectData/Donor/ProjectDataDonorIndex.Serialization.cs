@@ -12,7 +12,7 @@ public static partial class ProjectDataDonorIndex
 	private static readonly int ProcessId = GetCurrentProcessId();
 
 	private static ProjectDataDonorIndexFile ReadIndex(string indexPath)
-		=> ReadIndex(indexPath, ProjectDataEnvironment.Default);
+		=> ReadIndex(indexPath, ProjectDataEnvironment.Process);
 
 	private static ProjectDataDonorIndexFile ReadIndex(string indexPath, ProjectDataEnvironment environment)
 	{

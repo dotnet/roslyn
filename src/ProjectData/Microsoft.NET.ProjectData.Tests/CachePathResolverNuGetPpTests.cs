@@ -2,6 +2,7 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for more information.
 
+using Roslyn.Test.Utilities;
 using Roslyn.Utilities;
 
 namespace Microsoft.NET.ProjectData.Tests;
@@ -190,19 +191,14 @@ public sealed class CachePathResolverNuGetPpTests : IDisposable
 		Assert.DoesNotContain("..", result);
 	}
 
-	[Fact]
+	// Windows-only: `Path.IsPathRooted("C:/...")` is true only on Windows.
+	// On Linux/macOS, `C:` is just a weirdly-named relative path segment
+	// — the resolver treats it as a normal package id and the suffix is
+	// safe by definition. This test asserts the resolver's drive-letter
+	// rejection on the platforms where that rejection is meaningful.
+	[ConditionalFact(typeof(WindowsOnly))]
 	public void ToAbsolute_NuGetPpSentinel_DriveLetterRootedSuffix_ReturnsFallbackInsideObjNuGet()
 	{
-		// Windows-only: `Path.IsPathRooted("C:/...")` is true only on Windows.
-		// On Linux/macOS, `C:` is just a weirdly-named relative path segment
-		// — the resolver treats it as a normal package id and the suffix is
-		// safe by definition. This test asserts the resolver's drive-letter
-		// rejection on the platforms where that rejection is meaningful.
-		if (!System.Runtime.InteropServices.RuntimeInformation.IsOSPlatform(System.Runtime.InteropServices.OSPlatform.Windows))
-		{
-			return;
-		}
-
 		var resolver = new CachePathResolver();
 		string result = resolver.ToAbsolute("<NUGETPP>/C:/Windows/win.ini", this.projectDir);
 

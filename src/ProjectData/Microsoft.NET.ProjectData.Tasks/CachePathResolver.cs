@@ -14,6 +14,7 @@ namespace Microsoft.NET.ProjectData.Tasks;
 /// sections (<see cref="ToPortable"/>) and for absolute paths embedded inside
 /// property values or command-line arguments (<see cref="MakePortable"/>).
 /// </summary>
+[SuppressMessage("MSBuild.TaskAuthoring", "MSBuildTask0005", Justification = "Callers resolve every path against TaskEnvironment before calling into this type, so its file-system APIs only see absolute paths.")]
 internal sealed class CachePathResolver
 {
 	private readonly string[] nugetFolders;
@@ -24,25 +25,25 @@ internal sealed class CachePathResolver
 	private readonly ProjectDataEnvironment environment;
 
 	public CachePathResolver(string projectFilePath)
-		: this(projectFilePath, ProjectDataEnvironment.Default)
+		: this(projectFilePath, ProjectDataEnvironment.Process)
 	{
 	}
 
-	internal CachePathResolver(string projectFilePath, ProjectDataEnvironment environment)
+	public CachePathResolver(string projectFilePath, ProjectDataEnvironment environment)
 	{
 		this.environment = environment;
 		this.projectDir = Path.GetDirectoryName(projectFilePath) ?? string.Empty;
 		bool caseInsensitive = Path.DirectorySeparatorChar == '\\';
 		this.pathsComparison = caseInsensitive ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
-		this.nugetFolders = ResolveNuGetFolders();
-		this.dotnetRoots = ResolveDotNetRoots();
-		this.netFxRefRoot = ResolveNetFxRefRoot();
+		this.nugetFolders = ResolveNuGetFolders(this.environment);
+		this.dotnetRoots = ResolveDotNetRoots(this.environment);
+		this.netFxRefRoot = ResolveNetFxRefRoot(this.environment);
 	}
 
 	// For testing — allows injecting roots directly.
 	internal CachePathResolver(string projectDir, string[] nugetFolders, string[] dotnetRoots, string? netFxRefRoot)
 	{
-		this.environment = ProjectDataEnvironment.Default;
+		this.environment = ProjectDataEnvironment.Process;
 		this.projectDir = projectDir;
 		bool caseInsensitive = Path.DirectorySeparatorChar == '\\';
 		this.pathsComparison = caseInsensitive ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
@@ -93,7 +94,9 @@ internal sealed class CachePathResolver
 	internal string ToAbsolutePath(string inputPath)
 	{
 		if (string.IsNullOrEmpty(inputPath)) return inputPath;
-		return this.environment.GetFullPath(Path.Combine(this.projectDir, inputPath));
+		return this.environment.GetFullPath(Path.IsPathRooted(inputPath)
+			? inputPath
+			: Path.Combine(this.projectDir, inputPath));
 	}
 
 	/// <summary>
@@ -353,21 +356,20 @@ internal sealed class CachePathResolver
 	private static bool HasDriveLetter(ReadOnlySpan<char> path)
 		=> path.Length >= 2 && path[1] == ':' && char.IsAsciiLetter(path[0]);
 
-	private string[] ResolveNuGetFolders()
+	private static string[] ResolveNuGetFolders(ProjectDataEnvironment environment)
 	{
-		string? envVal = this.environment.GetEnvironmentVariable("NUGET_PACKAGES");
+		string? envVal = environment.GetEnvironmentVariable("NUGET_PACKAGES");
 		if (!string.IsNullOrWhiteSpace(envVal))
-			return [NormalizeFolderPath(envVal, this.environment)];
+			return [NormalizeFolderPath(envVal, environment)];
 
-		string userProfile = this.environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+		string userProfile = environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
 		if (!string.IsNullOrEmpty(userProfile))
-			return [NormalizeFolderPath(Path.Combine(userProfile, ".nuget", "packages"), this.environment)];
+			return [NormalizeFolderPath(Path.Combine(userProfile, ".nuget", "packages"), environment)];
 
 		return [];
 	}
 
-	[SuppressMessage("MSBuild.TaskAuthoring", "MSBuildTask0005", Justification = "Candidates are resolved through the supplied ProjectDataEnvironment before probing the file system.")]
-	private string[] ResolveDotNetRoots()
+	private static string[] ResolveDotNetRoots(ProjectDataEnvironment environment)
 	{
 		var list = new List<string>();
 		void Add(string? candidate)
@@ -376,11 +378,11 @@ internal sealed class CachePathResolver
 			string norm;
 			try
 			{
-				norm = NormalizeFolderPath(candidate, this.environment);
+				norm = NormalizeFolderPath(candidate, environment);
 			}
 			catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
 			{
-				// Directory.Exists ignored invalid candidates before paths were resolved explicitly.
+				// Invalid optional SDK roots cannot be used as probe candidates.
 				return;
 			}
 			if (!Directory.Exists(norm)) return;
@@ -389,12 +391,12 @@ internal sealed class CachePathResolver
 			list.Add(norm);
 		}
 
-		Add(this.environment.GetEnvironmentVariable("DOTNET_ROOT"));
-		Add(TryGetDotNetRootFromHostPath(this.environment.GetEnvironmentVariable("DOTNET_HOST_PATH"), this.environment));
-		Add(TryGetDotNetRootFromSdkPath(AppContext.BaseDirectory, this.environment));
+		Add(environment.GetEnvironmentVariable("DOTNET_ROOT"));
+		Add(TryGetDotNetRootFromHostPath(environment.GetEnvironmentVariable("DOTNET_HOST_PATH"), environment));
+		Add(TryGetDotNetRootFromSdkPath(AppContext.BaseDirectory, environment));
 		if (Path.DirectorySeparatorChar == '\\')
 		{
-			string programFiles = this.environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
+			string programFiles = environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
 			if (!string.IsNullOrEmpty(programFiles)) Add(Path.Combine(programFiles, "dotnet"));
 		}
 		else
@@ -402,14 +404,14 @@ internal sealed class CachePathResolver
 			Add("/usr/share/dotnet");
 			Add("/usr/local/share/dotnet");
 		}
-		string userHome = this.environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-		if (string.IsNullOrEmpty(userHome)) userHome = this.environment.GetEnvironmentVariable("HOME") ?? string.Empty;
+		string userHome = environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+		if (string.IsNullOrEmpty(userHome)) userHome = environment.GetEnvironmentVariable("HOME") ?? string.Empty;
 		if (!string.IsNullOrEmpty(userHome)) Add(Path.Combine(userHome, ".dotnet"));
 		return list.ToArray();
 	}
 
 	internal static string? TryGetDotNetRootFromHostPath(string? hostPath)
-		=> TryGetDotNetRootFromHostPath(hostPath, ProjectDataEnvironment.Default);
+		=> TryGetDotNetRootFromHostPath(hostPath, ProjectDataEnvironment.Process);
 
 	private static string? TryGetDotNetRootFromHostPath(string? hostPath, ProjectDataEnvironment environment)
 	{
@@ -418,9 +420,8 @@ internal sealed class CachePathResolver
 	}
 
 	internal static string? TryGetDotNetRootFromSdkPath(string? sdkPath)
-		=> TryGetDotNetRootFromSdkPath(sdkPath, ProjectDataEnvironment.Default);
+		=> TryGetDotNetRootFromSdkPath(sdkPath, ProjectDataEnvironment.Process);
 
-	[SuppressMessage("MSBuild.TaskAuthoring", "MSBuildTask0005", Justification = "The SDK path is resolved through the supplied ProjectDataEnvironment before constructing DirectoryInfo.")]
 	private static string? TryGetDotNetRootFromSdkPath(string? sdkPath, ProjectDataEnvironment environment)
 	{
 		if (string.IsNullOrWhiteSpace(sdkPath)) return null;
@@ -431,19 +432,18 @@ internal sealed class CachePathResolver
 		return sdkDirectory.Parent?.FullName;
 	}
 
-	[SuppressMessage("MSBuild.TaskAuthoring", "MSBuildTask0005", Justification = "The candidate is resolved through the supplied ProjectDataEnvironment before probing the file system.")]
-	private string? ResolveNetFxRefRoot()
+	private static string? ResolveNetFxRefRoot(ProjectDataEnvironment environment)
 	{
 		if (Path.DirectorySeparatorChar != '\\') return null;
-		string pfx86 = this.environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
+		string pfx86 = environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
 		if (string.IsNullOrEmpty(pfx86)) return null;
 		string candidate = Path.Combine(pfx86, "Reference Assemblies", "Microsoft", "Framework", ".NETFramework");
-		candidate = this.environment.GetFullPath(candidate);
-		return Directory.Exists(candidate) ? NormalizeFolderPath(candidate, this.environment) : null;
+		candidate = environment.GetFullPath(candidate);
+		return Directory.Exists(candidate) ? NormalizeFolderPath(candidate, environment) : null;
 	}
 
 	internal static string NormalizeFolderPath(string path)
-		=> NormalizeFolderPath(path, ProjectDataEnvironment.Default);
+		=> NormalizeFolderPath(path, ProjectDataEnvironment.Process);
 
 	private static string NormalizeFolderPath(string path, ProjectDataEnvironment environment)
 	{
