@@ -102,7 +102,7 @@ namespace RunTests
 
                 var environmentVariables = new Dictionary<string, string>(options.EnvironmentVariables, options.EnvironmentVariables.Comparer);
                 var dotnetPath = options.DotnetFilePath;
-                if (!isDesktop && OperatingSystem.IsWindows() && options.Architecture == "x86")
+                if (!isDesktop && OperatingSystem.IsWindows() && string.Equals(options.Architecture, "x86", StringComparison.OrdinalIgnoreCase))
                 {
                     var x86Root = environmentVariables.GetValueOrDefault("DOTNET_ROOT_X86") ?? Environment.GetEnvironmentVariable("DOTNET_ROOT_X86");
                     if (!string.IsNullOrEmpty(x86Root))
@@ -123,7 +123,7 @@ namespace RunTests
 
                 AddDotNetRootEnvironmentVariables(environmentVariables, dotnetPath, options.Architecture, Environment.GetEnvironmentVariable);
                 var executablePath = assembly.AssemblyPath;
-                if (isDesktop && options.Architecture == "x86" && Environment.Is64BitOperatingSystem)
+                if (isDesktop && string.Equals(options.Architecture, "x86", StringComparison.OrdinalIgnoreCase) && Environment.Is64BitOperatingSystem)
                 {
                     executablePath = s_x86Executables.GetOrAdd(
                         Path.GetFullPath(executablePath),
