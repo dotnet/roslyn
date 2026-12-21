@@ -57,11 +57,13 @@ extends:
             targetPath: $(Build.SourcesDirectory)\artifacts\log\$(BuildConfiguration)
             artifactName: VersionStampEvidence
         steps:
-        # Full history is needed to find where this branch diverged from main.
+        # Full history is needed to find where this branch diverged from main. Credentials are
+        # kept so the overlay step can fetch main and the official commit.
         - checkout: self
           clean: true
           fetchDepth: 0
           fetchTags: false
+          persistCredentials: true
 
         - pwsh: |
             Write-Host "Source: $(Build.SourceBranch) @ $(Build.SourceVersion)"
@@ -118,6 +120,10 @@ extends:
             if ((git rev-parse HEAD) -ne $official) { throw "HEAD is not the official commit $official." }
             Write-Host "Building $official with $((git status --porcelain).Count) overlaid change(s)."
           displayName: Check out the official commit with version stamping overlaid
+          timeoutInMinutes: 20
+          env:
+            GIT_TERMINAL_PROMPT: 0
+            GCM_INTERACTIVE: never
 
         - task: NodeTool@0
           inputs:
