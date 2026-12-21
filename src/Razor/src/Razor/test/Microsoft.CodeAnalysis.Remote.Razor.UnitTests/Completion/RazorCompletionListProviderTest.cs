@@ -203,6 +203,7 @@ public class RazorCompletionListProviderTest
         var vsCapabilities = new VSInternalClientCapabilities { SupportsVisualStudioExtensions = true };
 
         Assert.True(RazorCompletionListProvider.TryConvert(completionItem, _clientCapabilities, out var nonVsItem));
+        Assert.NotNull(nonVsItem.CommitCharacters);
         Assert.Equal(["=", " "], nonVsItem.CommitCharacters);
 
         Assert.True(RazorCompletionListProvider.TryConvert(completionItem, vsCapabilities, out var vsItem));
