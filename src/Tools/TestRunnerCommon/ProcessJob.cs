@@ -10,7 +10,7 @@ using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using Microsoft.Win32.SafeHandles;
 
-namespace RunTests
+namespace TestRunner
 {
     /// <summary>
     /// Tracks every process descended from a work item, including processes whose parent has already

@@ -8,7 +8,7 @@ using System.Runtime.Versioning;
 using System.Threading.Tasks;
 using Roslyn.Test.Utilities;
 
-namespace RunTests.UnitTests;
+namespace TestRunner.RunTests.UnitTests;
 
 public sealed class ProcessRunnerTests
 {
