@@ -363,17 +363,15 @@ internal static class CodeActionHelpers
             codeAction.Title, nestedActions.ToImmutableAndClear(), codeAction.IsInlinable, codeAction.Priority);
     }
 
-    private static void GetFixAllActionsFromActionSet(SuggestedAction suggestedAction, ArrayBuilder<CodeAction> codeActions, string? fixAllScope)
+    private static void GetFixAllActionsFromActionSet(SuggestedAction suggestedAction, ArrayBuilder<CodeAction> codeActions, string fixAllScope)
     {
-        var codeAction = suggestedAction.CodeAction;
-        if (suggestedAction.Flavors is null)
+        if (suggestedAction.Flavors is not { } flavors)
             return;
 
-        // Retrieves the fix all code action based on the scope that was selected. 
-        // Creates a FixAllCodeAction type so that we can get the correct operations for the selected scope.
-        var fixAllFlavor = suggestedAction.Flavors.Value.Actions.Where(a => a.RefactorOrFixAllState != null && a.RefactorOrFixAllState.Scope.ToString() == fixAllScope).First();
-        codeActions.Add(new RefactorOrFixAllCodeAction(
-            fixAllFlavor.RefactorOrFixAllState!, showPreviewChangesDialog: false, title: codeAction.Title));
+        // Other suggested actions at this location may not support the scope selected for this request.
+        var fixAllFlavor = flavors.Actions.FirstOrDefault(a => a.RefactorOrFixAllState?.Scope.ToString() == fixAllScope);
+        if (fixAllFlavor?.RefactorOrFixAllState is { } state)
+            codeActions.Add(new RefactorOrFixAllCodeAction(state, showPreviewChangesDialog: false, title: suggestedAction.CodeAction.Title));
     }
 
     private static async ValueTask<ImmutableArray<SuggestedActionSet>> GetActionSetsAsync(
@@ -433,35 +431,18 @@ internal static class CodeActionHelpers
         for (var i = 0; i < codeActionPath.Length; i++)
         {
             var title = codeActionPath[i];
-            var matchingActions = currentActions.Where(action => action.Title == title).ToArray();
+            var isFixAllLeaf = isFixAllAction && i == codeActionPath.Length - 1;
+            matchingAction = currentActions.SingleOrDefault(
+                action => action.Title == title && (action is RefactorOrFixAllCodeAction) == isFixAllLeaf);
 
-            // If the project changed between the original request and resolve, we may not have the action to resolve anymore.
-            if (matchingActions.Length == 0)
+            // The action or its selected Fix All scope may no longer be available at resolve time.
+            if (matchingAction is null)
                 throw new LocalRpcException($"Code action '{string.Join("|", codeActionPath)}' is no longer available.")
                 {
                     ErrorCode = LspErrorCodes.ContentModified
                 };
 
-            // If we only have one matching action then just need to retrieve it from the list.
-            if (matchingActions.Length == 1)
-            {
-                matchingAction = matchingActions[0];
-            }
-            else
-            {
-                // Otherwise, we are likely at the end of the path and need to retrieve
-                // the FixAllCodeAction if we are in that state or just the regular CodeAction
-                // since they have the same title path.
-                matchingAction = matchingActions.Single(action => isFixAllAction ? action is RefactorOrFixAllCodeAction : action is CodeAction);
-            }
-
-            Contract.ThrowIfNull(matchingAction);
-
             currentActions = matchingAction.NestedActions;
-            if (currentActions.IsEmpty)
-            {
-                return matchingAction;
-            }
         }
 
         Contract.ThrowIfNull(matchingAction);

@@ -5,9 +5,14 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using Microsoft.CodeAnalysis.CodeFixes;
 using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.RemoveUnnecessaryImports;
+using Microsoft.CodeAnalysis.LanguageServer.Handler.CodeActions;
+using Microsoft.CodeAnalysis.OrganizeImports;
 using Microsoft.CodeAnalysis.Shared.Extensions;
 using Microsoft.CommonLanguageServerProtocol.Framework;
 using Roslyn.LanguageServer.Protocol;
@@ -123,6 +128,84 @@ public sealed class CodeActionResolveTests : AbstractLanguageServerProtocolTests
                 LSP.Methods.CodeActionResolveName, unresolvedCodeAction, CancellationToken.None));
         Assert.Equal(LspErrorCodes.ContentModified, exception.ErrorCode);
         Assert.False(testLspServer.GetServerAccessor().HasShutdownStarted());
+    }
+
+    [Theory, CombinatorialData]
+    public async Task TestFixAllResolveHandlerAsync_UnrelatedActionWithoutScope(bool mutatingLspWorkspace)
+    {
+        var markup = """
+            using System.Text;
+            {|caret:|}using System.Collections.Generic;
+            using System;
+
+            class C
+            {
+                DateTime M(StringBuilder builder) => default;
+            }
+            """;
+
+        await using var testLspServer = await CreateTestLspServerAsync(markup, mutatingLspWorkspace, new InitializationOptions
+        {
+            AdditionalAnalyzers = [new CSharpRemoveUnnecessaryImportsDiagnosticAnalyzer()],
+        });
+        var caret = testLspServer.GetLocations("caret").Single();
+        var document = await testLspServer.GetDocumentAsync(caret.DocumentUri);
+        var sortUsingsTitle = document.GetRequiredLanguageService<IOrganizeImportsService>().SortImportsDisplayStringWithoutAccelerator;
+        var actions = await testLspServer.ExecuteRequestAsync<CodeActionParams, LSP.CodeAction[]>(
+            LSP.Methods.TextDocumentCodeActionName, CodeActionsTests.CreateCodeActionParams(caret), CancellationToken.None);
+        Assert.NotNull(actions);
+        Assert.Contains(actions, action => action.Title == string.Format(FeaturesResources.Fix_All_0, sortUsingsTitle));
+
+        var fixAll = Assert.Single(actions, action => action.Title == string.Format(FeaturesResources.Fix_All_0, CSharpCodeFixesResources.Remove_unnecessary_usings));
+        var request = new RoslynFixAllCodeAction(nameof(FixAllScope.Document)) { Title = fixAll.Title, Data = fixAll.Data };
+        var resolvedAction = await testLspServer.ExecuteRequestAsync<RoslynFixAllCodeAction, RoslynFixAllCodeAction>(
+            "codeAction/resolveFixAll", request, CancellationToken.None);
+
+        Assert.NotNull(resolvedAction?.Edit);
+        var documentEdit = Assert.Single((TextDocumentEdit[])resolvedAction.Edit.DocumentChanges!.Value);
+        Assert.Equal(caret.DocumentUri, documentEdit.TextDocument.DocumentUri);
+        var originalText = await document.GetTextAsync(CancellationToken.None);
+        var updatedText = ApplyTextEdits(documentEdit.Edits.Select(edit => edit.Unify()).ToArray(), originalText);
+        Assert.Equal("""
+            using System.Text;
+            using System;
+
+            class C
+            {
+                DateTime M(StringBuilder builder) => default;
+            }
+            """.ReplaceLineEndings(), updatedText.ReplaceLineEndings());
+    }
+
+    [Theory, CombinatorialData]
+    public async Task TestFixAllResolveHandlerAsync_UnavailableScope(bool mutatingLspWorkspace)
+    {
+        var markup = """
+            {|caret:|}using System.Text;
+            using System;
+
+            class C
+            {
+                DateTime M(StringBuilder builder) => default;
+            }
+            """;
+
+        await using var testLspServer = await CreateTestLspServerAsync(markup, mutatingLspWorkspace);
+        var caret = testLspServer.GetLocations("caret").Single();
+        var document = await testLspServer.GetDocumentAsync(caret.DocumentUri);
+        var title = document.GetRequiredLanguageService<IOrganizeImportsService>().SortImportsDisplayStringWithoutAccelerator;
+        var fixAllTitle = string.Format(FeaturesResources.Fix_All_0, title);
+        var request = new RoslynFixAllCodeAction(nameof(FixAllScope.Document))
+        {
+            Title = fixAllTitle,
+            Data = JsonSerializer.SerializeToElement(
+                CreateCodeActionResolveData(fixAllTitle, caret, [title]), ProtocolConversions.LspJsonSerializerOptions),
+        };
+
+        var exception = await Assert.ThrowsAsync<StreamJsonRpc.RemoteInvocationException>(() =>
+            testLspServer.ExecuteRequestAsync<RoslynFixAllCodeAction, RoslynFixAllCodeAction>(
+                "codeAction/resolveFixAll", request, CancellationToken.None));
+        Assert.Equal(LspErrorCodes.ContentModified, exception.ErrorCode);
     }
 
     [Theory, CombinatorialData]
