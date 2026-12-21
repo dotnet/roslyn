@@ -21,6 +21,8 @@ namespace TestRunner.RunTests
     /// </summary>
     internal static class DumpCollector
     {
+        private static readonly TimeSpan DumpHelperTimeout = TimeSpan.FromMinutes(10);
+
         internal static int RunHelper(string[] args)
         {
             try
@@ -89,7 +91,19 @@ namespace TestRunner.RunTests
                     ConsoleUtil.WriteLine($"Dumping owned process {process.Id} to {dumpPath}");
                     var helper = ProcessRunner.CreateProcess(startInfo);
                     Logger.Log($"Dump helper {helper.Id} for owned process {process.Id}");
-                    var result = await helper.Result.ConfigureAwait(false);
+                    ProcessResult result;
+                    try
+                    {
+                        result = await helper.Result.WaitAsync(DumpHelperTimeout).ConfigureAwait(false);
+                    }
+                    catch (TimeoutException)
+                    {
+                        // A stalled helper must not block the caller's cleanup of the work item's processes.
+                        ProcessUtil.KillTree(helper.Process);
+                        await helper.Result.ConfigureAwait(false);
+                        throw new Exception($"Dump helper did not finish within {DumpHelperTimeout.TotalMinutes} minutes");
+                    }
+
                     Logger.Log(string.Join(Environment.NewLine, result.OutputLines));
                     Logger.Log(string.Join(Environment.NewLine, result.ErrorLines));
                     if (result.ExitCode != 0)
