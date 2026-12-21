@@ -10,7 +10,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace RunTests;
+namespace TestRunner.Helix;
 
 internal class TestHistoryManager
 {
@@ -23,7 +23,7 @@ internal class TestHistoryManager
     /// Looks up the last passing test run for the current build to estimate execution times for each
     /// tests. The dictionary is indexed by test full name and contains the execution time reported by xUnit.
     /// </summary>
-    public static async Task<Dictionary<string, TimeSpan>?> GetTestHistoryAsync(Options options, string testRunNamePrefix, CancellationToken cancellationToken)
+    public static async Task<Dictionary<string, TimeSpan>?> GetTestHistoryAsync(RunHelixOptions options, string testRunNamePrefix, CancellationToken cancellationToken)
     {
         // Access token that has permissions to lookup test history.  This typically comes from the pipeline.
         var accessToken = options.AccessToken ?? GetEnvironmentVariable("SYSTEM_ACCESSTOKEN");
