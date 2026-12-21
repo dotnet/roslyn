@@ -35,14 +35,11 @@
                     Grid.Row="0"
                     Focusable="True" />
     <Grid x:Name="SearchHost" Grid.Row="1" />
-    <!--  Only user-initiated selection updates the source. Programmatic selection must not navigate
-          the editor, since navigation moves the caret and can cause reentrancy.  -->
     <ctrls:TreeView x:Name="SymbolTree"
                    Grid.Row="2"
                    AutomationProperties.Name="{x:Static self:DocumentOutlineStrings.Document_Outline}"
                    ItemsSource="{Binding Source={StaticResource DocumentSymbolItems}}"
                    Visibility="{Binding Visibility, Mode=OneWayToSource}"
-                   SourceUpdated="SymbolTree_SourceUpdated"
                    TreeViewItem.Selected="SymbolTreeItem_Selected">
       <TreeView.Resources>
         <HierarchicalDataTemplate DataType="{x:Type self:DocumentSymbolDataViewModel}">
@@ -52,18 +49,19 @@
               <Binding Path="DataContext.SortOption" RelativeSource="{RelativeSource AncestorType={x:Type UserControl}}" />
             </MultiBinding>
           </HierarchicalDataTemplate.ItemsSource>
-          <self:DocumentSymbolHeader Orientation="Horizontal" VerticalAlignment="Center"
-                                     SymbolReselected="NavigateToSymbol">
+          <StackPanel Orientation="Horizontal"
+                      VerticalAlignment="Center"
+                      PreviewMouseLeftButtonDown="SymbolHeader_PreviewMouseLeftButtonDown">
             <imaging:CrispImage Margin="{x:Static styles:Spacings.RightXS}" Moniker="{Binding ImageMoniker}" />
             <ctrls:TextBlock Text="{Binding Data.Name}" />
-          </self:DocumentSymbolHeader>
+          </StackPanel>
         </HierarchicalDataTemplate>
       </TreeView.Resources>
       <TreeView.ItemContainerStyle>
         <Style TargetType="{x:Type ctrls:TreeViewItem}">
           <Setter Property="AutomationProperties.Name" Value="{Binding Data.Name, Mode=OneWay}" />
           <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
-          <Setter Property="IsSelected" Value="{Binding IsSelected, Mode=TwoWay, NotifyOnSourceUpdated=True, NotifyOnTargetUpdated=False}" />
+          <Setter Property="IsSelected" Value="{Binding IsSelected, Mode=TwoWay}" />
         </Style>
       </TreeView.ItemContainerStyle>
     </ctrls:TreeView>

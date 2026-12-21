@@ -332,20 +332,30 @@ internal sealed partial class DocumentOutlineView : UserControl, IOleCommandTarg
         }
     }
 
-    /// <summary>
-    /// Navigate when the user changes the selection with the mouse or keyboard.
-    /// </summary>
-    private void SymbolTree_SourceUpdated(object sender, DataTransferEventArgs e)
+    private void SymbolHeader_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        // Check before the tree processes the click. Only a new selection raises Selected.
+        if (GetReselectedSymbol(sender, e) is { } symbol)
+            NavigateToSymbol(symbol);
+    }
+
+    internal static DocumentSymbolDataViewModel? GetReselectedSymbol(object sender, MouseButtonEventArgs e)
+        => e.ClickCount == 1 && sender is FrameworkElement { DataContext: DocumentSymbolDataViewModel { IsSelected: true } symbol }
+            ? symbol
+            : null;
+
+    private void SymbolTreeItem_Selected(object sender, RoutedEventArgs e)
     {
         _threadingContext.ThrowIfNotOnUIThread();
 
-        // SourceUpdated can fire while typing in the editor. Require focus in the selected item
-        // to avoid moving the caret in that case. See https://github.com/dotnet/roslyn/issues/69292.
-        if (e.OriginalSource is TreeViewItem { DataContext: DocumentSymbolDataViewModel symbolModel } item
-            && FocusHelper.IsKeyboardFocusWithin(item))
-        {
-            NavigateToSymbol(symbolModel);
-        }
+        if (e.OriginalSource is not TreeViewItem item)
+            return;
+
+        item.BringIntoView();
+
+        // The outline also follows the editor caret. Avoid navigating while typing (https://github.com/dotnet/roslyn/issues/69292).
+        if (item.DataContext is DocumentSymbolDataViewModel symbol && FocusHelper.IsKeyboardFocusWithin(item))
+            NavigateToSymbol(symbol);
     }
 
     private void NavigateToSymbol(DocumentSymbolDataViewModel symbolModel)
@@ -368,15 +378,6 @@ internal sealed partial class DocumentOutlineView : UserControl, IOleCommandTarg
         {
             _viewModel.IsNavigating = false;
         }
-    }
-
-    /// <summary>
-    /// When a symbol node in the window is selected, make sure it is visible.
-    /// </summary>
-    private void SymbolTreeItem_Selected(object sender, RoutedEventArgs e)
-    {
-        if (e.OriginalSource is TreeViewItem item)
-            item.BringIntoView();
     }
 
     /// <summary>

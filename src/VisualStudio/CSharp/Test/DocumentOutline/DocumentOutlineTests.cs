@@ -87,11 +87,15 @@ public sealed class DocumentOutlineTests : DocumentOutlineTestsBase
         var (_, _, items) = await InitializeMocksAndDataModelAndUIItems(code, language);
         var symbol = Assert.Single(items);
         var label = new TextBlock { Text = symbol.Data.Name };
-        var header = new DocumentSymbolHeader { DataContext = symbol, Children = { label } };
+        var header = new StackPanel { DataContext = symbol, Children = { label } };
         var targets = new List<SnapshotSpan>();
-        header.SymbolReselected += item => targets.Add(item.Data.SelectionRangeSpan);
+        header.PreviewMouseLeftButtonDown += (sender, e) =>
+        {
+            if (DocumentOutlineView.GetReselectedSymbol(sender, e) is { } target)
+                targets.Add(target.Data.SelectionRangeSpan);
+        };
 
-        // An ordinary first click is handled by the selection binding.
+        // TreeViewItem.Selected handles the first click on an unselected symbol.
         Click(MouseButton.Left);
         Assert.Empty(targets);
 
