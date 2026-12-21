@@ -7,7 +7,7 @@ using System.Text.Json;
 using Microsoft.VisualStudio.Razor.LanguageClient.Options;
 using Xunit;
 
-namespace Microsoft.VisualStudio.Razor.IntegrationTests;
+namespace Microsoft.VisualStudio.Razor.Settings;
 
 public class UnifiedSettingsTest
 {
@@ -47,7 +47,7 @@ public class UnifiedSettingsTest
     private static JsonDocument ReadRegistrationJson()
     {
         var assembly = Assembly.GetExecutingAssembly();
-        var resourceName = "Microsoft.VisualStudio.Razor.IntegrationTests.razor.registration.json";
+        var resourceName = "Microsoft.VisualStudio.LanguageServices.Razor.UnitTests.razor.registration.json";
         using var stream = assembly.GetManifestResourceStream(resourceName);
         using var reader = new StreamReader(stream);
         var json = reader.ReadToEnd();
