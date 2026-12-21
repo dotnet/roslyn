@@ -404,7 +404,7 @@
       </trans-unit>
       <trans-unit id="ERR_RecordPrintMembersRefStructProperty">
         <source>Record member '{0}' must be declared explicitly because property '{1}' has type '{2}', which is a ref struct or a type parameter allowing ref structs that cannot be printed automatically unless it overrides ToString.</source>
-        <target state="new">Record member '{0}' must be declared explicitly because property '{1}' has type '{2}', which is a ref struct or a type parameter allowing ref structs that cannot be printed automatically unless it overrides ToString.</target>
+        <target state="translated">레코드 멤버 '{0}'은(는) 명시적으로 선언해야 합니다. 속성 '{1}'의 형식 '{2}'은(는) ref 구조체이거나 ref 구조체를 허용하는 형식 매개 변수이므로 ToString을 재정의하지 않으면 자동으로 인쇄할 수 없습니다.</target>
         <note />
       </trans-unit>
       <trans-unit id="ERR_RequiresUnsafeExplicitlyImplementingSafe">
