@@ -127,7 +127,9 @@ namespace TestRunner
 
             process.Start();
 
-            // Job objects are Windows-only; elsewhere callers fall back to walking the process tree.
+            // Job objects are Windows-only; elsewhere callers fall back to walking the process tree. Descendants
+            // started before the assignment are not tracked. Closing that window needs CREATE_SUSPENDED, which
+            // Process.Start doesn't expose; the managed hosts RunTests launches start no children that early.
             var job = createJob && OperatingSystem.IsWindows() ? ProcessJob.TryCreate(process) : null;
 
             if (lowPriority)
