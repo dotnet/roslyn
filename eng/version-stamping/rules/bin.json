@@ -1,0 +1,971 @@
+{
+  "operations": [
+    {
+      "name": "RazorVsixSurfaces0",
+      "edits": [
+        {
+          "handler": "customAttrBlob",
+          "markerText": "252.252.252.65535",
+          "valueKey": "RazorVsixFileVersion",
+          "memberLocator": {
+            "attributeType": "System.Reflection.AssemblyFileVersionAttribute",
+            "fixedArgIndex": 0
+          }
+        },
+        {
+          "handler": "customAttrBlob",
+          "markerText": "252.252.252-STAMP+wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+          "valueKey": "RazorVsixInformationalVersion",
+          "memberLocator": {
+            "attributeType": "System.Reflection.AssemblyInformationalVersionAttribute",
+            "fixedArgIndex": 0
+          }
+        },
+        {
+          "handler": "win32Numeric",
+          "markerText": "252.252.252.65535",
+          "valueKey": "RazorVsixFileVersion",
+          "memberLocator": {
+            "field": "FILEVERSION",
+            "resourceId": 1,
+            "resourceLanguageId": 0
+          }
+        },
+        {
+          "handler": "win32Numeric",
+          "markerText": "252.252.252.0",
+          "valueKey": "RazorVsixProductVersion",
+          "memberLocator": {
+            "field": "PRODUCTVERSION",
+            "resourceId": 1,
+            "resourceLanguageId": 0
+          }
+        },
+        {
+          "handler": "win32String",
+          "markerText": "252.252.252.65535",
+          "valueKey": "RazorVsixFileVersion",
+          "memberLocator": {
+            "field": "FileVersion",
+            "resourceId": 1,
+            "resourceLanguageId": 0,
+            "stringLanguageId": 0,
+            "codePage": 1200
+          }
+        },
+        {
+          "handler": "win32String",
+          "markerText": "252.252.252-STAMP+wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+          "valueKey": "RazorVsixInformationalVersion",
+          "memberLocator": {
+            "field": "ProductVersion",
+            "resourceId": 1,
+            "resourceLanguageId": 0,
+            "stringLanguageId": 0,
+            "codePage": 1200
+          }
+        }
+      ]
+    },
+    {
+      "name": "RoslynAutoSurfaces1",
+      "edits": [
+        {
+          "handler": "customAttrBlob",
+          "markerText": "253.253.253.65535",
+          "valueKey": "RoslynAutoFileVersion",
+          "memberLocator": {
+            "attributeType": "System.Reflection.AssemblyFileVersionAttribute",
+            "fixedArgIndex": 0
+          }
+        },
+        {
+          "handler": "customAttrBlob",
+          "markerText": "253.253.253-STAMP+wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+          "valueKey": "RoslynAutoInformationalVersion",
+          "memberLocator": {
+            "attributeType": "System.Reflection.AssemblyInformationalVersionAttribute",
+            "fixedArgIndex": 0
+          }
+        },
+        {
+          "handler": "win32Numeric",
+          "markerText": "253.253.253.65535",
+          "valueKey": "RoslynAutoFileVersion",
+          "memberLocator": {
+            "field": "FILEVERSION",
+            "resourceId": 1,
+            "resourceLanguageId": 0
+          }
+        },
+        {
+          "handler": "win32Numeric",
+          "markerText": "253.253.253.0",
+          "valueKey": "RoslynAutoProductVersion",
+          "memberLocator": {
+            "field": "PRODUCTVERSION",
+            "resourceId": 1,
+            "resourceLanguageId": 0
+          }
+        },
+        {
+          "handler": "win32String",
+          "markerText": "253.253.253.65535",
+          "valueKey": "RoslynAutoFileVersion",
+          "memberLocator": {
+            "field": "FileVersion",
+            "resourceId": 1,
+            "resourceLanguageId": 0,
+            "stringLanguageId": 0,
+            "codePage": 1200
+          }
+        },
+        {
+          "handler": "win32String",
+          "markerText": "253.253.253-STAMP+wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+          "valueKey": "RoslynAutoInformationalVersion",
+          "memberLocator": {
+            "field": "ProductVersion",
+            "resourceId": 1,
+            "resourceLanguageId": 0,
+            "stringLanguageId": 0,
+            "codePage": 1200
+          }
+        }
+      ]
+    },
+    {
+      "name": "RazorSurfaces2",
+      "edits": [
+        {
+          "handler": "customAttrBlob",
+          "markerText": "254.254.254.65535",
+          "valueKey": "RazorFileVersion",
+          "memberLocator": {
+            "attributeType": "System.Reflection.AssemblyFileVersionAttribute",
+            "fixedArgIndex": 0
+          }
+        },
+        {
+          "handler": "customAttrBlob",
+          "markerText": "254.254.254-STAMP+wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+          "valueKey": "RazorInformationalVersion",
+          "memberLocator": {
+            "attributeType": "System.Reflection.AssemblyInformationalVersionAttribute",
+            "fixedArgIndex": 0
+          }
+        },
+        {
+          "handler": "win32Numeric",
+          "markerText": "254.254.254.65535",
+          "valueKey": "RazorFileVersion",
+          "memberLocator": {
+            "field": "FILEVERSION",
+            "resourceId": 1,
+            "resourceLanguageId": 0
+          }
+        },
+        {
+          "handler": "win32Numeric",
+          "markerText": "254.254.254.0",
+          "valueKey": "RazorProductVersion",
+          "memberLocator": {
+            "field": "PRODUCTVERSION",
+            "resourceId": 1,
+            "resourceLanguageId": 0
+          }
+        },
+        {
+          "handler": "win32String",
+          "markerText": "254.254.254.65535",
+          "valueKey": "RazorFileVersion",
+          "memberLocator": {
+            "field": "FileVersion",
+            "resourceId": 1,
+            "resourceLanguageId": 0,
+            "stringLanguageId": 0,
+            "codePage": 1200
+          }
+        },
+        {
+          "handler": "win32String",
+          "markerText": "254.254.254-STAMP+wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+          "valueKey": "RazorInformationalVersion",
+          "memberLocator": {
+            "field": "ProductVersion",
+            "resourceId": 1,
+            "resourceLanguageId": 0,
+            "stringLanguageId": 0,
+            "codePage": 1200
+          }
+        }
+      ]
+    },
+    {
+      "name": "RoslynSurfaces3",
+      "edits": [
+        {
+          "handler": "customAttrBlob",
+          "markerText": "255.255.255.65535",
+          "valueKey": "RoslynFileVersion",
+          "memberLocator": {
+            "attributeType": "System.Reflection.AssemblyFileVersionAttribute",
+            "fixedArgIndex": 0
+          }
+        },
+        {
+          "handler": "customAttrBlob",
+          "markerText": "255.255.255-STAMP+wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+          "valueKey": "RoslynInformationalVersion",
+          "memberLocator": {
+            "attributeType": "System.Reflection.AssemblyInformationalVersionAttribute",
+            "fixedArgIndex": 0
+          }
+        },
+        {
+          "handler": "win32Numeric",
+          "markerText": "255.255.255.65535",
+          "valueKey": "RoslynFileVersion",
+          "memberLocator": {
+            "field": "FILEVERSION",
+            "resourceId": 1,
+            "resourceLanguageId": 0
+          }
+        },
+        {
+          "handler": "win32Numeric",
+          "markerText": "255.255.255.0",
+          "valueKey": "RoslynProductVersion",
+          "memberLocator": {
+            "field": "PRODUCTVERSION",
+            "resourceId": 1,
+            "resourceLanguageId": 0
+          }
+        },
+        {
+          "handler": "win32String",
+          "markerText": "255.255.255.65535",
+          "valueKey": "RoslynFileVersion",
+          "memberLocator": {
+            "field": "FileVersion",
+            "resourceId": 1,
+            "resourceLanguageId": 0,
+            "stringLanguageId": 0,
+            "codePage": 1200
+          }
+        },
+        {
+          "handler": "win32String",
+          "markerText": "255.255.255-STAMP+wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+          "valueKey": "RoslynInformationalVersion",
+          "memberLocator": {
+            "field": "ProductVersion",
+            "resourceId": 1,
+            "resourceLanguageId": 0,
+            "stringLanguageId": 0,
+            "codePage": 1200
+          }
+        }
+      ]
+    },
+    {
+      "name": "RazorSurfaces5",
+      "edits": [
+        {
+          "handler": "text",
+          "markerText": "254.254.254.65535",
+          "valueKey": "RazorFileVersion"
+        },
+        {
+          "handler": "text",
+          "markerText": "255.255.255.65535",
+          "valueKey": "RoslynFileVersion"
+        }
+      ]
+    },
+    {
+      "name": "RoslynSurfaces7",
+      "edits": [
+        {
+          "handler": "text",
+          "markerText": "255.255.255.65535",
+          "valueKey": "RoslynFileVersion"
+        }
+      ]
+    },
+    {
+      "name": "RazorSurfaces8",
+      "edits": [
+        {
+          "handler": "win32Numeric",
+          "markerText": "254.254.254.65535",
+          "valueKey": "RazorFileVersion",
+          "memberLocator": {
+            "field": "FILEVERSION",
+            "resourceId": 1,
+            "resourceLanguageId": 0
+          }
+        },
+        {
+          "handler": "win32Numeric",
+          "markerText": "254.254.254.0",
+          "valueKey": "RazorProductVersion",
+          "memberLocator": {
+            "field": "PRODUCTVERSION",
+            "resourceId": 1,
+            "resourceLanguageId": 0
+          }
+        },
+        {
+          "handler": "win32String",
+          "markerText": "254.254.254.65535",
+          "valueKey": "RazorFileVersion",
+          "memberLocator": {
+            "field": "FileVersion",
+            "resourceId": 1,
+            "resourceLanguageId": 0,
+            "stringLanguageId": 0,
+            "codePage": 1200
+          }
+        },
+        {
+          "handler": "win32String",
+          "markerText": "254.254.254-STAMP+wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+          "valueKey": "RazorInformationalVersion",
+          "memberLocator": {
+            "field": "ProductVersion",
+            "resourceId": 1,
+            "resourceLanguageId": 0,
+            "stringLanguageId": 0,
+            "codePage": 1200
+          }
+        }
+      ]
+    },
+    {
+      "name": "RoslynSurfaces9",
+      "edits": [
+        {
+          "handler": "win32Numeric",
+          "markerText": "255.255.255.65535",
+          "valueKey": "RoslynFileVersion",
+          "memberLocator": {
+            "field": "FILEVERSION",
+            "resourceId": 1,
+            "resourceLanguageId": 0
+          }
+        },
+        {
+          "handler": "win32Numeric",
+          "markerText": "255.255.255.0",
+          "valueKey": "RoslynProductVersion",
+          "memberLocator": {
+            "field": "PRODUCTVERSION",
+            "resourceId": 1,
+            "resourceLanguageId": 0
+          }
+        },
+        {
+          "handler": "win32String",
+          "markerText": "255.255.255.65535",
+          "valueKey": "RoslynFileVersion",
+          "memberLocator": {
+            "field": "FileVersion",
+            "resourceId": 1,
+            "resourceLanguageId": 0,
+            "stringLanguageId": 0,
+            "codePage": 1200
+          }
+        },
+        {
+          "handler": "win32String",
+          "markerText": "255.255.255-STAMP+wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+          "valueKey": "RoslynInformationalVersion",
+          "memberLocator": {
+            "field": "ProductVersion",
+            "resourceId": 1,
+            "resourceLanguageId": 0,
+            "stringLanguageId": 0,
+            "codePage": 1200
+          }
+        }
+      ]
+    },
+    {
+      "name": "EditorConfigSurfaces",
+      "edits": [
+        {
+          "handler": "customAttrBlob",
+          "markerText": "251.251.251.65535",
+          "valueKey": "EditorConfigFileVersion",
+          "memberLocator": {
+            "attributeType": "System.Reflection.AssemblyFileVersionAttribute",
+            "fixedArgIndex": 0
+          }
+        },
+        {
+          "handler": "customAttrBlob",
+          "markerText": "251.251.251-STAMP+wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+          "valueKey": "EditorConfigInformationalVersion",
+          "memberLocator": {
+            "attributeType": "System.Reflection.AssemblyInformationalVersionAttribute",
+            "fixedArgIndex": 0
+          }
+        },
+        {
+          "handler": "win32Numeric",
+          "markerText": "251.251.251.65535",
+          "valueKey": "EditorConfigFileVersion",
+          "memberLocator": {
+            "field": "FILEVERSION",
+            "resourceId": 1,
+            "resourceLanguageId": 0
+          }
+        },
+        {
+          "handler": "win32Numeric",
+          "markerText": "251.251.251.0",
+          "valueKey": "EditorConfigProductVersion",
+          "memberLocator": {
+            "field": "PRODUCTVERSION",
+            "resourceId": 1,
+            "resourceLanguageId": 0
+          }
+        },
+        {
+          "handler": "win32String",
+          "markerText": "251.251.251.65535",
+          "valueKey": "EditorConfigFileVersion",
+          "memberLocator": {
+            "field": "FileVersion",
+            "resourceId": 1,
+            "resourceLanguageId": 0,
+            "stringLanguageId": 0,
+            "codePage": 1200
+          }
+        },
+        {
+          "handler": "win32String",
+          "markerText": "251.251.251-STAMP+wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+          "valueKey": "EditorConfigInformationalVersion",
+          "memberLocator": {
+            "field": "ProductVersion",
+            "resourceId": 1,
+            "resourceLanguageId": 0,
+            "stringLanguageId": 0,
+            "codePage": 1200
+          }
+        }
+      ]
+    }
+  ],
+  "rulesets": [
+    {
+      "name": "RoslynEdit5Text",
+      "patterns": [
+        "**/Microsoft.AspNetCore.Razor.Microbenchmarks.Compiler/Release/net10.0/Microsoft.AspNetCore.Razor.Microbenchmarks.Compiler.deps.json",
+        "**/Microsoft.AspNetCore.Razor.Microbenchmarks.Generator/Release/net10.0/Microsoft.AspNetCore.Razor.Microbenchmarks.Generator.deps.json",
+        "**/Microsoft.AspNetCore.Razor.Microbenchmarks/Release/net10.0/Microsoft.AspNetCore.Razor.Microbenchmarks.deps.json",
+        "**/Microsoft.CodeAnalysis.LanguageServer/Release/net10.0/Microsoft.CodeAnalysis.LanguageServer.deps.json",
+        "**/Microsoft.CodeAnalysis.LanguageServer/Release/net10.0/linux-arm64/Microsoft.CodeAnalysis.LanguageServer.deps.json",
+        "**/Microsoft.CodeAnalysis.LanguageServer/Release/net10.0/linux-musl-arm64/Microsoft.CodeAnalysis.LanguageServer.deps.json",
+        "**/Microsoft.CodeAnalysis.LanguageServer/Release/net10.0/linux-musl-x64/Microsoft.CodeAnalysis.LanguageServer.deps.json",
+        "**/Microsoft.CodeAnalysis.LanguageServer/Release/net10.0/linux-x64/Microsoft.CodeAnalysis.LanguageServer.deps.json",
+        "**/Microsoft.CodeAnalysis.LanguageServer/Release/net10.0/osx-arm64/Microsoft.CodeAnalysis.LanguageServer.deps.json",
+        "**/Microsoft.CodeAnalysis.LanguageServer/Release/net10.0/osx-x64/Microsoft.CodeAnalysis.LanguageServer.deps.json",
+        "**/Microsoft.CodeAnalysis.LanguageServer/Release/net10.0/win-arm64/Microsoft.CodeAnalysis.LanguageServer.deps.json",
+        "**/Microsoft.CodeAnalysis.LanguageServer/Release/net10.0/win-x64/Microsoft.CodeAnalysis.LanguageServer.deps.json",
+        "**/Microsoft.CodeAnalysis.Remote.Razor/Release/net10.0/Microsoft.CodeAnalysis.Remote.Razor.deps.json",
+        "**/Microsoft.CodeAnalysis.Remote.Razor/Release/net10.0/linux-arm64/Microsoft.CodeAnalysis.Remote.Razor.deps.json",
+        "**/Microsoft.CodeAnalysis.Remote.Razor/Release/net10.0/linux-musl-arm64/Microsoft.CodeAnalysis.Remote.Razor.deps.json",
+        "**/Microsoft.CodeAnalysis.Remote.Razor/Release/net10.0/linux-musl-x64/Microsoft.CodeAnalysis.Remote.Razor.deps.json",
+        "**/Microsoft.CodeAnalysis.Remote.Razor/Release/net10.0/linux-x64/Microsoft.CodeAnalysis.Remote.Razor.deps.json",
+        "**/Microsoft.CodeAnalysis.Remote.Razor/Release/net10.0/osx-arm64/Microsoft.CodeAnalysis.Remote.Razor.deps.json",
+        "**/Microsoft.CodeAnalysis.Remote.Razor/Release/net10.0/osx-x64/Microsoft.CodeAnalysis.Remote.Razor.deps.json",
+        "**/Microsoft.CodeAnalysis.Remote.Razor/Release/net10.0/win-arm64/Microsoft.CodeAnalysis.Remote.Razor.deps.json",
+        "**/Microsoft.CodeAnalysis.Remote.Razor/Release/net10.0/win-arm64/publish/Microsoft.CodeAnalysis.Remote.Razor.deps.json",
+        "**/Microsoft.CodeAnalysis.Remote.Razor/Release/net10.0/win-x64/Microsoft.CodeAnalysis.Remote.Razor.deps.json",
+        "**/Microsoft.CodeAnalysis.Remote.Razor/Release/net10.0/win-x64/publish/Microsoft.CodeAnalysis.Remote.Razor.deps.json",
+        "**/Microsoft.CodeAnalysis.Remote.Razor/Release/netstandard2.0/Microsoft.CodeAnalysis.Remote.Razor.deps.json"
+      ],
+      "rules": [
+        {
+          "operation": "RazorSurfaces5",
+          "fileNames": [
+            "Microsoft.AspNetCore.Razor.Microbenchmarks.Compiler.deps.json",
+            "Microsoft.AspNetCore.Razor.Microbenchmarks.Generator.deps.json",
+            "Microsoft.AspNetCore.Razor.Microbenchmarks.deps.json",
+            "Microsoft.CodeAnalysis.LanguageServer.deps.json",
+            "Microsoft.CodeAnalysis.Remote.Razor.deps.json"
+          ],
+          "isPE": false
+        }
+      ]
+    },
+    {
+      "name": "RoslynEdit7Text",
+      "patterns": [
+        "**/AnalyzerRunner/Release/net10.0/AnalyzerRunner.deps.json",
+        "**/AnalyzerRunner/Release/net10.0/BuildHost-netcore/Microsoft.CodeAnalysis.Workspaces.MSBuild.BuildHost.deps.json",
+        "**/AnalyzerRunner/Release/net472/BuildHost-netcore/Microsoft.CodeAnalysis.Workspaces.MSBuild.BuildHost.deps.json",
+        "**/BuildActionTelemetryTable/Release/net10.0/BuildActionTelemetryTable.deps.json",
+        "**/CodeStyleConfigFileGenerator/Release/net10.0/CodeStyleConfigFileGenerator.deps.json",
+        "**/GenerateDocumentationAndConfigFilesForBrokenRuntime/Release/net10.0/GenerateDocumentationAndConfigFilesForBrokenRuntime.deps.json",
+        "**/GenerateRulesMissingDocumentation/Release/net10.0/GenerateRulesMissingDocumentation.deps.json",
+        "**/InteractiveHost64/Release/net10.0-windows/win-x64/InteractiveHost64.deps.json",
+        "**/InteractiveHost64/Release/net10.0-windows/win-x64/publish/InteractiveHost64.deps.json",
+        "**/Microsoft.AspNetCore.Razor.Microbenchmarks.Generator/Release/net10.0/BuildHost-netcore/Microsoft.CodeAnalysis.Workspaces.MSBuild.BuildHost.deps.json",
+        "**/Microsoft.CodeAnalysis.CSharp.CodeStyle.Fixes/Release/netstandard2.0/CodeStyleConfigFileGenerator.deps.json",
+        "**/Microsoft.CodeAnalysis.LanguageServer/Release/net10.0/BuildHost-netcore/Microsoft.CodeAnalysis.Workspaces.MSBuild.BuildHost.deps.json",
+        "**/Microsoft.CodeAnalysis.LanguageServer/Release/net10.0/linux-arm64/BuildHost-netcore/Microsoft.CodeAnalysis.Workspaces.MSBuild.BuildHost.deps.json",
+        "**/Microsoft.CodeAnalysis.LanguageServer/Release/net10.0/linux-musl-arm64/BuildHost-netcore/Microsoft.CodeAnalysis.Workspaces.MSBuild.BuildHost.deps.json",
+        "**/Microsoft.CodeAnalysis.LanguageServer/Release/net10.0/linux-musl-x64/BuildHost-netcore/Microsoft.CodeAnalysis.Workspaces.MSBuild.BuildHost.deps.json",
+        "**/Microsoft.CodeAnalysis.LanguageServer/Release/net10.0/linux-x64/BuildHost-netcore/Microsoft.CodeAnalysis.Workspaces.MSBuild.BuildHost.deps.json",
+        "**/Microsoft.CodeAnalysis.LanguageServer/Release/net10.0/osx-arm64/BuildHost-netcore/Microsoft.CodeAnalysis.Workspaces.MSBuild.BuildHost.deps.json",
+        "**/Microsoft.CodeAnalysis.LanguageServer/Release/net10.0/osx-x64/BuildHost-netcore/Microsoft.CodeAnalysis.Workspaces.MSBuild.BuildHost.deps.json",
+        "**/Microsoft.CodeAnalysis.LanguageServer/Release/net10.0/win-arm64/BuildHost-netcore/Microsoft.CodeAnalysis.Workspaces.MSBuild.BuildHost.deps.json",
+        "**/Microsoft.CodeAnalysis.LanguageServer/Release/net10.0/win-x64/BuildHost-netcore/Microsoft.CodeAnalysis.Workspaces.MSBuild.BuildHost.deps.json",
+        "**/Microsoft.CodeAnalysis.PublicApiAnalyzers.Setup/Release/netstandard2.0/Microsoft.CodeAnalysis.PublicApiAnalyzers.Setup.deps.json",
+        "**/Microsoft.CodeAnalysis.Remote.ServiceHub.CoreComponents.arm64/Release/net10.0/Microsoft.CodeAnalysis.Remote.ServiceHub.CoreComponents.arm64.deps.json",
+        "**/Microsoft.CodeAnalysis.Remote.ServiceHub.CoreComponents.arm64/Release/net10.0/publish/Microsoft.CodeAnalysis.Remote.ServiceHub.CoreComponents.arm64.deps.json",
+        "**/Microsoft.CodeAnalysis.Remote.ServiceHub.CoreComponents.x64/Release/net10.0/Microsoft.CodeAnalysis.Remote.ServiceHub.CoreComponents.x64.deps.json",
+        "**/Microsoft.CodeAnalysis.Remote.ServiceHub.CoreComponents.x64/Release/net10.0/publish/Microsoft.CodeAnalysis.Remote.ServiceHub.CoreComponents.x64.deps.json",
+        "**/Microsoft.CodeAnalysis.VisualBasic.CodeStyle.Fixes/Release/netstandard2.0/CodeStyleConfigFileGenerator.deps.json",
+        "**/Microsoft.CodeAnalysis.Workspaces.MSBuild.BuildHost/Release/net8.0/Microsoft.CodeAnalysis.Workspaces.MSBuild.BuildHost.deps.json",
+        "**/Microsoft.CodeAnalysis.Workspaces.MSBuild/Release/net10.0/BuildHost-netcore/Microsoft.CodeAnalysis.Workspaces.MSBuild.BuildHost.deps.json",
+        "**/Microsoft.CodeAnalysis.Workspaces.MSBuild/Release/net472/BuildHost-netcore/Microsoft.CodeAnalysis.Workspaces.MSBuild.BuildHost.deps.json",
+        "**/Microsoft.VisualStudio.IntegrationTest.Setup/Release/net472/BuildHost-netcore/Microsoft.CodeAnalysis.Workspaces.MSBuild.BuildHost.deps.json",
+        "**/Roslyn.VisualStudio.Setup/Release/net472/BuildHost-netcore/Microsoft.CodeAnalysis.Workspaces.MSBuild.BuildHost.deps.json",
+        "**/RoslynDeployment/Release/net472/BuildHost-netcore/Microsoft.CodeAnalysis.Workspaces.MSBuild.BuildHost.deps.json",
+        "**/RunTests/Release/net10.0/RunTests.deps.json",
+        "**/SemanticSearch.BuildTask/Release/net10.0/SemanticSearch.BuildTask.deps.json",
+        "**/VBCSCompiler/Release/net10.0/VBCSCompiler.deps.json",
+        "**/VBCSCompiler/Release/net10.0/publish/VBCSCompiler.deps.json",
+        "**/csc/Release/net10.0/csc.deps.json",
+        "**/csc/Release/net10.0/publish/csc.deps.json",
+        "**/csi/Release/net10.0/csi.deps.json",
+        "**/csi/Release/net10.0/publish/csi.deps.json",
+        "**/vbc/Release/net10.0/publish/vbc.deps.json",
+        "**/vbc/Release/net10.0/vbc.deps.json",
+        "**/vbi/Release/net10.0/vbi.deps.json"
+      ],
+      "rules": [
+        {
+          "operation": "RoslynSurfaces7",
+          "fileNames": [
+            "AnalyzerRunner.deps.json",
+            "BuildActionTelemetryTable.deps.json",
+            "CodeStyleConfigFileGenerator.deps.json",
+            "GenerateDocumentationAndConfigFilesForBrokenRuntime.deps.json",
+            "GenerateRulesMissingDocumentation.deps.json",
+            "InteractiveHost64.deps.json",
+            "Microsoft.CodeAnalysis.PublicApiAnalyzers.Setup.deps.json",
+            "Microsoft.CodeAnalysis.Remote.ServiceHub.CoreComponents.arm64.deps.json",
+            "Microsoft.CodeAnalysis.Remote.ServiceHub.CoreComponents.x64.deps.json",
+            "Microsoft.CodeAnalysis.Workspaces.MSBuild.BuildHost.deps.json",
+            "RunTests.deps.json",
+            "SemanticSearch.BuildTask.deps.json",
+            "VBCSCompiler.deps.json",
+            "csc.deps.json",
+            "csi.deps.json",
+            "vbc.deps.json",
+            "vbi.deps.json"
+          ],
+          "isPE": false
+        }
+      ]
+    },
+    {
+      "name": "PeArtifacts",
+      "rules": [
+        {
+          "operation": "EditorConfigSurfaces",
+          "fileNames": [
+            "Microsoft.VisualStudio.Templates.Editorconfig.Command.dll",
+            "Microsoft.VisualStudio.Templates.Editorconfig.Setup.dll",
+            "Microsoft.VisualStudio.Templates.Editorconfig.Wizard.Setup.dll",
+            "Microsoft.VisualStudio.Templates.Editorconfig.Wizard.Setup.resources.dll",
+            "Microsoft.VisualStudio.Templates.Editorconfig.Wizard.dll",
+            "Microsoft.VisualStudio.Templates.Editorconfig.dll",
+            "Templates.Editorconfig.Wizard.dll",
+            "Templates.Editorconfig.Wizard.resources.dll"
+          ],
+          "isPE": true,
+          "isManagedPE": true,
+          "isAlreadySigned": false
+        },
+        {
+          "operation": "RazorVsixSurfaces0",
+          "fileNames": [
+            "Microsoft.VisualStudio.RazorExtension.dll",
+            "Microsoft.VisualStudio.RazorExtension.resources.dll"
+          ],
+          "isPE": true,
+          "isManagedPE": true,
+          "isAlreadySigned": false
+        },
+        {
+          "operation": "RoslynAutoSurfaces1",
+          "fileNames": [
+            "CodeStyleConfigFileGenerator.dll",
+            "Microsoft.Build.Tasks.CodeAnalysis.Sdk.dll",
+            "Microsoft.Build.Tasks.CodeAnalysis.Sdk.resources.dll",
+            "Microsoft.Build.Tasks.CodeAnalysis.dll",
+            "Microsoft.Build.Tasks.CodeAnalysis.resources.dll",
+            "Microsoft.CodeAnalysis.CSharp.CodeStyle.Fixes.dll",
+            "Microsoft.CodeAnalysis.CSharp.CodeStyle.Fixes.resources.dll",
+            "Microsoft.CodeAnalysis.CSharp.CodeStyle.dll",
+            "Microsoft.CodeAnalysis.CSharp.CodeStyle.resources.dll",
+            "Microsoft.CodeAnalysis.CodeStyle.Fixes.dll",
+            "Microsoft.CodeAnalysis.CodeStyle.Fixes.resources.dll",
+            "Microsoft.CodeAnalysis.CodeStyle.LegacyTestFramework.UnitTestUtilities.dll",
+            "Microsoft.CodeAnalysis.CodeStyle.UnitTestUtilities.dll",
+            "Microsoft.CodeAnalysis.CodeStyle.dll",
+            "Microsoft.CodeAnalysis.CodeStyle.resources.dll",
+            "Microsoft.CodeAnalysis.VisualBasic.CodeStyle.Fixes.dll",
+            "Microsoft.CodeAnalysis.VisualBasic.CodeStyle.Fixes.resources.dll",
+            "Microsoft.CodeAnalysis.VisualBasic.CodeStyle.dll",
+            "Microsoft.CodeAnalysis.VisualBasic.CodeStyle.resources.dll"
+          ],
+          "isPE": true,
+          "isManagedPE": true,
+          "isAlreadySigned": false
+        },
+        {
+          "operation": "RazorSurfaces2",
+          "fileNames": [
+            "Microsoft.AspNetCore.Mvc.Razor.Extensions.Tooling.Internal.dll",
+            "Microsoft.AspNetCore.Razor.Microbenchmarks.Compiler.dll",
+            "Microsoft.AspNetCore.Razor.Microbenchmarks.Generator.dll",
+            "Microsoft.AspNetCore.Razor.Microbenchmarks.dll",
+            "Microsoft.AspNetCore.Razor.Microbenchmarks.exe",
+            "Microsoft.AspNetCore.Razor.Test.Common.Cohosting.dll",
+            "Microsoft.AspNetCore.Razor.Test.Common.Tooling.dll",
+            "Microsoft.AspNetCore.Razor.Test.Common.dll",
+            "Microsoft.AspNetCore.Razor.Test.MvcShim.Version1_X.Compiler.dll",
+            "Microsoft.AspNetCore.Razor.Test.MvcShim.Version2_X.Compiler.dll",
+            "Microsoft.AspNetCore.Razor.Utilities.Shared.dll",
+            "Microsoft.AspNetCore.Razor.Utilities.Shared.resources.dll",
+            "Microsoft.CodeAnalysis.Razor.Compiler.dll",
+            "Microsoft.CodeAnalysis.Razor.DotNetFormat.dll",
+            "Microsoft.CodeAnalysis.Razor.DotNetFormat.resources.dll",
+            "Microsoft.CodeAnalysis.Razor.Tooling.Internal.dll",
+            "Microsoft.CodeAnalysis.Razor.Workspaces.dll",
+            "Microsoft.CodeAnalysis.Razor.Workspaces.resources.dll",
+            "Microsoft.CodeAnalysis.Remote.Razor.CoreComponents.arm64.dll",
+            "Microsoft.CodeAnalysis.Remote.Razor.CoreComponents.x64.dll",
+            "Microsoft.CodeAnalysis.Remote.Razor.dll",
+            "Microsoft.CodeAnalysis.Remote.Razor.resources.dll",
+            "Microsoft.Net.Compilers.Razor.Toolset.dll",
+            "Microsoft.VisualStudio.LanguageServer.ContainedLanguage.dll",
+            "Microsoft.VisualStudio.LanguageServices.Razor.dll",
+            "Microsoft.VisualStudio.LanguageServices.Razor.resources.dll",
+            "Microsoft.VisualStudio.RazorExtension.Dependencies.dll",
+            "Microsoft.VisualStudioCode.RazorExtension.dll",
+            "RazorDeployment.dll",
+            "dotnet-razorsyntaxgenerator.dll"
+          ],
+          "isPE": true,
+          "isManagedPE": true,
+          "isAlreadySigned": false
+        },
+        {
+          "operation": "RoslynSurfaces3",
+          "fileNames": [
+            "AnalyzerRunner.dll",
+            "AnalyzerRunner.exe",
+            "AssemblyVersionGenerator.dll",
+            "BoundTreeGenerator.dll",
+            "BuildActionTelemetryTable.dll",
+            "BuildBoss.exe",
+            "CSharpErrorFactsGenerator.dll",
+            "CSharpSyntaxGenerator.dll",
+            "ExpressionEvaluatorPackage.dll",
+            "GenerateAnalyzerNuspec.dll",
+            "GenerateDocumentationAndConfigFiles.dll",
+            "GenerateDocumentationAndConfigFiles.resources.dll",
+            "GenerateDocumentationAndConfigFilesForBrokenRuntime.dll",
+            "GenerateRulesMissingDocumentation.dll",
+            "IOperationGenerator.dll",
+            "InteractiveHost32.exe",
+            "InteractiveHost64.dll",
+            "InteractiveHost64.exe",
+            "Metrics.Legacy.exe",
+            "Metrics.Legacy.resources.dll",
+            "Metrics.exe",
+            "Metrics.resources.dll",
+            "Microsoft.CodeAnalysis.Analyzer.Testing.dll",
+            "Microsoft.CodeAnalysis.AnalyzerUtilities.dll",
+            "Microsoft.CodeAnalysis.AnalyzerUtilities.resources.dll",
+            "Microsoft.CodeAnalysis.Analyzers.Setup.dll",
+            "Microsoft.CodeAnalysis.Analyzers.dll",
+            "Microsoft.CodeAnalysis.Analyzers.resources.dll",
+            "Microsoft.CodeAnalysis.BannedApiAnalyzers.Setup.dll",
+            "Microsoft.CodeAnalysis.BannedApiAnalyzers.dll",
+            "Microsoft.CodeAnalysis.BannedApiAnalyzers.resources.dll",
+            "Microsoft.CodeAnalysis.BuildClient.Package.dll",
+            "Microsoft.CodeAnalysis.CSharp.Analyzer.Testing.dll",
+            "Microsoft.CodeAnalysis.CSharp.Analyzers.dll",
+            "Microsoft.CodeAnalysis.CSharp.BannedApiAnalyzers.dll",
+            "Microsoft.CodeAnalysis.CSharp.CodeFix.Testing.dll",
+            "Microsoft.CodeAnalysis.CSharp.CodeRefactoring.Testing.dll",
+            "Microsoft.CodeAnalysis.CSharp.EditorFeatures.dll",
+            "Microsoft.CodeAnalysis.CSharp.EditorFeatures.resources.dll",
+            "Microsoft.CodeAnalysis.CSharp.ExpressionEvaluator.ExpressionCompiler.dll",
+            "Microsoft.CodeAnalysis.CSharp.ExpressionEvaluator.ResultProvider.dll",
+            "Microsoft.CodeAnalysis.CSharp.Features.dll",
+            "Microsoft.CodeAnalysis.CSharp.Features.resources.dll",
+            "Microsoft.CodeAnalysis.CSharp.PerformanceSensitiveAnalyzers.CodeFixes.dll",
+            "Microsoft.CodeAnalysis.CSharp.PerformanceSensitiveAnalyzers.CodeFixes.resources.dll",
+            "Microsoft.CodeAnalysis.CSharp.PerformanceSensitiveAnalyzers.dll",
+            "Microsoft.CodeAnalysis.CSharp.PerformanceSensitiveAnalyzers.resources.dll",
+            "Microsoft.CodeAnalysis.CSharp.Scripting.dll",
+            "Microsoft.CodeAnalysis.CSharp.Scripting.resources.dll",
+            "Microsoft.CodeAnalysis.CSharp.SourceGenerators.Testing.dll",
+            "Microsoft.CodeAnalysis.CSharp.Test.Utilities.dll",
+            "Microsoft.CodeAnalysis.CSharp.Workspaces.dll",
+            "Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll",
+            "Microsoft.CodeAnalysis.CSharp.dll",
+            "Microsoft.CodeAnalysis.CSharp.resources.dll",
+            "Microsoft.CodeAnalysis.CodeFix.Testing.dll",
+            "Microsoft.CodeAnalysis.CodeRefactoring.Testing.dll",
+            "Microsoft.CodeAnalysis.Collections.Package.dll",
+            "Microsoft.CodeAnalysis.Compiler.Test.Resources.dll",
+            "Microsoft.CodeAnalysis.Contracts.Package.dll",
+            "Microsoft.CodeAnalysis.Debugging.Package.dll",
+            "Microsoft.CodeAnalysis.EditorFeatures.DiagnosticsTests.Utilities.dll",
+            "Microsoft.CodeAnalysis.EditorFeatures.ExternalAccess.dll",
+            "Microsoft.CodeAnalysis.EditorFeatures.Test.Utilities.dll",
+            "Microsoft.CodeAnalysis.EditorFeatures.Test.Utilities2.dll",
+            "Microsoft.CodeAnalysis.EditorFeatures.Text.dll",
+            "Microsoft.CodeAnalysis.EditorFeatures.Text.resources.dll",
+            "Microsoft.CodeAnalysis.EditorFeatures.dll",
+            "Microsoft.CodeAnalysis.EditorFeatures.resources.dll",
+            "Microsoft.CodeAnalysis.ExpressionEvaluator.ExpressionCompiler.Utilities.dll",
+            "Microsoft.CodeAnalysis.ExpressionEvaluator.ExpressionCompiler.dll",
+            "Microsoft.CodeAnalysis.ExpressionEvaluator.FunctionResolver.dll",
+            "Microsoft.CodeAnalysis.ExpressionEvaluator.ResultProvider.Utilities.dll",
+            "Microsoft.CodeAnalysis.ExpressionEvaluator.ResultProvider.dll",
+            "Microsoft.CodeAnalysis.ExpressionEvaluator.ResultProvider.resources.dll",
+            "Microsoft.CodeAnalysis.Extensions.Package.dll",
+            "Microsoft.CodeAnalysis.ExternalAccess.Apex.dll",
+            "Microsoft.CodeAnalysis.ExternalAccess.AspNetCore.dll",
+            "Microsoft.CodeAnalysis.ExternalAccess.AspNetCore.resources.dll",
+            "Microsoft.CodeAnalysis.ExternalAccess.CompilerDeveloperSDK.dll",
+            "Microsoft.CodeAnalysis.ExternalAccess.Copilot.dll",
+            "Microsoft.CodeAnalysis.ExternalAccess.Debugger.dll",
+            "Microsoft.CodeAnalysis.ExternalAccess.EditorConfigGenerator.dll",
+            "Microsoft.CodeAnalysis.ExternalAccess.Extensions.dll",
+            "Microsoft.CodeAnalysis.ExternalAccess.Extensions.resources.dll",
+            "Microsoft.CodeAnalysis.ExternalAccess.FSharp.dll",
+            "Microsoft.CodeAnalysis.ExternalAccess.HotReload.dll",
+            "Microsoft.CodeAnalysis.ExternalAccess.OmniSharp.CSharp.dll",
+            "Microsoft.CodeAnalysis.ExternalAccess.OmniSharp.dll",
+            "Microsoft.CodeAnalysis.ExternalAccess.RazorCompiler.dll",
+            "Microsoft.CodeAnalysis.ExternalAccess.VisualDiagnostics.dll",
+            "Microsoft.CodeAnalysis.ExternalAccess.Xaml.dll",
+            "Microsoft.CodeAnalysis.Features.DiagnosticsTests.Utilities.dll",
+            "Microsoft.CodeAnalysis.Features.ExternalAccess.dll",
+            "Microsoft.CodeAnalysis.Features.Test.Utilities.dll",
+            "Microsoft.CodeAnalysis.Features.dll",
+            "Microsoft.CodeAnalysis.Features.resources.dll",
+            "Microsoft.CodeAnalysis.InteractiveHost.dll",
+            "Microsoft.CodeAnalysis.InteractiveHost.resources.dll",
+            "Microsoft.CodeAnalysis.LanguageServer.ExternalAccess.Copilot.dll",
+            "Microsoft.CodeAnalysis.LanguageServer.ExternalAccess.dll",
+            "Microsoft.CodeAnalysis.LanguageServer.Protocol.Test.Utilities.dll",
+            "Microsoft.CodeAnalysis.LanguageServer.Protocol.dll",
+            "Microsoft.CodeAnalysis.LanguageServer.Protocol.resources.dll",
+            "Microsoft.CodeAnalysis.LanguageServer.dll",
+            "Microsoft.CodeAnalysis.LanguageServer.resources.dll",
+            "Microsoft.CodeAnalysis.PerformanceSensitiveAnalyzers.Setup.dll",
+            "Microsoft.CodeAnalysis.PerformanceSensitiveAnalyzers.dll",
+            "Microsoft.CodeAnalysis.PerformanceSensitiveAnalyzers.resources.dll",
+            "Microsoft.CodeAnalysis.PooledObjects.Package.dll",
+            "Microsoft.CodeAnalysis.PublicApiAnalyzers.CodeFixes.dll",
+            "Microsoft.CodeAnalysis.PublicApiAnalyzers.Setup.dll",
+            "Microsoft.CodeAnalysis.PublicApiAnalyzers.dll",
+            "Microsoft.CodeAnalysis.PublicApiAnalyzers.resources.dll",
+            "Microsoft.CodeAnalysis.Rebuild.dll",
+            "Microsoft.CodeAnalysis.Remote.ServiceHub.CoreComponents.arm64.dll",
+            "Microsoft.CodeAnalysis.Remote.ServiceHub.CoreComponents.x64.dll",
+            "Microsoft.CodeAnalysis.Remote.ServiceHub.dll",
+            "Microsoft.CodeAnalysis.Remote.Workspaces.dll",
+            "Microsoft.CodeAnalysis.Remote.Workspaces.resources.dll",
+            "Microsoft.CodeAnalysis.ResxSourceGenerator.CSharp.dll",
+            "Microsoft.CodeAnalysis.ResxSourceGenerator.VisualBasic.dll",
+            "Microsoft.CodeAnalysis.ResxSourceGenerator.dll",
+            "Microsoft.CodeAnalysis.ResxSourceGenerator.resources.dll",
+            "Microsoft.CodeAnalysis.Scripting.TestUtilities.dll",
+            "Microsoft.CodeAnalysis.Scripting.dll",
+            "Microsoft.CodeAnalysis.Scripting.resources.dll",
+            "Microsoft.CodeAnalysis.SemanticSearch.Extensions.dll",
+            "Microsoft.CodeAnalysis.SourceGenerators.Testing.dll",
+            "Microsoft.CodeAnalysis.Test.Utilities.dll",
+            "Microsoft.CodeAnalysis.TestAnalyzerReference.dll",
+            "Microsoft.CodeAnalysis.Testing.Utilities.dll",
+            "Microsoft.CodeAnalysis.Threading.Package.dll",
+            "Microsoft.CodeAnalysis.VisualBasic.Analyzer.Testing.dll",
+            "Microsoft.CodeAnalysis.VisualBasic.Analyzers.dll",
+            "Microsoft.CodeAnalysis.VisualBasic.BannedApiAnalyzers.dll",
+            "Microsoft.CodeAnalysis.VisualBasic.CodeFix.Testing.dll",
+            "Microsoft.CodeAnalysis.VisualBasic.CodeRefactoring.Testing.dll",
+            "Microsoft.CodeAnalysis.VisualBasic.EditorFeatures.dll",
+            "Microsoft.CodeAnalysis.VisualBasic.EditorFeatures.resources.dll",
+            "Microsoft.CodeAnalysis.VisualBasic.ExpressionEvaluator.ExpressionCompiler.dll",
+            "Microsoft.CodeAnalysis.VisualBasic.ExpressionEvaluator.ExpressionCompiler.resources.dll",
+            "Microsoft.CodeAnalysis.VisualBasic.ExpressionEvaluator.ResultProvider.dll",
+            "Microsoft.CodeAnalysis.VisualBasic.Features.dll",
+            "Microsoft.CodeAnalysis.VisualBasic.Features.resources.dll",
+            "Microsoft.CodeAnalysis.VisualBasic.Scripting.dll",
+            "Microsoft.CodeAnalysis.VisualBasic.SourceGenerators.Testing.dll",
+            "Microsoft.CodeAnalysis.VisualBasic.Test.Utilities.dll",
+            "Microsoft.CodeAnalysis.VisualBasic.Workspaces.dll",
+            "Microsoft.CodeAnalysis.VisualBasic.Workspaces.resources.dll",
+            "Microsoft.CodeAnalysis.VisualBasic.dll",
+            "Microsoft.CodeAnalysis.VisualBasic.resources.dll",
+            "Microsoft.CodeAnalysis.Workspaces.Desktop.dll",
+            "Microsoft.CodeAnalysis.Workspaces.MSBuild.BuildHost.dll",
+            "Microsoft.CodeAnalysis.Workspaces.MSBuild.BuildHost.exe",
+            "Microsoft.CodeAnalysis.Workspaces.MSBuild.BuildHost.resources.dll",
+            "Microsoft.CodeAnalysis.Workspaces.MSBuild.Contracts.dll",
+            "Microsoft.CodeAnalysis.Workspaces.MSBuild.dll",
+            "Microsoft.CodeAnalysis.Workspaces.MSBuild.resources.dll",
+            "Microsoft.CodeAnalysis.Workspaces.Test.Utilities.dll",
+            "Microsoft.CodeAnalysis.Workspaces.dll",
+            "Microsoft.CodeAnalysis.Workspaces.resources.dll",
+            "Microsoft.CodeAnalysis.XunitHook.dll",
+            "Microsoft.CodeAnalysis.dll",
+            "Microsoft.CodeAnalysis.resources.dll",
+            "Microsoft.CommonLanguageServerProtocol.Framework.Example.dll",
+            "Microsoft.CommonLanguageServerProtocol.Framework.Package.dll",
+            "Microsoft.NET.ProjectData.Generators.dll",
+            "Microsoft.NET.ProjectData.Tasks.dll",
+            "Microsoft.NET.ProjectData.dll",
+            "Microsoft.RoslynTools.dll",
+            "Microsoft.VisualStudio.Extensibility.Testing.SourceGenerator.dll",
+            "Microsoft.VisualStudio.Extensibility.Testing.Xunit.dll",
+            "Microsoft.VisualStudio.IntegrationTest.Setup.dll",
+            "Microsoft.VisualStudio.IntegrationTestService.dll",
+            "Microsoft.VisualStudio.LanguageServices.CSharp.dll",
+            "Microsoft.VisualStudio.LanguageServices.CSharp.resources.dll",
+            "Microsoft.VisualStudio.LanguageServices.CodeLens.dll",
+            "Microsoft.VisualStudio.LanguageServices.DevKit.dll",
+            "Microsoft.VisualStudio.LanguageServices.ExternalAccess.Copilot.dll",
+            "Microsoft.VisualStudio.LanguageServices.ExternalAccess.dll",
+            "Microsoft.VisualStudio.LanguageServices.ExternalAccess.resources.dll",
+            "Microsoft.VisualStudio.LanguageServices.Implementation.dll",
+            "Microsoft.VisualStudio.LanguageServices.Implementation.resources.dll",
+            "Microsoft.VisualStudio.LanguageServices.LiveShare.dll",
+            "Microsoft.VisualStudio.LanguageServices.Test.Utilities2.dll",
+            "Microsoft.VisualStudio.LanguageServices.VisualBasic.dll",
+            "Microsoft.VisualStudio.LanguageServices.VisualBasic.resources.dll",
+            "Microsoft.VisualStudio.LanguageServices.Xaml.dll",
+            "Microsoft.VisualStudio.LanguageServices.Xaml.resources.dll",
+            "Microsoft.VisualStudio.LanguageServices.dll",
+            "Microsoft.VisualStudio.LanguageServices.resources.dll",
+            "PrepareTests.dll",
+            "Roslyn.Compilers.Extension.dll",
+            "Roslyn.ComponentDebugger.dll",
+            "Roslyn.Diagnostics.Analyzers.Setup.dll",
+            "Roslyn.Diagnostics.Analyzers.dll",
+            "Roslyn.Diagnostics.Analyzers.resources.dll",
+            "Roslyn.Diagnostics.CSharp.Analyzers.dll",
+            "Roslyn.Diagnostics.CSharp.Analyzers.resources.dll",
+            "Roslyn.Diagnostics.VisualBasic.Analyzers.dll",
+            "Roslyn.Diagnostics.VisualBasic.Analyzers.resources.dll",
+            "Roslyn.SDK.Template.Wizard.dll",
+            "Roslyn.SDK.dll",
+            "Roslyn.SyntaxVisualizer.Control.dll",
+            "Roslyn.SyntaxVisualizer.DgmlHelper.dll",
+            "Roslyn.SyntaxVisualizer.DgmlHelper.resources.dll",
+            "Roslyn.SyntaxVisualizer.Extension.dll",
+            "Roslyn.SyntaxVisualizer.Extension.resources.dll",
+            "Roslyn.Test.PdbUtilities.dll",
+            "Roslyn.Test.Performance.Utilities.dll",
+            "Roslyn.VisualStudio.DiagnosticsWindow.dll",
+            "Roslyn.VisualStudio.ServiceHub.Setup.arm64.dll",
+            "Roslyn.VisualStudio.ServiceHub.Setup.x64.dll",
+            "Roslyn.VisualStudio.Setup.Dependencies.dll",
+            "Roslyn.VisualStudio.Setup.dll",
+            "RoslynDeployment.dll",
+            "RulesetToEditorconfigConverter.exe",
+            "RunTests.dll",
+            "SemanticSearch.BuildTask.dll",
+            "SemanticSearch.ReferenceAssemblies.dll",
+            "StackDepthTest.exe",
+            "Test.Utilities.dll",
+            "TestDiscoveryWorker.dll",
+            "TestDiscoveryWorker.exe",
+            "TestReferenceAssembly.dll",
+            "Text.Analyzers.Setup.dll",
+            "Text.Analyzers.dll",
+            "Text.Analyzers.resources.dll",
+            "Text.CSharp.Analyzers.dll",
+            "Text.VisualBasic.Analyzers.dll",
+            "VBCSCompiler.dll",
+            "VBCSCompiler.exe",
+            "VBErrorFactsGenerator.dll",
+            "VBSyntaxGenerator.dll",
+            "csc.dll",
+            "csc.exe",
+            "csi.dll",
+            "csi.exe",
+            "roslyn-language-server.dll",
+            "vbc.dll",
+            "vbc.exe",
+            "vbi.dll",
+            "vbi.exe"
+          ],
+          "isPE": true,
+          "isManagedPE": true,
+          "isAlreadySigned": false
+        },
+        {
+          "operation": "RazorSurfaces8",
+          "fileNames": [
+            "Microsoft.AspNetCore.Razor.Microbenchmarks.Compiler.exe",
+            "Microsoft.AspNetCore.Razor.Microbenchmarks.Generator.exe",
+            "Microsoft.AspNetCore.Razor.Microbenchmarks.exe",
+            "dotnet-razorsyntaxgenerator.exe"
+          ],
+          "isPE": true,
+          "isManagedPE": false,
+          "isAlreadySigned": false
+        },
+        {
+          "operation": "RoslynSurfaces9",
+          "fileNames": [
+            "AnalyzerRunner.exe",
+            "BoundTreeGenerator.exe",
+            "BuildActionTelemetryTable.exe",
+            "CSharpErrorFactsGenerator.exe",
+            "CSharpSyntaxGenerator.exe",
+            "GenerateRulesMissingDocumentation.exe",
+            "IOperationGenerator.exe",
+            "InteractiveHost64.exe",
+            "Microsoft.CodeAnalysis.LanguageServer.exe",
+            "Microsoft.CodeAnalysis.Remote.ServiceHub.CoreComponents.arm64.exe",
+            "Microsoft.CodeAnalysis.Remote.ServiceHub.CoreComponents.x64.exe",
+            "Microsoft.RoslynTools.exe",
+            "PrepareTests.exe",
+            "RunTests.exe",
+            "TestDiscoveryWorker.exe",
+            "VBCSCompiler.exe",
+            "VBErrorFactsGenerator.exe",
+            "VBSyntaxGenerator.exe",
+            "csc.exe",
+            "csi.exe",
+            "roslyn-language-server.exe",
+            "roslyn-tools.exe",
+            "vbc.exe",
+            "vbi.exe"
+          ],
+          "isPE": true,
+          "isManagedPE": false,
+          "isAlreadySigned": false
+        }
+      ]
+    }
+  ]
+}

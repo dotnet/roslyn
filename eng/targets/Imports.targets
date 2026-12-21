@@ -11,17 +11,20 @@
           DependsOnTargets="GetAssemblyVersion;AddSourceRevisionToInformationalVersion"
           Condition="'$(GeneratePkgDefProductVersion)' == 'true'">
     <PropertyGroup>
+      <!-- VersionStamp v1 cannot edit registration attribute constants embedded in IL. -->
+      <_PkgDefProductInformationalVersion>$(InformationalVersion)</_PkgDefProductInformationalVersion>
+      <_PkgDefProductInformationalVersion Condition="'$(_VersionStampRealInformationalVersion)' != ''">$(_VersionStampRealInformationalVersion)</_PkgDefProductInformationalVersion>
       <_PkgDefProductVersionFile>$(IntermediateOutputPath)PkgDefProductVersion.g$(DefaultLanguageSourceExtension)</_PkgDefProductVersionFile>
       <_PkgDefProductVersionSource Condition="'$(Language)' == 'C#'"><![CDATA[
 internal static class PkgDefProductVersion
 {
-    internal const string InformationalVersion = "$(InformationalVersion)"%3B
+    internal const string InformationalVersion = "$(_PkgDefProductInformationalVersion)"%3B
 }
 ]]></_PkgDefProductVersionSource>
       <_PkgDefProductVersionSource Condition="'$(Language)' == 'VB'"><![CDATA[
 Namespace Global
     Friend Module PkgDefProductVersion
-        Friend Const InformationalVersion As String = "$(InformationalVersion)"
+        Friend Const InformationalVersion As String = "$(_PkgDefProductInformationalVersion)"
     End Module
 End Namespace
 ]]></_PkgDefProductVersionSource>
@@ -188,6 +191,7 @@ End Namespace
       <AssemblyAttribute Include="Microsoft.CodeAnalysis.CommitHashAttribute">
         <_Parameter1 Condition="'$(OfficialBuild)' == 'true'">$(SourceRevisionId)</_Parameter1>
         <_Parameter1 Condition="'$(OfficialBuild)' != 'true'">&lt;developer build&gt;</_Parameter1>
+        <_Parameter1 Condition="'$(OfficialBuild)' == 'true' and '$(StampMarkerSpace)' == 'true' and '$(DesignTimeBuild)' != 'true'">$(VersionStampCommitMarker)</_Parameter1>
       </AssemblyAttribute>
     </ItemGroup>
   </Target>

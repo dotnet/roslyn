@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Remove="SourceLinkProof\**\*.cs" />
+    <Reference Include="Microsoft.Build" HintPath="$(MSBuildBinPath)\Microsoft.Build.dll" />
+    <Reference Include="Microsoft.Build.Framework" HintPath="$(MSBuildBinPath)\Microsoft.Build.Framework.dll" />
+    <Reference Include="Microsoft.NET.StringTools" HintPath="$(MSBuildBinPath)\Microsoft.NET.StringTools.dll" />
+    <Reference Include="System.Security.Cryptography.Pkcs" HintPath="$(MSBuildBinPath)\System.Security.Cryptography.Pkcs.dll" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Update="Invoke-DesktopEvidence.ps1;VerifyOpcSignature.ps1;VssdkCaptureHost.cs.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,12 @@
+diff --git a/src/Microsoft.DotNet.SignTool/src/ZipData.cs b/src/Microsoft.DotNet.SignTool/src/ZipData.cs
+index f31b88348..f216dfc30 100644
+--- a/src/Microsoft.DotNet.SignTool/src/ZipData.cs
++++ b/src/Microsoft.DotNet.SignTool/src/ZipData.cs
+@@ -153,2 +153,3 @@ string getPartRelativeFileName(PackagePart part)
+         {
++            var manifest = VsixManifestChecksums.Read(package);
+             foreach (var part in package.GetParts())
+@@ -172,2 +173,3 @@ string getPartRelativeFileName(PackagePart part)
+             }
++            manifest?.Update();
+         }

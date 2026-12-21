@@ -1,0 +1,33 @@
+using System;
+using System.IO;
+using System.IO.Packaging;
+using Microsoft.VisualStudio.Sdk;
+public sealed class VssdkCaptureFileSystem : IFileSystem
+{
+    private readonly IFileSystem _inner;
+    private readonly string _output;
+    private readonly string _snapshot;
+    private bool _captured;
+    public VssdkCaptureFileSystem(IFileSystem inner, string output, string snapshot)
+    { _inner = inner; _output = output; _snapshot = snapshot; }
+    public string CurrentWorkingDirectory { get { return _inner.CurrentWorkingDirectory; } set { _inner.CurrentWorkingDirectory = value; } }
+    public void CreateDirectory(string path) { _inner.CreateDirectory(path); }
+    public void Delete(string path) { _inner.Delete(path); }
+    public void DeleteDirectory(string path) { _inner.DeleteDirectory(path); }
+    public bool DirectoryExists(string path) { return _inner.DirectoryExists(path); }
+    public bool FileExists(string path) { return _inner.FileExists(path); }
+    public long GetFileLength(string path)
+    {
+        if (!_captured && String.Equals(Path.GetFullPath(path), _output, StringComparison.OrdinalIgnoreCase))
+        { File.Copy(path, _snapshot); _captured = true; }
+        return _inner.GetFileLength(path);
+    }
+    public void Move(string from, string to) { _inner.Move(from, to); }
+    public Stream Open(string path, FileMode mode) { return _inner.Open(path, mode); }
+    public Stream Open(string path, FileMode mode, FileAccess access, FileShare share) { return _inner.Open(path, mode, access, share); }
+    public Package OpenPackage(string path, FileMode mode) { return _inner.OpenPackage(path, mode); }
+    public Stream OpenRead(string path) { return _inner.OpenRead(path); }
+    public string ReadAllText(string path) { return _inner.ReadAllText(path); }
+    public void SetLastWriteTime(string path, DateTime time) { _inner.SetLastWriteTime(path, time); }
+    public void WriteAllText(string path, string text) { _inner.WriteAllText(path, text); }
+}

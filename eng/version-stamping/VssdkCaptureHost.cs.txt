@@ -1,0 +1,48 @@
+using System;
+using System.Management.Automation;
+
+internal static class VssdkCaptureHost
+{
+    // Packaging spills large parts into domain-scoped isolated storage. A real executable
+    // supplies domain identity evidence that Windows PowerShell's default host omits.
+    private static int Main(string[] args)
+    {
+        try
+        {
+            if (args.Length != 4)
+            {
+                throw new ArgumentException("Expected script, commands, scratch directory, and evidence paths.");
+            }
+
+            using (var shell = PowerShell.Create())
+            {
+                shell.Streams.Information.DataAdded += (sender, eventArgs) =>
+                    Console.WriteLine(shell.Streams.Information[eventArgs.Index].MessageData);
+                shell.AddCommand(args[0])
+                    .AddParameter("CommandsFile", args[1])
+                    .AddParameter("OutputDirectory", args[2])
+                    .AddParameter("EvidenceFile", args[3])
+                    .AddParameter("Hosted", true);
+
+                foreach (var value in shell.Invoke())
+                {
+                    Console.WriteLine(value);
+                }
+
+                foreach (var error in shell.Streams.Error)
+                {
+                    Console.Error.WriteLine(error);
+                    Console.Error.WriteLine(error.Exception);
+                    Console.Error.WriteLine(error.ScriptStackTrace);
+                }
+
+                return shell.HadErrors ? 1 : 0;
+            }
+        }
+        catch (Exception exception)
+        {
+            Console.Error.WriteLine(exception);
+            return 1;
+        }
+    }
+}

@@ -2,5 +2,8 @@
 <Project>
   <Import Project="Sdk.props" Sdk="Microsoft.DotNet.Arcade.Sdk" />
   <Import Project="eng\targets\Settings.props" />
+  <Import Project="artifacts\tmp\versionstamp\SourceLinkExperiment.props" Condition="'$(VersionStampSourceLinkValidation)' == 'true'" />
+  <PropertyGroup Condition="'$(VersionStampSourceLinkValidation)' == 'true'">
+    <SourceLinkGeneratePlaceholders Condition="'$(StampMarkerSpace)' == 'true'">true</SourceLinkGeneratePlaceholders>
+  </PropertyGroup>
 </Project>
-

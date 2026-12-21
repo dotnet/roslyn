@@ -4,10 +4,16 @@
   <Import Project="Sdk.targets" Sdk="Microsoft.DotNet.Arcade.Sdk" />
   <Import Project="eng\targets\Imports.targets" />
   <Import Project="eng\targets\TargetFrameworks.targets" />
-
   <!-- BenchmarkDotNet's weaver runs after CoreCompile and reads the compiled assembly from obj.
        Design-time builds don't write that assembly, so the weaver fails. Skip weaving in design-time builds. -->
   <PropertyGroup Condition="'$(DesignTimeBuild)' == 'true'">
     <BenchmarkDotNetShouldWeaveAssemblies>false</BenchmarkDotNetShouldWeaveAssemblies>
   </PropertyGroup>
+  <Import Project="eng\targets\VersionStampMarkers.targets" Condition="'$(StampMarkerSpace)' == 'true'" />
+  <Import Project="artifacts\tmp\versionstamp\SourceLinkExperiment.targets" Condition="'$(VersionStampSourceLinkValidation)' == 'true'" />
+  <Target Name="ValidateSourceLinkExperimentSymbolFormat" BeforeTargets="CoreCompile"
+          Condition="'$(VersionStampSourceLinkValidation)' == 'true' and '$(SourceLinkGeneratePlaceholders)' == 'true' and '$(EnableSourceLink)' == 'true'">
+    <Error Condition="'$(DebugType)' != 'portable' and '$(DebugType)' != 'embedded' and '$(DebugType)' != 'none'"
+           Text="SourceLink finalization requires portable or embedded PDBs; project $(MSBuildProjectName) uses $(DebugType)." />
+  </Target>
 </Project>

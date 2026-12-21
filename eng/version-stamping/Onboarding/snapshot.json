@@ -1,0 +1,30 @@
+{
+  "baseCommit": "e0bbcd6be40f34659a595924f227ea92e1009bb8",
+  "source": "local-uncommitted-onboarding-worktree",
+  "files": [
+    {
+      "sha256": "705FD4D6451A31D36B3DF7DE96F83F30AC976C9B4A6D1E51671D8E2F33E2D0DA",
+      "name": ".gitattributes"
+    },
+    {
+      "sha256": "F80824329C9E420542E10706EE4DC293C13451D627E1FDFF7FBE8BCE1CB96C92",
+      "name": "VsixDirectoryProfile.cs"
+    },
+    {
+      "sha256": "83805A85B87ACEB118D42924E28C205D7AD980B7D356189E17840B36828870B8",
+      "name": "VsixMetadataFields.cs"
+    },
+    {
+      "sha256": "C7B825CD3CAE4190F0AFBAF62B522549C2A8200CADF4C0C109E0F30D94A85D9A",
+      "name": "VsixProducerEvidence.cs"
+    },
+    {
+      "sha256": "179BDA90C935326B06DEDC3C0D3FB46E63E17B12B4EF27262666045E66A6E185",
+      "name": "VsixSizeProfile.cs"
+    },
+    {
+      "sha256": "3D787B68143658E36FE182EB3179446CDA7F43A61D02D9953EAC7AA0E94052A5",
+      "name": "VssdkCaptureFileSystem.cs.txt"
+    }
+  ]
+}

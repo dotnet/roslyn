@@ -1,0 +1,54 @@
+{
+  "packages": [
+    {
+      "id": "Microsoft.CloudBuild.VersionStamp",
+      "version": "1.0.0-sourcelink.test.20261214.2",
+      "file": "Microsoft.CloudBuild.VersionStamp.1.0.0-sourcelink.test.20261214.2.nupkg",
+      "role": "stamper",
+      "sourceCommit": "e1b79519f93622bf903fb1f8376db16c977607bc",
+      "sha256": "A6A386F22AFAF23B893AB28687B911E9EE611D2A45B623D50F80508E885E6AE3"
+    },
+    {
+      "id": "System.IO.Hashing",
+      "version": "11.0.0-rc.1.26411.119",
+      "file": "system.io.hashing.11.0.0-rc.1.26411.119.nupkg",
+      "role": "dependency",
+      "sourceCommit": "7cdb217445905f3342bbb0266a4497b9a014389a",
+      "sha256": "533B2BF1FAA87C76517E537628A0F2196723C5420DA063DF11FBCC3F8C9EA8C6"
+    },
+    {
+      "id": "Microsoft.Build.Tasks.Git",
+      "version": "11.0.100-sourcelink.test.20261030.1",
+      "file": "Microsoft.Build.Tasks.Git.11.0.100-sourcelink.test.20261030.1.nupkg",
+      "role": "producer",
+      "sourceCommit": "7d31e9e93d4d0809284925392623a92e1041bc07",
+      "sha256": "16A22A38C41FE03585BA8B12D508778602AE39BB250853E38A68D28D302A09B1"
+    },
+    {
+      "id": "Microsoft.SourceLink.AzureRepos.Git",
+      "version": "11.0.100-sourcelink.test.20261030.1",
+      "file": "Microsoft.SourceLink.AzureRepos.Git.11.0.100-sourcelink.test.20261030.1.nupkg",
+      "role": "producer",
+      "sourceCommit": "7d31e9e93d4d0809284925392623a92e1041bc07",
+      "sha256": "590AF9DBD909C5C52A9BC8F00C78BE04298546AC28388404EA41B13846B7F73F"
+    },
+    {
+      "id": "Microsoft.SourceLink.Common",
+      "version": "11.0.100-sourcelink.test.20261030.1",
+      "file": "Microsoft.SourceLink.Common.11.0.100-sourcelink.test.20261030.1.nupkg",
+      "role": "producer",
+      "sourceCommit": "7d31e9e93d4d0809284925392623a92e1041bc07",
+      "sha256": "6794578D15BC7E62E1FADBE1BFB1893C493D462EC15F8C33A3102937AEF86F6C"
+    },
+    {
+      "id": "Microsoft.SourceLink.GitHub",
+      "version": "11.0.100-sourcelink.test.20261030.1",
+      "file": "Microsoft.SourceLink.GitHub.11.0.100-sourcelink.test.20261030.1.nupkg",
+      "role": "producer",
+      "sourceCommit": "7d31e9e93d4d0809284925392623a92e1041bc07",
+      "sha256": "DC129FF846841C82217C2F80E219706DD355CB6A43175B5297C110A81B77C17F"
+    }
+  ],
+  "sourceLinkPullRequest": "https://github.com/dotnet/sourcelink/pull/1784",
+  "source": "vendored-experimental-packages"
+}

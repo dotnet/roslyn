@@ -1,0 +1,177 @@
+// Licensed to the .NET Foundation under one or more agreements.
+// The .NET Foundation licenses this file to you under the MIT license.
+
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.IO.Packaging;
+using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+
+namespace Microsoft.DotNet.SignTool;
+
+internal sealed class VsixManifestChecksums
+{
+    private readonly PackagePart _manifest;
+    private readonly byte[] _bytes;
+    private readonly List<Reference> _references;
+
+    private VsixManifestChecksums(PackagePart manifest, byte[] bytes, List<Reference> references)
+    {
+        _manifest = manifest;
+        _bytes = bytes;
+        _references = references;
+    }
+
+    public static VsixManifestChecksums Read(Package package)
+    {
+        var uri = new Uri("/manifest.json", UriKind.Relative);
+        if (!package.PartExists(uri))
+        {
+            return null;
+        }
+        var manifest = package.GetPart(uri);
+        byte[] bytes = ReadBytes(manifest);
+        int prefix = bytes.AsSpan().StartsWith(Encoding.UTF8.Preamble) ? 3 : 0;
+        using var document = JsonDocument.Parse(bytes.AsMemory(prefix));
+        var root = document.RootElement;
+        if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("type", out var type)
+            || type.ValueKind != JsonValueKind.String || type.GetString() != "Vsix")
+        {
+            return null;
+        }
+        if (root.EnumerateObject().Count(property => property.Name == "type") != 1
+            || root.EnumerateObject().Count(property => property.Name == "files") != 1
+            || root.GetProperty("files").ValueKind != JsonValueKind.Array)
+        {
+            throw new InvalidDataException("Invalid VSIX file manifest.");
+        }
+        var parts = package.GetParts().ToDictionary(
+            part => NormalizePath(Uri.UnescapeDataString(part.Uri.OriginalString)), StringComparer.Ordinal);
+        var paths = new HashSet<string>(StringComparer.Ordinal);
+        var references = new List<Reference>();
+        var reader = new Utf8JsonReader(bytes.AsSpan(prefix));
+        reader.Read();
+        while (reader.Read() && reader.TokenType != JsonTokenType.EndObject)
+        {
+            string property = reader.GetString();
+            reader.Read();
+            if (property != "files")
+            {
+                reader.Skip();
+                continue;
+            }
+            while (reader.Read() && reader.TokenType != JsonTokenType.EndArray)
+            {
+                if (reader.TokenType != JsonTokenType.StartObject)
+                {
+                    throw new InvalidDataException("Invalid VSIX file entry.");
+                }
+                string path = null;
+                string hash = null;
+                int offset = -1;
+                bool hashSeen = false;
+                while (reader.Read() && reader.TokenType != JsonTokenType.EndObject)
+                {
+                    string field = reader.GetString();
+                    reader.Read();
+                    if (field == "fileName")
+                    {
+                        if (path is not null)
+                        {
+                            throw new InvalidDataException("Duplicate VSIX fileName property.");
+                        }
+                        path = NormalizePath(reader.GetString()
+                            ?? throw new InvalidDataException("Null VSIX filename."));
+                    }
+                    else if (field == "sha256")
+                    {
+                        if (hashSeen)
+                        {
+                            throw new InvalidDataException("Duplicate VSIX sha256 property.");
+                        }
+                        hashSeen = true;
+                        if (reader.TokenType != JsonTokenType.Null)
+                        {
+                            hash = reader.GetString();
+                            if (hash is null || hash.Length != 64 || !hash.All(char.IsAsciiHexDigit) || reader.ValueIsEscaped)
+                            {
+                                throw new InvalidDataException("VSIX checksums must be unescaped SHA256 hexadecimal strings.");
+                            }
+                            offset = checked(prefix + (int)reader.TokenStartIndex + 1);
+                        }
+                    }
+                    else
+                    {
+                        reader.Skip();
+                    }
+                }
+                if (path is null || !paths.Add(path))
+                {
+                    throw new InvalidDataException("Missing or duplicate VSIX filename.");
+                }
+                if (hash is not null)
+                {
+                    if (!parts.TryGetValue(path, out var target) || target.Uri == manifest.Uri
+                        || !hash.Equals(Hash(target), StringComparison.OrdinalIgnoreCase))
+                    {
+                        throw new InvalidDataException($"VSIX checksum does not bind its original payload: {path}.");
+                    }
+                    references.Add(new Reference(target, hash, offset));
+                }
+            }
+        }
+        return new VsixManifestChecksums(manifest, bytes, references);
+    }
+
+    public void Update()
+    {
+        if (!ReadBytes(_manifest).AsSpan().SequenceEqual(_bytes))
+        {
+            throw new InvalidDataException("The VSIX file manifest was independently modified during repacking.");
+        }
+        bool changed = false;
+        foreach (var reference in _references)
+        {
+            string hash = Hash(reference.Part);
+            if (!hash.Equals(reference.Hash, StringComparison.OrdinalIgnoreCase))
+            {
+                Encoding.ASCII.GetBytes(hash).CopyTo(_bytes, reference.Offset);
+                changed = true;
+            }
+        }
+        if (changed)
+        {
+            using var output = _manifest.GetStream(FileMode.Create, FileAccess.Write);
+            output.Write(_bytes);
+        }
+    }
+
+    private static string Hash(PackagePart part)
+    {
+        using var stream = part.GetStream(FileMode.Open, FileAccess.Read);
+        return Convert.ToHexString(SHA256.HashData(stream));
+    }
+
+    private static byte[] ReadBytes(PackagePart part)
+    {
+        using var stream = part.GetStream(FileMode.Open, FileAccess.Read);
+        using var memory = new MemoryStream();
+        stream.CopyTo(memory);
+        return memory.ToArray();
+    }
+
+    private static string NormalizePath(string path)
+    {
+        string relative = path.StartsWith('/') ? path[1..] : path;
+        if (relative.Contains('\\') || relative.Contains(':') || relative.Split('/').Any(part => part is "" or "." or ".."))
+        {
+            throw new InvalidDataException($"Invalid VSIX file path: {path}.");
+        }
+        return relative;
+    }
+
+    private sealed record Reference(PackagePart Part, string Hash, int Offset);
+}

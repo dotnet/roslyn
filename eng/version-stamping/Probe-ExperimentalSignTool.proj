@@ -1,0 +1,19 @@
+<Project DefaultTargets="Run">
+  <Import Project="$(PrivatePackageRoot)\build\Microsoft.DotNet.SignTool.props" />
+  <ItemGroup>
+    <ProbeInput Include="$(ProbeRoot)\probe.ps1" />
+    <ProbeExtension Include=".ps1" CertificateName="ProbeCertificate" />
+  </ItemGroup>
+  <Target Name="Run">
+    <Error Condition="'$(MicrosoftDotNetSignToolTaskAssembly)' != '$(ExpectedTaskAssembly)'"
+           Text="The global task-assembly override was not preserved." />
+    <Message Importance="High" Text="PROBE_SIGNER_ASSEMBLY=$(MicrosoftDotNetSignToolTaskAssembly)" />
+    <Microsoft.DotNet.SignTool.SignToolTask
+        DryRun="true"
+        ItemsToSign="@(ProbeInput)"
+        FileExtensionSignInfo="@(ProbeExtension)"
+        TempDir="$(ProbeRoot)\temp"
+        LogDir="$(ProbeRoot)\logs"
+        MicroBuildCorePath="$(ProbeRoot)" />
+  </Target>
+</Project>

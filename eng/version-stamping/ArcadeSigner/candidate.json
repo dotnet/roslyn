@@ -1,0 +1,20 @@
+{
+  "files": [
+    {
+      "name": ".gitattributes",
+      "sha256": "705FD4D6451A31D36B3DF7DE96F83F30AC976C9B4A6D1E51671D8E2F33E2D0DA"
+    },
+    {
+      "name": "VsixManifestChecksums.cs.txt",
+      "sha256": "3F89387D94EE979D669560106F714117F15CA99B29F7B19EFC284930D34C917A"
+    },
+    {
+      "name": "ZipData.patch",
+      "sha256": "CD228453407DCCD8937E8EE6B8F04D23D1706E1404FD517D211279C547F15F83"
+    }
+  ],
+  "packageVersion": "11.0.0-vsixsha.test.20261019.1",
+  "commit": "07e04004e3a62fe36e167a3f2f06c8f5de06cfeb",
+  "baseZipDataSha256": "FB66F23AD126D1F25B61B978E768FBE13488871B7D978BD10CAFB6B9115EE414",
+  "repository": "https://github.com/dotnet/arcade.git"
+}

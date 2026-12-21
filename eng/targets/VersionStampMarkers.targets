@@ -1,0 +1,87 @@
+<Project>
+  <PropertyGroup>
+    <_StampDomain>Roslyn</_StampDomain>
+    <_StampDomain Condition="$(MSBuildProjectDirectory.Replace('\','/').Contains('/src/Razor/'))">Razor</_StampDomain>
+    <_StampDomain Condition="'$(_StampDomain)' == 'Roslyn' and '$(AutoGenerateAssemblyVersion)' == 'true'">RoslynAuto</_StampDomain>
+    <_StampDomain Condition="'$(MSBuildProjectName)' == 'Microsoft.VisualStudio.RazorExtension'">RazorVsix</_StampDomain>
+    <_StampDomain Condition="$(MSBuildProjectDirectory.Replace('\','/').Contains('/src/VisualStudio/EditorConfig/'))">EditorConfig</_StampDomain>
+    <_StampVersionComponent>255</_StampVersionComponent>
+    <_StampVersionComponent Condition="'$(_StampDomain)' == 'Razor'">254</_StampVersionComponent>
+    <_StampVersionComponent Condition="'$(_StampDomain)' == 'RoslynAuto'">253</_StampVersionComponent>
+    <_StampVersionComponent Condition="'$(_StampDomain)' == 'RazorVsix'">252</_StampVersionComponent>
+    <_StampVersionComponent Condition="'$(_StampDomain)' == 'EditorConfig'">251</_StampVersionComponent>
+    <_StampPadding>wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww</_StampPadding>
+    <VersionStampFileMarker>$(_StampVersionComponent).$(_StampVersionComponent).$(_StampVersionComponent).65535</VersionStampFileMarker>
+    <VersionStampInformationMarker>$(_StampVersionComponent).$(_StampVersionComponent).$(_StampVersionComponent)-STAMP+$(_StampPadding)$(_StampPadding)</VersionStampInformationMarker>
+    <VersionStampCommitMarker>STAMP-COMMIT-wwwwwwwwwwwwwwwwwwwwwwwwwww</VersionStampCommitMarker>
+  </PropertyGroup>
+
+  <!-- Public signing keeps the loader's signed-image flag while reserving an editable signature slot. -->
+  <Target Name="PublicSignVersionStampInputs"
+          BeforeTargets="ResolveKeySource;CoreCompile"
+          Condition="'$(DesignTimeBuild)' != 'true' and '$(SignAssembly)' == 'true'">
+    <PropertyGroup>
+      <_VersionStampRealPublicSign>$(PublicSign)</_VersionStampRealPublicSign>
+      <_VersionStampRealDelaySign>$(DelaySign)</_VersionStampRealDelaySign>
+      <_VersionStampSigningCaptured>true</_VersionStampSigningCaptured>
+      <PublicSign>true</PublicSign>
+      <DelaySign>false</DelaySign>
+    </PropertyGroup>
+  </Target>
+
+  <!-- Preserved compilation context describes final build settings, not marker-only signing. -->
+  <Target Name="PreserveVersionStampDependencyCompilerOptions"
+          AfterTargets="ComputeDependencyFileCompilerOptions"
+          Condition="'$(DesignTimeBuild)' != 'true' and '$(_VersionStampSigningCaptured)' == 'true'">
+    <ItemGroup>
+      <DependencyFileCompilerOptions Update="@(DependencyFileCompilerOptions)">
+        <PublicSign>$(_VersionStampRealPublicSign)</PublicSign>
+        <DelaySign>$(_VersionStampRealDelaySign)</DelaySign>
+      </DependencyFileCompilerOptions>
+    </ItemGroup>
+  </Target>
+
+  <!-- SDK dependency-file inputs omit the assembly metadata whose file versions change in marker mode. -->
+  <Target Name="RefreshVersionStampBuildDependencyFile"
+          BeforeTargets="GenerateBuildDependencyFile"
+          Condition="'$(DesignTimeBuild)' != 'true' and '$(GenerateDependencyFile)' == 'true'">
+    <Error Condition="'$(ProjectDepsFilePath)' == ''" Text="The marker dependency-file path is missing." />
+    <Delete Files="$(ProjectDepsFilePath)" />
+  </Target>
+
+  <Target Name="RefreshVersionStampPublishDependencyFile"
+          BeforeTargets="GeneratePublishDependencyFile"
+          Condition="'$(DesignTimeBuild)' != 'true' and '$(GenerateDependencyFile)' == 'true' and '$(_UseBuildDependencyFile)' != 'true'">
+    <Error Condition="'$(IntermediateDepsFilePath)' == ''" Text="The marker publish dependency-file path is missing." />
+    <Delete Files="$(IntermediateDepsFilePath)" />
+  </Target>
+
+  <!-- Binding and package identities stay real; nonbinding versions and revisions use markers. -->
+  <Target Name="ApplyVersionStampMarkers"
+          DependsOnTargets="InitializeSourceControlInformation"
+          AfterTargets="AddSourceRevisionToInformationalVersion"
+          BeforeTargets="GetAssemblyAttributes"
+          Condition="'$(DesignTimeBuild)' != 'true'">
+    <Error Condition="'$(FileVersion)' == '' or '$(InformationalVersion)' == ''" Text="Real versions must be available before marker injection." />
+    <PropertyGroup>
+      <_StampCompilerAssembly Condition="'$(MSBuildProjectExtension)' == '.vbproj' and '$(VbcToolPath)' != ''">$(VbcToolPath)\Microsoft.CodeAnalysis.dll</_StampCompilerAssembly>
+      <_StampCompilerAssembly Condition="'$(_StampCompilerAssembly)' == '' and '$(CscToolPath)' != ''">$(CscToolPath)\Microsoft.CodeAnalysis.dll</_StampCompilerAssembly>
+      <_StampCompilerAssembly Condition="'$(_StampCompilerAssembly)' == '' and Exists('$(RoslynTargetsPath)\bincore\Microsoft.CodeAnalysis.dll')">$(RoslynTargetsPath)\bincore\Microsoft.CodeAnalysis.dll</_StampCompilerAssembly>
+      <_StampCompilerAssembly Condition="'$(_StampCompilerAssembly)' == '' and Exists('$(RoslynTargetsPath)\..\bincore\Microsoft.CodeAnalysis.dll')">$(RoslynTargetsPath)\..\bincore\Microsoft.CodeAnalysis.dll</_StampCompilerAssembly>
+      <_StampCompilerAssembly Condition="'$(_StampCompilerAssembly)' == ''">$(RoslynTargetsPath)\Microsoft.CodeAnalysis.dll</_StampCompilerAssembly>
+      <_StampCompilerAssembly>$([System.IO.Path]::GetFullPath('$(_StampCompilerAssembly)'))</_StampCompilerAssembly>
+      <_StampCompilerAssemblyJson>$(_StampCompilerAssembly.Replace('\','\\'))</_StampCompilerAssemblyJson>
+      <_StampCapture>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(IntermediateOutputPath)', 'versionstamp-real-values.json'))</_StampCapture>
+      <_StampCompilerCommit Condition="'$(OfficialBuild)' == 'true' and '$(GenerateMicrosoftCodeAnalysisCommitHashAttribute)' == 'true' and '$(SourceControlInformationFeatureSupported)' == 'true'">$(SourceRevisionId)</_StampCompilerCommit>
+    </PropertyGroup>
+    <Error Condition="!Exists('$(_StampCompilerAssembly)')" Text="The producer compiler '$(_StampCompilerAssembly)' was not found." />
+    <MakeDir Directories="$([System.IO.Path]::GetDirectoryName('$(_StampCapture)'))" />
+    <WriteLinesToFile File="$(_StampCapture)" Overwrite="true" WriteOnlyWhenDifferent="true"
+                      Lines="{&quot;domain&quot;:&quot;$(_StampDomain)&quot;,&quot;assemblyName&quot;:&quot;$(AssemblyName)&quot;,&quot;targetFileName&quot;:&quot;$(TargetFileName)&quot;,&quot;compilerCommitHash&quot;:&quot;$(_StampCompilerCommit)&quot;,&quot;fileVersion&quot;:&quot;$(FileVersion)&quot;,&quot;informationalVersion&quot;:&quot;$(InformationalVersion)&quot;,&quot;compilerAssembly&quot;:&quot;$(_StampCompilerAssemblyJson)&quot;}" />
+    <PropertyGroup>
+      <_VersionStampRealInformationalVersion>$(InformationalVersion)</_VersionStampRealInformationalVersion>
+      <FileVersion>$(VersionStampFileMarker)</FileVersion>
+      <InformationalVersion>$(VersionStampInformationMarker)</InformationalVersion>
+    </PropertyGroup>
+  </Target>
+</Project>
