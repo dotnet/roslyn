@@ -40,7 +40,7 @@ extends:
             Write-Host "Source: $(Build.SourceBranch) @ $(Build.SourceVersion)"
             Write-Host "Build: $(Build.BuildNumber)"
             Write-Host "Reason: $(Build.Reason)"
-            Write-Host "Triggered by: definition $(Build.TriggeredBy.DefinitionId), build $(Build.TriggeredBy.BuildId) ($(Build.TriggeredBy.BuildNumber))"
+            Write-Host "Triggered by: definition $env:BUILD_TRIGGEREDBY_DEFINITIONID, build $env:BUILD_TRIGGEREDBY_BUILDID ($env:BUILD_TRIGGEREDBY_BUILDNUMBER)"
           displayName: Report source identity
         # A completion-triggered run checks out this branch, not the official build's commit, so
         # the official build is identified from the trigger. Manual runs have no trigger and use
