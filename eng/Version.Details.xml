@@ -115,13 +115,13 @@
     </Dependency>
   </ProductDependencies>
   <ToolsetDependencies>
-    <Dependency Name="Microsoft.DotNet.Arcade.Sdk" Version="10.0.0-beta.26611.9">
+    <Dependency Name="Microsoft.DotNet.Arcade.Sdk" Version="10.0.0-beta.26614.2">
       <Uri>https://github.com/dotnet/arcade</Uri>
-      <Sha>24d9b26db1959c31226bf8958137363599a66131</Sha>
+      <Sha>3d2e2ce22e71259a0dbbf8df2ec5a5ebe7fd3e6d</Sha>
     </Dependency>
-    <Dependency Name="Microsoft.DotNet.XliffTasks" Version="10.0.0-beta.26611.9">
+    <Dependency Name="Microsoft.DotNet.XliffTasks" Version="10.0.0-beta.26614.2">
       <Uri>https://github.com/dotnet/arcade</Uri>
-      <Sha>24d9b26db1959c31226bf8958137363599a66131</Sha>
+      <Sha>3d2e2ce22e71259a0dbbf8df2ec5a5ebe7fd3e6d</Sha>
     </Dependency>
     <Dependency Name="Microsoft.DiaSymReader" Version="2.0.0">
       <Uri>https://github.com/dotnet/symreader</Uri>
@@ -131,9 +131,9 @@
       <Uri>https://github.com/dotnet/roslyn</Uri>
       <Sha>411469b8cd5e1ac891644ef6e3bf5cc8fa7943cc</Sha>
     </Dependency>
-    <Dependency Name="Microsoft.DotNet.Helix.Sdk" Version="10.0.0-beta.26611.9">
+    <Dependency Name="Microsoft.DotNet.Helix.Sdk" Version="10.0.0-beta.26614.2">
       <Uri>https://github.com/dotnet/arcade</Uri>
-      <Sha>24d9b26db1959c31226bf8958137363599a66131</Sha>
+      <Sha>3d2e2ce22e71259a0dbbf8df2ec5a5ebe7fd3e6d</Sha>
     </Dependency>
     <!-- Entries below are necessary for source-build. This allows the packages to be retrieved from previously-source-built
          artifacts and flow in as dependencies of the packages produced by roslyn. -->
