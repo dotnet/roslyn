@@ -12,8 +12,12 @@ namespace Microsoft.NET.ProjectData.Tasks;
 /// Validates that evaluated package references agree with the resolved restore graph and that
 /// resolved package folders still exist.
 /// </summary>
-public sealed class ValidateProjectDataPackagesTask : Microsoft.Build.Utilities.Task
+[MSBuildMultiThreadableTask]
+public sealed class ValidateProjectDataPackagesTask : Microsoft.Build.Utilities.Task, IMultiThreadableTask
 {
+	/// <inheritdoc/>
+	public TaskEnvironment TaskEnvironment { get; set; } = TaskEnvironment.Fallback;
+
 	[Required]
 	public string ProjectFilePath { get; set; } = string.Empty;
 
@@ -282,7 +286,7 @@ public sealed class ValidateProjectDataPackagesTask : Microsoft.Build.Utilities.
 					this.ProjectFilePath,
 					resolvedPackage.ItemSpec);
 			}
-			else if (!Directory.Exists(packagePath))
+			else if (!Directory.Exists(this.TaskEnvironment.GetAbsolutePath(packagePath)))
 			{
 				this.Log.LogError(
 					"ProjectData: cannot write project data for '{0}' because package files are missing: {1} at {2}. Run restore successfully before ProjectDataBuild.",
@@ -319,7 +323,7 @@ public sealed class ValidateProjectDataPackagesTask : Microsoft.Build.Utilities.
 
 		try
 		{
-			using FileStream stream = File.OpenRead(this.AssetsFile);
+			using FileStream stream = File.OpenRead(this.TaskEnvironment.GetAbsolutePath(this.AssetsFile));
 			using JsonDocument assetsFile = JsonDocument.Parse(stream);
 			if (!TryGetProperty(assetsFile.RootElement, "project", out JsonElement project) ||
 				!TryGetProperty(project, "frameworks", out JsonElement frameworks) ||

@@ -2,6 +2,7 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for more information.
 
+using System.Diagnostics.CodeAnalysis;
 using System.Text;
 
 namespace Microsoft.NET.ProjectData.Tasks;
@@ -13,6 +14,7 @@ namespace Microsoft.NET.ProjectData.Tasks;
 /// <c>---</c> separators. Invoked from the outer multi-TFM build after all
 /// inner builds have completed.
 /// </summary>
+[SuppressMessage("MSBuild.TaskAuthoring", "MSBuildTask0005", Justification = "Callers resolve every path against TaskEnvironment before calling into this type, so its file-system APIs only see absolute paths.")]
 internal static class ProjectDataMerger
 {
 	// The major version this merger emits, parsed once from the canonical version header. Used to

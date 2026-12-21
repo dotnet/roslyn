@@ -7,3 +7,20 @@ dotnet_diagnostic.CS1591.severity = none
 
 # VSTHRD012: Provide JoinableTaskFactory where allowed
 dotnet_diagnostic.VSTHRD012.severity = none
+
+[*.csproj]
+# Keep MSBuild's current built-in BuildCheck rules visible in ProjectData builds.
+build_check.BC0101.severity = warning
+build_check.BC0102.severity = warning
+build_check.BC0103.severity = warning
+build_check.BC0104.severity = warning
+build_check.BC0105.severity = warning
+build_check.BC0106.severity = warning
+build_check.BC0107.severity = warning
+build_check.BC0108.severity = warning
+build_check.BC0201.severity = warning
+build_check.BC0202.severity = warning
+build_check.BC0203.severity = warning
+build_check.BC0301.severity = warning
+build_check.BC0302.severity = warning
+build_check.BC0303.severity = warning

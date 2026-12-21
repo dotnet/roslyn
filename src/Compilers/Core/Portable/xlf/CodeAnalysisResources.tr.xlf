@@ -44,7 +44,7 @@
       </trans-unit>
       <trans-unit id="CompilationCacheHitMessage">
         <source>Compilation result restored from cache.</source>
-        <target state="new">Compilation result restored from cache.</target>
+        <target state="translated">Derleme sonucu önbellekten geri yüklendi.</target>
         <note />
       </trans-unit>
       <trans-unit id="CompilationNotAvailableInPreCompilationPhase">
@@ -670,12 +670,12 @@
       </trans-unit>
       <trans-unit id="WRN_InvalidGlobalSectionName">
         <source>Global analyzer config section name '{0}' is invalid as it is not a literal file path. Section will be ignored. Section was declared in file: '{1}'</source>
-        <target state="needs-review-translation">Genel çözümleyici yapılandırması bölümü adı ('{0}') mutlak bir yol olmadığından geçersiz. Bölüm yoksayılacak. Bölüm '{1}' dosyasında bildirildi</target>
+        <target state="translated">Genel çözümleyici yapılandırma bölümü adı '{0}' sabit bir dosya yolu olmadığından geçersiz. Bölüm yoksayılacak. Bölüm dosyada bildirildi: '{1}'</target>
         <note>{0}: invalid section name, {1} path to global config</note>
       </trans-unit>
       <trans-unit id="WRN_InvalidGlobalSectionName_Title">
         <source>Global analyzer config section name is invalid as it is not a literal file path. Section will be ignored.</source>
-        <target state="needs-review-translation">Genel çözümleyici yapılandırması bölümü adı mutlak bir yol olmadığından geçersiz. Bölüm yoksayılacak.</target>
+        <target state="translated">Genel çözümleyici yapılandırma bölümü adı sabit bir dosya yolu olmadığından geçersiz. Bölüm yoksayılacak.</target>
         <note />
       </trans-unit>
       <trans-unit id="WRN_InvalidSeverityInAnalyzerConfig">

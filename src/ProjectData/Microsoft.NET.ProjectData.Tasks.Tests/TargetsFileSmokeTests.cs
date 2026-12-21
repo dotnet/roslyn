@@ -64,6 +64,177 @@ public sealed class TargetsFileSmokeTests : IDisposable
 	}
 
 	[Fact]
+	public async Task MultiThreadedBuild_WritesEachProjectFromItsOwnDirectory()
+	{
+		string targetsFile = System.Security.SecurityElement.Escape(TargetsFile)!;
+		foreach (string name in new[] { "First", "Second" })
+		{
+			string directory = Path.Combine(this.workDir, name);
+			Directory.CreateDirectory(directory);
+			File.WriteAllText(
+				Path.Combine(directory, name + ".proj"),
+				$$"""
+				<Project>
+				  <Import Project="{{targetsFile}}" />
+				  <ItemGroup>
+				    <Source Include="Program.cs" />
+				  </ItemGroup>
+				  <Target Name="Build">
+				    <Microsoft.NET.ProjectData.Tasks.WriteProjectDataSliceTask
+				      ProjectFilePath="$(MSBuildProjectFullPath)"
+				      OutputPath="obj/cache.lscache"
+				      IntermediateOutputPath="obj/staging"
+				      CommandLineArguments="/noconfig"
+				      SourceFiles="@(Source)"
+				      WriteHeader="true">
+				      <Output TaskParameter="Succeeded" PropertyName="_WriteSucceeded" />
+				    </Microsoft.NET.ProjectData.Tasks.WriteProjectDataSliceTask>
+				    <Error Condition="'$(_WriteSucceeded)' != 'true'" Text="ProjectData write did not succeed." />
+				  </Target>
+				</Project>
+				""");
+		}
+
+		string projectFile = Path.Combine(this.workDir, "Build.proj");
+		File.WriteAllText(
+			projectFile,
+			"""
+			<Project>
+			  <Target Name="Build">
+			    <MSBuild Projects="First/First.proj;Second/Second.proj" Targets="Build" BuildInParallel="true" />
+			  </Target>
+			</Project>
+			""");
+		ProcessResult result = await RunDotnetMsbuildAsync(
+			projectFile,
+			extraArgs:
+			[
+				"/t:Build",
+				"/m:2",
+				"/mt",
+				"/nr:false",
+				"/warnaserror:MSB4286;MSB4287;MSB4288",
+			],
+			wireProjectDataTargets: false);
+
+		Assert.True(result.ExitCode == 0, result.Output);
+		foreach (string name in new[] { "First", "Second" })
+		{
+			string content = File.ReadAllText(Path.Combine(this.workDir, name, "obj", "cache.lscache"));
+			Assert.Contains($"project={name}.proj\n", content);
+			Assert.Contains("Program.cs", content);
+		}
+
+		Assert.False(File.Exists(Path.Combine(this.workDir, "obj", "cache.lscache")));
+	}
+
+	/// <summary>
+	/// Runs the shipped targets for several SDK projects under <c>/m /mt</c>, through both the opt-in
+	/// <c>Build</c> and the <c>ProjectDataBuild</c> entry points, so that every ProjectData task runs.
+	/// MSBuild's strict multithreaded mode moves the process working directory to a sentinel, and the
+	/// MSB4286-MSB4288 diagnostics are errors, so a task depending on process state fails the build.
+	/// The diagnostic log must also show each task ran without being dispatched to an external task host.
+	/// </summary>
+	[Fact]
+	public async Task MultiThreadedBuild_RunsShippedTasksInProcessForEachProject()
+	{
+		string app = this.WriteMultiThreadedTestProject("App", "<TargetFrameworks>net11.0;net11.0-windows</TargetFrameworks>");
+		string lib = this.WriteMultiThreadedTestProject("Lib", "<TargetFramework>net11.0</TargetFramework>");
+		string excluded = this.WriteMultiThreadedTestProject("Excluded", "<TargetFramework>net11.0</TargetFramework><ExcludeFromBuild>true</ExcludeFromBuild>");
+		string solution = Path.Combine(this.workDir, "Solution.slnx");
+		File.WriteAllText(
+			solution,
+			"""
+			<Solution>
+			  <Project Path="App/App.csproj" />
+			  <Project Path="Lib/Lib.csproj" />
+			  <Project Path="Excluded/Excluded.csproj" />
+			</Solution>
+			""");
+		string additionalTargets = Path.Combine(this.workDir, "Additional.targets");
+		File.WriteAllText(additionalTargets, "<Project />");
+		string receiptDirectory = Path.Combine(this.workDir, "receipts");
+		const string attemptId = "mt-attempt";
+		string[] multiThreadedArgs = ["/m:2", "/mt", "/nr:false", "/warnaserror:MSB4286;MSB4287;MSB4288"];
+
+		string buildLog = Path.Combine(this.workDir, "build.log");
+		ProcessResult build = await RunDotnetMsbuildAsync(
+			solution,
+			extraArgs: [.. multiThreadedArgs, "/p:EnableProjectDataOnBuild=true", $"/flp:v=diag;logfile={buildLog}"],
+			useBuildCommand: true);
+		Assert.True(build.ExitCode == 0, build.Output);
+
+		string projectDataBuildLog = Path.Combine(this.workDir, "projectdatabuild.log");
+		ProcessResult projectDataBuild = await RunDotnetMsbuildAsync(
+			solution,
+			extraArgs:
+			[
+				.. multiThreadedArgs,
+				"/t:ProjectDataBuild",
+				"/p:DesignTimeBuild=true",
+				"/p:BuildingProject=false",
+				"/p:SkipCompilerExecution=true",
+				$"/p:CSharpDevKitAdditionalProjectDataTargets={additionalTargets}",
+				$"/p:ProjectDataBuildReceiptDirectory={receiptDirectory}",
+				$"/p:ProjectDataBuildReceiptAttemptId={attemptId}",
+				$"/flp:v=diag;logfile={projectDataBuildLog}",
+			]);
+		Assert.True(projectDataBuild.ExitCode == 0, projectDataBuild.Output);
+
+		string log = File.ReadAllText(buildLog) + File.ReadAllText(projectDataBuildLog);
+		Assert.Contains("Multi-threaded strict mode is enabled", log);
+		foreach (string taskName in new[]
+		{
+			nameof(WriteProjectDataSliceTask),
+			nameof(MergeProjectDataSlicesTask),
+			nameof(WriteUnsupportedProjectDataMarkerTask),
+			nameof(ValidateProjectDataPackagesTask),
+			nameof(WriteProjectDataBuildReceiptTask),
+			nameof(GetProjectDataBuildProjectIdTask),
+			nameof(GetProjectDataCachePathTask),
+		})
+		{
+			string fullName = "Microsoft.NET.ProjectData.Tasks." + taskName;
+			Assert.Contains($"Task \"{fullName}\"", log);
+			Assert.DoesNotContain($"Launching task \"{fullName}\"", log);
+			Assert.DoesNotContain($"Task \"{fullName}\" ran in TaskHost", log);
+		}
+
+		string cacheRoot = GetTestCacheRoot(solution);
+		string appCache = File.ReadAllText(GetCachePath(app, cacheRoot, unsupportedMarker: false)).Replace("\r\n", "\n");
+		Assert.Contains("TargetFramework=net11.0\n", appCache);
+		Assert.Contains("TargetFramework=net11.0-windows\n", appCache);
+		Assert.Contains("TargetFramework=net11.0\n", File.ReadAllText(GetCachePath(lib, cacheRoot, unsupportedMarker: false)).Replace("\r\n", "\n"));
+		Assert.Contains("reason=ExcludeFromBuildTrue", File.ReadAllText(GetCachePath(excluded, cacheRoot, unsupportedMarker: true)));
+		Assert.False(File.Exists(GetCachePath(excluded, cacheRoot, unsupportedMarker: false)));
+		foreach (string project in new[] { app, lib, excluded })
+		{
+			Assert.True(ProjectDataBuildReceipt.TryRead(receiptDirectory, attemptId, project, out _), $"Expected a receipt for {project}.");
+		}
+
+		Assert.False(Directory.Exists(Path.Combine(this.workDir, "obj")), "No task should resolve project-relative paths against the solution directory.");
+	}
+
+	private string WriteMultiThreadedTestProject(string name, string properties)
+	{
+		string directory = Path.Combine(this.workDir, name);
+		Directory.CreateDirectory(directory);
+		string projectFile = Path.Combine(directory, name + ".csproj");
+		File.WriteAllText(
+			projectFile,
+			$$"""
+			<Project>
+			  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
+			  <PropertyGroup>
+			    {{properties}}
+			  </PropertyGroup>
+			  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
+			</Project>
+			""");
+		return projectFile;
+	}
+
+	[Fact]
 	public async Task SingleTfmProject_EvaluatesProjectDataPathNextToCsproj()
 	{
 		string projectFile = this.WriteProject("App.csproj", multiTargeting: false, writeAssetsFile: false);
@@ -4168,11 +4339,14 @@ $@"<Project Sdk=""Microsoft.NET.Sdk"">
 		=> GetCachePath(projectFile, unsupportedMarker: true);
 
 	private static string GetCachePath(string projectFile, bool unsupportedMarker)
+		=> GetCachePath(projectFile, GetTestCacheRoot(projectFile), unsupportedMarker);
+
+	private static string GetCachePath(string projectFile, string cacheRoot, bool unsupportedMarker)
 	{
 		string? previous = Environment.GetEnvironmentVariable("DOTNET_PROJECTDATA_CACHE_DIR");
 		try
 		{
-			Environment.SetEnvironmentVariable("DOTNET_PROJECTDATA_CACHE_DIR", GetTestCacheRoot(projectFile));
+			Environment.SetEnvironmentVariable("DOTNET_PROJECTDATA_CACHE_DIR", cacheRoot);
 			return unsupportedMarker
 				? UnsupportedProjectDataMarker.GetMarkerFilePath(projectFile)
 				: UserFolderCachePath.Compute(projectFile);

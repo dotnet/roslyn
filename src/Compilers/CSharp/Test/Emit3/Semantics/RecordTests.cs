@@ -1522,6 +1522,197 @@ public unsafe record C
                 );
         }
 
+        [Fact]
+        [WorkItem("https://github.com/dotnet/roslyn/issues/86722")]
+        public void PrintMembers_RefStructComputedProperty()
+        {
+            var src = """
+                public ref struct RefLike { }
+                public ref struct RefLikeWithToString { public override string ToString() => "ok"; }
+
+                public record C
+                {
+                    public RefLike P1 => default;
+                    public RefLikeWithToString P2 => default;
+                    public RefLike P3 { get => default; }
+                    internal RefLike P4 => default;
+                }
+
+                public record D : C
+                {
+                    public RefLike P5 => default;
+                }
+
+                public record struct S
+                {
+                    public RefLike P6 => default;
+                }
+                """;
+
+            var comp = CreateCompilation(src);
+            comp.VerifyDiagnostics();
+            comp.VerifyEmitDiagnostics(
+                // (6,20): error CS9407: Record member 'C.PrintMembers(StringBuilder)' must be declared explicitly because property 'C.P1' has type 'RefLike', which is a ref struct or a type parameter allowing ref structs that cannot be printed automatically unless it overrides ToString.
+                //     public RefLike P1 => default;
+                Diagnostic(ErrorCode.ERR_RecordPrintMembersRefStructProperty, "P1").WithArguments("C.PrintMembers(System.Text.StringBuilder)", "C.P1", "RefLike").WithLocation(6, 20),
+                // (8,20): error CS9407: Record member 'C.PrintMembers(StringBuilder)' must be declared explicitly because property 'C.P3' has type 'RefLike', which is a ref struct or a type parameter allowing ref structs that cannot be printed automatically unless it overrides ToString.
+                //     public RefLike P3 { get => default; }
+                Diagnostic(ErrorCode.ERR_RecordPrintMembersRefStructProperty, "P3").WithArguments("C.PrintMembers(System.Text.StringBuilder)", "C.P3", "RefLike").WithLocation(8, 20),
+                // (14,20): error CS9407: Record member 'D.PrintMembers(StringBuilder)' must be declared explicitly because property 'D.P5' has type 'RefLike', which is a ref struct or a type parameter allowing ref structs that cannot be printed automatically unless it overrides ToString.
+                //     public RefLike P5 => default;
+                Diagnostic(ErrorCode.ERR_RecordPrintMembersRefStructProperty, "P5").WithArguments("D.PrintMembers(System.Text.StringBuilder)", "D.P5", "RefLike").WithLocation(14, 20),
+                // (19,20): error CS9407: Record member 'S.PrintMembers(StringBuilder)' must be declared explicitly because property 'S.P6' has type 'RefLike', which is a ref struct or a type parameter allowing ref structs that cannot be printed automatically unless it overrides ToString.
+                //     public RefLike P6 => default;
+                Diagnostic(ErrorCode.ERR_RecordPrintMembersRefStructProperty, "P6").WithArguments("S.PrintMembers(System.Text.StringBuilder)", "S.P6", "RefLike").WithLocation(19, 20)
+                );
+        }
+
+        [Fact]
+        [WorkItem("https://github.com/dotnet/roslyn/issues/86722")]
+        public void PrintMembers_RefStructComputedProperty_ToStringOverridden()
+        {
+            var src = """
+                public ref struct RefLike { public override string ToString() => "ok"; }
+
+                public record C
+                {
+                    public RefLike P1 => default;
+                }
+
+                public record struct S
+                {
+                    public RefLike P2 => default;
+                }
+
+                public class Program
+                {
+                    public static void Main()
+                    {
+                        System.Console.Write(new C().ToString());
+                        System.Console.Write(" ");
+                        System.Console.Write(new S().ToString());
+                    }
+                }
+                """;
+
+            var comp = CreateCompilation(src, options: TestOptions.ReleaseExe);
+            CompileAndVerify(comp, expectedOutput: "C { P1 = ok } S { P2 = ok }", verify: Verification.FailsILVerify with { ILVerifyMessage = """
+                [get_P1]: Return type is ByRef, TypedReference, ArgHandle, or ArgIterator. { Offset = 0x9 }
+                [get_P2]: Return type is ByRef, TypedReference, ArgHandle, or ArgIterator. { Offset = 0x9 }
+                """ }).VerifyDiagnostics();
+        }
+
+        [Fact]
+        [WorkItem("https://github.com/dotnet/roslyn/issues/86722")]
+        public void PrintMembers_RefStructComputedProperty_MissingObjectToString()
+        {
+            var src = """
+                public ref struct RefLike { }
+
+                public record C
+                {
+                    public RefLike P => default;
+                }
+                """;
+
+            var comp = CreateCompilation(src);
+            comp.MakeMemberMissing(SpecialMember.System_Object__ToString);
+            comp.VerifyEmitDiagnostics(
+                // (3,1): error CS0656: Missing compiler required member 'System.Object.ToString'
+                // public record C
+                Diagnostic(ErrorCode.ERR_MissingPredefinedMember, @"public record C
+{
+    public RefLike P => default;
+}").WithArguments("System.Object", "ToString").WithLocation(3, 1),
+                // (3,1): error CS0656: Missing compiler required member 'System.Object.ToString'
+                // public record C
+                Diagnostic(ErrorCode.ERR_MissingPredefinedMember, @"public record C
+{
+    public RefLike P => default;
+}").WithArguments("System.Object", "ToString").WithLocation(3, 1),
+                // (3,15): error CS8869: 'C.ToString()' does not override expected method from 'object'.
+                // public record C
+                Diagnostic(ErrorCode.ERR_DoesNotOverrideMethodFromObject, "C").WithArguments("C.ToString()").WithLocation(3, 15)
+                );
+        }
+
+        [Theory]
+        [InlineData("public", "Display")]
+        [InlineData("family", "ToString")]
+        [WorkItem("https://github.com/dotnet/roslyn/issues/86722")]
+        public void PrintMembers_RefStructComputedProperty_ToStringOverrideRenamedOrNonPublic(string accessibility, string methodName)
+        {
+            var ilSource = $$"""
+                .class public sequential ansi sealed beforefieldinit RefLike extends [mscorlib]System.ValueType
+                {
+                    .custom instance void [mscorlib]System.Runtime.CompilerServices.IsByRefLikeAttribute::.ctor() = (01 00 00 00)
+
+                    .method {{accessibility}} hidebysig virtual instance string {{methodName}}() cil managed
+                    {
+                        .override method instance string [mscorlib]System.ValueType::ToString()
+                        .maxstack 1
+                        ldstr "ok"
+                        ret
+                    }
+                }
+                """;
+            var src = """
+                var refLike = new RefLike();
+                refLike.ToString();
+
+                public record C
+                {
+                    public RefLike P => default;
+                }
+                """;
+
+            var comp = CreateCompilationWithIL(src, ilSource, targetFramework: TargetFramework.Net100);
+            comp.VerifyEmitDiagnostics(
+                // (2,1): error CS0029: Cannot implicitly convert type 'RefLike' to 'System.ValueType'
+                // refLike.ToString();
+                Diagnostic(ErrorCode.ERR_NoImplicitConv, "refLike").WithArguments("RefLike", "System.ValueType").WithLocation(2, 1),
+                // (6,20): error CS9407: Record member 'C.PrintMembers(StringBuilder)' must be declared explicitly because property 'C.P' has type 'RefLike', which is a ref struct or a type parameter allowing ref structs that cannot be printed automatically unless it overrides ToString.
+                //     public RefLike P => default;
+                Diagnostic(ErrorCode.ERR_RecordPrintMembersRefStructProperty, "P").WithArguments("C.PrintMembers(System.Text.StringBuilder)", "C.P", "RefLike").WithLocation(6, 20));
+        }
+
+        [Fact]
+        [WorkItem("https://github.com/dotnet/roslyn/issues/86722")]
+        public void PrintMembers_RefStructComputedProperty_ExplicitPrintMembers()
+        {
+            var src = """
+                public ref struct RefLike { }
+
+                public record C
+                {
+                    public RefLike P1 => default;
+                    protected virtual bool PrintMembers(System.Text.StringBuilder builder) => false;
+                }
+
+                public record struct S
+                {
+                    public RefLike P2 => default;
+                    private bool PrintMembers(System.Text.StringBuilder builder) => false;
+                }
+
+                public class Program
+                {
+                    public static void Main()
+                    {
+                        System.Console.Write(new C().ToString());
+                        System.Console.Write(" ");
+                        System.Console.Write(new S().ToString());
+                    }
+                }
+                """;
+
+            var comp = CreateCompilation(src, options: TestOptions.ReleaseExe);
+            CompileAndVerify(comp, expectedOutput: "C { } S { }", verify: Verification.FailsILVerify with { ILVerifyMessage = """
+                [get_P1]: Return type is ByRef, TypedReference, ArgHandle, or ArgIterator. { Offset = 0x9 }
+                [get_P2]: Return type is ByRef, TypedReference, ArgHandle, or ArgIterator. { Offset = 0x9 }
+                """ }).VerifyDiagnostics();
+        }
+
         [Fact, WorkItem(48584, "https://github.com/dotnet/roslyn/issues/48584")]
         public void RecordProperties_11_UnreadPositionalParameter()
         {

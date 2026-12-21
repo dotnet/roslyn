@@ -57,6 +57,9 @@ internal sealed partial class InProcRemoteHostClient : RemoteHostClient
 
     public RemoteHostTestData TestData => _inprocServices.TestData;
 
+    public void ReplaceRemoteBrokeredService(BrokeredServiceBase.IFactory serviceFactory)
+        => _inprocServices.ReplaceRemoteBrokeredService(serviceFactory);
+
     public override RemoteServiceConnection<T> CreateConnection<T>(object? callbackTarget) where T : class
     {
         var descriptor = ServiceDescriptors.Instance.GetServiceDescriptor(typeof(T));
@@ -232,6 +235,13 @@ internal sealed partial class InProcRemoteHostClient : RemoteHostClient
         {
             var moniker = ServiceDescriptors.Instance.GetServiceDescriptorForServiceFactory(serviceFactory.ServiceType).Moniker;
             _remoteBrokeredServicesMap.Add(moniker, serviceFactory);
+        }
+
+        public void ReplaceRemoteBrokeredService(BrokeredServiceBase.IFactory serviceFactory)
+        {
+            var moniker = ServiceDescriptors.Instance.GetServiceDescriptorForServiceFactory(serviceFactory.ServiceType).Moniker;
+            Contract.ThrowIfFalse(_remoteBrokeredServicesMap.ContainsKey(moniker));
+            _remoteBrokeredServicesMap[moniker] = serviceFactory;
         }
 
         public object CreateBrokeredService(ServiceRpcDescriptor descriptor, IDuplexPipe pipe, ServiceActivationOptions options)

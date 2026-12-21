@@ -12,13 +12,12 @@ using Microsoft.VisualStudio.Text.Editor;
 using Microsoft.VisualStudio.TextManager.Interop;
 using Moq;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace Microsoft.VisualStudio.Razor;
 
 public class RazorLSPTextViewConnectionListenerTest(ITestOutputHelper testOutput) : ToolingTestBase(testOutput)
 {
-    [UITheory]
+    [Theory]
     [InlineData(false, false, false)]
     [InlineData(false, false, true)]
     [InlineData(false, true, false)]

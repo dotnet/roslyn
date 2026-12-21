@@ -44,7 +44,7 @@ internal sealed record PositionalParameterInfo(
         var symbols = properties.SelectAsArray(p => semanticModel.GetRequiredDeclaredSymbol(p, cancellationToken));
 
         // add inherited properties from a potential base record first
-        var inheritedProperties = GetInheritedPositionalParams(type, cancellationToken);
+        var inheritedProperties = GetInheritedPositionalParams(type);
         resultBuilder.AddRange(inheritedProperties.Select(property => new PositionalParameterInfo(
             Declaration: null,
             property,
@@ -71,15 +71,13 @@ internal sealed record PositionalParameterInfo(
         return resultBuilder.ToImmutableAndClear();
     }
 
-    public static ImmutableArray<IPropertySymbol> GetInheritedPositionalParams(
-        INamedTypeSymbol currentType,
-        CancellationToken cancellationToken)
+    public static ImmutableArray<IPropertySymbol> GetInheritedPositionalParams(INamedTypeSymbol currentType)
     {
         var baseType = currentType.BaseType;
         if (baseType != null && baseType.TryGetPrimaryConstructor(out var basePrimary))
         {
             return basePrimary.Parameters
-                .Select(param => param.GetAssociatedSynthesizedRecordProperty(cancellationToken))
+                .Select(param => param.GetAssociatedSynthesizedRecordProperty())
                 .WhereNotNull()
                 .AsImmutable();
         }

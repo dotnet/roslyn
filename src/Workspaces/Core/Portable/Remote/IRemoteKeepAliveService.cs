@@ -56,8 +56,7 @@ internal sealed class RemoteKeepAliveSession : IDisposable
     }
 
     /// <summary>
-    /// Creates and fully establishes a keep-alive session. Returns only after the solution is confirmed to be
-    /// pinned on the OOP side.
+    /// Creates a keep-alive session. Returns once the solution is pinned on the OOP side, or once pinning has failed.
     /// </summary>
     /// <remarks>
     /// <para>This method coordinates two concurrent OOP calls:</para>
@@ -68,6 +67,8 @@ internal sealed class RemoteKeepAliveSession : IDisposable
     /// syncing. This call is awaited, ensuring the solution is pinned before returning to the caller.</item>
     /// </list>
     /// <para>The two calls share <see cref="SessionId"/> so the OOP side can correlate them.</para>
+    /// <para>If either call fails, the failure has already been reported by <c>TryInvokeAsync</c>, and the session is
+    /// returned without anything pinned.</para>
     /// </remarks>
     private static async Task<RemoteKeepAliveSession> StartSessionAsync(
         SolutionCompilationState compilationState,
@@ -116,13 +117,17 @@ internal sealed class RemoteKeepAliveSession : IDisposable
             }
             catch (Exception ex) when (FatalError.ReportAndCatchUnlessCanceled(ex))
             {
-                // Non-cancellation exceptions indicate a catastrophic failure (e.g., broken OOP connection).
-                // We must dispose the session to:
-                // 1. Cancel KeepAliveTokenSource, which is linked into WaitForSessionIdAsync's token
-                // 2. Unblock WaitForSessionIdAsync so it doesn't hang forever
+            }
+            finally
+            {
+                // We either ended up here because:
                 //
-                // Cancellation exceptions are expected and normal - they occur when the session is properly
-                // disposed, which cancels KeepAliveTokenSource and allows KeepAliveAsync to return.
+                // - KeepAliveAsync completed successfully (so we're done),
+                // - TryInvokeAsync failed (at which point we need to give up on creating a session), or
+                // - we caught some other exception (at which point we need to give up on creating a session)
+                //
+                // In each case, we're done here and can dispose this, so we don't have any further waiting happening in case
+                // WaitForSessionIdAsync is still running.
                 session.Dispose();
 
                 // Don't rethrow: this is fire-and-forget. Errors were already reported via FatalError above.
@@ -148,25 +153,31 @@ internal sealed class RemoteKeepAliveSession : IDisposable
                     session.KeepAliveTokenSource.Token,
                     callerCancellationToken);
 
+                // If this fails, TryInvokeAsync has already reported it. Pinning is only an optimization, so the
+                // caller still gets the session and its own OOP calls handle failures as usual.
                 await client.TryInvokeAsync<IRemoteKeepAliveService>(
                     compilationState,
                     projectId,
                     (service, _, cancellationToken) => service.WaitForSessionIdAsync(session.SessionId, cancellationToken),
                     linkedTokenSource.Token).ConfigureAwait(false);
             }
+            catch (OperationCanceledException) when (session.KeepAliveTokenSource.IsCancellationRequested)
+            {
+                // InvokeKeepAliveAsync failed and disposed the session. That failure was already reported, so return
+                // the session without anything pinned.
+            }
             catch
             {
-                // Any failure means we can't establish the session. The three lines below handle all cases:
+                // The caller canceled, or something unexpected failed. The caller won't receive the session, so:
                 //
-                // 1. Dispose(): Always clean up. The caller won't receive the session, so we must release it.
-                //    This also cancels KeepAliveTokenSource, which unblocks InvokeKeepAliveAsync if it's still running.
+                // 1. Dispose(): Clean up the session. This also cancels KeepAliveTokenSource, which unblocks
+                //    InvokeKeepAliveAsync if it's still running.
                 //
                 // 2. ThrowIfCancellationRequested(): If the caller's token caused the cancellation, rethrow with
                 //    that token to maintain proper cancellation semantics (the exception's CancellationToken
                 //    property should match what the caller passed in). This is a no-op if the caller didn't cancel.
                 //
-                // 3. throw: For all other failures (e.g., KeepAliveTokenSource canceled due to InvokeKeepAliveAsync
-                //    failing, or a non-cancellation exception), propagate the original exception.
+                // 3. throw: Propagate any other unexpected exception.
                 session.Dispose();
                 callerCancellationToken.ThrowIfCancellationRequested();
                 throw;
@@ -239,8 +250,8 @@ internal sealed class RemoteKeepAliveSession : IDisposable
     /// to be established on the OOP side.
     /// </summary>
     /// <remarks>
-    /// <para>Use this overload only when async code is not possible (e.g., in constructors). For guaranteed session
-    /// establishment, use <see cref="CreateAsync(Solution, CancellationToken)"/> instead.</para>
+    /// <para>Use this overload only when async code is not possible (e.g., in constructors). To wait for the session
+    /// to be established, use <see cref="CreateAsync(Solution, CancellationToken)"/> instead.</para>
     /// <para>Because this method doesn't wait for establishment, subsequent OOP calls may not benefit from the
     /// pinned solution if they race ahead of the keep-alive setup. In practice this is rare, but callers requiring
     /// guaranteed consistency must use the async overloads.</para>
@@ -250,12 +261,15 @@ internal sealed class RemoteKeepAliveSession : IDisposable
         => new(solution.CompilationState, listener);
 
     /// <summary>
-    /// Creates a keep-alive session, returning only after the session is fully established on the OOP side.
+    /// Creates a keep-alive session, returning once the session is established on the OOP side.
     /// </summary>
     /// <remarks>
-    /// All subsequent OOP calls made while this session is alive will see the same pinned solution instance,
+    /// <para>All subsequent OOP calls made while this session is alive will see the same pinned solution instance,
     /// provided they pass matching solution/project-cone data. Mismatched calls (e.g., session created for full
-    /// solution but call made for project-cone) will not benefit from the pinning.
+    /// solution but call made for project-cone) will not benefit from the pinning.</para>
+    /// <para>Pinning is best-effort: if the session can't be established, the failure is reported and a session that
+    /// pins nothing is returned. Cancellation of <paramref name="cancellationToken"/> is the only expected
+    /// exception.</para>
     /// </remarks>
     public static Task<RemoteKeepAliveSession> CreateAsync(Solution solution, CancellationToken cancellationToken)
         => CreateAsync(solution, projectId: null, cancellationToken);

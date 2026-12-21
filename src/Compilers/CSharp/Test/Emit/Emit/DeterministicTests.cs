@@ -331,11 +331,7 @@ namespace N
         [MemberData(nameof(PdbFormats))]
         public void CompareAllBytesEmitted_Release(DebugInformationFormat pdbFormat)
         {
-            // Disable for PDB due to flakiness https://github.com/dotnet/roslyn/issues/41626
-            if (pdbFormat == DebugInformationFormat.Pdb)
-            {
-                return;
-            }
+            Assert.SkipWhen(pdbFormat == DebugInformationFormat.Pdb, "Disabled for PDB due to flakiness: https://github.com/dotnet/roslyn/issues/41626");
 
             var result1 = EmitDeterministic(CompareAllBytesEmitted_Source, Platform.AnyCpu32BitPreferred, pdbFormat, optimize: true);
             var result2 = EmitDeterministic(CompareAllBytesEmitted_Source, Platform.AnyCpu32BitPreferred, pdbFormat, optimize: true);
@@ -358,11 +354,7 @@ namespace N
         [MemberData(nameof(PdbFormats))]
         public void CompareAllBytesEmitted_Debug(DebugInformationFormat pdbFormat)
         {
-            // Disable for PDB due to flakiness https://github.com/dotnet/roslyn/issues/41626
-            if (pdbFormat == DebugInformationFormat.Pdb)
-            {
-                return;
-            }
+            Assert.SkipWhen(pdbFormat == DebugInformationFormat.Pdb, "Disabled for PDB due to flakiness: https://github.com/dotnet/roslyn/issues/41626");
 
             var result1 = EmitDeterministic(CompareAllBytesEmitted_Source, Platform.AnyCpu32BitPreferred, pdbFormat, optimize: false);
             var result2 = EmitDeterministic(CompareAllBytesEmitted_Source, Platform.AnyCpu32BitPreferred, pdbFormat, optimize: false);

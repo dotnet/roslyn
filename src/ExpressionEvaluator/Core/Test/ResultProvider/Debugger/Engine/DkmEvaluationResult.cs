@@ -21,6 +21,7 @@ namespace Microsoft.VisualStudio.Debugger.Evaluation
         public readonly string FullName;
         public readonly DkmEvaluationResultFlags Flags;
         public readonly string Type;
+        public readonly DkmEvaluationResultGroupKind GroupKind;
 
         internal DkmEvaluationResult(
             DkmInspectionContext InspectionContext,
@@ -29,7 +30,8 @@ namespace Microsoft.VisualStudio.Debugger.Evaluation
             string FullName,
             DkmEvaluationResultFlags Flags,
             string Type,
-            DkmDataItem DataItem)
+            DkmDataItem DataItem,
+            DkmEvaluationResultGroupKind GroupKind = DkmEvaluationResultGroupKind.None)
         {
             this.InspectionContext = InspectionContext;
             this.StackFrame = StackFrame;
@@ -37,6 +39,7 @@ namespace Microsoft.VisualStudio.Debugger.Evaluation
             this.FullName = FullName;
             this.Flags = Flags;
             this.Type = Type;
+            this.GroupKind = GroupKind;
 
             if (DataItem != null)
             {
