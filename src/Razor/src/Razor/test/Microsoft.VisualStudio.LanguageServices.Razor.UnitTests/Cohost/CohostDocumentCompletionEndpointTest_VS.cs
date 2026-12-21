@@ -388,8 +388,10 @@ public partial class CohostDocumentCompletionEndpointTest
         Assert.NotNull(result);
         var snippetItem = Assert.Single(result.Items, static item => item.Label == "iframe" && item.Kind == CompletionItemKind.Snippet);
 
-        // Typing a space after a snippet shortcut in text content shouldn't commit the snippet
-        var commitCharacters = snippetItem.CommitCharacters ?? result.CommitCharacters?.First ?? result.ItemDefaults?.CommitCharacters ?? [];
+        // Typing a space after a snippet shortcut in text content shouldn't commit the snippet. Without an
+        // override, VS falls back to the server's AllCommitCharacters, which includes space.
+        var commitCharacters = snippetItem.CommitCharacters ?? result.CommitCharacters?.First ?? result.ItemDefaults?.CommitCharacters;
+        Assert.NotNull(commitCharacters);
         Assert.DoesNotContain(" ", commitCharacters);
     }
 
