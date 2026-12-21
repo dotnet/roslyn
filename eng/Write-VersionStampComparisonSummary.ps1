@@ -1,0 +1,135 @@
+[CmdletBinding()]
+param(
+  [Parameter(Mandatory)][string] $EvidenceRoot,
+  [Parameter(Mandatory)][string] $OutputDirectory,
+  [string] $JobStatus,
+  [string] $OfficialBuildId,
+  [string] $OfficialBuildNumber,
+  [string] $OfficialSourceVersion,
+  [string] $PipelineSourceVersion
+)
+
+# Writes a small, always-uploaded summary of a version stamping comparison run. It must not
+# assume any earlier step succeeded: whatever evidence exists is summarized, and anything
+# missing is reported as not run.
+Set-StrictMode -Version Latest
+$ErrorActionPreference = 'Stop'
+$maxListed = 25
+[void][IO.Directory]::CreateDirectory($OutputDirectory)
+$haveEvidence = Test-Path -LiteralPath $EvidenceRoot -PathType Container
+
+# Comparison results, stamp reports, values, and step logs are small. The inventories are
+# hundreds of megabytes and are only uploaded with the full evidence when a run fails.
+if ($haveEvidence) {
+  $details = Join-Path $OutputDirectory 'details'
+  [void][IO.Directory]::CreateDirectory($details)
+  Get-ChildItem -LiteralPath $EvidenceRoot -Recurse -File |
+    Where-Object {
+      ($_.Name -like '*.comparison.json' -or $_.Name -like '*.stamp.json' -or $_.Name -eq 'stamp-report.json' -or
+       $_.Name -eq 'values.json' -or $_.Name -eq 'producer-values.json' -or $_.Extension -eq '.log') -and
+      $_.Length -lt 5MB
+    } |
+    ForEach-Object {
+      $relative = [IO.Path]::GetRelativePath($EvidenceRoot, $_.FullName)
+      $destination = Join-Path $details $relative
+      [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($destination))
+      Copy-Item -LiteralPath $_.FullName -Destination $destination
+    }
+}
+
+function Read-Json([string] $Path) {
+  if (Test-Path -LiteralPath $Path -PathType Leaf) { Get-Content -LiteralPath $Path -Raw | ConvertFrom-Json } else { $null }
+}
+
+$comparisons = foreach ($component in 'bin', 'packages', 'VSSetup') {
+  $result = if ($haveEvidence) { Read-Json (Join-Path $EvidenceRoot "$component.comparison.json") } else { $null }
+  # Assigned outside an if expression, which would unroll an empty or single-item array.
+  $differences = @()
+  if ($result) { $differences = @($result.differences) }
+  [pscustomobject]@{
+    Component = $component
+    Status = if (!$result) { 'not compared' } elseif ($result.success) { 'equivalent' } else { 'DIFFERENT' }
+    Leaves = if ($result) { $result.leaves } else { $null }
+    Differences = $differences
+    Accepted = if ($result) { @($result.acceptedDifferences).Count } else { $null }
+  }
+}
+
+$stamps = @()
+if ($haveEvidence) {
+  $reports = @(Get-ChildItem -LiteralPath $EvidenceRoot -Filter '*.stamp.json' -File) +
+    @(Get-ChildItem -LiteralPath $EvidenceRoot -Filter 'stamp-report.json' -File -Recurse)
+  $stamps = foreach ($file in $reports) {
+    $report = Read-Json $file.FullName
+    $errors = @()
+    if ($report.PSObject.Properties['errors']) { $errors = @($report.errors) }
+    [pscustomobject]@{
+      Name = if ($file.Name -eq 'stamp-report.json') { 'SourceLink' } else { $file.Name -replace '\.stamp\.json$', '' }
+      Success = $report.success
+      Files = $report.stampedFileCount
+      Edits = $report.stampedEditCount
+      Errors = $errors
+    }
+  }
+}
+
+$allCompared = @($comparisons | Where-Object Status -eq 'not compared').Count -eq 0
+$equivalent = $allCompared -and @($comparisons | Where-Object Status -eq 'DIFFERENT').Count -eq 0
+$verdict = if ($equivalent -and $JobStatus -eq 'Succeeded') { 'PASS' } elseif ($equivalent) { "COMPARED EQUIVALENT, but the job status is $JobStatus" } else { 'FAIL' }
+
+$md = [Text.StringBuilder]::new()
+[void]$md.AppendLine("# Version stamping comparison: $verdict")
+[void]$md.AppendLine()
+[void]$md.AppendLine("- Official build: $OfficialBuildId ($OfficialBuildNumber), main @ $OfficialSourceVersion")
+[void]$md.AppendLine("- Version stamping changes: $env:BUILD_SOURCEBRANCH @ $PipelineSourceVersion")
+[void]$md.AppendLine("- This run: $env:BUILD_BUILDID ($env:BUILD_BUILDNUMBER), job status $JobStatus")
+[void]$md.AppendLine()
+[void]$md.AppendLine('| Output | Result | Files compared | Differences | Accepted differences |')
+[void]$md.AppendLine('|---|---|---|---|---|')
+foreach ($c in $comparisons) {
+  [void]$md.AppendLine("| $($c.Component) | $($c.Status) | $($c.Leaves) | $($c.Differences.Count) | $($c.Accepted) |")
+}
+if ($stamps) {
+  [void]$md.AppendLine()
+  [void]$md.AppendLine('| Stamp | Result | Files | Edits | Errors |')
+  [void]$md.AppendLine('|---|---|---|---|---|')
+  foreach ($s in $stamps) {
+    [void]$md.AppendLine("| $($s.Name) | $(if ($s.Success) { 'succeeded' } else { 'FAILED' }) | $($s.Files) | $($s.Edits) | $($s.Errors.Count) |")
+  }
+} else {
+  [void]$md.AppendLine()
+  [void]$md.AppendLine('Stamping did not run.')
+}
+foreach ($s in $stamps | Where-Object { $_.Errors.Count }) {
+  [void]$md.AppendLine()
+  [void]$md.AppendLine("## $($s.Name) stamp errors")
+  foreach ($e in $s.Errors | Select-Object -First $maxListed) {
+    [void]$md.AppendLine("- ``$($e.code)`` $($e.logicalPath): $($e.message)")
+  }
+}
+foreach ($c in $comparisons | Where-Object { $_.Differences.Count }) {
+  [void]$md.AppendLine()
+  [void]$md.AppendLine("## $($c.Component) differences (first $([Math]::Min($maxListed, $c.Differences.Count)) of $($c.Differences.Count); all in details/$($c.Component).comparison.json)")
+  foreach ($d in $c.Differences | Select-Object -First $maxListed) {
+    $text = if ($d -is [string]) { $d } else { $d | ConvertTo-Json -Compress -Depth 6 }
+    [void]$md.AppendLine("- $text")
+  }
+}
+if (!$haveEvidence) {
+  [void]$md.AppendLine()
+  [void]$md.AppendLine('No evidence was produced; the run failed before the first build. See the pipeline logs.')
+}
+
+$summaryPath = Join-Path $OutputDirectory 'summary.md'
+Set-Content -LiteralPath $summaryPath -Value $md.ToString() -Encoding utf8
+[ordered]@{
+  verdict = $verdict
+  jobStatus = $JobStatus
+  official = [ordered]@{ buildId = $OfficialBuildId; buildNumber = $OfficialBuildNumber; sourceVersion = $OfficialSourceVersion }
+  pipelineSourceVersion = $PipelineSourceVersion
+  comparisons = @($comparisons | ForEach-Object { [ordered]@{ component = $_.Component; status = $_.Status; leaves = $_.Leaves; differences = $_.Differences.Count; accepted = $_.Accepted } })
+  stamps = @($stamps | ForEach-Object { [ordered]@{ name = $_.Name; success = $_.Success; files = $_.Files; edits = $_.Edits; errors = $_.Errors.Count } })
+} | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $OutputDirectory 'summary.json') -Encoding utf8
+
+Get-Content -LiteralPath $summaryPath | Write-Host
+Write-Host "##vso[task.uploadsummary]$summaryPath"

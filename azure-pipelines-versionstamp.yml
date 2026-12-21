@@ -1,5 +1,10 @@
 # Non-publishing pipeline for developing Roslyn version stamping.
-# It never publishes, inserts, or signs with real certificates.
+# It never publishes, inserts, or signs.
+#
+# Each run picks an official Roslyn build of main (the one that triggered it, or the latest
+# successful one for manual runs), checks out that build's commit with this branch's version
+# stamping changes overlaid, and builds it twice: once ordinarily, and once with version markers
+# that are then stamped with the real values. The two builds must be equivalent.
 trigger: none
 pr: none
 
@@ -12,9 +17,13 @@ resources:
 
 variables:
 - template: /eng/common/templates-official/variables/pool-providers.yml@self
-# Roslyn's official build (dotnet-roslyn-official), whose outputs this pipeline checks.
+# Roslyn's official build (dotnet-roslyn-official), whose commit and build number each run uses.
 - name: OfficialDefinitionId
   value: 327
+- name: BuildConfiguration
+  value: Release
+- name: ComparisonDirectory
+  value: $(Build.ArtifactStagingDirectory)\VersionStampComparison
 
 extends:
   template: v1/1ES.Official.PipelineTemplate.yml@1ESPipelineTemplates
@@ -32,16 +41,35 @@ extends:
     - stage: VersionStamping
       displayName: Version stamping
       jobs:
-      - job: Placeholder
-        displayName: Placeholder
+      - job: Compare
+        displayName: Build ordinary and stamped, then compare
+        timeoutInMinutes: 360
+        templateContext:
+          outputs:
+          - output: pipelineArtifact
+            displayName: Upload comparison summary
+            condition: always()
+            targetPath: $(ComparisonDirectory)
+            artifactName: VersionStampComparison
+          - output: pipelineArtifact
+            displayName: Upload full evidence for investigation
+            condition: failed()
+            targetPath: $(Build.SourcesDirectory)\artifacts\log\$(BuildConfiguration)
+            artifactName: VersionStampEvidence
         steps:
+        # Full history is needed to find where this branch diverged from main.
         - checkout: self
-        - powershell: |
+          clean: true
+          fetchDepth: 0
+          fetchTags: false
+
+        - pwsh: |
             Write-Host "Source: $(Build.SourceBranch) @ $(Build.SourceVersion)"
             Write-Host "Build: $(Build.BuildNumber)"
             Write-Host "Reason: $(Build.Reason)"
             Write-Host "Triggered by: definition $env:BUILD_TRIGGEREDBY_DEFINITIONID, build $env:BUILD_TRIGGEREDBY_BUILDID ($env:BUILD_TRIGGEREDBY_BUILDNUMBER)"
-          displayName: Report source identity
+          displayName: Report pipeline identity
+
         # A completion-triggered run checks out this branch, not the official build's commit, so
         # the official build is identified from the trigger. Manual runs have no trigger and use
         # the latest successful official main build instead.
@@ -66,39 +94,143 @@ extends:
             Write-Host "##vso[task.setvariable variable=OfficialBuildId]$($build.id)"
             Write-Host "##vso[task.setvariable variable=OfficialBuildNumber]$($build.buildNumber)"
             Write-Host "##vso[task.setvariable variable=OfficialSourceVersion]$($build.sourceVersion)"
+            Write-Host "##vso[build.addbuildtag]official-$($build.buildNumber)"
           displayName: Resolve the official build
           env:
             SYSTEM_ACCESSTOKEN: $(System.AccessToken)
+
+        # HEAD stays at the official commit so commit-derived values (SourceLink, commit hashes,
+        # informational versions) match the official build. This branch's changes are overlaid
+        # uncommitted.
         - pwsh: |
             $ErrorActionPreference = 'Stop'
-            $headers = @{ Authorization = "Bearer $env:SYSTEM_ACCESSTOKEN" }
-            $artifacts = (Invoke-RestMethod -Headers $headers "$(System.CollectionUri)$(System.TeamProject)/_apis/build/builds/$(OfficialBuildId)/artifacts?api-version=7.1").value
-            Write-Host "Official build $(OfficialBuildId) publishes $($artifacts.Count) artifacts:"
-            $artifacts | ForEach-Object { Write-Host "  $($_.name) [$($_.resource.type)]" }
-            # One artifact of each kind: a pipeline artifact and a build container artifact.
-            foreach ($name in 'ReleaseConfigs', 'AssetManifests') {
-              $artifact = $artifacts | Where-Object name -eq $name
-              if (!$artifact) { throw "Official build $(OfficialBuildId) has no '$name' artifact." }
-              $zip = "$(Agent.TempDirectory)/$name.zip"
-              Invoke-WebRequest -Headers $headers -Uri $artifact.resource.downloadUrl -OutFile $zip
-              $dest = "$(Pipeline.Workspace)/official-rest/$name"
-              Expand-Archive $zip $dest
-              $files = @(Get-ChildItem $dest -Recurse -File)
-              Write-Host "Downloaded $name [$($artifact.resource.type)] over REST: $((Get-Item $zip).Length) bytes, $($files.Count) files"
-              $files | Select-Object -First 5 | ForEach-Object { Write-Host "  $($_.FullName.Substring($dest.Length + 1))" }
-            }
-          displayName: Read the official build's artifacts
-          env:
-            SYSTEM_ACCESSTOKEN: $(System.AccessToken)
-        - task: DownloadPipelineArtifact@2
-          displayName: Download ReleaseConfigs with the download task
+            $PSNativeCommandUseErrorActionPreference = $true
+            $official = '$(OfficialSourceVersion)'
+            git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
+            git cat-file -e "$official^{commit}"
+            $base = git merge-base HEAD refs/remotes/origin/main
+            $patch = Join-Path '$(Agent.TempDirectory)' 'versionstamp.patch'
+            git diff --binary --output=$patch $base HEAD
+            Write-Host "Overlaying $(git rev-list --count "$base..HEAD") commit(s) from $(Build.SourceBranch) (base $base):"
+            git diff --stat $base HEAD
+            git checkout --detach $official
+            git apply --3way $patch
+            if ((git rev-parse HEAD) -ne $official) { throw "HEAD is not the official commit $official." }
+            Write-Host "Building $official with $((git status --porcelain).Count) overlaid change(s)."
+          displayName: Check out the official commit with version stamping overlaid
+
+        - task: NodeTool@0
           inputs:
-            source: specific
-            project: $(System.TeamProjectId)
-            pipeline: $(OfficialDefinitionId)
-            runVersion: specific
-            runId: $(OfficialBuildId)
-            artifact: ReleaseConfigs
-            path: $(Pipeline.Workspace)/official-task/ReleaseConfigs
-        - pwsh: Get-ChildItem '$(Pipeline.Workspace)/official-task/ReleaseConfigs' -Recurse -File | ForEach-Object { Write-Host "$($_.Name) $($_.Length) bytes" }
-          displayName: Report the task download
+            versionSpec: 16.x
+        - task: NuGetAuthenticate@1
+          displayName: Authenticate build feeds
+        - task: UseDotNet@2
+          displayName: Install stamper runtime
+          inputs:
+            packageType: runtime
+            version: 10.0.x
+            installationPath: $(Build.SourcesDirectory)\.dotnet
+        - task: PowerShell@2
+          displayName: Verify and materialize the pinned experimental stack
+          inputs:
+            pwsh: true
+            filePath: eng/Initialize-VersionStampTool.ps1
+            arguments: -Configuration $(BuildConfiguration)
+
+        - task: PowerShell@2
+          displayName: Build ordinary reference artifacts
+          inputs:
+            filePath: eng/build.ps1
+            arguments: -ci -restore -build -pack -binaryLogName VersionStampReference.binlog
+                       -configuration $(BuildConfiguration)
+                       -officialBuildId $(OfficialBuildNumber)
+                       -officialSkipApplyOptimizationData true
+                       -officialSourceBranchName main
+                       -officialIbcDrop default
+                       /p:RepositoryName=$(Build.Repository.Name)
+                       /p:VisualStudioDropName=Products/$(System.TeamProject)/$(Build.Repository.Name)/main/$(OfficialBuildNumber)
+                       /p:DotNetSignType=test
+                       /p:DotNetBuildTests=false /p:StampMarkerSpace=false /p:UseSharedCompilation=false
+                       /p:VersionStampSourceLinkValidation=true /p:DeterministicSourcePaths=true
+        - task: PowerShell@2
+          displayName: Capture ordinary producer evidence
+          inputs:
+            pwsh: true
+            filePath: eng/Invoke-VersionStamp.ps1
+            arguments: -Mode CaptureProducers -ProducerStage Reference -Configuration $(BuildConfiguration)
+        - task: PowerShell@2
+          displayName: Finalize ordinary reference insertion metadata
+          inputs:
+            pwsh: true
+            filePath: eng/Finalize-VersionStampInstallerMetadata.ps1
+            arguments: -CI -Stage Reference -Configuration $(BuildConfiguration)
+                       -OfficialBuildId $(OfficialBuildNumber)
+                       -VisualStudioDropName "Products/$(System.TeamProject)/$(Build.Repository.Name)/main/$(OfficialBuildNumber)"
+        - task: PowerShell@2
+          displayName: Inventory ordinary reference outputs
+          inputs:
+            pwsh: true
+            filePath: eng/Invoke-VersionStamp.ps1
+            arguments: -Mode Reference -Configuration $(BuildConfiguration)
+        - pwsh: |
+            $ErrorActionPreference = 'Stop'
+            foreach ($directory in 'bin', 'obj', 'packages', 'VSSetup') {
+              Remove-Item -LiteralPath "$(Build.SourcesDirectory)\artifacts\$directory" -Recurse -Force
+            }
+          displayName: Clean ordinary build products before the marker build
+
+        - task: PowerShell@2
+          displayName: Build marker-bearing Roslyn
+          inputs:
+            filePath: eng/build.ps1
+            arguments: -ci -restore -build -pack -binaryLogName VersionStampMarkers.binlog
+                       -configuration $(BuildConfiguration)
+                       -officialBuildId $(OfficialBuildNumber)
+                       -officialSkipApplyOptimizationData true
+                       -officialSourceBranchName main
+                       -officialIbcDrop default
+                       /p:RepositoryName=$(Build.Repository.Name)
+                       /p:VisualStudioDropName=Products/$(System.TeamProject)/$(Build.Repository.Name)/main/$(OfficialBuildNumber)
+                       /p:DotNetSignType=test
+                       /p:DotNetBuildTests=false /p:StampMarkerSpace=true /p:UseSharedCompilation=false
+                       /p:VersionStampSourceLinkValidation=true /p:DeterministicSourcePaths=true
+        - task: PowerShell@2
+          displayName: Capture marker producer evidence
+          inputs:
+            pwsh: true
+            filePath: eng/Invoke-VersionStamp.ps1
+            arguments: -Mode CaptureProducers -ProducerStage Marker -Configuration $(BuildConfiguration)
+        - task: PowerShell@2
+          displayName: Stamp versions and finalize SourceLink
+          inputs:
+            pwsh: true
+            filePath: eng/Invoke-VersionStamp.ps1
+            arguments: -Mode Stamp -Configuration $(BuildConfiguration) -RequireReadyToRun -FinalizeSourceLink
+        - task: PowerShell@2
+          displayName: Refresh insertion metadata for stamped outputs
+          inputs:
+            pwsh: true
+            filePath: eng/Finalize-VersionStampInstallerMetadata.ps1
+            arguments: -CI -Stage PreSign -Configuration $(BuildConfiguration)
+                       -OfficialBuildId $(OfficialBuildNumber)
+                       -VisualStudioDropName "Products/$(System.TeamProject)/$(Build.Repository.Name)/main/$(OfficialBuildNumber)"
+        - task: PowerShell@2
+          displayName: Compare ordinary and stamped artifacts
+          inputs:
+            pwsh: true
+            filePath: eng/Invoke-VersionStamp.ps1
+            arguments: -Mode Compare -Configuration $(BuildConfiguration)
+
+        - task: PowerShell@2
+          displayName: Write comparison summary
+          condition: always()
+          inputs:
+            pwsh: true
+            filePath: eng/Write-VersionStampComparisonSummary.ps1
+            arguments: -EvidenceRoot "$(Build.SourcesDirectory)\artifacts\log\$(BuildConfiguration)\VersionStamp"
+                       -OutputDirectory "$(ComparisonDirectory)"
+                       -JobStatus "$(Agent.JobStatus)"
+                       -OfficialBuildId "$(OfficialBuildId)"
+                       -OfficialBuildNumber "$(OfficialBuildNumber)"
+                       -OfficialSourceVersion "$(OfficialSourceVersion)"
+                       -PipelineSourceVersion "$(Build.SourceVersion)"

@@ -141,18 +141,29 @@ try {
   }
 
   if ($Mode -eq 'Compare') {
+    # Compare every component before failing so one run reports all of its differences.
+    $failed = @()
     foreach ($component in $components.Keys) {
-      $actualInventory = Join-Path $evidence "$component.verification.json.inventory.json"
-      if ($component -eq 'VSSetup') {
-        $actualInventory = Join-Path $evidence 'VSSetup.comparison-inventory.json'
-        Invoke-Logged 'comparison-inventory-VSSetup' @($hostDll, 'inventory', $components[$component],
-          (Join-Path $evidence 'reference-values.json'), $actualInventory)
-        Copy-Item -LiteralPath (Join-Path $evidence 'VSSetup.marker-inventory.json.producers.json') `
-          -Destination "$actualInventory.producers.json"
+      try {
+        $actualInventory = Join-Path $evidence "$component.verification.json.inventory.json"
+        if ($component -eq 'VSSetup') {
+          $actualInventory = Join-Path $evidence 'VSSetup.comparison-inventory.json'
+          Invoke-Logged 'comparison-inventory-VSSetup' @($hostDll, 'inventory', $components[$component],
+            (Join-Path $evidence 'reference-values.json'), $actualInventory)
+          Copy-Item -LiteralPath (Join-Path $evidence 'VSSetup.marker-inventory.json.producers.json') `
+            -Destination "$actualInventory.producers.json"
+        }
+        Invoke-Logged "compare-$component" @($hostDll, 'compare',
+          (Join-Path $evidence "$component.reference-inventory.json"),
+          $actualInventory, (Join-Path $evidence "$component.comparison.json"))
       }
-      Invoke-Logged "compare-$component" @($hostDll, 'compare',
-        (Join-Path $evidence "$component.reference-inventory.json"),
-        $actualInventory, (Join-Path $evidence "$component.comparison.json"))
+      catch {
+        Write-Host "##vso[task.logissue type=error]Comparing $component failed: $($_.Exception.Message)"
+        $failed += $component
+      }
+    }
+    if ($failed) {
+      throw "Comparison failed for: $($failed -join ', ')"
     }
     exit 0
   }
