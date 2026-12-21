@@ -268,7 +268,7 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
                     }
 
                     TypeSymbol type = property.Type;
-                    if (type.IsRefLikeOrAllowsRefLikeType() && !overridesToString(type))
+                    if (type.IsRestrictedType() && !overridesToString(type))
                     {
                         diagnostics.Add(ErrorCode.ERR_RecordPrintMembersRefStructProperty, property.TryGetFirstLocation() ?? GetFirstLocation(), this, property, type);
                         reported = true;
