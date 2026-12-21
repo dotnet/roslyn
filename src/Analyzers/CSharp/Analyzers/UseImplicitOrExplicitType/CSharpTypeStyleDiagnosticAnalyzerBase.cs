@@ -5,7 +5,9 @@
 using System.Collections.Immutable;
 using Microsoft.CodeAnalysis.CodeStyle;
 using Microsoft.CodeAnalysis.CSharp.CodeStyle;
+using Microsoft.CodeAnalysis.CSharp.CodeStyle.TypeStyle;
 using Microsoft.CodeAnalysis.CSharp.Extensions;
+using Microsoft.CodeAnalysis.CSharp.Simplification;
 using Microsoft.CodeAnalysis.CSharp.Utilities;
 using Microsoft.CodeAnalysis.Diagnostics;
 
@@ -54,6 +56,12 @@ internal abstract partial class CSharpTypeStyleDiagnosticAnalyzerBase(
 
         var simplifierOptions = context.GetCSharpAnalyzerOptions().GetSimplifierOptions();
 
+        // Determining the context of the declaration and whether it can be converted requires semantic analysis.  Avoid
+        // it when no context could produce a diagnostic anyway (for example, when the style is not preferred in any
+        // context, or its severity is below what is reported, as in command-line builds for 'suggestion' and 'silent').
+        if (!CanReportInAnyContext(context, simplifierOptions))
+            return;
+
         var typeStyle = Helper.AnalyzeTypeName(
             declaredType, semanticModel, simplifierOptions, cancellationToken);
         if (!typeStyle.IsStylePreferred
@@ -78,5 +86,16 @@ internal abstract partial class CSharpTypeStyleDiagnosticAnalyzerBase(
                 CSharpTypeStyleHelper.Context.Elsewhere => ElsewhereProperties,
                 _ => throw ExceptionUtilities.UnexpectedValue(typeStyle.Context),
             }));
+    }
+
+    private bool CanReportInAnyContext(SyntaxNodeAnalysisContext context, CSharpSimplifierOptions simplifierOptions)
+    {
+        var stylePreferences = simplifierOptions.GetUseVarPreference();
+        return CanReport(CSharpTypeStyleHelper.Context.BuiltInType, simplifierOptions.VarForBuiltInTypes.Notification)
+            || CanReport(CSharpTypeStyleHelper.Context.TypeIsApparent, simplifierOptions.VarWhenTypeIsApparent.Notification)
+            || CanReport(CSharpTypeStyleHelper.Context.Elsewhere, simplifierOptions.VarElsewhere.Notification);
+
+        bool CanReport(CSharpTypeStyleHelper.Context typeStyleContext, NotificationOption2 notification)
+            => Helper.IsStylePreferred(stylePreferences, typeStyleContext) && !ShouldSkipAnalysis(context, notification);
     }
 }

@@ -76,17 +76,14 @@ internal sealed class CSharpUseImplicitTypeHelper : CSharpTypeStyleHelper
         return base.ShouldAnalyzeDeclarationExpression(declaration, semanticModel, cancellationToken);
     }
 
-    protected override bool IsStylePreferred(in State state)
-    {
-        var stylePreferences = state.TypeStylePreference;
-        return state.Context switch
+    public override bool IsStylePreferred(UseVarPreference stylePreferences, Context context)
+        => context switch
         {
             Context.BuiltInType => stylePreferences.HasFlag(UseVarPreference.ForBuiltInTypes),
             Context.TypeIsApparent => stylePreferences.HasFlag(UseVarPreference.WhenTypeIsApparent),
             Context.Elsewhere => stylePreferences.HasFlag(UseVarPreference.Elsewhere),
-            _ => throw ExceptionUtilities.UnexpectedValue(state.Context),
+            _ => throw ExceptionUtilities.UnexpectedValue(context),
         };
-    }
 
     internal override bool TryAnalyzeVariableDeclaration(
         TypeSyntax typeName, SemanticModel semanticModel,
