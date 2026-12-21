@@ -143,6 +143,8 @@ extends:
             filePath: eng/Initialize-VersionStampTool.ps1
             arguments: -Configuration $(BuildConfiguration)
 
+        # Optimization data is not applied, so the drop token build.ps1 requires for official builds
+        # is never used and a placeholder satisfies the check.
         - task: PowerShell@2
           displayName: Build ordinary reference artifacts
           inputs:
@@ -153,6 +155,7 @@ extends:
                        -officialSkipApplyOptimizationData true
                        -officialSourceBranchName main
                        -officialIbcDrop default
+                       -officialVisualStudioDropAccessToken unused
                        /p:RepositoryName=$(Build.Repository.Name)
                        /p:VisualStudioDropName=Products/$(System.TeamProject)/$(Build.Repository.Name)/main/$(OfficialBuildNumber)
                        /p:DotNetSignType=test
@@ -195,6 +198,7 @@ extends:
                        -officialSkipApplyOptimizationData true
                        -officialSourceBranchName main
                        -officialIbcDrop default
+                       -officialVisualStudioDropAccessToken unused
                        /p:RepositoryName=$(Build.Repository.Name)
                        /p:VisualStudioDropName=Products/$(System.TeamProject)/$(Build.Repository.Name)/main/$(OfficialBuildNumber)
                        /p:DotNetSignType=test
