@@ -12,6 +12,9 @@ resources:
 
 variables:
 - template: /eng/common/templates-official/variables/pool-providers.yml@self
+# Roslyn's official build (dotnet-roslyn-official), whose outputs this pipeline checks.
+- name: OfficialDefinitionId
+  value: 327
 
 extends:
   template: v1/1ES.Official.PipelineTemplate.yml@1ESPipelineTemplates
@@ -39,3 +42,63 @@ extends:
             Write-Host "Reason: $(Build.Reason)"
             Write-Host "Triggered by: definition $(Build.TriggeredBy.DefinitionId), build $(Build.TriggeredBy.BuildId) ($(Build.TriggeredBy.BuildNumber))"
           displayName: Report source identity
+        # A completion-triggered run checks out this branch, not the official build's commit, so
+        # the official build is identified from the trigger. Manual runs have no trigger and use
+        # the latest successful official main build instead.
+        - pwsh: |
+            $ErrorActionPreference = 'Stop'
+            $headers = @{ Authorization = "Bearer $env:SYSTEM_ACCESSTOKEN" }
+            $api = "$(System.CollectionUri)$(System.TeamProject)/_apis/build"
+            if ($env:BUILD_TRIGGEREDBY_BUILDID -and $env:BUILD_TRIGGEREDBY_DEFINITIONID -eq '$(OfficialDefinitionId)') {
+              $id = $env:BUILD_TRIGGEREDBY_BUILDID
+              Write-Host "Using the triggering official build $id"
+            } else {
+              $latest = Invoke-RestMethod -Headers $headers "$api/builds?definitions=$(OfficialDefinitionId)&branchName=refs/heads/main&statusFilter=completed&resultFilter=succeeded&queryOrder=finishTimeDescending&`$top=1&api-version=7.1"
+              if (!$latest.count) { throw 'No successful official main build was found.' }
+              $id = $latest.value[0].id
+              Write-Host "Not triggered by an official build; using the latest successful official main build $id"
+            }
+            $build = Invoke-RestMethod -Headers $headers "$api/builds/$($id)?api-version=7.1"
+            if ($build.sourceBranch -ne 'refs/heads/main' -or $build.result -ne 'succeeded') {
+              throw "Official build $id is $($build.result) on $($build.sourceBranch), not a successful main build."
+            }
+            Write-Host "Official build: $($build.id) ($($build.buildNumber)), $($build.sourceBranch) @ $($build.sourceVersion), finished $($build.finishTime)"
+            Write-Host "##vso[task.setvariable variable=OfficialBuildId]$($build.id)"
+            Write-Host "##vso[task.setvariable variable=OfficialBuildNumber]$($build.buildNumber)"
+            Write-Host "##vso[task.setvariable variable=OfficialSourceVersion]$($build.sourceVersion)"
+          displayName: Resolve the official build
+          env:
+            SYSTEM_ACCESSTOKEN: $(System.AccessToken)
+        - pwsh: |
+            $ErrorActionPreference = 'Stop'
+            $headers = @{ Authorization = "Bearer $env:SYSTEM_ACCESSTOKEN" }
+            $artifacts = (Invoke-RestMethod -Headers $headers "$(System.CollectionUri)$(System.TeamProject)/_apis/build/builds/$(OfficialBuildId)/artifacts?api-version=7.1").value
+            Write-Host "Official build $(OfficialBuildId) publishes $($artifacts.Count) artifacts:"
+            $artifacts | ForEach-Object { Write-Host "  $($_.name) [$($_.resource.type)]" }
+            # One artifact of each kind: a pipeline artifact and a build container artifact.
+            foreach ($name in 'ReleaseConfigs', 'AssetManifests') {
+              $artifact = $artifacts | Where-Object name -eq $name
+              if (!$artifact) { throw "Official build $(OfficialBuildId) has no '$name' artifact." }
+              $zip = "$(Agent.TempDirectory)/$name.zip"
+              Invoke-WebRequest -Headers $headers -Uri $artifact.resource.downloadUrl -OutFile $zip
+              $dest = "$(Pipeline.Workspace)/official-rest/$name"
+              Expand-Archive $zip $dest
+              $files = @(Get-ChildItem $dest -Recurse -File)
+              Write-Host "Downloaded $name [$($artifact.resource.type)] over REST: $((Get-Item $zip).Length) bytes, $($files.Count) files"
+              $files | Select-Object -First 5 | ForEach-Object { Write-Host "  $($_.FullName.Substring($dest.Length + 1))" }
+            }
+          displayName: Read the official build's artifacts
+          env:
+            SYSTEM_ACCESSTOKEN: $(System.AccessToken)
+        - task: DownloadPipelineArtifact@2
+          displayName: Download ReleaseConfigs with the download task
+          inputs:
+            source: specific
+            project: $(System.TeamProjectId)
+            pipeline: $(OfficialDefinitionId)
+            runVersion: specific
+            runId: $(OfficialBuildId)
+            artifact: ReleaseConfigs
+            path: $(Pipeline.Workspace)/official-task/ReleaseConfigs
+        - pwsh: Get-ChildItem '$(Pipeline.Workspace)/official-task/ReleaseConfigs' -Recurse -File | ForEach-Object { Write-Host "$($_.Name) $($_.Length) bytes" }
+          displayName: Report the task download
