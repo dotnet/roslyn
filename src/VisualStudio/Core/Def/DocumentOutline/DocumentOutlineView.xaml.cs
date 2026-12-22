@@ -335,14 +335,9 @@ internal sealed partial class DocumentOutlineView : UserControl, IOleCommandTarg
     private void SymbolHeader_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
         // Check before the tree processes the click. Only a new selection raises Selected.
-        if (GetReselectedSymbol(sender, e) is { } symbol)
+        if (e.ClickCount == 1 && sender is FrameworkElement { DataContext: DocumentSymbolDataViewModel { IsSelected: true } symbol })
             NavigateToSymbol(symbol);
     }
-
-    internal static DocumentSymbolDataViewModel? GetReselectedSymbol(object sender, MouseButtonEventArgs e)
-        => e.ClickCount == 1 && sender is FrameworkElement { DataContext: DocumentSymbolDataViewModel { IsSelected: true } symbol }
-            ? symbol
-            : null;
 
     private void SymbolTreeItem_Selected(object sender, RoutedEventArgs e)
     {

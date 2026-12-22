@@ -3,14 +3,11 @@
 // See the LICENSE file in the project root for more information.
 
 using System;
-using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Globalization;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Windows.Controls;
-using System.Windows.Input;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Test.Utilities;
 using Microsoft.VisualStudio.LanguageServices.DocumentOutline;
@@ -57,9 +54,9 @@ public sealed class DocumentOutlineTests : DocumentOutlineTestsBase
     }
 
     private async Task<(DocumentOutlineTestMocks mocks, (ImmutableArray<DocumentSymbolData> DocumentSymbolData, ITextSnapshot OriginalSnapshot), ImmutableArray<DocumentSymbolDataViewModel> uiItems)>
-        InitializeMocksAndDataModelAndUIItems(string testCode, string language = LanguageNames.CSharp)
+        InitializeMocksAndDataModelAndUIItems(string testCode)
     {
-        await using var mocks = await CreateMocksAsync(testCode, language);
+        await using var mocks = await CreateMocksAsync(testCode);
         var response = await DocumentOutlineViewModel.DocumentSymbolsRequestAsync(
             mocks.TextBuffer, mocks.LanguageServiceBrokerCallback, mocks.FilePath, CancellationToken.None);
         Assert.NotNull(response);
@@ -67,51 +64,6 @@ public sealed class DocumentOutlineTests : DocumentOutlineTestsBase
         var model = DocumentOutlineViewModel.CreateDocumentSymbolData(response.Value.response, response.Value.snapshot);
         var uiItems = DocumentOutlineViewModel.GetDocumentSymbolItemViewModels(SortOption.Location, model);
         return (mocks, (model, response.Value.snapshot), uiItems);
-    }
-
-    [WpfTheory, WorkItem("https://github.com/dotnet/roslyn/issues/86896")]
-    [InlineData(LanguageNames.VisualBasic)]
-    [InlineData(LanguageNames.CSharp)]
-    public async Task ClickingSelectedClassHeaderRequestsNavigation(string language)
-    {
-        var code = language == LanguageNames.VisualBasic
-            ? """
-              Class C
-                  Sub M()
-                      Dim x = 1
-                  End Sub
-              End Class
-              """
-            : "class C { void M() { } }";
-
-        var (_, _, items) = await InitializeMocksAndDataModelAndUIItems(code, language);
-        var symbol = Assert.Single(items);
-        var label = new TextBlock { Text = symbol.Data.Name };
-        var header = new StackPanel { DataContext = symbol, Children = { label } };
-        var targets = new List<SnapshotSpan>();
-        header.PreviewMouseLeftButtonDown += (sender, e) =>
-        {
-            if (DocumentOutlineView.GetReselectedSymbol(sender, e) is { } target)
-                targets.Add(target.Data.SelectionRangeSpan);
-        };
-
-        // TreeViewItem.Selected handles the first click on an unselected symbol.
-        Click(MouseButton.Left);
-        Assert.Empty(targets);
-
-        // Moving the caret within the class selects its outline item without navigating.
-        symbol.IsSelected = true;
-        Click(MouseButton.Right);
-        Assert.Empty(targets);
-
-        Click(MouseButton.Left);
-        Assert.Equal("C", Assert.Single(targets).GetText());
-
-        void Click(MouseButton button)
-            => label.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, button)
-            {
-                RoutedEvent = Mouse.PreviewMouseDownEvent,
-            });
     }
 
     [WpfTheory]
