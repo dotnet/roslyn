@@ -116,7 +116,10 @@ extends:
             Write-Host "Overlaying $(git rev-list --count "$base..HEAD") commit(s) from $(Build.SourceBranch) (base $base):"
             git diff --stat $base HEAD
             git checkout --detach $official
-            git apply --3way $patch
+            # Applying to the index and then checking out renders the overlaid files with the
+            # overlaid .gitattributes, so -text files keep LF even when core.autocrlf is set.
+            git apply --cached --binary $patch
+            git checkout -- .
             if ((git rev-parse HEAD) -ne $official) { throw "HEAD is not the official commit $official." }
             Write-Host "Building $official with $((git status --porcelain).Count) overlaid change(s)."
           displayName: Check out the official commit with version stamping overlaid
