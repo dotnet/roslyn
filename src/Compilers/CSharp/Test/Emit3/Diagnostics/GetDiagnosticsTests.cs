@@ -102,6 +102,47 @@ class C
         }
 
         [Fact]
+        public void DeclarationDiagnosticsInTreeIncludeDiagnosticsAddedAfterFreezing()
+        {
+            var source1 = """
+                class D : Missing1 { }
+                """;
+            var source2 = """
+                class E { }
+                """;
+            var trees = new[] { Parse(source1, "a.cs"), Parse(source2, "b.cs") };
+            var compilation = CreateCompilation(trees);
+
+            // Freeze the declaration diagnostics and group them by tree.
+            compilation.GetDeclarationDiagnostics().Verify(
+                // a.cs(1,11): error CS0246: The type or namespace name 'Missing1' could not be found (are you missing a using directive or an assembly reference?)
+                // class D : Missing1 { }
+                Diagnostic(ErrorCode.ERR_SingleTypeNameNotFound, "Missing1").WithArguments("Missing1").WithLocation(1, 11));
+            compilation.GetSemanticModel(trees[0]).GetDeclarationDiagnostics().Verify(
+                // a.cs(1,11): error CS0246: The type or namespace name 'Missing1' could not be found (are you missing a using directive or an assembly reference?)
+                // class D : Missing1 { }
+                Diagnostic(ErrorCode.ERR_SingleTypeNameNotFound, "Missing1").WithArguments("Missing1").WithLocation(1, 11));
+            compilation.GetSemanticModel(trees[1]).GetDeclarationDiagnostics().Verify();
+
+            // Declaration diagnostics can still be added after freezing (https://github.com/dotnet/roslyn/issues/846).
+            var identifier = trees[1].GetRoot().DescendantNodes().OfType<ClassDeclarationSyntax>().Single().Identifier;
+            compilation.DeclarationDiagnostics.Add(new CSDiagnostic(new CSDiagnosticInfo(ErrorCode.ERR_SingleTypeNameNotFound, "Late"), identifier.GetLocation()));
+
+            var expected = new[]
+            {
+                // b.cs(1,7): error CS0246: The type or namespace name 'Late' could not be found (are you missing a using directive or an assembly reference?)
+                // class E { }
+                Diagnostic(ErrorCode.ERR_SingleTypeNameNotFound, "E").WithArguments("Late").WithLocation(1, 7)
+            };
+            compilation.GetSemanticModel(trees[1]).GetDeclarationDiagnostics().Verify(expected);
+            compilation.GetSemanticModel(trees[1]).GetDeclarationDiagnostics(identifier.Span).Verify(expected);
+            compilation.GetSemanticModel(trees[0]).GetDeclarationDiagnostics().Verify(
+                // a.cs(1,11): error CS0246: The type or namespace name 'Missing1' could not be found (are you missing a using directive or an assembly reference?)
+                // class D : Missing1 { }
+                Diagnostic(ErrorCode.ERR_SingleTypeNameNotFound, "Missing1").WithArguments("Missing1").WithLocation(1, 11));
+        }
+
+        [Fact]
         public void DiagnosticsFilteredInMethodBodyInsideNamespace()
         {
             var source = @"
