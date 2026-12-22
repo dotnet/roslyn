@@ -44,6 +44,17 @@ When the list is absent or stale, the reader expands every pack analyzer, except
 generators whose namespace the compiler wouldn't permit (`FrameworkAnalyzerSelection`). The SDK adds a
 generator's namespace to `InterceptorsNamespaces` exactly when it enables that generator.
 
+## `[commandLineArguments]`
+
+Arguments are stored in compiler order, one per line, because order matters: a later switch overrides
+an earlier one, and the compiler expands a response file (`@file`) where it appears. A merged
+multi-target file therefore writes each slice's complete argument list in that slice and never moves
+shared arguments into the leading shared block. Older writers did hoist them; readers still place the
+shared block's arguments before each slice's own, so both layouts load.
+
+Response-file arguments keep their `@` prefix and store the path in the same portable form as other
+cached paths, without quotes (for example `@<PATH>csc.rsp`).
+
 ## Project launch properties (2.6)
 
 `RunCommand`, `RunArguments`, and `RunWorkingDirectory` are optional evaluated MSBuild properties.

@@ -270,6 +270,11 @@ internal static class ProjectDataMerger
 				: IntersectAllOrdered(allLists);
 		}
 
+		// Compiler arguments are order-sensitive: later switches override earlier ones, and a
+		// response file expands in place. Hoisting arguments shared by every slice would move them
+		// ahead of slice-specific ones, so each slice keeps its complete, ordered argument list.
+		sharedSections[CacheFormat.Sections.CommandLineArguments] = [];
+
 		// The reader applies [frameworkAnalyzerReferences] only to packs expanded in the same
 		// slice, so the allow-list must never be split from its [frameworkPacks]. Hoist both
 		// only when every slice agrees on both; otherwise write both in full per slice.
