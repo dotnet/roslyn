@@ -15295,5 +15295,85 @@ public class C
                 }
                 """);
         }
+
+        [Theory, WorkItem("https://github.com/dotnet/roslyn/issues/86864")]
+        [CombinatorialData]
+        public void RefStructSpills(bool runtimeAsync)
+        {
+            var source = """
+                using System;
+                using System.Threading.Tasks;
+
+                internal static class Program
+                {
+                    private static async Task Main()
+                    {
+                        var two = int.Parse("2");
+
+                        ReadOnlySpanOf([1, 2, 3], await ReadAsync());
+                        ReadOnlySpanOf([1, two, 3], await ReadAsync());
+                        SpanOf([1, 2, 3], await ReadAsync());
+                        ArrayOf([1, 2, 3], await ReadAsync());
+                    }
+
+                    private static void ReadOnlySpanOf(ReadOnlySpan<int> items, int[] other) => Console.WriteLine($"ReadOnlySpan: {string.Join(",", items.ToArray())}");
+
+                    private static void SpanOf(Span<int> items, int[] other) => Console.WriteLine($"Span: {items.Length}");
+
+                    private static void ArrayOf(int[] items, int[] other) => Console.WriteLine($"Array: {items.Length}");
+
+                    private static async Task<int[]> ReadAsync()
+                    {
+                        await Task.Yield();
+                        return [];
+                    }
+                }
+                """;
+
+            var comp = runtimeAsync
+                ? CreateRuntimeAsyncCompilation(source, TestOptions.ReleaseExe)
+                : CreateCompilation(source, options: TestOptions.ReleaseExe, targetFramework: TargetFramework.Net100);
+
+            const string expectedOutput = """
+                ReadOnlySpan: 1,2,3
+                ReadOnlySpan: 1,2,3
+                Span: 3
+                Array: 3
+                """;
+
+            var output = runtimeAsync
+                ? RuntimeAsyncTestHelpers.ExpectedOutput(expectedOutput)
+                : ExecutionConditionUtil.IsCoreClr ? expectedOutput : null;
+            CompileAndVerify(comp, expectedOutput: output, verify: Verification.Skipped).VerifyDiagnostics();
+        }
+
+        [Theory, WorkItem("https://github.com/dotnet/roslyn/issues/86864")]
+        [CombinatorialData]
+        public void RefStructSpills_ExplicitConstructor(bool runtimeAsync)
+        {
+            var source = """
+                using System;
+                using System.Threading.Tasks;
+
+                class C
+                {
+                    static async Task M()
+                    {
+                        Consume(new ReadOnlySpan<int>(new[] { 1, 2, 3 }), await Task.FromResult(0));
+                    }
+
+                    static void Consume(ReadOnlySpan<int> items, int other) { }
+                }
+                """;
+
+            var comp = runtimeAsync
+                ? CreateRuntimeAsyncCompilation(source)
+                : CreateCompilation(source, targetFramework: TargetFramework.Net100);
+
+            comp.VerifyEmitDiagnostics(
+                // (8,17): error CS4007: Instance of type 'System.ReadOnlySpan<int>' cannot be preserved across 'await' or 'yield' boundary.
+                //         Consume(new ReadOnlySpan<int>(new[] { 1, 2, 3 }), await Task.FromResult(0));
+                Diagnostic(ErrorCode.ERR_ByRefTypeAndAwait, "new ReadOnlySpan<int>(new[] { 1, 2, 3 })").WithArguments("System.ReadOnlySpan<int>").WithLocation(8, 17));
+        }
     }
 }

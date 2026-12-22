@@ -9,6 +9,7 @@ using System.Diagnostics;
 using System.Linq;
 using Microsoft.CodeAnalysis.CSharp.CodeGen;
 using Microsoft.CodeAnalysis.CSharp.Symbols;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.PooledObjects;
 using Roslyn.Utilities;
 
@@ -478,6 +479,21 @@ namespace Microsoft.CodeAnalysis.CSharp
 
                     case BoundKind.ObjectCreationExpression:
                         var objectCreationExpression = (BoundObjectCreationExpression)expression;
+
+                        if (refKind == RefKind.None &&
+                            objectCreationExpression is
+                            {
+                                WasCompilerGenerated: true,
+                                Syntax: CollectionExpressionSyntax,
+                                Arguments: [BoundArrayCreation { Type: ArrayTypeSymbol arrayType, InitializerOpt.Initializers: var elements }],
+                            } &&
+                            objectCreationExpression.Constructor.OriginalDefinition == _F.Compilation.GetWellKnownTypeMember(WellKnownMember.System_ReadOnlySpan_T__ctor_Array) &&
+                            CodeGenerator.IsTypeAllowedInBlobWrapper(arrayType.ElementType.EnumUnderlyingTypeOrSelf().SpecialType) &&
+                            elements.All(static element => element.ConstantValueOpt is not null))
+                        {
+                            // Constant collection elements can be materialized after the await without spilling the span.
+                            return objectCreationExpression;
+                        }
 
                         if (refKind == RefKind.None &&
                             objectCreationExpression.InitializerExpressionOpt is null &&
