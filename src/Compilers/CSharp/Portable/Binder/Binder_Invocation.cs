@@ -126,16 +126,10 @@ namespace Microsoft.CodeAnalysis.CSharp
             boundExpression = CheckValue(boundExpression, BindValueKind.RValueOrMethodGroup, diagnostics);
             boundExpression.WasCompilerGenerated = true;
 
-            var analyzedArguments = AnalyzedArguments.GetInstance();
             Debug.Assert(!args.Any(static e => e.Kind == BoundKind.OutVariablePendingInference ||
                                         e.Kind == BoundKind.OutDeconstructVarPendingInference ||
                                         e.Kind == BoundKind.DiscardExpression && !e.HasExpressionType()));
-            analyzedArguments.Arguments.AddRange(args);
-
-            if (!names.IsDefault)
-            {
-                analyzedArguments.Names.AddRange(names);
-            }
+            var analyzedArguments = AnalyzedArguments.GetInstanceAndFreeze(args, names);
 
             BoundExpression result = BindInvocationExpression(
                 node, node, methodName, boundExpression, analyzedArguments, diagnostics, acceptOnlyMethods: !allowFieldsAndProperties,
@@ -196,7 +190,7 @@ namespace Microsoft.CodeAnalysis.CSharp
 
             if (isArglist)
             {
-                BindArgumentsAndNames(node.ArgumentList, diagnostics, analyzedArguments, allowArglist: false);
+                BindArgumentsAndNamesAndFreeze(node.ArgumentList, diagnostics, analyzedArguments, allowArglist: false);
                 result = BindArgListOperator(node, diagnostics, analyzedArguments);
             }
             else if (receiverIsInvocation(node, out InvocationExpressionSyntax nested))
@@ -245,7 +239,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             {
                 boundExpression = CheckValue(boundExpression, BindValueKind.RValueOrMethodGroup, diagnostics);
                 string name = boundExpression.Kind == BoundKind.MethodGroup ? GetName(node.Expression) : null;
-                BindArgumentsAndNames(node.ArgumentList, diagnostics, analyzedArguments, allowArglist: true);
+                BindArgumentsAndNamesAndFreeze(node.ArgumentList, diagnostics, analyzedArguments, allowArglist: true);
                 return BindInvocationExpression(node, node.Expression, name, boundExpression, analyzedArguments, diagnostics, acceptOnlyMethods: false);
             }
 
@@ -272,15 +266,17 @@ namespace Microsoft.CodeAnalysis.CSharp
                 diagnostics.Add(ErrorCode.ERR_UnsupportedFeatureInRuntimeAsync, node, ContainingMemberOrLambda);
             }
 
+            var argsBuilder = analyzedArguments.GetArgumentsArrayBuilderInstance();
+
             // We allow names, oddly enough; M(__arglist(x : 123)) is legal. We just ignore them.
             TypeSymbol objType = GetSpecialType(SpecialType.System_Object, diagnostics, node);
-            for (int i = 0; i < analyzedArguments.Arguments.Count; ++i)
+            for (int i = 0; i < argsBuilder.Count; ++i)
             {
-                BoundExpression argument = analyzedArguments.Arguments[i];
+                BoundExpression argument = argsBuilder[i];
 
                 if (argument.Kind == BoundKind.OutVariablePendingInference)
                 {
-                    analyzedArguments.Arguments[i] = ((OutVariablePendingInference)argument).FailInference(this, diagnostics);
+                    argsBuilder[i] = ((OutVariablePendingInference)argument).FailInference(this, diagnostics);
                 }
                 else if ((object)argument.Type == null && !argument.HasAnyErrors)
                 {
@@ -291,7 +287,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                     // Note that the native compiler converts null literals to object, and for everything
                     // else it either crashes, or produces nonsense code. Roslyn improves upon this considerably.
 
-                    analyzedArguments.Arguments[i] = GenerateConversionForAssignment(objType, argument, diagnostics);
+                    argsBuilder[i] = GenerateConversionForAssignment(objType, argument, diagnostics);
                 }
                 else if (argument.Type.IsVoidType())
                 {
@@ -300,7 +296,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                 }
                 else if (analyzedArguments.RefKind(i) == RefKind.None)
                 {
-                    analyzedArguments.Arguments[i] = BindToNaturalType(analyzedArguments.Arguments[i], diagnostics);
+                    argsBuilder[i] = BindToNaturalType(argsBuilder[i], diagnostics);
                 }
 
                 switch (analyzedArguments.RefKind(i))
@@ -316,7 +312,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                 }
             }
 
-            ImmutableArray<BoundExpression> arguments = analyzedArguments.Arguments.ToImmutable();
+            ImmutableArray<BoundExpression> arguments = argsBuilder.ToImmutableAndFree();
             ImmutableArray<RefKind> refKinds = analyzedArguments.RefKinds.ToImmutableOrNull();
             return new BoundArgListOperator(node, isInUnsafeRegion: InUnsafeRegion, arguments, refKinds, null, hasErrors);
         }
@@ -402,7 +398,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             AnalyzedArguments arguments,
             ImmutableArray<MethodSymbol> applicableMethods,
             BindingDiagnosticBag diagnostics,
-            CSharpSyntaxNode queryClause)
+            CSharpSyntaxNode? queryClause)
         {
             CheckNamedArgumentsForDynamicInvocation(arguments, diagnostics);
 
@@ -532,8 +528,7 @@ namespace Microsoft.CodeAnalysis.CSharp
 
         private ImmutableArray<BoundExpression> BuildArgumentsForDynamicInvocation(AnalyzedArguments arguments, BindingDiagnosticBag diagnostics)
         {
-            var builder = ArrayBuilder<BoundExpression>.GetInstance(arguments.Arguments.Count);
-            builder.AddRange(arguments.Arguments);
+            var builder = arguments.GetArgumentsArrayBuilderInstance();
             for (int i = 0, n = builder.Count; i < n; i++)
             {
                 builder[i] = builder[i] switch
@@ -730,6 +725,8 @@ namespace Microsoft.CodeAnalysis.CSharp
             return BindMethodGroupInvocationCore(syntax, expression, methodName, methodGroup, analyzedArguments, resolution, diagnostics, queryClause, out anyApplicableCandidates);
         }
 
+#nullable enable
+
         /// <summary>
         /// Binds a method group invocation given a pre-computed <see cref="MethodGroupResolution"/>.
         /// </summary>
@@ -741,7 +738,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             AnalyzedArguments analyzedArguments,
             MethodGroupResolution resolution,
             BindingDiagnosticBag diagnostics,
-            CSharpSyntaxNode queryClause,
+            CSharpSyntaxNode? queryClause,
             out bool anyApplicableCandidates)
         {
             BoundExpression result = bindMethodGroupInvocationCore(syntax, expression, methodName, methodGroup, analyzedArguments,
@@ -750,9 +747,9 @@ namespace Microsoft.CodeAnalysis.CSharp
             resolution.Free();
             return result;
 
-            BoundExpression bindMethodGroupInvocationCore(SyntaxNode syntax, SyntaxNode expression, string methodName, BoundMethodGroup methodGroup, AnalyzedArguments analyzedArguments, MethodGroupResolution resolution, BindingDiagnosticBag diagnostics, CSharpSyntaxNode queryClause, out bool anyApplicableCandidates)
+            BoundExpression bindMethodGroupInvocationCore(SyntaxNode syntax, SyntaxNode expression, string methodName, BoundMethodGroup methodGroup, AnalyzedArguments analyzedArguments, MethodGroupResolution resolution, BindingDiagnosticBag diagnostics, CSharpSyntaxNode? queryClause, out bool anyApplicableCandidates)
             {
-                if (resolution.IsNonMethodExtensionMember(out Symbol extensionMember))
+                if (resolution.IsNonMethodExtensionMember(out Symbol? extensionMember))
                 {
                     diagnostics.AddRange(resolution.Diagnostics);
                     BoundExpression extensionMemberAccess = GetExtensionMemberAccess(expression, methodGroup.ReceiverOpt, extensionMember, diagnostics);
@@ -765,7 +762,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                     return extensionMemberInvocation;
                 }
 
-                BoundExpression result = null;
+                BoundExpression? result = null;
                 anyApplicableCandidates = resolution.ResultKind == LookupResultKind.Viable && resolution.OverloadResolutionResult.HasAnyApplicableMember;
 
                 if (!methodGroup.HasAnyErrors) diagnostics.AddRange(resolution.Diagnostics); // Suppress cascading.
@@ -775,7 +772,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                     ImmutableArray<MethodSymbol> originalMethods;
                     LookupResultKind resultKind;
                     ImmutableArray<TypeWithAnnotations> typeArguments;
-                    BoundExpression receiverOpt = methodGroup.ReceiverOpt;
+                    BoundExpression? receiverOpt = methodGroup.ReceiverOpt;
 
                     if (resolution.OverloadResolutionResult != null)
                     {
@@ -804,6 +801,9 @@ namespace Microsoft.CodeAnalysis.CSharp
                         }
                     }
 
+                    var argsBuilder = analyzedArguments.GetArgumentsArrayBuilderInstance();
+                    ArrayBuilder<string?>? namesBuilder = analyzedArguments.GetNamesArrayBuilderInstanceOrNull();
+
                     result = CreateBadCall(
                         syntax,
                         methodName,
@@ -811,10 +811,13 @@ namespace Microsoft.CodeAnalysis.CSharp
                         originalMethods,
                         resultKind,
                         typeArguments,
-                        analyzedArguments,
+                        argsBuilder, analyzedArguments.RefKinds.AsNotEmptyOrNull(), namesBuilder,
                         invokedAsExtensionMethod: resolution.IsExtensionMethodGroup,
                         isDelegate: false,
                         BindingDiagnosticBag.Discarded);
+
+                    argsBuilder.Free();
+                    namesBuilder?.Free();
                 }
                 else if (!resolution.IsEmpty)
                 {
@@ -880,7 +883,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                                     // casting the dynamic arguments or calling the extension method without the extension method
                                     // syntax.
 
-                                    Debug.Assert(methodGroup.ReceiverOpt != null && (object)methodGroup.ReceiverOpt.Type != null);
+                                    Debug.Assert(methodGroup.ReceiverOpt != null && methodGroup.ReceiverOpt.Type is not null);
 
                                     Error(diagnostics, ErrorCode.ERR_BadArgTypeDynamicExtension, syntax, methodGroup.ReceiverOpt.Type, methodGroup.Name);
                                     result = CreateBadCall(syntax, methodGroup, methodGroup.ResultKind, analyzedArguments);
@@ -889,7 +892,15 @@ namespace Microsoft.CodeAnalysis.CSharp
                                 {
                                     ReportDynamicInvocationWarnings(syntax, methodGroup, diagnostics, finalApplicableCandidates);
 
-                                    result = BindDynamicInvocation(syntax, methodGroup, resolution.AnalyzedArguments, finalApplicableCandidates.SelectAsArray(r => r.Member), diagnostics, queryClause);
+                                    result = BindDynamicInvocation(
+                                        syntax, methodGroup, resolution.AnalyzedArguments,
+                                        finalApplicableCandidates.SelectAsArray(
+                                            r =>
+                                            {
+                                                Debug.Assert(r.Member is not null);
+                                                return r.Member;
+                                            }),
+                                        diagnostics, queryClause);
                                 }
                             }
                         }
@@ -909,6 +920,8 @@ namespace Microsoft.CodeAnalysis.CSharp
             }
         }
 
+#nullable disable
+
         private void ReportDynamicInvocationWarnings(SyntaxNode syntax, BoundMethodGroup methodGroup, BindingDiagnosticBag diagnostics, ImmutableArray<MemberResolutionResult<MethodSymbol>> finalApplicableCandidates)
         {
             if (HasApplicableConditionalMethod(finalApplicableCandidates))
@@ -919,7 +932,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             }
         }
 
-        private bool IsAmbiguousDynamicParamsArgument<TMethodOrPropertySymbol>(ArrayBuilder<BoundExpression> arguments, MemberResolutionResult<TMethodOrPropertySymbol> candidate, out SyntaxNode argumentSyntax)
+        private bool IsAmbiguousDynamicParamsArgument<TMethodOrPropertySymbol>(ArgumentsInfo<BoundExpression> arguments, MemberResolutionResult<TMethodOrPropertySymbol> candidate, out SyntaxNode argumentSyntax)
              where TMethodOrPropertySymbol : Symbol
         {
             if (OverloadResolution.IsValidParams(this, candidate.LeastOverriddenMember, disallowExpandedNonArrayParams: false, out _) &&
@@ -1148,6 +1161,8 @@ namespace Microsoft.CodeAnalysis.CSharp
             }
         }
 
+#nullable enable
+
         /// <summary>
         /// Perform overload resolution on the method group or expression (BoundMethodGroup)
         /// and arguments and return a BoundExpression representing the invocation.
@@ -1169,9 +1184,9 @@ namespace Microsoft.CodeAnalysis.CSharp
             OverloadResolutionResult<MethodSymbol> result,
             AnalyzedArguments analyzedArguments,
             MethodGroup methodGroup,
-            NamedTypeSymbol delegateTypeOpt,
+            NamedTypeSymbol? delegateTypeOpt,
             BindingDiagnosticBag diagnostics,
-            CSharpSyntaxNode queryClause = null)
+            CSharpSyntaxNode? queryClause = null)
         {
             //
             // !!! ATTENTION !!!
@@ -1185,13 +1200,13 @@ namespace Microsoft.CodeAnalysis.CSharp
             Debug.Assert(methodGroup != null);
             Debug.Assert(methodGroup.Error == null);
             Debug.Assert(methodGroup.Methods.Count > 0);
-            Debug.Assert(((object)delegateTypeOpt == null) || (methodGroup.Methods.Count == 1));
+            Debug.Assert((delegateTypeOpt is null) || (methodGroup.Methods.Count == 1));
 
             bool invokedAsExtensionMethod = methodGroup.IsExtensionMethodGroup;
 
             // Delegate invocations should never be considered extension method
             // invocations (even though the delegate may refer to an extension method).
-            Debug.Assert(!invokedAsExtensionMethod || ((object)delegateTypeOpt == null));
+            Debug.Assert(!invokedAsExtensionMethod || (delegateTypeOpt is null));
 
             // We have already determined that we are not in a situation where we can successfully do
             // a dynamic binding. We might be in one of the following situations:
@@ -1202,6 +1217,8 @@ namespace Microsoft.CodeAnalysis.CSharp
             //   without being able to find the best one.
             //
             // In those three situations we might give an additional error.
+            var argsBuilder = analyzedArguments.GetArgumentsArrayBuilderInstance();
+            ArrayBuilder<string?>? namesBuilder = analyzedArguments.GetNamesArrayBuilderInstanceOrNull();
 
             if (!result.Succeeded)
             {
@@ -1218,24 +1235,35 @@ namespace Microsoft.CodeAnalysis.CSharp
                     buildArgumentsForErrorRecoveryDiagnostics = BindingDiagnosticBag.Discarded;
 
                     // Since there were no argument errors to report, we report an error on the invocation itself.
-                    string name = (object)delegateTypeOpt == null ? methodName : null;
+                    string? name = delegateTypeOpt is null ? methodName : null;
                     result.ReportDiagnostics(
                         binder: this, location: GetLocationForOverloadResolutionDiagnostic(node, expression), nodeOpt: node, diagnostics: diagnostics, name: name,
                         receiver: methodGroup.Receiver, invokedExpression: expression, arguments: analyzedArguments, memberGroup: methodGroup.Methods.ToImmutable(),
                         typeContainingConstructor: null, delegateTypeBeingInvoked: delegateTypeOpt, queryClause: queryClause);
                 }
 
-                return CreateBadCall(node, methodGroup.Name, invokedAsExtensionMethod && analyzedArguments.Arguments.Count > 0 && (object)methodGroup.Receiver == (object)analyzedArguments.Arguments[0] ? null : methodGroup.Receiver,
-                    GetOriginalMethods(result), methodGroup.ResultKind, methodGroup.TypeArguments.ToImmutable(), analyzedArguments, invokedAsExtensionMethod: invokedAsExtensionMethod, isDelegate: ((object)delegateTypeOpt != null),
+                var badCall = CreateBadCall(
+                    node, methodGroup.Name,
+                    invokedAsExtensionMethod && argsBuilder.Count > 0 && (object)methodGroup.Receiver == (object)argsBuilder[0] ? null : methodGroup.Receiver,
+                    GetOriginalMethods(result), methodGroup.ResultKind, methodGroup.TypeArguments.ToImmutable(),
+                    argsBuilder, analyzedArguments.RefKinds.AsNotEmptyOrNull(), namesBuilder,
+                    invokedAsExtensionMethod: invokedAsExtensionMethod, isDelegate: (delegateTypeOpt is not null),
                     buildArgumentsForErrorRecoveryDiagnostics);
+
+                argsBuilder.Free();
+                namesBuilder?.Free();
+
+                return badCall;
             }
 
             // Otherwise, there were no dynamic arguments and overload resolution found a unique best candidate. 
             // We still have to determine if it passes final validation.
+            ArrayBuilder<RefKind>? refKindsBuilder = analyzedArguments.GetRefKindsArrayBuilderInstanceOrNull();
 
             var methodResult = result.ValidResult;
-            var returnType = methodResult.Member.ReturnType;
             var method = methodResult.Member;
+            Debug.Assert(method is not null);
+            var returnType = method.ReturnType;
             bool isExtensionBlockMethod = method.IsExtensionBlockMember();
 
             if (isExtensionBlockMethod)
@@ -1243,16 +1271,26 @@ namespace Microsoft.CodeAnalysis.CSharp
                 // For new extension methods, we performed overload resolution giving the receiver as one of the arguments.
                 // We now restore the arguments to their original state and update the result accordingly.
                 invokedAsExtensionMethod = false;
-                analyzedArguments.Arguments.RemoveAt(0);
+                argsBuilder.RemoveAt(0);
 
-                if (analyzedArguments.Names is { Count: > 0 })
+                if (namesBuilder is { })
                 {
-                    analyzedArguments.Names.RemoveAt(0);
+                    namesBuilder.RemoveAt(0);
+                    if (namesBuilder.Count == 0)
+                    {
+                        namesBuilder.Free();
+                        namesBuilder = null;
+                    }
                 }
 
-                if (analyzedArguments.RefKinds is { Count: > 0 })
+                if (refKindsBuilder is { })
                 {
-                    analyzedArguments.RefKinds.RemoveAt(0);
+                    refKindsBuilder.RemoveAt(0);
+                    if (refKindsBuilder.Count == 0)
+                    {
+                        refKindsBuilder.Free();
+                        refKindsBuilder = null;
+                    }
                 }
 
                 Debug.Assert(methodResult.Result.ConversionForArg(0).Exists);
@@ -1271,16 +1309,16 @@ namespace Microsoft.CodeAnalysis.CSharp
             if (invokedAsExtensionMethod && (object)receiver != methodGroup.Receiver)
             {
                 // we will have a different receiver if ReplaceTypeOrValueReceiver has unwrapped TypeOrValue
-                Debug.Assert(analyzedArguments.Arguments[0] == (object)methodGroup.Receiver);
-                analyzedArguments.Arguments[0] = receiver;
+                Debug.Assert(argsBuilder[0] == (object)methodGroup.Receiver);
+                argsBuilder[0] = receiver;
             }
 
             ImmutableArray<int> argsToParams;
-            this.CheckAndCoerceArguments(node, methodResult, analyzedArguments, diagnostics, receiver, invokedAsExtensionMethod: invokedAsExtensionMethod, out argsToParams);
+            this.CheckAndCoerceArguments(node, methodResult, argsBuilder, refKindsBuilder, namesBuilder, diagnostics, receiver, invokedAsExtensionMethod: invokedAsExtensionMethod, out argsToParams);
 
             var expanded = methodResult.Result.Kind == MemberResolutionKind.ApplicableInExpandedForm;
             var extensionReceiver = isExtensionBlockMethod && !method.IsStatic ? receiver : null;
-            BindDefaultArguments(node, method.Parameters, extensionReceiver, analyzedArguments.Arguments, analyzedArguments.RefKinds, analyzedArguments.Names, ref argsToParams, out var defaultArguments, expanded, enableCallerInfo: true, diagnostics);
+            BindDefaultArguments(node, method.Parameters, extensionReceiver, argsBuilder, refKindsBuilder, namesBuilder, ref argsToParams, out var defaultArguments, expanded, enableCallerInfo: true, diagnostics);
 
             // Note: we specifically want to do final validation (7.6.5.1) without checking delegate compatibility (15.2),
             // so we're calling MethodGroupFinalValidation directly, rather than via MethodGroupConversionHasErrors.
@@ -1292,7 +1330,7 @@ namespace Microsoft.CodeAnalysis.CSharp
 
             if (invokedAsExtensionMethod)
             {
-                BoundExpression receiverArgument = analyzedArguments.Argument(0);
+                BoundExpression receiverArgument = argsBuilder[0];
                 ParameterSymbol receiverParameter = method.Parameters.First();
 
                 if (receiverParameter.RefKind == RefKind.Ref)
@@ -1301,27 +1339,29 @@ namespace Microsoft.CodeAnalysis.CSharp
                     // This helper method will also replace it with a BoundBadExpression if it was invalid.
                     receiverArgument = CheckValue(receiverArgument, BindValueKind.RefOrOut, diagnostics);
 
-                    if (analyzedArguments.RefKinds.Count == 0)
+                    if (refKindsBuilder is null)
                     {
-                        analyzedArguments.RefKinds.Count = analyzedArguments.Arguments.Count;
+                        refKindsBuilder = ArrayBuilder<RefKind>.GetInstance(argsBuilder.Count);
+                        refKindsBuilder.Count = argsBuilder.Count;
                     }
 
                     // receiver of a `ref` extension method is a `ref` argument. (and we have checked above that it can be passed as a Ref)
                     // we need to adjust the argument refkind as if we had a `ref` modifier in a call.
-                    analyzedArguments.RefKinds[0] = RefKind.Ref;
+                    refKindsBuilder[0] = RefKind.Ref;
                     CheckFeatureAvailability(receiverArgument.Syntax, MessageID.IDS_FeatureRefExtensionMethods, diagnostics);
                 }
                 else if (receiverParameter.RefKind == RefKind.In)
                 {
                     // NB: receiver of an `in` extension method is treated as a `byval` argument, so no changes from the default refkind is needed in that case. 
-                    Debug.Assert(analyzedArguments.RefKind(0) == RefKind.None);
+                    Debug.Assert(refKindsBuilder is null || refKindsBuilder[0] == RefKind.None);
                     CheckFeatureAvailability(receiverArgument.Syntax, MessageID.IDS_FeatureRefExtensionMethods, diagnostics);
                 }
 
-                analyzedArguments.Arguments[0] = receiverArgument;
+                argsBuilder[0] = receiverArgument;
             }
             else if (isExtensionBlockMethod && receiver is not BoundTypeExpression)
             {
+                Debug.Assert(method.ContainingType.ExtensionParameter is not null);
                 receiver = CheckAndConvertExtensionReceiver(receiver, method.ContainingType.ExtensionParameter, diagnostics);
             }
 
@@ -1334,9 +1374,11 @@ namespace Microsoft.CodeAnalysis.CSharp
                 receiver = null;
             }
 
-            var argNames = analyzedArguments.GetNames();
-            var argRefKinds = analyzedArguments.RefKinds.ToImmutableOrNull();
-            var args = analyzedArguments.Arguments.ToImmutable();
+            Debug.Assert(refKindsBuilder is null || (refKindsBuilder.Count > 0 && refKindsBuilder.Count == argsBuilder.Count));
+            Debug.Assert(namesBuilder is null || (namesBuilder.Count > 0 && namesBuilder.Count == argsBuilder.Count));
+            ImmutableArray<string?> argNames = namesBuilder?.ToImmutableAndFree() ?? default;
+            var argRefKinds = refKindsBuilder?.ToImmutableAndFree() ?? default;
+            var args = argsBuilder.ToImmutableAndFree();
 
             if (!gotError && method.RequiresInstanceReceiver && receiver != null && receiver.Kind == BoundKind.ThisReference && receiver.WasCompilerGenerated)
             {
@@ -1374,9 +1416,9 @@ namespace Microsoft.CodeAnalysis.CSharp
                 gotError = true;
             }
 
-            Debug.Assert(args.IsDefaultOrEmpty || (object)receiver != (object)args[0]);
+            Debug.Assert(args.IsDefaultOrEmpty || (object?)receiver != (object)args[0]);
 
-            bool isDelegateCall = (object)delegateTypeOpt != null;
+            bool isDelegateCall = delegateTypeOpt is not null;
             if (!isDelegateCall)
             {
                 if (method.RequiresInstanceReceiver)
@@ -1394,7 +1436,6 @@ namespace Microsoft.CodeAnalysis.CSharp
                         argsToParamsOpt: argsToParams, defaultArguments, resultKind: LookupResultKind.Viable, type: returnType, hasErrors: gotError);
         }
 
-#nullable enable
         private BoundExpression CheckAndConvertExtensionReceiver(BoundExpression receiver, ParameterSymbol extensionParameter, BindingDiagnosticBag diagnostics)
         {
             CheckArgumentRefKind(RefKind.None, receiver, arg: 0, extensionParameter, invokedAsExtensionMethod: true, diagnostics);
@@ -1571,7 +1612,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             BoundExpression? extensionReceiver,
             ArrayBuilder<BoundExpression> argumentsBuilder,
             ArrayBuilder<RefKind>? argumentRefKindsBuilder,
-            ArrayBuilder<(string Name, Location Location)?>? namesBuilder,
+            ArrayBuilder<string?>? namesBuilder,
             ref ImmutableArray<int> argsToParamsOpt,
             out BitVector defaultArguments,
             bool expanded,
@@ -2077,20 +2118,22 @@ namespace Microsoft.CodeAnalysis.CSharp
             return null;
         }
 
+#nullable enable
         private BoundCall CreateBadCall(
             SyntaxNode node,
             string name,
-            BoundExpression receiver,
+            BoundExpression? receiver,
             ImmutableArray<MethodSymbol> methods,
             LookupResultKind resultKind,
             ImmutableArray<TypeWithAnnotations> typeArgumentsWithAnnotations,
-            AnalyzedArguments analyzedArguments,
+            ArrayBuilder<BoundExpression> arguments,
+            ArgumentsInfo<RefKind>? refKinds,
+            ArgumentsInfo<string?>? names,
             bool invokedAsExtensionMethod,
             bool isDelegate,
             BindingDiagnosticBag buildArgumentsForErrorRecoveryDiagnostics)
         {
             MethodSymbol method;
-            ImmutableArray<BoundExpression> args;
             if (!typeArgumentsWithAnnotations.IsDefaultOrEmpty)
             {
                 var constructedMethods = ArrayBuilder<MethodSymbol>.GetInstance();
@@ -2123,18 +2166,17 @@ namespace Microsoft.CodeAnalysis.CSharp
             else
             {
                 var returnType = GetCommonTypeOrReturnType(methods) ?? new ExtendedErrorTypeSymbol(this.Compilation, string.Empty, arity: 0, errorInfo: null);
-                var methodContainer = (object)receiver != null && (object)receiver.Type != null
+                var methodContainer = receiver is not null && receiver.Type is not null
                     ? receiver.Type
                     : this.ContainingType;
                 method = new ErrorMethodSymbol(methodContainer, returnType, name);
             }
 
-            args = BuildArgumentsForErrorRecovery(analyzedArguments, methods, buildArgumentsForErrorRecoveryDiagnostics);
-            var argNames = analyzedArguments.GetNames();
-            var argRefKinds = analyzedArguments.RefKinds.ToImmutableOrNull();
+            BuildArgumentsForErrorRecovery(arguments, names, methods, buildArgumentsForErrorRecoveryDiagnostics);
             receiver = BindToTypeForErrorRecovery(receiver);
-            return BoundCall.ErrorCall(node, receiver, method, args, argNames, argRefKinds, isDelegate, invokedAsExtensionMethod: invokedAsExtensionMethod, originalMethods: methods, resultKind: resultKind, binder: this);
+            return BoundCall.ErrorCall(node, receiver, method, arguments.ToImmutable(), names?.ToImmutableOrNull() ?? default, refKinds?.ToImmutableOrNull() ?? default, isDelegate, invokedAsExtensionMethod: invokedAsExtensionMethod, originalMethods: methods, resultKind: resultKind, binder: this);
         }
+#nullable disable
 
         private static bool IsUnboundGeneric(MethodSymbol method)
         {
@@ -2156,7 +2198,8 @@ namespace Microsoft.CodeAnalysis.CSharp
         // Any additional parameter lists are ignored.
         internal const int MaxParameterListsForErrorRecovery = 10;
 
-        private ImmutableArray<BoundExpression> BuildArgumentsForErrorRecovery(AnalyzedArguments analyzedArguments, ImmutableArray<MethodSymbol> methods, BindingDiagnosticBag diagnostics)
+#nullable enable
+        private void BuildArgumentsForErrorRecovery(ArrayBuilder<BoundExpression> arguments, ArgumentsInfo<string?>? names, ImmutableArray<MethodSymbol> methods, BindingDiagnosticBag diagnostics)
         {
             var parameterListList = ArrayBuilder<ImmutableArray<ParameterSymbol>>.GetInstance();
             foreach (var m in methods)
@@ -2171,12 +2214,11 @@ namespace Microsoft.CodeAnalysis.CSharp
                 }
             }
 
-            var result = BuildArgumentsForErrorRecovery(analyzedArguments, parameterListList, diagnostics);
+            BuildArgumentsForErrorRecovery(arguments, names, parameterListList, diagnostics);
             parameterListList.Free();
-            return result;
         }
 
-        private ImmutableArray<BoundExpression> BuildArgumentsForErrorRecovery(AnalyzedArguments analyzedArguments, ImmutableArray<PropertySymbol> properties)
+        private void BuildArgumentsForErrorRecovery(ArrayBuilder<BoundExpression> arguments, ArgumentsInfo<string?>? names, ImmutableArray<PropertySymbol> properties)
         {
             var parameterListList = ArrayBuilder<ImmutableArray<ParameterSymbol>>.GetInstance();
             foreach (var p in properties)
@@ -2192,19 +2234,16 @@ namespace Microsoft.CodeAnalysis.CSharp
                 }
             }
 
-            var result = BuildArgumentsForErrorRecovery(analyzedArguments, parameterListList, BindingDiagnosticBag.Discarded);
+            BuildArgumentsForErrorRecovery(arguments, names, parameterListList, BindingDiagnosticBag.Discarded);
             parameterListList.Free();
-            return result;
         }
 
-        private ImmutableArray<BoundExpression> BuildArgumentsForErrorRecovery(AnalyzedArguments analyzedArguments, IEnumerable<ImmutableArray<ParameterSymbol>> parameterListList, BindingDiagnosticBag diagnostics)
+        private void BuildArgumentsForErrorRecovery(ArrayBuilder<BoundExpression> arguments, ArgumentsInfo<string?>? names, IEnumerable<ImmutableArray<ParameterSymbol>> parameterListList, BindingDiagnosticBag diagnostics)
         {
-            int argumentCount = analyzedArguments.Arguments.Count;
-            ArrayBuilder<BoundExpression> newArguments = ArrayBuilder<BoundExpression>.GetInstance(argumentCount);
-            newArguments.AddRange(analyzedArguments.Arguments);
+            int argumentCount = arguments.Count;
             for (int i = 0; i < argumentCount; i++)
             {
-                var argument = newArguments[i];
+                var argument = arguments[i];
                 switch (argument.Kind)
                 {
                     case BoundKind.UnboundLambda:
@@ -2228,9 +2267,9 @@ namespace Microsoft.CodeAnalysis.CSharp
                                 // bind the argument against each applicable parameter
                                 foreach (var parameterList in parameterListList)
                                 {
-                                    var parameterType = GetCorrespondingParameterType(analyzedArguments, i, parameterList);
+                                    var parameterType = GetCorrespondingParameterType(names, i, parameterList);
                                     if (parameterType?.Kind == SymbolKind.NamedType &&
-                                        (object)parameterType.GetDelegateType() != null)
+                                        parameterType.GetDelegateType() is not null)
                                     {
                                         // Just assume we're not in an expression tree for the purposes of error recovery.
                                         var discarded = unboundArgument.Bind((NamedTypeSymbol)parameterType, isExpressionTree: false);
@@ -2240,7 +2279,7 @@ namespace Microsoft.CodeAnalysis.CSharp
 
                             // replace the unbound lambda with its best inferred bound version
                             BoundLambda boundLambda = unboundArgument.BindForErrorRecovery();
-                            newArguments[i] = boundLambda;
+                            arguments[i] = boundLambda;
                             diagnostics.AddRange(boundLambda.Diagnostics);
                             break;
                         }
@@ -2255,24 +2294,24 @@ namespace Microsoft.CodeAnalysis.CSharp
                             var candidateType = getCorrespondingParameterType(i);
                             if (argument.Kind == BoundKind.OutVariablePendingInference)
                             {
-                                if ((object)candidateType == null)
+                                if (candidateType is null)
                                 {
-                                    newArguments[i] = ((OutVariablePendingInference)argument).FailInference(this, null);
+                                    arguments[i] = ((OutVariablePendingInference)argument).FailInference(this, null);
                                 }
                                 else
                                 {
-                                    newArguments[i] = ((OutVariablePendingInference)argument).SetInferredTypeWithAnnotations(TypeWithAnnotations.Create(candidateType), null);
+                                    arguments[i] = ((OutVariablePendingInference)argument).SetInferredTypeWithAnnotations(TypeWithAnnotations.Create(candidateType), null);
                                 }
                             }
                             else if (argument.Kind == BoundKind.DiscardExpression)
                             {
-                                if ((object)candidateType == null)
+                                if (candidateType is null)
                                 {
-                                    newArguments[i] = ((BoundDiscardExpression)argument).FailInference(this, null);
+                                    arguments[i] = ((BoundDiscardExpression)argument).FailInference(this, null);
                                 }
                                 else
                                 {
-                                    newArguments[i] = ((BoundDiscardExpression)argument).SetInferredTypeWithAnnotations(TypeWithAnnotations.Create(candidateType));
+                                    arguments[i] = ((BoundDiscardExpression)argument).SetInferredTypeWithAnnotations(TypeWithAnnotations.Create(candidateType));
                                 }
                             }
 
@@ -2280,35 +2319,35 @@ namespace Microsoft.CodeAnalysis.CSharp
                         }
                     case BoundKind.OutDeconstructVarPendingInference:
                         {
-                            newArguments[i] = ((OutDeconstructVarPendingInference)argument).FailInference(this);
+                            arguments[i] = ((OutDeconstructVarPendingInference)argument).FailInference(this);
                             break;
                         }
                     case BoundKind.Parameter:
                     case BoundKind.Local:
                         {
-                            newArguments[i] = BindToTypeForErrorRecovery(argument);
+                            arguments[i] = BindToTypeForErrorRecovery(argument);
                             break;
                         }
                     default:
                         {
-                            newArguments[i] = BindToTypeForErrorRecovery(argument, diagnostics, getCorrespondingParameterType(i));
+                            arguments[i] = BindToTypeForErrorRecovery(argument, diagnostics, getCorrespondingParameterType(i));
                             break;
                         }
                 }
             }
 
-            return newArguments.ToImmutableAndFree();
+            return;
 
-            TypeSymbol getCorrespondingParameterType(int i)
+            TypeSymbol? getCorrespondingParameterType(int i)
             {
                 // See if all applicable parameters have the same type
-                TypeSymbol candidateType = null;
+                TypeSymbol? candidateType = null;
                 foreach (var parameterList in parameterListList)
                 {
-                    var parameterType = GetCorrespondingParameterType(analyzedArguments, i, parameterList);
-                    if ((object)parameterType != null)
+                    var parameterType = GetCorrespondingParameterType(names, i, parameterList);
+                    if (parameterType is not null)
                     {
-                        if ((object)candidateType == null)
+                        if (candidateType is null)
                         {
                             candidateType = parameterType;
                         }
@@ -2329,13 +2368,13 @@ namespace Microsoft.CodeAnalysis.CSharp
         /// for bad invocations, not for semantic analysis of correct invocations, so it is a heuristic.
         /// If no parameter appears to correspond to the given argument, we return null.
         /// </summary>
-        /// <param name="analyzedArguments">The analyzed argument list</param>
+        /// <param name="names">The names of the arguments, if any</param>
         /// <param name="i">The index of the argument</param>
         /// <param name="parameterList">The parameter list to match against</param>
         /// <returns>The type of the corresponding parameter.</returns>
-        private static TypeSymbol GetCorrespondingParameterType(AnalyzedArguments analyzedArguments, int i, ImmutableArray<ParameterSymbol> parameterList)
+        private static TypeSymbol? GetCorrespondingParameterType(ArgumentsInfo<string?>? names, int i, ImmutableArray<ParameterSymbol> parameterList)
         {
-            string name = analyzedArguments.Name(i);
+            string? name = names is { Count: not 0 } namesInfo ? namesInfo[i] : null;
             if (name != null)
             {
                 // look for a parameter by that name
@@ -2350,13 +2389,16 @@ namespace Microsoft.CodeAnalysis.CSharp
             return (i < parameterList.Length) ? parameterList[i].Type : null;
             // CONSIDER: should we handle variable argument lists?
         }
+#nullable disable
 
         /// <summary>
         /// Absent parameter types to bind the arguments, we simply use the arguments provided for error recovery.
         /// </summary>
         private ImmutableArray<BoundExpression> BuildArgumentsForErrorRecovery(AnalyzedArguments analyzedArguments)
         {
-            return BuildArgumentsForErrorRecovery(analyzedArguments, Enumerable.Empty<ImmutableArray<ParameterSymbol>>(), BindingDiagnosticBag.Discarded);
+            var argsBuilder = analyzedArguments.GetArgumentsArrayBuilderInstance();
+            BuildArgumentsForErrorRecovery(argsBuilder, names: null, Enumerable.Empty<ImmutableArray<ParameterSymbol>>(), BindingDiagnosticBag.Discarded);
+            return argsBuilder.ToImmutableAndFree();
         }
 
         private BoundCall CreateBadCall(
@@ -2590,6 +2632,10 @@ namespace Microsoft.CodeAnalysis.CSharp
 
             diagnostics.Add(node, useSiteInfo);
 
+            int capacity = funcPtr.Signature.ParameterCount;
+            var argsBuilder = analyzedArguments.GetArgumentsArrayBuilderInstance(capacity);
+            ArrayBuilder<string?>? namesBuilder = analyzedArguments.GetNamesArrayBuilderInstanceOrNull(capacity);
+
             if (!overloadResolutionResult.Succeeded)
             {
                 ImmutableArray<FunctionPointerMethodSymbol> methods = methodsBuilder.ToImmutableAndFree();
@@ -2609,11 +2655,14 @@ namespace Microsoft.CodeAnalysis.CSharp
 
                 overloadResolutionResult.Free();
 
+                BuildArgumentsForErrorRecovery(argsBuilder, namesBuilder, StaticCast<MethodSymbol>.From(methods), BindingDiagnosticBag.Discarded);
+                namesBuilder?.Free();
+
                 return new BoundFunctionPointerInvocation(
                     node,
                     isInUnsafeRegion: InUnsafeRegion,
                     boundExpression,
-                    BuildArgumentsForErrorRecovery(analyzedArguments, StaticCast<MethodSymbol>.From(methods), BindingDiagnosticBag.Discarded),
+                    argsBuilder.ToImmutableAndFree(),
                     analyzedArguments.RefKinds.ToImmutableOrNull(),
                     LookupResultKind.OverloadResolutionFailure,
                     funcPtr.Signature.ReturnType,
@@ -2626,10 +2675,13 @@ namespace Microsoft.CodeAnalysis.CSharp
 
             overloadResolutionResult.Free();
 
-            CheckAndCoerceArguments(node, methodResult, analyzedArguments, diagnostics, receiver: null, invokedAsExtensionMethod: false, argsToParamsOpt: out _);
+            ArrayBuilder<RefKind>? refKindsBuilder = analyzedArguments.GetRefKindsArrayBuilderInstanceOrNull(capacity);
+            CheckAndCoerceArguments(node, methodResult, argsBuilder, refKindsBuilder, namesBuilder, diagnostics, receiver: null, invokedAsExtensionMethod: false, argsToParamsOpt: out _);
+            namesBuilder?.Free();
 
-            var args = analyzedArguments.Arguments.ToImmutable();
-            var refKinds = analyzedArguments.RefKinds.ToImmutableOrNull();
+            Debug.Assert(refKindsBuilder is null || (refKindsBuilder.Count > 0 && refKindsBuilder.Count == argsBuilder.Count));
+            var args = argsBuilder.ToImmutableAndFree();
+            var refKinds = refKindsBuilder?.ToImmutableAndFree() ?? default;
 
             bool hasErrors = ReportUnsafeIfNotAllowed(node, diagnostics, InUnsafeRegion, disallowedUnder: MemorySafetyRulesVersion.Version1) ||
                 ReportUnsafeIfNotAllowed(node, diagnostics, InUnsafeRegion, disallowedUnder: MemorySafetyRulesVersion.Version2);
