@@ -50,6 +50,58 @@ class C
         }
 
         [Fact]
+        public void DeclarationDiagnosticsInTreeAfterDeclarationDiagnosticsAreFrozen()
+        {
+            var source1 = """
+                partial class C { public void M() { } }
+                class D : Missing1 { }
+                [System.Obsolete("obsolete", true)] class O { }
+                """;
+            var source2 = """
+                partial class C { public void M() { } }
+                class E : Missing2 { }
+                class F { O o; D d; }
+                """;
+            var trees = new[] { Parse(source1, "a.cs"), Parse(source2, "b.cs") };
+
+            // Expected: the per-tree diagnostics before the declaration diagnostics of the compilation are frozen.
+            var expected = trees.Select(tree => CreateCompilation(trees).GetSemanticModel(tree).GetDeclarationDiagnostics()).ToArray();
+            var expectedInSpan = getInSpan(CreateCompilation(trees));
+
+            var compilation = CreateCompilation(trees);
+            compilation.GetDeclarationDiagnostics().Verify(
+                // a.cs(2,11): error CS0246: The type or namespace name 'Missing1' could not be found (are you missing a using directive or an assembly reference?)
+                // class D : Missing1 { }
+                Diagnostic(ErrorCode.ERR_SingleTypeNameNotFound, "Missing1").WithArguments("Missing1").WithLocation(2, 11),
+                // b.cs(1,31): error CS0111: Type 'C' already defines a member called 'M' with the same parameter types
+                // partial class C { public void M() { } }
+                Diagnostic(ErrorCode.ERR_MemberAlreadyExists, "M").WithArguments("M", "C").WithLocation(1, 31),
+                // b.cs(2,11): error CS0246: The type or namespace name 'Missing2' could not be found (are you missing a using directive or an assembly reference?)
+                // class E : Missing2 { }
+                Diagnostic(ErrorCode.ERR_SingleTypeNameNotFound, "Missing2").WithArguments("Missing2").WithLocation(2, 11),
+                // b.cs(3,11): error CS0619: 'O' is obsolete: 'obsolete'
+                // class F { O o; D d; }
+                Diagnostic(ErrorCode.ERR_DeprecatedSymbolStr, "O").WithArguments("O", "obsolete").WithLocation(3, 11));
+
+            for (int i = 0; i < trees.Length; i++)
+            {
+                var actual = compilation.GetSemanticModel(trees[i]).GetDeclarationDiagnostics();
+                Assert.NotEmpty(actual);
+                AssertEx.Equal(expected[i].Select(d => d.ToString()), actual.Select(d => d.ToString()));
+            }
+
+            AssertEx.Equal(expectedInSpan.Select(d => d.ToString()), getInSpan(compilation).Select(d => d.ToString()));
+            Assert.Single(expectedInSpan);
+
+            ImmutableArray<Diagnostic> getInSpan(CSharpCompilation compilation)
+            {
+                var tree = trees[1];
+                var span = tree.GetRoot().DescendantNodes().OfType<ClassDeclarationSyntax>().Single(c => c.Identifier.ValueText == "E").Span;
+                return compilation.GetSemanticModel(tree).GetDeclarationDiagnostics(span);
+            }
+        }
+
+        [Fact]
         public void DiagnosticsFilteredInMethodBodyInsideNamespace()
         {
             var source = @"

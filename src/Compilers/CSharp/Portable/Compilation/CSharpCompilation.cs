@@ -3441,7 +3441,9 @@ namespace Microsoft.CodeAnalysis.CSharp
                 _needsGeneratedAttributes_IsFrozen = true;
             }
 
-            var result = _lazyDeclarationDiagnostics?.AsEnumerable() ?? Enumerable.Empty<Diagnostic>();
+            var result = syntaxTree != null && locationFilterOpt != null && _declarationDiagnosticsFrozen
+                ? GetDeclarationDiagnosticsInTree(syntaxTree)
+                : _lazyDeclarationDiagnostics?.AsEnumerable() ?? Enumerable.Empty<Diagnostic>();
 
             // Do not check CLSCompliance if we are doing ENC.
             ImmutableArray<AssemblySymbol> dependencies;
@@ -3463,6 +3465,89 @@ namespace Microsoft.CodeAnalysis.CSharp
             }
 
             return new ReadOnlyBindingDiagnostic<AssemblySymbol>(result.AsImmutable(), dependencies);
+        }
+
+        /// <summary>
+        /// Declaration diagnostics grouped by the syntax trees of their locations, with the number of diagnostics in the
+        /// declaration diagnostic bag they were computed from.
+        /// </summary>
+        private sealed class DeclarationDiagnosticsByTree(int count, Dictionary<SyntaxTree, ImmutableArray<Diagnostic>> diagnosticsByTree)
+        {
+            public readonly int Count = count;
+            public readonly Dictionary<SyntaxTree, ImmutableArray<Diagnostic>> DiagnosticsByTree = diagnosticsByTree;
+        }
+
+        private DeclarationDiagnosticsByTree? _lazyDeclarationDiagnosticsByTree;
+
+        /// <summary>
+        /// Gets the declaration diagnostics with a location in the given tree, and possibly others that the caller filters
+        /// out by location. Once the declaration diagnostics are frozen, the declaration diagnostic bag of a large
+        /// compilation holds many entries (including void ones), so they are grouped by tree once rather than scanned for
+        /// every tree.
+        /// </summary>
+        private IEnumerable<Diagnostic> GetDeclarationDiagnosticsInTree(SyntaxTree syntaxTree)
+        {
+            Debug.Assert(_declarationDiagnosticsFrozen);
+
+            var bag = _lazyDeclarationDiagnostics;
+            if (bag is null)
+            {
+                return [];
+            }
+
+            // Diagnostics may still be added after the declaration diagnostics are frozen (https://github.com/dotnet/roslyn/issues/846),
+            // in which case the grouping is recomputed.
+            var count = bag.Count;
+            var byTree = _lazyDeclarationDiagnosticsByTree;
+            if (byTree is null || byTree.Count != count)
+            {
+                byTree = new DeclarationDiagnosticsByTree(count, groupByTree(bag));
+                Interlocked.Exchange(ref _lazyDeclarationDiagnosticsByTree, byTree);
+            }
+
+            return byTree.DiagnosticsByTree.TryGetValue(syntaxTree, out var diagnostics) ? diagnostics : [];
+
+            static Dictionary<SyntaxTree, ImmutableArray<Diagnostic>> groupByTree(DiagnosticBag bag)
+            {
+                var builders = new Dictionary<SyntaxTree, ArrayBuilder<Diagnostic>>();
+                foreach (var diagnostic in bag.AsEnumerable())
+                {
+                    add(builders, diagnostic.Location, diagnostic);
+                    foreach (var location in diagnostic.AdditionalLocations)
+                    {
+                        add(builders, location, diagnostic);
+                    }
+                }
+
+                var result = new Dictionary<SyntaxTree, ImmutableArray<Diagnostic>>(builders.Count);
+                foreach (var (tree, builder) in builders)
+                {
+                    result.Add(tree, builder.ToImmutableAndFree());
+                }
+
+                return result;
+            }
+
+            static void add(Dictionary<SyntaxTree, ArrayBuilder<Diagnostic>> builders, Location location, Diagnostic diagnostic)
+            {
+                if (location.SourceTree is not { } tree)
+                {
+                    return;
+                }
+
+                if (!builders.TryGetValue(tree, out var builder))
+                {
+                    builder = ArrayBuilder<Diagnostic>.GetInstance();
+                    builders.Add(tree, builder);
+                }
+                else if (builder.Count > 0 && (object)builder[^1] == diagnostic)
+                {
+                    // Another location of the same diagnostic is in this tree.
+                    return;
+                }
+
+                builder.Add(diagnostic);
+            }
         }
 
         private ReadOnlyBindingDiagnostic<AssemblySymbol> GetClsComplianceDiagnostics(SyntaxTree? syntaxTree, TextSpan? filterSpanWithinTree, CancellationToken cancellationToken)
