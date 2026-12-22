@@ -436,7 +436,7 @@ namespace TestRunner.RunTests
                 try
                 {
                     File.Delete(destinationPath);
-                    if (!CreateHardLink(destinationPath, sourcePath, IntPtr.Zero))
+                    if (!OperatingSystem.IsWindows() || !CreateHardLink(destinationPath, sourcePath, IntPtr.Zero))
                         File.Copy(sourcePath, destinationPath);
                 }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException && File.Exists(destinationPath))
