@@ -110,8 +110,9 @@ Test applications run with Microsoft.Testing.Platform hang dumps. Crash dumps
 (`--crashdump`) are only collected for .NET test applications because the
 CrashDump extension does not support .NET Framework; desktop crash dumps require
 Windows Error Reporting (for example `--collectdumps` locally). For local x86
-desktop runs, RunTests launches a side-by-side `<name>.x86.exe` copy marked as
-32-bit, because the test executables are AnyCPU.
+desktop runs, RunTests launches a copy marked as 32-bit, because the test
+executables are AnyCPU. The copy keeps the executable's name, which xUnit query
+filters match, in an `x86` subdirectory that mirrors the output directory.
 
 ## Exit Codes
 

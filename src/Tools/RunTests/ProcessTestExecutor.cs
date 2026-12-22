@@ -359,12 +359,17 @@ namespace TestRunner.RunTests
         }
 
         /// <summary>
-        /// .NET Framework test executables are AnyCPU, so create a side-by-side copy that requires a
-        /// 32-bit process (the equivalent of "CorFlags /32BIT+") to run x86 tests on a 64-bit OS.
+        /// .NET Framework test executables are AnyCPU, so create a copy that requires a 32-bit process
+        /// (the equivalent of "CorFlags /32BIT+") to run x86 tests on a 64-bit OS. xUnit derives the
+        /// assembly name used by query filters from the executable's file name, so the copy keeps that
+        /// name in an <c>x86</c> subdirectory whose other files mirror the original output directory.
         /// </summary>
         internal static string CreateX86Executable(string executablePath)
         {
-            var x86Path = Path.ChangeExtension(executablePath, ".x86.exe");
+            var sourceDirectory = Path.GetDirectoryName(executablePath)!;
+            var x86Directory = Path.Combine(sourceDirectory, "x86");
+            var x86Path = Path.Combine(x86Directory, Path.GetFileName(executablePath));
+            MirrorDirectory(sourceDirectory, x86Directory, excludedFileNames: [Path.GetFileName(executablePath), Path.GetFileName(executablePath) + ".config"]);
 
             // The config can change without the executable being rebuilt, so keep it in sync even when reusing the copy.
             var configPath = executablePath + ".config";
@@ -408,6 +413,50 @@ namespace TestRunner.RunTests
             file.Write(buffer);
             return x86Path;
         }
+
+        /// <summary>
+        /// Hard link (or copy) the files of <paramref name="sourceDirectory"/> into <paramref name="destinationDirectory"/>,
+        /// replacing destination files that no longer match their source.
+        /// </summary>
+        private static void MirrorDirectory(string sourceDirectory, string destinationDirectory, string[] excludedFileNames)
+        {
+            Directory.CreateDirectory(destinationDirectory);
+            foreach (var sourcePath in Directory.EnumerateFiles(sourceDirectory))
+            {
+                var fileName = Path.GetFileName(sourcePath);
+                if (excludedFileNames.Contains(fileName, StringComparer.OrdinalIgnoreCase))
+                    continue;
+
+                var destinationPath = Path.Combine(destinationDirectory, fileName);
+                var source = new FileInfo(sourcePath);
+                var destination = new FileInfo(destinationPath);
+                if (destination.Exists && destination.Length == source.Length && destination.LastWriteTimeUtc == source.LastWriteTimeUtc)
+                    continue;
+
+                try
+                {
+                    File.Delete(destinationPath);
+                    if (!CreateHardLink(destinationPath, sourcePath, IntPtr.Zero))
+                        File.Copy(sourcePath, destinationPath);
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException && File.Exists(destinationPath))
+                {
+                    // Another RunTests process is using the existing file; keep it.
+                }
+            }
+
+            foreach (var sourceSubdirectory in Directory.EnumerateDirectories(sourceDirectory))
+            {
+                if (string.Equals(Path.GetFullPath(sourceSubdirectory), Path.GetFullPath(destinationDirectory), StringComparison.OrdinalIgnoreCase))
+                    continue;
+
+                MirrorDirectory(sourceSubdirectory, Path.Combine(destinationDirectory, Path.GetFileName(sourceSubdirectory)), excludedFileNames: []);
+            }
+        }
+
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool CreateHardLink(string fileName, string existingFileName, IntPtr securityAttributes);
 
         private static bool ContainsFailedTest(string? resultsFilePath)
         {

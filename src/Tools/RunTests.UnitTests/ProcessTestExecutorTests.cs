@@ -86,11 +86,18 @@ public sealed class ProcessTestExecutorTests
             var executablePath = Path.Combine(directory.FullName, "Sample.exe");
             File.Copy(typeof(ProcessTestExecutorTests).Assembly.Location, executablePath);
             File.WriteAllText(executablePath + ".config", "<configuration />");
+            File.WriteAllText(Path.Combine(directory.FullName, "Dependency.dll"), "dependency");
+            Directory.CreateDirectory(Path.Combine(directory.FullName, "de"));
+            File.WriteAllText(Path.Combine(directory.FullName, "de", "Sample.resources.dll"), "resources");
 
             var x86Path = ProcessTestExecutor.CreateX86Executable(executablePath);
 
-            Assert.Equal(Path.Combine(directory.FullName, "Sample.x86.exe"), x86Path);
+            // xUnit query filters use the executable's file name, so the copy keeps it.
+            Assert.Equal(Path.Combine(directory.FullName, "x86", "Sample.exe"), x86Path);
             Assert.True(File.Exists(x86Path + ".config"));
+            Assert.Equal("dependency", File.ReadAllText(Path.Combine(directory.FullName, "x86", "Dependency.dll")));
+            Assert.Equal("resources", File.ReadAllText(Path.Combine(directory.FullName, "x86", "de", "Sample.resources.dll")));
+            Assert.False(Directory.Exists(Path.Combine(directory.FullName, "x86", "x86")));
             Assert.False(getCorFlags(executablePath).HasFlag(CorFlags.Requires32Bit));
             Assert.True(getCorFlags(x86Path).HasFlag(CorFlags.Requires32Bit));
             Assert.True(getCorFlags(x86Path).HasFlag(CorFlags.ILOnly));
