@@ -1419,7 +1419,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                         resultKind: LookupResultKind.Viable).MakeCompilerGenerated();
 
                     var projectionInvocationExpression = @this._binder.BindInvocationExpression(
-                        syntax, syntax, methodName, methodGroup,
+                        syntax, syntax, methodGroup,
                         analyzedArguments, @this._diagnostics, acceptOnlyMethods: true);
 
                     if (projectionInvocationExpression is not BoundCall
@@ -1978,7 +1978,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                 bool result;
                 CompoundUseSiteInfo<AssemblySymbol> useSiteInfo = addMethodBinder.GetNewCompoundUseSiteInfo(diagnostics);
                 var resolution = addMethodBinder.ResolveMethodGroup(
-                    methodGroup, expression, WellKnownMemberNames.CollectionInitializerAddMethodName, analyzedArguments,
+                    methodGroup, expression, analyzedArguments,
                     useSiteInfo: ref useSiteInfo,
                     options: OverloadResolution.Options.DynamicResolution | OverloadResolution.Options.DynamicConvertsToAnything,
                     acceptOnlyMethods: true);
