@@ -6,9 +6,8 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection.PortableExecutable;
-using RunTests;
 
-namespace RunTests.UnitTests;
+namespace TestRunner.RunTests.UnitTests;
 
 public sealed class ProcessTestExecutorTests
 {

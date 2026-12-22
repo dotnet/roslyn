@@ -12,7 +12,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace RunTests
+namespace TestRunner.RunTests
 {
     internal record struct WorkItemInfo(AssemblyInfo Assembly, int PartitionIndex)
     {
@@ -48,9 +48,9 @@ namespace RunTests
     internal sealed class TestRunner
     {
         private readonly ProcessTestExecutor _testExecutor;
-        private readonly Options _options;
+        private readonly RunTestOptions _options;
 
-        internal TestRunner(Options options, ProcessTestExecutor testExecutor)
+        internal TestRunner(RunTestOptions options, ProcessTestExecutor testExecutor)
         {
             _testExecutor = testExecutor;
             _options = options;
@@ -194,7 +194,7 @@ namespace RunTests
             }
         }
 
-        private void PrintFailedTestResult(TestResult testResult)
+        internal void PrintFailedTestResult(TestResult testResult)
         {
             // Save out the error output for easy artifact inspecting
             var outputLogPath = Path.Combine(_options.LogFilesDirectory, $"xUnitFailure-{testResult.DisplayName}.log");
@@ -206,6 +206,7 @@ namespace RunTests
             ConsoleUtil.WriteLine($"Command: {testResult.CommandLine}");
             ConsoleUtil.WriteLine($"xUnit output log: {outputLogPath}");
 
+            Directory.CreateDirectory(_options.LogFilesDirectory);
             File.WriteAllText(outputLogPath, testResult.StandardOutput ?? "");
 
             if (!string.IsNullOrEmpty(testResult.ErrorOutput))

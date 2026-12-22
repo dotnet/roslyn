@@ -2,13 +2,16 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for more information.
 
+extern alias RunHelix;
+
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
 using Microsoft.CodeAnalysis.Test.Utilities;
+using RunHelix::TestRunner.Helix;
 
-namespace RunTests.UnitTests;
+namespace TestRunner.RunTests.UnitTests;
 
 public sealed class AssemblySchedulerTests
 {

@@ -17,7 +17,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Xml;
 
-namespace RunTests
+namespace TestRunner.RunTests
 {
     internal sealed class ProcessTestExecutor
     {
@@ -70,17 +70,17 @@ namespace RunTests
                 _ => null,
             };
 
-        public static string GetResultsFilePath(WorkItemInfo workItemInfo, Options options, string? suffix = null)
+        public static string GetResultsFilePath(WorkItemInfo workItemInfo, RunTestOptions options, string? suffix = null)
         {
             suffix ??= options.TestResultsFormat == "trx" ? "trx" : "xml";
             var fileName = $"WorkItem_{workItemInfo.PartitionIndex}_{options.Architecture}_test_results.{suffix}";
             return Path.Combine(options.TestResultsDirectory, fileName);
         }
 
-        private static string GetWorkItemDirectory(WorkItemInfo workItemInfo, Options options)
+        private static string GetWorkItemDirectory(WorkItemInfo workItemInfo, RunTestOptions options)
             => Path.Combine(options.TestResultsDirectory, $"WorkItem_{workItemInfo.PartitionIndex}_{options.Architecture}");
 
-        public async Task<TestResult> RunTestAsync(WorkItemInfo workItemInfo, Options options, CancellationToken cancellationToken)
+        public async Task<TestResult> RunTestAsync(WorkItemInfo workItemInfo, RunTestOptions options, CancellationToken cancellationToken)
         {
             try
             {

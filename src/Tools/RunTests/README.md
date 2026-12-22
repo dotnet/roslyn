@@ -2,14 +2,17 @@
 
 A test runner tool for the Roslyn repository that executes **already-built** test assemblies from the `artifacts/bin` directory. It does not build anything — you must build test projects before running this tool.
 
-RunTests runs batches of Microsoft.Testing.Platform test applications directly, without invoking MSBuild. For a single test project, use `dotnet test --project <project>`.
+RunTests runs batches of Microsoft.Testing.Platform test applications locally and concurrently, without invoking MSBuild. For a single test project, use `dotnet test --project <project>`. To submit tests to Helix instead, use [RunHelix](../RunHelix/README.md).
 
 ## How It Works
 
 1. Scans `artifacts/bin/` for project directories matching `--include` regex patterns (default: `.*UnitTests.*`)
 2. Within each matching project, finds assemblies under `<Configuration>/<TargetFramework>/`
 3. Filters by target framework based on `--testFramework` (core or desktop, repeatable)
-4. Executes test applications locally or schedules method-filtered applications on Helix
+4. Creates one work item per assembly and executes the test applications concurrently (or one at a time with `--sequential`)
+
+Local execution does not partition assemblies using historical test timings and
+does not require prepared `testlist.json` files.
 
 ## Quick Start
 
@@ -77,12 +80,14 @@ Key options:
 | `--testFramework` | `core` or `desktop` (repeatable, defaults to both) |
 | `--testSet` | `compiler` adds compiler test assembly patterns to any `--include` patterns |
 | `--testKind` | `ioperation`, `runtimeasync`, or `usedassemblies`; `runtimeasync` requires `--testFramework:core` |
-| `--testfilter` | [xUnit query filter](https://xunit.net/docs/query-filter-language) passed to `--filter-query` (local only) |
+| `--testfilter` | [xUnit query filter](https://xunit.net/docs/query-filter-language) passed to `--filter-query` |
 | `--testResultsFormat` | `xunit` or `trx` (default: xunit) |
 | `--timeout` | Minutes before killing tests (default: 90) |
-| `--html` / `--html-` | Enable/disable HTML reports and opening failed results (default: on locally, off with `--ci` or `--helix`) |
+| `--sequential` | Execute one assembly at a time |
+| `--out` | Test results directory (default: `artifacts/TestResults/<Configuration>`) |
+| `--logs` | Diagnostic log directory (defaults to the test results directory) |
+| `--html` / `--html-` | Enable/disable HTML reports and opening failed results (default: on locally, off with `--ci`) |
 | `--ci` | Apply CI behavior, including disabling HTML reports by default |
-| `--helix` | Submit test work items to Helix instead of running locally |
 | `--env:KEY=VALUE` | Set environment variable in test processes |
 
 `--testSet:compiler` selects compiler test assemblies when used alone. With
@@ -97,10 +102,9 @@ Runtime-async validation requires an explicit Core-only selection, for example
 selects both Core and desktop by default and is rejected for runtime-async
 validation; RunTests does not automatically change the selected frameworks.
 
-Helix submission returns after the jobs are submitted; the pipeline's **Monitor
-Helix Jobs** job monitors completion and retries. Test-run names distinguish
-configuration, runtime, architecture, and the test kinds selected through
-`--testKind` or `--env`.
+`Test.cmd`, `test.sh`, build-script test options, single-machine pipeline jobs, and
+Visual Studio integration tests always use RunTests. RunTests accepts local
+execution options only; invoke RunHelix directly for remote submission.
 
 Test applications run with Microsoft.Testing.Platform hang dumps. Crash dumps
 (`--crashdump`) are only collected for .NET test applications because the
@@ -108,10 +112,6 @@ CrashDump extension does not support .NET Framework; desktop crash dumps require
 Windows Error Reporting (for example `--collectdumps` locally). For local x86
 desktop runs, RunTests launches a side-by-side `<name>.x86.exe` copy marked as
 32-bit, because the test executables are AnyCPU.
-
-Historical timing data for Helix partitioning can be selected with `--accessToken`,
-`--projectUri`, `--pipelineDefinitionId`, and `--targetBranchName`. When omitted,
-these use the corresponding Azure Pipelines environment variables.
 
 ## Exit Codes
 

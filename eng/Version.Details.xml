@@ -12,126 +12,126 @@
       <Sha>7450e29b425097f9e16d22262c5521a4e9bdd206</Sha>
     </Dependency>
     <!-- Necessary for source-build. This allows the live version of the package to be used by source-build. -->
-    <Dependency Name="Microsoft.Bcl.AsyncInterfaces" Version="10.0.14">
+    <Dependency Name="Microsoft.Bcl.AsyncInterfaces" Version="10.0.16">
       <Uri>https://github.com/dotnet/dotnet</Uri>
-      <Sha>0427b9abbead3fa64c6655eb4290c537397131fa</Sha>
+      <Sha>70751fcf866e05a69b085a8d9e233b5da81aef80</Sha>
     </Dependency>
-    <Dependency Name="Microsoft.Extensions.Configuration" Version="10.0.10">
+    <Dependency Name="Microsoft.Extensions.Configuration" Version="10.0.16">
       <Uri>https://github.com/dotnet/dotnet</Uri>
-      <Sha>fad253f51b461736dfd3cd9c15977bb7493becef</Sha>
+      <Sha>70751fcf866e05a69b085a8d9e233b5da81aef80</Sha>
     </Dependency>
-    <Dependency Name="Microsoft.Extensions.DependencyInjection" Version="10.0.10">
+    <Dependency Name="Microsoft.Extensions.DependencyInjection" Version="10.0.16">
       <Uri>https://github.com/dotnet/dotnet</Uri>
-      <Sha>fad253f51b461736dfd3cd9c15977bb7493becef</Sha>
+      <Sha>70751fcf866e05a69b085a8d9e233b5da81aef80</Sha>
     </Dependency>
-    <Dependency Name="Microsoft.Extensions.FileSystemGlobbing" Version="10.0.10">
+    <Dependency Name="Microsoft.Extensions.FileSystemGlobbing" Version="10.0.16">
       <Uri>https://github.com/dotnet/dotnet</Uri>
-      <Sha>fad253f51b461736dfd3cd9c15977bb7493becef</Sha>
+      <Sha>70751fcf866e05a69b085a8d9e233b5da81aef80</Sha>
     </Dependency>
-    <Dependency Name="Microsoft.Extensions.Logging" Version="10.0.10">
+    <Dependency Name="Microsoft.Extensions.Logging" Version="10.0.16">
       <Uri>https://github.com/dotnet/dotnet</Uri>
-      <Sha>fad253f51b461736dfd3cd9c15977bb7493becef</Sha>
+      <Sha>70751fcf866e05a69b085a8d9e233b5da81aef80</Sha>
     </Dependency>
-    <Dependency Name="Microsoft.Extensions.Logging.Abstractions" Version="10.0.10">
+    <Dependency Name="Microsoft.Extensions.Logging.Abstractions" Version="10.0.16">
       <Uri>https://github.com/dotnet/dotnet</Uri>
-      <Sha>fad253f51b461736dfd3cd9c15977bb7493becef</Sha>
+      <Sha>70751fcf866e05a69b085a8d9e233b5da81aef80</Sha>
     </Dependency>
-    <Dependency Name="Microsoft.Extensions.Logging.Console" Version="10.0.10">
+    <Dependency Name="Microsoft.Extensions.Logging.Console" Version="10.0.16">
       <Uri>https://github.com/dotnet/dotnet</Uri>
-      <Sha>fad253f51b461736dfd3cd9c15977bb7493becef</Sha>
+      <Sha>70751fcf866e05a69b085a8d9e233b5da81aef80</Sha>
     </Dependency>
-    <Dependency Name="Microsoft.Extensions.Options.ConfigurationExtension" Version="10.0.10">
+    <Dependency Name="Microsoft.Extensions.Options.ConfigurationExtension" Version="10.0.16">
       <Uri>https://github.com/dotnet/dotnet</Uri>
-      <Sha>fad253f51b461736dfd3cd9c15977bb7493becef</Sha>
+      <Sha>70751fcf866e05a69b085a8d9e233b5da81aef80</Sha>
     </Dependency>
-    <Dependency Name="Microsoft.Extensions.Options" Version="10.0.10">
+    <Dependency Name="Microsoft.Extensions.Options" Version="10.0.16">
       <Uri>https://github.com/dotnet/dotnet</Uri>
-      <Sha>fad253f51b461736dfd3cd9c15977bb7493becef</Sha>
+      <Sha>70751fcf866e05a69b085a8d9e233b5da81aef80</Sha>
     </Dependency>
-    <Dependency Name="Microsoft.Extensions.Primitives" Version="10.0.10">
+    <Dependency Name="Microsoft.Extensions.Primitives" Version="10.0.16">
       <Uri>https://github.com/dotnet/dotnet</Uri>
-      <Sha>fad253f51b461736dfd3cd9c15977bb7493becef</Sha>
+      <Sha>70751fcf866e05a69b085a8d9e233b5da81aef80</Sha>
     </Dependency>
-    <Dependency Name="System.Collections.Immutable" Version="10.0.14">
+    <Dependency Name="System.Collections.Immutable" Version="10.0.16">
       <Uri>https://github.com/dotnet/dotnet</Uri>
-      <Sha>0427b9abbead3fa64c6655eb4290c537397131fa</Sha>
+      <Sha>70751fcf866e05a69b085a8d9e233b5da81aef80</Sha>
     </Dependency>
-    <Dependency Name="System.ComponentModel.Composition" Version="10.0.14">
+    <Dependency Name="System.ComponentModel.Composition" Version="10.0.16">
       <Uri>https://github.com/dotnet/dotnet</Uri>
-      <Sha>0427b9abbead3fa64c6655eb4290c537397131fa</Sha>
+      <Sha>70751fcf866e05a69b085a8d9e233b5da81aef80</Sha>
     </Dependency>
-    <Dependency Name="System.Diagnostics.DiagnosticSource" Version="10.0.14">
+    <Dependency Name="System.Diagnostics.DiagnosticSource" Version="10.0.16">
       <Uri>https://github.com/dotnet/dotnet</Uri>
-      <Sha>0427b9abbead3fa64c6655eb4290c537397131fa</Sha>
+      <Sha>70751fcf866e05a69b085a8d9e233b5da81aef80</Sha>
     </Dependency>
-    <Dependency Name="System.IO.Hashing" Version="10.0.14">
+    <Dependency Name="System.IO.Hashing" Version="10.0.16">
       <Uri>https://github.com/dotnet/dotnet</Uri>
-      <Sha>0427b9abbead3fa64c6655eb4290c537397131fa</Sha>
+      <Sha>70751fcf866e05a69b085a8d9e233b5da81aef80</Sha>
     </Dependency>
-    <Dependency Name="System.IO.Pipelines" Version="10.0.14">
+    <Dependency Name="System.IO.Pipelines" Version="10.0.16">
       <Uri>https://github.com/dotnet/dotnet</Uri>
-      <Sha>0427b9abbead3fa64c6655eb4290c537397131fa</Sha>
+      <Sha>70751fcf866e05a69b085a8d9e233b5da81aef80</Sha>
     </Dependency>
-    <Dependency Name="System.Resources.Extensions" Version="10.0.10">
+    <Dependency Name="System.Resources.Extensions" Version="10.0.16">
       <Uri>https://github.com/dotnet/dotnet</Uri>
-      <Sha>fad253f51b461736dfd3cd9c15977bb7493becef</Sha>
+      <Sha>70751fcf866e05a69b085a8d9e233b5da81aef80</Sha>
     </Dependency>
-    <Dependency Name="System.Text.Encodings.Web" Version="10.0.14">
+    <Dependency Name="System.Text.Encodings.Web" Version="10.0.16">
       <Uri>https://github.com/dotnet/dotnet</Uri>
-      <Sha>0427b9abbead3fa64c6655eb4290c537397131fa</Sha>
+      <Sha>70751fcf866e05a69b085a8d9e233b5da81aef80</Sha>
     </Dependency>
     <!-- Note: When updating SystemTextJsonVersion ensure that the version is no higher than what is used by MSBuild in VS (would lead to NGEN failures on insertion). -->
-    <Dependency Name="System.Text.Json" Version="10.0.14">
+    <Dependency Name="System.Text.Json" Version="10.0.16">
       <Uri>https://github.com/dotnet/dotnet</Uri>
-      <Sha>0427b9abbead3fa64c6655eb4290c537397131fa</Sha>
+      <Sha>70751fcf866e05a69b085a8d9e233b5da81aef80</Sha>
     </Dependency>
-    <Dependency Name="System.Threading.Tasks.Dataflow" Version="10.0.10">
+    <Dependency Name="System.Threading.Tasks.Dataflow" Version="10.0.16">
       <Uri>https://github.com/dotnet/dotnet</Uri>
-      <Sha>fad253f51b461736dfd3cd9c15977bb7493becef</Sha>
+      <Sha>70751fcf866e05a69b085a8d9e233b5da81aef80</Sha>
     </Dependency>
-    <Dependency Name="System.Reflection.Metadata" Version="10.0.10">
+    <Dependency Name="System.Reflection.Metadata" Version="10.0.16">
       <Uri>https://github.com/dotnet/dotnet</Uri>
-      <Sha>fad253f51b461736dfd3cd9c15977bb7493becef</Sha>
+      <Sha>70751fcf866e05a69b085a8d9e233b5da81aef80</Sha>
     </Dependency>
-    <Dependency Name="System.Configuration.ConfigurationManager" Version="10.0.10">
+    <Dependency Name="System.Configuration.ConfigurationManager" Version="10.0.16">
       <Uri>https://github.com/dotnet/dotnet</Uri>
-      <Sha>fad253f51b461736dfd3cd9c15977bb7493becef</Sha>
+      <Sha>70751fcf866e05a69b085a8d9e233b5da81aef80</Sha>
     </Dependency>
-    <Dependency Name="System.Diagnostics.EventLog" Version="10.0.10">
+    <Dependency Name="System.Diagnostics.EventLog" Version="10.0.16">
       <Uri>https://github.com/dotnet/dotnet</Uri>
-      <Sha>fad253f51b461736dfd3cd9c15977bb7493becef</Sha>
+      <Sha>70751fcf866e05a69b085a8d9e233b5da81aef80</Sha>
     </Dependency>
-    <Dependency Name="System.Security.Cryptography.ProtectedData" Version="10.0.10">
+    <Dependency Name="System.Security.Cryptography.ProtectedData" Version="10.0.16">
       <Uri>https://github.com/dotnet/dotnet</Uri>
-      <Sha>fad253f51b461736dfd3cd9c15977bb7493becef</Sha>
+      <Sha>70751fcf866e05a69b085a8d9e233b5da81aef80</Sha>
     </Dependency>
-    <Dependency Name="System.Security.Permissions" Version="10.0.10">
+    <Dependency Name="System.Security.Permissions" Version="10.0.16">
       <Uri>https://github.com/dotnet/dotnet</Uri>
-      <Sha>fad253f51b461736dfd3cd9c15977bb7493becef</Sha>
+      <Sha>70751fcf866e05a69b085a8d9e233b5da81aef80</Sha>
     </Dependency>
-    <Dependency Name="System.Windows.Extensions" Version="10.0.10">
+    <Dependency Name="System.Windows.Extensions" Version="10.0.16">
       <Uri>https://github.com/dotnet/dotnet</Uri>
-      <Sha>fad253f51b461736dfd3cd9c15977bb7493becef</Sha>
+      <Sha>70751fcf866e05a69b085a8d9e233b5da81aef80</Sha>
     </Dependency>
-    <Dependency Name="System.CodeDom" Version="10.0.10">
+    <Dependency Name="System.CodeDom" Version="10.0.16">
       <Uri>https://github.com/dotnet/dotnet</Uri>
-      <Sha>fad253f51b461736dfd3cd9c15977bb7493becef</Sha>
+      <Sha>70751fcf866e05a69b085a8d9e233b5da81aef80</Sha>
     </Dependency>
-    <Dependency Name="System.Threading.Channels" Version="10.0.10">
+    <Dependency Name="System.Threading.Channels" Version="10.0.16">
       <Uri>https://github.com/dotnet/dotnet</Uri>
-      <Sha>fad253f51b461736dfd3cd9c15977bb7493becef</Sha>
+      <Sha>70751fcf866e05a69b085a8d9e233b5da81aef80</Sha>
     </Dependency>
     <Dependency Name="NuGet.Versioning" Version="8.3.0-rc.11530">
       <Uri>https://github.com/dotnet/dotnet</Uri>
       <Sha>792e16ea572fb19f93724575fcb1ccc9cd0f6a84</Sha>
     </Dependency>
-    <Dependency Name="System.Security.Cryptography.Pkcs" Version="10.0.10">
+    <Dependency Name="System.Security.Cryptography.Pkcs" Version="10.0.16">
       <Uri>https://github.com/dotnet/dotnet</Uri>
-      <Sha>fad253f51b461736dfd3cd9c15977bb7493becef</Sha>
+      <Sha>70751fcf866e05a69b085a8d9e233b5da81aef80</Sha>
     </Dependency>
-    <Dependency Name="System.Security.Cryptography.Xml" Version="10.0.10">
+    <Dependency Name="System.Security.Cryptography.Xml" Version="10.0.16">
       <Uri>https://github.com/dotnet/dotnet</Uri>
-      <Sha>fad253f51b461736dfd3cd9c15977bb7493becef</Sha>
+      <Sha>70751fcf866e05a69b085a8d9e233b5da81aef80</Sha>
     </Dependency>
   </ProductDependencies>
   <ToolsetDependencies>
@@ -157,9 +157,9 @@
     </Dependency>
     <!-- Entries below are necessary for source-build. This allows the packages to be retrieved from previously-source-built
          artifacts and flow in as dependencies of the packages produced by roslyn. -->
-    <Dependency Name="System.Composition" Version="10.0.14">
+    <Dependency Name="System.Composition" Version="10.0.16">
       <Uri>https://github.com/dotnet/dotnet</Uri>
-      <Sha>0427b9abbead3fa64c6655eb4290c537397131fa</Sha>
+      <Sha>70751fcf866e05a69b085a8d9e233b5da81aef80</Sha>
     </Dependency>
     <Dependency Name="Microsoft.CodeAnalysis.Analyzers" Version="5.15.0-1.26613.2">
       <Uri>https://github.com/dotnet/roslyn</Uri>

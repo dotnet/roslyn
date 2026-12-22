@@ -5,7 +5,7 @@
 using System.Collections.Generic;
 using System.IO;
 
-namespace RunTests;
+namespace TestRunner;
 
 internal static class MtpTestArguments
 {

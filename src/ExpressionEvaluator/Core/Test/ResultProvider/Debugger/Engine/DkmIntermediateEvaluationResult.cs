@@ -27,8 +27,9 @@ namespace Microsoft.VisualStudio.Debugger.Evaluation
             string expression,
             DkmLanguage intermediateLanguage,
             DkmRuntimeInstance targetRuntime,
-            DkmDataItem dataItem) :
-            base(inspectionContext, stackFrame, name, fullName, DkmEvaluationResultFlags.None, null, dataItem)
+            DkmDataItem dataItem,
+            DkmEvaluationResultGroupKind groupKind) :
+            base(inspectionContext, stackFrame, name, fullName, DkmEvaluationResultFlags.None, null, dataItem, groupKind)
         {
             this.Expression = expression;
             this.IntermediateLanguage = intermediateLanguage;
@@ -45,6 +46,27 @@ namespace Microsoft.VisualStudio.Debugger.Evaluation
             DkmRuntimeInstance TargetRuntime,
             DkmDataItem DataItem)
         {
+            return Create(InspectionContext, StackFrame, Name, FullName, DkmEvaluationResultGroupKind.None,
+                Expression, IntermediateLanguage, TargetRuntime, DkmEvaluationResultCategory.Other,
+                DkmEvaluationResultAccessType.None, DkmEvaluationResultStorageType.None,
+                DkmEvaluationResultTypeModifierFlags.None, DataItem);
+        }
+
+        public static DkmIntermediateEvaluationResult Create(
+            DkmInspectionContext InspectionContext,
+            DkmStackWalkFrame StackFrame,
+            string Name,
+            string FullName,
+            DkmEvaluationResultGroupKind GroupKind,
+            string Expression,
+            DkmLanguage IntermediateLanguage,
+            DkmRuntimeInstance TargetRuntime,
+            DkmEvaluationResultCategory Category,
+            DkmEvaluationResultAccessType Access,
+            DkmEvaluationResultStorageType Storage,
+            DkmEvaluationResultTypeModifierFlags TypeModifierFlags,
+            DkmDataItem DataItem)
+        {
             return new DkmIntermediateEvaluationResult(
                 InspectionContext,
                 StackFrame,
@@ -53,7 +75,8 @@ namespace Microsoft.VisualStudio.Debugger.Evaluation
                 Expression,
                 IntermediateLanguage,
                 TargetRuntime,
-                DataItem);
+                DataItem,
+                GroupKind);
         }
     }
 }
