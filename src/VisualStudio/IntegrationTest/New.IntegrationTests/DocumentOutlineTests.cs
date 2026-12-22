@@ -27,26 +27,29 @@ namespace Roslyn.VisualStudio.NewIntegrationTests;
 public sealed class DocumentOutlineTests : AbstractIntegrationTest
 {
     [IdeFact, WorkItem("https://github.com/dotnet/roslyn/issues/86896")]
-    public Task ClickingSelectedCSharpClassNavigatesToDeclaration()
+    public Task NavigateToCSharpSymbolsWithMouseAndKeyboard()
         => VerifyNavigationAsync(LanguageNames.CSharp, """
             class [|C|]
             {
                 // Class body$$
+                class [|Nested|] { }
             }
             """);
 
     [IdeFact, WorkItem("https://github.com/dotnet/roslyn/issues/86896")]
-    public Task ClickingSelectedVisualBasicClassNavigatesToDeclaration()
+    public Task NavigateToVisualBasicSymbolsWithMouseAndKeyboard()
         => VerifyNavigationAsync(LanguageNames.VisualBasic, """
             Class [|C|]
                 ' Class body$$
+                Class [|Nested|]
+                End Class
             End Class
             """);
 
     private async Task VerifyNavigationAsync(string language, string markup)
     {
         var cancellationToken = HangMitigatingCancellationToken;
-        MarkupTestFile.GetPositionAndSpan(markup, out var code, out int start, out var declaration);
+        MarkupTestFile.GetPositionAndSpans(markup, out var code, out var start, out var declarations);
 
         await TestServices.SolutionExplorer.CreateSolutionAsync(SolutionName, cancellationToken);
         await TestServices.SolutionExplorer.AddProjectAsync(ProjectName, WellKnownProjectTemplates.ClassLibrary, language, cancellationToken);
@@ -68,16 +71,24 @@ public sealed class DocumentOutlineTests : AbstractIntegrationTest
 
             await JoinableTaskFactory.SwitchToMainThreadAsync(cancellationToken);
             var outline = GetDocumentOutline(window.HWnd);
-            var item = Assert.Single(outline.SymbolTree.FindDescendants<TreeViewItem>(), item => item.IsSelected);
-            var label = Assert.Single(item.FindDescendants<Microsoft.VisualStudio.Shell.Controls.TextBlock>(), block => block.Text == "C");
+            var outer = Assert.Single(outline.SymbolTree.FindDescendants<TreeViewItem>(), item => item.IsSelected);
+            var nested = Assert.Single(outer.FindDescendants<TreeViewItem>());
 
-            // Route the click through the header created by the production XAML template.
-            label.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left)
+            // Clicking the current symbol navigates without changing the selection.
+            ClickSymbol(outer, "C");
+            await TestServices.EditorVerifier.CaretPositionAsync(declarations[0].Start, cancellationToken);
+
+            // Let the tree select a different symbol and give it keyboard focus.
+            ClickSymbol(nested, "Nested");
+            Assert.True(nested.IsSelected);
+            await TestServices.EditorVerifier.CaretPositionAsync(declarations[1].Start, cancellationToken);
+
+            nested.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(nested), 0, Key.Up)
             {
-                RoutedEvent = Mouse.PreviewMouseDownEvent,
+                RoutedEvent = Keyboard.KeyDownEvent,
             });
-
-            await TestServices.EditorVerifier.CaretPositionAsync(declaration.Start, cancellationToken);
+            Assert.True(outer.IsSelected);
+            await TestServices.EditorVerifier.CaretPositionAsync(declarations[0].Start, cancellationToken);
         }
         finally
         {
@@ -85,6 +96,20 @@ public sealed class DocumentOutlineTests : AbstractIntegrationTest
             window.AutoHides = autoHides;
             window.Visible = false;
         }
+    }
+
+    private static void ClickSymbol(TreeViewItem item, string name)
+    {
+        var label = Assert.Single(item.FindDescendants<Microsoft.VisualStudio.Shell.Controls.TextBlock>(), block => block.Text == name);
+
+        // The header handles the preview event and the TreeViewItem handles the bubbling event.
+        var args = new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left)
+        {
+            RoutedEvent = Mouse.PreviewMouseDownEvent,
+        };
+        label.RaiseEvent(args);
+        args.RoutedEvent = Mouse.MouseDownEvent;
+        label.RaiseEvent(args);
     }
 
     private static DocumentOutlineView GetDocumentOutline(nint windowHandle)
