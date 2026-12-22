@@ -244,7 +244,7 @@ namespace Microsoft.CodeAnalysis.CSharp.UnitTests
             VerifyNotEquivalent(tree1, tree2, topLevel: false);
         }
 
-        [Theory]
+        [Theory, WorkItem("https://github.com/dotnet/roslyn/issues/86910")]
         [InlineData("class C { int i = 1; const int j = 2; }")]
         [InlineData("class C { int i = 1; } enum E { A = 2 }")]
         [InlineData("class C { int i = 1; void M(int x = 2) { } }")]

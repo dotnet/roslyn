@@ -10,11 +10,12 @@ using Microsoft.CodeAnalysis.PooledObjects;
 namespace Microsoft.CodeAnalysis.CSharp.Syntax
 {
     using Green = InternalSyntax;
+    using PendingComparison = (GreenNode? before, GreenNode? after, Func<SyntaxKind, bool>? ignoreChildNode);
 
     internal static class SyntaxEquivalence
     {
-        private static readonly ObjectPool<Stack<(GreenNode? before, GreenNode? after, Func<SyntaxKind, bool>? ignoreChildNode)>> s_equivalenceCheckStack =
-            new(static () => new());
+        private static readonly ObjectPool<Stack<PendingComparison>> s_equivalenceCheckStack =
+            new ObjectPool<Stack<PendingComparison>>(static () => new Stack<PendingComparison>());
 
         internal static bool AreEquivalent(SyntaxTree? before, SyntaxTree? after, Func<SyntaxKind, bool>? ignoreChildNode, bool topLevel)
         {
@@ -106,7 +107,7 @@ namespace Microsoft.CodeAnalysis.CSharp.Syntax
         {
             // Use an explicit stack so we can walk down deep trees without blowing the real stack.
             var stack = s_equivalenceCheckStack.Allocate();
-            stack.Push((before, after, ignoreChildNode));
+            pushIfDifferent(before, after, ignoreChildNode);
 
             try
             {
@@ -125,13 +126,16 @@ namespace Microsoft.CodeAnalysis.CSharp.Syntax
                 s_equivalenceCheckStack.Free(stack);
             }
 
+            void pushIfDifferent(GreenNode? before, GreenNode? after, Func<SyntaxKind, bool>? ignoreChildNode)
+            {
+                if (before != after)
+                {
+                    stack.Push((before, after, ignoreChildNode));
+                }
+            }
+
             bool areEquivalentSingleLevel(GreenNode? before, GreenNode? after, Func<SyntaxKind, bool>? ignoreChildNode)
             {
-                if (before == after)
-                {
-                    return true;
-                }
-
                 if (before == null || after == null)
                 {
                     return false;
@@ -224,7 +228,7 @@ namespace Microsoft.CodeAnalysis.CSharp.Syntax
                             return child1 == child2;
                         }
 
-                        stack.Push((child1, child2, ignoreChildNode));
+                        pushIfDifferent(child1, child2, ignoreChildNode);
                     }
                 }
                 else
@@ -240,12 +244,7 @@ namespace Microsoft.CodeAnalysis.CSharp.Syntax
                     // Walk the children backwards so that we can push them onto the stack and continue walking in DFS order.
                     for (var i = slotCount - 1; i >= 0; i--)
                     {
-                        var child1 = before.GetSlot(i);
-                        var child2 = after.GetSlot(i);
-                        if (child1 != child2)
-                        {
-                            stack.Push((child1, child2, ignoreChildNode));
-                        }
+                        pushIfDifferent(before.GetSlot(i), after.GetSlot(i), ignoreChildNode);
                     }
                 }
 
