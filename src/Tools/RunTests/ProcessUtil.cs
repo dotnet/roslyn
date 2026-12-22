@@ -206,7 +206,7 @@ namespace RunTests
             public string ExeFile;
         }
 
-        /// <safety>The inputs are scalar <paramref name="flags"/> and a process identifier; the result's lifetime is protected by SafeFileHandle.</safety>
+        // SAFETY: The inputs are scalar <paramref name="flags"/> and a process identifier; the result's lifetime is protected by SafeFileHandle.
         [DllImport("kernel32.dll", ExactSpelling = true, SetLastError = true)]
         private static extern safe SafeFileHandle CreateToolhelp32Snapshot(uint flags, uint processId);
 

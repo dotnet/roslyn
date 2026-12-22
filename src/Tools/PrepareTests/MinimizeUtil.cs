@@ -342,7 +342,7 @@ scriptroot=""$( cd -P ""$( dirname ""$source"" )"" && pwd )""
 
         // https://man7.org/linux/man-pages/man2/link.2.html
         [DllImport("libc", SetLastError = true)]
-        // SAFETY: Both paths are marshalled terminated strings; no raw buffers or independent lengths are passed.
+        // SAFETY: Both paths are marshalled terminated strings.
         static extern safe int link(string oldpath, string newpath);
     }
 
