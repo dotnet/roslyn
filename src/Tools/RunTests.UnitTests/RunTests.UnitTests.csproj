@@ -12,6 +12,12 @@
   <ItemGroup>
     <ProjectReference Include="..\..\Compilers\Test\Core\Microsoft.CodeAnalysis.Test.Utilities.csproj" />
     <ProjectReference Include="..\RunTests\RunTests.csproj" />
+    <!-- RunTests and RunHelix both compile TestRunnerCommon, so alias RunHelix to keep its copies of the shared internal types distinct. -->
+    <ProjectReference Include="..\RunHelix\RunHelix.csproj" Aliases="RunHelix" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\PrepareTests\MinimizeUtil.cs" LinkBase="PrepareTests" />
   </ItemGroup>
 
   <ItemGroup>

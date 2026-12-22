@@ -4,9 +4,9 @@
 
 using System.Collections.Generic;
 using System.IO;
-using RunTests;
+using TestRunner.RunTests;
 
-namespace RunTests.UnitTests;
+namespace TestRunner.RunTests.UnitTests;
 
 public sealed class ProcessTestExecutorTests
 {

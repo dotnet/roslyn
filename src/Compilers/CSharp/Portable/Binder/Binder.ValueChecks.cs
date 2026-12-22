@@ -4387,6 +4387,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                 case BoundKind.AwaitableValuePlaceholder:
                 case BoundKind.ValuePlaceholder:
                 case BoundKind.CollectionBuilderElementsPlaceholder:
+                case BoundKind.CollectionExpressionSpreadExpressionPlaceholder:
                 case BoundKind.ObjectOrCollectionValuePlaceholder:
                     return GetPlaceholderScope((BoundValuePlaceholderBase)expr);
 
@@ -4834,7 +4835,9 @@ namespace Microsoft.CodeAnalysis.CSharp
                     Debug.Assert(spreadElement.HasErrors
                         || spreadElement.IteratorBody is null
                         or BoundExpressionStatement { Expression: BoundConversion or BoundValuePlaceholder or BoundDynamicCollectionElementInitializer });
-                    safeContext = GetValEscape(spreadElement.Expression);
+                    safeContext = spreadElement.ElementPlaceholder is { } placeholder
+                        ? GetValEscape(placeholder)
+                        : GetValEscape(spreadElement.Expression);
                 }
 
                 return true;

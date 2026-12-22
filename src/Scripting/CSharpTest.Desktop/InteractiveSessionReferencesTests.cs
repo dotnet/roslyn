@@ -245,8 +245,7 @@ System.Diagnostics.Process.GetCurrentProcess()
         [Fact(Skip = "https://github.com/dotnet/roslyn/issues/79923")]
         public void References_Versioning_FxUnification1()
         {
-            if (!s_isSystemV2AndV4Available.Value)
-                return;
+            Assert.SkipUnless(s_isSystemV2AndV4Available.Value, "System 2.0 and 4.0 must both be in the GAC.");
 
             var script = CSharpScript.Create($@"
 #r ""System, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089""
@@ -275,8 +274,7 @@ System.Diagnostics.Process.GetCurrentProcess()
         [Fact(Skip = "https://github.com/dotnet/roslyn/issues/79923")]
         public void References_Versioning_FxUnification2()
         {
-            if (!s_isSystemV2AndV4Available.Value)
-                return;
+            Assert.SkipUnless(s_isSystemV2AndV4Available.Value, "System 2.0 and 4.0 must both be in the GAC.");
 
             var script0 = CSharpScript.Create($@"
 #r ""System, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089""

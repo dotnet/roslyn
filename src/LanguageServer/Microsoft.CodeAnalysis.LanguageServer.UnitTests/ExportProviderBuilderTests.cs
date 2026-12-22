@@ -87,11 +87,9 @@ public sealed class ExportProviderBuilderTests(ITestOutputHelper testOutputHelpe
     {
         // Test that given an unescaped code base URI (as vs-mef gives us), we can resolve the file path even if it contains reserved characters.
 
-        // Certain characters aren't valid file paths on different file systems and so can't be in the path.
-        if (ExecutionConditionUtil.IsWindows && reservedCharacter is "*" or ":" or "?")
-        {
-            return;
-        }
+        Assert.SkipWhen(
+            ExecutionConditionUtil.IsWindows && reservedCharacter is "*" or ":" or "?",
+            $"'{reservedCharacter}' isn't valid in a Windows file path.");
 
         var dllPath = GenerateDll(reservedCharacter, out var assemblyName);
 

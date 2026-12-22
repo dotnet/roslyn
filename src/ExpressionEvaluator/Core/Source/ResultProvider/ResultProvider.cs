@@ -260,6 +260,7 @@ namespace Microsoft.CodeAnalysis.ExpressionEvaluator
                         inspectionContext,
                         stackFrame,
                         Name: result.DisplayName,
+                        GroupKind: result.GroupKind,
                         FullName: result.FullName,
                         Flags: result.Flags,
                         Value: result.DisplayValue,
@@ -272,6 +273,7 @@ namespace Microsoft.CodeAnalysis.ExpressionEvaluator
                         Address: result.Value.Address,
                         CustomUIVisualizers: null,
                         ExternalModules: null,
+                        RefreshButtonText: null,
                         DataItem: result.ToDataItem()));
                     break;
                 case ExpansionKind.Error:
@@ -281,8 +283,10 @@ namespace Microsoft.CodeAnalysis.ExpressionEvaluator
                         Name: result.Name,
                         FullName: result.FullName,
                         ErrorMessage: result.DisplayValue,
+                        GroupKind: result.GroupKind,
                         Flags: DkmEvaluationResultFlags.None,
                         Type: null,
+                        Category: DkmEvaluationResultCategory.Other,
                         DataItem: null));
                     break;
                 case ExpansionKind.NativeView:
@@ -300,8 +304,10 @@ namespace Microsoft.CodeAnalysis.ExpressionEvaluator
                                 Name: name,
                                 FullName: fullName,
                                 ErrorMessage: display,
+                                GroupKind: result.GroupKind,
                                 Flags: result.Flags,
                                 Type: null,
+                                Category: DkmEvaluationResultCategory.Other,
                                 DataItem: result.ToDataItem());
                         }
                         else
@@ -316,8 +322,13 @@ namespace Microsoft.CodeAnalysis.ExpressionEvaluator
                                 Name: name,
                                 FullName: fullName,
                                 Expression: display,
+                                GroupKind: result.GroupKind,
                                 IntermediateLanguage: cpp,
                                 TargetRuntime: process.GetNativeRuntimeInstance(),
+                                Category: DkmEvaluationResultCategory.Other,
+                                Access: DkmEvaluationResultAccessType.None,
+                                Storage: DkmEvaluationResultStorageType.None,
+                                TypeModifierFlags: DkmEvaluationResultTypeModifierFlags.None,
                                 DataItem: result.ToDataItem());
                         }
                         completionRoutine(evalResult);
@@ -328,6 +339,7 @@ namespace Microsoft.CodeAnalysis.ExpressionEvaluator
                         inspectionContext,
                         stackFrame,
                         Name: Resources.NonPublicMembers,
+                        GroupKind: result.GroupKind,
                         FullName: result.FullName,
                         Flags: result.Flags,
                         Value: null,
@@ -340,6 +352,7 @@ namespace Microsoft.CodeAnalysis.ExpressionEvaluator
                         Address: result.Value.Address,
                         CustomUIVisualizers: null,
                         ExternalModules: null,
+                        RefreshButtonText: null,
                         DataItem: result.ToDataItem()));
                     break;
                 case ExpansionKind.StaticMembers:
@@ -347,6 +360,7 @@ namespace Microsoft.CodeAnalysis.ExpressionEvaluator
                         inspectionContext,
                         stackFrame,
                         Name: StaticMembersString,
+                        GroupKind: result.GroupKind,
                         FullName: result.FullName,
                         Flags: result.Flags,
                         Value: null,
@@ -359,6 +373,7 @@ namespace Microsoft.CodeAnalysis.ExpressionEvaluator
                         Address: result.Value.Address,
                         CustomUIVisualizers: null,
                         ExternalModules: null,
+                        RefreshButtonText: null,
                         DataItem: result.ToDataItem()));
                     break;
                 case ExpansionKind.RawView:
@@ -366,6 +381,7 @@ namespace Microsoft.CodeAnalysis.ExpressionEvaluator
                         inspectionContext,
                         stackFrame,
                         Name: Resources.RawView,
+                        GroupKind: result.GroupKind,
                         FullName: result.FullName,
                         Flags: result.Flags,
                         Value: null,
@@ -378,6 +394,7 @@ namespace Microsoft.CodeAnalysis.ExpressionEvaluator
                         Address: result.Value.Address,
                         CustomUIVisualizers: null,
                         ExternalModules: null,
+                        RefreshButtonText: null,
                         DataItem: result.ToDataItem()));
                     break;
                 case ExpansionKind.DynamicView:
@@ -387,9 +404,10 @@ namespace Microsoft.CodeAnalysis.ExpressionEvaluator
                         stackFrame,
                         result.Name,
                         result.FullName,
-                        result.Flags,
-                        result.DisplayValue,
+                        Flags: result.Flags,
+                        Value: result.DisplayValue,
                         EditableValue: null,
+                        GroupKind: result.GroupKind,
                         Type: string.Empty,
                         Category: DkmEvaluationResultCategory.Method,
                         Access: DkmEvaluationResultAccessType.None,
@@ -398,6 +416,7 @@ namespace Microsoft.CodeAnalysis.ExpressionEvaluator
                         Address: result.Value.Address,
                         CustomUIVisualizers: null,
                         ExternalModules: null,
+                        RefreshButtonText: null,
                         DataItem: result.ToDataItem()));
                     break;
                 case ExpansionKind.TypeVariable:
@@ -406,10 +425,11 @@ namespace Microsoft.CodeAnalysis.ExpressionEvaluator
                         stackFrame,
                         result.Name,
                         result.FullName,
-                        result.Flags,
-                        result.DisplayValue,
+                        Flags: result.Flags,
+                        Value: result.DisplayValue,
                         EditableValue: null,
                         Type: result.DisplayValue,
+                        GroupKind: result.GroupKind,
                         Category: DkmEvaluationResultCategory.Data,
                         Access: DkmEvaluationResultAccessType.None,
                         StorageType: DkmEvaluationResultStorageType.None,
@@ -417,6 +437,7 @@ namespace Microsoft.CodeAnalysis.ExpressionEvaluator
                         Address: result.Value.Address,
                         CustomUIVisualizers: null,
                         ExternalModules: null,
+                        RefreshButtonText: null,
                         DataItem: result.ToDataItem()));
                     break;
                 case ExpansionKind.PointerDereference:
@@ -453,8 +474,10 @@ namespace Microsoft.CodeAnalysis.ExpressionEvaluator
                     Name: name,
                     FullName: result.FullName,
                     ErrorMessage: display,
+                    GroupKind: result.GroupKind,
                     Flags: result.Flags,
                     Type: typeName,
+                    Category: DkmEvaluationResultCategory.Other,
                     DataItem: result.ToDataItem());
             }
             else
@@ -484,6 +507,7 @@ namespace Microsoft.CodeAnalysis.ExpressionEvaluator
                     FullName: result.FullName,
                     Flags: result.Flags,
                     Value: display,
+                    GroupKind: result.GroupKind,
                     EditableValue: result.EditableValue,
                     Type: typeName,
                     Category: nullableMemberInfo?.Category ?? category,
@@ -493,6 +517,7 @@ namespace Microsoft.CodeAnalysis.ExpressionEvaluator
                     Address: value.Address,
                     CustomUIVisualizers: customUIVisualizers,
                     ExternalModules: null,
+                    RefreshButtonText: null,
                     DataItem: result.ToDataItem());
             }
         }
@@ -683,6 +708,7 @@ namespace Microsoft.CodeAnalysis.ExpressionEvaluator
                     InspectionContext: inspectionContext,
                     StackFrame: value.StackFrame,
                     Name: Resources.TypeVariablesName,
+                    GroupKind: DkmEvaluationResultGroupKind.TypeVariables,
                     FullName: dataItem.FullName,
                     Flags: dataItem.Flags,
                     Value: "",
@@ -695,6 +721,7 @@ namespace Microsoft.CodeAnalysis.ExpressionEvaluator
                     Address: value.Address,
                     CustomUIVisualizers: null,
                     ExternalModules: null,
+                    RefreshButtonText: null,
                     DataItem: dataItem.ToDataItem()));
             }
             else if ((inspectionContext.EvaluationFlags & DkmEvaluationFlags.ResultsOnly) != 0)
@@ -1046,9 +1073,11 @@ namespace Microsoft.CodeAnalysis.ExpressionEvaluator
                 result.Value.StackFrame,
                 Name: result.Name,
                 FullName: null,
+                GroupKind: result.GroupKind,
                 ErrorMessage: e.Message,
                 Flags: DkmEvaluationResultFlags.None,
                 Type: null,
+                Category: DkmEvaluationResultCategory.Other,
                 DataItem: null);
         }
 
