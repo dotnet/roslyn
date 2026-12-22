@@ -14,7 +14,7 @@ namespace Microsoft.CodeAnalysis.CSharp
     [SuppressMessage("Performance", "CA1067", Justification = "Equality not actually implemented")]
     internal readonly struct MemberResolutionResult<TMember> : IMemberResolutionResultWithPriority<TMember> where TMember : Symbol
     {
-        private readonly TMember _member;
+        private readonly TMember? _member;
         private readonly TMember _leastOverriddenMember;
         private readonly MemberAnalysisResult _result;
 
@@ -23,7 +23,7 @@ namespace Microsoft.CodeAnalysis.CSharp
         /// </summary>
         internal readonly bool HasTypeArgumentInferredFromFunctionType;
 
-        internal MemberResolutionResult(TMember member, TMember leastOverriddenMember, MemberAnalysisResult result, bool hasTypeArgumentInferredFromFunctionType)
+        internal MemberResolutionResult(TMember? member, TMember leastOverriddenMember, MemberAnalysisResult result, bool hasTypeArgumentInferredFromFunctionType)
         {
             _member = member;
             _leastOverriddenMember = leastOverriddenMember;
@@ -38,18 +38,18 @@ namespace Microsoft.CodeAnalysis.CSharp
 
         internal bool IsNull
         {
-            get { return (object)_member == null; }
+            get { return _member is null; }
         }
 
         internal bool IsNotNull
         {
-            get { return (object)_member != null; }
+            get { return _member is not null; }
         }
 
         /// <summary>
         /// The member considered during overload resolution.
         /// </summary>
-        public TMember Member
+        public TMember? Member
         {
             get { return _member; }
         }

@@ -31,18 +31,24 @@
   -->
   <Choose>
     <!--
-      Source build the product: this is the all up build of the product which needs only NetCurrent
+      Source build the product: the VMR builds against NetCurrent. In the repository's own source-build
+      leg, the SDK can be older than Arcade's NetCurrent, so use the framework bundled with that SDK.
     -->
     <When Condition="'$(DotNetBuildSourceOnly)' == 'true'">
       <PropertyGroup>
-        <NetRoslyn>$(NetCurrent)</NetRoslyn>
-        <NetRoslynSourceBuild>$(NetCurrent)</NetRoslynSourceBuild>
-        <NetRoslynAll>$(NetCurrent)</NetRoslynAll>
-        <NetVS>$(NetCurrent)</NetVS>
-        <NetVSCode>$(NetCurrent)</NetVSCode>
-        <NetVSShared>$(NetCurrent)</NetVSShared>
-        <NetRoslynBuildHostNetCoreVersion>$(NetCurrent)</NetRoslynBuildHostNetCoreVersion>
-        <NetRoslynNext>$(NetCurrent)</NetRoslynNext>
+        <RoslynSourceBuildTargetFramework>$(NetCurrent)</RoslynSourceBuildTargetFramework>
+        <!-- The SDK sets BundledNETCoreAppTargetFramework to the TFM of its reference assemblies, so the
+             standalone source build follows SDK upgrades without pinning a separate TFM. -->
+        <RoslynSourceBuildTargetFramework
+          Condition="'$(DotNetBuildFromVMR)' != 'true'">$(BundledNETCoreAppTargetFramework)</RoslynSourceBuildTargetFramework>
+        <NetRoslyn>$(RoslynSourceBuildTargetFramework)</NetRoslyn>
+        <NetRoslynSourceBuild>$(RoslynSourceBuildTargetFramework)</NetRoslynSourceBuild>
+        <NetRoslynAll>$(RoslynSourceBuildTargetFramework)</NetRoslynAll>
+        <NetVS>$(RoslynSourceBuildTargetFramework)</NetVS>
+        <NetVSCode>$(RoslynSourceBuildTargetFramework)</NetVSCode>
+        <NetVSShared>$(RoslynSourceBuildTargetFramework)</NetVSShared>
+        <NetRoslynBuildHostNetCoreVersion>$(RoslynSourceBuildTargetFramework)</NetRoslynBuildHostNetCoreVersion>
+        <NetRoslynNext>$(RoslynSourceBuildTargetFramework)</NetRoslynNext>
       </PropertyGroup>
     </When>
 

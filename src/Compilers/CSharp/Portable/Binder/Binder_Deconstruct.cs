@@ -649,10 +649,11 @@ namespace Microsoft.CodeAnalysis.CSharp
                         _ => null,
                     };
                     var variable = new OutDeconstructVarPendingInference(receiverSyntax, isInUnsafeRegion: InUnsafeRegion, variableSymbol: variableSymbol, isDiscardExpression: variableOpt is BoundDiscardExpression);
-                    analyzedArguments.Arguments.Add(variable);
-                    analyzedArguments.RefKinds.Add(RefKind.Out);
+                    analyzedArguments.Add(name: null, RefKind.Out, variable);
                     outVars.Add(variable);
                 }
+
+                analyzedArguments.Freeze();
 
                 const string methodName = WellKnownMemberNames.DeconstructMethodName;
                 var memberAccess = BindInstanceMemberAccess(

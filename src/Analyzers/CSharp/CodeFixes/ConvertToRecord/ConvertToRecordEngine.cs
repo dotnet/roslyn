@@ -314,7 +314,7 @@ internal static class ConvertToRecordEngine
                     var baseTrailingTrivia = baseRecord.Type.GetTrailingTrivia();
                     // get the positional parameters in the order they are declared from the base record
                     var inheritedPositionalParams = PositionalParameterInfo
-                        .GetInheritedPositionalParams(type, cancellationToken)
+                        .GetInheritedPositionalParams(type)
                         .SelectAsArray(prop =>
                             Argument(IdentifierName(prop.Name)));
 

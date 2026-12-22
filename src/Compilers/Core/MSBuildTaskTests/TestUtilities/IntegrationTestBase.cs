@@ -14,7 +14,6 @@ using Microsoft.CodeAnalysis.Test.Utilities;
 using Roslyn.Test.Utilities;
 using Roslyn.Utilities;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace Microsoft.CodeAnalysis.BuildTasks.UnitTests;
 
@@ -401,7 +400,7 @@ public abstract class IntegrationTestBase : TestBase
     [Theory, CombinatorialData, WorkItem("https://github.com/dotnet/roslyn/issues/79907")]
     public async Task StdLib_Csc(bool useSharedCompilation, bool disableSdkPath, bool noConfig)
     {
-        if (_msbuildExecutable == null) return;
+        Assert.SkipWhen(_msbuildExecutable == null, "Could not locate MSBuild.");
 
         var sharedCompilationId = Guid.NewGuid().ToString();
         var result = RunCommandLineCompiler(
@@ -460,7 +459,7 @@ public abstract class IntegrationTestBase : TestBase
     [Theory, CombinatorialData, WorkItem("https://github.com/dotnet/roslyn/issues/79907")]
     public async Task StdLib_Vbc(bool useSharedCompilation, bool disableSdkPath, bool noConfig)
     {
-        if (_msbuildExecutable == null) return;
+        Assert.SkipWhen(_msbuildExecutable == null, "Could not locate MSBuild.");
 
         var sharedCompilationId = Guid.NewGuid().ToString();
         var result = RunCommandLineCompiler(
@@ -522,7 +521,7 @@ public abstract class IntegrationTestBase : TestBase
     [Theory, CombinatorialData]
     public async Task CustomRsp_Csc(bool includeCustomRsp, bool useSharedCompilation, bool noConfig)
     {
-        if (_msbuildExecutable == null) return;
+        Assert.SkipWhen(_msbuildExecutable == null, "Could not locate MSBuild.");
 
         var sharedCompilationId = Guid.NewGuid().ToString();
         var result = RunCommandLineCompiler(
@@ -572,7 +571,7 @@ public abstract class IntegrationTestBase : TestBase
     [Theory, CombinatorialData]
     public async Task CustomRsp_Vbc(bool includeCustomRsp, bool useSharedCompilation, bool noConfig)
     {
-        if (_msbuildExecutable == null) return;
+        Assert.SkipWhen(_msbuildExecutable == null, "Could not locate MSBuild.");
 
         var sharedCompilationId = Guid.NewGuid().ToString();
         var result = RunCommandLineCompiler(

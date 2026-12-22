@@ -2274,6 +2274,29 @@ static class E
     }
 
     [Fact]
+    public void Indexing_59_NamedArgumentAndParams()
+    {
+        var src = """
+var o = new object();
+_ = o[a: 42, 43, 44];
+
+public static class E
+{
+    extension(object o)
+    {
+        public int this[int a, params int[] b]
+        {
+            get { System.Console.Write($"get({a}, {b.Length}, {b[0]}, {b[1]}) "); return 0; }
+        }
+    }
+}
+""";
+
+        var comp = CreateCompilation(src);
+        CompileAndVerify(comp, expectedOutput: "get(42, 2, 43, 44)").VerifyDiagnostics();
+    }
+
+    [Fact]
     public void BadContainer_01()
     {
         // lacking static enclosing type
