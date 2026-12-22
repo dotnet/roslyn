@@ -649,10 +649,11 @@ namespace Microsoft.CodeAnalysis.CSharp
                         _ => null,
                     };
                     var variable = new OutDeconstructVarPendingInference(receiverSyntax, isInUnsafeRegion: InUnsafeRegion, variableSymbol: variableSymbol, isDiscardExpression: variableOpt is BoundDiscardExpression);
-                    analyzedArguments.Arguments.Add(variable);
-                    analyzedArguments.RefKinds.Add(RefKind.Out);
+                    analyzedArguments.Add(name: null, RefKind.Out, variable);
                     outVars.Add(variable);
                 }
+
+                analyzedArguments.Freeze();
 
                 const string methodName = WellKnownMemberNames.DeconstructMethodName;
                 var memberAccess = BindInstanceMemberAccess(
@@ -674,7 +675,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                 // So the generated invocation expression will contain placeholders instead of those outVar nodes.
                 // Those placeholders are also recorded in the outVar for easy access below, by the `SetInferredType` call on the outVar nodes.
                 BoundExpression result = BindMethodGroupInvocation(
-                    rightSyntax, rightSyntax, methodName, (BoundMethodGroup)memberAccess, analyzedArguments, diagnostics, queryClause: null,
+                    rightSyntax, rightSyntax, (BoundMethodGroup)memberAccess, analyzedArguments, diagnostics, queryClause: null,
                     ignoreNormalFormIfHasValidParamsParameter: false, anyApplicableCandidates: out anyApplicableCandidates,
                     disallowExpandedNonArrayParams: false, acceptOnlyMethods: true);
 

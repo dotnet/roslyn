@@ -834,7 +834,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             SyntaxNode syntax, BoundUnconvertedObjectCreationExpression node, Conversion conversion, bool isCast, TypeSymbol destination,
             ConversionGroup? conversionGroupOpt, InConversionGroupFlags inConversionGroupFlags, bool wasCompilerGenerated, BindingDiagnosticBag diagnostics)
         {
-            var arguments = AnalyzedArguments.GetInstance(node.Arguments, node.ArgumentRefKindsOpt, node.ArgumentNamesOpt);
+            var arguments = AnalyzedArguments.GetInstanceAndFreeze(node.Arguments, node.ArgumentRefKindsOpt, node.ArgumentNamesOpt);
             BoundExpression expr = bindObjectCreationExpression(node.Syntax, node.InitializerOpt, node.Binder, destination.StrippedType(), arguments, diagnostics);
             arguments.Free();
 
@@ -1115,8 +1115,8 @@ namespace Microsoft.CodeAnalysis.CSharp
 
                     var withElement = @this._node.WithElement;
                     var analyzedArguments = withElement is null
-                        ? AnalyzedArguments.GetInstance()
-                        : AnalyzedArguments.GetInstance(withElement.Arguments, withElement.ArgumentRefKindsOpt, withElement.ArgumentNamesOpt);
+                        ? AnalyzedArguments.GetInstanceAndFreeze()
+                        : AnalyzedArguments.GetInstanceAndFreeze(withElement.Arguments, withElement.ArgumentRefKindsOpt, withElement.ArgumentNamesOpt);
 
                     BoundExpression collectionCreation;
                     if (@this._targetType is NamedTypeSymbol namedType)
@@ -1322,7 +1322,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                     candidateConstructorsBuilder.AddIfNotNull(list_T__ctorInt32?.AsMember(constructedListType));
                     var candidateConstructors = candidateConstructorsBuilder.ToImmutableAndFree();
 
-                    var analyzedArguments = AnalyzedArguments.GetInstance(
+                    var analyzedArguments = AnalyzedArguments.GetInstanceAndFreeze(
                         withElement.Arguments, withElement.ArgumentRefKindsOpt, withElement.ArgumentNamesOpt);
 
                     // Now perform overload resolution given only those two constructors and no others.
@@ -1391,8 +1391,8 @@ namespace Microsoft.CodeAnalysis.CSharp
                     }
 
                     var analyzedArguments = @this._node.WithElement is null
-                        ? AnalyzedArguments.GetInstance()
-                        : AnalyzedArguments.GetInstance(@this._node.WithElement.Arguments, @this._node.WithElement.ArgumentRefKindsOpt, @this._node.WithElement.ArgumentNamesOpt);
+                        ? AnalyzedArguments.GetInstanceAndFreeze()
+                        : AnalyzedArguments.GetInstanceAndFreeze(@this._node.WithElement.Arguments, @this._node.WithElement.ArgumentRefKindsOpt, @this._node.WithElement.ArgumentNamesOpt);
 
                     var useSiteInfo = @this._binder.GetNewCompoundUseSiteInfo(@this._diagnostics);
                     var overloadResolutionResult = OverloadResolutionResult<MethodSymbol>.GetInstance();
@@ -1419,7 +1419,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                         resultKind: LookupResultKind.Viable).MakeCompilerGenerated();
 
                     var projectionInvocationExpression = @this._binder.BindInvocationExpression(
-                        syntax, syntax, methodName, methodGroup,
+                        syntax, syntax, methodGroup,
                         analyzedArguments, @this._diagnostics, acceptOnlyMethods: true);
 
                     if (projectionInvocationExpression is not BoundCall
@@ -1739,8 +1739,8 @@ namespace Microsoft.CodeAnalysis.CSharp
 
                 // This is the 'a' case, and the error recovery path for the 'b' case as well.
                 var analyzedArguments = withElement is null
-                    ? AnalyzedArguments.GetInstance()
-                    : AnalyzedArguments.GetInstance(withElement.Arguments, withElement.ArgumentRefKindsOpt, withElement.ArgumentNamesOpt);
+                    ? AnalyzedArguments.GetInstanceAndFreeze()
+                    : AnalyzedArguments.GetInstanceAndFreeze(withElement.Arguments, withElement.ArgumentRefKindsOpt, withElement.ArgumentNamesOpt);
 
                 var binder = new ParamsCollectionTypeInProgressBinder(
                     namedType, this, bindingCollectionExpressionWithArguments: hasWithElement);
@@ -1794,6 +1794,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                 ReportConstructorUseSiteDiagnostics(node.Location, diagnostics, suppressUnsupportedRequiredMembersError: false, in overloadResolutionUseSiteInfo);
 
                 var method = memberResolutionResult.Member;
+                Debug.Assert(method is not null);
 
                 binder.ReportDiagnosticsIfObsolete(diagnostics, method, node, hasBaseReceiver: false);
                 binder.ReportDiagnosticsIfUnsafeMemberAccess(diagnostics, method, node, binder.InUnsafeRegion);
@@ -1936,7 +1937,8 @@ namespace Microsoft.CodeAnalysis.CSharp
                 }
 
                 var analyzedArguments = AnalyzedArguments.GetInstance();
-                analyzedArguments.Arguments.AddRange(arg);
+                analyzedArguments.Add(name: null, RefKind.None, arg);
+                analyzedArguments.Freeze();
 
                 bool result = bindInvocationExpression(
                     addMethodBinder, node, node, (BoundMethodGroup)boundExpression, analyzedArguments, diagnostics, out addMethods);
@@ -1976,7 +1978,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                 bool result;
                 CompoundUseSiteInfo<AssemblySymbol> useSiteInfo = addMethodBinder.GetNewCompoundUseSiteInfo(diagnostics);
                 var resolution = addMethodBinder.ResolveMethodGroup(
-                    methodGroup, expression, WellKnownMemberNames.CollectionInitializerAddMethodName, analyzedArguments,
+                    methodGroup, expression, analyzedArguments,
                     useSiteInfo: ref useSiteInfo,
                     options: OverloadResolution.Options.DynamicResolution | OverloadResolution.Options.DynamicConvertsToAnything,
                     acceptOnlyMethods: true);
@@ -2084,6 +2086,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                 {
                     // If the method is generic, skip it if the type arguments cannot be inferred.
                     var member = candidate.Member;
+                    Debug.Assert(member is not null);
 
                     // For new extension methods, we'll use the extension implementation method to determine inferrability
                     if (member.IsExtensionBlockMember())
@@ -2816,7 +2819,7 @@ namespace Microsoft.CodeAnalysis.CSharp
 
             if (analysis.Operator.MethodKind == MethodKind.Constructor)
             {
-                var analyzedArguments = AnalyzedArguments.GetInstance([convertedOperand], argumentNamesOpt: default, argumentRefKindsOpt: default);
+                var analyzedArguments = AnalyzedArguments.GetInstanceAndFreeze([convertedOperand], argumentNamesOpt: default, argumentRefKindsOpt: default);
                 var instantiatedType = analysis.Operator.ContainingType;
 
                 if (instantiatedType.IsAbstract)

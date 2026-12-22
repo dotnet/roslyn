@@ -10572,6 +10572,42 @@ class Program
             AssertEx.Equal("Extensions2.extension(S2).operator ++(S2)", symbolInfo.CandidateSymbols[1].ToDisplayString());
         }
 
+        [Fact]
+        public void Increment_115_Consumption_InapplicableReceiver()
+        {
+            var src = $$"""
+public class A
+{
+    public static implicit operator B(A a) => new B();
+}
+
+public class B { }
+
+public static class Extensions
+{
+    extension(B b)
+    {
+        public void operator ++() { }
+    }
+}
+
+class C
+{
+    static void M(A a)
+    {
+        ++a;
+    }
+}
+""";
+
+            var comp = CreateCompilation([src, CompilerFeatureRequiredAttribute]);
+            comp.VerifyEmitDiagnostics(
+                // (20,9): error CS9341: Operator cannot be applied to operand of type 'A'. The closest inapplicable candidate is 'Extensions.extension(B).operator ++()'
+                //         ++a;
+                Diagnostic(ErrorCode.ERR_SingleInapplicableUnaryOperator, "++").WithArguments("A", "Extensions.extension(B).operator ++()").WithLocation(20, 9)
+                );
+        }
+
         [Theory]
         [CombinatorialData]
         public void Binary_001_Declaration([CombinatorialValues("+", "-", "*", "/", "%", "&", "|", "^")] string op)
@@ -27684,6 +27720,42 @@ public class Program
                 // (7,9): error CS0019: Operator '+=' cannot be applied to operands of type 'C1' and 'int'
                 //         x += 1;
                 Diagnostic(ErrorCode.ERR_BadBinaryOps, "x += 1").WithArguments("+=", "C1", "int").WithLocation(7, 9)
+                );
+        }
+
+        [Fact]
+        public void CompoundAssignment_149_Consumption_InapplicableReceiver()
+        {
+            var src = $$"""
+public class A
+{
+    public static implicit operator B(A a) => new B();
+}
+
+public class B { }
+
+public static class Extensions
+{
+    extension(B b)
+    {
+        public void operator +=(int i) { }
+    }
+}
+
+class C
+{
+    static void M(A a)
+    {
+        a += 1;
+    }
+}
+""";
+
+            var comp = CreateCompilation([src, CompilerFeatureRequiredAttribute]);
+            comp.VerifyEmitDiagnostics(
+                // (20,11): error CS9340: Operator cannot be applied to operands of type 'A' and 'int'. The closest inapplicable candidate is 'Extensions.extension(B).operator +=(int)'
+                //         a += 1;
+                Diagnostic(ErrorCode.ERR_SingleInapplicableBinaryOperator, "+=").WithArguments("A", "int", "Extensions.extension(B).operator +=(int)").WithLocation(20, 11)
                 );
         }
 
