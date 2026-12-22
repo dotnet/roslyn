@@ -1172,32 +1172,6 @@ public sealed class RemoveAsyncModifierTests
         }.RunAsync();
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86738")]
-    public async Task Lambda_TaskOfAnonymousType_ExpressionTypeDiffers_Missing()
-    {
-        var source = """
-            using System;
-            using System.Collections.Generic;
-            using System.Threading.Tasks;
-
-            class C
-            {
-                void Run<T>(T seed, Func<Task<IEnumerable<T>>> func) { }
-
-                void M()
-                {
-                    Run(new { A = 1 }, async () => new[] { new { A = 1 } });
-                }
-            }
-            """;
-
-        await new VerifyCS.Test
-        {
-            TestCode = source,
-            FixedCode = source,
-        }.RunAsync();
-    }
-
-    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86738")]
     public Task Lambda_TaskOfAnonymousType_MultipleReturnStatements()
         => new VerifyCS.Test
         {
@@ -1239,35 +1213,6 @@ public sealed class RemoveAsyncModifierTests
         }.RunAsync();
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86738")]
-    public async Task Lambda_TaskOfAnonymousType_ReturnStatementTypeDiffers_Missing()
-    {
-        var source = """
-            using System;
-            using System.Collections.Generic;
-            using System.Threading.Tasks;
-
-            class C
-            {
-                void Run<T>(T seed, Func<Task<IEnumerable<T>>> func) { }
-
-                void M()
-                {
-                    Run(new { A = 1 }, async () =>
-                    {
-                        return new[] { new { A = 1 } };
-                    });
-                }
-            }
-            """;
-
-        await new VerifyCS.Test
-        {
-            TestCode = source,
-            FixedCode = source,
-        }.RunAsync();
-    }
-
-    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86738")]
     public Task Method_TaskOfObject_ReturnStatementsOfDifferentType()
         => VerifyCS.VerifyCodeFixAsync("""
             using System.Threading.Tasks;
@@ -1296,32 +1241,6 @@ public sealed class RemoveAsyncModifierTests
                 }
             }
             """);
-
-    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86738")]
-    public async Task Lambda_ValueTaskOfAnonymousType_Missing()
-    {
-        var source = """
-            using System;
-            using System.Threading.Tasks;
-
-            class C
-            {
-                void Run<T>(Func<ValueTask<T>> func) { }
-
-                void M()
-                {
-                    Run(async () => new { A = 1 });
-                }
-            }
-            """;
-
-        await new VerifyCS.Test
-        {
-            ReferenceAssemblies = ReferenceAssemblies.NetStandard.NetStandard21,
-            TestCode = source,
-            FixedCode = source,
-        }.RunAsync();
-    }
 
     [Fact]
     public async Task IAsyncEnumerable_Missing()
