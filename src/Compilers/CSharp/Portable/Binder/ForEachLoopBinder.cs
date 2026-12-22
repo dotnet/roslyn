@@ -566,6 +566,13 @@ namespace Microsoft.CodeAnalysis.CSharp
 
             BoundExpression convertedCollectionExpression = ConvertForEachCollection(collectionExpr, collectionConversionClassification, builder.CollectionType, diagnostics);
 
+            if (builder.InlineArraySpanType == WellKnownType.Unknown &&
+                !getEnumeratorMethod.IsExtensionMethod &&
+                !getEnumeratorMethod.IsExtensionBlockMember())
+            {
+                builder.GetEnumeratorReceiverIsSubjectToCloning = originalBinder.ReceiverIsSubjectToCloning(collectionExpr, getEnumeratorMethod);
+            }
+
             if (currentConversionClassification.IsValid)
             {
                 builder.CurrentPlaceholder = new BoundValuePlaceholder(_syntax, isInUnsafeRegion: originalBinder.InUnsafeRegion, builder.CurrentPropertyGetter.ReturnType).MakeCompilerGenerated();
@@ -1458,7 +1465,7 @@ namespace Microsoft.CodeAnalysis.CSharp
         /// </summary>
         private MethodArgumentInfo PerformForEachPatternOverloadResolution(SyntaxNode syntax, SyntaxNode collectionSyntax, TypeSymbol patternType, ArrayBuilder<MethodSymbol> candidateMethods, bool warningsOnly, BindingDiagnosticBag diagnostics, bool isAsync)
         {
-            var analyzedArguments = AnalyzedArguments.GetInstance();
+            var analyzedArguments = AnalyzedArguments.GetInstanceAndFreeze();
             var typeArguments = ArrayBuilder<TypeWithAnnotations>.GetInstance();
             var overloadResolutionResult = OverloadResolutionResult<MethodSymbol>.GetInstance();
 
@@ -1501,15 +1508,16 @@ namespace Microsoft.CodeAnalysis.CSharp
                 else
                 {
                     Debug.Assert(analyzedArguments.Arguments.Count == 0);
+                    var argumentsBuilder = ArrayBuilder<BoundExpression>.GetInstance(result.ParameterCount);
                     var argsToParams = overloadResolutionResult.ValidResult.Result.ArgsToParamsOpt;
                     var expanded = overloadResolutionResult.ValidResult.Result.Kind == MemberResolutionKind.ApplicableInExpandedForm;
                     BindDefaultArguments(
                         syntax,
                         result.Parameters,
                         extensionReceiver: null,
-                        analyzedArguments.Arguments,
-                        analyzedArguments.RefKinds,
-                        analyzedArguments.Names,
+                        argumentsBuilder,
+                        argumentRefKindsBuilder: null,
+                        namesBuilder: null,
                         ref argsToParams,
                         out BitVector defaultArguments,
                         expanded,
@@ -1517,7 +1525,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                         diagnostics);
 
                     Debug.Assert(argsToParams.IsDefault);
-                    info = new MethodArgumentInfo(result, analyzedArguments.Arguments.ToImmutable(), defaultArguments, expanded);
+                    info = new MethodArgumentInfo(result, argumentsBuilder.ToImmutableAndFree(), defaultArguments, expanded);
                 }
             }
             else if (overloadResolutionResult.GetAllApplicableMembers() is var applicableMembers && applicableMembers.Length > 1)
@@ -1538,7 +1546,7 @@ namespace Microsoft.CodeAnalysis.CSharp
 
         private MethodArgumentInfo FindForEachPatternMethodViaExtension(SyntaxNode syntax, SyntaxNode collectionSyntax, BoundExpression collectionExpr, string methodName, BindingDiagnosticBag diagnostics)
         {
-            var analyzedArguments = AnalyzedArguments.GetInstance();
+            var analyzedArguments = AnalyzedArguments.GetInstanceAndFreeze();
 
             CompoundUseSiteInfo<AssemblySymbol> extensionUseSiteInfo = this.GetNewCompoundUseSiteInfo(diagnostics);
 

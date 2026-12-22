@@ -44,7 +44,7 @@
       </trans-unit>
       <trans-unit id="CompilationCacheHitMessage">
         <source>Compilation result restored from cache.</source>
-        <target state="new">Compilation result restored from cache.</target>
+        <target state="translated">Výsledek kompilace byl obnoven z mezipaměti.</target>
         <note />
       </trans-unit>
       <trans-unit id="CompilationNotAvailableInPreCompilationPhase">
@@ -670,12 +670,12 @@
       </trans-unit>
       <trans-unit id="WRN_InvalidGlobalSectionName">
         <source>Global analyzer config section name '{0}' is invalid as it is not a literal file path. Section will be ignored. Section was declared in file: '{1}'</source>
-        <target state="needs-review-translation">Název oddílu konfigurace globálního analyzátoru {0} není platný, protože to není absolutní cesta. Oddíl se bude ignorovat. Deklaroval se v souboru: {1}</target>
+        <target state="translated">Název oddílu „{0}“ v globální konfiguraci analyzátoru není platný, protože nejde o doslovně zadanou cestu k souboru. Oddíl se bude ignorovat. Oddíl je deklarovaný v souboru {1}</target>
         <note>{0}: invalid section name, {1} path to global config</note>
       </trans-unit>
       <trans-unit id="WRN_InvalidGlobalSectionName_Title">
         <source>Global analyzer config section name is invalid as it is not a literal file path. Section will be ignored.</source>
-        <target state="needs-review-translation">Název oddílu konfigurace globálního analyzátoru není platný, protože to není absolutní cesta. Oddíl se bude ignorovat</target>
+        <target state="translated">Název oddílu globální konfigurace analyzátoru není platný, protože nejde o doslovně zadanou cestu k souboru. Oddíl se bude ignorovat.</target>
         <note />
       </trans-unit>
       <trans-unit id="WRN_InvalidSeverityInAnalyzerConfig">

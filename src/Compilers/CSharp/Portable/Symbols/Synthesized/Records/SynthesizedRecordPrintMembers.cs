@@ -127,6 +127,12 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
                     return;
                 }
 
+                if (reportUnprintableRefStructProperties(printableMembers))
+                {
+                    F.CloseMethod(F.ThrowNull());
+                    return;
+                }
+
                 ArrayBuilder<BoundStatement> block;
                 BoundParameter builder = F.Parameter(this.Parameters[0]);
                 if (ContainingType.BaseTypeNoUseSiteDiagnostics.IsObjectType() || ContainingType.IsRecordStruct)
@@ -247,6 +253,57 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
             static BoundStatement makeAppendString(SyntheticBoundNodeFactory F, BoundParameter builder, string value)
             {
                 return F.ExpressionStatement(F.Call(receiver: builder, F.WellKnownMethod(WellKnownMember.System_Text_StringBuilder__AppendString), F.StringLiteral(value)));
+            }
+
+            bool reportUnprintableRefStructProperties(ImmutableArray<Symbol> printableMembers)
+            {
+                bool reported = false;
+                foreach (var member in printableMembers)
+                {
+                    if (member is not PropertySymbol property ||
+                        // Ref-like fields and properties with backing fields are reported elsewhere (ERR_FieldAutoPropCantBeByRefLike)
+                        property is SourcePropertySymbolBase { IsAutoPropertyOrUsesFieldKeyword: true })
+                    {
+                        continue;
+                    }
+
+                    TypeSymbol type = property.Type;
+                    if (type.IsRestrictedType() && !overridesToString(type))
+                    {
+                        diagnostics.Add(ErrorCode.ERR_RecordPrintMembersRefStructProperty, property.TryGetFirstLocation() ?? GetFirstLocation(), this, property, type);
+                        reported = true;
+                    }
+                }
+
+                return reported;
+            }
+
+            bool overridesToString(TypeSymbol type)
+            {
+                // A type parameter allowing ref structs might be substituted with a ref struct that doesn't override ToString.
+                if (type is not NamedTypeSymbol namedType)
+                {
+                    return false;
+                }
+
+                if (DeclaringCompilation.GetSpecialTypeMember(SpecialMember.System_Object__ToString) is not MethodSymbol objectToString)
+                {
+                    // The missing member is reported when the call is synthesized.
+                    return true;
+                }
+
+                // As in Binder.CheckRestrictedTypeReceiver, the ref struct must supply the implementation to avoid boxing.
+                foreach (var member in namedType.GetMembers(objectToString.Name))
+                {
+                    if (member is MethodSymbol { OverriddenMethod: { } overriddenMethod } &&
+                        IsPublicInstanceMember(member) &&
+                        overriddenMethod.GetLeastOverriddenMethod(namedType) == (object)objectToString)
+                    {
+                        return true;
+                    }
+                }
+
+                return false;
             }
 
             static bool isPrintable(Symbol m)

@@ -668,22 +668,12 @@ namespace Microsoft.CodeAnalysis.CSharp
                 // arguments that will end up being reflected in the SemanticModel/IOperation
                 if (indexerAccess.OriginalIndexersOpt.IsDefault)
                 {
-                    ArrayBuilder<(string Name, Location Location)?>? namesBuilder = null;
+                    ArrayBuilder<string?>? namesBuilder = null;
 
                     if (!argumentNamesOpt.IsDefaultOrEmpty)
                     {
-                        namesBuilder = ArrayBuilder<(string Name, Location Location)?>.GetInstance(argumentNamesOpt.Length);
-                        foreach (var name in argumentNamesOpt)
-                        {
-                            if (name is null)
-                            {
-                                namesBuilder.Add(null);
-                            }
-                            else
-                            {
-                                namesBuilder.Add((name, NoLocation.Singleton));
-                            }
-                        }
+                        namesBuilder = ArrayBuilder<string?>.GetInstance(argumentNamesOpt.Length);
+                        namesBuilder.AddRange(argumentNamesOpt);
                     }
 
                     BoundExpression? extensionReceiver = indexer.IsExtensionBlockMember() ? indexerAccess.ReceiverOpt : null;
@@ -691,8 +681,7 @@ namespace Microsoft.CodeAnalysis.CSharp
 
                     if (namesBuilder is object)
                     {
-                        argumentNamesOpt = namesBuilder.SelectAsArray(item => item?.Name);
-                        namesBuilder.Free();
+                        argumentNamesOpt = namesBuilder.ToImmutableAndFree();
                     }
                 }
 
@@ -4387,6 +4376,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                 case BoundKind.AwaitableValuePlaceholder:
                 case BoundKind.ValuePlaceholder:
                 case BoundKind.CollectionBuilderElementsPlaceholder:
+                case BoundKind.CollectionExpressionSpreadExpressionPlaceholder:
                 case BoundKind.ObjectOrCollectionValuePlaceholder:
                     return GetPlaceholderScope((BoundValuePlaceholderBase)expr);
 
@@ -4834,7 +4824,9 @@ namespace Microsoft.CodeAnalysis.CSharp
                     Debug.Assert(spreadElement.HasErrors
                         || spreadElement.IteratorBody is null
                         or BoundExpressionStatement { Expression: BoundConversion or BoundValuePlaceholder or BoundDynamicCollectionElementInitializer });
-                    safeContext = GetValEscape(spreadElement.Expression);
+                    safeContext = spreadElement.ElementPlaceholder is { } placeholder
+                        ? GetValEscape(placeholder)
+                        : GetValEscape(spreadElement.Expression);
                 }
 
                 return true;

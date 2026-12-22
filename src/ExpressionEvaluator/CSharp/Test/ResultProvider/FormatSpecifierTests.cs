@@ -7,6 +7,7 @@
 using Microsoft.CodeAnalysis.ExpressionEvaluator;
 using Microsoft.VisualStudio.Debugger.Clr;
 using Microsoft.VisualStudio.Debugger.Evaluation;
+using Roslyn.Test.Utilities;
 using Xunit;
 
 namespace Microsoft.CodeAnalysis.CSharp.ExpressionEvaluator.UnitTests
@@ -254,6 +255,7 @@ class Program
             }
         }
 
+        [WorkItem("https://devdiv.visualstudio.com/DevDiv/_workitems/edit/3085012")]
         [Fact]
         public void ResultsView_FrameworkTypes()
         {
@@ -265,6 +267,7 @@ class Program
             var evalResult = FormatResult("o", value, inspectionContext: inspectionContext);
             Verify(evalResult,
                 EvalFailedResult("o", "Only Enumerable types can have Results View", fullName: null));
+            Assert.Equal(DkmEvaluationResultGroupKind.None, evalResult.GroupKind);
 
             // string: not considered enumerable which is consistent with legacy EE
             value = CreateDkmClrValue("", type: runtime.GetType(typeof(string)));
@@ -283,9 +286,11 @@ class Program
             evalResult = FormatResult("a", value, inspectionContext: inspectionContext);
             Verify(evalResult,
                 EvalResult("a", "Count = 1", "System.Collections.ArrayList", "a, results", DkmEvaluationResultFlags.Expandable | DkmEvaluationResultFlags.ReadOnly, DkmEvaluationResultCategory.Method));
+            Assert.Equal(DkmEvaluationResultGroupKind.None, evalResult.GroupKind);
             var children = GetChildren(evalResult);
             Verify(children,
                 EvalResult("[0]", "2", "object {int}", "new System.Linq.SystemCore_EnumerableDebugView(a).Items[0]"));
+            Assert.All(children, child => Assert.Equal(DkmEvaluationResultGroupKind.None, child.GroupKind));
 
             // List<object>
             value = CreateDkmClrValue(new System.Collections.Generic.List<object>(new object[] { 3 }), type: runtime.GetType(typeof(System.Collections.Generic.List<object>)));

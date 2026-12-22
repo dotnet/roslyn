@@ -667,7 +667,7 @@ class C
                 EvalResult("B", "null", "int?", "(new C()).r.B", flags: DkmEvaluationResultFlags.CanFavorite, category: DkmEvaluationResultCategory.Property));
         }
 
-        [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/72544"), WorkItem("https://github.com/dotnet/roslyn/issues/81763")]
+        [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/72544"), WorkItem("https://github.com/dotnet/roslyn/issues/81763"), WorkItem("https://devdiv.visualstudio.com/DevDiv/_workitems/edit/3085012")]
         public void RefReturnProperty()
         {
             var source =
@@ -818,6 +818,9 @@ class C9
                     EvalResult("x", "1", "int", "c8.B.Item1"),
                     EvalResult("y", "2", "int", "c8.B.Item2"),
                     EvalResult("Raw View", "(1, 2)", "(int x, int y)", "c8.B, raw", flags: DkmEvaluationResultFlags.Expandable | DkmEvaluationResultFlags.ReadOnly, category: DkmEvaluationResultCategory.Data));
+                Assert.Equal(DkmEvaluationResultGroupKind.None, tupleChildren[0].GroupKind);
+                Assert.Equal(DkmEvaluationResultGroupKind.None, tupleChildren[1].GroupKind);
+                Assert.Equal(DkmEvaluationResultGroupKind.RawView, tupleChildren[2].GroupKind);
 
                 type = runtime.GetType("C9");
                 value = type.Instantiate();
@@ -1129,6 +1132,7 @@ unsafe class C
                 EvalResult("*ptr", "Cannot dereference '*ptr'. The pointer is not valid.", "byte", "*ptr", DkmEvaluationResultFlags.ExceptionThrown));
         }
 
+        [WorkItem("https://devdiv.visualstudio.com/DevDiv/_workitems/edit/3085012")]
         [Fact]
         public void StaticMembers()
         {
@@ -1176,15 +1180,23 @@ class C
 
             // A a = default(A);
             var more = GetChildren(children[0]);
+            Assert.Equal(DkmEvaluationResultGroupKind.None, evalResult.GroupKind);
+            Assert.Equal(DkmEvaluationResultGroupKind.None, children[0].GroupKind);
+            Assert.Equal(DkmEvaluationResultGroupKind.StaticMembers, more[0].GroupKind);
+            // These values cross the AD7 GetExtendedInfo boundary as integers.
+            Assert.Equal(0, (int)children[0].GroupKind);
+            Assert.Equal(1, (int)more[0].GroupKind);
             Verify(more,
                 EvalResult("Static members", null, "", "A", DkmEvaluationResultFlags.Expandable | DkmEvaluationResultFlags.ReadOnly, DkmEvaluationResultCategory.Class));
             more = GetChildren(more[0]);
+            Assert.All(more, member => Assert.Equal(DkmEvaluationResultGroupKind.None, member.GroupKind));
             Verify(more,
                 EvalResult("F", "1", "int", "A.F", DkmEvaluationResultFlags.ReadOnly),
                 EvalResult("G", "2", "int", "A.G", DkmEvaluationResultFlags.ReadOnly));
 
             // S s = new S();
             more = GetChildren(children[3]);
+            Assert.Equal(DkmEvaluationResultGroupKind.StaticMembers, more[0].GroupKind);
             Verify(more,
                 EvalResult("Static members", null, "", "S", DkmEvaluationResultFlags.Expandable | DkmEvaluationResultFlags.ReadOnly, DkmEvaluationResultCategory.Class));
             more = GetChildren(more[0]);
@@ -2493,6 +2505,7 @@ class D : C
         /// <summary>
         /// Do not copy state from parent.
         /// </summary>
+        [WorkItem("https://devdiv.visualstudio.com/DevDiv/_workitems/edit/3085012")]
         [Fact, WorkItem("http://vstfdevdiv:8080/DevDiv2/DevDiv/_workitems/edit/1028624")]
         public void DoNotCopyParentState()
         {
@@ -2539,6 +2552,8 @@ class D : C
                 Verify(moreChildren,
                     EvalResult("Static members", null, "", "A", DkmEvaluationResultFlags.Expandable | DkmEvaluationResultFlags.ReadOnly, DkmEvaluationResultCategory.Class, DkmEvaluationResultAccessType.None),
                     EvalResult("Non-Public members", null, "", "o._1, hidden", DkmEvaluationResultFlags.Expandable | DkmEvaluationResultFlags.ReadOnly, DkmEvaluationResultCategory.Data, DkmEvaluationResultAccessType.None));
+                Assert.Equal(DkmEvaluationResultGroupKind.StaticMembers, moreChildren[0].GroupKind);
+                Assert.Equal(DkmEvaluationResultGroupKind.NonPublicMembers, moreChildren[1].GroupKind);
                 moreChildren = GetChildren(children[1], inspectionContext: inspectionContext);
                 Verify(moreChildren,
                     EvalResult("Static members", null, "", "A", DkmEvaluationResultFlags.Expandable | DkmEvaluationResultFlags.ReadOnly, DkmEvaluationResultCategory.Class, DkmEvaluationResultAccessType.None),

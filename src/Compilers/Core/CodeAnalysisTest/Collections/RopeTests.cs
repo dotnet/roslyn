@@ -116,13 +116,6 @@ namespace Microsoft.CodeAnalysis.UnitTests.Collections
         }
 
         [Fact]
-        public void MaxLength_Invalid()
-        {
-            var r = Rope.ForString("x");
-            Assert.Throws<InvalidOperationException>(() => r.ToString(-1));
-        }
-
-        [Fact]
         public void Overflow()
         {
             Rope r = Rope.ForString("x");

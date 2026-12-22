@@ -15,7 +15,7 @@ using System.Threading.Tasks;
 using System.Xml;
 using System.Xml.Linq;
 
-namespace RunTests
+namespace TestRunner.RunTests
 {
     internal sealed class ProcessTestExecutor
     {
@@ -26,7 +26,7 @@ namespace RunTests
             _userCancellationToken = userCancellationToken;
         }
 
-        public static string BuildRspFileContents(WorkItemInfo workItem, Options options, string xmlResultsFilePath, string? htmlResultsFilePath, string diagnosticsDirectory)
+        public static string BuildRspFileContents(WorkItemInfo workItem, RunTestOptions options, string xmlResultsFilePath, string? htmlResultsFilePath, string diagnosticsDirectory)
         {
             var fileContentsBuilder = new StringBuilder();
 
@@ -58,8 +58,7 @@ namespace RunTests
 
             // Local runs allow longer VSIX deployment/hive setup.
             // https://github.com/dotnet/roslyn/issues/59851
-            var timeout = options.UseHelix ? "15minutes" : "25minutes";
-            fileContentsBuilder.AppendLine($"/Blame:{blameOption};TestTimeout={timeout};DumpType=full");
+            fileContentsBuilder.AppendLine($"/Blame:{blameOption};TestTimeout=25minutes;DumpType=full");
 
             // Specifies the results directory - this is where dumps from the blame options will get published.
             fileContentsBuilder.AppendLine($"/ResultsDirectory:\"{diagnosticsDirectory}\"");
@@ -109,17 +108,55 @@ namespace RunTests
             return vsTestConsolePath;
         }
 
-        public static string GetResultsFilePath(WorkItemInfo workItemInfo, Options options, string? suffix = null)
+        /// <summary>
+        /// vstest.console.dll launches each test host as an apphost (e.g. testhost.exe / testhost),
+        /// which uses hostfxr to locate the shared framework/runtime. hostfxr looks first at
+        /// architecture-specific and generic DOTNET_ROOT* environment variables before falling back
+        /// to other install-location probing. On CI agents where those variables are not set for the
+        /// architecture actually in use (observed on some Linux legs), the test host fails to start
+        /// with a "libhostfxr" load failure. We already know exactly which dotnet install we want
+        /// (<paramref name="dotnetPath"/>), so set DOTNET_ROOT explicitly and set the current
+        /// architecture's DOTNET_ROOT_* variable only when neither test options nor the ambient
+        /// environment already specifies it.
+        /// </summary>
+        internal static void AddDotNetRootEnvironmentVariables(
+            Dictionary<string, string> environmentVariables,
+            string dotnetPath,
+            string architecture,
+            Func<string, string?> getEnvironmentVariable)
+        {
+            var dotnetDir = Path.GetDirectoryName(dotnetPath)!;
+            environmentVariables["DOTNET_ROOT"] = dotnetDir;
+
+            var archSuffix = architecture.ToLowerInvariant() switch
+            {
+                "x86" => "X86",
+                "x64" => "X64",
+                "arm64" => "ARM64",
+                _ => null,
+            };
+
+            if (archSuffix is not null)
+            {
+                var variableName = $"DOTNET_ROOT_{archSuffix}";
+                if (!environmentVariables.ContainsKey(variableName) && string.IsNullOrEmpty(getEnvironmentVariable(variableName)))
+                {
+                    environmentVariables[variableName] = dotnetDir;
+                }
+            }
+        }
+
+        public static string GetResultsFilePath(WorkItemInfo workItemInfo, RunTestOptions options, string? suffix = null)
         {
             suffix ??= options.TestResultsFormat == "trx" ? "trx" : "xml";
             var fileName = $"WorkItem_{workItemInfo.PartitionIndex}_{options.Architecture}_test_results.{suffix}";
             return Path.Combine(options.TestResultsDirectory, fileName);
         }
 
-        private static string GetWorkItemDirectory(WorkItemInfo workItemInfo, Options options)
+        private static string GetWorkItemDirectory(WorkItemInfo workItemInfo, RunTestOptions options)
             => Path.Combine(options.TestResultsDirectory, $"WorkItem_{workItemInfo.PartitionIndex}_{options.Architecture}");
 
-        public async Task<TestResult> RunTestAsync(WorkItemInfo workItemInfo, Options options, CancellationToken cancellationToken)
+        public async Task<TestResult> RunTestAsync(WorkItemInfo workItemInfo, RunTestOptions options, CancellationToken cancellationToken)
         {
             try
             {
@@ -145,6 +182,10 @@ namespace RunTests
                 // NOTE: xUnit doesn't always create the log directory
                 Directory.CreateDirectory(resultsDir!);
 
+                // Define environment variables for processes started via ProcessRunner.
+                var environmentVariables = new Dictionary<string, string>(options.EnvironmentVariables, options.EnvironmentVariables.Comparer);
+                AddDotNetRootEnvironmentVariables(environmentVariables, options.DotnetFilePath, options.Architecture, Environment.GetEnvironmentVariable);
+
                 // NOTE: xUnit seems to have an occasional issue creating logs create
                 // an empty log just in case, so our runner will still fail.
                 File.Create(resultsFilePath).Close();
@@ -156,7 +197,7 @@ namespace RunTests
                         commandLineArguments,
                         displayWindow: false,
                         captureOutput: true,
-                        environmentVariables: options.EnvironmentVariables),
+                        environmentVariables: environmentVariables),
                     lowPriority: false);
                 Logger.Log($"Create xunit process with id {dotnetProcessInfo.Id} for test {workItemInfo.DisplayName}");
 
@@ -295,12 +336,6 @@ namespace RunTests
 
                 string getRspDirectory()
                 {
-                    // There is no artifacts directory on Helix, just use the current directory
-                    if (options.UseHelix)
-                    {
-                        return Directory.GetCurrentDirectory();
-                    }
-
                     var dirPath = Path.Combine(options.ArtifactsDirectory, "tmp", options.Configuration, "vstest-rsp");
                     Directory.CreateDirectory(dirPath);
                     return dirPath;
