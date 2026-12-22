@@ -262,10 +262,17 @@ Namespace Microsoft.CodeAnalysis.Editor.UnitTests.Simplification
                         End Function
                     End Class
 
+                    Public Enum Level
+                        Low
+                        High
+                    End Enum
+
                     Public Class C
                         Private i As Integer
                         Public Property Company As String
                         Public Shared Companies As String() = {}
+                        Private min As Level
+                        Private max As Level
 
                         Public Sub Test()
                             For {|SimplifyParent:month As Integer|} = 1 To 12 : Next
@@ -276,6 +283,11 @@ Namespace Microsoft.CodeAnalysis.Editor.UnitTests.Simplification
                             Dim {|SimplifyParent:system As Integer = System.Math.Abs(-1)|}
                             Dim {|SimplifyParent:count As Integer = count + 1|}
                             Dim {|SimplifyParent:all As Icon() = Icon.All()|}
+                            For {|SimplifyParent:level As Level|} = Level.Low To Level.High : Next
+                            For {|SimplifyParent:level As Level|} = Level.Low To max : Next
+                            For {|SimplifyParent:level As Level|} = min To Level.High : Next
+                            For {|SimplifyParent:level As Level|} = min To max Step Level.High : Next
+                            For {|SimplifyParent:n As Level|} = Level.Low To Level.High Step Level.High : Next
                         End Sub
 
                         Public Sub Test2()
@@ -299,10 +311,17 @@ Namespace Microsoft.CodeAnalysis.Editor.UnitTests.Simplification
                         End Function
                     End Class
 
+                    Public Enum Level
+                        Low
+                        High
+                    End Enum
+
                     Public Class C
                         Private i As Integer
                         Public Property Company As String
                         Public Shared Companies As String() = {}
+                        Private min As Level
+                        Private max As Level
 
                         Public Sub Test()
                             For month As Integer = 1 To 12 : Next
@@ -313,6 +332,11 @@ Namespace Microsoft.CodeAnalysis.Editor.UnitTests.Simplification
                             Dim system As Integer = System.Math.Abs(-1)
                             Dim count As Integer = count + 1
                             Dim all = Icon.All()
+                            For level As Level = Level.Low To Level.High : Next
+                            For level As Level = Level.Low To max : Next
+                            For level As Level = min To Level.High : Next
+                            For level As Level = min To max Step Level.High : Next
+                            For n = Level.Low To Level.High Step Level.High : Next
                         End Sub
 
                         Public Sub Test2()

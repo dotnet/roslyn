@@ -125,6 +125,13 @@ Namespace Microsoft.CodeAnalysis.VisualBasic.Simplification
                     If Not valueType.Equals(declaredSymbolType) Then
                         Return False
                     End If
+
+                    Dim forStatement = DirectCast(parent, ForStatementSyntax)
+                    If ReferencesName(forStatement.FromValue, modifiedIdentifier) OrElse
+                       ReferencesName(forStatement.ToValue, modifiedIdentifier) OrElse
+                       (forStatement.StepClause IsNot Nothing AndAlso ReferencesName(forStatement.StepClause.StepValue, modifiedIdentifier)) Then
+                        Return False
+                    End If
                 End If
 
                 If parent.IsKind(SyntaxKind.ForEachStatement) Then
