@@ -113,7 +113,8 @@ internal sealed class HelixTestRunner
             : RuntimeInformation.IsOSPlatform(OSPlatform.OSX) ? TestOS.Mac
             : TestOS.Linux;
 
-        var platform = !string.IsNullOrEmpty(options.Architecture) ? options.Architecture : "x64";
+        // --testPlatform preserves the caller's casing; the generated commands compare against lowercase names.
+        var platform = !string.IsNullOrEmpty(options.Architecture) ? options.Architecture.ToLowerInvariant() : "x64";
         var testRunName = GetTestRunName(options);
         var dotnetSdkVersion = GetDotNetSdkVersion(options.ArtifactsDirectory);
 
