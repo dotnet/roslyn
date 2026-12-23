@@ -14,6 +14,28 @@ public class ComponentBindIntegrationTest : RazorIntegrationTestBase
 
     internal override bool UseTwoPhaseCompilation => true;
 
+    [Fact, WorkItem("https://github.com/dotnet/aspnetcore/issues/70913")]
+    public void BindToInputSelect_PreservesLiteralOptionsAsElements()
+    {
+        var generated = CompileToCSharp("""
+            @using Microsoft.AspNetCore.Components.Forms
+            <InputSelect @bind-Value="Weeks">
+                <option value="1">One</option>
+                <optgroup label="More">
+                    <option value="2">Two</option>
+                </optgroup>
+            </InputSelect>
+
+            @code {
+                private int Weeks { get; set; } = 2;
+            }
+            """);
+
+        Assert.Empty(generated.RazorDiagnostics);
+        Assert.Matches("""\.OpenElement\(\d+, "option"\)""", generated.Code);
+        Assert.DoesNotContain("<option", generated.Code);
+    }
+
     [Fact]
     public void BindDuplicates_ReportsDiagnostic()
     {
