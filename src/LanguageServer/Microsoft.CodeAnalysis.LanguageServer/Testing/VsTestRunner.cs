@@ -49,6 +49,7 @@ internal sealed partial class VsTestRunner(
             TraceLevel = GetTraceLevel(logConfiguration),
             EnvironmentVariables = TestRunnerEnvironment.CreateEnvironmentVariables()
         });
+        StartSession(vsTestConsoleWrapper);
 
         var testCases = await DiscoverTestsAsync(
             range,
