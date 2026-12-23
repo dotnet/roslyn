@@ -508,6 +508,7 @@ namespace Microsoft.CodeAnalysis
             bool parsingScriptArgs = false;
             bool sourceFileSeen = false;
             bool optionsEnded = false;
+            var activeResponseFiles = new HashSet<string>(StringComparer.Ordinal);
 
             foreach (string arg in rawArguments)
             {
@@ -560,7 +561,15 @@ namespace Microsoft.CodeAnalysis
                     string? resolvedPath = FileUtilities.ResolveRelativePath(path, baseDirectory);
                     if (resolvedPath != null)
                     {
+                        if (!activeResponseFiles.Add(resolvedPath))
+                        {
+                            // The response file includes itself, directly or through other response files.
+                            diagnostics.Add(Diagnostic.Create(_messageProvider, _messageProvider.ERR_OpenResponseFile, resolvedPath));
+                            return;
+                        }
+
                         parseResponseFile(resolvedPath);
+                        activeResponseFiles.Remove(resolvedPath);
 
                         if (responsePaths != null)
                         {
