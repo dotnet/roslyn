@@ -404,7 +404,7 @@
       </trans-unit>
       <trans-unit id="ERR_RecordPrintMembersRefStructProperty">
         <source>Record member '{0}' must be declared explicitly because property '{1}' has type '{2}', which is a ref struct or a type parameter allowing ref structs that cannot be printed automatically unless it overrides ToString.</source>
-        <target state="new">Record member '{0}' must be declared explicitly because property '{1}' has type '{2}', which is a ref struct or a type parameter allowing ref structs that cannot be printed automatically unless it overrides ToString.</target>
+        <target state="translated">Элемент записи '{0}' должен быть объявлен явно, так как свойство '{1}' имеет тип '{2}', который является ссылочной структурой или параметром типа, разрешающим ссылочные структуры, которые не могут печататься автоматически, если они не переопределяют ToString.</target>
         <note />
       </trans-unit>
       <trans-unit id="ERR_RequiresUnsafeExplicitlyImplementingSafe">
@@ -2819,12 +2819,12 @@
       </trans-unit>
       <trans-unit id="ERR_UnionCaseForbiddenAttribute">
         <source>Cannot use this attribute on a union case value parameter.</source>
-        <target state="new">Cannot use this attribute on a union case value parameter.</target>
+        <target state="translated">Этот атрибут нельзя использовать для параметра значения варианта объединения.</target>
         <note />
       </trans-unit>
       <trans-unit id="ERR_UnionCaseOptionalOrDefaultValueAttributes">
         <source>Cannot use an attribute that would make a union case value parameter optional or have a default value.</source>
-        <target state="new">Cannot use an attribute that would make a union case value parameter optional or have a default value.</target>
+        <target state="translated">Нельзя использовать атрибут, который делает параметр значения варианта объединения необязательным или задает для него значение по умолчанию.</target>
         <note />
       </trans-unit>
       <trans-unit id="ERR_UnionConstructorCallsDefaultConstructor">
@@ -3289,7 +3289,7 @@
       </trans-unit>
       <trans-unit id="IDS_FeatureUnionCaseAttributes">
         <source>attributes on union case types</source>
-        <target state="new">attributes on union case types</target>
+        <target state="translated">атрибуты типов вариантов объединения</target>
         <note />
       </trans-unit>
       <trans-unit id="IDS_FeatureUnions">
