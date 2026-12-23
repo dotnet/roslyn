@@ -375,7 +375,16 @@ internal sealed class CachePathResolver
 		void Add(string? candidate)
 		{
 			if (string.IsNullOrEmpty(candidate)) return;
-			string norm = NormalizeFolderPath(candidate!, environment);
+			string norm;
+			try
+			{
+				norm = NormalizeFolderPath(candidate, environment);
+			}
+			catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
+			{
+				// Invalid optional SDK roots cannot be used as probe candidates.
+				return;
+			}
 			if (!Directory.Exists(norm)) return;
 			foreach (var existing in list)
 				if (string.Equals(existing, norm, StringComparison.OrdinalIgnoreCase)) return;
@@ -429,7 +438,8 @@ internal sealed class CachePathResolver
 		string pfx86 = environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
 		if (string.IsNullOrEmpty(pfx86)) return null;
 		string candidate = Path.Combine(pfx86, "Reference Assemblies", "Microsoft", "Framework", ".NETFramework");
-		return Directory.Exists(candidate) ? NormalizeFolderPath(candidate) : null;
+		candidate = environment.GetFullPath(candidate);
+		return Directory.Exists(candidate) ? NormalizeFolderPath(candidate, environment) : null;
 	}
 
 	internal static string NormalizeFolderPath(string path)

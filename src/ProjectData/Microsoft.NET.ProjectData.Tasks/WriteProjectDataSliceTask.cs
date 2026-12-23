@@ -2,6 +2,7 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for more information.
 
+using System.Diagnostics.CodeAnalysis;
 using Microsoft.Build.Framework;
 using Microsoft.NET.ProjectData;
 
@@ -22,8 +23,9 @@ public sealed class WriteProjectDataSliceTask : Microsoft.Build.Utilities.Task, 
 	public string ProjectFilePath { get; set; } = string.Empty;
 
 	/// <summary>
-	/// Absolute path of the cache file. When empty, the user-folder cache path is
-	/// computed from <see cref="ProjectFilePath"/> via <see cref="UserFolderCachePath"/>.
+	/// Path of the cache file. Relative paths are resolved against the invoking project's
+	/// directory. When empty, the user-folder cache path is computed from
+	/// <see cref="ProjectFilePath"/> via <see cref="UserFolderCachePath"/>.
 	/// </summary>
 	public string OutputPath { get; set; } = string.Empty;
 
@@ -85,38 +87,38 @@ public sealed class WriteProjectDataSliceTask : Microsoft.Build.Utilities.Task, 
 	[Output]
 	public bool Succeeded { get; set; }
 
+	/// <summary>
+	/// Selected output path, retaining the supplied <see cref="OutputPath"/> spelling.
+	/// </summary>
 	[Output]
 	public string ResolvedOutputPath { get; set; } = string.Empty;
-
-	// Absolute forms of the path inputs and the project's environment, resolved once in Execute.
-	private string projectFilePath = string.Empty;
-	private ProjectDataEnvironment environment = ProjectDataEnvironment.Process;
 
 	public override bool Execute()
 	{
 		try
 		{
 			this.Succeeded = false;
-			this.projectFilePath = this.TaskEnvironment.GetFullPath(this.ProjectFilePath);
-			this.environment = this.TaskEnvironment.ToProjectDataEnvironment(this.Log);
-			this.ResolvedOutputPath = this.ResolveOutputPath();
+			ProjectDataEnvironment environment = this.TaskEnvironment.ToProjectDataEnvironment(this.Log, this.GetFolderPath);
+			string projectFilePath = environment.GetFullPath(this.ProjectFilePath);
+			this.ResolvedOutputPath = this.ResolveOutputPath(projectFilePath, environment);
+			AbsolutePath outputPath = this.TaskEnvironment.GetAbsolutePath(this.ResolvedOutputPath);
 
 			if (!ProjectDataWriter.TryValidateNetFrameworkReferences(
-				this.projectFilePath,
+				projectFilePath,
 				this.SliceDimensions,
 				this.Properties,
 				this.MetadataReferences,
 				out string unsupportedReason,
-				this.environment))
+				environment))
 			{
-				if (this.ShouldDeleteOutputOnValidationFailure())
+				if (this.ShouldDeleteOutputOnValidationFailure(projectFilePath, environment))
 				{
-					this.DeleteFileIfExists(this.ResolvedOutputPath);
+					this.DeleteFileIfExists(outputPath);
 				}
 
 				if (this.IsPrimary)
 				{
-					UnsupportedProjectDataMarker.Write(this.projectFilePath, unsupportedReason, this.environment);
+					UnsupportedProjectDataMarker.Write(projectFilePath, unsupportedReason, environment);
 				}
 
 				this.Log.LogMessage(MessageImportance.Low,
@@ -141,14 +143,14 @@ public sealed class WriteProjectDataSliceTask : Microsoft.Build.Utilities.Task, 
 					return true;
 				}
 
-				if (this.ShouldDeleteOutputOnValidationFailure())
+				if (this.ShouldDeleteOutputOnValidationFailure(projectFilePath, environment))
 				{
-					this.DeleteFileIfExists(this.ResolvedOutputPath);
+					this.DeleteFileIfExists(outputPath);
 				}
 
 				if (this.IsPrimary)
 				{
-					UnsupportedProjectDataMarker.Write(this.projectFilePath, "CompilerCommandLineArgumentsEmpty", this.environment);
+					UnsupportedProjectDataMarker.Write(projectFilePath, "CompilerCommandLineArgumentsEmpty", environment);
 				}
 
 				this.Log.LogMessage(MessageImportance.Low,
@@ -158,10 +160,10 @@ public sealed class WriteProjectDataSliceTask : Microsoft.Build.Utilities.Task, 
 			}
 
 			ProjectDataWriter.AtomicWriteStreamed(
-				this.ResolvedOutputPath,
+				outputPath,
 				writer => ProjectDataWriter.WriteContent(
 					writer,
-					this.projectFilePath,
+					projectFilePath,
 					this.WriteHeader,
 					this.IsPrimary,
 					this.LastDtbSucceeded,
@@ -179,11 +181,12 @@ public sealed class WriteProjectDataSliceTask : Microsoft.Build.Utilities.Task, 
 					this.SdkKnownAnalyzerPacks,
 					this.SdkAnalyzerConfigPolicy,
 					this.ReportDuplicateItem,
-					this.environment),
-				this.TaskEnvironment.TryGetFullPath(this.IntermediateOutputPath));
+					environment),
+				this.TaskEnvironment.TryGetFullPath(this.IntermediateOutputPath),
+				environment);
 			this.Succeeded = true;
-			UnsupportedProjectDataMarker.Delete(this.projectFilePath, this.environment);
-			this.RecordDonorIndexEntryIfFinalCache();
+			UnsupportedProjectDataMarker.Delete(projectFilePath, environment);
+			this.RecordDonorIndexEntryIfFinalCache(projectFilePath, outputPath, environment);
 
 			this.Log.LogMessage(MessageImportance.Low,
 				"ProjectData: wrote {0}.", this.ResolvedOutputPath);
@@ -207,30 +210,43 @@ public sealed class WriteProjectDataSliceTask : Microsoft.Build.Utilities.Task, 
 		return true;
 	}
 
-	private string ResolveOutputPath()
+	private string ResolveOutputPath(string projectFilePath, ProjectDataEnvironment environment)
 		=> string.IsNullOrEmpty(this.OutputPath)
-			? UserFolderCachePath.Compute(this.projectFilePath, this.environment)
-			: this.TaskEnvironment.GetFullPath(this.OutputPath);
+			? UserFolderCachePath.Compute(projectFilePath, environment)
+			: this.OutputPath;
 
-	private void RecordDonorIndexEntryIfFinalCache()
+	[SuppressMessage("MSBuild.TaskAuthoring", "MSBuildTask0002", Justification = "Known-folder environment fallbacks are treated as process-invariant; Unix task-local HOME is checked first.")]
+	private string GetFolderPath(Environment.SpecialFolder folder)
+	{
+		if (!OperatingSystem.IsWindows() &&
+			folder == Environment.SpecialFolder.UserProfile &&
+			this.TaskEnvironment.GetEnvironmentVariable("HOME") is { Length: > 0 } home)
+		{
+			return home;
+		}
+
+		return Environment.GetFolderPath(folder);
+	}
+
+	private void RecordDonorIndexEntryIfFinalCache(string projectFilePath, AbsolutePath outputPath, ProjectDataEnvironment environment)
 	{
 		if (!this.WriteHeader || !this.IsPrimary)
 		{
 			return;
 		}
 
-		this.RecordDonorIndexEntry();
+		this.RecordDonorIndexEntry(projectFilePath, outputPath, environment);
 	}
 
-	private void RecordDonorIndexEntry()
+	private void RecordDonorIndexEntry(string projectFilePath, AbsolutePath outputPath, ProjectDataEnvironment environment)
 	{
-		ProjectDataDonorWriteOptions options = new(this.environment)
+		ProjectDataDonorWriteOptions options = new(environment)
 		{
 			IndexPath = this.TaskEnvironment.TryGetFullPath(this.DonorCacheIndexPath),
 			WorkspaceRoot = this.TaskEnvironment.TryGetFullPath(this.DonorCacheWorkspaceRoot),
 		};
 
-		bool recorded = ProjectDataDonorIndex.TryRecordWrite(this.projectFilePath, this.ResolvedOutputPath, options, out string? message);
+		bool recorded = ProjectDataDonorIndex.TryRecordWrite(projectFilePath, outputPath, options, out string? message, environment);
 		if (recorded && !string.IsNullOrEmpty(message))
 		{
 			this.Log.LogMessage(MessageImportance.Low, "ProjectData: {0}", message);
@@ -256,27 +272,25 @@ public sealed class WriteProjectDataSliceTask : Microsoft.Build.Utilities.Task, 
 			this.ResolvedOutputPath);
 	}
 
-	private bool ShouldDeleteOutputOnValidationFailure()
+	private bool ShouldDeleteOutputOnValidationFailure(string projectFilePath, ProjectDataEnvironment environment)
 	{
 		if (!this.IsPrimary)
 		{
 			return true;
 		}
 
-		string projectFolderOutputPath = this.projectFilePath + ".lscache";
-		return !string.Equals(this.ResolvedOutputPath, projectFolderOutputPath, StringComparisons.Paths);
+		string projectFolderOutputPath = projectFilePath + ".lscache";
+		return !string.Equals(
+			environment.GetFullPath(this.ResolvedOutputPath),
+			projectFolderOutputPath,
+			StringComparisons.Paths);
 	}
 
-	private void DeleteFileIfExists(string path)
+	private void DeleteFileIfExists(AbsolutePath path)
 	{
-		if (string.IsNullOrEmpty(path))
-		{
-			return;
-		}
-
 		try
 		{
-			File.Delete(this.TaskEnvironment.GetAbsolutePath(path));
+			File.Delete(path);
 		}
 		catch (DirectoryNotFoundException)
 		{
@@ -284,7 +298,7 @@ public sealed class WriteProjectDataSliceTask : Microsoft.Build.Utilities.Task, 
 		}
 		catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
 		{
-			this.Log.LogWarning("ProjectData: failed to delete stale output {0}: {1}", path, ex.Message);
+			this.Log.LogWarning("ProjectData: failed to delete stale output {0}: {1}", path.OriginalValue, ex.Message);
 		}
 	}
 }

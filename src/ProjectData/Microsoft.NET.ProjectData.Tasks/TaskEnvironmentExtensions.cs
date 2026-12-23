@@ -45,6 +45,9 @@ internal static class TaskEnvironmentExtensions
 		}
 	}
 
-	public static ProjectDataEnvironment ToProjectDataEnvironment(this TaskEnvironment taskEnvironment, TaskLoggingHelper log)
-		=> new(taskEnvironment.GetEnvironmentVariable, taskEnvironment.GetFullPath, message => log.LogWarning("ProjectData: {0}", message));
+	public static ProjectDataEnvironment ToProjectDataEnvironment(
+		this TaskEnvironment taskEnvironment,
+		TaskLoggingHelper log,
+		Func<Environment.SpecialFolder, string>? getFolderPath = null)
+		=> new(taskEnvironment.GetEnvironmentVariable, taskEnvironment.GetFullPath, message => log.LogWarning("ProjectData: {0}", message), getFolderPath);
 }

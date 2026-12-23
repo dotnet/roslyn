@@ -2,6 +2,7 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for more information.
 
+using System.Diagnostics.CodeAnalysis;
 using System.Runtime.InteropServices;
 
 namespace Microsoft.NET.ProjectData;
@@ -19,22 +20,33 @@ internal sealed class ProjectDataEnvironment
 
 	private readonly Func<string, string?> getEnvironmentVariable;
 	private readonly Func<string, string> getFullPath;
+	private readonly Func<Environment.SpecialFolder, string>? getFolderPath;
 	private readonly Action<string> reportWarning;
 	private readonly HashSet<string> reportedWarnings = new(StringComparer.Ordinal);
 
 	public ProjectDataEnvironment(
 		Func<string, string?> getEnvironmentVariable,
 		Func<string, string>? getFullPath = null,
-		Action<string>? reportWarning = null)
+		Action<string>? reportWarning = null,
+		Func<Environment.SpecialFolder, string>? getFolderPath = null)
 	{
 		this.getEnvironmentVariable = getEnvironmentVariable ?? throw new ArgumentNullException(nameof(getEnvironmentVariable));
 		this.getFullPath = getFullPath ?? GetProcessFullPath;
 		this.reportWarning = reportWarning ?? (message => System.Diagnostics.Trace.TraceWarning("[ProjectData] {0}", message));
+		this.getFolderPath = getFolderPath;
 	}
 
 	public string? GetEnvironmentVariable(string name) => this.getEnvironmentVariable(name);
 
 	public string GetFullPath(string path) => this.getFullPath(path);
+
+	[SuppressMessage("MSBuild.TaskAuthoring", "MSBuildTask0005", Justification = "The supplied environment resolves the path before constructing the file-system object.")]
+	internal FileInfo GetFileInfo(string path)
+		=> new(this.GetFullPath(path));
+
+	[SuppressMessage("MSBuild.TaskAuthoring", "MSBuildTask0005", Justification = "The supplied environment resolves the path before constructing the file-system object.")]
+	internal DirectoryInfo GetDirectoryInfo(string path)
+		=> new(this.GetFullPath(path));
 
 	/// <summary>
 	/// Reports a configuration problem once per environment, so callers that resolve the same
@@ -55,11 +67,17 @@ internal sealed class ProjectDataEnvironment
 
 	/// <summary>
 	/// Returns the path of <paramref name="folder"/>. Only task callers on Unix resolve the user
-	/// profile directly from task <c>HOME</c>; process callers retain the runtime's folder lookup.
+	/// profile directly from task <c>HOME</c> unless a caller supplies its own lookup;
+	/// process callers retain the runtime's folder lookup.
 	/// </summary>
 	[System.Diagnostics.CodeAnalysis.SuppressMessage("MSBuild.TaskAuthoring", "MSBuildTask0005", Justification = "Task callers only use runtime lookup for folders that do not depend on environment variables.")]
 	public string GetFolderPath(Environment.SpecialFolder folder)
 	{
+		if (this.getFolderPath is not null)
+		{
+			return this.getFolderPath(folder);
+		}
+
 		if (!ReferenceEquals(this, Process) &&
 			folder == Environment.SpecialFolder.UserProfile &&
 			!RuntimeInformation.IsOSPlatform(OSPlatform.Windows))

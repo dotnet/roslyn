@@ -123,6 +123,7 @@ public sealed class TargetsFileSmokeTests : IDisposable
 			string content = File.ReadAllText(Path.Combine(this.workDir, name, "obj", "cache.lscache"));
 			Assert.Contains($"project={name}.proj\n", content);
 			Assert.Contains("Program.cs", content);
+			Assert.DoesNotContain("MT-sentinel-CWD", content);
 		}
 
 		Assert.False(File.Exists(Path.Combine(this.workDir, "obj", "cache.lscache")));
