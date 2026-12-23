@@ -50,7 +50,7 @@ internal static class Program
 
         if (PlatformInformation.IsRunningOnMono)
         {
-            server = new RpcServer(pipeServer);
+            server = new RpcServer(pipeServer, logger);
             buildHost = new MonoBuildHost(logger, server);
         }
         else
@@ -58,14 +58,24 @@ internal static class Program
             (buildHost, server) = NetFrameworkBuildHost.Create(logger, pipeServer);
         }
 #else
-        server = new RpcServer(pipeServer);
+        server = new RpcServer(pipeServer, logger);
         buildHost = new NetCoreBuildHost(logger, server);
 #endif
 
         var targetObject = server.AddTarget(buildHost);
         Contract.ThrowIfFalse(targetObject == 0, "The first object registered should have target 0, which is assumed by the client.");
 
-        await server.RunAsync().ConfigureAwait(false);
+        try
+        {
+            await server.RunAsync().ConfigureAwait(false);
+        }
+        catch (Exception e)
+        {
+            // Report the failure on stderr (which the client process captures) and exit with a failure code, rather than letting it
+            // escape as an unhandled exception and crash the process.
+            logger.LogCritical($"RPC server failed; process exiting: {e}");
+            return 1;
+        }
 
         logger.LogInformation("RPC channel closed; process exiting.");
 
