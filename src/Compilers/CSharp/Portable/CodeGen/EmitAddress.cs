@@ -422,13 +422,27 @@ namespace Microsoft.CodeAnalysis.CSharp.CodeGen
             return null;
         }
 
-        private void EmitArrayIndices(ImmutableArray<BoundExpression> indices)
+        private void EmitArrayIndices(ImmutableArray<BoundExpression> indices, bool isSZArray)
         {
             for (int i = 0; i < indices.Length; ++i)
             {
                 BoundExpression index = indices[i];
                 EmitExpression(index, used: true);
-                TreatLongsAsNative(index.Type.PrimitiveTypeCode);
+                Microsoft.Cci.PrimitiveTypeCode tc = index.Type.PrimitiveTypeCode;
+
+                // The accessors of multi-dimensional arrays take int32 indices, so a native int would be silently truncated on 64-bit platforms.
+                if (isSZArray)
+                {
+                    TreatLongsAsNative(tc);
+                }
+                else if (tc == Microsoft.Cci.PrimitiveTypeCode.Int64)
+                {
+                    _builder.EmitOpCode(ILOpCode.Conv_ovf_i4);
+                }
+                else if (tc == Microsoft.Cci.PrimitiveTypeCode.UInt64)
+                {
+                    _builder.EmitOpCode(ILOpCode.Conv_ovf_i4_un);
+                }
             }
         }
 
@@ -444,7 +458,7 @@ namespace Microsoft.CodeAnalysis.CSharp.CodeGen
             }
 
             EmitExpression(arrayAccess.Expression, used: true);
-            EmitArrayIndices(arrayAccess.Indices);
+            EmitArrayIndices(arrayAccess.Indices, ((ArrayTypeSymbol)arrayAccess.Expression.Type).IsSZArray);
 
             if (ShouldEmitReadOnlyPrefix(arrayAccess, addressKind))
             {
