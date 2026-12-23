@@ -32,7 +32,7 @@ Namespace Microsoft.CodeAnalysis.VisualBasic.Simplification
                 ' cases if elastic trivia is there -- and it's not clear why.
                 ' Specifically removing the elastic trivia formatting rule doesn't
                 ' have any effect.
-                Dim resultNode = VisualBasicSyntaxFacts.Instance.Unparenthesize(node)
+                Dim resultNode = VisualBasicSyntaxFacts.Instance.Unparenthesize(node, SyntaxFactory.ElasticSpace)
                 resultNode = SimplificationHelpers.CopyAnnotations(node, resultNode)
 
                 Return resultNode

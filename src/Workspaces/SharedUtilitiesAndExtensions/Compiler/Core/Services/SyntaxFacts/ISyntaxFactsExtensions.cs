@@ -318,7 +318,7 @@ internal static class ISyntaxFactsExtensions
     }
 
     public static SyntaxNode Unparenthesize(
-        this ISyntaxFacts syntaxFacts, SyntaxNode node)
+        this ISyntaxFacts syntaxFacts, SyntaxNode node, SyntaxTrivia? separator = null)
     {
         SyntaxToken openParenToken;
         SyntaxNode operand;
@@ -349,9 +349,8 @@ internal static class ISyntaxFactsExtensions
             .WithLeadingTrivia(leadingTrivia)
             .WithTrailingTrivia(trailingTrivia);
 
-        // If there's no trivia between the original node and the tokens around it, then add
-        // elastic markers so the formatting engine will spaces if necessary to keep things
-        // parseable.
+        // Callers that emit text before formatting can supply a space to keep adjacent words
+        // and numbers from merging. By default, an elastic marker leaves spacing to the formatter.
         if (resultNode.GetLeadingTrivia().Count == 0)
         {
             var previousToken = node.GetFirstToken().GetPreviousToken();
@@ -359,18 +358,20 @@ internal static class ISyntaxFactsExtensions
                 syntaxFacts.IsWordOrNumber(previousToken) &&
                 syntaxFacts.IsWordOrNumber(resultNode.GetFirstToken()))
             {
-                resultNode = resultNode.WithPrependedLeadingTrivia(syntaxFacts.ElasticMarker);
+                resultNode = resultNode.WithPrependedLeadingTrivia(separator ?? syntaxFacts.ElasticMarker);
             }
         }
 
         if (resultNode.GetTrailingTrivia().Count == 0)
         {
+            // In VB, an adjacent '&' can become a type character on the preceding token.
             var nextToken = node.GetLastToken().GetNextToken();
             if (nextToken.LeadingTrivia.Count == 0 &&
-                syntaxFacts.IsWordOrNumber(nextToken) &&
+                (syntaxFacts.IsWordOrNumber(nextToken) ||
+                 (separator is not null && syntaxFacts.IsPredefinedOperator(nextToken, PredefinedOperator.Concatenate))) &&
                 syntaxFacts.IsWordOrNumber(resultNode.GetLastToken()))
             {
-                resultNode = resultNode.WithAppendedTrailingTrivia(syntaxFacts.ElasticMarker);
+                resultNode = resultNode.WithAppendedTrailingTrivia(separator ?? syntaxFacts.ElasticMarker);
             }
         }
 

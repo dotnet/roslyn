@@ -29,6 +29,13 @@ Namespace Microsoft.CodeAnalysis.VisualBasic.Extensions
                 Return False
             End If
 
+            ' Keep () when the following word or type character would become part of the name.
+            If invocationExpression.Span.End = nextToken.SpanStart AndAlso
+               lastExpressionToken.IsWord() AndAlso
+               (nextToken.IsWord() OrElse nextToken.IsKind(SyntaxKind.AmpersandToken)) Then
+                Return False
+            End If
+
             ' Check to see if the invocation would become a label if the argument
             ' list is removed, e.g. x() : Console.WriteLine()
             If TypeOf invocationExpression.Expression Is IdentifierNameSyntax Then

@@ -91,6 +91,16 @@ public sealed class SimplifierTests
         => TestVisualBasicCastAsync("a As Object, b As Object", "TypeOf CObj(a And b) Is String", "TypeOf (a And b) Is String");
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86956")]
+    public Task ReduceAsync_VisualBasicKeepsModOperatorSeparateWhenRemovingCast()
+        => TestVisualBasicCastAsync("a As Integer, b As Integer, aModb As Integer", "CInt(a)Mod(b)", "a Mod b");
+
+    [Theory, WorkItem("https://github.com/dotnet/roslyn/issues/86956")]
+    [InlineData("CStr(a)& b", "a & b")]
+    [InlineData("CStr(a.Trim())& b", "a.Trim()& b")]
+    public Task ReduceAsync_VisualBasicKeepsConcatenationOperatorSeparateWhenRemovingCast(string expression, string expected)
+        => TestVisualBasicCastAsync("a As String, b As String", expression, expected);
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86956")]
     public Task ReduceAsync_VisualBasicPreventsCopyBackWhenRemovingCastsFromByRefArguments()
     {
         static string GetSource(string parameter, string element, string extensionCall) => $"""
