@@ -15295,5 +15295,83 @@ public class C
                 }
                 """);
         }
+
+        [Theory]
+        [CombinatorialData]
+        public void SpanAndReadOnlySpanSpillingAcrossAwaits(bool runtimeAsync)
+        {
+            var source = """
+                using System;
+                using System.Threading.Tasks;
+
+                internal static class Program
+                {
+                    private static async Task Main()
+                    {
+                        var two = int.Parse("2");
+
+                        // Bad, CS4007
+                #line 1000
+                        ReadOnlySpanOf(new ReadOnlySpan<int>(new int[] { 1, 2, 3 }), await ReadAsync()); // CS4007
+                        ReadOnlySpanOf(new ReadOnlySpan<int>(new int[] { 1, two, 3 }), await ReadAsync()); // CS4007
+                        ReadOnlySpanOf(GetRos(), await ReadAsync()); // CS4007
+                        SpanOf(new Span<int>(new int[] { 1, 2, 3 }), await ReadAsync()); // CS4007
+                        SpanOf(GetSpan(), await ReadAsync()); // CS4007
+
+                        // Good
+                #line 2000
+                        ReadOnlySpanOf(other: await ReadAsync(), items: new ReadOnlySpan<int>(new int[] { 1, 2, 3 }));
+                        ReadOnlySpanOf(other: await ReadAsync(), items: GetRos());
+                        SpanOf(other: await ReadAsync(), items: new Span<int>(new int[] { 1, 2, 3 }));
+                        SpanOf(other: await ReadAsync(), items: GetSpan());
+                        ArrayOf(new int[] { 1, 2, 3 }, await ReadAsync());
+
+                        // CE behavior is inconsistent. If a future change unifies behavior with the bad section
+                        // above, that is a good thing.
+                #line 3000
+                        ReadOnlySpanOf([1, 2, 3], await ReadAsync()); // CS4007
+                        ReadOnlySpanOf([1, two, 3], await ReadAsync());
+                        SpanOf([1, 2, 3], await ReadAsync());
+                        SpanOf([1, two, 3], await ReadAsync());
+                    }
+
+                    private static void ReadOnlySpanOf(ReadOnlySpan<int> items, int[] other) => Console.WriteLine($"ReadOnlySpan: {string.Join(",", items.ToArray())}");
+                    private static void SpanOf(Span<int> items, int[] other) => Console.WriteLine($"Span: {items.Length}");
+                    private static void ArrayOf(int[] items, int[] other) => Console.WriteLine($"Array: {items.Length}");
+                    private static async Task<int[]> ReadAsync()
+                    {
+                        await Task.Yield();
+                        return[];
+                    }
+
+                    private static ReadOnlySpan<int> GetRos() => [];
+                    private static Span<int> GetSpan() => [];
+                }
+                """;
+
+            var comp = runtimeAsync
+                ? CreateRuntimeAsyncCompilation(source, TestOptions.ReleaseExe)
+                : CreateCompilation(source, options: TestOptions.ReleaseExe, targetFramework: TargetFramework.Net100);
+
+            comp.VerifyEmitDiagnostics(
+                // (1000,24): error CS4007: Instance of type 'System.ReadOnlySpan<int>' cannot be preserved across 'await' or 'yield' boundary.
+                //         ReadOnlySpanOf(new ReadOnlySpan<int>(new int[] { 1, 2, 3 }), await ReadAsync()); // CS4007
+                Diagnostic(ErrorCode.ERR_ByRefTypeAndAwait, "new ReadOnlySpan<int>(new int[] { 1, 2, 3 })").WithArguments("System.ReadOnlySpan<int>").WithLocation(1000, 24),
+                // (1001,24): error CS4007: Instance of type 'System.ReadOnlySpan<int>' cannot be preserved across 'await' or 'yield' boundary.
+                //         ReadOnlySpanOf(new ReadOnlySpan<int>(new int[] { 1, two, 3 }), await ReadAsync()); // CS4007
+                Diagnostic(ErrorCode.ERR_ByRefTypeAndAwait, "new ReadOnlySpan<int>(new int[] { 1, two, 3 })").WithArguments("System.ReadOnlySpan<int>").WithLocation(1001, 24),
+                // (1002,24): error CS4007: Instance of type 'System.ReadOnlySpan<int>' cannot be preserved across 'await' or 'yield' boundary.
+                //         ReadOnlySpanOf(GetRos(), await ReadAsync()); // CS4007
+                Diagnostic(ErrorCode.ERR_ByRefTypeAndAwait, "GetRos()").WithArguments("System.ReadOnlySpan<int>").WithLocation(1002, 24),
+                // (1003,16): error CS4007: Instance of type 'System.Span<int>' cannot be preserved across 'await' or 'yield' boundary.
+                //         SpanOf(new Span<int>(new int[] { 1, 2, 3 }), await ReadAsync()); // CS4007
+                Diagnostic(ErrorCode.ERR_ByRefTypeAndAwait, "new Span<int>(new int[] { 1, 2, 3 })").WithArguments("System.Span<int>").WithLocation(1003, 16),
+                // (1004,16): error CS4007: Instance of type 'System.Span<int>' cannot be preserved across 'await' or 'yield' boundary.
+                //         SpanOf(GetSpan(), await ReadAsync()); // CS4007
+                Diagnostic(ErrorCode.ERR_ByRefTypeAndAwait, "GetSpan()").WithArguments("System.Span<int>").WithLocation(1004, 16),
+                // (3000,24): error CS4007: Instance of type 'System.ReadOnlySpan<int>' cannot be preserved across 'await' or 'yield' boundary.
+                //         ReadOnlySpanOf([1, 2, 3], await ReadAsync()); // CS4007
+                Diagnostic(ErrorCode.ERR_ByRefTypeAndAwait, "[1, 2, 3]").WithArguments("System.ReadOnlySpan<int>").WithLocation(3000, 24));
+        }
     }
 }
