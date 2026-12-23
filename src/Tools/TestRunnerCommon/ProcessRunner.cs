@@ -7,6 +7,7 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace TestRunner
@@ -18,12 +19,20 @@ namespace TestRunner
         public ReadOnlyCollection<string> OutputLines { get; }
         public ReadOnlyCollection<string> ErrorLines { get; }
 
-        public ProcessResult(Process process, int exitCode, ReadOnlyCollection<string> outputLines, ReadOnlyCollection<string> errorLines)
+        /// <summary>
+        /// True when the process exited but its redirected output did not reach end of stream within
+        /// the output drain timeout. This happens when a process that inherited the output pipe outlives
+        /// the process that was started. The output lines are then incomplete.
+        /// </summary>
+        public bool OutputDrainTimedOut { get; }
+
+        public ProcessResult(Process process, int exitCode, ReadOnlyCollection<string> outputLines, ReadOnlyCollection<string> errorLines, bool outputDrainTimedOut = false)
         {
             Process = process;
             ExitCode = exitCode;
             OutputLines = outputLines;
             ErrorLines = errorLines;
+            OutputDrainTimedOut = outputDrainTimedOut;
         }
     }
 
@@ -33,18 +42,30 @@ namespace TestRunner
         public ProcessStartInfo StartInfo { get; }
         public Task<ProcessResult> Result { get; }
 
+        /// <summary>
+        /// The job tracking the process and its descendants, when one was requested and could be created.
+        /// The caller owns it.
+        /// </summary>
+        internal ProcessJob? Job { get; }
+
         public int Id => Process.Id;
 
-        public ProcessInfo(Process process, ProcessStartInfo startInfo, Task<ProcessResult> result)
+        internal ProcessInfo(Process process, ProcessStartInfo startInfo, Task<ProcessResult> result, ProcessJob? job = null)
         {
             Process = process;
             StartInfo = startInfo;
             Result = result;
+            Job = job;
         }
     }
 
     public static class ProcessRunner
     {
+        /// <summary>
+        /// How long to wait for redirected output to reach end of stream after the process exits.
+        /// </summary>
+        internal static readonly TimeSpan DefaultOutputDrainTimeout = TimeSpan.FromMinutes(1);
+
         public static void OpenFile(string file)
         {
             if (File.Exists(file))
@@ -60,32 +81,36 @@ namespace TestRunner
             string? workingDirectory = null,
             bool captureOutput = false,
             bool displayWindow = true,
-            Dictionary<string, string>? environmentVariables = null,
-            Action<Process>? onProcessStartHandler = null,
-            Action<DataReceivedEventArgs>? onOutputDataReceived = null)
+            Dictionary<string, string>? environmentVariables = null)
             => CreateProcess(
                 CreateProcessStartInfo(executable, arguments, workingDirectory, captureOutput, displayWindow, environmentVariables),
-                lowPriority: lowPriority,
-                onProcessStartHandler: onProcessStartHandler,
-                onOutputDataReceived: onOutputDataReceived);
+                lowPriority: lowPriority);
 
         public static ProcessInfo CreateProcess(
             ProcessStartInfo processStartInfo,
             bool lowPriority = false,
-            Action<Process>? onProcessStartHandler = null,
-            Action<DataReceivedEventArgs>? onOutputDataReceived = null)
+            TimeSpan? outputDrainTimeout = null,
+            bool createJob = false)
         {
             var errorLines = new List<string>();
             var outputLines = new List<string>();
             var process = new Process();
             process.StartInfo = processStartInfo;
 
+            // Process.WaitForExitAsync also waits for redirected output to reach end of stream. Any process that
+            // inherited the output pipe keeps it open, so observe the exit separately and bound the output drain.
+            var exited = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            process.EnableRaisingEvents = true;
+            process.Exited += (s, e) => exited.TrySetResult();
+
             process.OutputDataReceived += (s, e) =>
             {
                 if (e.Data != null)
                 {
-                    onOutputDataReceived?.Invoke(e);
-                    outputLines.Add(e.Data);
+                    lock (outputLines)
+                    {
+                        outputLines.Add(e.Data);
+                    }
                 }
             };
 
@@ -93,12 +118,19 @@ namespace TestRunner
             {
                 if (e.Data != null)
                 {
-                    errorLines.Add(e.Data);
+                    lock (errorLines)
+                    {
+                        errorLines.Add(e.Data);
+                    }
                 }
             };
 
             process.Start();
-            onProcessStartHandler?.Invoke(process);
+
+            // Job objects are Windows-only; elsewhere callers fall back to walking the process tree. Descendants
+            // started before the assignment are not tracked. Closing that window needs CREATE_SUSPENDED, which
+            // Process.Start doesn't expose; the managed hosts RunTests launches start no children that early.
+            var job = createJob && OperatingSystem.IsWindows() ? ProcessJob.TryCreate(process) : null;
 
             if (lowPriority)
             {
@@ -115,13 +147,38 @@ namespace TestRunner
                 process.BeginErrorReadLine();
             }
 
-            return new ProcessInfo(process, processStartInfo, CompleteAsync());
+            return new ProcessInfo(process, processStartInfo, CompleteAsync(), job);
 
             async Task<ProcessResult> CompleteAsync()
             {
-                await process.WaitForExitAsync().ConfigureAwait(false);
-                return new ProcessResult(process, process.ExitCode,
-                    new ReadOnlyCollection<string>(outputLines), new ReadOnlyCollection<string>(errorLines));
+                await exited.Task.ConfigureAwait(false);
+
+                var outputDrainTimedOut = false;
+                using (var drainCancellationSource = new CancellationTokenSource(outputDrainTimeout ?? DefaultOutputDrainTimeout))
+                {
+                    try
+                    {
+                        await process.WaitForExitAsync(drainCancellationSource.Token).ConfigureAwait(false);
+                    }
+                    catch (OperationCanceledException) when (drainCancellationSource.IsCancellationRequested)
+                    {
+                        outputDrainTimedOut = true;
+                        if (processStartInfo.RedirectStandardOutput)
+                            process.CancelOutputRead();
+                        if (processStartInfo.RedirectStandardError)
+                            process.CancelErrorRead();
+                    }
+                }
+
+                return new ProcessResult(process, process.ExitCode, snapshot(outputLines), snapshot(errorLines), outputDrainTimedOut);
+
+                static ReadOnlyCollection<string> snapshot(List<string> lines)
+                {
+                    lock (lines)
+                    {
+                        return new ReadOnlyCollection<string>(lines.ToArray());
+                    }
+                }
             }
         }
 
