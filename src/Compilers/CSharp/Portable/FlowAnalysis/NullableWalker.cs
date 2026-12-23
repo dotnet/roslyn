@@ -4771,7 +4771,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             {
                 int slot = getOrCreateSlot(containingSlot, symbol);
                 Debug.Assert(!delayCompletionForType || slot == -1);
-                setReturnNotNullState(slot, returnNotNull);
+                setReturnNotNullState(slot, symbol, returnNotNull);
 
                 InitializerCompletionAfterTargetType? nestedCompletion = VisitObjectCreationInitializer(slot, GetTypeOrReturnType(symbol), initializer, delayCompletionForType);
 
@@ -4788,7 +4788,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                 }
 
                 Debug.Assert(nestedCompletion is null);
-                setReturnNotNullState(slot, returnNotNull);
+                setReturnNotNullState(slot, symbol, returnNotNull);
 
                 if (slot >= 0 && !initializer.Initializers.IsEmpty)
                 {
@@ -4811,11 +4811,14 @@ namespace Microsoft.CodeAnalysis.CSharp
                 };
             }
 
-            void setReturnNotNullState(int slot, bool returnNotNull)
+            void setReturnNotNullState(int slot, Symbol symbol, bool returnNotNull)
             {
-                if (slot >= 0 && returnNotNull)
+                if (slot >= 0 && symbol is PropertySymbol { IsIndexer: true } property && !property.NotNullIfParameterNotNull.IsEmpty)
                 {
-                    SetState(ref State, slot, NullableFlowState.NotNull);
+                    var state = returnNotNull
+                        ? NullableFlowState.NotNull
+                        : property.GetTypeOrReturnType().ToTypeWithState().State;
+                    SetState(ref State, slot, state);
                 }
             }
 
