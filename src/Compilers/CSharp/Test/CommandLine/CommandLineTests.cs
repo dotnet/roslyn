@@ -610,6 +610,38 @@ class C
             AssertEx.Equal(new[] { @"C:\temp\a.cs", @"C:\temp\b.cs", @"C:\temp\c.cs", @"C:\temp\a\x.cs", @"C:\temp\a\b\b.cs", @"C:\temp\a\c.cs" }, resolvedSourceFiles);
         }
 
+        [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/5874")]
+        public void ResponseFile_Recursive()
+        {
+            var dir = Temp.CreateDirectory();
+            var self = dir.CreateFile("self.rsp").WriteAllText("@self.rsp");
+            var a = dir.CreateFile("a.rsp").WriteAllText("@b.rsp");
+            dir.CreateFile("b.rsp").WriteAllText("@a.rsp");
+
+            var args = CSharpCommandLineParser.Default.Parse(new[] { "@self.rsp", "a.cs" }, dir.Path, sdkDirectory: null);
+            args.Errors.Verify(
+                // error CS2011: Error opening response file 'self.rsp'
+                Diagnostic(ErrorCode.ERR_OpenResponseFile).WithArguments(self.Path).WithLocation(1, 1));
+            Assert.Equal(1, args.SourceFiles.Length);
+
+            args = CSharpCommandLineParser.Default.Parse(new[] { "@a.rsp", "a.cs" }, dir.Path, sdkDirectory: null);
+            args.Errors.Verify(
+                // error CS2011: Error opening response file 'a.rsp'
+                Diagnostic(ErrorCode.ERR_OpenResponseFile).WithArguments(a.Path).WithLocation(1, 1));
+        }
+
+        [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/5874")]
+        public void ResponseFile_RepeatedButNotRecursive()
+        {
+            var dir = Temp.CreateDirectory();
+            dir.CreateFile("shared.rsp").WriteAllText("/define:SHARED");
+            dir.CreateFile("a.rsp").WriteAllText("@shared.rsp" + Environment.NewLine + "@shared.rsp");
+
+            var args = CSharpCommandLineParser.Default.Parse(new[] { "@a.rsp", "@shared.rsp", "a.cs" }, dir.Path, sdkDirectory: null);
+            args.Errors.Verify();
+            Assert.Contains("SHARED", args.ParseOptions.PreprocessorSymbolNames);
+        }
+
         [Fact]
         public void ParseQuotedMainType()
         {

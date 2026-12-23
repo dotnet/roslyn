@@ -505,6 +505,17 @@ End Class
             Assert.True(output.ToString().StartsWith(s_logoLine1, StringComparison.Ordinal), "vbc should print logo and help if no args specified")
         End Sub
 
+        <Fact, WorkItem("https://github.com/dotnet/roslyn/issues/5874")>
+        Public Sub ResponseFile_Recursive()
+            Dim dir = Temp.CreateDirectory()
+            Dim self = dir.CreateFile("self.rsp").WriteAllText("@self.rsp")
+
+            Dim args = VisualBasicCommandLineParser.Default.Parse({"@self.rsp", "a.vb"}, dir.Path, sdkDirectory:=Nothing)
+            Dim errors = args.Errors.Where(Function(e) e.Code = ERRID.ERR_NoResponseFile).ToArray()
+            Assert.Equal(1, errors.Length)
+            Assert.Equal(self.Path, errors(0).Arguments.Single())
+        End Sub
+
         <Fact>
         Public Sub VbcNologo_1()
             Dim src As String = Temp.CreateFile().WriteAllText(<text>
