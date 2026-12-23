@@ -4260,7 +4260,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                     ignoreNormalFormIfHasValidParamsParameter: true,
                     anyApplicableCandidates: out _,
                     disallowExpandedNonArrayParams: false,
-                    acceptOnlyMethods: true);
+                    acceptOnlyMethodsFromExtensions: true);
 
                 analyzedArguments.Free();
 

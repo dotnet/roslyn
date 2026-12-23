@@ -677,7 +677,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                 BoundExpression result = BindMethodGroupInvocation(
                     rightSyntax, rightSyntax, (BoundMethodGroup)memberAccess, analyzedArguments, diagnostics, queryClause: null,
                     ignoreNormalFormIfHasValidParamsParameter: false, anyApplicableCandidates: out anyApplicableCandidates,
-                    disallowExpandedNonArrayParams: false, acceptOnlyMethods: true);
+                    disallowExpandedNonArrayParams: false, acceptOnlyMethodsFromExtensions: true);
 
                 result.WasCompilerGenerated = true;
 

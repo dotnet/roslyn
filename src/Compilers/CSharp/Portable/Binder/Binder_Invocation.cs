@@ -132,7 +132,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             var analyzedArguments = AnalyzedArguments.GetInstanceAndFreeze(args, names);
 
             BoundExpression result = BindInvocationExpression(
-                node, node, boundExpression, analyzedArguments, diagnostics, acceptOnlyMethods: !allowFieldsAndProperties,
+                node, node, boundExpression, analyzedArguments, diagnostics, acceptOnlyMethodsFromExtensions: !allowFieldsAndProperties,
                 queryClause, ignoreNormalFormIfHasValidParamsParameter: ignoreNormalFormIfHasValidParamsParameter,
                 disallowExpandedNonArrayParams: disallowExpandedNonArrayParams);
 
@@ -239,7 +239,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             {
                 boundExpression = CheckValue(boundExpression, BindValueKind.RValueOrMethodGroup, diagnostics);
                 BindArgumentsAndNamesAndFreeze(node.ArgumentList, diagnostics, analyzedArguments, allowArglist: true);
-                return BindInvocationExpression(node, node.Expression, boundExpression, analyzedArguments, diagnostics, acceptOnlyMethods: false);
+                return BindInvocationExpression(node, node.Expression, boundExpression, analyzedArguments, diagnostics, acceptOnlyMethodsFromExtensions: false);
             }
 
             static bool receiverIsInvocation(InvocationExpressionSyntax node, out InvocationExpressionSyntax nested)
@@ -325,7 +325,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             BoundExpression boundExpression,
             AnalyzedArguments analyzedArguments,
             BindingDiagnosticBag diagnostics,
-            bool acceptOnlyMethods,
+            bool acceptOnlyMethodsFromExtensions,
             CSharpSyntaxNode queryClause = null,
             bool ignoreNormalFormIfHasValidParamsParameter = false,
             bool disallowExpandedNonArrayParams = false)
@@ -358,7 +358,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                     ignoreNormalFormIfHasValidParamsParameter: ignoreNormalFormIfHasValidParamsParameter,
                     disallowExpandedNonArrayParams: disallowExpandedNonArrayParams,
                     anyApplicableCandidates: out _,
-                    acceptOnlyMethods: acceptOnlyMethods);
+                    acceptOnlyMethodsFromExtensions: acceptOnlyMethodsFromExtensions);
             }
             else if ((object)(delegateType = GetDelegateType(boundExpression)) != null)
             {
@@ -384,13 +384,12 @@ namespace Microsoft.CodeAnalysis.CSharp
                 result = CreateBadCall(node, boundExpression, LookupResultKind.NotInvocable, analyzedArguments);
             }
 
-            CheckRestrictedTypeReceiver(result, this.Compilation, diagnostics);
-
+            Debug.Assert(result is BoundCall or BoundDynamicInvocation or BoundFunctionPointerInvocation);
             return result;
         }
 
 #nullable enable
-        private BoundExpression BindDynamicInvocation(
+        private BoundDynamicInvocation BindDynamicInvocation(
             SyntaxNode node,
             BoundExpression expression,
             AnalyzedArguments arguments,
@@ -660,6 +659,8 @@ namespace Microsoft.CodeAnalysis.CSharp
 
             overloadResolutionResult.Free();
             methodGroup.Free();
+
+            Debug.Assert(result is BoundCall or BoundDynamicInvocation);
             return result;
         }
 
@@ -698,7 +699,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             bool ignoreNormalFormIfHasValidParamsParameter,
             out bool anyApplicableCandidates,
             bool disallowExpandedNonArrayParams,
-            bool acceptOnlyMethods) // For example, do not accept extension property value invocations (delegates returned by a property can be invoked, etc.)
+            bool acceptOnlyMethodsFromExtensions) // For example, do not accept extension property value invocations (delegates returned by a property can be invoked, etc.)
         {
             //
             // !!! ATTENTION !!!
@@ -715,10 +716,14 @@ namespace Microsoft.CodeAnalysis.CSharp
                 options: (ignoreNormalFormIfHasValidParamsParameter ? OverloadResolution.Options.IgnoreNormalFormIfHasValidParamsParameter : OverloadResolution.Options.None) |
                          (disallowExpandedNonArrayParams ? OverloadResolution.Options.DisallowExpandedNonArrayParams : OverloadResolution.Options.None) |
                          (analyzedArguments.HasDynamicArgument ? OverloadResolution.Options.DynamicResolution : OverloadResolution.Options.None),
-                acceptOnlyMethods: acceptOnlyMethods);
+                acceptOnlyMethodsFromExtensions: acceptOnlyMethodsFromExtensions);
             diagnostics.Add(expression, useSiteInfo);
 
-            return BindMethodGroupInvocationCore(syntax, expression, methodGroup, analyzedArguments, resolution, diagnostics, queryClause, out anyApplicableCandidates);
+            var result = BindMethodGroupInvocationCore(syntax, expression, methodGroup, analyzedArguments, resolution, diagnostics, queryClause, out anyApplicableCandidates);
+            Debug.Assert(result is BoundCall or BoundDynamicInvocation or BoundFunctionPointerInvocation);
+
+            CheckRestrictedTypeReceiver(result, this.Compilation, diagnostics);
+            return result;
         }
 
 #nullable enable
@@ -740,6 +745,8 @@ namespace Microsoft.CodeAnalysis.CSharp
                 resolution, diagnostics, queryClause, out anyApplicableCandidates);
 
             resolution.Free();
+
+            Debug.Assert(result is BoundCall or BoundDynamicInvocation or BoundFunctionPointerInvocation);
             return result;
 
             BoundExpression bindMethodGroupInvocationCore(SyntaxNode syntax, SyntaxNode expression, BoundMethodGroup methodGroup, AnalyzedArguments analyzedArguments, MethodGroupResolution resolution, BindingDiagnosticBag diagnostics, CSharpSyntaxNode? queryClause, out bool anyApplicableCandidates)
@@ -752,7 +759,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                     Debug.Assert(extensionMemberAccess.Kind != BoundKind.MethodGroup);
 
                     extensionMemberAccess = CheckValue(extensionMemberAccess, BindValueKind.RValue, diagnostics);
-                    BoundExpression extensionMemberInvocation = BindInvocationExpression(syntax, expression, extensionMemberAccess, analyzedArguments, diagnostics, acceptOnlyMethods: false);
+                    BoundExpression extensionMemberInvocation = BindInvocationExpression(syntax, expression, extensionMemberAccess, analyzedArguments, diagnostics, acceptOnlyMethodsFromExtensions: false);
                     anyApplicableCandidates = !extensionMemberInvocation.HasAnyErrors;
                     return extensionMemberInvocation;
                 }
@@ -826,7 +833,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                         if (resolution.MethodGroup != null)
                         {
                             // we want to force any unbound lambda arguments to cache an appropriate conversion if possible; see 9448.
-                            result = BindInvocationExpressionContinued(
+                            BindInvocationExpressionContinued(
                                 syntax, expression, resolution.OverloadResolutionResult, resolution.AnalyzedArguments,
                                 resolution.MethodGroup, delegateTypeOpt: null, diagnostics: BindingDiagnosticBag.Discarded, queryClause: queryClause);
                         }
@@ -911,6 +918,8 @@ namespace Microsoft.CodeAnalysis.CSharp
                 {
                     result = CreateBadCall(syntax, methodGroup, methodGroup.ResultKind, analyzedArguments);
                 }
+
+                Debug.Assert(result is BoundCall or BoundDynamicInvocation);
                 return result;
             }
         }
@@ -1005,7 +1014,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             return true;
         }
 
-        private BoundExpression TryEarlyBindSingleCandidateInvocationWithDynamicArgument(
+        private BoundCall TryEarlyBindSingleCandidateInvocationWithDynamicArgument(
             SyntaxNode syntax,
             SyntaxNode expression,
             BoundMethodGroup boundMethodGroup,
@@ -1024,7 +1033,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             var resultWithSingleCandidate = OverloadResolutionResult<MethodSymbol>.GetInstance();
             resultWithSingleCandidate.ResultsBuilder.Add(methodResolutionResult);
 
-            BoundExpression result = BindInvocationExpressionContinued(
+            var result = BindInvocationExpressionContinued(
                 node: syntax,
                 expression: expression,
                 result: resultWithSingleCandidate,
@@ -1168,7 +1177,6 @@ namespace Microsoft.CodeAnalysis.CSharp
         /// <param name="delegateTypeOpt">Delegate type if method group represents a delegate.</param>
         /// <param name="diagnostics">Diagnostics.</param>
         /// <param name="queryClause">The syntax for the query clause generating this invocation expression, if any.</param>
-        /// <returns>BoundCall or error expression representing the invocation.</returns>
         private BoundCall BindInvocationExpressionContinued(
             SyntaxNode node,
             SyntaxNode expression,
@@ -2512,7 +2520,7 @@ namespace Microsoft.CodeAnalysis.CSharp
         {
             // Check that the method group contains something applicable. Otherwise error.
             CompoundUseSiteInfo<AssemblySymbol> useSiteInfo = GetNewCompoundUseSiteInfo(diagnostics);
-            var resolution = ResolveMethodGroup(methodGroup, analyzedArguments: null, useSiteInfo: ref useSiteInfo, options: OverloadResolution.Options.None, acceptOnlyMethods: true);
+            var resolution = ResolveMethodGroup(methodGroup, analyzedArguments: null, useSiteInfo: ref useSiteInfo, options: OverloadResolution.Options.None, acceptOnlyMethodsFromExtensions: true);
             Debug.Assert(!resolution.IsNonMethodExtensionMember(out _));
 
             diagnostics.Add(methodGroup.Syntax, useSiteInfo);
