@@ -55,7 +55,7 @@ not accepted. RunHelix always uses the submission artifact locations below.
 RunHelix selects assemblies using the same discovery rules as RunTests, then
 partitions the discovered tests into work items using historical timings when
 available. It falls back to test counts when timings are unavailable. Helix
-workers execute the generated VSTest response files directly.
+workers run each test application directly with its generated response file.
 
 The history lookup options are separate from the Helix API token:
 

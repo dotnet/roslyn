@@ -18,7 +18,7 @@ internal sealed class RunTestOptions : Options
     public bool CollectDumps { get; set; }
     public bool Sequential { get; set; }
     /// <summary>
-    /// VSTest logger format used for test results.
+    /// Report format used by the test application.
     /// </summary>
     public string TestResultsFormat { get; private set; } = "xunit";
     public string TestResultsDirectory { get; private set; } = "";
@@ -34,7 +34,7 @@ internal sealed class RunTestOptions : Options
         var optionSet = options.GetOptionSet();
         optionSet.Add("html", "Include HTML output and open failed results in the browser (default: on locally, off with --ci; --html- disables)", o => includeHtml = o is object);
         optionSet.Add("sequential", "Run tests sequentially", o => options.Sequential = o is object);
-        optionSet.Add("testfilter=", "VSTest filter, e.g. FullyQualifiedName~TestClass1|Category=CategoryA", s => options.TestFilter = s);
+        optionSet.Add("testfilter=", "xUnit query passed to --filter-query, e.g. /*/*/*TestClass*/", s => options.TestFilter = s);
         optionSet.Add<int>("timeout=", "Minute timeout to limit the tests to (default: 90)", i => options.Timeout = TimeSpan.FromMinutes(i));
         optionSet.Add("out=", "Test result file directory", s => resultsDirectory = s);
         optionSet.Add("logs=", "Log file directory", s => logsDirectory = s);

@@ -124,7 +124,7 @@ public sealed class RunHelixTests : IDisposable
     {
         var workItems = Schedule(AddScheduledAssemblies(), "x64", history: null);
         Assert.Equal(6, workItems.Length);
-        Assert.All(workItems, workItem => Assert.Single(workItem.TestMethodNames));
+        Assert.All(workItems, workItem => Assert.Single(Assert.Single(workItem.Assemblies).MethodNames));
         Assert.Equal(Enumerable.Range(0, 6).Select(i => $"workitem_{i}"), workItems.Select(x => x.DisplayName));
     }
 
@@ -133,7 +133,7 @@ public sealed class RunHelixTests : IDisposable
     {
         var history = new Dictionary<string, TimeSpan> { ["Tests.Type0.First"] = TimeSpan.FromSeconds(1) };
         var workItem = Assert.Single(Schedule(AddScheduledAssemblies(), "x64", history));
-        Assert.Equal(3, workItem.AssemblyFilePaths.Length);
+        Assert.Equal(3, workItem.Assemblies.Length);
 
         // Tests without history use the average duration of the tests with history.
         Assert.Equal(TimeSpan.FromSeconds(6), workItem.EstimatedExecutionTime);
@@ -145,19 +145,18 @@ public sealed class RunHelixTests : IDisposable
         var history = new Dictionary<string, TimeSpan> { ["Tests.Type0.First"] = TimeSpan.FromSeconds(1) };
         var workItems = Schedule(AddScheduledAssemblies(), "X86", history);
         Assert.Equal(2, workItems.Length);
-        Assert.All(workItems, workItem => Assert.True(workItem.AssemblyFilePaths.Length <= 2));
+        Assert.All(workItems, workItem => Assert.True(workItem.Assemblies.Length <= 2));
     }
 
     [Fact]
     public void ResponseFileContents()
     {
-        var rsp = HelixTestRunner.GetRspFileContent(["relative.dll"], ["Tests.Type0.First"], "x86");
-        Assert.Contains("\"relative.dll\"", rsp);
-        Assert.Contains("/Platform:x86", rsp);
-        Assert.Contains("TestTimeout=15minutes", rsp);
-        Assert.Contains("/ResultsDirectory:.", rsp);
-        Assert.Contains("/Logger:xunit;LogFilePath=test-results.xml", rsp);
-        Assert.Contains("FullyQualifiedName=Tests.Type0.First", rsp);
+        var rsp = string.Join("\n", HelixTestRunner.GetModuleArguments(0, ["Tests.Type0.First"], collectCrashDumps: true));
+        Assert.Contains("--hangdump-timeout\n15m", rsp);
+        Assert.Contains("--results-directory\n.", rsp);
+        Assert.Contains("--report-xunit-xml-filename\n0-test-results.xml", rsp);
+        Assert.Contains("--crashdump", rsp);
+        Assert.Contains("--filter-method\n\"Tests.Type0.First\"", rsp);
     }
 
     [Fact]
@@ -192,7 +191,7 @@ public sealed class RunHelixTests : IDisposable
         Assert.Equal(6, payloads.Length);
         foreach (var payload in payloads)
         {
-            Assert.Contains("TestTimeout=15minutes", File.ReadAllText(Path.Combine(payload, "vstest.rsp")));
+            Assert.Contains("15m", File.ReadAllLines(Path.Combine(payload, "mtp-0.rsp")));
             var commands = Directory.GetFiles(payload, OperatingSystem.IsWindows() ? "*.cmd" : "*.sh");
             Assert.Contains(commands, path => File.ReadAllText(path).Contains("OFFLINE_FLAG"));
         }

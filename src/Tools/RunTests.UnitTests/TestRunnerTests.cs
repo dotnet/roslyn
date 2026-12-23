@@ -23,7 +23,7 @@ public sealed class TestRunnerTests : IDisposable
         using var capture = new ConsoleCapture();
         var options = RunTestOptions.Parse(_root.Arguments(["--testFramework=core", .. args]), out _);
         Assert.True(options is not null, capture.Output);
-        var workItems = TestRunner.CreateWorkItemsForFullAssemblies(AssemblyDiscovery.GetAssemblyFilePaths(options));
+        var workItems = AssemblyDiscovery.GetAssemblyFilePaths(options).Select((assembly, index) => new WorkItemInfo(assembly, index)).ToImmutableArray();
         return (options, workItems);
     }
 
@@ -36,28 +36,25 @@ public sealed class TestRunnerTests : IDisposable
         var (_, workItems) = Setup();
 
         Assert.Equal(2, workItems.Length);
-        Assert.All(workItems, workItem => Assert.All(workItem.Filters.Values, filter => Assert.Empty(filter)));
         Assert.False(File.Exists(Path.Combine(Path.GetDirectoryName(first)!, "testlist.json")));
     }
 
     [Theory]
-    [InlineData("xunit", "/Logger:xunit;LogFilePath=results.xml")]
-    [InlineData("trx", "/Logger:trx;LogFileName=")]
-    public void ResponseFileContents(string format, string logger)
+    [InlineData("xunit", ".xml", "--report-xunit-xml-filename")]
+    [InlineData("trx", ".trx", "--report-trx-filename")]
+    public void ReportArgumentsMatchResultsFormat(string format, string extension, string reportOption)
     {
-        var file = _root.AddTestAssembly("Local.UnitTests", "net10.0");
-        var (options, workItems) = Setup("--testfilter=FullyQualifiedName~Example", "--testResultsFormat=" + format);
-        var diagnosticsDirectory = Path.Combine(_root.Root, "diagnostics");
+        _root.AddTestAssembly("Local.UnitTests", "net10.0");
+        var (options, workItems) = Setup("--testResultsFormat=" + format);
 
-        var rsp = ProcessTestExecutor.BuildRspFileContents(workItems.Single(), options, "results.xml", "results.html", diagnosticsDirectory);
+        var resultsFilePath = ProcessTestExecutor.GetResultsFilePath(workItems.Single(), options);
+        Assert.Equal(extension, Path.GetExtension(resultsFilePath));
 
-        Assert.Contains($"\"{file}\"", rsp);
-        Assert.Contains("/Platform:x64", rsp);
-        Assert.Contains(logger, rsp);
-        Assert.Contains("/Logger:html;LogFileName=results.html", rsp);
-        Assert.Contains("/Blame:CollectDump;CollectHangDump;TestTimeout=25minutes;DumpType=full", rsp);
-        Assert.Contains($"/ResultsDirectory:\"{diagnosticsDirectory}\"", rsp);
-        Assert.Contains("/TestCaseFilter:\"FullyQualifiedName~Example\"", rsp);
+        var arguments = string.Join("\n", MtpTestArguments.Create("diagnostics", Path.GetFileName(resultsFilePath), "results.html", hangTimeoutMinutes: 25, collectCrashDumps: true));
+        Assert.Contains($"{reportOption}\n{Path.GetFileName(resultsFilePath)}", arguments);
+        Assert.Contains("--report-xunit-html-filename\nresults.html", arguments);
+        Assert.Contains("--hangdump-timeout\n25m", arguments);
+        Assert.Contains("--results-directory\ndiagnostics", arguments);
     }
 
     [Fact]

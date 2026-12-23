@@ -3,22 +3,27 @@
 // See the LICENSE file in the project root for more information.
 
 using System;
+using System.Buffers.Binary;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Reflection.PortableExecutable;
+using System.Runtime.InteropServices;
 using System.Security;
-using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Xml;
-using System.Xml.Linq;
 
 namespace TestRunner.RunTests
 {
     internal sealed class ProcessTestExecutor
     {
+        // Work items of the same assembly share one 32-bit copy per run.
+        private static readonly ConcurrentDictionary<string, Lazy<string>> s_x86Executables = new(StringComparer.OrdinalIgnoreCase);
+
         private readonly CancellationToken _userCancellationToken;
 
         public ProcessTestExecutor(CancellationToken userCancellationToken)
@@ -26,98 +31,9 @@ namespace TestRunner.RunTests
             _userCancellationToken = userCancellationToken;
         }
 
-        public static string BuildRspFileContents(WorkItemInfo workItem, RunTestOptions options, string xmlResultsFilePath, string? htmlResultsFilePath, string diagnosticsDirectory)
-        {
-            var fileContentsBuilder = new StringBuilder();
-
-            // Add each assembly we want to test on a new line.
-            var assemblyPaths = workItem.Filters.Keys.Select(assembly => assembly.AssemblyPath);
-            foreach (var path in assemblyPaths)
-            {
-                fileContentsBuilder.AppendLine($"\"{path}\"");
-            }
-
-            fileContentsBuilder.AppendLine($@"/Platform:{options.Architecture}");
-            if (options.TestResultsFormat == "trx")
-            {
-                fileContentsBuilder.AppendLine($@"/Logger:trx;LogFileName=""{Path.GetFullPath(xmlResultsFilePath)}""");
-            }
-            else
-            {
-                fileContentsBuilder.AppendLine($@"/Logger:xunit;LogFilePath={xmlResultsFilePath}");
-            }
-
-            if (htmlResultsFilePath != null)
-            {
-                fileContentsBuilder.AppendLine($@"/Logger:html;LogFileName={htmlResultsFilePath}");
-            }
-
-            // Always use CollectDump and CollectHangDump to ensure we get actionable data on both
-            // crashes and hangs, matching the Helix configuration.
-            var blameOption = "CollectDump;CollectHangDump";
-
-            // Local runs allow longer VSIX deployment/hive setup.
-            // https://github.com/dotnet/roslyn/issues/59851
-            fileContentsBuilder.AppendLine($"/Blame:{blameOption};TestTimeout=25minutes;DumpType=full");
-
-            // Specifies the results directory - this is where dumps from the blame options will get published.
-            fileContentsBuilder.AppendLine($"/ResultsDirectory:\"{diagnosticsDirectory}\"");
-
-            // Build the filter string
-            var filterStringBuilder = new StringBuilder();
-            var filters = workItem.Filters.Values.SelectMany(filter => filter).Where(filter => !string.IsNullOrEmpty(filter.FullyQualifiedName)).ToImmutableArray();
-
-            if (filters.Length > 0 || !string.IsNullOrWhiteSpace(options.TestFilter))
-            {
-                filterStringBuilder.Append("/TestCaseFilter:\"");
-                var any = false;
-                foreach (var filter in filters)
-                {
-                    MaybeAddSeparator();
-                    filterStringBuilder.Append($"FullyQualifiedName={filter.FullyQualifiedName}");
-                }
-
-                if (options.TestFilter is not null)
-                {
-                    MaybeAddSeparator();
-                    filterStringBuilder.Append(options.TestFilter);
-                }
-
-                filterStringBuilder.Append('"');
-
-                void MaybeAddSeparator(char separator = '|')
-                {
-                    if (any)
-                    {
-                        filterStringBuilder.Append(separator);
-                    }
-
-                    any = true;
-                }
-            }
-
-            fileContentsBuilder.AppendLine(filterStringBuilder.ToString());
-            return fileContentsBuilder.ToString();
-        }
-
-        private static string GetVsTestConsolePath(string dotnetPath)
-        {
-            var dotnetDir = Path.GetDirectoryName(dotnetPath)!;
-            var sdkDir = Path.Combine(dotnetDir, "sdk");
-            var vsTestConsolePath = Directory.EnumerateFiles(sdkDir, "vstest.console.dll", SearchOption.AllDirectories).Last();
-            return vsTestConsolePath;
-        }
-
         /// <summary>
-        /// vstest.console.dll launches each test host as an apphost (e.g. testhost.exe / testhost),
-        /// which uses hostfxr to locate the shared framework/runtime. hostfxr looks first at
-        /// architecture-specific and generic DOTNET_ROOT* environment variables before falling back
-        /// to other install-location probing. On CI agents where those variables are not set for the
-        /// architecture actually in use (observed on some Linux legs), the test host fails to start
-        /// with a "libhostfxr" load failure. We already know exactly which dotnet install we want
-        /// (<paramref name="dotnetPath"/>), so set DOTNET_ROOT explicitly and set the current
-        /// architecture's DOTNET_ROOT_* variable only when neither test options nor the ambient
-        /// environment already specifies it.
+        /// Point apphosts launched by tests at the selected runtime, preserving any explicit
+        /// architecture-specific DOTNET_ROOT setting.
         /// </summary>
         internal static void AddDotNetRootEnvironmentVariables(
             Dictionary<string, string> environmentVariables,
@@ -146,6 +62,14 @@ namespace TestRunner.RunTests
             }
         }
 
+        private static Architecture? GetRequestedArchitecture(string architecture)
+            => architecture.ToLowerInvariant() switch
+            {
+                "x64" => Architecture.X64,
+                "arm64" => Architecture.Arm64,
+                _ => null,
+            };
+
         public static string GetResultsFilePath(WorkItemInfo workItemInfo, RunTestOptions options, string? suffix = null)
         {
             suffix ??= options.TestResultsFormat == "trx" ? "trx" : "xml";
@@ -164,40 +88,76 @@ namespace TestRunner.RunTests
                 var resultsFilePath = GetResultsFilePath(workItemInfo, options);
                 var workItemDirectory = GetWorkItemDirectory(workItemInfo, options);
                 // Separate each invocation's diagnostics so old dumps cannot be attributed to this run.
-                Directory.CreateDirectory(workItemDirectory);
                 workItemDirectory = Path.Combine(workItemDirectory, Guid.NewGuid().ToString("N"));
+                Directory.CreateDirectory(workItemDirectory);
                 var htmlResultsFilePath = options.IncludeHtml ? GetResultsFilePath(workItemInfo, options, "html") : null;
                 File.Delete(GetSyntheticFailurePath(resultsFilePath));
-                var rspFileContents = BuildRspFileContents(workItemInfo, options, resultsFilePath, htmlResultsFilePath, workItemDirectory);
-                var rspFilePath = Path.Combine(getRspDirectory(), $"vstest_{workItemInfo.PartitionIndex}.rsp");
-                File.WriteAllText(rspFilePath, rspFileContents);
+                File.Delete(resultsFilePath);
+                if (htmlResultsFilePath is not null)
+                    File.Delete(htmlResultsFilePath);
 
-                var vsTestConsolePath = GetVsTestConsolePath(options.DotnetFilePath);
-
-                var commandLineArguments = $"exec \"{vsTestConsolePath}\" @\"{rspFilePath}\"";
-
-                var resultsDir = Path.GetDirectoryName(resultsFilePath);
+                var assembly = workItemInfo.Assembly;
+                var isDesktop = Path.GetExtension(assembly.AssemblyPath) == ".exe";
                 var processResultList = new List<ProcessResult>();
 
-                // NOTE: xUnit doesn't always create the log directory
-                Directory.CreateDirectory(resultsDir!);
-
-                // Define environment variables for processes started via ProcessRunner.
                 var environmentVariables = new Dictionary<string, string>(options.EnvironmentVariables, options.EnvironmentVariables.Comparer);
-                AddDotNetRootEnvironmentVariables(environmentVariables, options.DotnetFilePath, options.Architecture, Environment.GetEnvironmentVariable);
+                var dotnetPath = options.DotnetFilePath;
+                if (!isDesktop && OperatingSystem.IsWindows() && string.Equals(options.Architecture, "x86", StringComparison.OrdinalIgnoreCase))
+                {
+                    var x86Root = environmentVariables.GetValueOrDefault("DOTNET_ROOT_X86") ?? Environment.GetEnvironmentVariable("DOTNET_ROOT_X86");
+                    if (!string.IsNullOrEmpty(x86Root))
+                        dotnetPath = Path.Combine(x86Root, "dotnet.exe");
+                    else if (RuntimeInformation.ProcessArchitecture != Architecture.X86)
+                        dotnetPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), "dotnet", "dotnet.exe");
+                }
+                else if (!isDesktop && GetRequestedArchitecture(options.Architecture) is { } requestedArchitecture && requestedArchitecture != RuntimeInformation.ProcessArchitecture)
+                {
+                    // The test host runs with the architecture of the dotnet that launches it.
+                    var variableName = $"DOTNET_ROOT_{options.Architecture.ToUpperInvariant()}";
+                    var root = environmentVariables.GetValueOrDefault(variableName) ?? Environment.GetEnvironmentVariable(variableName);
+                    if (string.IsNullOrEmpty(root))
+                        throw new InvalidOperationException($"Cannot run {options.Architecture} tests from a {RuntimeInformation.ProcessArchitecture} process without setting {variableName} to a {options.Architecture} .NET installation.");
 
-                // NOTE: xUnit seems to have an occasional issue creating logs create
-                // an empty log just in case, so our runner will still fail.
-                File.Create(resultsFilePath).Close();
+                    dotnetPath = Path.Combine(root, OperatingSystem.IsWindows() ? "dotnet.exe" : "dotnet");
+                }
+
+                AddDotNetRootEnvironmentVariables(environmentVariables, dotnetPath, options.Architecture, Environment.GetEnvironmentVariable);
+                var executablePath = assembly.AssemblyPath;
+                if (isDesktop && string.Equals(options.Architecture, "x86", StringComparison.OrdinalIgnoreCase) && Environment.Is64BitOperatingSystem)
+                {
+                    executablePath = s_x86Executables.GetOrAdd(
+                        Path.GetFullPath(executablePath),
+                        static path => new Lazy<string>(() => CreateX86Executable(path))).Value;
+                }
+
+                var startInfo = ProcessRunner.CreateProcessStartInfo(
+                    isDesktop ? executablePath : dotnetPath,
+                    arguments: "",
+                    displayWindow: false,
+                    captureOutput: true,
+                    environmentVariables: environmentVariables);
+                if (!isDesktop)
+                    startInfo.ArgumentList.Add(assembly.AssemblyPath);
+
+                // Allow a longer idle period for local VSIX deployment and hive setup.
+                foreach (var argument in MtpTestArguments.Create(
+                    Path.GetFullPath(workItemDirectory), Path.GetFileName(resultsFilePath), Path.GetFileName(htmlResultsFilePath),
+                    hangTimeoutMinutes: 25, collectCrashDumps: !isDesktop))
+                {
+                    startInfo.ArgumentList.Add(argument);
+                }
+
+                if (!string.IsNullOrWhiteSpace(options.TestFilter))
+                {
+                    startInfo.ArgumentList.Add("--filter-query");
+                    startInfo.ArgumentList.Add(options.TestFilter);
+                }
+
+                var commandLineArguments = string.Join(" ", startInfo.ArgumentList);
 
                 var start = DateTime.UtcNow;
                 var dotnetProcessInfo = ProcessRunner.CreateProcess(
-                    ProcessRunner.CreateProcessStartInfo(
-                        options.DotnetFilePath,
-                        commandLineArguments,
-                        displayWindow: false,
-                        captureOutput: true,
-                        environmentVariables: environmentVariables),
+                    startInfo,
                     lowPriority: false);
                 Logger.Log($"Create xunit process with id {dotnetProcessInfo.Id} for test {workItemInfo.DisplayName}");
 
@@ -207,19 +167,23 @@ namespace TestRunner.RunTests
                 Logger.Log($"Exit xunit process with id {dotnetProcessInfo.Id} for test {workItemInfo.DisplayName} with code {xunitProcessResult.ExitCode}");
                 processResultList.Add(xunitProcessResult);
 
-                if ((timeoutMessage is not null || xunitProcessResult.ExitCode != 0) &&
-                    removeEmptyResultsFile(resultsFilePath))
-                {
-                    resultsFilePath = null;
-                    htmlResultsFilePath = null;
-                }
+                resultsFilePath = moveReport(resultsFilePath);
+                htmlResultsFilePath = moveReport(htmlResultsFilePath);
 
-                Logger.Log($"Command line {workItemInfo.DisplayName} completed in {span.TotalSeconds} seconds: {options.DotnetFilePath} {commandLineArguments}");
+                Logger.Log($"Command line {workItemInfo.DisplayName} completed in {span.TotalSeconds} seconds: {startInfo.FileName} {commandLineArguments}");
                 var standardOutput = string.Join(Environment.NewLine, xunitProcessResult.OutputLines) ?? "";
                 var errorOutput = string.Join(Environment.NewLine, xunitProcessResult.ErrorLines) ?? "";
 
                 var exitCode = timeoutMessage is not null ? Program.ExitFailure : xunitProcessResult.ExitCode;
-                if (exitCode != 0)
+                if (exitCode == 0 && resultsFilePath is null)
+                {
+                    errorOutput += $"{Environment.NewLine}The test application did not produce its result report.";
+                    exitCode = Program.ExitFailure;
+                }
+
+                // A query may legitimately match only some modules. TestRunner checks that
+                // at least one module matched before treating the overall run as successful.
+                if (exitCode != 0 && !(exitCode == MtpTestArguments.ZeroTestsExitCode && !string.IsNullOrWhiteSpace(options.TestFilter)))
                 {
                     var syntheticPath = GetSyntheticFailurePath(GetResultsFilePath(workItemInfo, options));
                     if (!_userCancellationToken.IsCancellationRequested)
@@ -314,31 +278,17 @@ namespace TestRunner.RunTests
                     }
                 }
 
-                static bool removeEmptyResultsFile(string resultsFilePath)
+                string? moveReport(string? destination)
                 {
-                    // A crashed test host may leave an empty result file that must not be published.
-                    var resultData = string.Empty;
-                    try
-                    {
-                        resultData = File.ReadAllText(resultsFilePath).Trim();
-                    }
-                    catch
-                    {
-                        // Happens if xunit didn't produce a log file
-                    }
+                    if (destination is null)
+                        return null;
 
-                    if (resultData.Length != 0)
-                        return false;
+                    var source = new FileInfo(Path.Combine(workItemDirectory, Path.GetFileName(destination)));
+                    if (!source.Exists || source.Length == 0)
+                        return null;
 
-                    File.Delete(resultsFilePath);
-                    return true;
-                }
-
-                string getRspDirectory()
-                {
-                    var dirPath = Path.Combine(options.ArtifactsDirectory, "tmp", options.Configuration, "vstest-rsp");
-                    Directory.CreateDirectory(dirPath);
-                    return dirPath;
+                    source.MoveTo(destination);
+                    return destination;
                 }
 
                 static void writeSyntheticFailure(string resultsFilePath, string displayName, string message)
@@ -376,6 +326,137 @@ namespace TestRunner.RunTests
         private static string GetSyntheticFailurePath(string resultsFilePath)
             => Path.Combine(Path.GetDirectoryName(resultsFilePath)!,
                 Path.GetFileNameWithoutExtension(resultsFilePath) + "_synthetic_failure" + Path.GetExtension(resultsFilePath));
+
+        /// <summary>
+        /// Returns the display names of tests that started but did not end, according to the
+        /// "STARTED/ENDED &lt;tab&gt; timestamp &lt;tab&gt; uid &lt;tab&gt; name-or-state" journal written by
+        /// Microsoft.Testing.Extensions.CrashDump.
+        /// </summary>
+        internal static string? GetRunningTestsFromSequenceLog(IEnumerable<string> lines)
+        {
+            var running = new Dictionary<string, string>(StringComparer.Ordinal);
+            var order = new List<string>();
+            foreach (var line in lines)
+            {
+                var parts = line.Split('\t', 4);
+                if (parts.Length < 3)
+                    continue;
+
+                switch (parts[0])
+                {
+                    case "STARTED":
+                        running[parts[2]] = parts.Length > 3 ? parts[3] : parts[2];
+                        order.Add(parts[2]);
+                        break;
+                    case "ENDED":
+                        running.Remove(parts[2]);
+                        break;
+                }
+            }
+
+            var names = order.Distinct().Where(running.ContainsKey).Select(uid => running[uid]).ToList();
+            return names.Count == 0 ? null : string.Join(", ", names);
+        }
+
+        /// <summary>
+        /// .NET Framework test executables are AnyCPU, so create a copy that requires a 32-bit process
+        /// (the equivalent of "CorFlags /32BIT+") to run x86 tests on a 64-bit OS. xUnit derives the
+        /// assembly name used by query filters from the executable's file name, so the copy keeps that
+        /// name in an <c>x86</c> subdirectory whose other files mirror the original output directory.
+        /// </summary>
+        internal static string CreateX86Executable(string executablePath)
+        {
+            var sourceDirectory = Path.GetDirectoryName(executablePath)!;
+            var x86Directory = Path.Combine(sourceDirectory, "x86");
+            var x86Path = Path.Combine(x86Directory, Path.GetFileName(executablePath));
+            MirrorDirectory(sourceDirectory, x86Directory, excludedFileNames: [Path.GetFileName(executablePath), Path.GetFileName(executablePath) + ".config"]);
+
+            // The config can change without the executable being rebuilt, so keep it in sync even when reusing the copy.
+            var configPath = executablePath + ".config";
+            var x86ConfigPath = x86Path + ".config";
+            if (File.Exists(configPath))
+            {
+                if (!File.Exists(x86ConfigPath) || File.GetLastWriteTimeUtc(x86ConfigPath) != File.GetLastWriteTimeUtc(configPath))
+                    File.Copy(configPath, x86ConfigPath, overwrite: true);
+            }
+            else
+            {
+                File.Delete(x86ConfigPath);
+            }
+
+            // File.Copy preserves the source timestamp and patching makes the copy newer, so a newer copy is
+            // already patched. Reusing it avoids overwriting an executable another RunTests process is running.
+            if (File.Exists(x86Path) && File.GetLastWriteTimeUtc(x86Path) > File.GetLastWriteTimeUtc(executablePath))
+                return x86Path;
+
+            File.Copy(executablePath, x86Path, overwrite: true);
+
+            int flagsOffset;
+            using (var stream = File.OpenRead(x86Path))
+            using (var peReader = new PEReader(stream))
+            {
+                var headers = peReader.PEHeaders;
+                if (headers.CorHeader is null || headers.PEHeader?.Magic != PEMagic.PE32)
+                    throw new InvalidOperationException($"'{executablePath}' is not an AnyCPU managed executable.");
+
+                // Flags follow cb (4), runtime version (2 + 2) and the metadata directory (8).
+                flagsOffset = headers.CorHeaderStartOffset + 16;
+            }
+
+            using var file = File.Open(x86Path, FileMode.Open, FileAccess.ReadWrite);
+            var buffer = new byte[sizeof(int)];
+            file.Position = flagsOffset;
+            file.ReadExactly(buffer);
+            var flags = (CorFlags)BinaryPrimitives.ReadInt32LittleEndian(buffer) | CorFlags.Requires32Bit;
+            BinaryPrimitives.WriteInt32LittleEndian(buffer, (int)flags);
+            file.Position = flagsOffset;
+            file.Write(buffer);
+            return x86Path;
+        }
+
+        /// <summary>
+        /// Hard link (or copy) the files of <paramref name="sourceDirectory"/> into <paramref name="destinationDirectory"/>,
+        /// replacing destination files that no longer match their source.
+        /// </summary>
+        private static void MirrorDirectory(string sourceDirectory, string destinationDirectory, string[] excludedFileNames)
+        {
+            Directory.CreateDirectory(destinationDirectory);
+            foreach (var sourcePath in Directory.EnumerateFiles(sourceDirectory))
+            {
+                var fileName = Path.GetFileName(sourcePath);
+                if (excludedFileNames.Contains(fileName, StringComparer.OrdinalIgnoreCase))
+                    continue;
+
+                var destinationPath = Path.Combine(destinationDirectory, fileName);
+                var source = new FileInfo(sourcePath);
+                var destination = new FileInfo(destinationPath);
+                if (destination.Exists && destination.Length == source.Length && destination.LastWriteTimeUtc == source.LastWriteTimeUtc)
+                    continue;
+
+                try
+                {
+                    File.Delete(destinationPath);
+                    if (!OperatingSystem.IsWindows() || !CreateHardLink(destinationPath, sourcePath, IntPtr.Zero))
+                        File.Copy(sourcePath, destinationPath);
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException && File.Exists(destinationPath))
+                {
+                    // Another RunTests process is using the existing file; keep it.
+                }
+            }
+
+            foreach (var sourceSubdirectory in Directory.EnumerateDirectories(sourceDirectory))
+            {
+                if (string.Equals(Path.GetFullPath(sourceSubdirectory), Path.GetFullPath(destinationDirectory), StringComparison.OrdinalIgnoreCase))
+                    continue;
+
+                MirrorDirectory(sourceSubdirectory, Path.Combine(destinationDirectory, Path.GetFileName(sourceSubdirectory)), excludedFileNames: []);
+            }
+        }
+
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool CreateHardLink(string fileName, string existingFileName, IntPtr securityAttributes);
 
         private static bool ContainsFailedTest(string? resultsFilePath)
         {
@@ -460,13 +541,14 @@ namespace TestRunner.RunTests
         }
 
         /// <summary>
-        /// Surface host failures in AzDO even when VSTest did not produce a failed test result.
+        /// Surface host failures in AzDO even when the test application did not produce a failed test result.
         /// Only inspect the diagnostics directory belonging to this work-item invocation.
         /// </summary>
         private static void CheckForCrashes(string resultsFilePath, string displayName, string testResultsDirectory, string? timeoutMessage)
         {
-            var (dumpFiles, sequenceFiles, crashingTest, isHang) = detectDumpFiles();
-            if (dumpFiles.Length == 0 && timeoutMessage is null)
+            var (dumpFiles, crashingTest, isHang) = detectDumpFiles();
+            // A crash journal with unfinished tests identifies a host crash even when no dump could be written.
+            if (dumpFiles.Length == 0 && crashingTest is null && timeoutMessage is null)
             {
                 return;
             }
@@ -490,79 +572,42 @@ namespace TestRunner.RunTests
                 ConsoleUtil.WriteLine(ConsoleColor.Red, $"  Dump: {dump}");
             }
 
-            // Copy sequence files to the test results directory so they are included in artifacts
-            copySequenceFilesToArtifacts(sequenceFiles, testResultsDirectory);
-
             if (!File.Exists(GetSyntheticFailurePath(resultsFilePath)))
                 writeSyntheticFailure(resultsFilePath, dumpFiles, crashingTest, isHang);
 
-            (string[] DumpFiles, string[] SequenceFiles, string? CrashingTest, bool IsHang) detectDumpFiles()
+            (string[] DumpFiles, string? CrashingTest, bool IsHang) detectDumpFiles()
             {
                 if (!Directory.Exists(testResultsDirectory))
                 {
-                    return ([], [], null, false);
+                    return ([], null, false);
                 }
 
                 var dumpFiles = Directory.GetFiles(testResultsDirectory, "*.dmp", SearchOption.AllDirectories);
-                if (dumpFiles.Length == 0)
-                {
-                    return ([], [], null, false);
-                }
 
-                var isHang = dumpFiles.Any(f => Path.GetFileName(f).Contains("hangdump", StringComparison.OrdinalIgnoreCase));
+                // MTP names hang dumps "<process>_<pid>_hang.dmp"; DumpCollector uses "-hangdump.dmp" for global deadlines.
+                var isHang = dumpFiles.Any(f =>
+                {
+                    var name = Path.GetFileName(f);
+                    return name.EndsWith("_hang.dmp", StringComparison.OrdinalIgnoreCase) ||
+                        name.Contains("hangdump", StringComparison.OrdinalIgnoreCase);
+                });
                 string? crashingTest = null;
-                var allSequenceFiles = new List<string>();
-
-                var dumpDirectories = dumpFiles.Select(Path.GetDirectoryName).Distinct();
-                foreach (var dir in dumpDirectories)
-                {
-                    if (dir == null) continue;
-                    var sequenceFiles = Directory.GetFiles(dir, "Sequence_*.xml", SearchOption.TopDirectoryOnly);
-                    allSequenceFiles.AddRange(sequenceFiles);
-                    if (sequenceFiles.Length > 0 && crashingTest == null)
-                    {
-                        crashingTest = getLastTestFromSequenceFile(sequenceFiles[0]);
-                    }
-                }
-
-                return (dumpFiles, allSequenceFiles.ToArray(), crashingTest, isHang);
-            }
-
-            static string? getLastTestFromSequenceFile(string sequenceFilePath)
-            {
-                try
-                {
-                    var doc = XDocument.Load(sequenceFilePath);
-                    var tests = doc.Descendants("Test");
-                    var incomplete = tests.Where(t => t.Attribute("Completed")?.Value == "False");
-                    var target = incomplete.FirstOrDefault() ?? tests.LastOrDefault();
-                    return target?.Attribute("Name")?.Value;
-                }
-                catch
-                {
-                    return null;
-                }
-            }
-
-            static void copySequenceFilesToArtifacts(string[] sequenceFiles, string testResultsDirectory)
-            {
-                foreach (var sequenceFile in sequenceFiles)
+                foreach (var sequenceFile in Directory.GetFiles(testResultsDirectory, "*.sequence.log", SearchOption.AllDirectories))
                 {
                     try
                     {
-                        var destPath = Path.Combine(testResultsDirectory, Path.GetFileName(sequenceFile));
-                        if (!string.Equals(Path.GetFullPath(sequenceFile), Path.GetFullPath(destPath), StringComparison.OrdinalIgnoreCase))
-                        {
-                            File.Copy(sequenceFile, destPath, overwrite: true);
-                        }
-
-                        Logger.Log($"Copied sequence file to artifacts: {destPath}");
+                        crashingTest = GetRunningTestsFromSequenceLog(File.ReadLines(sequenceFile));
                     }
                     catch (Exception ex)
                     {
-                        Logger.Log($"Warning: Failed to copy sequence file {sequenceFile}: {ex.Message}");
+                        Logger.Log($"Warning: Failed to read sequence file {sequenceFile}: {ex.Message}");
                     }
+
+                    if (crashingTest is not null)
+                        break;
                 }
+
+                return (dumpFiles, crashingTest, isHang);
             }
 
             void writeSyntheticFailure(string resultsFilePath, string[] dumpFiles, string? crashingTest, bool isHang)

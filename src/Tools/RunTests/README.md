@@ -2,14 +2,14 @@
 
 A test runner tool for the Roslyn repository that executes **already-built** test assemblies from the `artifacts/bin` directory. It does not build anything — you must build test projects before running this tool.
 
-The purpose of RunTests is to run large batches of test assemblies locally using multiple concurrent VSTest processes (`dotnet exec vstest.console.dll`). For running a single test assembly, just use `dotnet test` directly. To submit tests to Helix instead, use [RunHelix](../RunHelix/README.md).
+RunTests runs batches of Microsoft.Testing.Platform test applications locally and concurrently, without invoking MSBuild. For a single test project, use `dotnet test --project <project>`. To submit tests to Helix instead, use [RunHelix](../RunHelix/README.md).
 
 ## How It Works
 
 1. Scans `artifacts/bin/` for project directories matching `--include` regex patterns (default: `.*UnitTests.*`)
 2. Within each matching project, finds assemblies under `<Configuration>/<TargetFramework>/`
 3. Filters by target framework based on `--testFramework` (core or desktop, repeatable)
-4. Creates one work item per assembly and executes tests via concurrent VSTest processes (or one at a time with `--sequential`)
+4. Creates one work item per assembly and executes the test applications concurrently (or one at a time with `--sequential`)
 
 Local execution does not partition assemblies using historical test timings and
 does not require prepared `testlist.json` files.
@@ -30,7 +30,7 @@ dotnet run --project src/Tools/RunTests/RunTests.csproj -- --testFramework core 
 dotnet run --project src/Tools/RunTests/RunTests.csproj -- --include "CSharp\.Emit"
 
 # Filter to specific test methods
-dotnet run --project src/Tools/RunTests/RunTests.csproj -- --testfilter "FullyQualifiedName~MyTestClass"
+dotnet run --project src/Tools/RunTests/RunTests.csproj -- --testfilter "/*/*/*MyTestClass*/*"
 ```
 
 ## Build and test together
@@ -80,7 +80,7 @@ Key options:
 | `--testFramework` | `core` or `desktop` (repeatable, defaults to both) |
 | `--testSet` | `compiler` adds compiler test assembly patterns to any `--include` patterns |
 | `--testKind` | `ioperation`, `runtimeasync`, or `usedassemblies`; `runtimeasync` requires `--testFramework:core` |
-| `--testfilter` | VSTest filter expression passed as `/TestCaseFilter` |
+| `--testfilter` | [xUnit query filter](https://xunit.net/docs/query-filter-language) passed to `--filter-query` |
 | `--testResultsFormat` | `xunit` or `trx` (default: xunit) |
 | `--timeout` | Minutes before killing tests (default: 90) |
 | `--sequential` | Execute one assembly at a time |
@@ -105,6 +105,14 @@ validation; RunTests does not automatically change the selected frameworks.
 `Test.cmd`, `test.sh`, build-script test options, single-machine pipeline jobs, and
 Visual Studio integration tests always use RunTests. RunTests accepts local
 execution options only; invoke RunHelix directly for remote submission.
+
+Test applications run with Microsoft.Testing.Platform hang dumps. Crash dumps
+(`--crashdump`) are only collected for .NET test applications because the
+CrashDump extension does not support .NET Framework; desktop crash dumps require
+Windows Error Reporting (for example `--collectdumps` locally). For local x86
+desktop runs, RunTests launches a copy marked as 32-bit, because the test
+executables are AnyCPU. The copy keeps the executable's name, which xUnit query
+filters match, in an `x86` subdirectory that mirrors the output directory.
 
 ## Exit Codes
 

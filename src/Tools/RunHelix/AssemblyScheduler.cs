@@ -261,20 +261,16 @@ namespace TestRunner.Helix
             void AddWorkItem(params IEnumerable<(string AssemblyFilePath, TestMethodInfo TestMethodInfo)> tests)
             {
                 Debug.Assert(tests.Any());
-                var assemblyFilePaths = tests
-                    .Select(x => x.AssemblyFilePath)
-                    .Distinct()
-                    .Order()
-                    .ToImmutableArray();
-                var testMethodNames = tests
-                    .Select(x => x.TestMethodInfo.FullyQualifiedName)
+                var assemblies = tests
+                    .GroupBy(x => x.AssemblyFilePath)
+                    .OrderBy(x => x.Key)
+                    .Select(x => (x.Key, x.Select(test => test.TestMethodInfo.FullyQualifiedName).ToImmutableArray()))
                     .ToImmutableArray();
                 var executionTime = tests
                     .Sum(x => x.TestMethodInfo.ExecutionTime.TotalSeconds);
                 var workItem = new HelixWorkItem(
                     workItems.Count,
-                    assemblyFilePaths,
-                    testMethodNames,
+                    assemblies,
                     TimeSpan.FromSeconds(executionTime));
                 workItems.Add(workItem);
             }

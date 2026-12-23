@@ -50,9 +50,8 @@ internal class TestDiscovery
     }
 
     /// <summary>
-    /// Lists the tests in an assembly by running the test executable with xUnit's <c>-list methods/json</c>, and
-    /// writes the result to <c>testlist.json</c> next to the assembly. The result is a JSON array of fully qualified
-    /// test method names, which RunTests reads when scheduling tests.
+    /// Reads MTP's JSON discovery output and writes distinct fully qualified method names to
+    /// <c>testlist.json</c>. RunTests schedules whole methods, not individual theory rows.
     /// </summary>
     static (bool Succeeded, string Output) DiscoverTests(string dotnetPath, string pathToAssembly)
     {
@@ -76,8 +75,10 @@ internal class TestDiscovery
             startInfo.FileName = pathToAssembly;
         }
 
-        startInfo.ArgumentList.Add("-list");
-        startInfo.ArgumentList.Add("methods/json");
+        startInfo.ArgumentList.Add("--list-tests");
+        startInfo.ArgumentList.Add("json");
+        startInfo.ArgumentList.Add("--pre-enumerate-theories");
+        startInfo.ArgumentList.Add("off");
 
         using var process = Process.Start(startInfo)!;
         var standardOutput = process.StandardOutput.ReadToEndAsync();
@@ -91,23 +92,34 @@ internal class TestDiscovery
             return (false, $"Discovering tests in {assemblyFileName} failed with exit code {process.ExitCode}:{Environment.NewLine}{output}{error}");
         }
 
-        string[]? testNames;
+        var testNames = new SortedSet<string>(StringComparer.Ordinal);
         try
         {
-            testNames = JsonSerializer.Deserialize<string[]>(output);
+            using var discovery = JsonDocument.Parse(output);
+            var root = discovery.RootElement;
+            if (root.GetProperty("schemaVersion").GetInt32() != 1)
+                return (false, $"Discovering tests in {assemblyFileName} returned an unsupported MTP discovery schema.");
+
+            foreach (var test in root.GetProperty("tests").EnumerateArray())
+            {
+                var type = test.GetProperty("type");
+                // MTP omits "namespace" for types in the global namespace.
+                var ns = type.TryGetProperty("namespace", out var namespaceElement) ? namespaceElement.GetString() : null;
+                var typeName = type.GetProperty("typeName").GetString();
+                var methodName = type.GetProperty("methodName").GetString();
+                if (string.IsNullOrEmpty(typeName) || string.IsNullOrEmpty(methodName))
+                    return (false, $"Discovering tests in {assemblyFileName} returned a test without a type or method name: {test}");
+
+                testNames.Add(string.IsNullOrEmpty(ns) ? $"{typeName}.{methodName}" : $"{ns}.{typeName}.{methodName}");
+            }
         }
-        catch (JsonException ex)
+        catch (Exception ex) when (ex is JsonException or KeyNotFoundException or InvalidOperationException or FormatException)
         {
             return (false, $"Discovering tests in {assemblyFileName} did not produce a JSON list of tests: {ex.Message}{Environment.NewLine}{output}{error}");
         }
 
-        if (testNames is null)
-        {
-            return (false, $"Discovering tests in {assemblyFileName} did not produce a list of tests:{Environment.NewLine}{output}{error}");
-        }
-
-        File.WriteAllText(Path.Combine(Path.GetDirectoryName(pathToAssembly)!, "testlist.json"), output);
-        return (true, $"Discovered {testNames.Length} tests in {assemblyFileName}");
+        File.WriteAllText(Path.Combine(Path.GetDirectoryName(pathToAssembly)!, "testlist.json"), JsonSerializer.Serialize(testNames));
+        return (true, $"Discovered {testNames.Count} test methods in {assemblyFileName}");
     }
 
     private static List<string> GetAssemblies(string binDirectory, bool isUnix)

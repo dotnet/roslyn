@@ -54,7 +54,7 @@ Use the helper script in this skill:
 ## Run the imported test
 
 ```powershell
-dotnet test src\Razor\src\Razor\test\Microsoft.VisualStudio.LanguageServices.Razor.UnitTests\Microsoft.VisualStudio.LanguageServices.Razor.UnitTests.csproj --filter "FullyQualifiedName~FormattingLogTest.<TestName>"
+dotnet test --project src\Razor\src\Razor\test\Microsoft.VisualStudio.LanguageServices.Razor.UnitTests\Microsoft.VisualStudio.LanguageServices.Razor.UnitTests.csproj --filter-method "*FormattingLogTest.<TestName>"
 ```
 
 Do **not** run `dotnet test` at the repo root.

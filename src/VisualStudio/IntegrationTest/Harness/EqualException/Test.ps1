@@ -18,9 +18,13 @@ if (-not (Test-Path $CurrentTestResultsDir)) {
 }
 
 $env:XUNIT_LOGS = $CurrentTestResultsDir
-dotnet test /bl:$binlog --logger trx --results-directory $CurrentTestResultsDir $PSScriptRoot\EqualException.csproj
-if ($LASTEXITCODE -ne 1) {
-    Write-Host "Expected 'dotnet test' to exit with code 1, but was $LASTEXITCODE"
+$testArguments = @("--project", "$PSScriptRoot\EqualException.csproj", "--report-trx", "--results-directory", $CurrentTestResultsDir)
+if ($binlog) {
+    $testArguments += "/bl:$binlog"
+}
+dotnet test @testArguments
+if ($LASTEXITCODE -ne 2) {
+    Write-Host "Expected 'dotnet test' to exit with code 2 (test failures), but was $LASTEXITCODE"
     Exit 1
 }
 
@@ -136,9 +140,10 @@ if ($trx.TestRun.ResultSummary.Counters.failed -ne "8") {
     $errorCount++
 }
 
-if ($trx.TestRun.ResultSummary.Counters.notExecuted -ne "0") {
+# MTP's TRX report counts skipped tests as not executed.
+if ($trx.TestRun.ResultSummary.Counters.notExecuted -ne "17") {
     Write-Host "Testing /TestRun/ResultSummary/Counters/@notExecuted"
-    Write-Host "Expected '0', found '$($trx.TestRun.ResultSummary.Counters.notExecuted)'"
+    Write-Host "Expected '17', found '$($trx.TestRun.ResultSummary.Counters.notExecuted)'"
     $errorCount++
 }
 

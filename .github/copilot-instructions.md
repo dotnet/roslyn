@@ -46,8 +46,8 @@ dotnet build <path/to/Project.csproj>
 
 ### Run tests for modified code
 ```bash
-dotnet test <path/to/Specific.UnitTests.csproj>
-dotnet test <proj> --filter "FullyQualifiedName~MyTestClass"
+dotnet test --project <path/to/Specific.UnitTests.csproj>
+dotnet test --project <proj> --filter-class "*MyTestClass*"
 ```
 
 Tests can take a while to build and run — monitor output and wait for completion unless you're confident a run is hung.

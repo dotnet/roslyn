@@ -18,7 +18,7 @@ the one for your area):
 | Unit tests | Sibling `*Test` / `*.UnitTests` project next to the product project (e.g., `Workspaces/Core` ↔ `Workspaces/CoreTest`). |
 | Compiler tests | `src/Compilers/*/Test/`. |
 | IDE/analyzer tests | `*Test` projects under `src/Features`, `src/Analyzers`, `src/EditorFeatures`. |
-| Test runner tests | `src/Tools/RunTests.UnitTests/` covers RunTests, RunHelix, and their shared sources; run with `dotnet test src/Tools/RunTests.UnitTests/RunTests.UnitTests.csproj`. |
+| Test runner tests | `src/Tools/RunTests.UnitTests/` covers RunTests, RunHelix, and their shared sources; run with `dotnet test --project src/Tools/RunTests.UnitTests/RunTests.UnitTests.csproj`. |
 | Project-data tests | `src/ProjectData/Microsoft.NET.ProjectData{,.Generators,.Tasks}.Tests/`; assemblies use the `UnitTests` suffix. |
 | Integration tests | VS integration tests (`azure-pipelines-integration*.yml`); runnable locally on **Windows** hosts with a VS install, also run in CI. |
 
@@ -79,8 +79,8 @@ package versions for both suites.
 
 ### During development (preferred — targeted)
 ```bash
-dotnet test <path/to/Specific.UnitTests.csproj>
-dotnet test <proj> --filter "FullyQualifiedName~MyTestClass"
+dotnet test --project <path/to/Specific.UnitTests.csproj>
+dotnet test --project <proj> --filter-class "*MyTestClass*"
 ```
 Targeted runs are strongly preferred — the full suite is large and slow. Tests can take a while to build/run; wait for completion unless you're confident a run is hung.
 
@@ -90,7 +90,7 @@ Targeted runs are strongly preferred — the full suite is large and slow. Tests
 ```
 
 These entry points invoke `src/Tools/RunTests` to run already-built assemblies
-locally with VSTest, one work item per assembly; build the test projects first.
+locally as test applications, one work item per assembly; build the test projects first.
 They never submit to Helix, and local execution does not require `testlist.json`.
 See the tool's
 [`README.md`](../../src/Tools/RunTests/README.md) for assembly filters, test
@@ -107,7 +107,7 @@ values; test discovery, selection, and validation remain in RunTests.
 `src/Tools/RunHelix` is the separate submission executable used by
 `eng/pipelines/test-windows-job.yml` and `test-unix-job.yml`. It consumes
 PrepareTests output, partitions tests using historical timings (or test counts),
-and submits work items whose workers invoke VSTest directly. Success means jobs
+and submits work items whose workers run the test applications directly. Success means jobs
 were submitted, not tests passed; the external **Monitor Helix Jobs** job handles
 completion and retries. See its [`README.md`](../../src/Tools/RunHelix/README.md)
 for queue, authentication, history, and artifact options.
@@ -171,12 +171,11 @@ produces `.exe` and .NET Core keeps its default `.dll` (plus an app host). Test
 project files should not set `<OutputType>Library</OutputType>`; projects that set
 `IsTestProject=true` in their own body (too late for that default) must also set
 `<OutputType>Exe</OutputType>`. The test naming and discovery paths
-accept both where appropriate. The common target adds `xunit.v3.mtp-off`; Roslyn still uses VSTest
-rather than Microsoft.Testing.Platform for these tests. All projects importing
-this target use the centrally pinned xUnit v3 packages.
+accept both where appropriate. The common target enables the xUnit v3 MTP
+runner, and `global.json` selects native MTP mode for `dotnet test`. Pass xUnit
+filters directly to `dotnet test` without a `--` separator.
 
-Test executables are AnyCPU, and VSTest's `/Platform:x86` does not change the
-bitness of the xUnit v3 `.exe`. For x86 Windows Helix runs, `HelixTestRunner`
+Test executables are AnyCPU. For x86 Windows Helix runs, `HelixTestRunner`
 copies `CorFlags.exe` from the build agent's Windows SDK into the payload, and the
 work item runs `CorFlags /32BIT+ /Force` on each restored `net472` `.exe`. There
 is no x86 .NET Core unit-test leg.
@@ -185,8 +184,8 @@ The runner-only package references in `XUnit.targets` use `PrivateAssets="all"`.
 Keep them private so xUnit's `buildTransitive` entry-point targets do not flow
 through project references into non-test consumers such as benchmark projects.
 
-`PrepareTests` discovers tests after the build by running each test assembly with
-xUnit's `-list methods/json` (the `.exe` on .NET Framework, `dotnet exec` of the
+`PrepareTests` discovers tests after the build by running each test application
+with `--list-tests json` (the `.exe` on .NET Framework, `dotnet exec` of the
 `.dll` on .NET Core) and writes the fully qualified test method names to
 `testlist.json` next to the assembly. Discovery happens at prepare time because
 the jobs that submit Helix work only have the minimized payload, where shared
@@ -200,7 +199,7 @@ under `artifacts/bin/<project>` folders whose name contains `UnitTests` or
 skipped.
 
 VS integration projects keep `IsTestProject=true` so `XUnit.targets` supplies
-their xUnit v3 package references and VSTest discovery works.
+their xUnit v3 package references and MTP discovery works.
 
 ### Shared test-infrastructure projects
 

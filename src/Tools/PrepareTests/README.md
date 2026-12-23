@@ -27,14 +27,14 @@ The resulting payload contains:
 
 ## Local execution and Helix submission
 
-[RunTests](../RunTests/README.md) executes whole assemblies locally using VSTest;
+[RunTests](../RunTests/README.md) executes whole test applications locally;
 it does not need `testlist.json`. Use `rehydrate-all.cmd` or `rehydrate-all.sh`
 to restore a downloaded payload before local execution.
 
 [RunHelix](../RunHelix/README.md) uses `testlist.json` and historical timings
 (or a test-count fallback) to partition tests into remote work items. It creates
-the Helix project and work-item payloads, then submits them. Helix workers invoke
-VSTest directly rather than either runner.
+the Helix project and work-item payloads, then submits them. Helix workers run the
+test applications directly rather than either runner.
 
 The Windows and Unix Helix submission templates rehydrate RunHelix before
 invoking it. Set `HELIX_CORRELATION_PAYLOAD` to the downloaded payload's

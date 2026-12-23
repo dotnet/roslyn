@@ -2,24 +2,20 @@
 <!-- Licensed to the .NET Foundation under one or more agreements. The .NET Foundation licenses this file to you under the MIT license. See the LICENSE file in the project root for more information. -->
 <Project>
 
+  <PropertyGroup>
+    <UseMicrosoftTestingPlatformRunner>true</UseMicrosoftTestingPlatformRunner>
+  </PropertyGroup>
+
   <ItemGroup>
     <!--
       Test-only packages must not flow their runner and entry-point build assets into projects that reference test
       projects, e.g. IdeCoreBenchmarks and IdeBenchmarks reference the LanguageServer unit test projects.
     -->
-    <PackageReference Include="XunitXml.TestLogger" PrivateAssets="all" />
-    <PackageReference Include="xunit.runner.visualstudio" PrivateAssets="all" />
-    <PackageReference Include="xunit.v3.mtp-off" PrivateAssets="all" />
+    <PackageReference Include="xunit.v3.mtp-v2" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.Testing.Extensions.TrxReport" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.Testing.Extensions.CrashDump" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.Testing.Extensions.HangDump" PrivateAssets="all" />
     <PackageReference Include="Microsoft.Bcl.AsyncInterfaces" />
-  </ItemGroup>
-
-  <!--
-    xunit.runner.visualstudio and xunit.v3.core.mtp-off (via _XunitCopyRunnerDependencies) both copy an identical
-    xunit.abstractions.dll to the output directory, which BuildBoss reports as a double write. Leave the copy to xUnit.
-    Tracked by https://github.com/xunit/xunit/issues/3668
-  -->
-  <ItemGroup>
-    <None Remove="$(NuGetPackageRoot)xunit.runner.visualstudio\**\xunit.abstractions.dll" />
   </ItemGroup>
 
   <!--
@@ -37,7 +33,7 @@
         RootNamespace="$(RootNamespace)"
         SuffixSeed="$(MSBuildProjectName)"
         Language="$(Language)"
-        UseMicrosoftTestingPlatformRunner="off" />
+        UseMicrosoftTestingPlatformRunner="$(UseMicrosoftTestingPlatformRunner)" />
     <ItemGroup>
       <FileWrites Include="$(_XunitEntryPointPath)" />
     </ItemGroup>
