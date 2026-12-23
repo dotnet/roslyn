@@ -1743,14 +1743,10 @@ class C
 }
 """;
         comp = CreateCompilation(src, targetFramework: TargetFramework.Net90);
-        // Tracked by https://github.com/dotnet/roslyn/issues/37238 : NotNullIfNotNull not yet supported on indexers. 
         comp.VerifyEmitDiagnostics(
             // (4,1): warning CS8602: Dereference of a possibly null reference.
             // new C()[oNull].ToString();
-            Diagnostic(ErrorCode.WRN_NullReferenceReceiver, "new C()[oNull]").WithLocation(4, 1),
-            // (7,1): warning CS8602: Dereference of a possibly null reference.
-            // new C()[oNotNull].ToString();
-            Diagnostic(ErrorCode.WRN_NullReferenceReceiver, "new C()[oNotNull]").WithLocation(7, 1));
+            Diagnostic(ErrorCode.WRN_NullReferenceReceiver, "new C()[oNull]").WithLocation(4, 1));
     }
 
     [Fact]

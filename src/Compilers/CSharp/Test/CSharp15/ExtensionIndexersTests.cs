@@ -13129,10 +13129,7 @@ public static class E
             Diagnostic(ErrorCode.WRN_NullReferenceReceiver, "oNull[0]").WithLocation(4, 1),
             // (7,1): warning CS8602: Dereference of a possibly null reference.
             // E.get_Item(oNull2, 0).ToString(); // 2
-            Diagnostic(ErrorCode.WRN_NullReferenceReceiver, "E.get_Item(oNull2, 0)").WithLocation(7, 1),
-            // (12,1): warning CS8602: Dereference of a possibly null reference.
-            // E.get_Item(oNotNull, 0).ToString();
-            Diagnostic(ErrorCode.WRN_NullReferenceReceiver, "E.get_Item(oNotNull, 0)").WithLocation(12, 1)
+            Diagnostic(ErrorCode.WRN_NullReferenceReceiver, "E.get_Item(oNull2, 0)").WithLocation(7, 1)
             ];
 
         var comp = CreateCompilation([src, libSrc], targetFramework: TargetFramework.Net100);
@@ -13140,7 +13137,17 @@ public static class E
 
         var libComp = CreateCompilation(libSrc, targetFramework: TargetFramework.Net100);
         var comp2 = CreateCompilation(src, references: [libComp.EmitToImageReference()], targetFramework: TargetFramework.Net100);
-        comp2.VerifyEmitDiagnostics(expected);
+        // The attribute is on the property, so a direct call to the metadata accessor does not see it
+        comp2.VerifyEmitDiagnostics(
+            // (4,1): warning CS8602: Dereference of a possibly null reference.
+            // oNull[0].ToString(); // 1
+            Diagnostic(ErrorCode.WRN_NullReferenceReceiver, "oNull[0]").WithLocation(4, 1),
+            // (7,1): warning CS8602: Dereference of a possibly null reference.
+            // E.get_Item(oNull2, 0).ToString(); // 2
+            Diagnostic(ErrorCode.WRN_NullReferenceReceiver, "E.get_Item(oNull2, 0)").WithLocation(7, 1),
+            // (12,1): warning CS8602: Dereference of a possibly null reference.
+            // E.get_Item(oNotNull, 0).ToString();
+            Diagnostic(ErrorCode.WRN_NullReferenceReceiver, "E.get_Item(oNotNull, 0)").WithLocation(12, 1));
 
         src = """
 #nullable enable
