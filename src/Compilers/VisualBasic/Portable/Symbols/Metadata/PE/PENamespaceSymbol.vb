@@ -21,7 +21,7 @@ Namespace Microsoft.CodeAnalysis.VisualBasic.Symbols.Metadata.PE
         Inherits PEOrSourceOrMergedNamespaceSymbol
 
         ''' <summary>
-        ''' A map of namespaces immediately contained within this namespace 
+        ''' A map of namespaces and types directly contained in this namespace,
         ''' grouped by their name (case-insensitively).
         ''' </summary>
         Protected m_lazyMembers As Dictionary(Of String, ImmutableArray(Of Symbol))
@@ -150,7 +150,7 @@ Namespace Microsoft.CodeAnalysis.VisualBasic.Symbols.Metadata.PE
         Protected MustOverride Sub EnsureAllMembersLoaded()
 
         ''' <summary>
-        ''' Initializes m_Namespaces and m_Types maps with information about 
+        ''' Initializes the type and member maps for the
         ''' namespaces and types immediately contained within this namespace.
         ''' </summary>
         ''' <param name="typesByNS">
@@ -187,13 +187,13 @@ Namespace Microsoft.CodeAnalysis.VisualBasic.Symbols.Metadata.PE
 
             LazyInitializeTypes(nestedTypes)
 
-            LazyInitializeNamespaces(nestedNamespaces)
+            LazyInitializeMembers(nestedNamespaces)
         End Sub
 
         ''' <summary>
-        ''' Create symbols for nested namespaces and initialize m_Namespaces map.
+        ''' Builds the member map from child namespaces and previously loaded types.
         ''' </summary>
-        Private Sub LazyInitializeNamespaces(
+        Private Sub LazyInitializeMembers(
             childNamespaces As IEnumerable(Of KeyValuePair(Of String, IEnumerable(Of IGrouping(Of String, TypeDefinitionHandle))))
         )
             If m_lazyMembers Is Nothing Then
@@ -224,7 +224,7 @@ Namespace Microsoft.CodeAnalysis.VisualBasic.Symbols.Metadata.PE
         End Sub
 
         ''' <summary>
-        ''' Create symbols for nested types and initialize m_Types map.
+        ''' Creates type symbols and initializes the type map.
         ''' </summary>
         Private Sub LazyInitializeTypes(typeGroups As IEnumerable(Of IGrouping(Of String, TypeDefinitionHandle)))
 
