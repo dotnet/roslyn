@@ -64,40 +64,44 @@ class C
                 """;
             var trees = new[] { Parse(source1, "a.cs"), Parse(source2, "b.cs") };
 
-            // Expected: the per-tree diagnostics before the declaration diagnostics of the compilation are frozen.
-            var expected = trees.Select(tree => CreateCompilation(trees).GetSemanticModel(tree).GetDeclarationDiagnostics()).ToArray();
-            var expectedInSpan = getInSpan(CreateCompilation(trees));
-
-            var compilation = CreateCompilation(trees);
-            compilation.GetDeclarationDiagnostics().Verify(
+            var expected1 = new[]
+            {
                 // a.cs(2,11): error CS0246: The type or namespace name 'Missing1' could not be found (are you missing a using directive or an assembly reference?)
                 // class D : Missing1 { }
-                Diagnostic(ErrorCode.ERR_SingleTypeNameNotFound, "Missing1").WithArguments("Missing1").WithLocation(2, 11),
+                Diagnostic(ErrorCode.ERR_SingleTypeNameNotFound, "Missing1").WithArguments("Missing1").WithLocation(2, 11)
+            };
+            var expectedInSpan2 = new[]
+            {
+                // b.cs(2,11): error CS0246: The type or namespace name 'Missing2' could not be found (are you missing a using directive or an assembly reference?)
+                // class E : Missing2 { }
+                Diagnostic(ErrorCode.ERR_SingleTypeNameNotFound, "Missing2").WithArguments("Missing2").WithLocation(2, 11)
+            };
+            var expected2 = new[]
+            {
                 // b.cs(1,31): error CS0111: Type 'C' already defines a member called 'M' with the same parameter types
                 // partial class C { public void M() { } }
                 Diagnostic(ErrorCode.ERR_MemberAlreadyExists, "M").WithArguments("M", "C").WithLocation(1, 31),
-                // b.cs(2,11): error CS0246: The type or namespace name 'Missing2' could not be found (are you missing a using directive or an assembly reference?)
-                // class E : Missing2 { }
-                Diagnostic(ErrorCode.ERR_SingleTypeNameNotFound, "Missing2").WithArguments("Missing2").WithLocation(2, 11),
+                expectedInSpan2[0],
                 // b.cs(3,11): error CS0619: 'O' is obsolete: 'obsolete'
                 // class F { O o; D d; }
-                Diagnostic(ErrorCode.ERR_DeprecatedSymbolStr, "O").WithArguments("O", "obsolete").WithLocation(3, 11));
+                Diagnostic(ErrorCode.ERR_DeprecatedSymbolStr, "O").WithArguments("O", "obsolete").WithLocation(3, 11)
+            };
 
-            for (int i = 0; i < trees.Length; i++)
+            // Getting the diagnostics of a tree doesn't freeze the declaration diagnostics.
+            verifyInTrees(CreateCompilation(trees));
+
+            var compilation = CreateCompilation(trees);
+            compilation.GetDeclarationDiagnostics().Verify([.. expected1, .. expected2]);
+            verifyInTrees(compilation);
+
+            void verifyInTrees(CSharpCompilation compilation)
             {
-                var actual = compilation.GetSemanticModel(trees[i]).GetDeclarationDiagnostics();
-                Assert.NotEmpty(actual);
-                AssertEx.Equal(expected[i].Select(d => d.ToString()), actual.Select(d => d.ToString()));
-            }
+                compilation.GetSemanticModel(trees[0]).GetDeclarationDiagnostics().Verify(expected1);
 
-            AssertEx.Equal(expectedInSpan.Select(d => d.ToString()), getInSpan(compilation).Select(d => d.ToString()));
-            Assert.Single(expectedInSpan);
-
-            ImmutableArray<Diagnostic> getInSpan(CSharpCompilation compilation)
-            {
-                var tree = trees[1];
-                var span = tree.GetRoot().DescendantNodes().OfType<ClassDeclarationSyntax>().Single(c => c.Identifier.ValueText == "E").Span;
-                return compilation.GetSemanticModel(tree).GetDeclarationDiagnostics(span);
+                var model = compilation.GetSemanticModel(trees[1]);
+                var span = trees[1].GetRoot().DescendantNodes().OfType<ClassDeclarationSyntax>().Single(c => c.Identifier.ValueText == "E").Span;
+                model.GetDeclarationDiagnostics(span).Verify(expectedInSpan2);
+                model.GetDeclarationDiagnostics().Verify(expected2);
             }
         }
 
@@ -140,6 +144,125 @@ class C
                 // a.cs(1,11): error CS0246: The type or namespace name 'Missing1' could not be found (are you missing a using directive or an assembly reference?)
                 // class D : Missing1 { }
                 Diagnostic(ErrorCode.ERR_SingleTypeNameNotFound, "Missing1").WithArguments("Missing1").WithLocation(1, 11));
+        }
+
+        [Fact]
+        public void DeclarationDiagnosticsInTreeAfterFreezing_AdditionalLocations()
+        {
+            var trees = new[] { Parse("class A { }", "a.cs"), Parse("class B { } class B2 { }", "b.cs"), Parse("class C { }", "c.cs") };
+            var compilation = CreateCompilation(trees);
+            compilation.GetDeclarationDiagnostics().Verify();
+
+            var identifiers = trees.SelectMany(tree => tree.GetRoot().DescendantNodes().OfType<ClassDeclarationSyntax>()).Select(c => c.Identifier).ToArray();
+            var (a, b, b2) = (identifiers[0], identifiers[1], identifiers[2]);
+
+            // Several locations are in the same tree, and they alternate between trees.
+            var diagnostic = new CSDiagnostic(
+                new CSDiagnosticInfo(ErrorCode.ERR_SingleTypeNameNotFound, ["Test"], ImmutableArray<Symbol>.Empty, [b.GetLocation(), a.GetLocation(), b2.GetLocation()]),
+                a.GetLocation());
+            compilation.DeclarationDiagnostics.Add(diagnostic);
+
+            Assert.Same(diagnostic, getDiagnostics(trees[0]).Single());
+            Assert.Same(diagnostic, getDiagnostics(trees[1]).Single());
+            Assert.Empty(getDiagnostics(trees[2]));
+
+            Assert.Same(diagnostic, getDiagnostics(trees[1], b2.Span).Single());
+            Assert.Empty(getDiagnostics(trees[1], new TextSpan(b.Span.End + 1, 1)));
+
+            ImmutableArray<Diagnostic> getDiagnostics(SyntaxTree tree, TextSpan? span = null)
+                => compilation.GetSemanticModel(tree).GetDeclarationDiagnostics(span);
+        }
+
+        [Fact]
+        public void DeclarationDiagnosticsInTreeAfterFreezing_NullAdditionalLocations()
+        {
+            var tree = Parse("class A { }", "a.cs");
+            var compilation = CreateCompilation(tree);
+            compilation.GetDeclarationDiagnostics().Verify();
+
+            compilation.DeclarationDiagnostics.Add(new DiagnosticWithNullAdditionalLocations(tree.GetRoot().GetLocation()));
+            Assert.Equal("TEST", compilation.GetSemanticModel(tree).GetDeclarationDiagnostics().Single().Id);
+        }
+
+        private sealed class DiagnosticWithNullAdditionalLocations(Location location) : Diagnostic
+        {
+            public override DiagnosticDescriptor Descriptor { get; } = new DiagnosticDescriptor("TEST", "", "", "", DiagnosticSeverity.Warning, isEnabledByDefault: true);
+            public override string Id => Descriptor.Id;
+            public override DiagnosticSeverity Severity => DiagnosticSeverity.Warning;
+            public override int WarningLevel => 1;
+            public override bool IsSuppressed => false;
+            public override Location Location => location;
+            public override IReadOnlyList<Location> AdditionalLocations => null;
+            public override string GetMessage(IFormatProvider formatProvider = null) => "";
+            public override bool Equals(Diagnostic obj) => ReferenceEquals(this, obj);
+            public override int GetHashCode() => 0;
+            internal override Diagnostic WithLocation(Location location) => throw ExceptionUtilities.Unreachable();
+            internal override Diagnostic WithSeverity(DiagnosticSeverity severity) => throw ExceptionUtilities.Unreachable();
+            internal override Diagnostic WithIsSuppressed(bool isSuppressed) => throw ExceptionUtilities.Unreachable();
+        }
+
+        [Fact]
+        public void DeclarationDiagnosticsInTreeAfterFreezing_SameDiagnosticAddedTwice()
+        {
+            var tree = Parse("class A { }", "a.cs");
+            var compilation = CreateCompilation(tree);
+            compilation.GetDeclarationDiagnostics().Verify();
+
+            var identifier = tree.GetRoot().DescendantNodes().OfType<ClassDeclarationSyntax>().Single().Identifier;
+            var diagnostic = new CSDiagnostic(new CSDiagnosticInfo(ErrorCode.ERR_SingleTypeNameNotFound, "Test"), identifier.GetLocation());
+            compilation.DeclarationDiagnostics.Add(diagnostic);
+            compilation.DeclarationDiagnostics.Add(diagnostic);
+
+            // The whole compilation and the tree report the same diagnostics.
+            AssertEx.Equal([diagnostic, diagnostic], compilation.GetDeclarationDiagnostics());
+            AssertEx.Equal([diagnostic, diagnostic], compilation.GetSemanticModel(tree).GetDeclarationDiagnostics());
+        }
+
+        [Fact]
+        public void DeclarationDiagnosticsInTreeAfterFreezing_VoidAndNoLocation()
+        {
+            var trees = new[]
+            {
+                Parse("class C { A F1; A F2; }", "c.cs"),
+                Parse("[System.Serializable] class A { }", "a.cs")
+            };
+
+            // Complete the field types before the attributes of A are bound, so that the obsolete checks are lazy.
+            var compilation = CreateCompilation(trees, options: TestOptions.ReleaseDll.WithConcurrentBuild(false));
+            compilation.DeclarationDiagnostics.Add(new CSDiagnostic(new CSDiagnosticInfo(ErrorCode.ERR_SingleTypeNameNotFound, "Test"), Location.None));
+
+            var expected = new[]
+            {
+                // error CS0246: The type or namespace name 'Test' could not be found (are you missing a using directive or an assembly reference?)
+                Diagnostic(ErrorCode.ERR_SingleTypeNameNotFound).WithArguments("Test").WithLocation(1, 1)
+            };
+            compilation.GetDeclarationDiagnostics().Where(d => d.Id != "CS0169").Verify(expected);
+            Assert.Contains(compilation.DeclarationDiagnostics.AsEnumerableWithoutResolution(), d => d.Severity == InternalDiagnosticSeverity.Void);
+
+            compilation.GetSemanticModel(trees[0]).GetDeclarationDiagnostics().Verify();
+            compilation.GetSemanticModel(trees[1]).GetDeclarationDiagnostics().Verify();
+            compilation.GetDeclarationDiagnostics().Where(d => d.Id != "CS0169").Verify(expected);
+        }
+
+        [Fact]
+        public void DeclarationDiagnosticsInTreeAfterFreezing_Concurrent()
+        {
+            var trees = Enumerable.Range(0, 200).Select(i => Parse($"class C{i} : Missing{i} {{ }}", $"{i}.cs")).ToArray();
+            var compilation = CreateCompilation(trees);
+            Assert.Equal(trees.Length, compilation.GetDeclarationDiagnostics().Length);
+
+            // Diagnostics are added while other threads group and query them.
+            Parallel.For(0, trees.Length, i =>
+            {
+                var location = trees[i].GetRoot().DescendantNodes().OfType<ClassDeclarationSyntax>().Single().Identifier.GetLocation();
+                compilation.DeclarationDiagnostics.Add(new CSDiagnostic(new CSDiagnosticInfo(ErrorCode.ERR_SingleTypeNameNotFound, $"Late{i}"), location));
+
+                compilation.GetSemanticModel(trees[i]).GetDeclarationDiagnostics().Verify(
+                    // error CS0246: The type or namespace name 'Missing' could not be found (are you missing a using directive or an assembly reference?)
+                    Diagnostic(ErrorCode.ERR_SingleTypeNameNotFound, $"Missing{i}").WithArguments($"Missing{i}"),
+                    // error CS0246: The type or namespace name 'Late' could not be found (are you missing a using directive or an assembly reference?)
+                    Diagnostic(ErrorCode.ERR_SingleTypeNameNotFound, $"C{i}").WithArguments($"Late{i}"));
+            });
         }
 
         [Fact]
