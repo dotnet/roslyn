@@ -244,6 +244,18 @@ namespace Microsoft.CodeAnalysis.CSharp.UnitTests
             VerifyNotEquivalent(tree1, tree2, topLevel: false);
         }
 
+        [Theory, WorkItem("https://github.com/dotnet/roslyn/issues/86910")]
+        [InlineData("class C { int i = 1; const int j = 2; }")]
+        [InlineData("class C { int i = 1; } enum E { A = 2 }")]
+        [InlineData("class C { int i = 1; void M(int x = 2) { } }")]
+        public void TestChangingValueAfterField(string source)
+        {
+            var tree1 = SyntaxFactory.ParseSyntaxTree(source);
+            var tree2 = tree1.WithReplaceFirst("1", "3").WithReplaceFirst("2", "4");
+
+            VerifyNotEquivalent(tree1, tree2, topLevel: true);
+        }
+
         [Fact]
         public void TestChangingConstLocal()
         {

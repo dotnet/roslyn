@@ -10,11 +10,12 @@ using Microsoft.CodeAnalysis.PooledObjects;
 namespace Microsoft.CodeAnalysis.CSharp.Syntax
 {
     using Green = InternalSyntax;
+    using PendingComparison = (GreenNode? before, GreenNode? after, Func<SyntaxKind, bool>? ignoreChildNode);
 
     internal static class SyntaxEquivalence
     {
-        private static readonly ObjectPool<Stack<(GreenNode? before, GreenNode? after)>> s_equivalenceCheckStack =
-            new ObjectPool<Stack<(GreenNode?, GreenNode?)>>(() => new Stack<(GreenNode?, GreenNode?)>());
+        private static readonly ObjectPool<Stack<PendingComparison>> s_equivalenceCheckStack =
+            new ObjectPool<Stack<PendingComparison>>(static () => new Stack<PendingComparison>());
 
         internal static bool AreEquivalent(SyntaxTree? before, SyntaxTree? after, Func<SyntaxKind, bool>? ignoreChildNode, bool topLevel)
         {
@@ -106,14 +107,14 @@ namespace Microsoft.CodeAnalysis.CSharp.Syntax
         {
             // Use an explicit stack so we can walk down deep trees without blowing the real stack.
             var stack = s_equivalenceCheckStack.Allocate();
-            stack.Push((before, after));
+            pushIfNotReferenceEqual(stack, before, after, ignoreChildNode);
 
             try
             {
                 while (stack.Count > 0)
                 {
                     var current = stack.Pop();
-                    if (!areEquivalentSingleLevel(current.before, current.after))
+                    if (!areEquivalentSingleLevel(stack, current.before, current.after, current.ignoreChildNode, topLevel))
                         return false;
                 }
 
@@ -125,13 +126,18 @@ namespace Microsoft.CodeAnalysis.CSharp.Syntax
                 s_equivalenceCheckStack.Free(stack);
             }
 
-            bool areEquivalentSingleLevel(GreenNode? before, GreenNode? after)
+            static void pushIfNotReferenceEqual(
+                Stack<PendingComparison> stack, GreenNode? before, GreenNode? after, Func<SyntaxKind, bool>? ignoreChildNode)
             {
-                if (before == after)
+                if ((object?)before != after)
                 {
-                    return true;
+                    stack.Push((before, after, ignoreChildNode));
                 }
+            }
 
+            static bool areEquivalentSingleLevel(
+                Stack<PendingComparison> stack, GreenNode? before, GreenNode? after, Func<SyntaxKind, bool>? ignoreChildNode, bool topLevel)
+            {
                 if (before == null || after == null)
                 {
                     return false;
@@ -173,6 +179,7 @@ namespace Microsoft.CodeAnalysis.CSharp.Syntax
 
                         if (!isConstBefore && !isConstAfter)
                         {
+                            Debug.Assert(ignoreChildNode == null, "Expected no active filter before processing a non-const field.");
                             ignoreChildNode = static childKind => childKind == SyntaxKind.EqualsValueClause;
                         }
                     }
@@ -224,7 +231,7 @@ namespace Microsoft.CodeAnalysis.CSharp.Syntax
                             return child1 == child2;
                         }
 
-                        stack.Push((child1, child2));
+                        pushIfNotReferenceEqual(stack, child1, child2, ignoreChildNode);
                     }
                 }
                 else
@@ -240,9 +247,7 @@ namespace Microsoft.CodeAnalysis.CSharp.Syntax
                     // Walk the children backwards so that we can push them onto the stack and continue walking in DFS order.
                     for (var i = slotCount - 1; i >= 0; i--)
                     {
-                        var child1 = before.GetSlot(i);
-                        var child2 = after.GetSlot(i);
-                        stack.Push((child1, child2));
+                        pushIfNotReferenceEqual(stack, before.GetSlot(i), after.GetSlot(i), ignoreChildNode);
                     }
                 }
 
