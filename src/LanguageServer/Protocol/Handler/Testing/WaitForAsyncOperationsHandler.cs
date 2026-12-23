@@ -20,6 +20,10 @@ namespace Microsoft.CodeAnalysis.LanguageServer.Handler.TestHooks;
 ///
 /// This should generally only be used as a last resort when it is impossible for the client to wait specifically for a result it asked for.
 /// </summary>
+/// <remarks>
+/// Wait for <see cref="FeatureAttribute.LanguageServer"/> to include queued and running LSP requests and notifications.
+/// Workspace diagnostics and this wait request are excluded. Project loads and reloads use <see cref="FeatureAttribute.Workspace"/>.
+/// </remarks>
 [ExportCSharpVisualBasicStatelessLspService(typeof(WaitForAsyncOperationsHandler)), Shared]
 [Method(MethodName)]
 internal class WaitForAsyncOperationsHandler : ILspServiceRequestHandler<WaitForAsyncOperationsParams, WaitForAsyncOperationsResponse>

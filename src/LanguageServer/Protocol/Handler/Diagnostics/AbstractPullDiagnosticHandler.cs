@@ -149,6 +149,10 @@ internal abstract partial class AbstractPullDiagnosticHandler<TDiagnosticsParams
         // the user from squiggles or error-list.
         HandleRemovedDocuments(context, removedDocuments, progress, clientCapabilities);
 
+        // Read the version before creating sources, because source creation reads global options. If an option
+        // changes while this request runs, the results keep the older version, and the next request recomputes them.
+        var globalStateVersion = _diagnosticRefresher.GlobalStateVersion;
+
         // Next process each file in priority order. Determine if diagnostics are changed or unchanged since the
         // last time we notified the client.  Report back either to the client so they can update accordingly.
         var orderedSources = await GetOrderedDiagnosticSourcesAsync(
@@ -163,7 +167,6 @@ internal abstract partial class AbstractPullDiagnosticHandler<TDiagnosticsParams
         foreach (var diagnosticSource in orderedSources)
         {
             seenDiagnosticSourceIds.Add(diagnosticSource.GetId());
-            var globalStateVersion = _diagnosticRefresher.GlobalStateVersion;
 
             var project = diagnosticSource.GetProject();
             var cacheState = new DiagnosticsRequestState(project, globalStateVersion, context, diagnosticSource);
