@@ -40,6 +40,11 @@ namespace Microsoft.CodeAnalysis.CSharp
         private readonly BindingDiagnosticBag _diagnostics;
         private readonly CancellationToken _cancellationToken;
 
+        /// <summary>
+        /// If <see cref="_filterTree"/> is not null, the namespaces declared in it and their members to visit.
+        /// </summary>
+        private Dictionary<NamespaceSymbol, ImmutableArray<Symbol>> _lazyNamespaceMembersInFilterTree;
+
         private SyntaxNodeLocationComparer _lazyComparer;
         private DocumentationCommentIncludeCache _includedFileCache;
 
@@ -196,7 +201,8 @@ namespace Microsoft.CodeAnalysis.CSharp
             }
 
             Debug.Assert(!_isForSingleSymbol);
-            foreach (var s in symbol.GetMembers())
+
+            foreach (var s in getMembers(symbol))
             {
                 _cancellationToken.ThrowIfCancellationRequested();
                 s.Accept(this);
@@ -208,6 +214,22 @@ namespace Microsoft.CodeAnalysis.CSharp
                 WriteLine("</members>");
                 Unindent();
                 WriteLine("</doc>");
+            }
+
+            ImmutableArray<Symbol> getMembers(NamespaceSymbol symbol)
+            {
+                if (_filterTree is null)
+                {
+                    return symbol.GetMembers();
+                }
+
+                // Only types with a declaration in the filter tree are processed, so the others don't have to be visited.
+                _lazyNamespaceMembersInFilterTree ??= _compilation.GetNamespaceMembersWithNamesDeclaredInTree(_compilation.SourceModule.GlobalNamespace, _filterTree);
+
+                // Documentation is written in the order of GetMembers.
+                return _lazyNamespaceMembersInFilterTree.TryGetValue(symbol, out var members)
+                    ? members.Sort(LexicalOrderSymbolComparer.Instance)
+                    : ImmutableArray<Symbol>.Empty;
             }
         }
 

@@ -928,6 +928,72 @@ namespace Microsoft.CodeAnalysis.CSharp
         }
 
         /// <summary>
+        /// Gets the namespaces that are declared in <paramref name="syntaxTree"/>, each with its members that have the name of a
+        /// member declared in the tree. These are all members with a declaration in the tree, and possibly others that share
+        /// their name with one, such as types with a different arity.
+        /// </summary>
+        /// <param name="globalNamespace">The global namespace of the source module or the source assembly.</param>
+        /// <param name="syntaxTree">The tree.</param>
+        /// <remarks>
+        /// The cost depends on the number of declarations in the tree rather than on the number of namespaces and types in the
+        /// compilation, which matters to callers that are invoked for every tree of a compilation.
+        /// </remarks>
+        internal Dictionary<NamespaceSymbol, ImmutableArray<Symbol>> GetNamespaceMembersWithNamesDeclaredInTree(NamespaceSymbol globalNamespace, SyntaxTree syntaxTree)
+        {
+            Debug.Assert(globalNamespace.IsGlobalNamespace);
+
+            var result = new Dictionary<NamespaceSymbol, ImmutableArray<Symbol>>(ReferenceEqualityComparer.Instance);
+            if (_syntaxAndDeclarations.GetLazyState().RootNamespaces.TryGetValue(syntaxTree, out var rootDeclaration))
+            {
+                var declarations = ArrayBuilder<SingleNamespaceDeclaration>.GetInstance();
+                declarations.Add(rootDeclaration.Value);
+                addNamespace(result, globalNamespace, declarations);
+                declarations.Free();
+            }
+
+            return result;
+
+            // Adds a namespace and its nested namespaces, given all declarations of the namespace in the tree.
+            static void addNamespace(Dictionary<NamespaceSymbol, ImmutableArray<Symbol>> result, NamespaceSymbol @namespace, ArrayBuilder<SingleNamespaceDeclaration> declarations)
+            {
+                var names = PooledHashSet<string>.GetInstance();
+                var members = ArrayBuilder<Symbol>.GetInstance();
+                var nestedNamespaces = PooledDictionary<string, ArrayBuilder<SingleNamespaceDeclaration>>.GetInstance();
+
+                foreach (var declaration in declarations)
+                {
+                    foreach (var child in declaration.Children)
+                    {
+                        if (names.Add(child.Name))
+                        {
+                            members.AddRange(@namespace.GetMembers(child.Name));
+                        }
+
+                        if (child is SingleNamespaceDeclaration nestedDeclaration)
+                        {
+                            nestedNamespaces.AddPooled(child.Name, nestedDeclaration);
+                        }
+                    }
+                }
+
+                result.Add(@namespace, members.ToImmutableAndFree());
+                names.Free();
+
+                foreach (var (name, nestedDeclarations) in nestedNamespaces)
+                {
+                    if (@namespace.GetNestedNamespace(name) is { } nestedNamespace)
+                    {
+                        addNamespace(result, nestedNamespace, nestedDeclarations);
+                    }
+
+                    nestedDeclarations.Free();
+                }
+
+                nestedNamespaces.Free();
+            }
+        }
+
+        /// <summary>
         /// Creates a new compilation with additional syntax trees.
         /// </summary>
         public new CSharpCompilation AddSyntaxTrees(params SyntaxTree[] trees)

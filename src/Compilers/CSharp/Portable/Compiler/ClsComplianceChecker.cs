@@ -31,6 +31,11 @@ namespace Microsoft.CodeAnalysis.CSharp
 
         private readonly ConcurrentDictionary<Symbol, Compliance> _declaredOrInheritedCompliance;
 
+        /// <summary>
+        /// If <see cref="_filterTree"/> is not null, the namespaces declared in it and their members to visit.
+        /// </summary>
+        private Dictionary<NamespaceSymbol, ImmutableArray<Symbol>> _lazyNamespaceMembersInFilterTree;
+
         /// <seealso cref="MethodCompiler._compilerTasks"/>
         private readonly ConcurrentStack<Task> _compilerTasks;
 
@@ -227,7 +232,23 @@ namespace Microsoft.CodeAnalysis.CSharp
 
         private void VisitNamespaceMembers(NamespaceSymbol symbol)
         {
-            foreach (var m in symbol.GetMembersUnordered())
+            ImmutableArray<Symbol> members;
+            if (_filterTree is null)
+            {
+                members = symbol.GetMembersUnordered();
+            }
+            else
+            {
+                // Diagnostics for a member are reported at its declarations, so members without a declaration in the filter tree
+                // don't have to be visited.
+                _lazyNamespaceMembersInFilterTree ??= _compilation.GetNamespaceMembersWithNamesDeclaredInTree(_compilation.Assembly.GlobalNamespace, _filterTree);
+                if (!_lazyNamespaceMembersInFilterTree.TryGetValue(symbol, out members))
+                {
+                    return;
+                }
+            }
+
+            foreach (var m in members)
             {
                 Visit(m);
             }
