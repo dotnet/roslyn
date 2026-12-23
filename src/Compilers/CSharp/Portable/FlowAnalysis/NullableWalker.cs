@@ -3220,7 +3220,7 @@ namespace Microsoft.CodeAnalysis.CSharp
         {
             Visit(expr);
             TypeWithState resultType = ResultType;
-            if (!expr.IsSuppressed && RemoveConversion(expr, includeExplicitConversions: false).expression.Kind != BoundKind.ThrowExpression)
+            if (destinationType.HasType && !expr.IsSuppressed && RemoveConversion(expr, includeExplicitConversions: false).expression.Kind != BoundKind.ThrowExpression)
             {
                 var lvalueResultType = LvalueResultType;
                 if (IsNullabilityMismatch(lvalueResultType, destinationType))
@@ -11410,7 +11410,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                 }
                 else
                 {
-                    rightState = VisitRefExpression(right, leftLValueType);
+                    rightState = VisitRefExpression(right, left is BoundDiscardExpression ? default : leftLValueType);
                 }
 
                 // If the LHS has annotations, we perform an additional check for nullable value types
