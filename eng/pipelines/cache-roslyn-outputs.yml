@@ -5,6 +5,7 @@ parameters:
 
 steps:
   - task: Cache@2
+    enabled: false # Temporarily disabled.
     displayName: Cache Roslyn Outputs
     inputs:
       key: '"roslyn" | "$(Agent.OS)" | "${{ parameters.configuration }}" | "$(Build.SourceBranch)" | "$(Build.BuildId)"'
