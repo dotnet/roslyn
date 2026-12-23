@@ -501,17 +501,22 @@ namespace Microsoft.CodeAnalysis.CSharp
                                 case BoundDagIndexerEvaluation e:
                                     {
                                         // tDest = tSource[index]
-                                        TypeWithAnnotations type = getIndexerOutputType(inputType, e.IndexerAccess, isSlice: false);
+                                        (TypeWithAnnotations type, bool returnNotNull) = getIndexerOutputType(inputType, e.IndexerAccess, isSlice: false);
                                         var output = e.MakeResultTemp();
                                         var outputSlot = getOrMakeAndRegisterDagTempSlot(output);
                                         Debug.Assert(outputSlot > 0);
-                                        TrackNullableStateForAssignment(valueOpt: null, type, outputSlot, type.ToTypeWithState());
+                                        var typeWithState = type.ToTypeWithState();
+                                        if (returnNotNull)
+                                        {
+                                            typeWithState = typeWithState.WithNotNullState();
+                                        }
+                                        TrackNullableStateForAssignment(valueOpt: null, type, outputSlot, typeWithState);
                                         break;
                                     }
                                 case BoundDagSliceEvaluation e:
                                     {
                                         // tDest = tSource[range]
-                                        TypeWithAnnotations type = getIndexerOutputType(inputType, e.IndexerAccess, isSlice: true);
+                                        (TypeWithAnnotations type, _) = getIndexerOutputType(inputType, e.IndexerAccess, isSlice: true);
                                         var output = e.MakeResultTemp();
                                         var outputSlot = getOrMakeAndRegisterDagTempSlot(output);
                                         Debug.Assert(outputSlot > 0);
@@ -800,7 +805,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                         {
                             // tDest = tSource[index]
                             Debug.Assert(inputSlot > 0);
-                            TypeWithAnnotations type = getIndexerOutputType(inputType, e.IndexerAccess, isSlice: false);
+                            var (type, _) = getIndexerOutputType(inputType, e.IndexerAccess, isSlice: false);
 
                             var outputSlot = makeDagTempSlot(type, output);
                             Debug.Assert(outputSlot > 0);
@@ -811,7 +816,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                         {
                             // tDest = tSource[range]
                             Debug.Assert(inputSlot > 0);
-                            TypeWithAnnotations type = getIndexerOutputType(inputType, e.IndexerAccess, isSlice: true);
+                            var (type, _) = getIndexerOutputType(inputType, e.IndexerAccess, isSlice: true);
 
                             var outputSlot = makeDagTempSlot(type, output);
                             Debug.Assert(outputSlot > 0);
@@ -957,7 +962,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                 return GetOrCreatePlaceholderSlot(slotKey, type);
             }
 
-            TypeWithAnnotations getIndexerOutputType(TypeSymbol inputType, BoundExpression e, bool isSlice)
+            (TypeWithAnnotations type, bool returnNotNull) getIndexerOutputType(TypeSymbol inputType, BoundExpression e, bool isSlice)
             {
                 switch (e)
                 {
@@ -965,6 +970,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                         var indexer = indexerAccess.Indexer;
 
                         PropertySymbol property;
+                        bool returnNotNull;
                         if (indexer.IsExtensionBlockMember())
                         {
                             var reinferrenceResult = ReInferAndVisitExtensionPropertyAccess(
@@ -981,16 +987,19 @@ namespace Microsoft.CodeAnalysis.CSharp
                                 firstArgumentResult: null);
 
                             property = reinferrenceResult.Member;
+                            returnNotNull = reinferrenceResult.ReturnNotNull;
                         }
                         else
                         {
                             property = (PropertySymbol)AsMemberOfType(inputType, indexer);
+                            returnNotNull = false;
                         }
 
-                        return property.GetTypeOrReturnType();
+                        return (property.GetTypeOrReturnType(), returnNotNull);
 
                     case BoundCall call:
                         MethodSymbol method;
+                        bool callReturnNotNull;
                         if (call.Method.IsExtensionBlockMember())
                         {
                             var reinferenceResult = ReInferMethodAndVisitArguments(
@@ -1006,18 +1015,20 @@ namespace Microsoft.CodeAnalysis.CSharp
                                 call.InvokedAsExtensionMethod);
 
                             method = reinferenceResult.Member;
+                            callReturnNotNull = reinferenceResult.ReturnNotNull;
                         }
                         else
                         {
                             method = (MethodSymbol)AsMemberOfType(inputType, call.Method);
+                            callReturnNotNull = false;
                         }
 
-                        return method.GetTypeOrReturnType();
+                        return (method.GetTypeOrReturnType(), callReturnNotNull);
 
                     case BoundArrayAccess arrayAccess:
-                        return isSlice
+                        return (isSlice
                             ? TypeWithAnnotations.Create(isNullableEnabled: true, inputType, isAnnotated: false)
-                            : ((ArrayTypeSymbol)inputType).ElementTypeWithAnnotations;
+                            : ((ArrayTypeSymbol)inputType).ElementTypeWithAnnotations, returnNotNull: false);
 
                     case BoundImplicitIndexerAccess implicitIndexerAccess:
                         return getIndexerOutputType(inputType, implicitIndexerAccess.IndexerOrSliceAccess, isSlice);

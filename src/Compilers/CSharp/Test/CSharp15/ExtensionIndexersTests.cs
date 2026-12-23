@@ -13188,6 +13188,34 @@ class C
     }
 
     [Fact]
+    public void Nullability_ListPattern_Indexer_NotNullIfNotNull()
+    {
+        var source = """
+#nullable enable
+
+if (new C() is [var item])
+    item.ToString();
+
+class C
+{
+}
+
+static class E
+{
+    extension(C? receiver)
+    {
+        public int Length => 1;
+
+        [property: System.Diagnostics.CodeAnalysis.NotNullIfNotNull(nameof(receiver))]
+        public string? this[System.Index i] => "item";
+    }
+}
+""";
+        var comp = CreateCompilation(source, targetFramework: TargetFramework.Net100);
+        comp.VerifyEmitDiagnostics();
+    }
+
+    [Fact]
     public void Nullability_Indexing_15()
     {
         // NotNull
