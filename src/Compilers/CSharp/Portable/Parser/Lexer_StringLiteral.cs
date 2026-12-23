@@ -5,6 +5,7 @@
 using System;
 using System.Diagnostics;
 using Microsoft.CodeAnalysis.PooledObjects;
+using Microsoft.CodeAnalysis.Text;
 using Roslyn.Utilities;
 
 namespace Microsoft.CodeAnalysis.CSharp.Syntax.InternalSyntax
@@ -299,18 +300,32 @@ namespace Microsoft.CodeAnalysis.CSharp.Syntax.InternalSyntax
         /// Turn a (parsed) interpolated string nonterminal into an interpolated string token.
         /// </summary>
         /// <param name="interpolatedString"></param>
-        internal static SyntaxToken RescanInterpolatedString(InterpolatedStringExpressionSyntax interpolatedString)
+        internal static SyntaxToken RescanInterpolatedString(InterpolatedStringExpressionSyntax interpolatedString, CSharpParseOptions options)
         {
-            var text = interpolatedString.ToString();
-            var kind = SyntaxKind.InterpolatedStringToken;
-            // TODO: scan the contents (perhaps using ScanInterpolatedStringLiteralContents) to reconstruct any lexical
-            // errors such as // inside an expression hole
-            return SyntaxFactory.Literal(
-                interpolatedString.GetFirstToken().GetLeadingTrivia(),
-                text,
-                kind,
-                text,
-                interpolatedString.GetLastToken().GetTrailingTrivia());
+            var leadingTrivia = interpolatedString.GetFirstToken().GetLeadingTrivia();
+            var trailingTrivia = interpolatedString.GetLastToken().GetTrailingTrivia();
+
+            if (!interpolatedString.ContainsDiagnostics)
+            {
+                var text = interpolatedString.ToString();
+                return SyntaxFactory.Literal(leadingTrivia, text, SyntaxKind.InterpolatedStringToken, text, trailingTrivia);
+            }
+
+            // Rescan the text to reconstruct the lexical errors (if any) that a fresh lex would have produced. Lexing
+            // starts after the leading trivia, as it may contain directives, which this lexer does not process.
+            using var tempLexer = new Lexer(SourceText.From(interpolatedString.ToFullString()), options, allowPreprocessorDirectives: false);
+            tempLexer.Reset(leadingTrivia?.FullWidth ?? 0, default);
+            var token = tempLexer.Lex(LexerMode.Syntax);
+
+            Debug.Assert(token.Kind == SyntaxKind.InterpolatedStringToken);
+            Debug.Assert(token.Width == interpolatedString.Width);
+            Debug.Assert(token.GetLeadingTrivia() == null);
+            Debug.Assert(token.GetTrailingTrivia()?.ToFullString() == trailingTrivia?.ToFullString());
+
+            // Use the original trivia nodes so the token's trivia matches the expression it replaces.
+            token = token.TokenWithLeadingTrivia(leadingTrivia).TokenWithTrailingTrivia(trailingTrivia);
+            Debug.Assert(token.FullWidth == interpolatedString.FullWidth);
+            return token;
         }
 
         /// <summary>
