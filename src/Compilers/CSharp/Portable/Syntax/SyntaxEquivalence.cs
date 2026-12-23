@@ -179,6 +179,7 @@ namespace Microsoft.CodeAnalysis.CSharp.Syntax
 
                         if (!isConstBefore && !isConstAfter)
                         {
+                            Debug.Assert(ignoreChildNode == null, "Expected no active filter before processing a non-const field.");
                             ignoreChildNode = static childKind => childKind == SyntaxKind.EqualsValueClause;
                         }
                     }
