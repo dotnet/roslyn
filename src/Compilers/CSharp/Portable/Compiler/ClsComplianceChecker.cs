@@ -241,7 +241,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             {
                 // Diagnostics for a member are reported at its declarations, so members without a declaration in the filter tree
                 // don't have to be visited.
-                _lazyNamespaceMembersInFilterTree ??= _compilation.GetNamespaceMembersWithNamesDeclaredInTree(_compilation.Assembly.GlobalNamespace, _filterTree);
+                _lazyNamespaceMembersInFilterTree ??= _compilation.GetNamespaceMembersWithNamesDeclaredInTree(_compilation.Assembly.GlobalNamespace, _filterTree, _cancellationToken);
                 if (!_lazyNamespaceMembersInFilterTree.TryGetValue(symbol, out members))
                 {
                     return;

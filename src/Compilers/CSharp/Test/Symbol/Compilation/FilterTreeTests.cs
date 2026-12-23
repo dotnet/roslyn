@@ -2,9 +2,11 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for more information.
 
+using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.CodeAnalysis.CSharp.Symbols;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -22,7 +24,7 @@ namespace Microsoft.CodeAnalysis.CSharp.UnitTests
     {
         /// <summary>
         /// Checks that the members found through the declarations of a tree include all namespaces and types that are defined in it
-        /// according to <see cref="Symbol.IsDefinedInSourceTree(SyntaxTree, CodeAnalysis.Text.TextSpan?, System.Threading.CancellationToken)"/>, and that their containing namespaces are found as well.
+        /// according to <see cref="Symbol.IsDefinedInSourceTree(SyntaxTree, CodeAnalysis.Text.TextSpan?, CancellationToken)"/>, and that their containing namespaces are found as well.
         /// </summary>
         private static void VerifyNamespaceMembers(CSharpCompilation compilation)
         {
@@ -30,7 +32,7 @@ namespace Microsoft.CodeAnalysis.CSharp.UnitTests
             {
                 foreach (var tree in compilation.SyntaxTrees)
                 {
-                    var actual = compilation.GetNamespaceMembersWithNamesDeclaredInTree(globalNamespace, tree);
+                    var actual = compilation.GetNamespaceMembersWithNamesDeclaredInTree(globalNamespace, tree, CancellationToken.None);
                     Assert.True(actual.ContainsKey(globalNamespace));
                     verify(globalNamespace, tree, actual);
                 }
@@ -95,7 +97,7 @@ namespace Microsoft.CodeAnalysis.CSharp.UnitTests
             compilation.VerifyDiagnostics();
             VerifyNamespaceMembers(compilation);
 
-            var names = compilation.GetNamespaceMembersWithNamesDeclaredInTree(compilation.SourceModule.GlobalNamespace, compilation.SyntaxTrees[2])
+            var names = compilation.GetNamespaceMembersWithNamesDeclaredInTree(compilation.SourceModule.GlobalNamespace, compilation.SyntaxTrees[2], CancellationToken.None)
                 .Select(p => $"{p.Key.ToTestDisplayString()}: {string.Join(", ", p.Value.ToTestDisplayStrings())}");
             AssertEx.SetEqual(["<global namespace>: P, B, a, Empty", "B: B.C", "a: a.E", "Empty: "], names);
         }
@@ -143,7 +145,20 @@ namespace Microsoft.CodeAnalysis.CSharp.UnitTests
         public void NamespaceMembers_TreeNotInCompilation()
         {
             var compilation = CreateCompilation("class C { }");
-            Assert.Empty(compilation.GetNamespaceMembersWithNamesDeclaredInTree(compilation.SourceModule.GlobalNamespace, Parse("class C { }")));
+            Assert.Empty(compilation.GetNamespaceMembersWithNamesDeclaredInTree(compilation.SourceModule.GlobalNamespace, Parse("class C { }"), CancellationToken.None));
+        }
+
+        [Theory]
+        [ValidatePooledObjects(LeakReason = "Cancellation exceptions leak pooled objects.")]
+        [InlineData("class C { }")]
+        [InlineData("namespace N { }")]
+        public void NamespaceMembers_Canceled(string source)
+        {
+            var compilation = CreateCompilation(source);
+            var cancellationToken = new CancellationToken(canceled: true);
+            var exception = Assert.Throws<OperationCanceledException>(
+                () => compilation.GetNamespaceMembersWithNamesDeclaredInTree(compilation.SourceModule.GlobalNamespace, compilation.SyntaxTrees[0], cancellationToken));
+            Assert.Equal(cancellationToken, exception.CancellationToken);
         }
 
         /// <summary>
@@ -156,7 +171,7 @@ namespace Microsoft.CodeAnalysis.CSharp.UnitTests
             var compilation = CreateCompilation(trees);
             Parallel.For(0, trees.Length, i =>
             {
-                var members = compilation.GetNamespaceMembersWithNamesDeclaredInTree(compilation.SourceModule.GlobalNamespace, trees[i]);
+                var members = compilation.GetNamespaceMembersWithNamesDeclaredInTree(compilation.SourceModule.GlobalNamespace, trees[i], CancellationToken.None);
                 Assert.Equal($"C{i}", Assert.Single(members.SelectMany(p => p.Value).OfType<NamedTypeSymbol>()).Name);
             });
         }

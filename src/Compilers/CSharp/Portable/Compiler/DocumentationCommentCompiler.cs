@@ -224,7 +224,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                 }
 
                 // Only types with a declaration in the filter tree are processed, so the others don't have to be visited.
-                _lazyNamespaceMembersInFilterTree ??= _compilation.GetNamespaceMembersWithNamesDeclaredInTree(_compilation.SourceModule.GlobalNamespace, _filterTree);
+                _lazyNamespaceMembersInFilterTree ??= _compilation.GetNamespaceMembersWithNamesDeclaredInTree(_compilation.SourceModule.GlobalNamespace, _filterTree, _cancellationToken);
 
                 // Documentation is written in the order of GetMembers.
                 return _lazyNamespaceMembersInFilterTree.TryGetValue(symbol, out var members)

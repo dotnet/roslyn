@@ -934,11 +934,12 @@ namespace Microsoft.CodeAnalysis.CSharp
         /// </summary>
         /// <param name="globalNamespace">The global namespace of the source module or the source assembly.</param>
         /// <param name="syntaxTree">The tree.</param>
+        /// <param name="cancellationToken">Checked for every declaration, since a tree can contain many of them.</param>
         /// <remarks>
         /// The cost depends on the number of declarations in the tree rather than on the number of namespaces and types in the
         /// compilation, which matters to callers that are invoked for every tree of a compilation.
         /// </remarks>
-        internal Dictionary<NamespaceSymbol, ImmutableArray<Symbol>> GetNamespaceMembersWithNamesDeclaredInTree(NamespaceSymbol globalNamespace, SyntaxTree syntaxTree)
+        internal Dictionary<NamespaceSymbol, ImmutableArray<Symbol>> GetNamespaceMembersWithNamesDeclaredInTree(NamespaceSymbol globalNamespace, SyntaxTree syntaxTree, CancellationToken cancellationToken)
         {
             Debug.Assert(globalNamespace.IsGlobalNamespace);
 
@@ -947,14 +948,14 @@ namespace Microsoft.CodeAnalysis.CSharp
             {
                 var declarations = ArrayBuilder<SingleNamespaceDeclaration>.GetInstance();
                 declarations.Add(rootDeclaration.Value);
-                addNamespace(result, globalNamespace, declarations);
+                addNamespace(result, globalNamespace, declarations, cancellationToken);
                 declarations.Free();
             }
 
             return result;
 
             // Adds a namespace and its nested namespaces, given all declarations of the namespace in the tree.
-            static void addNamespace(Dictionary<NamespaceSymbol, ImmutableArray<Symbol>> result, NamespaceSymbol @namespace, ArrayBuilder<SingleNamespaceDeclaration> declarations)
+            static void addNamespace(Dictionary<NamespaceSymbol, ImmutableArray<Symbol>> result, NamespaceSymbol @namespace, ArrayBuilder<SingleNamespaceDeclaration> declarations, CancellationToken cancellationToken)
             {
                 var names = PooledHashSet<string>.GetInstance();
                 var members = ArrayBuilder<Symbol>.GetInstance();
@@ -964,6 +965,8 @@ namespace Microsoft.CodeAnalysis.CSharp
                 {
                     foreach (var child in declaration.Children)
                     {
+                        cancellationToken.ThrowIfCancellationRequested();
+
                         if (names.Add(child.Name))
                         {
                             members.AddRange(@namespace.GetMembers(child.Name));
@@ -981,9 +984,11 @@ namespace Microsoft.CodeAnalysis.CSharp
 
                 foreach (var (name, nestedDeclarations) in nestedNamespaces)
                 {
+                    cancellationToken.ThrowIfCancellationRequested();
+
                     if (@namespace.GetNestedNamespace(name) is { } nestedNamespace)
                     {
-                        addNamespace(result, nestedNamespace, nestedDeclarations);
+                        addNamespace(result, nestedNamespace, nestedDeclarations, cancellationToken);
                     }
 
                     nestedDeclarations.Free();
