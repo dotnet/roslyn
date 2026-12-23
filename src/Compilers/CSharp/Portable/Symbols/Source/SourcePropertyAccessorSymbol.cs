@@ -401,7 +401,10 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
             }
         }
 
-        public sealed override ImmutableHashSet<string> ReturnNotNullIfParameterNotNull => ImmutableHashSet<string>.Empty;
+        public sealed override ImmutableHashSet<string> ReturnNotNullIfParameterNotNull
+            => MethodKind == MethodKind.PropertyGet && _property.IsIndexer
+                ? _property.NotNullIfParameterNotNull
+                : ImmutableHashSet<string>.Empty;
 
         private TypeWithAnnotations ComputeReturnType(BindingDiagnosticBag diagnostics)
         {

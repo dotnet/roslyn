@@ -33731,6 +33731,30 @@ class D
         }
 
         [Fact]
+        public void NotNullIfNotNull_Indexer_OverrideAndInterface()
+        {
+            var source = """
+#nullable enable
+using System.Diagnostics.CodeAnalysis;
+interface I
+{
+    string this[string p] { get; }
+}
+class Base
+{
+    public virtual string this[string p] => p;
+}
+class Derived : Base, I
+{
+    [NotNullIfNotNull(nameof(p))]
+    public override string? this[string? p] => p;
+}
+""";
+            var comp = CreateNullableCompilation(new[] { NotNullIfNotNullAttributeDefinition, source });
+            comp.VerifyDiagnostics();
+        }
+
+        [Fact]
         public void NotNullIfNotNull_Indexer_OutParameter()
         {
             var source =
