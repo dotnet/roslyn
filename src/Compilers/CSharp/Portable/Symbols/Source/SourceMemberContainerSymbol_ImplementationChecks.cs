@@ -1504,7 +1504,7 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
             {
                 var baseParameter = baseParameters[i];
                 var overrideParameter = overrideParameters[i + overrideParameterOffset];
-                if (!isValidScopedConversion(allowVariance, baseParameter.EffectiveScope, baseParameter.HasUnscopedRefAttribute, overrideParameter.EffectiveScope, overrideParameter.HasUnscopedRefAttribute))
+                if (!isValidScopedConversion(allowVariance, baseParameter.Type, baseParameter.EffectiveScope, baseParameter.HasUnscopedRefAttribute, overrideParameter.EffectiveScope, overrideParameter.HasUnscopedRefAttribute))
                 {
                     reportMismatchInParameterType(diagnostics, baseMethod, overrideMethod, overrideParameter, topLevel: true, extraArgument);
                     hasErrors = true;
@@ -1514,6 +1514,7 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
 
             static bool isValidScopedConversion(
                 bool allowVariance,
+                TypeSymbol baseType,
                 ScopedKind baseScope,
                 bool baseHasUnscopedRefAttribute,
                 ScopedKind overrideScope,
@@ -1527,7 +1528,7 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
                     }
                     return allowVariance && !overrideHasUnscopedRefAttribute;
                 }
-                return allowVariance && baseScope == ScopedKind.None;
+                return allowVariance && (baseScope == ScopedKind.None || (baseScope == ScopedKind.ScopedValue && overrideScope == ScopedKind.None && baseType.IsReferenceType));
             }
         }
 

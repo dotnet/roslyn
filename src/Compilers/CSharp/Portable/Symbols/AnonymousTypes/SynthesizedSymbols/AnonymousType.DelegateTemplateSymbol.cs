@@ -178,7 +178,7 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
                     for (int i = 0; i < typeParameterCount; i++)
                     {
                         typeParameters.Add(new AnonymousTypeParameterSymbol(this, i, "T" + (i + 1),
-                            allowsRefLikeType: typeParametersToSubstitute[i].AllowsRefLikeType));
+                            allowsRefLikeType: typeParametersToSubstitute[i].HasAllowsRefLikeTypeConstraint));
                     }
                     TypeParameters = typeParameters.ToImmutableAndFree();
                     typeMap = new TypeMap(typeParametersToSubstitute, TypeParameters, allowAlpha: true);

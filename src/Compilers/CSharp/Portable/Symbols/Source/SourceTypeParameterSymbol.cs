@@ -495,7 +495,7 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
             }
         }
 
-        public override bool AllowsRefLikeType
+        public override bool HasAllowsRefLikeTypeConstraint
         {
             get
             {
@@ -622,7 +622,7 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
 
         public abstract override bool HasValueTypeConstraint { get; }
 
-        public abstract override bool AllowsRefLikeType { get; }
+        public abstract override bool HasAllowsRefLikeTypeConstraint { get; }
 
         public abstract override bool IsValueTypeFromConstraintTypes { get; }
 
@@ -676,7 +676,7 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
             }
         }
 
-        public override bool AllowsRefLikeType
+        public override bool HasAllowsRefLikeTypeConstraint
         {
             get
             {
@@ -921,12 +921,12 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
             }
         }
 
-        public override bool AllowsRefLikeType
+        public override bool HasAllowsRefLikeTypeConstraint
         {
             get
             {
                 var typeParameter = this.OverriddenTypeParameter;
-                return ((object)typeParameter != null) && typeParameter.AllowsRefLikeType;
+                return ((object)typeParameter != null) && typeParameter.HasAllowsRefLikeTypeConstraint;
             }
         }
 

@@ -362,7 +362,7 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
                 if ((typeParameter1.HasConstructorConstraint != typeParameter2.HasConstructorConstraint) ||
                     (typeParameter1.HasReferenceTypeConstraint != typeParameter2.HasReferenceTypeConstraint) ||
                     (typeParameter1.HasValueTypeConstraint != typeParameter2.HasValueTypeConstraint) ||
-                    (typeParameter1.AllowsRefLikeType != typeParameter2.AllowsRefLikeType) ||
+                    (typeParameter1.HasAllowsRefLikeTypeConstraint != typeParameter2.HasAllowsRefLikeTypeConstraint) ||
                     (typeParameter1.HasUnmanagedTypeConstraint != typeParameter2.HasUnmanagedTypeConstraint) ||
                     (typeParameter1.Variance != typeParameter2.Variance) ||
                     (typeParameter1.HasNotNullConstraint != typeParameter2.HasNotNullConstraint))

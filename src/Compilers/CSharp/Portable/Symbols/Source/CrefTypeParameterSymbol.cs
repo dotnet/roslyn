@@ -127,7 +127,7 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
             get { return false; }
         }
 
-        public override bool AllowsRefLikeType
+        public override bool HasAllowsRefLikeTypeConstraint
         {
             get { return false; }
         }

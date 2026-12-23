@@ -87,7 +87,7 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
                     builder.Append("valuetype ");
                 }
 
-                if (typeParameter.AllowsRefLikeType)
+                if (typeParameter.HasAllowsRefLikeTypeConstraint)
                 {
                     builder.Append("byreflike ");
                 }
@@ -427,7 +427,7 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
             {
                 return !typeParameter.ConstraintTypesNoUseSiteDiagnostics.IsEmpty || typeParameter.HasConstructorConstraint ||
                     typeParameter.HasReferenceTypeConstraint || typeParameter.HasValueTypeConstraint ||
-                    typeParameter.HasNotNullConstraint || typeParameter.AllowsRefLikeType;
+                    typeParameter.HasNotNullConstraint || typeParameter.HasAllowsRefLikeTypeConstraint;
             }
 
             static void appendTypeWithAnnotation(TypeWithAnnotations type, StringBuilder builder)
@@ -648,7 +648,7 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
                     needComma = true;
                 }
 
-                if (typeParam.AllowsRefLikeType)
+                if (typeParam.HasAllowsRefLikeTypeConstraint)
                 {
                     if (needComma)
                     {

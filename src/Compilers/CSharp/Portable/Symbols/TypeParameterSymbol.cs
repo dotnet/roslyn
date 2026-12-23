@@ -635,7 +635,9 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
 
         public abstract bool HasValueTypeConstraint { get; }
 
-        public abstract bool AllowsRefLikeType { get; }
+        public bool AllowsRefLikeType => HasAllowsRefLikeTypeConstraint && !IsReferenceType;
+
+        public abstract bool HasAllowsRefLikeTypeConstraint { get; }
 
         public abstract bool IsValueTypeFromConstraintTypes { get; }
 

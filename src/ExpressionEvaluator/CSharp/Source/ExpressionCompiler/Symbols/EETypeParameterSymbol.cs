@@ -95,9 +95,9 @@ namespace Microsoft.CodeAnalysis.CSharp.ExpressionEvaluator
             get { return _sourceTypeParameter.HasValueTypeConstraint; }
         }
 
-        public override bool AllowsRefLikeType
+        public override bool HasAllowsRefLikeTypeConstraint
         {
-            get { return _sourceTypeParameter.AllowsRefLikeType; }
+            get { return _sourceTypeParameter.HasAllowsRefLikeTypeConstraint; }
         }
 
         public override bool IsValueTypeFromConstraintTypes

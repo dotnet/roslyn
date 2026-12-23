@@ -94,7 +94,7 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
 
             diagnosticsBuilder.Free();
 
-            if (typeParameter.AllowsRefLikeType)
+            if (typeParameter.HasAllowsRefLikeTypeConstraint)
             {
                 if (inherited)
                 {

@@ -93,7 +93,7 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
                 get { return false; }
             }
 
-            public override bool AllowsRefLikeType => _allowsRefLikeType;
+            public override bool HasAllowsRefLikeTypeConstraint => _allowsRefLikeType;
 
             public override bool IsValueTypeFromConstraintTypes
             {
