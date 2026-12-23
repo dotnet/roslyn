@@ -227,6 +227,7 @@
       "src\\Workspaces\\Core\\Desktop\\Microsoft.CodeAnalysis.Workspaces.Desktop.csproj",
       "src\\Workspaces\\Core\\Portable\\Microsoft.CodeAnalysis.Workspaces.csproj",
       "src\\Workspaces\\MSBuild\\BuildHost\\Microsoft.CodeAnalysis.Workspaces.MSBuild.BuildHost.csproj",
+      "src\\Workspaces\\MSBuild\\Contracts\\Microsoft.CodeAnalysis.Workspaces.MSBuild.Contracts.csproj",
       "src\\Workspaces\\MSBuild\\Core\\Microsoft.CodeAnalysis.Workspaces.MSBuild.csproj",
       "src\\Workspaces\\MSBuild\\Test\\Microsoft.CodeAnalysis.Workspaces.MSBuild.UnitTests.csproj",
       "src\\Workspaces\\Remote\\Core\\Microsoft.CodeAnalysis.Remote.Workspaces.csproj",

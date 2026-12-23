@@ -66,7 +66,6 @@ $buildArgs = @(
   "/p:RunAnalyzersDuringBuild=true"
 )
 
-$msbuildEngine = "dotnet"
 $disablePipelineSetResult = $true
 . (Join-Path $PSScriptRoot "build-utils.ps1")
 

@@ -20,8 +20,6 @@
     <IsPackable>true</IsPackable>
     <IsShippingAssembly>true</IsShippingAssembly>
 
-    <GenerateResourceUsePreserializedResources Condition="'$(MSBuildRuntimeType)' == 'Core'">true</GenerateResourceUsePreserializedResources>
-
     <SetupProductArch>neutral</SetupProductArch>
     <ServiceHubCoreSubPath>$(RazorServiceHubCoreSubFolder)</ServiceHubCoreSubPath>
 
@@ -196,7 +194,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="System.Resources.Extensions" />
     <PackageReference Include="Microsoft.VisualStudio.Shell.15.0" />
     <!-- Manually upgrade to address CG alert. When the VS packages
          pull in the right version, this can be removed. -->

@@ -1,6 +1,5 @@
 param (
   [Parameter(Mandatory = $true)][string]$filePath,
-  [string]$msbuildEngine = "vs",
   [string]$framework = $null,
   [string]$filter = ""
 )
@@ -11,7 +10,10 @@ $ErrorActionPreference = "Stop"
 . (Join-Path $PSScriptRoot "../eng/build-utils.ps1")
 
 # Run a build
-. (Join-Path $PSScriptRoot "./vscode-build.ps1") -filePath $filePath -framework $framework -msbuildEngine $msbuildEngine
+& (Join-Path $PSScriptRoot "./vscode-build.ps1") -filePath $filePath -framework $framework
+if ($LASTEXITCODE -ne 0) {
+  exit $LASTEXITCODE
+}
 Write-Output ""
 
 $fileInfo = Get-ItemProperty $filePath

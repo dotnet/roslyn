@@ -74,7 +74,7 @@ var symbolInfo = semanticModel.GetSymbolInfo(expression, cancellationToken);
 
 ## Language / Framework Constraints
 
-- SDK and VS toolset pinned in `global.json`.
+- The .NET SDK is pinned in `global.json`.
 - Arcade-based build (`Microsoft.DotNet.Arcade.Sdk`); package versions centralized in `Directory.Packages.props`.
 
 ## Documentation Files

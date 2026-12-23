@@ -17,7 +17,6 @@
 param (
   [string][Alias('c')]$configuration = "Debug",
   [string][Alias('v')]$verbosity = "m",
-  [string]$msbuildEngine = "vs",
 
   # Actions
   [switch][Alias('r')]$restore,
@@ -99,7 +98,6 @@ function Print-Usage() {
   Write-Host "  -ci                       Set when running on CI server"
   Write-Host "  -bootstrap                Build using a bootstrap compilers"
   Write-Host "  -bootstrapDir             Build using bootstrap compiler at specified location"
-  Write-Host "  -msbuildEngine <value>    Msbuild engine to use to run build ('dotnet', 'vs', or unspecified)."
   Write-Host "  -runAnalyzers             Run analyzers during build operations (short: -a)"
   Write-Host "  -skipDocumentation        Skip generation of XML documentation files"
   Write-Host "  -prepareMachine           Prepare machine for CI run, clean up processes after build"
@@ -186,8 +184,9 @@ function Process-Arguments() {
     $script:restore = $true
   }
 
-  if ($productBuild) {
-    $script:msbuildEngine = "dotnet"
+  # VSSDK only supports VSIX deployment from .NET Framework MSBuild.
+  if ($deployExtensions -or $launch) {
+    $script:msbuildEngine = "vs"
   }
 
   foreach ($property in $properties) {
@@ -354,7 +353,6 @@ try {
 
   if ($ci) {
     List-Processes
-    EnablePreviewSdks
     Initialize-IsolatedStorage
 
     $dotnet = (InitializeDotNetCli -install:$true)
