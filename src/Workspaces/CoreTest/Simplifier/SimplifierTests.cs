@@ -14,6 +14,7 @@ using Microsoft.CodeAnalysis.Simplification;
 using Microsoft.CodeAnalysis.Test.Utilities;
 using Microsoft.CodeAnalysis.Text;
 using Microsoft.CodeAnalysis.VisualBasic.Simplification;
+using Roslyn.Test.Utilities;
 using Xunit;
 
 namespace Microsoft.CodeAnalysis.Editor.UnitTests.Simplification;
@@ -67,6 +68,82 @@ public sealed class SimplifierTests
         await Assert.ThrowsAsync<ArgumentNullException>("document", () => Simplifier.ReduceAsync(document: null!, spans: null!));
         await Assert.ThrowsAsync<ArgumentNullException>("spans", () => Simplifier.ReduceAsync(document, spans: null!));
 #pragma warning restore
+    }
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86956")]
+    public Task ReduceAsync_VisualBasicPreservesPrecedenceWhenRemovingCast()
+        => TestVisualBasicCastAsync("a As ULong, b As ULong", @"CULng(a Mod a) \ b", @"(a Mod a) \ b");
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86956")]
+    public Task ReduceAsync_VisualBasicPreservesSubtractionGroupingWhenRemovingCasts()
+        => TestVisualBasicCastAsync("a As Integer, b As Integer, c As Integer", "CInt(a * b) - CType(b - c, Integer)", "a * b - (b - c)");
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86956")]
+    public Task ReduceAsync_VisualBasicPreservesMemberAccessReceiverWhenRemovingCast()
+        => TestVisualBasicCastAsync("s As String, t As String", "TryCast(s & t, String).Length", "(s & t).Length");
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86956")]
+    public Task ReduceAsync_VisualBasicPreservesDictionaryAccessReceiverWhenRemovingCast()
+        => TestVisualBasicCastAsync("a As Object, b As Object", "CObj(a + b)!x", "(a + b)!x");
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86956")]
+    public Task ReduceAsync_VisualBasicPreservesTypeOfOperandWhenRemovingCast()
+        => TestVisualBasicCastAsync("a As Object, b As Object", "TypeOf CObj(a And b) Is String", "TypeOf (a And b) Is String");
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86956")]
+    public Task ReduceAsync_VisualBasicPreventsCopyBackWhenRemovingCastsFromByRefArguments()
+    {
+        static string GetSource(string parameter, string element, string extensionCall) => $"""
+            Imports System.Runtime.CompilerServices
+
+            Public Module Extensions
+                <Extension>
+                Public Sub Bump(ByRef i As Integer)
+                    i += 1
+                End Sub
+            End Module
+
+            Public Class Test
+                Public Shared Function M(a As Integer, x As Integer()) As Integer
+                    Bump({parameter})
+                    Bump({element})
+                    {extensionCall}
+                    Return a + x(0)
+                End Function
+            End Class
+            """;
+
+        return TestVisualBasicSimplificationAsync(
+            GetSource("CInt(a)", "CInt(x(0))", "Call CInt(a).Bump()"),
+            GetSource("(a)", "(x(0))", "Call (a).Bump"));
+    }
+
+    private static Task TestVisualBasicCastAsync(string parameters, string expression, string expectedExpression)
+    {
+        string GetSource(string value) => $"""
+            Option Strict Off
+            Public Class Test
+                Public Shared Function M({parameters}) As Object
+                    Return {value}
+                End Function
+            End Class
+            """;
+
+        return TestVisualBasicSimplificationAsync(GetSource(expression), GetSource(expectedExpression));
+    }
+
+    private static async Task TestVisualBasicSimplificationAsync(string source, string expected)
+    {
+        using var workspace = new AdhocWorkspace();
+        var project = workspace.AddProject("VB", LanguageNames.VisualBasic)
+            .AddMetadataReferences([NetFramework.mscorlib, NetFramework.MicrosoftVisualBasic]);
+        var document = project.AddDocument("Test.vb", source);
+        var root = await document.GetRequiredSyntaxRootAsync(CancellationToken.None);
+        var annotatedRoot = root.ReplaceNodes(root.DescendantNodesAndSelf(), static (_, node) => node.WithAdditionalAnnotations(Simplifier.Annotation));
+
+        var reduced = await Simplifier.ReduceAsync(document.WithSyntaxRoot(annotatedRoot), VisualBasicSimplifierOptions.Default, CancellationToken.None);
+
+        AssertEx.EqualOrDiff(expected, (await reduced.GetTextAsync()).ToString());
     }
 
     [Fact]
