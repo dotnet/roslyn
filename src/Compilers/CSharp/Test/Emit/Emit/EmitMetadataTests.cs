@@ -1387,6 +1387,37 @@ class C : B<string>
             }
         }
 
+        [Theory, WorkItem("https://github.com/dotnet/roslyn/issues/23058")]
+        [InlineData("class")]
+        [InlineData("struct")]
+        [InlineData("record")]
+        public void EnumBackingFieldName_OutsideEnum(string kind)
+        {
+            var source = $$"""
+                public {{kind}} C { public int value__; }
+                public enum E { A }
+                """;
+            CompileAndVerify(source, sourceSymbolValidator: verifySource, symbolValidator: verifyMetadata).VerifyDiagnostics();
+
+            static void verifySource(ModuleSymbol module)
+            {
+                var field = module.GlobalNamespace.GetMember<FieldSymbol>("C.value__");
+                Assert.False(field.HasSpecialName);
+                Assert.False(field.HasRuntimeSpecialName);
+
+                var enumField = ((SourceNamedTypeSymbol)module.GlobalNamespace.GetTypeMember("E")).EnumValueField;
+                Assert.True(enumField.HasSpecialName);
+                Assert.True(enumField.HasRuntimeSpecialName);
+            }
+
+            static void verifyMetadata(ModuleSymbol module)
+            {
+                var field = module.GlobalNamespace.GetMember<FieldSymbol>("C.value__");
+                Assert.False(field.HasSpecialName);
+                Assert.False(field.HasRuntimeSpecialName);
+            }
+        }
+
         private void CheckEnumType(NamedTypeSymbol type, Accessibility declaredAccessibility, SpecialType underlyingType)
         {
             Assert.Equal(SpecialType.System_Enum, type.BaseType().SpecialType);
