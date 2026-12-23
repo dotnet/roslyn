@@ -263,7 +263,7 @@ internal static class ProjectDataWriter
 			writer.WriteLine();
 			writer.WriteLine(CacheFormat.SectionHeader(CacheFormat.Sections.CommandLineArguments));
 			foreach (var arg in filtered)
-				writer.WriteLine(resolver.MakePortable(arg));
+				writer.WriteLine(IsResponseFileArgument(arg) ? ToPortableResponseFileArgument(arg, resolver) : resolver.MakePortable(arg));
 		}
 
 		// Path sections.
@@ -619,6 +619,9 @@ internal static class ProjectDataWriter
 	// excluded from [commandLineArguments] because CPS puts them in dedicated sections.
 	internal static bool IsFileArgument(string arg)
 	{
+		// Response files (e.g. from <CompilerResponseFile>) carry compiler options and have
+		// no dedicated section, so they stay in [commandLineArguments].
+		if (IsResponseFileArgument(arg)) return false;
 		if (arg.StartsWith("/reference:", StringComparison.OrdinalIgnoreCase)) return true;
 		if (arg.StartsWith("/analyzer:", StringComparison.OrdinalIgnoreCase)) return true;
 		if (arg.StartsWith("/analyzerconfig:", StringComparison.OrdinalIgnoreCase)) return true;
@@ -632,6 +635,25 @@ internal static class ProjectDataWriter
 		if (IsPortableSourceFileArgument(arg)) return true;
 		if (arg.Length > 0 && arg[0] != '/' && arg[0] != '-') return true;
 		return false;
+	}
+
+	internal static bool IsResponseFileArgument(string arg)
+		=> arg.Length > 1 && arg[0] == '@';
+
+	// Writes the response file's path in the same portable form as other cached paths so the
+	// reader's inline sentinel expansion restores an absolute path. The compiler strips quotes
+	// from the operand and each cache line is a single argument, so the path is written unquoted
+	// even when it contains spaces.
+	internal static string ToPortableResponseFileArgument(string arg, CachePathResolver resolver)
+	{
+		string path = arg.Substring(1).Replace("\"", string.Empty).Trim();
+		if (path.Length == 0 || path.IndexOfAny(Path.GetInvalidPathChars()) >= 0)
+			return arg;
+
+		string portable = resolver.ToPortable(path);
+		return portable.StartsWith('<') || CachePathResolver.IsRootedPortablePath(portable)
+			? "@" + portable
+			: "@" + PathSentinels.Path + portable;
 	}
 
 	// Returns true for compiler switches that vary per machine but have no effect

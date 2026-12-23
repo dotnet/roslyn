@@ -454,6 +454,95 @@ public class LsCacheRoundTripEquivalenceTests
 		Assert.Equal(Path.Combine(relocatedDirectory, workingDirectory), properties["RunWorkingDirectory"]);
 	}
 
+	[Fact, WorkItem("https://github.com/microsoft/vscode-dotnettools/issues/4013")]
+	public async Task FullRoundTrip_PreservesResponseFileArgumentsInOrderAndRelocatesThem()
+	{
+		string writtenDirectory = Path.GetFullPath("original-project");
+		string relocatedDirectory = Path.GetFullPath("relocated-project");
+
+		string content = ProjectDataWriter.BuildContent(
+			Path.Combine(writtenDirectory, "App.csproj"), writeHeader: true, isPrimary: true, lastDtbSucceeded: true,
+			sliceDimensions: null, properties: null,
+			commandLineArguments:
+			[
+				"/nullable:disable",
+				"@" + Path.Combine(writtenDirectory, "csc.rsp"),
+				"@\"" + Path.Combine(writtenDirectory, "build files", "extra.rsp") + "\"",
+				"@" + Path.Combine("shared", "relative.rsp"),
+				"/warnaserror+",
+			],
+			sourceFiles: null, metadataReferences: null,
+			analyzerReferences: null, analyzerConfigFiles: null, additionalFiles: null, projectReferences: null);
+
+		Assert.Contains(
+			"[commandLineArguments]\n/nullable:disable\n@<PATH>csc.rsp\n@<PATH>build files/extra.rsp\n@<PATH>shared/relative.rsp\n/warnaserror+\n",
+			content);
+		Assert.DoesNotContain("original-project", content);
+
+		using StringReader reader = new(content);
+		var slices = await ProductDataFromProjectDataAssembly.CacheFileReader.ReadFromAsync(
+			reader, new ProductDataFromProjectDataAssembly.CachePathResolver(),
+			relocatedDirectory, Path.Combine(relocatedDirectory, "App.csproj"), expectedProjectFilePath: null,
+			stringPool: null, cancellationToken: TestContext.Current.CancellationToken);
+
+		Assert.Equal(
+			[
+				"/nullable:disable",
+				"@" + Path.Combine(relocatedDirectory, "csc.rsp"),
+				"@" + Path.Combine(relocatedDirectory, "build files", "extra.rsp"),
+				"@" + Path.Combine(relocatedDirectory, "shared", "relative.rsp"),
+				"/warnaserror+",
+			],
+			Assert.Single(slices).CommandLineArguments);
+	}
+
+	[Fact, WorkItem("https://github.com/microsoft/vscode-dotnettools/issues/4013")]
+	public async Task FullRoundTrip_MultiTarget_PreservesCommandLineArgumentOrderPerTarget()
+	{
+		// The response file follows a per-target /nullable switch, so it must still follow it after
+		// merging: the compiler expands it in place and the last /nullable wins.
+		string[] net8Arguments = ["/noconfig", "/nullable:disable", "@<PATH>csc.rsp", "/unsafe-"];
+		string[] net9Arguments = ["/noconfig", "/nullable:annotations", "@<PATH>csc.rsp", "/unsafe-"];
+
+		static string Slice(string targetFramework, string[] arguments)
+			=> string.Join("\n",
+				"[project]", "project=App.csproj", "language=C#",
+				"[sliceDimensions]", "TargetFramework=" + targetFramework,
+				"[commandLineArguments]", string.Join("\n", arguments),
+				"");
+
+		using StringWriter mergedWriter = new();
+		ProjectDataMerger.WriteMergedContent(
+			mergedWriter,
+			[ProjectDataMerger.ParseSlice(Slice("net8.0", net8Arguments)), ProjectDataMerger.ParseSlice(Slice("net9.0", net9Arguments))],
+			targetFrameworks: "net8.0;net9.0");
+		string mergedContent = mergedWriter.ToString().Replace("\r\n", "\n");
+
+		string sharedPart = mergedContent.Substring(0, mergedContent.IndexOf(CacheFormat.SliceSeparator, StringComparison.Ordinal));
+		Assert.DoesNotContain("[commandLineArguments]", sharedPart);
+
+		string projectDirectory = Path.GetFullPath("multi-target-project");
+		using StringReader reader = new(mergedContent);
+		var slices = await ProductDataFromProjectDataAssembly.CacheFileReader.ReadFromAsync(
+			reader, new ProductDataFromProjectDataAssembly.CachePathResolver(),
+			projectDirectory, Path.Combine(projectDirectory, "App.csproj"), expectedProjectFilePath: null,
+			stringPool: null, cancellationToken: TestContext.Current.CancellationToken);
+		var snapshots = ProductDataFromProjectDataAssembly.ProjectDataSnapshotFactory.CreateSnapshots(slices);
+
+		string responseFile = "@" + Path.Combine(projectDirectory, "csc.rsp");
+		Assert.Equal(
+			net8Arguments.Select(arg => arg == "@<PATH>csc.rsp" ? responseFile : arg),
+			GetCommandLineArguments(snapshots, "net8.0"));
+		Assert.Equal(
+			net9Arguments.Select(arg => arg == "@<PATH>csc.rsp" ? responseFile : arg),
+			GetCommandLineArguments(snapshots, "net9.0"));
+
+		static IEnumerable<string> GetCommandLineArguments(ImmutableArray<ProductDataFromProjectDataAssembly.ProjectDataSnapshot> snapshots, string targetFramework)
+			=> Assert.Single(snapshots, s => s.Dimensions.GetValueOrDefault("TargetFramework") == targetFramework)
+				.ItemsByType[ProjectItems.CommandLineArgument]
+				.Select(item => item.ItemSpec);
+	}
+
 	[Fact, WorkItem("https://github.com/microsoft/vscode-dotnettools/issues/3979")]
 	public async Task FullRoundTrip_DoesNotRebaseExecArgumentsForCustomLauncher()
 	{

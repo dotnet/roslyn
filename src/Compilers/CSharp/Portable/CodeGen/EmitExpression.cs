@@ -2074,7 +2074,7 @@ namespace Microsoft.CodeAnalysis.CSharp.CodeGen
 
 #if DEBUG
                 if (callKind == CallKind.ConstrainedCallVirt &&
-                    receiver.Type.IsRefLikeOrAllowsRefLikeType() &&
+                    receiver.Type.IsRestrictedType() &&
                     !actualMethodTargetedByTheCall.ContainingType.IsInterface)
                 {
                     Debug.Assert(receiver.Type is not TypeParameterSymbol,

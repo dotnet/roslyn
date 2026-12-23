@@ -668,22 +668,12 @@ namespace Microsoft.CodeAnalysis.CSharp
                 // arguments that will end up being reflected in the SemanticModel/IOperation
                 if (indexerAccess.OriginalIndexersOpt.IsDefault)
                 {
-                    ArrayBuilder<(string Name, Location Location)?>? namesBuilder = null;
+                    ArrayBuilder<string?>? namesBuilder = null;
 
                     if (!argumentNamesOpt.IsDefaultOrEmpty)
                     {
-                        namesBuilder = ArrayBuilder<(string Name, Location Location)?>.GetInstance(argumentNamesOpt.Length);
-                        foreach (var name in argumentNamesOpt)
-                        {
-                            if (name is null)
-                            {
-                                namesBuilder.Add(null);
-                            }
-                            else
-                            {
-                                namesBuilder.Add((name, NoLocation.Singleton));
-                            }
-                        }
+                        namesBuilder = ArrayBuilder<string?>.GetInstance(argumentNamesOpt.Length);
+                        namesBuilder.AddRange(argumentNamesOpt);
                     }
 
                     BoundExpression? extensionReceiver = indexer.IsExtensionBlockMember() ? indexerAccess.ReceiverOpt : null;
@@ -691,8 +681,7 @@ namespace Microsoft.CodeAnalysis.CSharp
 
                     if (namesBuilder is object)
                     {
-                        argumentNamesOpt = namesBuilder.SelectAsArray(item => item?.Name);
-                        namesBuilder.Free();
+                        argumentNamesOpt = namesBuilder.ToImmutableAndFree();
                     }
                 }
 
@@ -835,7 +824,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             {
                 var methodGroup = (BoundMethodGroup)expr;
                 CompoundUseSiteInfo<AssemblySymbol> useSiteInfo = GetNewCompoundUseSiteInfo(diagnostics);
-                var resolution = this.ResolveMethodGroup(methodGroup, analyzedArguments: null, useSiteInfo: ref useSiteInfo, options: OverloadResolution.Options.None, acceptOnlyMethods: true);
+                var resolution = this.ResolveMethodGroup(methodGroup, analyzedArguments: null, useSiteInfo: ref useSiteInfo, options: OverloadResolution.Options.None, acceptOnlyMethodsFromExtensions: true);
                 Debug.Assert(!resolution.IsNonMethodExtensionMember(out _));
                 diagnostics.Add(expr.Syntax, useSiteInfo);
                 Symbol otherSymbol = null;
