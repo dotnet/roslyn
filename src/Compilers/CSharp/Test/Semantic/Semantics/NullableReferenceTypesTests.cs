@@ -33678,15 +33678,11 @@ class D
 }";
             var expected = new[]
             {
-                // (7,9): warning CS8602: Dereference of a possibly null reference.
-                //         c[p1].ToString();
-                Diagnostic(ErrorCode.WRN_NullReferenceReceiver, "c[p1]").WithLocation(7, 9),
                 // (8,9): warning CS8602: Dereference of a possibly null reference.
                 //         c[p2].ToString(); // 1
                 Diagnostic(ErrorCode.WRN_NullReferenceReceiver, "c[p2]").WithLocation(8, 9)
             };
 
-            // NotNullIfNotNull not yet supported on indexers. https://github.com/dotnet/roslyn/issues/37238
             var lib = CreateNullableCompilation(new[] { NotNullIfNotNullAttributeDefinition, lib_cs });
             var comp = CreateNullableCompilation(source, references: new[] { lib.EmitToImageReference() });
             comp.VerifyDiagnostics(expected);
@@ -33694,6 +33690,68 @@ class D
             var comp2 = CreateNullableCompilation(new[] { source, lib_cs, NotNullIfNotNullAttributeDefinition });
             comp2.VerifyDiagnostics(expected);
             CompileAndVerify(comp2);
+        }
+
+        [Fact]
+        public void NotNullIfNotNull_Return_Indexer_ConstructedGeneric()
+        {
+            var libSource = """
+#nullable enable
+using System.Diagnostics.CodeAnalysis;
+public class C<T> where T : class
+{
+    [NotNullIfNotNull(nameof(p))]
+    public T? this[T? p] => p;
+}
+""";
+            var source = """
+#nullable enable
+class D
+{
+    static void M(C<string> c)
+    {
+        c["non-null"].ToString();
+        c[null].ToString();
+    }
+}
+""";
+            var expected = new[]
+            {
+                // (7,9): warning CS8602: Dereference of a possibly null reference.
+                //         c[null].ToString();
+                Diagnostic(ErrorCode.WRN_NullReferenceReceiver, "c[null]").WithLocation(7, 9)
+            };
+
+            var lib = CreateNullableCompilation(new[] { NotNullIfNotNullAttributeDefinition, libSource });
+            var comp = CreateNullableCompilation(source, references: new[] { lib.EmitToImageReference() });
+            comp.VerifyDiagnostics(expected);
+
+            var comp2 = CreateNullableCompilation(new[] { source, libSource, NotNullIfNotNullAttributeDefinition });
+            comp2.VerifyDiagnostics(expected);
+        }
+
+        [Fact]
+        public void NotNullIfNotNull_Indexer_OverrideAndInterface()
+        {
+            var source = """
+#nullable enable
+using System.Diagnostics.CodeAnalysis;
+interface I
+{
+    string this[string p] { get; }
+}
+class Base
+{
+    public virtual string this[string p] => p;
+}
+class Derived : Base, I
+{
+    [NotNullIfNotNull(nameof(p))]
+    public override string? this[string? p] => p;
+}
+""";
+            var comp = CreateNullableCompilation(new[] { NotNullIfNotNullAttributeDefinition, source });
+            comp.VerifyDiagnostics();
         }
 
         [Fact]
@@ -34517,8 +34575,6 @@ class C2
         [WorkItem(37903, "https://github.com/dotnet/roslyn/issues/37903")]
         public void NotNullIfNotNull_Indexer_OptionalParameters()
         {
-            // NOTE: NotNullIfNotNullAttribute is not supported on indexers.
-            // But we want to make sure we don't trip asserts related to analysis of NotNullIfNotNullAttribute.
             var source = @"
 using System.Diagnostics.CodeAnalysis;
 public class C
@@ -34528,23 +34584,17 @@ public class C
 
     void M2()
     {
-        _ = this[0].ToString(); // 1
-        _ = this[0, null].ToString(); // 2
-        _ = this[0, ""world""].ToString(); // 3
+        _ = this[0].ToString();
+        _ = this[0, null].ToString(); // 1
+        _ = this[0, ""world""].ToString();
     }
 }
 ";
             var comp = CreateNullableCompilation(new[] { NotNullIfNotNullAttributeDefinition, source });
             comp.VerifyDiagnostics(
-                // (10,13): warning CS8602: Dereference of a possibly null reference.
-                //         _ = this[0].ToString(); // 1
-                Diagnostic(ErrorCode.WRN_NullReferenceReceiver, "this[0]").WithLocation(10, 13),
                 // (11,13): warning CS8602: Dereference of a possibly null reference.
-                //         _ = this[0, null].ToString(); // 2
-                Diagnostic(ErrorCode.WRN_NullReferenceReceiver, "this[0, null]").WithLocation(11, 13),
-                // (12,13): warning CS8602: Dereference of a possibly null reference.
-                //         _ = this[0, "world"].ToString(); // 3
-                Diagnostic(ErrorCode.WRN_NullReferenceReceiver, @"this[0, ""world""]").WithLocation(12, 13));
+                //         _ = this[0, null].ToString(); // 1
+                Diagnostic(ErrorCode.WRN_NullReferenceReceiver, "this[0, null]").WithLocation(11, 13));
         }
 
         [Fact]

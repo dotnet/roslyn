@@ -13152,16 +13152,7 @@ public static class E
             Diagnostic(ErrorCode.WRN_NullReferenceReceiver, "oNull[0]").WithLocation(4, 1),
             // (7,1): warning CS8602: Dereference of a possibly null reference.
             // E.get_Item(oNull2, 0).ToString(); // 2
-            Diagnostic(ErrorCode.WRN_NullReferenceReceiver, "E.get_Item(oNull2, 0)").WithLocation(7, 1),
-
-            // Tracked by https://github.com/dotnet/roslyn/issues/37238 : NotNullIfNotNull not yet supported on indexers. The last two warnings are spurious
-
-            // (10,1): warning CS8602: Dereference of a possibly null reference.
-            // oNotNull[0].ToString();
-            Diagnostic(ErrorCode.WRN_NullReferenceReceiver, "oNotNull[0]").WithLocation(10, 1),
-            // (12,1): warning CS8602: Dereference of a possibly null reference.
-            // E.get_Item(oNotNull, 0).ToString();
-            Diagnostic(ErrorCode.WRN_NullReferenceReceiver, "E.get_Item(oNotNull, 0)").WithLocation(12, 1)
+            Diagnostic(ErrorCode.WRN_NullReferenceReceiver, "E.get_Item(oNull2, 0)").WithLocation(7, 1)
             ];
 
         var comp = CreateCompilation([src, libSrc], targetFramework: TargetFramework.Net100);
@@ -13169,7 +13160,17 @@ public static class E
 
         var libComp = CreateCompilation(libSrc, targetFramework: TargetFramework.Net100);
         var comp2 = CreateCompilation(src, references: [libComp.EmitToImageReference()], targetFramework: TargetFramework.Net100);
-        comp2.VerifyEmitDiagnostics(expected);
+        // The attribute is on the property, so a direct call to the metadata accessor does not see it
+        comp2.VerifyEmitDiagnostics(
+            // (4,1): warning CS8602: Dereference of a possibly null reference.
+            // oNull[0].ToString(); // 1
+            Diagnostic(ErrorCode.WRN_NullReferenceReceiver, "oNull[0]").WithLocation(4, 1),
+            // (7,1): warning CS8602: Dereference of a possibly null reference.
+            // E.get_Item(oNull2, 0).ToString(); // 2
+            Diagnostic(ErrorCode.WRN_NullReferenceReceiver, "E.get_Item(oNull2, 0)").WithLocation(7, 1),
+            // (12,1): warning CS8602: Dereference of a possibly null reference.
+            // E.get_Item(oNotNull, 0).ToString();
+            Diagnostic(ErrorCode.WRN_NullReferenceReceiver, "E.get_Item(oNotNull, 0)").WithLocation(12, 1));
 
         src = """
 #nullable enable
@@ -13187,14 +13188,61 @@ class C
 }
 """;
         comp = CreateCompilation(src, targetFramework: TargetFramework.Net100);
-        // Tracked by https://github.com/dotnet/roslyn/issues/37238 : NotNullIfNotNull not yet supported on indexers. 
         comp.VerifyEmitDiagnostics(
             // (4,1): warning CS8602: Dereference of a possibly null reference.
             // new C()[oNull].ToString(); // 1
-            Diagnostic(ErrorCode.WRN_NullReferenceReceiver, "new C()[oNull]").WithLocation(4, 1),
-            // (7,1): warning CS8602: Dereference of a possibly null reference.
-            // new C()[oNotNull].ToString();
-            Diagnostic(ErrorCode.WRN_NullReferenceReceiver, "new C()[oNotNull]").WithLocation(7, 1));
+            Diagnostic(ErrorCode.WRN_NullReferenceReceiver, "new C()[oNull]").WithLocation(4, 1));
+
+        src = """
+#nullable enable
+
+class C
+{
+    [property: System.Diagnostics.CodeAnalysis.NotNullIfNotNull(nameof(o))]
+    public object? this[object? o]
+    {
+        get
+        {
+            if (o is not null)
+                return null;
+            return null;
+        }
+    }
+}
+""";
+        comp = CreateCompilation(src, targetFramework: TargetFramework.Net100);
+        comp.VerifyEmitDiagnostics(
+            // (11,17): warning CS8825: Return value must be non-null because parameter 'o' is non-null.
+            //                 return null;
+            Diagnostic(ErrorCode.WRN_ReturnNotNullIfNotNull, "return null;").WithArguments("o").WithLocation(11, 17));
+    }
+
+    [Fact]
+    public void Nullability_ListPattern_Indexer_NotNullIfNotNull()
+    {
+        var source = """
+#nullable enable
+
+if (new C() is [var item])
+    item.ToString();
+
+class C
+{
+}
+
+static class E
+{
+    extension(C? receiver)
+    {
+        public int Length => 1;
+
+        [property: System.Diagnostics.CodeAnalysis.NotNullIfNotNull(nameof(receiver))]
+        public string? this[System.Index i] => "item";
+    }
+}
+""";
+        var comp = CreateCompilation(source, targetFramework: TargetFramework.Net100);
+        comp.VerifyEmitDiagnostics();
     }
 
     [Fact]
@@ -14896,6 +14944,87 @@ public static class E
             // (7,19): error CS9300: The 'ref' receiver parameter of an extension block must be a value type or a generic type constrained to struct.
             //     extension(ref object? o)
             Diagnostic(ErrorCode.ERR_RefExtensionParameterMustBeValueTypeOrConstrainedToOne, "object?").WithLocation(7, 19));
+    }
+
+    [Fact]
+    public void Nullability_ObjectInitializer_22()
+    {
+        var src = """
+#nullable enable
+
+_ = new C { ["non-null"] = { Field = 1 } };
+_ = new C { [null] = { Field = 2 } };
+C c1 = new() { ["non-null"] = { Field = 3 } };
+C c2 = new() { [null] = { Field = 4 } };
+_ = new C { ["non-null"] = { Field = 5 }, [null] = { Field = 6 } };
+C c3 = new() { ["non-null"] = { Field = 7 }, [null] = { Field = 8 } };
+_ = (c1, c2, c3);
+
+class C
+{
+    [property: System.Diagnostics.CodeAnalysis.NotNullIfNotNull(nameof(key))]
+    public D? this[string? key] { get => throw null!; set { } }
+}
+
+class D
+{
+    public int Field { get; set; }
+}
+""";
+        CreateCompilation(src, targetFramework: TargetFramework.Net100).VerifyEmitDiagnostics(
+            // (4,22): warning CS8670: Object or collection initializer implicitly dereferences possibly null member 'C.this[string?]'.
+            // _ = new C { [null] = { Field = 2 } };
+            Diagnostic(ErrorCode.WRN_NullReferenceInitializer, "{ Field = 2 }").WithArguments("C.this[string?]").WithLocation(4, 22),
+            // (6,25): warning CS8670: Object or collection initializer implicitly dereferences possibly null member 'C.this[string?]'.
+            // C c2 = new() { [null] = { Field = 4 } };
+            Diagnostic(ErrorCode.WRN_NullReferenceInitializer, "{ Field = 4 }").WithArguments("C.this[string?]").WithLocation(6, 25),
+            // (7,52): warning CS8670: Object or collection initializer implicitly dereferences possibly null member 'C.this[string?]'.
+            // _ = new C { ["non-null"] = { Field = 5 }, [null] = { Field = 6 } };
+            Diagnostic(ErrorCode.WRN_NullReferenceInitializer, "{ Field = 6 }").WithArguments("C.this[string?]").WithLocation(7, 52),
+            // (8,55): warning CS8670: Object or collection initializer implicitly dereferences possibly null member 'C.this[string?]'.
+            // C c3 = new() { ["non-null"] = { Field = 7 }, [null] = { Field = 8 } };
+            Diagnostic(ErrorCode.WRN_NullReferenceInitializer, "{ Field = 8 }").WithArguments("C.this[string?]").WithLocation(8, 55));
+    }
+
+    [Fact]
+    public void Nullability_ObjectInitializer_23()
+    {
+        var src = """
+#nullable enable
+
+_ = new MaybeNullC { [null] = { Field = 1 } };
+_ = new MaybeNullC { ["non-null"] = { Field = 2 } };
+MaybeNullC c1 = new() { ["non-null"] = { Field = 3 }, [null] = { Field = 4 } };
+_ = new NotNullC { [null] = { Field = 5 } };
+NotNullC c2 = new() { ["non-null"] = { Field = 6 }, [null] = { Field = 7 } };
+_ = (c1, c2);
+
+class MaybeNullC
+{
+    [property: System.Diagnostics.CodeAnalysis.MaybeNull]
+    [property: System.Diagnostics.CodeAnalysis.NotNullIfNotNull(nameof(key))]
+    public D? this[string? key] { get => throw null!; set { } }
+}
+
+class NotNullC
+{
+    [property: System.Diagnostics.CodeAnalysis.NotNull]
+    [property: System.Diagnostics.CodeAnalysis.NotNullIfNotNull(nameof(key))]
+    public D? this[string? key] { get => throw null!; set { } }
+}
+
+class D
+{
+    public int Field { get; set; }
+}
+""";
+        CreateCompilation(src, targetFramework: TargetFramework.Net100).VerifyEmitDiagnostics(
+            // (3,31): warning CS8670: Object or collection initializer implicitly dereferences possibly null member 'MaybeNullC.this[string?]'.
+            // _ = new MaybeNullC { [null] = { Field = 1 } };
+            Diagnostic(ErrorCode.WRN_NullReferenceInitializer, "{ Field = 1 }").WithArguments("MaybeNullC.this[string?]").WithLocation(3, 31),
+            // (5,64): warning CS8670: Object or collection initializer implicitly dereferences possibly null member 'MaybeNullC.this[string?]'.
+            // MaybeNullC c1 = new() { ["non-null"] = { Field = 3 }, [null] = { Field = 4 } };
+            Diagnostic(ErrorCode.WRN_NullReferenceInitializer, "{ Field = 4 }").WithArguments("MaybeNullC.this[string?]").WithLocation(5, 64));
     }
 
     [Fact]

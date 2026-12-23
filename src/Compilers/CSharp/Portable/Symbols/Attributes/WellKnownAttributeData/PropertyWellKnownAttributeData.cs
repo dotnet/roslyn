@@ -78,6 +78,23 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
             }
         }
 
+        private ImmutableHashSet<string> _notNullIfParameterNotNull = ImmutableHashSet<string>.Empty;
+        public ImmutableHashSet<string> NotNullIfParameterNotNull
+        {
+            get
+            {
+                VerifySealed(expected: true);
+                return _notNullIfParameterNotNull;
+            }
+        }
+
+        public void AddNotNullIfParameterNotNull(string parameterName)
+        {
+            VerifySealed(expected: false);
+            _notNullIfParameterNotNull = _notNullIfParameterNotNull.Add(parameterName);
+            SetDataStored();
+        }
+
         private bool _hasSkipLocalsInitAttribute;
         public bool HasSkipLocalsInitAttribute
         {
