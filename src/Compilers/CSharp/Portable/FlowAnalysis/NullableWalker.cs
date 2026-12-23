@@ -4817,7 +4817,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                 {
                     var state = returnNotNull
                         ? NullableFlowState.NotNull
-                        : property.GetTypeOrReturnType().ToTypeWithState().State;
+                        : GetDefaultState(ref State, slot);
                     SetState(ref State, slot, state);
                 }
             }

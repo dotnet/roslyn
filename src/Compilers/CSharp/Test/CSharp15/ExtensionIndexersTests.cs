@@ -14957,6 +14957,47 @@ class D
     }
 
     [Fact]
+    public void Nullability_ObjectInitializer_23()
+    {
+        var src = """
+#nullable enable
+
+_ = new MaybeNullC { [null] = { Field = 1 } };
+_ = new MaybeNullC { ["non-null"] = { Field = 2 } };
+MaybeNullC c1 = new() { ["non-null"] = { Field = 3 }, [null] = { Field = 4 } };
+_ = new NotNullC { [null] = { Field = 5 } };
+NotNullC c2 = new() { ["non-null"] = { Field = 6 }, [null] = { Field = 7 } };
+_ = (c1, c2);
+
+class MaybeNullC
+{
+    [property: System.Diagnostics.CodeAnalysis.MaybeNull]
+    [property: System.Diagnostics.CodeAnalysis.NotNullIfNotNull(nameof(key))]
+    public D? this[string? key] { get => throw null!; set { } }
+}
+
+class NotNullC
+{
+    [property: System.Diagnostics.CodeAnalysis.NotNull]
+    [property: System.Diagnostics.CodeAnalysis.NotNullIfNotNull(nameof(key))]
+    public D? this[string? key] { get => throw null!; set { } }
+}
+
+class D
+{
+    public int Field { get; set; }
+}
+""";
+        CreateCompilation(src, targetFramework: TargetFramework.Net100).VerifyEmitDiagnostics(
+            // (3,31): warning CS8670: Object or collection initializer implicitly dereferences possibly null member 'MaybeNullC.this[string?]'.
+            // _ = new MaybeNullC { [null] = { Field = 1 } };
+            Diagnostic(ErrorCode.WRN_NullReferenceInitializer, "{ Field = 1 }").WithArguments("MaybeNullC.this[string?]").WithLocation(3, 31),
+            // (5,64): warning CS8670: Object or collection initializer implicitly dereferences possibly null member 'MaybeNullC.this[string?]'.
+            // MaybeNullC c1 = new() { ["non-null"] = { Field = 3 }, [null] = { Field = 4 } };
+            Diagnostic(ErrorCode.WRN_NullReferenceInitializer, "{ Field = 4 }").WithArguments("MaybeNullC.this[string?]").WithLocation(5, 64));
+    }
+
+    [Fact]
     public void Nullability_Increment_01()
     {
         string source = """
