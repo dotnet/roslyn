@@ -73,6 +73,15 @@
     <EnableProjectDataInProjectFolder Condition="Exists('$(MSBuildProjectFullPath).lscache')">true</EnableProjectDataInProjectFolder>
 
     <!--
+      Keep the project-folder cache out of default item globs. It's tooling metadata, not a
+      project item, and is rewritten often. As a None item, each rewrite would invalidate
+      consumers that hash default items, such as static web asset discovery in Web SDK
+      projects. Properties are evaluated before items, so excluding it here applies to the
+      SDK's default globs. Unconditional, because the file can exist in either storage mode.
+    -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);$(MSBuildProjectFile).lscache</DefaultItemExcludes>
+
+    <!--
       The SDK cross-targeting outer build does not set $(Language), so use the
       .csproj extension there to allow dispatch to inner builds. The inner builds
       validate target-framework-specific reference data at the writer boundary.
