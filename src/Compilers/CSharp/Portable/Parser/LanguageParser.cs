@@ -2519,6 +2519,7 @@ namespace Microsoft.CodeAnalysis.CSharp.Syntax.InternalSyntax
                 case SyntaxKind.UnionDeclaration:
                 case SyntaxKind.InterfaceDeclaration:
                 case SyntaxKind.EnumDeclaration:
+                    return true;
                 case SyntaxKind.DelegateDeclaration:
                 case SyntaxKind.EventFieldDeclaration:
                 case SyntaxKind.PropertyDeclaration:
@@ -2527,21 +2528,25 @@ namespace Microsoft.CodeAnalysis.CSharp.Syntax.InternalSyntax
                 case SyntaxKind.OperatorDeclaration:
                 case SyntaxKind.ConversionOperatorDeclaration:
                 case SyntaxKind.DestructorDeclaration:
-                case SyntaxKind.ConstructorDeclaration:
                 case SyntaxKind.NamespaceDeclaration:
                 case SyntaxKind.FileScopedNamespaceDeclaration:
                 case SyntaxKind.RecordDeclaration:
                 case SyntaxKind.RecordStructDeclaration:
-                    return true;
                 case SyntaxKind.FieldDeclaration:
                 case SyntaxKind.MethodDeclaration:
-                    if (!isGlobal || IsScript)
-                    {
-                        return true;
-                    }
-
-                    // We can reuse original nodes if they came from the global context as well.
-                    return (this.CurrentNode.Parent is Syntax.CompilationUnitSyntax);
+                    // only reuse a member in the kind of scope (top level, or type/namespace) it was parsed in.
+                    // in regular code, error recovery can move top-level members into the preceding type.  that type
+                    // always ends up with a missing close brace, so the members of such a type are not reused.
+                    var parent = this.CurrentNode.Parent;
+                    return isGlobal == (parent is Syntax.CompilationUnitSyntax)
+                        && (IsScript || parent is not Syntax.TypeDeclarationSyntax
+                        {
+                            Parent: Syntax.CompilationUnitSyntax,
+                            CloseBraceToken.IsMissing: true
+                        });
+                case SyntaxKind.ConstructorDeclaration:
+                    // the same text is never a constructor at the top level, so a constructor can't be reused there.
+                    return !isGlobal;
 
                 case SyntaxKind.GlobalStatement:
                     return isGlobal;
