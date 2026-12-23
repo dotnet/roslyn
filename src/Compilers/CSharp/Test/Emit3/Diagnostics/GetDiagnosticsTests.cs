@@ -191,7 +191,7 @@ class C
             public override DiagnosticSeverity Severity => DiagnosticSeverity.Warning;
             public override int WarningLevel => 1;
             public override bool IsSuppressed => false;
-            public override Location Location => location;
+            public override Location Location { get; } = location;
             public override IReadOnlyList<Location> AdditionalLocations => null;
             public override string GetMessage(IFormatProvider formatProvider = null) => "";
             public override bool Equals(Diagnostic obj) => ReferenceEquals(this, obj);

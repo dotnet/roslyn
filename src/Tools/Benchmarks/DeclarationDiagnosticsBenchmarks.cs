@@ -10,6 +10,7 @@ using BenchmarkDotNet.Attributes;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Microsoft.CodeAnalysis.Text;
 
 namespace Benchmarks;
 
@@ -56,7 +57,7 @@ public class CompilationDeclarationDiagnosticsBenchmarks
     /// is obsolete is often not known yet when its use is bound, which leaves void entries in the declaration diagnostic bag.
     /// </summary>
     internal static SyntaxTree[] CreateTrees(int count)
-        => Enumerable.Range(0, count).Select(i => CSharpSyntaxTree.ParseText($$"""
+        => Enumerable.Range(0, count).Select(i => CSharpSyntaxTree.ParseText(SourceText.From($$"""
             using System;
             using System.Collections.Generic;
 
@@ -79,7 +80,7 @@ public class CompilationDeclarationDiagnosticsBenchmarks
                     return result;
                 }
             }
-            """, path: $"{i}.cs")).ToArray();
+            """), path: $"{i}.cs")).ToArray();
 }
 
 /// <summary>
