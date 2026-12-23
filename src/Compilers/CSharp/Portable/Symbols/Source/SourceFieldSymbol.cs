@@ -157,7 +157,7 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
         {
             get
             {
-                return this.Name == WellKnownMemberNames.EnumBackingFieldName;
+                return this.Name == WellKnownMemberNames.EnumBackingFieldName && containingType.TypeKind == TypeKind.Enum;
             }
         }
 
