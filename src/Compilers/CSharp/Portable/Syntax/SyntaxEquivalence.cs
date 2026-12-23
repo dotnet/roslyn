@@ -107,14 +107,14 @@ namespace Microsoft.CodeAnalysis.CSharp.Syntax
         {
             // Use an explicit stack so we can walk down deep trees without blowing the real stack.
             var stack = s_equivalenceCheckStack.Allocate();
-            pushIfDifferent(before, after, ignoreChildNode);
+            pushIfNotReferenceEqual(stack, before, after, ignoreChildNode);
 
             try
             {
                 while (stack.Count > 0)
                 {
                     var current = stack.Pop();
-                    if (!areEquivalentSingleLevel(current.before, current.after, current.ignoreChildNode))
+                    if (!areEquivalentSingleLevel(stack, current.before, current.after, current.ignoreChildNode, topLevel))
                         return false;
                 }
 
@@ -126,15 +126,17 @@ namespace Microsoft.CodeAnalysis.CSharp.Syntax
                 s_equivalenceCheckStack.Free(stack);
             }
 
-            void pushIfDifferent(GreenNode? before, GreenNode? after, Func<SyntaxKind, bool>? ignoreChildNode)
+            static void pushIfNotReferenceEqual(
+                Stack<PendingComparison> stack, GreenNode? before, GreenNode? after, Func<SyntaxKind, bool>? ignoreChildNode)
             {
-                if (before != after)
+                if ((object?)before != after)
                 {
                     stack.Push((before, after, ignoreChildNode));
                 }
             }
 
-            bool areEquivalentSingleLevel(GreenNode? before, GreenNode? after, Func<SyntaxKind, bool>? ignoreChildNode)
+            static bool areEquivalentSingleLevel(
+                Stack<PendingComparison> stack, GreenNode? before, GreenNode? after, Func<SyntaxKind, bool>? ignoreChildNode, bool topLevel)
             {
                 if (before == null || after == null)
                 {
@@ -228,7 +230,7 @@ namespace Microsoft.CodeAnalysis.CSharp.Syntax
                             return child1 == child2;
                         }
 
-                        pushIfDifferent(child1, child2, ignoreChildNode);
+                        pushIfNotReferenceEqual(stack, child1, child2, ignoreChildNode);
                     }
                 }
                 else
@@ -244,7 +246,7 @@ namespace Microsoft.CodeAnalysis.CSharp.Syntax
                     // Walk the children backwards so that we can push them onto the stack and continue walking in DFS order.
                     for (var i = slotCount - 1; i >= 0; i--)
                     {
-                        pushIfDifferent(before.GetSlot(i), after.GetSlot(i), ignoreChildNode);
+                        pushIfNotReferenceEqual(stack, before.GetSlot(i), after.GetSlot(i), ignoreChildNode);
                     }
                 }
 
