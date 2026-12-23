@@ -101,3 +101,20 @@ The `config_relative_path` directives are not exposed to analyzers.
 These directives are only interpreted in global analyzer config files.
 In a regular `.editorconfig` file, `config_relative_path.*` is treated as an ordinary option key:
 the path is not resolved and the prefixed key is exposed to analyzers unchanged.
+
+## MSBuild generation
+
+`GenerateMSBuildEditorConfig` writes `<Project>.GeneratedMSBuildEditorConfig.editorconfig` from `<CompilerVisibleProperty>` and `<CompilerVisibleItemMetadata>` items.
+By default (`$(GenerateMSBuildEditorConfigFileUseRelativePaths)` = `true`):
+
+- Named sections for `<CompilerVisibleItemMetadata>` items use paths relative to the generated config file when they share a filesystem root, falling back to full paths otherwise.
+- Items marked with `ConfigRelativePath="true"` emit `config_relative_path.build_property.*` or `config_relative_path.build_metadata.*` when their evaluated value is a fully-qualified path on the same root as the generated config file:
+
+```xml
+<ItemGroup>
+  <CompilerVisibleProperty Include="ProjectDir" ConfigRelativePath="true" />
+  <CompilerVisibleItemMetadata Include="AdditionalFiles" MetadataName="RelativeDir" ConfigRelativePath="true" />
+</ItemGroup>
+```
+
+Setting `<GenerateMSBuildEditorConfigFileUseRelativePaths>false</GenerateMSBuildEditorConfigFileUseRelativePaths>` restores full paths in section headers and `build_property.*` / `build_metadata.*` entries.
