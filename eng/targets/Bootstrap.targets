@@ -1,5 +1,14 @@
 <!-- Licensed to the .NET Foundation under one or more agreements. The .NET Foundation licenses this file to you under the MIT license. See the LICENSE file in the project root for more information. -->
 <Project>
+  <!--
+    The SDK's code style analyzers can be built against a newer compiler than the bootstrap compiler, which then
+    cannot load them (CS9057/BC42506). Code style is still enforced with the SDK compiler by Correctness_Analyzers.
+    This is set here rather than in Bootstrap.props so it overrides projects that enable code style in their own props.
+  -->
+  <PropertyGroup>
+    <EnforceCodeStyleInBuild>false</EnforceCodeStyleInBuild>
+  </PropertyGroup>
+
   <Target Name="CheckBootstrapState" AfterTargets="CoreCompile">
     <ValidateBootstrap TasksAssemblyFullPath="$(RoslynTasksAssembly)" />
   </Target>
