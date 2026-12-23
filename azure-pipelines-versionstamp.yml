@@ -66,6 +66,14 @@ extends:
           persistCredentials: true
 
         - pwsh: |
+            $ErrorActionPreference = 'Stop'
+            New-Item -ItemType Directory -Force -Path "$(ComparisonDirectory)" | Out-Null
+            Set-Content -LiteralPath "$(ComparisonDirectory)\summary.md" -Value '# Version stamping comparison: did not complete' -Encoding utf8
+            Copy-Item -LiteralPath 'eng\Write-VersionStampComparisonSummary.ps1' -Destination "$(Agent.TempDirectory)\Write-VersionStampComparisonSummary.ps1"
+          displayName: Initialize comparison summary
+          condition: always()
+
+        - pwsh: |
             Write-Host "Source: $(Build.SourceBranch) @ $(Build.SourceVersion)"
             Write-Host "Build: $(Build.BuildNumber)"
             Write-Host "Reason: $(Build.Reason)"
@@ -79,18 +87,25 @@ extends:
             $ErrorActionPreference = 'Stop'
             $headers = @{ Authorization = "Bearer $env:SYSTEM_ACCESSTOKEN" }
             $api = "$(System.CollectionUri)$(System.TeamProject)/_apis/build"
-            if ($env:BUILD_TRIGGEREDBY_BUILDID -and $env:BUILD_TRIGGEREDBY_DEFINITIONID -eq '$(OfficialDefinitionId)') {
+            if ($env:BUILD_REASON -eq 'BuildCompletion') {
+              if (!$env:BUILD_TRIGGEREDBY_BUILDID -or $env:BUILD_TRIGGEREDBY_DEFINITIONID -ne '$(OfficialDefinitionId)') {
+                throw 'The completion trigger did not identify an official Roslyn build.'
+              }
               $id = $env:BUILD_TRIGGEREDBY_BUILDID
               Write-Host "Using the triggering official build $id"
-            } else {
+            } elseif ($env:BUILD_REASON -eq 'Manual') {
               $latest = Invoke-RestMethod -Headers $headers "$api/builds?definitions=$(OfficialDefinitionId)&branchName=refs/heads/main&statusFilter=completed&resultFilter=succeeded&queryOrder=finishTimeDescending&`$top=1&api-version=7.1"
               if (!$latest.count) { throw 'No successful official main build was found.' }
               $id = $latest.value[0].id
-              Write-Host "Not triggered by an official build; using the latest successful official main build $id"
+              Write-Host "Manual run: using the latest successful official main build $id"
+            } else {
+              throw "Unsupported pipeline trigger reason: $env:BUILD_REASON"
             }
             $build = Invoke-RestMethod -Headers $headers "$api/builds/$($id)?api-version=7.1"
-            if ($build.sourceBranch -ne 'refs/heads/main' -or $build.result -ne 'succeeded') {
-              throw "Official build $id is $($build.result) on $($build.sourceBranch), not a successful main build."
+            if ($build.definition.id -ne [int]'$(OfficialDefinitionId)' -or $build.status -ne 'completed' -or
+                $build.sourceBranch -ne 'refs/heads/main' -or $build.result -ne 'succeeded' -or
+                $build.sourceVersion -notmatch '^[0-9a-fA-F]{40}$') {
+              throw "Build $id is not a completed, successful official main build with a valid source commit."
             }
             Write-Host "Official build: $($build.id) ($($build.buildNumber)), $($build.sourceBranch) @ $($build.sourceVersion), finished $($build.finishTime)"
             Write-Host "##vso[task.setvariable variable=OfficialBuildId]$($build.id)"
@@ -227,6 +242,8 @@ extends:
             arguments: -CI -Stage PreSign -Configuration $(BuildConfiguration)
                        -OfficialBuildId $(OfficialBuildNumber)
                        -VisualStudioDropName "Products/$(System.TeamProject)/$(Build.Repository.Name)/main/$(OfficialBuildNumber)"
+        - pwsh: Write-Host "##vso[task.setvariable variable=VersionStampOutputsReady]true"
+          displayName: Mark stamped artifacts ready
         - task: PowerShell@2
           displayName: Compare ordinary and stamped artifacts
           inputs:
@@ -234,16 +251,70 @@ extends:
             filePath: eng/Invoke-VersionStamp.ps1
             arguments: -Mode Compare -Configuration $(BuildConfiguration)
 
+        # Official outputs are signed and use different optimization inputs. This is diagnostic
+        # only; byte differences are not evidence of a stamping regression or of equivalence.
+        - task: DownloadPipelineArtifact@2
+          displayName: Download official VSSetup
+          condition: and(succeededOrFailed(), eq(variables['VersionStampOutputsReady'], 'true'))
+          continueOnError: true
+          inputs:
+            buildType: specific
+            project: $(System.TeamProjectId)
+            definition: $(OfficialDefinitionId)
+            buildVersionToDownload: specific
+            pipelineId: $(OfficialBuildId)
+            artifactName: VSSetup
+            targetPath: $(Agent.TempDirectory)\official\VSSetup
+        - task: DownloadBuildArtifacts@1
+          displayName: Download official packages
+          condition: and(succeededOrFailed(), eq(variables['VersionStampOutputsReady'], 'true'))
+          continueOnError: true
+          inputs:
+            buildType: specific
+            project: $(System.TeamProjectId)
+            pipeline: $(OfficialDefinitionId)
+            buildVersionToDownload: specific
+            buildId: $(OfficialBuildId)
+            downloadType: single
+            artifactName: PackageArtifacts
+            downloadPath: $(Agent.TempDirectory)\official
+            checkDownloadedFiles: true
         - task: PowerShell@2
-          displayName: Write comparison summary
-          condition: always()
+          displayName: Compare official binary contents (report only)
+          condition: and(succeededOrFailed(), eq(variables['VersionStampOutputsReady'], 'true'))
+          continueOnError: true
           inputs:
             pwsh: true
-            filePath: eng/Write-VersionStampComparisonSummary.ps1
-            arguments: -EvidenceRoot "$(Build.SourcesDirectory)\artifacts\log\$(BuildConfiguration)\VersionStamp"
+            filePath: eng/Compare-OfficialVersionStampArtifacts.ps1
+            arguments: -OfficialRoot "$(Agent.TempDirectory)\official"
+                       -ArtifactsRoot "$(Build.SourcesDirectory)\artifacts"
+                       -WorkRoot "$(Agent.TempDirectory)\official-inventory"
                        -OutputDirectory "$(ComparisonDirectory)"
-                       -JobStatus "$(Agent.JobStatus)"
-                       -OfficialBuildId "$(OfficialBuildId)"
-                       -OfficialBuildNumber "$(OfficialBuildNumber)"
-                       -OfficialSourceVersion "$(OfficialSourceVersion)"
-                       -PipelineSourceVersion "$(Build.SourceVersion)"
+                       -Configuration "$(BuildConfiguration)"
+                       -DotNet "$(Build.SourcesDirectory)\.dotnet\dotnet.exe"
+                       -HostDll "$(Build.SourcesDirectory)\artifacts\tmp\versionstamp\host\VersionStamp.Host.dll"
+
+        - pwsh: |
+            $ErrorActionPreference = 'Stop'
+            $summary = "$(Agent.TempDirectory)\Write-VersionStampComparisonSummary.ps1"
+            try {
+              if (!(Test-Path -LiteralPath $summary)) {
+                throw 'The comparison summary script was not available.'
+              }
+              & $summary -EvidenceRoot "$(Build.SourcesDirectory)\artifacts\log\$(BuildConfiguration)\VersionStamp" `
+                -OutputDirectory "$(ComparisonDirectory)" -JobStatus "$(Agent.JobStatus)" `
+                -OfficialBuildId $env:OFFICIAL_BUILD_ID -OfficialBuildNumber $env:OFFICIAL_BUILD_NUMBER `
+                -OfficialSourceVersion $env:OFFICIAL_SOURCE_VERSION -PipelineSourceVersion $env:BUILD_SOURCEVERSION
+            } catch {
+              New-Item -ItemType Directory -Force -Path "$(ComparisonDirectory)" | Out-Null
+              $path = "$(ComparisonDirectory)\summary.md"
+              Set-Content -LiteralPath $path -Value "# Version stamping comparison: did not complete`n`nSummary generation failed: $($_.Exception.Message)`n`nSee pipeline logs." -Encoding utf8
+              Write-Host "##vso[task.uploadsummary]$path"
+              throw
+            }
+          displayName: Write comparison summary
+          condition: always()
+          env:
+            OFFICIAL_BUILD_ID: $(OfficialBuildId)
+            OFFICIAL_BUILD_NUMBER: $(OfficialBuildNumber)
+            OFFICIAL_SOURCE_VERSION: $(OfficialSourceVersion)

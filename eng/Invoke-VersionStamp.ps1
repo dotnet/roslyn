@@ -32,6 +32,13 @@ foreach ($component in @('packages', 'VSSetup')) {
     $components[$component] = $path
   }
 }
+if ($Mode -in @('CaptureProducers', 'Reference', 'Stamp', 'Compare')) {
+  foreach ($component in @('bin', 'packages', 'VSSetup')) {
+    if (!$components.Contains($component) -or !(Test-Path -LiteralPath $components[$component] -PathType Container)) {
+      throw "Required $component build output is missing."
+    }
+  }
+}
 [void][IO.Directory]::CreateDirectory($evidence)
 [void][IO.Directory]::CreateDirectory($scratch)
 

@@ -75,7 +75,8 @@ if ($haveEvidence) {
 
 $allCompared = @($comparisons | Where-Object Status -eq 'not compared').Count -eq 0
 $equivalent = $allCompared -and @($comparisons | Where-Object Status -eq 'DIFFERENT').Count -eq 0
-$verdict = if ($equivalent -and $JobStatus -eq 'Succeeded') { 'PASS' } elseif ($equivalent) { "COMPARED EQUIVALENT, but the job status is $JobStatus" } else { 'FAIL' }
+$verdict = if ($equivalent -and $JobStatus -in @('Succeeded', 'SucceededWithIssues')) { 'PASS' } elseif ($equivalent) { "COMPARED EQUIVALENT, but the job status is $JobStatus" } else { 'FAIL' }
+$officialReport = Read-Json (Join-Path $OutputDirectory 'official-comparison.json')
 
 $md = [Text.StringBuilder]::new()
 [void]$md.AppendLine("# Version stamping comparison: $verdict")
@@ -88,6 +89,26 @@ $md = [Text.StringBuilder]::new()
 [void]$md.AppendLine('|---|---|---|---|---|')
 foreach ($c in $comparisons) {
   [void]$md.AppendLine("| $($c.Component) | $($c.Status) | $($c.Leaves) | $($c.Differences.Count) | $($c.Accepted) |")
+}
+[void]$md.AppendLine()
+[void]$md.AppendLine('## Official artifacts (report only)')
+[void]$md.AppendLine()
+if ($officialReport) {
+  [void]$md.AppendLine('Raw binary hashes are not an equivalence verdict: official signing and optimization inputs differ.')
+  [void]$md.AppendLine()
+  [void]$md.AppendLine('| Artifact | Status | Identical | Different | Official only | Shadow only |')
+  [void]$md.AppendLine('|---|---|---|---|---|---|')
+  foreach ($artifact in $officialReport.artifacts) {
+    [void]$md.AppendLine("| $($artifact.artifact) | $($artifact.status) | $($artifact.identical) | $($artifact.different) | $($artifact.officialOnly) | $($artifact.shadowOnly) |")
+  }
+  foreach ($artifact in $officialReport.artifacts | Where-Object status -eq 'unavailable') {
+    [void]$md.AppendLine()
+    [void]$md.AppendLine("$($artifact.artifact): $($artifact.reason)")
+  }
+  [void]$md.AppendLine()
+  [void]$md.AppendLine('See `official-comparison.json` for counts and example paths; inventory logs describe any failures.')
+} else {
+  [void]$md.AppendLine('Not run or no report produced. See the pipeline logs.')
 }
 if ($stamps) {
   [void]$md.AppendLine()
@@ -117,7 +138,7 @@ foreach ($c in $comparisons | Where-Object { $_.Differences.Count }) {
 }
 if (!$haveEvidence) {
   [void]$md.AppendLine()
-  [void]$md.AppendLine('No evidence was produced; the run failed before the first build. See the pipeline logs.')
+  [void]$md.AppendLine('No comparison evidence was produced. See the pipeline logs.')
 }
 
 $summaryPath = Join-Path $OutputDirectory 'summary.md'
