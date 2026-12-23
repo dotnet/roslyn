@@ -135,8 +135,87 @@ parameters:
     default:
       name: $(PoolName)
       demands: ImageOverride -equals $(Vs2026PreviewQueueName)
+  - name: EnableBuildXL
+    displayName: Build the repository with BuildXL in separate Windows legs
+    type: boolean
+    default: false
+  - name: MeasureWindowsRestore
+    displayName: Compare cold and warm NuGet package restore on Windows
+    type: boolean
+    default: false
 
 stages:
+- ${{ if eq(parameters.MeasureWindowsRestore, true) }}:
+  - stage: Windows_Restore_Experiment
+    dependsOn: []
+    jobs:
+    - job: Compare_Restore
+      timeoutInMinutes: 25
+      pool: ${{ parameters.vs2026PreviewPool }}
+      steps:
+      - template: eng/pipelines/checkout-windows-task.yml
+      - task: PowerShell@2
+        displayName: Prepare restore agent and SDK
+        inputs:
+          filePath: eng/build.ps1
+          arguments: -configuration Release -prepareMachine -ci -msbuildEngine dotnet
+      - pwsh: |
+          $sdk = & dotnet --version
+          if ($LASTEXITCODE -ne 0 -or $sdk -ne (Get-Content -LiteralPath global.json -Raw | ConvertFrom-Json).tools.dotnet) {
+            throw 'The restore experiment requires the SDK pinned by global.json.'
+          }
+
+          $scratch = Join-Path $env:AGENT_TEMPDIRECTORY "roslyn-restore-$env:BUILD_BUILDID-$env:SYSTEM_JOBATTEMPT"
+          $results = Join-Path $env:BUILD_ARTIFACTSTAGINGDIRECTORY 'restore-experiment'
+          New-Item -ItemType Directory -Path $scratch, $results | Out-Null
+          Write-Host '##vso[task.setvariable variable=RestoreExperimentHasEvidence]true'
+          $env:NUGET_PACKAGES = Join-Path $scratch 'packages'
+          $env:NUGET_FALLBACK_PACKAGES = $null
+          $samples = foreach ($scenario in @('cold-packages', 'warm-packages')) {
+            # Keep the package folder, but use fresh HTTP cache and restore outputs in both samples.
+            $env:NUGET_HTTP_CACHE_PATH = Join-Path $scratch "http-$scenario"
+            $artifacts = Join-Path $scratch $scenario
+            $watch = [Diagnostics.Stopwatch]::StartNew()
+            & dotnet msbuild Roslyn.slnx /t:Restore /nologo /nr:false /m /v:minimal /warnAsError `
+              '/warnNotAsError:NU1901;NU1902;NU1903;NU1904' '/p:AdditionalWarningsNotAsErrors=NU1901%3BNU1902%3BNU1903%3BNU1904' `
+              /p:Configuration=Release /p:ContinuousIntegrationBuild=true /p:TreatWarningsAsErrors=true `
+              /p:UsingToolVSSDK=false /p:GenerateSatelliteAssemblies=false /p:DeployExtension=false `
+              /p:RestoreFallbackFolders= /p:RestoreAdditionalProjectFallbackFolders= "/p:ArtifactsDir=$artifacts\" `
+              "/bl:$results\$scenario.binlog" | Out-Host
+            $exitCode = $LASTEXITCODE
+            $watch.Stop()
+            if ($exitCode -ne 0) {
+              throw "$scenario restore failed (exit $exitCode)."
+            }
+
+            $assets = @(Get-ChildItem -LiteralPath $artifacts -Filter project.assets.json -File -Recurse)
+            if ($assets.Count -eq 0) {
+              throw "$scenario restore did not generate assets files in its fresh output directory."
+            }
+
+            $sample = [ordered]@{
+              Scenario = $scenario
+              SourceVersion = $env:BUILD_SOURCEVERSION
+              Sdk = $sdk
+              RestoreSeconds = [Math]::Round($watch.Elapsed.TotalSeconds, 3)
+              AssetsFiles = $assets.Count
+              PackageCount = @(Get-ChildItem -LiteralPath $env:NUGET_PACKAGES -Filter .nupkg.metadata -Force -File -Recurse).Count
+            }
+            $sample | ConvertTo-Json -Compress | Tee-Object -FilePath (Join-Path $results "$scenario.json") | Out-Host
+            $sample
+          }
+          if ($samples[0].AssetsFiles -ne $samples[1].AssetsFiles -or
+              $samples[0].PackageCount -eq 0 -or $samples[0].PackageCount -ne $samples[1].PackageCount) {
+            throw 'The cold and warm samples did not restore equivalent project and package counts.'
+          }
+        displayName: Measure solution restore with cold and warm packages
+      - task: PublishPipelineArtifact@1
+        displayName: Publish restore timings and binlogs
+        condition: and(succeededOrFailed(), eq(variables.RestoreExperimentHasEvidence, 'true'))
+        inputs:
+          targetPath: $(Build.ArtifactStagingDirectory)\restore-experiment
+          artifact: restore-experiment-$(System.JobAttempt)
+
 - stage: Windows_Debug_Build
   dependsOn: []
   jobs:
@@ -162,6 +241,19 @@ stages:
       poolParameters: ${{ parameters.vs2026PreviewPool }}
       restoreArguments: -msbuildEngine dotnet /p:UsingToolVSSDK=false /p:GenerateSatelliteAssemblies=false
       buildArguments: -msbuildEngine dotnet /p:UsingToolVSSDK=false /p:GenerateSatelliteAssemblies=false /p:PublishReadyToRun=false
+
+- ${{ if eq(parameters.EnableBuildXL, true) }}:
+  - stage: Windows_BuildXL
+    dependsOn: []
+    jobs:
+    - template: eng/pipelines/build-buildxl-windows-job.yml
+      parameters:
+        configuration: Debug
+        poolParameters: ${{ parameters.vs2026PreviewPool }}
+    - template: eng/pipelines/build-buildxl-windows-job.yml
+      parameters:
+        configuration: Release
+        poolParameters: ${{ parameters.vs2026PreviewPool }}
 
 - stage: Unix_Build
   dependsOn: []
