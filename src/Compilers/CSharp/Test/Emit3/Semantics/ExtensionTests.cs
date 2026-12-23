@@ -49205,7 +49205,6 @@ public static class E
     }
 }
 """;
-        // Tracked by https://github.com/dotnet/roslyn/issues/37238 : need to track and enforce NotNullIfNotNull on properties/indexers
 
         var comp = CreateCompilation(src, targetFramework: TargetFramework.Net90);
         comp.VerifyEmitDiagnostics(
@@ -49236,8 +49235,10 @@ class C
 }
 """;
         comp = CreateCompilation(src, targetFramework: TargetFramework.Net90);
-        // Tracked by https://github.com/dotnet/roslyn/issues/37238 : indexers lack support for NotNullIfNotNull
-        comp.VerifyEmitDiagnostics();
+        comp.VerifyEmitDiagnostics(
+            // (13,17): warning CS8825: Return value must be non-null because parameter 'o' is non-null.
+            //                 return null; // 1
+            Diagnostic(ErrorCode.WRN_ReturnNotNullIfNotNull, "return null;").WithArguments("o").WithLocation(13, 17));
     }
 
     [Fact]

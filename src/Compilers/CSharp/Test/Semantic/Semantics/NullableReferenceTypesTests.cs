@@ -34513,8 +34513,6 @@ class C2
         [WorkItem(37903, "https://github.com/dotnet/roslyn/issues/37903")]
         public void NotNullIfNotNull_Indexer_OptionalParameters()
         {
-            // NOTE: NotNullIfNotNullAttribute is not supported on indexers.
-            // But we want to make sure we don't trip asserts related to analysis of NotNullIfNotNullAttribute.
             var source = @"
 using System.Diagnostics.CodeAnalysis;
 public class C
@@ -34524,23 +34522,17 @@ public class C
 
     void M2()
     {
-        _ = this[0].ToString(); // 1
-        _ = this[0, null].ToString(); // 2
-        _ = this[0, ""world""].ToString(); // 3
+        _ = this[0].ToString();
+        _ = this[0, null].ToString(); // 1
+        _ = this[0, ""world""].ToString();
     }
 }
 ";
             var comp = CreateNullableCompilation(new[] { NotNullIfNotNullAttributeDefinition, source });
             comp.VerifyDiagnostics(
-                // (10,13): warning CS8602: Dereference of a possibly null reference.
-                //         _ = this[0].ToString(); // 1
-                Diagnostic(ErrorCode.WRN_NullReferenceReceiver, "this[0]").WithLocation(10, 13),
                 // (11,13): warning CS8602: Dereference of a possibly null reference.
-                //         _ = this[0, null].ToString(); // 2
-                Diagnostic(ErrorCode.WRN_NullReferenceReceiver, "this[0, null]").WithLocation(11, 13),
-                // (12,13): warning CS8602: Dereference of a possibly null reference.
-                //         _ = this[0, "world"].ToString(); // 3
-                Diagnostic(ErrorCode.WRN_NullReferenceReceiver, @"this[0, ""world""]").WithLocation(12, 13));
+                //         _ = this[0, null].ToString(); // 1
+                Diagnostic(ErrorCode.WRN_NullReferenceReceiver, "this[0, null]").WithLocation(11, 13));
         }
 
         [Fact]
