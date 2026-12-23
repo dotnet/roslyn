@@ -47,12 +47,17 @@ internal static class SignatureHelpUtilities
 
     public static SignatureHelpState? GetSignatureHelpState(BaseArgumentListSyntax argumentList, int position)
     {
-        return CommonSignatureHelpUtilities.GetSignatureHelpState(
+        var state = CommonSignatureHelpUtilities.GetSignatureHelpState(
             argumentList, position,
             s_getBaseArgumentListOpenToken,
             s_getBaseArgumentListCloseToken,
             s_getBaseArgumentListArgumentsWithSeparators,
             s_getBaseArgumentListNames);
+
+        if (state is null || IsPositionInAnonymousFunctionBlock(argumentList, position))
+            return null;
+
+        return state;
     }
 
     internal static SignatureHelpState? GetSignatureHelpState(TypeArgumentListSyntax argumentList, int position)
@@ -138,5 +143,26 @@ internal static class SignatureHelpUtilities
             triggerCharacters.Contains(token.ValueText[0]) &&
             token.Parent is ArgumentListSyntax &&
             token.Parent.Parent is TSyntaxNode;
+    }
+
+    private static bool IsPositionInAnonymousFunctionBlock(BaseArgumentListSyntax argumentList, int position)
+    {
+        if (!argumentList.FullSpan.Contains(position))
+            return false;
+
+        // Only look at anonymous functions inside this argument list.  An invocation that is itself inside a lambda
+        // body must still get signature help.
+        var token = argumentList.FindToken(position);
+        for (var node = token.Parent; node != null && node != argumentList; node = node.Parent)
+        {
+            if (node is AnonymousFunctionExpressionSyntax { Block: { } block } &&
+                position >= block.OpenBraceToken.Span.End &&
+                (block.CloseBraceToken.IsMissing || position <= block.CloseBraceToken.SpanStart))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 }
