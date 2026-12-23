@@ -67,6 +67,10 @@ internal static class NativeMethods
     [DllImport(User32, SetLastError = true)]
     public static extern IntPtr GetParent(IntPtr hWnd);
 
+    [DllImport(User32)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool IsChild(IntPtr hWndParent, IntPtr hWnd);
+
     [DllImport(User32, CharSet = CharSet.Unicode)]
     public static extern int GetSystemMetrics(int nIndex);
 
