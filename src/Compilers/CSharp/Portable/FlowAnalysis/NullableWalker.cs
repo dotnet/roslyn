@@ -4685,6 +4685,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                 symbol = reinferenceResult.Member;
                 argumentResults = reinferenceResult.Results;
                 argumentsCompletion = reinferenceResult.Completion;
+                bool returnNotNull = reinferenceResult.ReturnNotNull;
 
                 InitializerCompletionAfterUpdatedSymbol? initializationCompletion = null;
                 if (objectInitializer.MemberSymbol is not null)
@@ -4692,7 +4693,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                     Debug.Assert(symbol is not null);
                     if (node.Right is BoundObjectInitializerExpressionBase initializer)
                     {
-                        initializationCompletion = visitNestedInitializer(containingSlot, containingType, symbol, initializer, delayCompletionForType);
+                        initializationCompletion = visitNestedInitializer(containingSlot, containingType, symbol, initializer, returnNotNull, delayCompletionForType);
                     }
                     else
                     {
@@ -4745,13 +4746,16 @@ namespace Microsoft.CodeAnalysis.CSharp
                         argumentResults = argumentResults.SetItem(0, new VisitResult(containingType, NullableAnnotation.NotAnnotated, NullableFlowState.NotNull));
                     }
 
+                    bool returnNotNull = false;
                     if (argumentsCompletion is not null)
                     {
-                        (symbol, _, _) = argumentsCompletion(argumentResults, parameters, member: symbol);
+                        var completionResult = argumentsCompletion(argumentResults, parameters, member: symbol);
+                        symbol = completionResult.member;
+                        returnNotNull = completionResult.returnNotNull;
                     }
 
                     Debug.Assert(initializationCompletion is null || symbol is not null);
-                    initializationCompletion?.Invoke(containingSlot, symbol!);
+                    initializationCompletion?.Invoke(containingSlot, symbol!, returnNotNull);
 
                     var result = setAnalyzedNullability(node, objectInitializer, symbol, argumentResults, argumentsCompletion: null, initializationCompletion: null, delayCompletionForType: false);
                     Debug.Assert(result is null);
@@ -4763,19 +4767,20 @@ namespace Microsoft.CodeAnalysis.CSharp
                 return (containingSlot < 0 || !IsSlotMember(containingSlot, symbol)) ? -1 : GetOrCreateSlot(symbol, containingSlot);
             }
 
-            InitializerCompletionAfterUpdatedSymbol? visitNestedInitializer(int containingSlot, TypeSymbol containingType, Symbol symbol, BoundObjectInitializerExpressionBase initializer, bool delayCompletionForType)
+            InitializerCompletionAfterUpdatedSymbol? visitNestedInitializer(int containingSlot, TypeSymbol containingType, Symbol symbol, BoundObjectInitializerExpressionBase initializer, bool returnNotNull, bool delayCompletionForType)
             {
                 int slot = getOrCreateSlot(containingSlot, symbol);
                 Debug.Assert(!delayCompletionForType || slot == -1);
+                setReturnNotNullState(slot, returnNotNull);
 
                 InitializerCompletionAfterTargetType? nestedCompletion = VisitObjectCreationInitializer(slot, GetTypeOrReturnType(symbol), initializer, delayCompletionForType);
 
-                return completeNestedInitializerAnalysis(symbol, initializer, slot, nestedCompletion, delayCompletionForType);
+                return completeNestedInitializerAnalysis(symbol, initializer, slot, nestedCompletion, returnNotNull, delayCompletionForType);
             }
 
             InitializerCompletionAfterUpdatedSymbol? completeNestedInitializerAnalysis(
                 Symbol symbol, BoundObjectInitializerExpressionBase initializer, int slot, InitializerCompletionAfterTargetType? nestedCompletion,
-                bool delayCompletionForType)
+                bool returnNotNull, bool delayCompletionForType)
             {
                 if (delayCompletionForType)
                 {
@@ -4783,6 +4788,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                 }
 
                 Debug.Assert(nestedCompletion is null);
+                setReturnNotNullState(slot, returnNotNull);
 
                 if (slot >= 0 && !initializer.Initializers.IsEmpty)
                 {
@@ -4797,12 +4803,20 @@ namespace Microsoft.CodeAnalysis.CSharp
 
             InitializerCompletionAfterUpdatedSymbol? completeNestedInitializerAnalysisAsContinuation(BoundObjectInitializerExpressionBase initializer, InitializerCompletionAfterTargetType? nestedCompletion)
             {
-                return (int containingSlot, Symbol symbol) =>
+                return (int containingSlot, Symbol symbol, bool returnNotNull) =>
                 {
                     int slot = getOrCreateSlot(containingSlot, symbol);
-                    completeNestedInitializerAnalysis(symbol, initializer, slot, nestedCompletion: null, delayCompletionForType: false);
+                    completeNestedInitializerAnalysis(symbol, initializer, slot, nestedCompletion: null, returnNotNull, delayCompletionForType: false);
                     nestedCompletion?.Invoke(slot, GetTypeOrReturnType(symbol));
                 };
+            }
+
+            void setReturnNotNullState(int slot, bool returnNotNull)
+            {
+                if (slot >= 0 && returnNotNull)
+                {
+                    SetState(ref State, slot, NullableFlowState.NotNull);
+                }
             }
 
             InitializerCompletionAfterUpdatedSymbol? visitMemberAssignment(BoundAssignmentOperator node, int containingSlot, Symbol symbol, bool delayCompletionForType, Func<TypeWithAnnotations, TypeWithState>? conversionCompletion = null)
@@ -4843,7 +4857,7 @@ namespace Microsoft.CodeAnalysis.CSharp
 
             InitializerCompletionAfterUpdatedSymbol? visitMemberAssignmentAsContinuation(BoundAssignmentOperator node, Func<TypeWithAnnotations, TypeWithState> conversionCompletion)
             {
-                return (int containingSlot, Symbol symbol) =>
+                return (int containingSlot, Symbol symbol, bool _) =>
                 {
                     var result = visitMemberAssignment(node, containingSlot, symbol, delayCompletionForType: false, conversionCompletion);
                     Debug.Assert(result is null);
@@ -7666,7 +7680,7 @@ namespace Microsoft.CodeAnalysis.CSharp
         private delegate (TMember? member, ImmutableArray<VisitResult> conversionResults, bool returnNotNull) ArgumentsCompletionDelegate<TMember>(ImmutableArray<VisitResult> argumentResults, ImmutableArray<ParameterSymbol> parametersOpt, TMember? member) where TMember : Symbol;
 
         private delegate void InitializerCompletionAfterTargetType(int containingSlot, TypeSymbol containingType);
-        private delegate void InitializerCompletionAfterUpdatedSymbol(int containingSlot, Symbol updatedSymbol);
+        private delegate void InitializerCompletionAfterUpdatedSymbol(int containingSlot, Symbol updatedSymbol, bool returnNotNull);
 
         private readonly struct ReinferenceResult<TMember>(TMember? member, ImmutableArray<VisitResult> results, ImmutableArray<VisitResult> conversionResultsOpt,
             bool returnNotNull, ArgumentsCompletionDelegate<TMember>? completion)

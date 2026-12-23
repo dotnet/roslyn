@@ -14889,6 +14889,38 @@ public static class E
     }
 
     [Fact]
+    public void Nullability_ObjectInitializer_22()
+    {
+        var src = """
+#nullable enable
+
+_ = new C { ["non-null"] = { Field = 1 } };
+_ = new C { [null] = { Field = 2 } };
+C c1 = new() { ["non-null"] = { Field = 3 } };
+C c2 = new() { [null] = { Field = 4 } };
+_ = (c1, c2);
+
+class C
+{
+    [property: System.Diagnostics.CodeAnalysis.NotNullIfNotNull(nameof(key))]
+    public D? this[string? key] { get => throw null!; set { } }
+}
+
+class D
+{
+    public int Field { get; set; }
+}
+""";
+        CreateCompilation(src, targetFramework: TargetFramework.Net100).VerifyEmitDiagnostics(
+            // (4,22): warning CS8670: Object or collection initializer implicitly dereferences possibly null member 'C.this[string?]'.
+            // _ = new C { [null] = { Field = 2 } };
+            Diagnostic(ErrorCode.WRN_NullReferenceInitializer, "{ Field = 2 }").WithArguments("C.this[string?]").WithLocation(4, 22),
+            // (6,25): warning CS8670: Object or collection initializer implicitly dereferences possibly null member 'C.this[string?]'.
+            // C c2 = new() { [null] = { Field = 4 } };
+            Diagnostic(ErrorCode.WRN_NullReferenceInitializer, "{ Field = 4 }").WithArguments("C.this[string?]").WithLocation(6, 25));
+    }
+
+    [Fact]
     public void Nullability_Increment_01()
     {
         string source = """
