@@ -6087,6 +6087,63 @@ Documentation("This example shows how to specify the GenericClass<T> cref.",
                   Not_A_Class_But_Still_Displayed
                 """));
 
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/1515")]
+    public Task QuickInfoExceptionsWithText()
+        => TestAsync(
+            """
+            using System;
+
+            class TestClass
+            {
+                /// <exception cref="ArgumentNullException"><paramref name="s"/> is null.</exception>
+                /// <exception cref="ArgumentException">The <c>s</c> is empty.</exception>
+                /// <exception cref="ArgumentException">The <see cref="string"/> is too long.</exception>
+                /// <exception cref="InvalidOperationException">
+                ///     Something went wrong.
+                /// </exception>
+                /// <exception cref="NotSupportedException"></exception>
+                void M(string s)
+                {
+                    M$$(s);
+                }
+            }
+            """,
+            Exceptions($"""
+
+                {WorkspacesResources.Exceptions_colon}
+                  ArgumentNullException: s is null.
+                  ArgumentException: The s is empty.
+                  ArgumentException: The string is too long.
+                  InvalidOperationException: Something went wrong.
+                  NotSupportedException
+                """));
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/1515")]
+    public Task QuickInfoExceptionsWithParagraphs()
+        => TestAsync(
+            """
+            using System;
+
+            class TestClass
+            {
+                /// <exception cref="ArgumentException">
+                /// <para>The first reason.</para>
+                /// <para>The second reason.</para>
+                /// </exception>
+                void M()
+                {
+                    M$$();
+                }
+            }
+            """,
+            Exceptions($"""
+
+                {WorkspacesResources.Exceptions_colon}
+                  ArgumentException: The first reason.
+
+                The second reason.
+                """));
+
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/23307")]
     public Task QuickInfoCapturesOnLocalFunction()
         => TestAsync("""

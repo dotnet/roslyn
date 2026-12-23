@@ -994,7 +994,7 @@ internal static partial class ProtocolConversions
 
         using var markdownBuilder = new MarkdownContentBuilder();
         string? codeFence = null;
-        foreach (var taggedText in tags)
+        foreach (var taggedText in MergeAdjacentStrongText(tags))
         {
             switch (taggedText.Tag)
             {
@@ -1071,6 +1071,32 @@ internal static partial class ProtocolConversions
             // to render a single-spaced line break.
             markdownBuilder.Append("  ");
             markdownBuilder.AppendLine();
+        }
+
+        // Bold text made of several parts, like a qualified type name, has to be one **...** run.
+        // Separate runs would give **System****.****Exception**, which markdown does not show as bold.
+        static ImmutableArray<TaggedText> MergeAdjacentStrongText(ImmutableArray<TaggedText> tags)
+        {
+            using var _ = ArrayBuilder<TaggedText>.GetInstance(tags.Length, out var result);
+            foreach (var taggedText in tags)
+            {
+                if (result.Count > 0 && CanMerge(result[^1]) && CanMerge(taggedText))
+                {
+                    var previous = result[^1];
+                    result[^1] = new TaggedText(previous.Tag, previous.Text + taggedText.Text, TaggedTextStyle.Strong, navigationTarget: null, navigationHint: null);
+                }
+                else
+                {
+                    result.Add(taggedText);
+                }
+            }
+
+            return result.ToImmutableAndClear();
+
+            static bool CanMerge(TaggedText taggedText)
+                => taggedText.Style == TaggedTextStyle.Strong
+                    && taggedText.Tag is not (TextTags.LineBreak or TextTags.CodeBlockStart or TextTags.CodeBlockEnd or TextTags.ContainerStart or TextTags.ContainerEnd)
+                    && (string.IsNullOrEmpty(taggedText.NavigationHint) || taggedText.NavigationHint != taggedText.NavigationTarget);
         }
 
         static string GetCodeBlockLanguageName(string language)

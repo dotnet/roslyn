@@ -48,8 +48,9 @@ internal sealed class HoverHandler : ILspServiceDocumentRequestHandler<TextDocum
         var supportsVSExtensions = clientCapabilities.HasVisualStudioLspCapability();
         var supportsMarkdown = clientCapabilities?.TextDocument?.Hover?.ContentFormat?.Contains(MarkupKind.Markdown) == true;
         var supportsCSharpDeclarationMarkers = SupportsCSharpDeclarationMarkers(clientCapabilities);
+        var supportsCollapsibleExceptions = SupportsCollapsibleExceptions(clientCapabilities);
 
-        return await GetHoverAsync(document, linePosition, _globalOptions, supportsVSExtensions, supportsMarkdown, supportsCSharpDeclarationMarkers, cancellationToken).ConfigureAwait(false);
+        return await GetHoverAsync(document, linePosition, _globalOptions, supportsVSExtensions, supportsMarkdown, supportsCSharpDeclarationMarkers, supportsCollapsibleExceptions, cancellationToken).ConfigureAwait(false);
     }
 
     // Used by the LSIF Generator
@@ -63,12 +64,16 @@ internal sealed class HoverHandler : ILspServiceDocumentRequestHandler<TextDocum
         var supportsVSExtensions = clientCapabilities.HasVisualStudioLspCapability();
         var supportsMarkdown = clientCapabilities?.TextDocument?.Hover?.ContentFormat?.Contains(MarkupKind.Markdown) == true;
         var supportsCSharpDeclarationMarkers = SupportsCSharpDeclarationMarkers(clientCapabilities);
+        var supportsCollapsibleExceptions = SupportsCollapsibleExceptions(clientCapabilities);
 
-        return GetHoverAsync(document, position, options, supportsVSExtensions, supportsMarkdown, supportsCSharpDeclarationMarkers, cancellationToken);
+        return GetHoverAsync(document, position, options, supportsVSExtensions, supportsMarkdown, supportsCSharpDeclarationMarkers, supportsCollapsibleExceptions, cancellationToken);
     }
 
     internal static bool SupportsCSharpDeclarationMarkers(ClientCapabilities? clientCapabilities)
         => clientCapabilities?.TextDocument?.Hover is RoslynHoverSetting { SupportsCSharpDeclarationMarkers: true };
+
+    internal static bool SupportsCollapsibleExceptions(ClientCapabilities? clientCapabilities)
+        => clientCapabilities?.TextDocument?.Hover is RoslynHoverSetting { SupportsCollapsibleExceptions: true };
 
     internal static async Task<Hover?> GetHoverAsync(
         Document document,
@@ -77,6 +82,7 @@ internal sealed class HoverHandler : ILspServiceDocumentRequestHandler<TextDocum
         bool supportsVSExtensions,
         bool supportsMarkdown,
         bool supportsCSharpDeclarationMarkers,
+        bool supportsCollapsibleExceptions,
         CancellationToken cancellationToken)
     {
         var position = await document
@@ -86,7 +92,7 @@ internal sealed class HoverHandler : ILspServiceDocumentRequestHandler<TextDocum
         var options = globalOptions.GetSymbolDescriptionOptions(document.Project.Language);
 
         return await GetHoverAsync(
-            document, position, options, supportsVSExtensions, supportsMarkdown, supportsCSharpDeclarationMarkers, cancellationToken).ConfigureAwait(false);
+            document, position, options, supportsVSExtensions, supportsMarkdown, supportsCSharpDeclarationMarkers, supportsCollapsibleExceptions, cancellationToken).ConfigureAwait(false);
     }
 
     private static async Task<Hover?> GetHoverAsync(
@@ -96,6 +102,7 @@ internal sealed class HoverHandler : ILspServiceDocumentRequestHandler<TextDocum
         bool supportsVSExtensions,
         bool supportsMarkdown,
         bool supportsCSharpDeclarationMarkers,
+        bool supportsCollapsibleExceptions,
         CancellationToken cancellationToken)
     {
         // Get the quick info service to compute quick info.
@@ -107,7 +114,7 @@ internal sealed class HoverHandler : ILspServiceDocumentRequestHandler<TextDocum
 
         return supportsVSExtensions
             ? await CreateVsHoverAsync(document, info, options, cancellationToken).ConfigureAwait(false)
-            : await CreateDefaultHoverAsync(document, info, supportsMarkdown, supportsCSharpDeclarationMarkers, cancellationToken).ConfigureAwait(false);
+            : await CreateDefaultHoverAsync(document, info, supportsMarkdown, supportsCSharpDeclarationMarkers, supportsCollapsibleExceptions, cancellationToken).ConfigureAwait(false);
     }
 
     private static async Task<VSInternalHover> CreateVsHoverAsync(
@@ -137,9 +144,10 @@ internal sealed class HoverHandler : ILspServiceDocumentRequestHandler<TextDocum
     }
 
     private static async Task<Hover> CreateDefaultHoverAsync(
-        TextDocument document, QuickInfoItem info, bool supportsMarkdown, bool supportsCSharpDeclarationMarkers, CancellationToken cancellationToken)
+        TextDocument document, QuickInfoItem info, bool supportsMarkdown, bool supportsCSharpDeclarationMarkers, bool supportsCollapsibleExceptions, CancellationToken cancellationToken)
     {
         var markDeclarations = supportsMarkdown && supportsCSharpDeclarationMarkers && document.Project.Language == LanguageNames.CSharp;
+        var markExceptions = supportsMarkdown && supportsCollapsibleExceptions;
 
         // Insert line breaks in between sections to ensure we get double spacing between sections.
         ImmutableArray<TaggedText> tags = [
@@ -153,6 +161,13 @@ internal sealed class HoverHandler : ILspServiceDocumentRequestHandler<TextDocum
                 {
                     // Opt declaration blocks into the C# TextMate hover grammar without changing documentation examples.
                     parts = parts.Insert(1, new TaggedText(TextTags.Text, "\u200B"));
+                }
+
+                if (markExceptions && s.Kind == QuickInfoSectionKinds.Exception)
+                {
+                    // Let the client show the exceptions collapsed. The start marker goes right before the header.
+                    var headerIndex = parts.TakeWhile(p => p.Tag == TextTags.LineBreak).Count();
+                    parts = parts.Insert(headerIndex, new TaggedText(TextTags.Text, "\u200C")).Add(new TaggedText(TextTags.Text, "\u200C"));
                 }
 
                 return parts.Add(new TaggedText(TextTags.LineBreak, Environment.NewLine));

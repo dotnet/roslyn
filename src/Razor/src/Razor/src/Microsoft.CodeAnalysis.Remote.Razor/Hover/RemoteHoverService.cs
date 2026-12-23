@@ -75,6 +75,7 @@ internal sealed class RemoteHoverService(in ServiceArgs args) : RazorDocumentSer
                 clientCapabilities.SupportsVisualStudioExtensions(),
                 clientCapabilities.SupportsMarkdown(),
                 HoverHandler.SupportsCSharpDeclarationMarkers(clientCapabilities),
+                HoverHandler.SupportsCollapsibleExceptions(clientCapabilities),
                 cancellationToken).ConfigureAwait(false);
 
             // Roslyn couldn't provide a hover, so we're done.

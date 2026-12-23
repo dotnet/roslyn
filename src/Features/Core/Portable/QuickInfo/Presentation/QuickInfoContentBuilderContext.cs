@@ -11,10 +11,16 @@ internal sealed class QuickInfoContentBuilderContext(
     Document document,
     ClassificationOptions classificationOptions,
     LineFormattingOptions lineFormattingOptions,
-    INavigationActionFactory? navigationActionFactory)
+    INavigationActionFactory? navigationActionFactory,
+    bool collapsibleExceptions = false)
 {
     public Document Document { get; } = document;
     public ClassificationOptions ClassificationOptions { get; } = classificationOptions;
     public LineFormattingOptions LineFormattingOptions { get; } = lineFormattingOptions;
     public INavigationActionFactory? NavigationActionFactory { get; } = navigationActionFactory;
+
+    /// <summary>
+    /// Whether to put the exceptions section in a <see cref="QuickInfoCollapsibleElement"/>.
+    /// </summary>
+    public bool CollapsibleExceptions { get; } = collapsibleExceptions;
 }
