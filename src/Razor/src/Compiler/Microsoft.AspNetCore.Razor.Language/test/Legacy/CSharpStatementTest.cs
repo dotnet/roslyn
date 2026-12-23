@@ -287,6 +287,18 @@ C();
     }
 
     [Fact]
+    public void UsingEscapedTypeAlias()
+    {
+        ParseDocumentTest("@using @class = System.String");
+    }
+
+    [Fact]
+    public void UsingEscapedTupleTypeAlias()
+    {
+        ParseDocumentTest("@using @class = (int, int)");
+    }
+
+    [Fact]
     public void DoStatement()
     {
         ParseDocumentTest("@do { foo(); } while(true);");

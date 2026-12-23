@@ -1,0 +1,25 @@
+﻿RazorDocument - [0..26)::26 - [@using @class = (int, int)]
+    MarkupBlock - [0..26)::26
+        MarkupTextLiteral - [0..0)::0 - [] - Gen<Markup>
+            Marker;[];
+        CSharpCodeBlock - [0..26)::26
+            RazorUsingDirective - [0..26)::26
+                CSharpTransition - [0..1)::1 - Gen<None>
+                    Transition;[@];
+                RazorDirectiveBody - [1..26)::25
+                    CSharpStatementLiteral - [1..26)::25 - [using @class = (int, int)] - Gen<Import: @class = (int, int);>
+                        Keyword;[using];
+                        Whitespace;[ ];
+                        Identifier;[@class];
+                        Whitespace;[ ];
+                        Assign;[=];
+                        Whitespace;[ ];
+                        LeftParenthesis;[(];
+                        Keyword;[int];
+                        Comma;[,];
+                        Whitespace;[ ];
+                        Keyword;[int];
+                        RightParenthesis;[)];
+        MarkupTextLiteral - [26..26)::0 - [] - Gen<Markup>
+            Marker;[];
+    EndOfFile;[];
