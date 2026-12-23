@@ -33693,6 +33693,44 @@ class D
         }
 
         [Fact]
+        public void NotNullIfNotNull_Return_Indexer_ConstructedGeneric()
+        {
+            var libSource = """
+#nullable enable
+using System.Diagnostics.CodeAnalysis;
+public class C<T> where T : class
+{
+    [NotNullIfNotNull(nameof(p))]
+    public T? this[T? p] => p;
+}
+""";
+            var source = """
+#nullable enable
+class D
+{
+    static void M(C<string> c)
+    {
+        c["non-null"].ToString();
+        c[null].ToString();
+    }
+}
+""";
+            var expected = new[]
+            {
+                // (7,9): warning CS8602: Dereference of a possibly null reference.
+                //         c[null].ToString();
+                Diagnostic(ErrorCode.WRN_NullReferenceReceiver, "c[null]").WithLocation(7, 9)
+            };
+
+            var lib = CreateNullableCompilation(new[] { NotNullIfNotNullAttributeDefinition, libSource });
+            var comp = CreateNullableCompilation(source, references: new[] { lib.EmitToImageReference() });
+            comp.VerifyDiagnostics(expected);
+
+            var comp2 = CreateNullableCompilation(new[] { source, libSource, NotNullIfNotNullAttributeDefinition });
+            comp2.VerifyDiagnostics(expected);
+        }
+
+        [Fact]
         public void NotNullIfNotNull_Indexer_OutParameter()
         {
             var source =
