@@ -65,6 +65,8 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
 
         internal virtual ImmutableArray<string> NotNullWhenFalseMembers => ImmutableArray<string>.Empty;
 
+        internal virtual ImmutableHashSet<string> NotNullIfParameterNotNull => ImmutableHashSet<string>.Empty;
+
         /// <summary>
         /// Indicates whether or not the property returns by reference
         /// </summary>

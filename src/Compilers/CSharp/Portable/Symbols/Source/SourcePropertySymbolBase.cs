@@ -1637,6 +1637,10 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
             {
                 arguments.GetOrCreateData<PropertyWellKnownAttributeData>().HasNotNullAttribute = true;
             }
+            else if (attribute.IsTargetAttribute(AttributeDescription.NotNullIfNotNullAttribute))
+            {
+                arguments.GetOrCreateData<PropertyWellKnownAttributeData>().AddNotNullIfParameterNotNull(attribute.DecodeNotNullIfNotNullAttribute());
+            }
             else if (attribute.IsTargetAttribute(AttributeDescription.MemberNotNullAttribute))
             {
                 MessageID.IDS_FeatureMemberNotNull.CheckFeatureAvailability(diagnostics, arguments.AttributeSyntaxOpt);
@@ -1732,6 +1736,9 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
                 return data != null && data.HasNotNullAttribute;
             }
         }
+
+        internal override ImmutableHashSet<string> NotNullIfParameterNotNull
+            => GetDecodedWellKnownAttributeData()?.NotNullIfParameterNotNull ?? ImmutableHashSet<string>.Empty;
 
         internal SourceAttributeData DisallowNullAttributeIfExists
             => FindAttribute(AttributeDescription.DisallowNullAttribute);

@@ -33678,15 +33678,11 @@ class D
 }";
             var expected = new[]
             {
-                // (7,9): warning CS8602: Dereference of a possibly null reference.
-                //         c[p1].ToString();
-                Diagnostic(ErrorCode.WRN_NullReferenceReceiver, "c[p1]").WithLocation(7, 9),
                 // (8,9): warning CS8602: Dereference of a possibly null reference.
                 //         c[p2].ToString(); // 1
                 Diagnostic(ErrorCode.WRN_NullReferenceReceiver, "c[p2]").WithLocation(8, 9)
             };
 
-            // NotNullIfNotNull not yet supported on indexers. https://github.com/dotnet/roslyn/issues/37238
             var lib = CreateNullableCompilation(new[] { NotNullIfNotNullAttributeDefinition, lib_cs });
             var comp = CreateNullableCompilation(source, references: new[] { lib.EmitToImageReference() });
             comp.VerifyDiagnostics(expected);

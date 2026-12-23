@@ -13130,12 +13130,6 @@ public static class E
             // (7,1): warning CS8602: Dereference of a possibly null reference.
             // E.get_Item(oNull2, 0).ToString(); // 2
             Diagnostic(ErrorCode.WRN_NullReferenceReceiver, "E.get_Item(oNull2, 0)").WithLocation(7, 1),
-
-            // Tracked by https://github.com/dotnet/roslyn/issues/37238 : NotNullIfNotNull not yet supported on indexers. The last two warnings are spurious
-
-            // (10,1): warning CS8602: Dereference of a possibly null reference.
-            // oNotNull[0].ToString();
-            Diagnostic(ErrorCode.WRN_NullReferenceReceiver, "oNotNull[0]").WithLocation(10, 1),
             // (12,1): warning CS8602: Dereference of a possibly null reference.
             // E.get_Item(oNotNull, 0).ToString();
             Diagnostic(ErrorCode.WRN_NullReferenceReceiver, "E.get_Item(oNotNull, 0)").WithLocation(12, 1)
@@ -13164,14 +13158,33 @@ class C
 }
 """;
         comp = CreateCompilation(src, targetFramework: TargetFramework.Net100);
-        // Tracked by https://github.com/dotnet/roslyn/issues/37238 : NotNullIfNotNull not yet supported on indexers. 
         comp.VerifyEmitDiagnostics(
             // (4,1): warning CS8602: Dereference of a possibly null reference.
             // new C()[oNull].ToString(); // 1
-            Diagnostic(ErrorCode.WRN_NullReferenceReceiver, "new C()[oNull]").WithLocation(4, 1),
-            // (7,1): warning CS8602: Dereference of a possibly null reference.
-            // new C()[oNotNull].ToString();
-            Diagnostic(ErrorCode.WRN_NullReferenceReceiver, "new C()[oNotNull]").WithLocation(7, 1));
+            Diagnostic(ErrorCode.WRN_NullReferenceReceiver, "new C()[oNull]").WithLocation(4, 1));
+
+        src = """
+#nullable enable
+
+class C
+{
+    [property: System.Diagnostics.CodeAnalysis.NotNullIfNotNull(nameof(o))]
+    public object? this[object? o]
+    {
+        get
+        {
+            if (o is not null)
+                return null;
+            return null;
+        }
+    }
+}
+""";
+        comp = CreateCompilation(src, targetFramework: TargetFramework.Net100);
+        comp.VerifyEmitDiagnostics(
+            // (11,17): warning CS8825: Return value must be non-null because parameter 'o' is non-null.
+            //                 return null;
+            Diagnostic(ErrorCode.WRN_ReturnNotNullIfNotNull, "return null;").WithArguments("o").WithLocation(11, 17));
     }
 
     [Fact]

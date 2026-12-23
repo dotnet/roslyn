@@ -3207,8 +3207,16 @@ namespace Microsoft.CodeAnalysis.CSharp
             Unsplit();
             if (CurrentSymbol is MethodSymbol method)
             {
-                ImmutableArray<ParameterSymbol> parameters = method.GetParametersIncludingExtensionParameter(skipExtensionIfStatic: true);
-                EnforceNotNullIfNotNull(node.Syntax, this.State, parameters, method.ReturnNotNullIfParameterNotNull, ResultType.State, outputParam: null);
+                if (method.AssociatedSymbol is PropertySymbol { IsIndexer: true } indexer)
+                {
+                    ImmutableArray<ParameterSymbol> parameters = method.GetParametersIncludingExtensionParameter(skipExtensionIfStatic: false);
+                    EnforceNotNullIfNotNull(node.Syntax, this.State, parameters, indexer.NotNullIfParameterNotNull, ResultType.State, outputParam: null);
+                }
+                else
+                {
+                    ImmutableArray<ParameterSymbol> parameters = method.GetParametersIncludingExtensionParameter(skipExtensionIfStatic: true);
+                    EnforceNotNullIfNotNull(node.Syntax, this.State, parameters, method.ReturnNotNullIfParameterNotNull, ResultType.State, outputParam: null);
+                }
             }
 
             SetUnreachable();
@@ -7640,7 +7648,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             Debug.Assert(reinferenceResult.Completion is null);
         }
 
-        private void VisitPropertyArguments(
+        private bool VisitPropertyArguments(
             BoundExpression node,
             TypeSymbol? receiverType,
             ImmutableArray<BoundExpression> arguments,
@@ -7652,6 +7660,7 @@ namespace Microsoft.CodeAnalysis.CSharp
         {
             var reinferenceResult = VisitArgumentsCore(node, receiverType, arguments, refKindsOpt, parametersOpt: property is null ? default : property.Parameters, argsToParamsOpt, defaultArguments, expanded, usesExtensionReceiver: false, member: property, delayCompletionForTargetMember: false);
             Debug.Assert(reinferenceResult.Completion is null);
+            return reinferenceResult.ReturnNotNull;
         }
 
         private delegate (TMember? member, ImmutableArray<VisitResult> conversionResults, bool returnNotNull) ArgumentsCompletionDelegate<TMember>(ImmutableArray<VisitResult> argumentResults, ImmutableArray<ParameterSymbol> parametersOpt, TMember? member) where TMember : Symbol;
@@ -7780,7 +7789,10 @@ namespace Microsoft.CodeAnalysis.CSharp
                 {
                     // Visit conversions, inbound assignments including pre-conditions
                     TypeWithAnnotations paramsIterationType = default;
-                    ImmutableHashSet<string>? returnNotNullIfParameterNotNull = IsAnalyzingAttribute ? null : method?.ReturnNotNullIfParameterNotNull;
+                    ImmutableHashSet<string>? returnNotNullIfParameterNotNull = IsAnalyzingAttribute
+                        ? null
+                        : method?.ReturnNotNullIfParameterNotNull
+                            ?? (member is PropertySymbol { IsIndexer: true } indexer ? indexer.NotNullIfParameterNotNull : null);
                     for (int i = 0; i < results.Length; i++)
                     {
                         var argumentNoConversion = argumentsNoConversions[i];
@@ -7829,7 +7841,7 @@ namespace Microsoft.CodeAnalysis.CSharp
 
                         _disableDiagnostics = previousDisableDiagnostics;
 
-                        bool isStaticExtensionReceiver = member?.IsExtensionBlockMember() == true && member.IsStatic && i == 0;
+                        bool isStaticExtensionReceiver = member is MethodSymbol && member.IsExtensionBlockMember() && member.IsStatic && i == 0;
                         if (!isStaticExtensionReceiver)
                         {
                             if (results[i].RValueType.IsNotNull || isExpandedParamsArgument)
@@ -12368,6 +12380,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             // after indices have been visited, and only if the receiver has not changed.
 
             PropertySymbol indexer = node.Indexer;
+            bool returnNotNull;
             if (indexer.IsExtensionBlockMember())
             {
                 Debug.Assert(node.ReceiverOpt is not null);
@@ -12378,6 +12391,7 @@ namespace Microsoft.CodeAnalysis.CSharp
 
                 Debug.Assert(reinferrenceResult.Member is not null);
                 indexer = reinferrenceResult.Member;
+                returnNotNull = reinferrenceResult.ReturnNotNull;
             }
             else
             {
@@ -12386,10 +12400,15 @@ namespace Microsoft.CodeAnalysis.CSharp
                 // Update indexer based on inferred receiver type
                 indexer = (PropertySymbol)AsMemberOfType(receiverType, indexer);
 
-                VisitPropertyArguments(node, receiverType, node.Arguments, node.ArgumentRefKindsOpt, indexer, node.ArgsToParamsOpt, node.DefaultArguments, node.Expanded);
+                returnNotNull = VisitPropertyArguments(node, receiverType, node.Arguments, node.ArgumentRefKindsOpt, indexer, node.ArgsToParamsOpt, node.DefaultArguments, node.Expanded);
             }
 
             var resultType = ApplyUnconditionalAnnotations(indexer.TypeWithAnnotations.ToTypeWithState(), GetRValueAnnotations(containingSlotOpt: -1, receiverTypeForMemberAccessOpt: receiverOpt?.Type, symbol: indexer));
+            if (returnNotNull)
+            {
+                resultType = resultType.WithNotNullState();
+            }
+
             SetResult(node, resultType, indexer.TypeWithAnnotations);
             SetUpdatedSymbol(node, node.Indexer, indexer);
             return null;

@@ -748,6 +748,9 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols.Metadata.PE
             get { return _propertyTypeWithAnnotations; }
         }
 
+        internal override ImmutableHashSet<string> NotNullIfParameterNotNull
+            => ((PEModuleSymbol)ContainingModule).Module.GetStringValuesOfNotNullIfNotNullAttribute(_handle);
+
         public override ImmutableArray<CustomModifier> RefCustomModifiers
         {
             get { return ImmutableArray<CustomModifier>.Empty; }
