@@ -3,4 +3,8 @@
   <PropertyGroup>
     <ExcludeFromSourceOnlyBuild>true</ExcludeFromSourceOnlyBuild>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(Language)' == 'C#'">
+    <!-- These tools compile compiler interop sources and migrate with the compiler layer. -->
+    <MemorySafetyRulesVersion Condition="'$(MSBuildProjectName)' != 'BuildBoss' and '$(MSBuildProjectName)' != 'Microsoft.RoslynTools' and '$(MSBuildProjectName)' != 'Replay'">2</MemorySafetyRulesVersion>
+  </PropertyGroup>
 </Project>

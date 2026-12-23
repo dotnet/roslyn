@@ -3,4 +3,7 @@
   <PropertyGroup>
     <ExcludeFromSourceOnlyBuild>true</ExcludeFromSourceOnlyBuild>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(Language)' == 'C#'">
+    <MemorySafetyRulesVersion>2</MemorySafetyRulesVersion>
+  </PropertyGroup>
 </Project>

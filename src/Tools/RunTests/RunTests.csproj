@@ -4,6 +4,7 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <RootNamespace>TestRunner.RunTests</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <TargetFramework>$(NetRoslyn)</TargetFramework>
     <RollForward>Major</RollForward>
     <SignAssembly>false</SignAssembly>
