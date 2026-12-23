@@ -32,17 +32,14 @@ internal class RemoteWorkspaceManager
     private static readonly SemaphoreSlim s_defaultGate = new(initialCount: 1);
 
     /// <summary>
-    /// Gets the default workspace manager for callers that aren't given a service broker, using the one registered by
-    /// the first service created in this process.
+    /// Gets the default workspace manager for callers that aren't given a service broker. Throws if no service in this
+    /// process has created it yet through one of the <see cref="GetDefaultAsync(IServiceBroker, TraceSource, CancellationToken)"/> overloads.
     /// </summary>
-    internal static ValueTask<RemoteWorkspaceManager> GetDefaultAsync(CancellationToken cancellationToken)
+    internal static RemoteWorkspaceManager GetAlreadyCreatedDefault()
     {
-        if (s_default is { } manager)
-            return new(manager);
-
-#pragma warning disable CS0618 // Type or member is obsolete: this is the path it exists for.
-        return GetDefaultAsync(RemoteServiceBrokerProvider.ServiceBroker, NoOpTraceLogger, cancellationToken);
-#pragma warning restore CS0618
+        var manager = s_default;
+        Contract.ThrowIfNull(manager, "The default remote workspace manager has not been created yet.");
+        return manager;
     }
 
     /// <summary>
