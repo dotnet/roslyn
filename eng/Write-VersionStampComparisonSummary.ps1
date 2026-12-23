@@ -25,8 +25,8 @@ if ($haveEvidence) {
   [void][IO.Directory]::CreateDirectory($details)
   Get-ChildItem -LiteralPath $EvidenceRoot -Recurse -File |
     Where-Object {
-      ($_.Name -like '*.comparison.json' -or $_.Name -like '*.stamp.json' -or $_.Name -eq 'stamp-report.json' -or
-       $_.Name -eq 'values.json' -or $_.Name -eq 'producer-values.json' -or $_.Extension -eq '.log') -and
+      ($_.Name -like '*.comparison.json' -or $_.Name -like '*.raw-differences.json' -or $_.Name -like '*.stamp.json' -or
+       $_.Name -eq 'stamp-report.json' -or $_.Name -eq 'values.json' -or $_.Name -eq 'producer-values.json' -or $_.Extension -eq '.log') -and
       $_.Length -lt 5MB
     } |
     ForEach-Object {
@@ -77,6 +77,18 @@ $allCompared = @($comparisons | Where-Object Status -eq 'not compared').Count -e
 $equivalent = $allCompared -and @($comparisons | Where-Object Status -eq 'DIFFERENT').Count -eq 0
 $verdict = if ($equivalent -and $JobStatus -in @('Succeeded', 'SucceededWithIssues')) { 'PASS' } elseif ($equivalent) { "COMPARED EQUIVALENT, but the job status is $JobStatus" } else { 'FAIL' }
 $officialReport = Read-Json (Join-Path $OutputDirectory 'official-comparison.json')
+$rawReports = foreach ($component in 'bin', 'packages', 'VSSetup') {
+  $report = if ($haveEvidence) { Read-Json (Join-Path $EvidenceRoot "$component.raw-differences.json") } else { $null }
+  if ($report) { [pscustomobject]@{ Component = $component; Report = $report } }
+}
+$rawRegions = @{}
+foreach ($raw in $rawReports) {
+  foreach ($region in $raw.Report.Regions.PSObject.Properties) {
+    if (!$rawRegions.ContainsKey($region.Name)) { $rawRegions[$region.Name] = [pscustomobject]@{ Name = $region.Name; Leaves = 0; Bytes = 0 } }
+    $rawRegions[$region.Name].Leaves += $region.Value.Leaves
+    $rawRegions[$region.Name].Bytes += $region.Value.Bytes
+  }
+}
 
 $md = [Text.StringBuilder]::new()
 [void]$md.AppendLine("# Version stamping comparison: $verdict")
@@ -107,6 +119,30 @@ if ($officialReport) {
   }
   [void]$md.AppendLine()
   [void]$md.AppendLine('See `official-comparison.json` for counts and example paths; inventory logs describe any failures.')
+} else {
+  [void]$md.AppendLine('Not run or no report produced. See the pipeline logs.')
+}
+[void]$md.AppendLine()
+[void]$md.AppendLine('## Raw byte differences from the ordinary build (report only)')
+[void]$md.AppendLine()
+if ($rawReports) {
+  [void]$md.AppendLine('Byte identity is not part of the gate. This measures how far stamped outputs are from it; each differing byte is attributed to the first matching PE or PDB region.')
+  [void]$md.AppendLine()
+  [void]$md.AppendLine('| Output | Leaves | Identical | Different | Length changed |')
+  [void]$md.AppendLine('|---|---|---|---|---|')
+  foreach ($raw in $rawReports) {
+    $lengthChanged = 0
+    foreach ($kind in $raw.Report.Kinds.PSObject.Properties) { $lengthChanged += $kind.Value.LengthChanged }
+    [void]$md.AppendLine("| $($raw.Component) | $($raw.Report.Leaves) | $($raw.Report.Identical) | $($raw.Report.Different) | $lengthChanged |")
+  }
+  [void]$md.AppendLine()
+  [void]$md.AppendLine('| Region | Leaves | Bytes |')
+  [void]$md.AppendLine('|---|---|---|')
+  foreach ($region in $rawRegions.Values | Sort-Object -Property @{ Expression = 'Leaves'; Descending = $true }, Name | Select-Object -First $maxListed) {
+    [void]$md.AppendLine("| $($region.Name) | $($region.Leaves) | $($region.Bytes) |")
+  }
+  [void]$md.AppendLine()
+  [void]$md.AppendLine('Per-leaf regions and examples are in `details/<output>.raw-differences.json`.')
 } else {
   [void]$md.AppendLine('Not run or no report produced. See the pipeline logs.')
 }
@@ -149,6 +185,7 @@ Set-Content -LiteralPath $summaryPath -Value $md.ToString() -Encoding utf8
   official = [ordered]@{ buildId = $OfficialBuildId; buildNumber = $OfficialBuildNumber; sourceVersion = $OfficialSourceVersion }
   pipelineSourceVersion = $PipelineSourceVersion
   comparisons = @($comparisons | ForEach-Object { [ordered]@{ component = $_.Component; status = $_.Status; leaves = $_.Leaves; differences = $_.Differences.Count; accepted = $_.Accepted } })
+  rawDifferences = @($rawReports | ForEach-Object { [ordered]@{ component = $_.Component; leaves = $_.Report.Leaves; identical = $_.Report.Identical; different = $_.Report.Different } })
   stamps = @($stamps | ForEach-Object { [ordered]@{ name = $_.Name; success = $_.Success; files = $_.Files; edits = $_.Edits; errors = $_.Errors.Count } })
 } | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $OutputDirectory 'summary.json') -Encoding utf8
 

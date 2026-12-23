@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-  [ValidateSet('Reference', 'Stamp', 'VerifySigned', 'VerifyInstallers', 'Compare', 'CaptureProducers', 'PrepareSigning')]
+  [ValidateSet('Reference', 'Stamp', 'VerifySigned', 'VerifyInstallers', 'Compare', 'RawDiff', 'CaptureProducers', 'PrepareSigning')]
   [string] $Mode = 'Stamp',
   [string] $Configuration = 'Release',
   [string] $BinRoot,
@@ -32,7 +32,7 @@ foreach ($component in @('packages', 'VSSetup')) {
     $components[$component] = $path
   }
 }
-if ($Mode -in @('CaptureProducers', 'Reference', 'Stamp', 'Compare')) {
+if ($Mode -in @('CaptureProducers', 'Reference', 'Stamp', 'Compare', 'RawDiff')) {
   foreach ($component in @('bin', 'packages', 'VSSetup')) {
     if (!$components.Contains($component) -or !(Test-Path -LiteralPath $components[$component] -PathType Container)) {
       throw "Required $component build output is missing."
@@ -171,6 +171,25 @@ try {
     }
     if ($failed) {
       throw "Comparison failed for: $($failed -join ', ')"
+    }
+    exit 0
+  }
+
+  if ($Mode -eq 'RawDiff') {
+    # Report only: measures how far stamped outputs are from byte identity with the ordinary
+    # build, attributed to PE and PDB regions. It never decides equivalence.
+    foreach ($component in $components.Keys) {
+      try {
+        $reference = Join-Path $scratch "reference-$component"
+        if (!(Test-Path -LiteralPath $reference -PathType Container)) {
+          throw "The ordinary reference closure is missing: $reference"
+        }
+        Invoke-Logged "raw-diff-$component" @($hostDll, 'raw-diff', $reference, $components[$component],
+          (Join-Path $evidence "$component.raw-differences.json"))
+      }
+      catch {
+        Write-Host "##vso[task.logissue type=warning]Raw byte differences for $component are unavailable: $($_.Exception.Message)"
+      }
     }
     exit 0
   }

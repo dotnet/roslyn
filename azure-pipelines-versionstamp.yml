@@ -250,6 +250,14 @@ extends:
             pwsh: true
             filePath: eng/Invoke-VersionStamp.ps1
             arguments: -Mode Compare -Configuration $(BuildConfiguration)
+        - task: PowerShell@2
+          displayName: Measure raw byte differences (report only)
+          condition: and(succeededOrFailed(), eq(variables['VersionStampOutputsReady'], 'true'))
+          continueOnError: true
+          inputs:
+            pwsh: true
+            filePath: eng/Invoke-VersionStamp.ps1
+            arguments: -Mode RawDiff -Configuration $(BuildConfiguration)
 
         # Official outputs are signed and use different optimization inputs. This is diagnostic
         # only; byte differences are not evidence of a stamping regression or of equivalence.
