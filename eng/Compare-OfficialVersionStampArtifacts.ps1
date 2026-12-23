@@ -102,3 +102,5 @@ $results = foreach ($name in @('PackageArtifacts', 'VSSetup')) {
   description = 'Byte comparisons of DLL, EXE, and PDB leaves, including those inside ZIP, NuGet, and VSIX archives. Paths and contents are not normalized.'
   artifacts = @($results)
 } | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath (Join-Path $OutputDirectory 'official-comparison.json') -Encoding utf8
+# Inventory failures are reported above and must not fail the report-only task.
+$global:LASTEXITCODE = 0
