@@ -34,7 +34,7 @@ namespace Microsoft.CodeAnalysis.CompilerServer
 
         public static bool IsMemoryAvailable(ICompilerServerLogger logger)
         {
-            if (!PlatformInformation.IsWindows)
+            if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
             {
                 // assume we have enough memory on non-Windows machines
                 return true;

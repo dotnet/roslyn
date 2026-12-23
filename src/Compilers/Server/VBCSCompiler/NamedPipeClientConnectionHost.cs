@@ -8,6 +8,7 @@ using System.Collections.Immutable;
 using System.Diagnostics;
 using System.IO.Pipes;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.CodeAnalysis.CommandLine;
@@ -193,7 +194,7 @@ namespace Microsoft.CodeAnalysis.CompilerServer
                     // if it ever completes. Once all of the NamedPipeServerStream for the given pipe name are
                     // disposed they will all exit the WaitForConnectionAsync method
                     var connectTask = pipeStream.WaitForConnectionAsync(cancellationToken);
-                    if (!PlatformInformation.IsWindows)
+                    if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
                     {
                         var cancelTask = Task.Delay(TimeSpan.FromMilliseconds(-1), cancellationToken);
                         var completedTask = await Task.WhenAny(new[] { connectTask, cancelTask }).ConfigureAwait(false);

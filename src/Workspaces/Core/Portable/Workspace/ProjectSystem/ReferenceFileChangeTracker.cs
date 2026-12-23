@@ -74,7 +74,7 @@ internal sealed class ReferenceFileChangeTracker : IDisposable
                 referenceDirectories.Add(Path.Combine(dotnetRoot, "packs"));
             }
 
-            if (PlatformInformation.IsWindows)
+            if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
             {
                 referenceDirectories.Add(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), "Reference Assemblies", "Microsoft", "Framework"));
                 referenceDirectories.Add(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "dotnet", "packs"));

@@ -8,6 +8,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Threading;
 using Microsoft.CodeAnalysis.CSharp.Symbols;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -3223,7 +3224,7 @@ public class C
         [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/80300")]
         public void CS0121ERR_AmbigCall_WithPath()
         {
-            var prefix = PlatformInformation.IsWindows ? @"C:\a\" : "/a/";
+            var prefix = RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? @"C:\a\" : "/a/";
 
             var source = ("""
                 new object().M();

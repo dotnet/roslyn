@@ -29,6 +29,40 @@ namespace Microsoft.CodeAnalysis.Test.Utilities
 
         public static readonly string Architecture = GetArchitecture();
 
+        private static string GetIlasmPath()
+        {
+            if (ExecutionConditionUtil.IsWindowsDesktop)
+            {
+                // The desktop ilasm is still necessary because a number of our tests depend on being able to 
+                // emit PDB files for net modules. That feature is not available on coreclr ilasm.
+                return Path.Combine(
+                    Path.GetDirectoryName(RuntimeUtilities.GetAssemblyLocation(typeof(object))),
+                    "ilasm.exe");
+            }
+
+            var ilasmExeName = RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? "ilasm.exe" : "ilasm";
+            var directory = Path.GetDirectoryName(RuntimeUtilities.GetAssemblyLocation(typeof(RuntimeUtilities)));
+            string ridName;
+            if (ExecutionConditionUtil.IsWindows)
+            {
+                ridName = "win-x64";
+            }
+            else if (ExecutionConditionUtil.IsMacOS)
+            {
+                ridName = "osx-x64";
+            }
+            else if (ExecutionConditionUtil.IsLinux)
+            {
+                ridName = $"linux-{GetArchitecture()}";
+            }
+            else
+            {
+                throw new PlatformNotSupportedException("Runtime platform not supported for testing");
+            }
+
+            return Path.Combine(directory, "runtimes", ridName, "native", ilasmExeName);
+        }
+
         private static string GetAssemblyPath()
             => Path.Combine(TempRoot.Root, $"_{Guid.NewGuid()}.dll");
 

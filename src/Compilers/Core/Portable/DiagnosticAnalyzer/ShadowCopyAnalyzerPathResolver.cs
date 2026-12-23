@@ -100,7 +100,7 @@ namespace Microsoft.CodeAnalysis
 #endif
         public ShadowCopyAnalyzerPathResolver(string baseDirectory)
         {
-            if (!PlatformInformation.IsWindows)
+            if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
             {
                 throw new InvalidOperationException("ShadowCopyAnalyzerPathResolver is only supported on Windows.");
             }

@@ -4,6 +4,7 @@
 
 using System;
 using System.Composition;
+using System.Runtime.InteropServices;
 using Microsoft.CodeAnalysis.Host.Mef;
 using Microsoft.CodeAnalysis.Shared.Utilities;
 using Roslyn.Utilities;
@@ -24,7 +25,7 @@ internal sealed partial class TemporaryStorageService
             // Only use the memory mapped file version of the temporary storage service on Windows.
             // It is only required for OOP communication (Windows only) and can cause issues on Linux containers
             // due to a small amount of space allocated by default to store memory mapped files.
-            if (PlatformInformation.IsWindows || PlatformInformation.IsRunningOnMono)
+            if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows) || PlatformInformation.IsRunningOnMono)
             {
                 var textFactory = workspaceServices.GetRequiredService<ITextFactoryService>();
 

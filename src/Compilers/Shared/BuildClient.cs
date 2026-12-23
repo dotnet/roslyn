@@ -349,7 +349,7 @@ namespace Microsoft.CodeAnalysis.CommandLine
         /// </summary>
         private static IEnumerable<string> GetCommandLineWindows(IEnumerable<string> args)
         {
-            Debug.Assert(PlatformInformation.IsWindows);
+            Debug.Assert(RuntimeInformation.IsOSPlatform(OSPlatform.Windows));
 
             IntPtr ptr = NativeMethods.GetCommandLine();
             if (ptr == IntPtr.Zero)

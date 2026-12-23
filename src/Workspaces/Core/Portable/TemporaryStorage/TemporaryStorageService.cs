@@ -7,6 +7,7 @@ using System.Collections.Immutable;
 using System.Diagnostics;
 using System.IO;
 using System.IO.MemoryMappedFiles;
+using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using System.Text;
 using System.Threading;
@@ -183,7 +184,7 @@ internal sealed partial class TemporaryStorageService : ITemporaryStorageService
 
     internal static TemporaryStorageStreamHandle GetStreamHandle(TemporaryStorageIdentifier storageIdentifier)
     {
-        Contract.ThrowIfFalse(PlatformInformation.IsWindows, $"{nameof(GetStreamHandle)} should only be called for VS on Windows (where named memory mapped files as supported)");
+        Contract.ThrowIfFalse(RuntimeInformation.IsOSPlatform(OSPlatform.Windows), $"{nameof(GetStreamHandle)} should only be called for VS on Windows (where named memory mapped files as supported)");
         Contract.ThrowIfNull(storageIdentifier.Name, $"{nameof(GetStreamHandle)} should only be called for VS on Windows (where named memory mapped files as supported)");
         var memoryMappedFile = MemoryMappedFile.OpenExisting(storageIdentifier.Name);
         return new(memoryMappedFile, storageIdentifier);
@@ -255,7 +256,7 @@ internal sealed partial class TemporaryStorageService : ITemporaryStorageService
         // MemoryMapped files which are used by the TemporaryStorageService are present in .NET Framework (including
         // Mono) and .NET Core Windows. For non-Windows .NET Core scenarios, we return null to enable create the memory
         // mapped file (just not in a way that can be shared across processes).
-        return PlatformInformation.IsWindows || PlatformInformation.IsRunningOnMono
+        return RuntimeInformation.IsOSPlatform(OSPlatform.Windows) || PlatformInformation.IsRunningOnMono
             ? $"Roslyn Shared File: Size={size} Id={Guid.NewGuid():N}"
             : null;
     }

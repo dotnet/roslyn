@@ -4,6 +4,7 @@
 
 using System.Composition;
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using System.Text;
 using Microsoft.CodeAnalysis.Host.Mef;
 using Microsoft.CodeAnalysis.LanguageServer.Handler;
@@ -146,7 +147,7 @@ internal sealed class DotnetCliHelper : ILspService
     /// </summary>
     internal string GetDotNetPathOrDefault()
     {
-        var (fileName, sep) = PlatformInformation.IsWindows
+        var (fileName, sep) = RuntimeInformation.IsOSPlatform(OSPlatform.Windows)
             ? ("dotnet.exe", ';')
             : ("dotnet", ':');
 
