@@ -3735,6 +3735,48 @@ public sealed partial class SymbolCompletionProviderTests : AbstractCSharpComple
             new $$
             """, "String", expectedDescriptionOrNull: null, sourceCodeKind: SourceCodeKind.Script);
 
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86862")]
+    public Task StaticMemberBeforeInvocationInScript()
+        => VerifyItemExistsAsync("""
+            System.Console.W$$
+            System.Console.WriteLine();
+            """, "WriteLine", sourceCodeKind: SourceCodeKind.Script);
+
+    [Theory, WorkItem("https://github.com/dotnet/roslyn/issues/86862")]
+    [InlineData("text.Trim();")]
+    [InlineData("System.Console.WriteLine(text);")]
+    public Task InstanceMemberBeforeInvocationInScript(string invocation)
+        => VerifyItemExistsAsync($"""
+            var text = "hello";
+            text.T$$
+            {invocation}
+            """, "Trim", sourceCodeKind: SourceCodeKind.Script);
+
+    [Theory, WorkItem("https://github.com/dotnet/roslyn/issues/86862")]
+    [InlineData("void System() { }\nSystem.Co$$\nTest();", "Console")]
+    [InlineData("string System => \"\";\nSystem.Collections.Ge$$\nTest();", "Generic")]
+    public Task NamespaceLookupAfterFailedExpressionBindingInScript(string markup, string expectedItem)
+        => VerifyItemExistsAsync(markup, expectedItem, sourceCodeKind: SourceCodeKind.Script);
+
+    [Theory, WorkItem("https://github.com/dotnet/roslyn/issues/86862")]
+    [InlineData("Environment.Sp$$ GetFolder(int index)")]
+    [InlineData("Environment.Sp$$\nGetFolder(int index)")]
+    public Task NestedTypeInScriptMethodReturnType(string declaration)
+        => VerifyItemExistsAsync($"""
+            using System;
+            string Environment => "Dev";
+            {declaration}
+            """, "SpecialFolder", sourceCodeKind: SourceCodeKind.Script);
+
+    [Theory, WorkItem("https://github.com/dotnet/roslyn/issues/86862")]
+    [InlineData("System.Console.W$$ M()")]
+    [InlineData("[System.Obsolete] System.Console.W$$\nM();")]
+    [InlineData("System.Console.W$$\nM() { }")]
+    [InlineData("System.Console.W$$\nM() => default;")]
+    [InlineData("static extern System.Console.W$$\nM();")]
+    public Task NoStaticMemberInScriptMethodReturnType(string markup)
+        => VerifyItemIsAbsentAsync(markup, "WriteLine", sourceCodeKind: SourceCodeKind.Script);
+
     [Fact, WorkItem("http://vstfdevdiv:8080/DevDiv2/DevDiv/_workitems/edit/540933")]
     public Task ExtensionMethodsInScript()
         => VerifyItemExistsAsync("""
