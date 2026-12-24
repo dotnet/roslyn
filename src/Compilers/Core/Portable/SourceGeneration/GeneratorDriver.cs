@@ -331,12 +331,12 @@ namespace Microsoft.CodeAnalysis
                 }
 
                 // update the compilation with any constant sources
-                if (constantSourcesBuilder.Count > 0)
-                {
-                    compilation = compilation.AddSyntaxTrees(constantSourcesBuilder);
-                }
-                constantSourcesBuilder.Free();
+                var postInitTrees = constantSourcesBuilder.ToImmutableAndFree();
                 constantSourcesBuilder = null;
+                if (postInitTrees.Length > 0)
+                {
+                    compilation = compilation.AddSyntaxTrees(postInitTrees);
+                }
 
                 var driverStateBuilder = new DriverStateTable.Builder(_state, compilation, syntaxInputNodes.ToImmutableAndFree(), cancellationToken);
                 syntaxInputNodes = null;
@@ -381,17 +381,17 @@ namespace Microsoft.CodeAnalysis
                 // callback this pass, but their state still carries the previously collected
                 // PreCompilationTrees -- feeding those (and the just-produced trees from unfiltered
                 // generators) into the cache keeps the resulting compilation stable across runs.
+                // Post-init trees of filtered generators are not in the compilation, so only the
+                // trees actually added above may be part of the key.
                 var cacheBuilder = state.CompilationCache.ToBuilder(inputCompilation, compilation);
+                foreach (var tree in postInitTrees)
+                {
+                    cacheBuilder.AddPostInitTree(tree);
+                }
+
                 for (int i = 0; i < state.IncrementalGenerators.Length; i++)
                 {
                     var generatorState = stateBuilder[i];
-                    if (!generatorState.PostInitTrees.IsDefaultOrEmpty)
-                    {
-                        foreach (var tree in generatorState.PostInitTrees)
-                        {
-                            cacheBuilder.AddPostInitTree(tree.Tree);
-                        }
-                    }
                     if (!generatorState.PreCompilationTrees.IsDefaultOrEmpty)
                     {
                         foreach (var tree in generatorState.PreCompilationTrees)
