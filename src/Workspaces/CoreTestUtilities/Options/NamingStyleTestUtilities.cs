@@ -75,6 +75,7 @@ internal static class NamingStyleTestUtilities
             TypeKind typeKind => new SymbolSpecification.SymbolKindOrTypeKind(typeKind),
             SymbolKind symbolKind => new SymbolSpecification.SymbolKindOrTypeKind(symbolKind),
             MethodKind methodKind => new SymbolSpecification.SymbolKindOrTypeKind(methodKind),
+            SymbolSpecification.SymbolKindOrTypeKind.SymbolCategory.TupleElement => new SymbolSpecification.SymbolKindOrTypeKind(SymbolSpecification.SymbolKindOrTypeKind.SymbolCategory.TupleElement, 0),
             _ => throw ExceptionUtilities.UnexpectedValue(symbolOrTypeKind),
         };
 }
