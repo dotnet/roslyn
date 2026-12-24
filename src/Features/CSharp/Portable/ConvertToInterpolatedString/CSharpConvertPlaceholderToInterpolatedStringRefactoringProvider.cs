@@ -25,4 +25,7 @@ internal sealed partial class CSharpConvertPlaceholderToInterpolatedStringRefact
 {
     protected override ExpressionSyntax ParseExpression(string text)
         => SyntaxFactory.ParseExpression(text);
+
+    protected override string GetTextWithoutQuotes(string text, bool isVerbatim, bool isCharacterLiteral)
+        => CSharpConvertConcatenationToInterpolatedStringRefactoringProvider.RemoveQuotes(text, isVerbatim, isCharacterLiteral);
 }

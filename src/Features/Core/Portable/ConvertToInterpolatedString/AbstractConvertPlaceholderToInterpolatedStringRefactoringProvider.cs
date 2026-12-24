@@ -45,7 +45,11 @@ internal abstract class AbstractConvertPlaceholderToInterpolatedStringRefactorin
         TInterpolatedStringExpressionSyntax InterpolatedString,
         bool ShouldReplaceInvocation);
 
+    private readonly record struct InlinedText(string Text, string ValueText);
+
     protected abstract TExpressionSyntax ParseExpression(string text);
+
+    protected abstract string GetTextWithoutQuotes(string text, bool isVerbatim, bool isCharacterLiteral);
 
     protected override ImmutableArray<RefactorAllScope> SupportedRefactorAllScopes { get; } = AllRefactorAllScopes;
 
@@ -306,7 +310,7 @@ internal abstract class AbstractConvertPlaceholderToInterpolatedStringRefactorin
         }
     }
 
-    private static async Task<Document> CreateInterpolatedStringAsync(
+    private async Task<Document> CreateInterpolatedStringAsync(
         Document document,
         InvocationData invocationData,
         CancellationToken cancellationToken)
@@ -323,7 +327,7 @@ internal abstract class AbstractConvertPlaceholderToInterpolatedStringRefactorin
         return document.WithSyntaxRoot(editor.GetChangedRoot());
     }
 
-    private static void ReplaceInvocation(
+    private void ReplaceInvocation(
         SyntaxEditor editor,
         SemanticModel semanticModel,
         ISyntaxFacts syntaxFacts,
@@ -337,17 +341,20 @@ internal abstract class AbstractConvertPlaceholderToInterpolatedStringRefactorin
         Contract.ThrowIfNull(literalExpression);
 
         var syntaxGenerator = editor.Generator;
+        var formatStringToken = literalExpression.GetFirstToken();
+        var isVerbatimFormatString = syntaxFacts.IsVerbatimStringLiteral(formatStringToken);
+        var isRawFormatString = syntaxFacts.IsRawStringLiteral(formatStringToken);
 
-        var newInterpolatedString =
+        var newExpression =
             InsertArgumentsIntoInterpolatedString(
-                ExpandArgumentExpressions(
+                ExpandArguments(
                     GetReorderedArgumentsAfterPlaceholderArgument()));
 
         var replacementNode = shouldReplaceInvocation
-            ? newInterpolatedString
+            ? newExpression
             : syntaxGenerator.InvocationExpression(
                 syntaxFacts.GetExpressionOfInvocationExpression(invocation),
-                newInterpolatedString);
+                newExpression);
 
         editor.ReplaceNode(invocation, replacementNode.WithTriviaFrom(invocation));
         return;
@@ -385,41 +392,123 @@ internal abstract class AbstractConvertPlaceholderToInterpolatedStringRefactorin
             return [.. unnamedArguments, .. namedAndUnnamedArguments];
         }
 
-        ImmutableArray<TExpressionSyntax> ExpandArgumentExpressions(ImmutableArray<TArgumentSyntax> argumentsAfterPlaceholder)
+        ImmutableArray<(TExpressionSyntax Expression, InlinedText? InlinedText)> ExpandArguments(ImmutableArray<TArgumentSyntax> argumentsAfterPlaceholder)
         {
-            using var _ = ArrayBuilder<TExpressionSyntax>.GetInstance(out var builder);
+            using var _ = ArrayBuilder<(TExpressionSyntax, InlinedText?)>.GetInstance(out var builder);
             foreach (var argument in argumentsAfterPlaceholder)
             {
                 var argumentExpression = syntaxFacts.GetExpressionOfArgument(argument);
                 var convertedType = semanticModel.GetTypeInfo(argumentExpression, cancellationToken).ConvertedType;
 
-                builder.Add(convertedType is null
+                var expression = convertedType is null
                     ? (TExpressionSyntax)syntaxGenerator.AddParentheses(argumentExpression)
-                    : (TExpressionSyntax)syntaxGenerator.CastExpression(convertedType, syntaxGenerator.AddParentheses(argumentExpression)));
+                    : (TExpressionSyntax)syntaxGenerator.CastExpression(convertedType, syntaxGenerator.AddParentheses(argumentExpression));
+                builder.Add((expression, TryGetInlinedText(argumentExpression)));
             }
 
             return builder.ToImmutableAndClear();
         }
 
-        TExpressionSyntax InsertArgumentsIntoInterpolatedString(ImmutableArray<TExpressionSyntax> expressions)
+        InlinedText? TryGetInlinedText(SyntaxNode argumentExpression)
         {
-            return interpolatedString.ReplaceNodes(syntaxFacts.GetContentsOfInterpolatedString(interpolatedString), (oldNode, newNode) =>
+            // The text of a literal is copied as written, so its escapes have to mean the same thing in the format
+            // string.  That rules out raw strings, and mixing verbatim with regular strings.
+            if (isRawFormatString)
+                return null;
+
+            if (syntaxFacts.IsNullLiteralExpression(argumentExpression))
+                return new(Text: "", ValueText: "");
+
+            var isCharacterLiteral = syntaxFacts.IsCharacterLiteralExpression(argumentExpression);
+            if (!isCharacterLiteral && !syntaxFacts.IsStringLiteralExpression(argumentExpression))
+                return null;
+
+            var token = argumentExpression.GetFirstToken();
+            if (syntaxFacts.IsRawStringLiteral(token) ||
+                syntaxFacts.IsVerbatimStringLiteral(token) != isVerbatimFormatString)
             {
-                if (newNode is TInterpolationSyntax interpolation)
+                return null;
+            }
+
+            var textWithEscapedBraces = token.Text.Replace("{", "{{").Replace("}", "}}");
+            return new(
+                Text: GetTextWithoutQuotes(textWithEscapedBraces, isVerbatimFormatString, isCharacterLiteral),
+                ValueText: token.ValueText);
+        }
+
+        TExpressionSyntax InsertArgumentsIntoInterpolatedString(ImmutableArray<(TExpressionSyntax Expression, InlinedText? InlinedText)> expandedArguments)
+        {
+            syntaxFacts.GetPartsOfInterpolationExpression(interpolatedString, out var startToken, out var contents, out var endToken);
+
+            using var _1 = ArrayBuilder<SyntaxNode>.GetInstance(out var newContents);
+            using var _2 = PooledStringBuilder.GetInstance(out var pendingText);
+            using var _3 = PooledStringBuilder.GetInstance(out var pendingValueText);
+            var hasInterpolation = false;
+
+            foreach (var content in contents)
+            {
+                if (syntaxFacts.IsInterpolatedStringText(content))
                 {
-                    if (syntaxFacts.GetExpressionOfInterpolation(interpolation) is TLiteralExpressionSyntax literalExpression &&
-                        syntaxFacts.IsNumericLiteralExpression(literalExpression) &&
-                        int.TryParse(literalExpression.GetFirstToken().ValueText, out var index) &&
-                        index >= 0 && index < expressions.Length)
-                    {
-                        return interpolation.ReplaceNode(
-                            literalExpression,
-                            syntaxFacts.ConvertToSingleLine(expressions[index], useElasticTrivia: true).WithAdditionalAnnotations(Formatter.Annotation));
-                    }
+                    AppendText(content.GetFirstToken().Text, content.GetFirstToken().ValueText);
+                    continue;
                 }
 
-                return newNode;
-            });
+                if (content is TInterpolationSyntax interpolation &&
+                    syntaxFacts.GetExpressionOfInterpolation(interpolation) is TLiteralExpressionSyntax literalExpression &&
+                    syntaxFacts.IsNumericLiteralExpression(literalExpression) &&
+                    int.TryParse(literalExpression.GetFirstToken().ValueText, out var index) &&
+                    index >= 0 && index < expandedArguments.Length)
+                {
+                    var (expression, inlinedText) = expandedArguments[index];
+
+                    // An alignment or format clause formats the value, so the hole has to stay.
+                    if (inlinedText is { } inlined && interpolation.ChildNodes().All(n => n == literalExpression))
+                    {
+                        AppendText(inlined.Text, inlined.ValueText);
+                        continue;
+                    }
+
+                    FlushText();
+                    newContents.Add(interpolation.ReplaceNode(
+                        literalExpression,
+                        syntaxFacts.ConvertToSingleLine(expression, useElasticTrivia: true).WithAdditionalAnnotations(Formatter.Annotation)));
+                }
+                else
+                {
+                    FlushText();
+                    newContents.Add(content);
+                }
+
+                hasInterpolation = true;
+            }
+
+            if (!hasInterpolation)
+            {
+                // The text is escaped for an interpolated string, where literal braces are doubled.
+                var plainText = pendingText.ToString().Replace("{{", "{").Replace("}}", "}");
+                return ParseExpression((isVerbatimFormatString ? "@\"" : "\"") + plainText + "\"");
+            }
+
+            FlushText();
+            return (TExpressionSyntax)syntaxGenerator.InterpolatedStringExpression(startToken, newContents, endToken);
+
+            void AppendText(string text, string valueText)
+            {
+                pendingText.Append(text);
+                pendingValueText.Append(valueText);
+            }
+
+            // Adjacent text has to be a single text node, the same shape the parser produces.
+            void FlushText()
+            {
+                if (pendingText.Length == 0)
+                    return;
+
+                newContents.Add(syntaxGenerator.InterpolatedStringText(
+                    syntaxGenerator.InterpolatedStringTextToken(pendingText.ToString(), pendingValueText.ToString())));
+                pendingText.Clear();
+                pendingValueText.Clear();
+            }
         }
     }
 }

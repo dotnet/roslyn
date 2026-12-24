@@ -24,6 +24,10 @@ Namespace Microsoft.CodeAnalysis.VisualBasic.ConvertToInterpolatedString
         End Function
 
         Protected Overrides Function GetTextWithoutQuotes(text As String, isVerbatim As Boolean, isCharacterLiteral As Boolean) As String
+            Return RemoveQuotes(text, isCharacterLiteral)
+        End Function
+
+        Friend Shared Function RemoveQuotes(text As String, isCharacterLiteral As Boolean) As String
             If isCharacterLiteral Then
                 Return text.Substring("'".Length, text.Length - "''C".Length)
             Else
