@@ -919,13 +919,43 @@ internal sealed class ComponentNodeWriter : IntermediateNodeWriter, ITemplateTar
         Debug.Assert(_currentAttributeValues.Count == 0);
         context.RenderChildren(node);
 
+        var attributeValues = _currentAttributeValues.ToImmutableAndClear();
+        if (node.OriginalAttributeName == "@oninput" && !string.IsNullOrEmpty(node.EventUpdatesAttributeName))
+        {
+            var eventCallbackVariableName = $"__eventCallback_{_sourceSequence}";
+            context.CodeWriter
+                .Write("var ")
+                .Write(eventCallbackVariableName)
+                .Write(" = ");
+            WriteAttributeValue(context, attributeValues);
+            context.CodeWriter.WriteLine(";");
+
+            context.CodeWriter
+                .WriteStartMethodInvocation($"{BuilderVariableName}.{ComponentsApi.RenderTreeBuilder.AddAttribute}")
+                .WriteIntegerLiteral(_sourceSequence++)
+                .WriteParameterSeparator()
+                .WriteStringLiteral(node.AttributeName)
+                .WriteParameterSeparator()
+                .Write(eventCallbackVariableName)
+                .WriteEndMethodInvocation();
+
+            context.CodeWriter.WriteLine($"if ({eventCallbackVariableName}.HasDelegate)");
+            context.CodeWriter.WriteLine("{");
+            context.CodeWriter
+                .WriteStartMethodInvocation($"{BuilderVariableName}.{ComponentsApi.RenderTreeBuilder.SetUpdatesAttributeName}")
+                .WriteStringLiteral(node.EventUpdatesAttributeName)
+                .WriteEndMethodInvocation();
+            context.CodeWriter.WriteLine("}");
+            return;
+        }
+
         if (node.AttributeNameExpression == null)
         {
-            WriteAttribute(context, node.AttributeName, _currentAttributeValues.ToImmutableAndClear());
+            WriteAttribute(context, node.AttributeName, attributeValues);
         }
         else
         {
-            WriteAttribute(context, node.AttributeNameExpression, _currentAttributeValues.ToImmutableAndClear());
+            WriteAttribute(context, node.AttributeNameExpression, attributeValues);
         }
 
         if (!string.IsNullOrEmpty(node.EventUpdatesAttributeName))
