@@ -37,6 +37,8 @@ pr:
       - '*.md'
 
 variables:
+  - template: /eng/common/templates/variables/pool-providers.yml
+
   # This value is conditionally overriden by the variable group DotNet-HelixApi-Access.
   # ADO only lets us conditionally include a variable group on individual stages.
   - name: HelixApiAccessToken
@@ -228,6 +230,10 @@ stages:
       helixApiAccessToken: $(HelixApiAccessToken)
       poolParameters: ${{ parameters.windowsPool }}
 
+  - template: /eng/common/core-templates/job/helix-job-monitor.yml
+    parameters:
+      helixAccessToken: $(HelixApiAccessToken)
+
 - stage: Windows_Release_Desktop
   dependsOn: Windows_Release_Build
   variables:
@@ -268,6 +274,10 @@ stages:
         helixQueueName: $(HelixWindowsSpanishQueueName)
         helixApiAccessToken: $(HelixApiAccessToken)
         poolParameters: ${{ parameters.windowsPool }}
+
+  - template: /eng/common/core-templates/job/helix-job-monitor.yml
+    parameters:
+      helixAccessToken: $(HelixApiAccessToken)
 
 - stage: Windows_Debug_CoreClr
   dependsOn: Windows_Debug_Build
@@ -343,6 +353,10 @@ stages:
       helixApiAccessToken: $(HelixApiAccessToken)
       poolParameters: ${{ parameters.windowsPool }}
 
+  - template: /eng/common/core-templates/job/helix-job-monitor.yml
+    parameters:
+      helixAccessToken: $(HelixApiAccessToken)
+
 - stage: Windows_Release_CoreClr
   dependsOn: Windows_Release_Build
   variables:
@@ -359,6 +373,10 @@ stages:
       helixQueueName: $(HelixWindowsQueueName)
       helixApiAccessToken: $(HelixApiAccessToken)
       poolParameters: ${{ parameters.windowsPool }}
+
+  - template: /eng/common/core-templates/job/helix-job-monitor.yml
+    parameters:
+      helixAccessToken: $(HelixApiAccessToken)
 
 - stage: Unix_Debug_CoreClr
   dependsOn: Unix_Build
@@ -403,6 +421,10 @@ stages:
         helixQueueName: $(HelixMacOsQueueName)
         helixApiAccessToken: $(HelixApiAccessToken)
         poolParameters: ${{ parameters.ubuntuPool }}
+
+    - template: /eng/common/core-templates/job/helix-job-monitor.yml
+      parameters:
+        helixAccessToken: $(HelixApiAccessToken)
 
 - stage: Correctness
   dependsOn: []
