@@ -102,13 +102,27 @@ internal sealed class HelixTestRunner
         CopyPayloadFilesToLogs(logsDir, payloadsDir);
         File.Copy(helixFilePath, Path.Combine(logsDir, "helix.proj"));
 
-        var process = ProcessRunner.CreateProcess(
+        var processStartInfo = ProcessRunner.CreateProcessStartInfo(
             executable: options.DotnetFilePath,
             arguments: arguments,
-            captureOutput: true,
+            captureOutput: true);
+
+        // The Azure DevOps token is only needed by this process for test history. The Helix job
+        // monitor publishes results, so keep the token out of the Helix submission and its binlog.
+        processStartInfo.Environment.Remove("SYSTEM_ACCESSTOKEN");
+
+        var process = ProcessRunner.CreateProcess(
+            processStartInfo,
             onOutputDataReceived: (e) => { Debug.Assert(e.Data is not null); ConsoleUtil.WriteLine(e.Data); },
             cancellationToken: cancellationToken);
         var processResult = await process.Result.ConfigureAwait(false);
+        if (processResult.ExitCode == 0)
+        {
+            ConsoleUtil.WriteLine(
+                ConsoleColor.Green,
+                "Helix jobs were submitted successfully. Follow the 'Monitor Helix Jobs' job in this stage for status and automatic retries.");
+        }
+
         return processResult.ExitCode;
 
         void Verify([DoesNotReturnIf(false)] bool condition, [CallerArgumentExpression("condition")] string? message = null)
@@ -141,7 +155,7 @@ internal sealed class HelixTestRunner
         // setup makes running the RunTests program destructive to the environment variables
         // of the runner
         //
-        var sourceBranch = SetEnv("BUILD_SOURCEBRANCH", "local");
+        _ = SetEnv("BUILD_SOURCEBRANCH", "local");
         _ = SetEnv("BUILD_REPOSITORY_NAME", "dotnet/roslyn");
         _ = SetEnv("SYSTEM_TEAMPROJECT", "dnceng-public");
         _ = SetEnv("BUILD_REASON", "pr");
@@ -159,14 +173,13 @@ internal sealed class HelixTestRunner
             <Project Sdk="Microsoft.DotNet.Helix.Sdk" DefaultTargets="Test">
               <PropertyGroup>
                 <TestRunNamePrefix>{jobName}_</TestRunNamePrefix>
-                <HelixSource>pr/{sourceBranch}</HelixSource>
                 <HelixType>test</HelixType>
                 <HelixBuild>{buildNumber}</HelixBuild>
                 <HelixTargetQueues>{helixQueueName}</HelixTargetQueues>
                 <IncludeDotNetCli>true</IncludeDotNetCli>
                 <DotNetCliVersion>{dotnetSdkVersion}</DotNetCliVersion>
                 <DotNetCliPackageType>sdk</DotNetCliPackageType>
-                <EnableAzurePipelinesReporter>true</EnableAzurePipelinesReporter>
+                <EnableHelixJobMonitor>true</EnableHelixJobMonitor>
               </PropertyGroup>
 
               <ItemGroup>
@@ -180,6 +193,11 @@ internal sealed class HelixTestRunner
 
         builder.AppendLine("""
               </ItemGroup>
+
+              <Target Name="PrintHelixJobId" AfterTargets="CoreTest" Condition="'$(HelixJobId)' != ''">
+                <Message Text="HelixJobId=$(HelixJobId)" Importance="high" />
+              </Target>
+
             </Project>
             """);
 

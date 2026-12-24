@@ -54,6 +54,10 @@ jobs:
       env:
         SYSTEM_ACCESSTOKEN: $(System.AccessToken)
 
+    - template: /eng/common/core-templates/steps/redact-logs.yml
+      parameters:
+        logsPath: '$(Build.SourcesDirectory)/artifacts/log'
+
     - template: publish-logs.yml
       parameters:
         configuration: ${{ parameters.configuration }}
