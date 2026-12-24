@@ -279,7 +279,9 @@ namespace Microsoft.CodeAnalysis.CSharp
                 extraArgument: attributeLocation,
                 allowVariance: true,
                 // Since we've already reduced 'symbolForCompare', we compare as though it is not an extension.
-                invokedAsExtensionMethod: false))
+                invokedAsExtensionMethod: false,
+                baseThisParameter: methodThisParameter,
+                overrideThisParameter: interceptorThisParameterForCompare))
             {
                 return;
             }
