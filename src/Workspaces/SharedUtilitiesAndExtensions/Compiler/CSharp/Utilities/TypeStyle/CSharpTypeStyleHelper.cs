@@ -5,6 +5,7 @@
 using System.Diagnostics;
 using System.Threading;
 using Microsoft.CodeAnalysis.CodeStyle;
+using Microsoft.CodeAnalysis.CSharp.CodeStyle.TypeStyle;
 using Microsoft.CodeAnalysis.CSharp.Extensions;
 using Microsoft.CodeAnalysis.CSharp.Simplification;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -29,7 +30,10 @@ internal readonly record struct TypeStyleResult(
 
 internal abstract partial class CSharpTypeStyleHelper
 {
-    protected abstract bool IsStylePreferred(in State state);
+    /// <summary>
+    /// Whether this helper's style is the preferred one for declarations in the given <paramref name="context"/>.
+    /// </summary>
+    public abstract bool IsStylePreferred(UseVarPreference stylePreferences, Context context);
 
     public virtual TypeStyleResult AnalyzeTypeName(
         TypeSyntax typeName, SemanticModel semanticModel,
@@ -40,7 +44,7 @@ internal abstract partial class CSharpTypeStyleHelper
 
         var state = new State(
             declaration, semanticModel, options, cancellationToken);
-        var isStylePreferred = this.IsStylePreferred(in state);
+        var isStylePreferred = this.IsStylePreferred(state.TypeStylePreference, state.Context);
         var notificationOption = state.GetDiagnosticSeverityPreference();
 
         var canConvert = this.TryAnalyzeVariableDeclaration(

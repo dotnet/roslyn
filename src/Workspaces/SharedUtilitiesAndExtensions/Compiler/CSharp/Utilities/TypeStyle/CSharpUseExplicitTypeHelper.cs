@@ -20,17 +20,14 @@ internal sealed class CSharpUseExplicitTypeHelper : CSharpTypeStyleHelper
     {
     }
 
-    protected override bool IsStylePreferred(in State state)
-    {
-        var stylePreferences = state.TypeStylePreference;
-        return state.Context switch
+    public override bool IsStylePreferred(UseVarPreference stylePreferences, Context context)
+        => context switch
         {
             Context.BuiltInType => !stylePreferences.HasFlag(UseVarPreference.ForBuiltInTypes),
             Context.TypeIsApparent => !stylePreferences.HasFlag(UseVarPreference.WhenTypeIsApparent),
             Context.Elsewhere => !stylePreferences.HasFlag(UseVarPreference.Elsewhere),
-            _ => throw ExceptionUtilities.UnexpectedValue(state.Context),
+            _ => throw ExceptionUtilities.UnexpectedValue(context),
         };
-    }
 
     public override bool ShouldAnalyzeVariableDeclaration(VariableDeclarationSyntax variableDeclaration, CancellationToken cancellationToken)
     {
