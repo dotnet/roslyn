@@ -70,7 +70,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                 {{RoslynDebug}}
                 """,
                 LanguageVersion = Microsoft.CodeAnalysis.CSharp.LanguageVersion.CSharp12,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
 
         [Fact]
         public Task NoCrashOnUsingStaticedAssert()
@@ -91,7 +91,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                 {{RoslynDebug}}
                 """,
                 LanguageVersion = Microsoft.CodeAnalysis.CSharp.LanguageVersion.CSharp12,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
 
         [Fact]
         public Task NoAssertForInterpolatedStringHandler()
@@ -112,7 +112,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                 {{RoslynDebug}}
                 """,
                 LanguageVersion = Microsoft.CodeAnalysis.CSharp.LanguageVersion.CSharp12,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
 
         [Theory]
         [InlineData("""
@@ -144,6 +144,6 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                 {{RoslynDebug}}
                 """,
                 LanguageVersion = Microsoft.CodeAnalysis.CSharp.LanguageVersion.CSharp12,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
     }
 }

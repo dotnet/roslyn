@@ -70,7 +70,7 @@ public class InstrumentationPassIntegrationTest : IntegrationTestBase
         var projectItem = CreateProjectItemFromFile();
 
         // Act
-        var document = engine.Process(projectItem);
+        var document = engine.Process(projectItem, TestContext.Current.CancellationToken);
 
         // Assert
         AssertDocumentNodeMatchesBaseline(document.GetDocumentNode());

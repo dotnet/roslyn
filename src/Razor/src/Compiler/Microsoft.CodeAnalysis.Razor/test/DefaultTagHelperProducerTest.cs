@@ -83,7 +83,7 @@ namespace TestAssembly
         Assert.True(TryGetDiscoverer(compilation, out var discoverer));
 
         // Act
-        var result = discoverer.GetTagHelpers(targetAssembly);
+        var result = discoverer.GetTagHelpers(targetAssembly, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.NotNull(compilation.GetTypeByMetadataName(testTagHelper));

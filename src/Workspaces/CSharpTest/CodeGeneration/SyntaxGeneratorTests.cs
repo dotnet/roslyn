@@ -1059,7 +1059,7 @@ public sealed class SyntaxGeneratorTests
                 public static C operator checked ++(C x) => x;
                 public static C operator ++(C x) => x;
             }
-            """)]);
+            """, cancellationToken: TestContext.Current.CancellationToken)]);
         var operatorSymbol = (IMethodSymbol)comp.GetTypeByMetadataName("C").GetMembers(WellKnownMemberNames.CheckedIncrementOperatorName).Single();
         VerifySyntax<OperatorDeclarationSyntax>(Generator.OperatorDeclaration(operatorSymbol), "public static global::C operator checked ++(global::C x)\r\n{\r\n}");
     }
@@ -1091,7 +1091,7 @@ public sealed class SyntaxGeneratorTests
             {
                 public static explicit operator checked int(C c) => 0;
             }
-            """)]);
+            """, cancellationToken: TestContext.Current.CancellationToken)]);
 
         var c = compilation.GetTypeByMetadataName("C");
         var op = c.GetMembers().OfType<IMethodSymbol>().Where(m => m.MethodKind == MethodKind.Conversion).Single();
@@ -2307,7 +2307,7 @@ public sealed class SyntaxGeneratorTests
     {
         var compilation = _emptyCompilation.AddSyntaxTrees(ParseSyntaxTree("""
             public delegate void D();
-            """));
+            """, cancellationToken: TestContext.Current.CancellationToken));
 
         var type = compilation.GetTypeByMetadataName("D");
 
@@ -2324,7 +2324,7 @@ public sealed class SyntaxGeneratorTests
             {
                 void M(int i = int.MaxValue) { }
             }
-            """));
+            """, cancellationToken: TestContext.Current.CancellationToken));
 
         var type = compilation.GetTypeByMetadataName("C");
         var method = type.GetMembers("M").Single();
@@ -2345,7 +2345,7 @@ public sealed class SyntaxGeneratorTests
             {
                 void M(params int[] arr) { }
             }
-            """));
+            """, cancellationToken: TestContext.Current.CancellationToken));
 
         var type = compilation.GetTypeByMetadataName("C");
         var method = type.GetMembers("M").Single();
@@ -2366,7 +2366,7 @@ public sealed class SyntaxGeneratorTests
             {
                 static void M(this int i) { }
             }
-            """));
+            """, cancellationToken: TestContext.Current.CancellationToken));
 
         var type = compilation.GetTypeByMetadataName("C");
         var method = type.GetMembers("M").Single();
@@ -2387,7 +2387,7 @@ public sealed class SyntaxGeneratorTests
             {
                 static void M(this ref int i) { }
             }
-            """));
+            """, cancellationToken: TestContext.Current.CancellationToken));
 
         var type = compilation.GetTypeByMetadataName("C");
         var method = type.GetMembers("M").Single();
@@ -2408,7 +2408,7 @@ public sealed class SyntaxGeneratorTests
             {
                 public C(int i = int.MaxValue) { }
             }
-            """));
+            """, cancellationToken: TestContext.Current.CancellationToken));
 
         var type = compilation.GetTypeByMetadataName("C");
         var method = type.GetMembers(WellKnownMemberNames.InstanceConstructorName).Single();
@@ -2430,7 +2430,7 @@ public sealed class SyntaxGeneratorTests
             {
                 public int Prop { get; protected set; }
             }
-            """));
+            """, cancellationToken: TestContext.Current.CancellationToken));
 
         var type = compilation.GetTypeByMetadataName("C");
         var property = type.GetMembers("Prop").Single();
@@ -2448,7 +2448,7 @@ public sealed class SyntaxGeneratorTests
             {
                 public int Prop { protected get; set; }
             }
-            """));
+            """, cancellationToken: TestContext.Current.CancellationToken));
 
         var type = compilation.GetTypeByMetadataName("C");
         var property = type.GetMembers("Prop").Single();
@@ -2471,7 +2471,7 @@ public sealed class SyntaxGeneratorTests
             {
                 public override TResult? Accept<TResult>(int a) where TResult : default { throw null; }
             }
-            """));
+            """, cancellationToken: TestContext.Current.CancellationToken));
 
         var type = compilation.GetTypeByMetadataName("B");
         var property = type.GetMembers("Accept").Single();
@@ -2499,7 +2499,7 @@ public sealed class SyntaxGeneratorTests
             {
                 public override TResult? Accept<TResult>(int a) where TResult : class { throw null; }
             }
-            """));
+            """, cancellationToken: TestContext.Current.CancellationToken));
 
         var type = compilation.GetTypeByMetadataName("B");
         var property = type.GetMembers("Accept").Single();
@@ -2527,7 +2527,7 @@ public sealed class SyntaxGeneratorTests
             {
                 public override TResult? Accept<TResult>(int a) { throw null; }
             }
-            """));
+            """, cancellationToken: TestContext.Current.CancellationToken));
 
         var type = compilation.GetTypeByMetadataName("B");
         var property = type.GetMembers("Accept").Single();
@@ -2558,7 +2558,7 @@ public sealed class SyntaxGeneratorTests
             {
                 public override TResult? Accept<TResult>(int a) where TResult : class { throw null; }
             }
-            """));
+            """, cancellationToken: TestContext.Current.CancellationToken));
 
         var type = compilation.GetTypeByMetadataName("B");
         var property = type.GetMembers("Accept").Single();
@@ -2592,7 +2592,7 @@ public sealed class SyntaxGeneratorTests
                 int IGoo.this[int x] => 0;
                 event System.Action IGoo.E { add { } remove { } }
             }
-            """));
+            """, cancellationToken: TestContext.Current.CancellationToken));
 
         var type = compilation.GetTypeByMetadataName("Goo");
         var method = type.GetMembers().Single(m => m is IMethodSymbol { MethodKind: MethodKind.ExplicitInterfaceImplementation });
@@ -2635,7 +2635,7 @@ public sealed class SyntaxGeneratorTests
             {
                 public const int F;
             }
-            """));
+            """, cancellationToken: TestContext.Current.CancellationToken));
 
         var type = compilation.GetTypeByMetadataName("C");
         var field = type.GetMembers("F").Single();
@@ -2655,7 +2655,7 @@ public sealed class SyntaxGeneratorTests
             {
                 public const decimal F = 8675309000000M;
             }
-            """));
+            """, cancellationToken: TestContext.Current.CancellationToken));
         var reference = compilation.EmitToPortableExecutableReference();
 
         compilation = _emptyCompilation.AddReferences(reference);
@@ -2688,7 +2688,7 @@ public sealed class SyntaxGeneratorTests
                 {
                 }
             }
-            """));
+            """, cancellationToken: TestContext.Current.CancellationToken));
 
         var type = compilation.GetTypeByMetadataName("C");
         var method = type.GetMembers(WellKnownMemberNames.DestructorName).Single();
@@ -2925,7 +2925,7 @@ public sealed class SyntaxGeneratorTests
                 public int P1 { get; set; }
             }
             """,
-            Formatter.Format(node, workspace).ToFullString());
+            Formatter.Format(node, workspace, cancellationToken: TestContext.Current.CancellationToken).ToFullString());
     }
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/65932")]
@@ -4281,7 +4281,7 @@ public sealed class SyntaxGeneratorTests
             """;
         var comp = CSharpCompilation.Create("test")
             .AddReferences(NetFramework.mscorlib)
-            .AddSyntaxTrees(ParseSyntaxTree(src, options: CSharpParseOptions.Default.WithLanguageVersion(LanguageVersion.Preview)));
+            .AddSyntaxTrees(ParseSyntaxTree(src, options: CSharpParseOptions.Default.WithLanguageVersion(LanguageVersion.Preview), cancellationToken: TestContext.Current.CancellationToken));
 
         var symbolC = (INamedTypeSymbol)comp.GlobalNamespace.GetMembers("C").First();
         var declC = Generator.GetDeclaration(symbolC.DeclaringSyntaxReferences.Select(x => x.GetSyntax()).First());
@@ -4433,7 +4433,7 @@ public sealed class SyntaxGeneratorTests
             }
             """);
         var symbolC = comp.GlobalNamespace.GetMembers("C").First();
-        var declC = symbolC.DeclaringSyntaxReferences.First().GetSyntax();
+        var declC = symbolC.DeclaringSyntaxReferences.First().GetSyntax(TestContext.Current.CancellationToken);
         var attrs = Generator.GetAttributes(declC);
 
         var attrX = attrs[0];
@@ -4644,7 +4644,7 @@ public sealed class SyntaxGeneratorTests
             }
             """);
         var symbolC = comp.GlobalNamespace.GetMembers("C").First();
-        var declC = symbolC.DeclaringSyntaxReferences.First().GetSyntax();
+        var declC = symbolC.DeclaringSyntaxReferences.First().GetSyntax(TestContext.Current.CancellationToken);
         var declM = Generator.GetMembers(declC).First();
 
         Assert.Equal(0, Generator.GetAttributes(declM).Count);
@@ -4750,7 +4750,7 @@ public sealed class SyntaxGeneratorTests
             }
             """);
         var symbolC = comp.GlobalNamespace.GetMembers("C").First();
-        var declC = symbolC.DeclaringSyntaxReferences.First().GetSyntax();
+        var declC = symbolC.DeclaringSyntaxReferences.First().GetSyntax(TestContext.Current.CancellationToken);
         var declM = Generator.GetMembers(declC).First();
 
         var attrs = Generator.GetAttributes(declM);
@@ -5771,8 +5771,8 @@ public sealed class SyntaxGeneratorTests
             """);
 
         var semanticModel = compilation.GetSemanticModel(compilation.SyntaxTrees.Single());
-        var syntaxRoot = compilation.SyntaxTrees.Single().GetRoot();
-        var basePropertySymbol = semanticModel.GetDeclaredSymbol(syntaxRoot.DescendantNodes().OfType<PropertyDeclarationSyntax>().First())!;
+        var syntaxRoot = compilation.SyntaxTrees.Single().GetRoot(TestContext.Current.CancellationToken);
+        var basePropertySymbol = semanticModel.GetDeclaredSymbol(syntaxRoot.DescendantNodes().OfType<PropertyDeclarationSyntax>().First(), cancellationToken: TestContext.Current.CancellationToken)!;
         var basePropertyAttributeData = basePropertySymbol.GetAttributes().Single();
 
         var generator = this.Generator;

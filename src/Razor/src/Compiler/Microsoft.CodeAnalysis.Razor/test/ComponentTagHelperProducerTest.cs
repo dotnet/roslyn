@@ -44,7 +44,7 @@ namespace Test
 
 "));
 
-        Assert.Empty(compilation.GetDiagnostics());
+        Assert.Empty(compilation.GetDiagnostics(TestContext.Current.CancellationToken));
 
         // Act
         var result = GetTagHelpers(compilation);
@@ -152,7 +152,7 @@ namespace Test
 
 "));
 
-        Assert.Empty(compilation.GetDiagnostics());
+        Assert.Empty(compilation.GetDiagnostics(TestContext.Current.CancellationToken));
 
         // Act
         var result = GetTagHelpers(compilation);
@@ -211,7 +211,7 @@ namespace Test
 
 "));
 
-        Assert.Empty(compilation.GetDiagnostics());
+        Assert.Empty(compilation.GetDiagnostics(TestContext.Current.CancellationToken));
 
         // Act
         var result = GetTagHelpers(compilation);
@@ -248,7 +248,7 @@ namespace Test
 
 "));
 
-        Assert.Empty(compilation.GetDiagnostics());
+        Assert.Empty(compilation.GetDiagnostics(TestContext.Current.CancellationToken));
 
         // Act
         var result = GetTagHelpers(compilation);
@@ -283,7 +283,7 @@ namespace Test
 
 "));
 
-        Assert.Empty(compilation.GetDiagnostics());
+        Assert.Empty(compilation.GetDiagnostics(TestContext.Current.CancellationToken));
 
         // Act
         var result = GetTagHelpers(compilation);
@@ -318,7 +318,7 @@ namespace Test
 
 "));
 
-        Assert.Empty(compilation.GetDiagnostics());
+        Assert.Empty(compilation.GetDiagnostics(TestContext.Current.CancellationToken));
 
         // Act
         var result = GetTagHelpers(compilation);
@@ -366,7 +366,7 @@ namespace Test
 
 "));
 
-        Assert.Empty(compilation.GetDiagnostics());
+        Assert.Empty(compilation.GetDiagnostics(TestContext.Current.CancellationToken));
 
         // Act
         var result = GetTagHelpers(compilation);
@@ -409,7 +409,7 @@ namespace Test
 
 "));
 
-        Assert.Empty(compilation.GetDiagnostics());
+        Assert.Empty(compilation.GetDiagnostics(TestContext.Current.CancellationToken));
 
         // Act
         var result = GetTagHelpers(compilation);
@@ -452,7 +452,7 @@ namespace Test
 
 "));
 
-        Assert.Empty(compilation.GetDiagnostics());
+        Assert.Empty(compilation.GetDiagnostics(TestContext.Current.CancellationToken));
 
         // Act
         var result = GetTagHelpers(compilation);
@@ -511,7 +511,7 @@ namespace Test
 
 "));
 
-        Assert.Empty(compilation.GetDiagnostics());
+        Assert.Empty(compilation.GetDiagnostics(TestContext.Current.CancellationToken));
 
         // Act
         var result = GetTagHelpers(compilation);
@@ -581,7 +581,7 @@ namespace Test
 
 "));
 
-        Assert.Empty(compilation.GetDiagnostics());
+        Assert.Empty(compilation.GetDiagnostics(TestContext.Current.CancellationToken));
 
         // Act
         var result = GetTagHelpers(compilation);
@@ -626,7 +626,7 @@ namespace Test
 
 "));
 
-        Assert.Empty(compilation.GetDiagnostics());
+        Assert.Empty(compilation.GetDiagnostics(TestContext.Current.CancellationToken));
 
         // Act
         var result = GetTagHelpers(compilation);
@@ -683,7 +683,7 @@ namespace Test
 
 "));
 
-        Assert.Empty(compilation.GetDiagnostics());
+        Assert.Empty(compilation.GetDiagnostics(TestContext.Current.CancellationToken));
 
         // Act
         var result = GetTagHelpers(compilation);
@@ -729,7 +729,7 @@ namespace Test
 
 "));
 
-        Assert.Empty(compilation.GetDiagnostics());
+        Assert.Empty(compilation.GetDiagnostics(TestContext.Current.CancellationToken));
 
         // Act
         var result = GetTagHelpers(compilation);
@@ -779,7 +779,7 @@ namespace Test
 
 "));
 
-        Assert.Empty(compilation.GetDiagnostics());
+        Assert.Empty(compilation.GetDiagnostics(TestContext.Current.CancellationToken));
 
         // Act
         var result = GetTagHelpers(compilation);
@@ -837,7 +837,7 @@ namespace Test
 
 "));
 
-        Assert.Empty(compilation.GetDiagnostics());
+        Assert.Empty(compilation.GetDiagnostics(TestContext.Current.CancellationToken));
 
         // Act
         var result = GetTagHelpers(compilation);
@@ -889,7 +889,7 @@ namespace Test
 
 "));
 
-        Assert.Empty(compilation.GetDiagnostics());
+        Assert.Empty(compilation.GetDiagnostics(TestContext.Current.CancellationToken));
 
         // Act
         var result = GetTagHelpers(compilation);
@@ -959,7 +959,7 @@ namespace Test
 
 "));
 
-        Assert.Empty(compilation.GetDiagnostics());
+        Assert.Empty(compilation.GetDiagnostics(TestContext.Current.CancellationToken));
 
         // Act
         var result = GetTagHelpers(compilation);
@@ -1026,7 +1026,7 @@ namespace Test
 
 "));
 
-        Assert.Empty(compilation.GetDiagnostics());
+        Assert.Empty(compilation.GetDiagnostics(TestContext.Current.CancellationToken));
 
         // Act
         var result = GetTagHelpers(compilation);
@@ -1103,7 +1103,7 @@ namespace Test
 
 "));
 
-        Assert.Empty(compilation.GetDiagnostics());
+        Assert.Empty(compilation.GetDiagnostics(TestContext.Current.CancellationToken));
 
         // Act
         var result = GetTagHelpers(compilation);
@@ -1180,7 +1180,7 @@ namespace Test
 
 "));
 
-        Assert.Empty(compilation.GetDiagnostics());
+        Assert.Empty(compilation.GetDiagnostics(TestContext.Current.CancellationToken));
 
         // Act
         var result = GetTagHelpers(compilation);
@@ -1261,7 +1261,7 @@ namespace Test
 
 "));
 
-        Assert.Empty(compilation.GetDiagnostics());
+        Assert.Empty(compilation.GetDiagnostics(TestContext.Current.CancellationToken));
 
         // Act
         var result = GetTagHelpers(compilation);
@@ -1342,7 +1342,7 @@ namespace Test
 
 "));
 
-        Assert.Empty(compilation.GetDiagnostics());
+        Assert.Empty(compilation.GetDiagnostics(TestContext.Current.CancellationToken));
 
         // Act
         var result = GetTagHelpers(compilation);
@@ -1429,7 +1429,7 @@ namespace Test
 
 "));
 
-        Assert.Empty(compilation.GetDiagnostics());
+        Assert.Empty(compilation.GetDiagnostics(TestContext.Current.CancellationToken));
 
         // Act
         var result = GetTagHelpers(compilation);
@@ -1480,7 +1480,7 @@ namespace Test
 }
 "));
 
-        Assert.Empty(compilation.GetDiagnostics());
+        Assert.Empty(compilation.GetDiagnostics(TestContext.Current.CancellationToken));
 
         // Act
         var result = GetTagHelpers(compilation);
@@ -1535,7 +1535,7 @@ namespace Test
 
 "));
 
-        Assert.Empty(compilation.GetDiagnostics());
+        Assert.Empty(compilation.GetDiagnostics(TestContext.Current.CancellationToken));
 
         var targetAssembly = (IAssemblySymbol?)compilation.GetAssemblyOrModuleSymbol(
             compilation.References.First(static r => r.Display?.Contains("Microsoft.CodeAnalysis.Razor.Test") == true));
@@ -1543,7 +1543,7 @@ namespace Test
 
         // Act
         Assert.True(TryGetDiscoverer(compilation, out var discoverer));
-        var result = discoverer.GetTagHelpers(targetAssembly);
+        var result = discoverer.GetTagHelpers(targetAssembly, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.NotNull(compilation.GetTypeByMetadataName(testComponent));
@@ -1581,7 +1581,7 @@ namespace Test
 
 "));
 
-        Assert.Empty(compilation.GetDiagnostics());
+        Assert.Empty(compilation.GetDiagnostics(TestContext.Current.CancellationToken));
 
         // Act
         var result = GetTagHelpers(compilation);

@@ -177,7 +177,7 @@ public sealed class ImplementInterfaceCodeFixTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/42986")]
     public async Task TestMethodWithNativeIntegers()
@@ -231,7 +231,7 @@ public sealed class ImplementInterfaceCodeFixTests
 
             """ + nativeIntegerAttributeDefinition,
             Options = { AllOptionsOff },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -444,7 +444,7 @@ public sealed class ImplementInterfaceCodeFixTests
             }
             """,
             Options = { AllOptionsOff },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task NoDynamicAttributeInMethod()
@@ -553,7 +553,7 @@ public sealed class ImplementInterfaceCodeFixTests
         };
 
         test.Options.AddRange(AllOptionsOff);
-        await test.RunAsync();
+        await test.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -1205,7 +1205,7 @@ public sealed class ImplementInterfaceCodeFixTests
         };
 
         test.Options.AddRange(AllOptionsOff);
-        await test.RunAsync();
+        await test.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -2187,7 +2187,7 @@ public sealed class ImplementInterfaceCodeFixTests
             """,
             Options = { AllOptionsOff },
             CodeActionsVerifier = codeActions => Assert.Equal(3, codeActions.Length),
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
         await new VerifyCS.Test
         {
@@ -2211,7 +2211,7 @@ public sealed class ImplementInterfaceCodeFixTests
             Options = { AllOptionsOff },
             CodeActionsVerifier = codeActions => Assert.Equal(3, codeActions.Length),
             CodeActionIndex = 1,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
         await new VerifyCS.Test
         {
@@ -2235,7 +2235,7 @@ public sealed class ImplementInterfaceCodeFixTests
             Options = { AllOptionsOff },
             CodeActionsVerifier = codeActions => Assert.Equal(3, codeActions.Length),
             CodeActionIndex = 2,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact, WorkItem("http://vstfdevdiv:8080/DevDiv2/DevDiv/_workitems/edit/768799")]
@@ -2462,7 +2462,7 @@ public sealed class ImplementInterfaceCodeFixTests
             DiagnosticSelector = diagnostics => diagnostics[0],
             CodeFixTestBehaviors = CodeFixTestBehaviors.FixOne,
             CodeActionIndex = 1,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
         await new VerifyCS.Test
         {
@@ -2541,7 +2541,7 @@ public sealed class ImplementInterfaceCodeFixTests
             DiagnosticSelector = diagnostics => diagnostics[1],
             CodeFixTestBehaviors = CodeFixTestBehaviors.FixOne,
             CodeActionIndex = 1,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact, WorkItem("http://vstfdevdiv:8080/DevDiv2/DevDiv/_workitems/edit/768799")]
@@ -2604,7 +2604,7 @@ public sealed class ImplementInterfaceCodeFixTests
             Options = { AllOptionsOff },
             CodeActionsVerifier = codeActions => Assert.Equal(4, codeActions.Length),
             CodeActionIndex = 1,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
         await new VerifyCS.Test
         {
@@ -2663,7 +2663,7 @@ public sealed class ImplementInterfaceCodeFixTests
             Options = { AllOptionsOff },
             CodeActionsVerifier = codeActions => Assert.Equal(4, codeActions.Length),
             CodeActionIndex = 2,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact, WorkItem("http://vstfdevdiv:8080/DevDiv2/DevDiv/_workitems/edit/768799")]
@@ -2754,7 +2754,7 @@ public sealed class ImplementInterfaceCodeFixTests
             DiagnosticSelector = diagnostics => diagnostics[0],
             CodeFixTestBehaviors = CodeFixTestBehaviors.FixOne,
             CodeActionIndex = 1,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
         await new VerifyCS.Test
         {
@@ -2841,7 +2841,7 @@ public sealed class ImplementInterfaceCodeFixTests
             DiagnosticSelector = diagnostics => diagnostics[1],
             CodeFixTestBehaviors = CodeFixTestBehaviors.FixOne,
             CodeActionIndex = 1,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/18556")]
@@ -2884,7 +2884,7 @@ public sealed class ImplementInterfaceCodeFixTests
             Options = { AllOptionsOff },
             CodeActionsVerifier = codeActions => Assert.Equal(3, codeActions.Length),
             CodeActionIndex = 1,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("http://vstfdevdiv:8080/DevDiv2/DevDiv/_workitems/edit/768799")]
     public Task TestNoImplementThroughIndexer()
@@ -2946,7 +2946,7 @@ public sealed class ImplementInterfaceCodeFixTests
             }
             """,
             CodeActionsVerifier = codeActions => Assert.Equal(2, codeActions.Length),
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("http://vstfdevdiv:8080/DevDiv2/DevDiv/_workitems/edit/768799")]
     public Task TestNoImplementThroughWriteOnlyProperty()
@@ -3006,7 +3006,7 @@ public sealed class ImplementInterfaceCodeFixTests
             }
             """,
             CodeActionsVerifier = codeActions => Assert.Equal(2, codeActions.Length),
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestImplementEventThroughMember()
@@ -3194,7 +3194,7 @@ index: 1);
             {
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public async Task TestFaultToleranceInStaticMembers_02()
@@ -3241,7 +3241,7 @@ index: 1);
         };
 
         test.Options.AddRange(AllOptionsOff);
-        await test.RunAsync();
+        await test.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -3281,7 +3281,7 @@ index: 1);
         };
 
         test.Options.AddRange(AllOptionsOff);
-        await test.RunAsync();
+        await test.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -3900,7 +3900,7 @@ index: 1);
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("http://vstfdevdiv:8080/DevDiv2/DevDiv/_workitems/edit/542621")]
     public Task TestUnexpressibleConstraint10_CSharp8()
@@ -3937,7 +3937,7 @@ index: 1);
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("http://vstfdevdiv:8080/DevDiv2/DevDiv/_workitems/edit/542669")]
     public Task TestArrayConstraint()
@@ -4555,7 +4555,7 @@ index: 1);
             }
             """,
             Options = { AllOptionsOff },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("http://vstfdevdiv:8080/DevDiv2/DevDiv/_workitems/edit/545476")]
     public Task TestOptionalDateTime2()
@@ -5042,7 +5042,7 @@ class B : IGoo
             }
             """,
             Options = { AllOptionsOff },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestEnumLiterals()
@@ -5564,7 +5564,7 @@ class B : IGoo
         };
 
         test.Options.AddRange(AllOptionsOff);
-        await test.RunAsync();
+        await test.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact, WorkItem("http://vstfdevdiv:8080/DevDiv2/DevDiv/_workitems/edit/545897")]
@@ -5972,7 +5972,7 @@ class B : IGoo
             }
             """,
             CodeActionIndex = 3,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("http://vstfdevdiv:8080/DevDiv2/DevDiv/_workitems/edit/951968")]
     public Task TestImplementIDisposableViaBaseInterface_NoDisposePattern()
@@ -6188,7 +6188,7 @@ class B : IGoo
         };
 
         test.Options.AddRange(AllOptionsOff);
-        await test.RunAsync();
+        await test.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact, WorkItem("http://vstfdevdiv:8080/DevDiv2/DevDiv/_workitems/edit/545939")]
@@ -6364,7 +6364,7 @@ class B : IGoo
         };
 
         test.Options.AddRange(AllOptionsOff);
-        await test.RunAsync();
+        await test.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact, WorkItem("http://vstfdevdiv:8080/DevDiv2/DevDiv/_workitems/edit/545919")]
@@ -6732,7 +6732,7 @@ class B : IGoo
             Options = { AllOptionsOff },
             CodeFixTestBehaviors = CodeFixTestBehaviors.FixOne,
             CodeActionIndex = 1,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("http://vstfdevdiv:8080/DevDiv2/DevDiv/_workitems/edit/752447")]
     public async Task TestExplicitImplOfIndexedProperty()
@@ -6792,7 +6792,7 @@ class B : IGoo
         };
 
         test.Options.AddRange(AllOptionsOff);
-        await test.RunAsync();
+        await test.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact, WorkItem("http://vstfdevdiv:8080/DevDiv2/DevDiv/_workitems/edit/602475")]
@@ -6849,7 +6849,7 @@ class B : IGoo
                     """,
                 },
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public async Task TestImplementationOfIndexerWithInaccessibleAttributes()
@@ -6918,7 +6918,7 @@ class B : IGoo
         };
 
         test.Options.AddRange(AllOptionsOff);
-        await test.RunAsync();
+        await test.RunAsync(TestContext.Current.CancellationToken);
     }
 
 #if false
@@ -7103,7 +7103,7 @@ class Goo : [|IComparable|]
                 _options.FieldNamesAreCamelCaseWithUnderscorePrefix,
             },
             CodeActionIndex = 1,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("http://vstfdevdiv:8080/DevDiv2/DevDiv/_workitems/edit/939123")]
     public Task TestNoComAliasNameAttributeOnMethodParameters()
@@ -7720,7 +7720,7 @@ class Goo : [|IComparable|]
                     { ImplementTypeOptionsStorage.InsertionBehavior, ImplementTypeInsertionBehavior.AtTheEnd }
                 }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/15387")]
     public Task TestDoNotReorderComImportMembers_01()
@@ -7818,7 +7818,7 @@ class Goo : [|IComparable|]
                 public int Prop => throw new System.NotImplementedException();
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestRefReturns()
@@ -7897,7 +7897,7 @@ class Goo : [|IComparable|]
                     { ImplementTypeOptionsStorage.PropertyGenerationBehavior, ImplementTypePropertyGenerationBehavior.PreferAutoProperties }
                 }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestOptionalParameterWithDefaultLiteral()
@@ -7933,7 +7933,7 @@ class Goo : [|IComparable|]
             }
             """,
             Options = { AllOptionsOff },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory, CombinatorialData]
     public Task TestRefWithMethod_Parameters([CombinatorialValues("ref", "in", "ref readonly")] string modifier)
@@ -8118,7 +8118,7 @@ class Goo : [|IComparable|]
             }
             """,
             Options = { AllOptionsOff },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestSealedMember_02()
@@ -8157,7 +8157,7 @@ class Goo : [|IComparable|]
             """,
             Options = { AllOptionsOff },
             CodeActionIndex = 1,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestSealedMember_03()
@@ -8193,7 +8193,7 @@ class Goo : [|IComparable|]
             """,
             Options = { AllOptionsOff },
             CodeActionIndex = 1,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNonPublicMember_01()
@@ -8244,7 +8244,7 @@ class Goo : [|IComparable|]
             },
             Options = { AllOptionsOff },
             CodeActionEquivalenceKey = "False;False;True:global::IInterface;Microsoft.CodeAnalysis.ImplementInterface.AbstractImplementInterfaceService+ImplementInterfaceCodeAction;",
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNonPublicMember_02()
@@ -8295,7 +8295,7 @@ class Goo : [|IComparable|]
             Options = { AllOptionsOff },
             DiagnosticSelector = diagnostics => diagnostics[1],
             CodeFixTestBehaviors = CodeFixTestBehaviors.FixOne,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNonPublicMember_03()
@@ -8343,7 +8343,7 @@ class Goo : [|IComparable|]
             },
             Options = { AllOptionsOff },
             CodeActionEquivalenceKey = "False;True;True:global::IInterface;Microsoft.CodeAnalysis.ImplementInterface.AbstractImplementInterfaceService+ImplementInterfaceCodeAction;",
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNonPublicAccessor_01()
@@ -8389,7 +8389,7 @@ class Goo : [|IComparable|]
             },
             Options = { AllOptionsOff },
             CodeActionEquivalenceKey = "False;False;True:global::IInterface;Microsoft.CodeAnalysis.ImplementInterface.AbstractImplementInterfaceService+ImplementInterfaceCodeAction;",
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNonPublicAccessor_02()
@@ -8452,7 +8452,7 @@ class Goo : [|IComparable|]
             },
             Options = { AllOptionsOff },
             CodeActionEquivalenceKey = "True;False;False:global::IInterface;Microsoft.CodeAnalysis.ImplementInterface.AbstractImplementInterfaceService+ImplementInterfaceCodeAction;",
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNonPublicAccessor_03()
@@ -8495,7 +8495,7 @@ class Goo : [|IComparable|]
             },
             Options = { AllOptionsOff },
             CodeActionEquivalenceKey = "False;True;True:global::IInterface;Microsoft.CodeAnalysis.ImplementInterface.AbstractImplementInterfaceService+ImplementInterfaceCodeAction;",
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestPrivateAccessor_01()
@@ -8533,7 +8533,7 @@ class Goo : [|IComparable|]
             }
             """,
             Options = { AllOptionsOff },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestPrivateAccessor_02()
@@ -8572,7 +8572,7 @@ class Goo : [|IComparable|]
             """,
             Options = { AllOptionsOff },
             CodeActionIndex = 1,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestPrivateAccessor_03()
@@ -8608,7 +8608,7 @@ class Goo : [|IComparable|]
             """,
             Options = { AllOptionsOff },
             CodeActionIndex = 1,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInaccessibleMember_01()
@@ -8664,7 +8664,7 @@ class Goo : [|IComparable|]
 
             // Specify the code action by equivalence key only to avoid trying to implement the interface explicitly with a second code fix pass.
             CodeActionEquivalenceKey = "False;False;True:global::IInterface;Microsoft.CodeAnalysis.ImplementInterface.AbstractImplementInterfaceService+ImplementInterfaceCodeAction;",
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInaccessibleMember_02()
@@ -8718,7 +8718,7 @@ class Goo : [|IComparable|]
             },
             Options = { AllOptionsOff },
             CodeActionIndex = 1,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInaccessibleMember_03()
@@ -8771,7 +8771,7 @@ class Goo : [|IComparable|]
 
             // Specify the code action by equivalence key only to avoid trying to execute a second code fix pass with a different action
             CodeActionEquivalenceKey = "False;True;True:global::IInterface;Microsoft.CodeAnalysis.ImplementInterface.AbstractImplementInterfaceService+ImplementInterfaceCodeAction;",
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/4146")]
     public Task TestAccessibility_Property()
@@ -9245,7 +9245,7 @@ class Goo : [|IComparable|]
 
             // Specify the code action by equivalence key only to avoid trying to implement the interface explicitly with a second code fix pass.
             CodeActionEquivalenceKey = "False;False;True:global::IInterface;Microsoft.CodeAnalysis.ImplementInterface.AbstractImplementInterfaceService+ImplementInterfaceCodeAction;",
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInaccessibleAccessor_02()
@@ -9299,7 +9299,7 @@ class Goo : [|IComparable|]
             },
             Options = { AllOptionsOff },
             CodeActionIndex = 1,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInaccessibleAccessor_03()
@@ -9352,7 +9352,7 @@ class Goo : [|IComparable|]
 
             // Specify the code action by equivalence key only to avoid trying to execute a second code fix pass with a different action
             CodeActionEquivalenceKey = "False;True;True:global::IInterface;Microsoft.CodeAnalysis.ImplementInterface.AbstractImplementInterfaceService+ImplementInterfaceCodeAction;",
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestVirtualMember_01()
@@ -9390,7 +9390,7 @@ class Goo : [|IComparable|]
             }
             """,
             Options = { AllOptionsOff },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestVirtualMember_02()
@@ -9429,7 +9429,7 @@ class Goo : [|IComparable|]
             """,
             Options = { AllOptionsOff },
             CodeActionIndex = 1,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestVirtualMember_03()
@@ -9465,7 +9465,7 @@ class Goo : [|IComparable|]
             """,
             Options = { AllOptionsOff },
             CodeActionIndex = 1,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestStaticMember_01()
@@ -9507,7 +9507,7 @@ class Goo : [|IComparable|]
             }
             """,
             Options = { AllOptionsOff },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestStaticMember_02()
@@ -9550,7 +9550,7 @@ class Goo : [|IComparable|]
             """,
             Options = { AllOptionsOff },
             CodeActionIndex = 1,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestStaticMember_03()
@@ -9590,7 +9590,7 @@ class Goo : [|IComparable|]
             """,
             Options = { AllOptionsOff },
             CodeActionIndex = 1,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotNullConstraint()
@@ -9810,7 +9810,7 @@ class Goo : [|IComparable|]
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/13427")]
     public Task TestDoNotAddNewWithGenericAndNonGenericMethods()
@@ -9909,7 +9909,7 @@ class Goo : [|IComparable|]
                 public int Property { get => throw new System.NotImplementedException(); init => throw new System.NotImplementedException(); }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public async Task ImplementRemainingExplicitlyMissingWhenAllImplemented()
@@ -9965,7 +9965,7 @@ class Goo : [|IComparable|]
             }
             """,
             CodeActionsVerifier = codeActions => Assert.Equal(2, codeActions.Length),
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestImplementRemainingExplicitlyNonPublicMember()
@@ -10027,7 +10027,7 @@ class Goo : [|IComparable|]
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestImplementOnClass_WithSemiColon()
@@ -10057,7 +10057,7 @@ class Goo : [|IComparable|]
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestImplementOnStruct_WithSemiColon()
@@ -10087,7 +10087,7 @@ class Goo : [|IComparable|]
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/48295")]
     public Task TestImplementOnRecord_WithBracesAndTrivia()
@@ -10117,7 +10117,7 @@ class Goo : [|IComparable|]
                 }
             } // hello
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory, WorkItem("https://github.com/dotnet/roslyn/issues/48295")]
     [InlineData("record")]
@@ -10155,7 +10155,7 @@ class Goo : [|IComparable|]
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/49019")]
     public Task TestUnconstrainedGenericInstantiatedWithValueType()
@@ -10188,7 +10188,7 @@ class Goo : [|IComparable|]
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/49019")]
     public Task TestConstrainedGenericInstantiatedWithValueType()
@@ -10250,7 +10250,7 @@ class Goo : [|IComparable|]
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/49019")]
     public Task TestUnconstrainedGenericInstantiatedWithReferenceType_NullableEnable()
@@ -10285,7 +10285,7 @@ class Goo : [|IComparable|]
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/49019")]
     public Task TestConstrainedGenericInstantiatedWithReferenceType()
@@ -10318,7 +10318,7 @@ class Goo : [|IComparable|]
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/49019")]
     public Task TestConstrainedGenericInstantiatedWithReferenceType_NullableEnable()
@@ -10493,7 +10493,7 @@ class Goo : [|IComparable|]
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/53925")]
     public Task TestStaticAbstractInterfaceMember()
@@ -10526,7 +10526,7 @@ class Goo : [|IComparable|]
             }
             """,
             CodeActionVerifier = (codeAction, verifier) => verifier.Equal(CodeFixesResources.Implement_interface, codeAction.Title),
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/53925")]
     public Task TestStaticAbstractInterfaceMemberExplicitly()
@@ -10560,7 +10560,7 @@ class Goo : [|IComparable|]
             """,
             CodeActionVerifier = (codeAction, verifier) => verifier.Equal(CodeFixesResources.Implement_all_members_explicitly, codeAction.Title),
             CodeActionIndex = 1,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/53925")]
     public Task TestStaticAbstractInterfaceMember_ImplementAbstractly()
@@ -10594,7 +10594,7 @@ class Goo : [|IComparable|]
             """,
             CodeActionVerifier = (codeAction, verifier) => verifier.Equal(CodeFixesResources.Implement_interface_abstractly, codeAction.Title),
             CodeActionIndex = 1,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/53927")]
     public Task TestStaticAbstractInterfaceOperator_OnlyExplicitlyImplementable()
@@ -10625,7 +10625,7 @@ class Goo : [|IComparable|]
             }
             """,
             CodeActionVerifier = (codeAction, verifier) => verifier.Equal(CodeFixesResources.Implement_all_members_explicitly, codeAction.Title),
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestStaticAbstractInterfaceUnsigneRightShiftOperator_OnlyExplicitlyImplementable()
@@ -10656,7 +10656,7 @@ class Goo : [|IComparable|]
             }
             """,
             CodeActionVerifier = (codeAction, verifier) => verifier.Equal(CodeFixesResources.Implement_all_members_explicitly, codeAction.Title),
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory, CombinatorialData]
     public Task TestInstanceIncrementOperator_ImplementExplicitly([CombinatorialValues("++", "--")] string op)
@@ -10688,7 +10688,7 @@ class Goo : [|IComparable|]
                 """ + CompilerFeatureRequiredAttribute,
             CodeActionVerifier = (codeAction, verifier) => verifier.Equal(CodeFixesResources.Implement_all_members_explicitly, codeAction.Title),
             CodeActionIndex = 1,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory, CombinatorialData]
     public Task TestInstanceCompoundAssignmentOperator_ImplementExplicitly([CombinatorialValues("+=", "-=", "*=", "/=", "%=", "&=", "|=", "^=", "<<=", ">>=", ">>>=")] string op)
@@ -10720,7 +10720,7 @@ class Goo : [|IComparable|]
                 """ + CompilerFeatureRequiredAttribute,
             CodeActionVerifier = (codeAction, verifier) => verifier.Equal(CodeFixesResources.Implement_all_members_explicitly, codeAction.Title),
             CodeActionIndex = 1,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/53927")]
     public Task TestStaticAbstractInterfaceOperator_ImplementImplicitly()
@@ -10758,7 +10758,7 @@ class Goo : [|IComparable|]
             }
             """,
             CodeActionVerifier = (codeAction, verifier) => verifier.Equal(CodeFixesResources.Implement_interface, codeAction.Title),
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestStaticAbstractInterfaceUnsignedRightShiftOperator_ImplementImplicitly()
@@ -10789,7 +10789,7 @@ class Goo : [|IComparable|]
             }
             """,
             CodeActionVerifier = (codeAction, verifier) => verifier.Equal(CodeFixesResources.Implement_interface, codeAction.Title),
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory]
     [CombinatorialData]
@@ -10823,7 +10823,7 @@ class Goo : [|IComparable|]
             CodeActionVerifier = (codeAction, verifier) => verifier.Equal(CodeFixesResources.Implement_interface, codeAction.Title),
             CodeActionEquivalenceKey = "False;False;True:global::ITest<global::C>;Microsoft.CodeAnalysis.ImplementInterface.AbstractImplementInterfaceService+ImplementInterfaceCodeAction;",
             CodeActionIndex = 0,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory]
     [CombinatorialData]
@@ -10857,7 +10857,7 @@ class Goo : [|IComparable|]
             CodeActionVerifier = (codeAction, verifier) => verifier.Equal(CodeFixesResources.Implement_interface, codeAction.Title),
             CodeActionEquivalenceKey = "False;False;True:global::ITest<global::C>;Microsoft.CodeAnalysis.ImplementInterface.AbstractImplementInterfaceService+ImplementInterfaceCodeAction;",
             CodeActionIndex = 0,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/53927")]
     public Task TestStaticAbstractInterfaceOperator_ImplementExplicitly()
@@ -10889,7 +10889,7 @@ class Goo : [|IComparable|]
             """,
             CodeActionVerifier = (codeAction, verifier) => verifier.Equal(CodeFixesResources.Implement_all_members_explicitly, codeAction.Title),
             CodeActionIndex = 1,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/53927")]
     public Task TestStaticAbstractInterfaceOperator_ImplementAbstractly()
@@ -10922,7 +10922,7 @@ class Goo : [|IComparable|]
             CodeActionVerifier = (codeAction, verifier) => verifier.Equal(CodeFixesResources.Implement_interface_abstractly, codeAction.Title),
             CodeActionIndex = 1,
 
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/53927")]
     public Task TestStaticAbstractInterface_Explicitly()
@@ -10955,7 +10955,7 @@ class Goo : [|IComparable|]
             CodeActionVerifier = (codeAction, verifier) => verifier.Equal(CodeFixesResources.Implement_all_members_explicitly, codeAction.Title),
             CodeActionIndex = 1,
 
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/53927")]
     public Task TestStaticAbstractInterface_Implicitly()
@@ -10986,7 +10986,7 @@ class Goo : [|IComparable|]
             }
             """,
             CodeActionVerifier = (codeAction, verifier) => verifier.Equal(CodeFixesResources.Implement_interface, codeAction.Title),
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/53927")]
     public Task TestStaticAbstractInterface_ImplementImplicitly()
@@ -11017,7 +11017,7 @@ class Goo : [|IComparable|]
             }
             """,
             CodeActionVerifier = (codeAction, verifier) => verifier.Equal(CodeFixesResources.Implement_interface, codeAction.Title),
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/53927")]
     public Task TestStaticAbstractInterface_ImplementExplicitly()
@@ -11050,7 +11050,7 @@ class Goo : [|IComparable|]
             CodeActionVerifier = (codeAction, verifier) => verifier.Equal(CodeFixesResources.Implement_all_members_explicitly, codeAction.Title),
             CodeActionIndex = 1,
 
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/53927")]
     public Task TestStaticAbstractInterface_ImplementAbstractly()
@@ -11083,7 +11083,7 @@ class Goo : [|IComparable|]
             CodeActionVerifier = (codeAction, verifier) => verifier.Equal(CodeFixesResources.Implement_interface_abstractly, codeAction.Title),
             CodeActionIndex = 1,
 
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/60214")]
     public Task TestImplementCheckedOperators_Explicitly()
@@ -11156,7 +11156,7 @@ class Goo : [|IComparable|]
             """,
             CodeActionVerifier = (codeAction, verifier) => verifier.Equal(CodeFixesResources.Implement_all_members_explicitly, codeAction.Title),
             CodeActionIndex = 1,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/60214")]
     public Task TestImplementCheckedOperators_Implicitly()
@@ -11228,7 +11228,7 @@ class Goo : [|IComparable|]
             }
             """,
             CodeActionVerifier = (codeAction, verifier) => verifier.Equal(CodeFixesResources.Implement_interface, codeAction.Title),
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/60214")]
     public Task TestImplementCheckedOperators_Abstractly()
@@ -11301,7 +11301,7 @@ class Goo : [|IComparable|]
             """,
             CodeActionVerifier = (codeAction, verifier) => verifier.Equal(CodeFixesResources.Implement_interface_abstractly, codeAction.Title),
             CodeActionIndex = 1,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/34580")]
     public Task TestSupportedConstraints1()
@@ -11338,7 +11338,7 @@ class Goo : [|IComparable|]
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/34580")]
     public Task TestSupportedConstraints2()
@@ -11375,7 +11375,7 @@ class Goo : [|IComparable|]
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/58136")]
     public Task TestStaticAbstractMembers1()
@@ -11435,7 +11435,7 @@ class Goo : [|IComparable|]
             }
             """,
             CodeActionVerifier = (codeAction, verifier) => verifier.Equal(CodeFixesResources.Implement_all_members_explicitly, codeAction.Title),
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/37374")]
     public Task TestRefReadonly1()
@@ -11489,7 +11489,7 @@ class Goo : [|IComparable|]
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/70232")]
     public Task TestMissingWhenAlreadyContainingImpl()
@@ -11516,7 +11516,7 @@ class Goo : [|IComparable|]
                 DiagnosticResult.CompilerError("CS0071").WithSpan(10, 32, 10, 33),
                 DiagnosticResult.CompilerError("CS0102").WithSpan(10, 33, 10, 38)
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/61263")]
     public Task ImplementStaticConversionsExplicitly()
@@ -11557,7 +11557,7 @@ class Goo : [|IComparable|]
                 """,
             CodeActionIndex = 1,
             CodeActionVerifier = (codeAction, verifier) => verifier.Equal(CodeFixesResources.Implement_all_members_explicitly, codeAction.Title),
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/67023")]
     public Task TestIEnumerable1()
@@ -11712,7 +11712,7 @@ class Goo : [|IComparable|]
                 """,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/72380")]
     public Task TestImplementProtectedAbstract_CSharp10()
@@ -11755,7 +11755,7 @@ class Goo : [|IComparable|]
                 """,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
             LanguageVersion = LanguageVersion.CSharp10,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/19721")]
     public Task TestMatchPropertyAgainstPropertyWithMoreAccessors1()
@@ -11825,7 +11825,7 @@ class Goo : [|IComparable|]
                 """,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/78281")]
     public Task TestImplementInstanceAssignmentOperator2()
@@ -11867,7 +11867,7 @@ class Goo : [|IComparable|]
             CodeActionIndex = 1,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/79584")]
     public Task TestImplementIDisposable_DisposePattern_LF_EndOfLine()
@@ -11890,7 +11890,7 @@ class Goo : [|IComparable|]
              ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
              LanguageVersion = LanguageVersion.CSharp14,
              Options = { { FormattingOptions2.NewLine, "\n" } },
-         }.RunAsync();
+         }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/82787")]
     public Task FileLevelDirective_AddUsings()
@@ -11940,5 +11940,5 @@ class Goo : [|IComparable|]
                         parseOptions.WithFeatures(parseOptions.Features.Append(new("FileBasedProgram", ""))));
                 },
             },
-         }.RunAsync();
+         }.RunAsync(TestContext.Current.CancellationToken);
 }

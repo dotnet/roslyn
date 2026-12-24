@@ -14,7 +14,7 @@ public sealed class FormattingRangeHelperTests
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/33560")]
     public void TestAreTwoTokensOnSameLineTrue()
     {
-        var root = SyntaxFactory.ParseSyntaxTree("{Foo();}").GetRoot();
+        var root = SyntaxFactory.ParseSyntaxTree("{Foo();}", cancellationToken: TestContext.Current.CancellationToken).GetRoot(TestContext.Current.CancellationToken);
         var token1 = root.GetFirstToken();
         var token2 = root.GetLastToken();
 
@@ -24,7 +24,7 @@ public sealed class FormattingRangeHelperTests
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/33560")]
     public void TestAreTwoTokensOnSameLineFalse()
     {
-        var root = SyntaxFactory.ParseSyntaxTree("{Fizz();\nBuzz();}").GetRoot();
+        var root = SyntaxFactory.ParseSyntaxTree("{Fizz();\nBuzz();}", cancellationToken: TestContext.Current.CancellationToken).GetRoot(TestContext.Current.CancellationToken);
         var token1 = root.GetFirstToken();
         var token2 = root.GetLastToken();
 
@@ -34,7 +34,7 @@ public sealed class FormattingRangeHelperTests
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/33560")]
     public void TestAreTwoTokensOnSameLineWithEqualTokens()
     {
-        var token = SyntaxFactory.ParseSyntaxTree("else\nFoo();").GetRoot().GetFirstToken();
+        var token = SyntaxFactory.ParseSyntaxTree("else\nFoo();", cancellationToken: TestContext.Current.CancellationToken).GetRoot(TestContext.Current.CancellationToken).GetFirstToken();
 
         Assert.True(FormattingRangeHelper.AreTwoTokensOnSameLine(token, token));
     }

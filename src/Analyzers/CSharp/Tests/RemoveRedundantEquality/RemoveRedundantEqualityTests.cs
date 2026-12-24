@@ -268,7 +268,7 @@ public sealed class RemoveRedundantEqualityTests
             LanguageVersion = LanguageVersion.CSharp9,
         };
 
-        await test.RunAsync();
+        await test.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86479")]
@@ -320,7 +320,7 @@ public sealed class RemoveRedundantEqualityTests
             LanguageVersion = LanguageVersion.CSharp9,
         };
 
-        await test.RunAsync();
+        await test.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]

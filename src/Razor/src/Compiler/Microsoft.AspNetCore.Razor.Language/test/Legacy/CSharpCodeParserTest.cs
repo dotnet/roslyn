@@ -199,7 +199,7 @@ public class CSharpCodeParserTest
             filePath: null);
 
         // Act
-        var document = RazorSyntaxTree.Parse(source);
+        var document = RazorSyntaxTree.Parse(source, cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         var erroredNode = document.Root.DescendantNodes().LastOrDefault(n => n.GetChunkGenerator() is TagHelperPrefixDirectiveChunkGenerator);

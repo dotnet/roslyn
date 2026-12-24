@@ -134,10 +134,10 @@ public class LazyValueTests
         {
             tasks[i] = Task.Run(() =>
             {
-                barrier.SignalAndWait(); // Ensure all threads start at the same time
+                barrier.SignalAndWait(TestContext.Current.CancellationToken); // Ensure all threads start at the same time
                 var result = lazy.GetValue();
                 results.Add(result);
-            });
+            }, TestContext.Current.CancellationToken);
         }
 
         await Task.WhenAll(tasks);
@@ -168,7 +168,7 @@ public class LazyValueTests
                 {
                     allResults.Add(lazy.GetValue());
                 }
-            });
+            }, TestContext.Current.CancellationToken);
         }
 
         await Task.WhenAll(tasks);
@@ -319,11 +319,11 @@ public class LazyValueTests
             var threadIndex = i;
             tasks[i] = Task.Run(() =>
             {
-                barrier.SignalAndWait(); // Ensure all threads start at the same time
+                barrier.SignalAndWait(TestContext.Current.CancellationToken); // Ensure all threads start at the same time
                 // Each thread passes a different argument, but only the first should be used
                 var result = lazy.GetValue($"input-{threadIndex}");
                 results.Add(result);
-            });
+            }, TestContext.Current.CancellationToken);
         }
 
         await Task.WhenAll(tasks);
@@ -414,7 +414,7 @@ public class LazyValueTests
                     // Each thread uses a different argument, but only the first should matter
                     allResults.Add(lazy.GetValue(threadIndex + j));
                 }
-            });
+            }, TestContext.Current.CancellationToken);
         }
 
         await Task.WhenAll(tasks);

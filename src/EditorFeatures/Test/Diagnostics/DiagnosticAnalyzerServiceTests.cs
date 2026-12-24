@@ -403,7 +403,7 @@ public sealed class DiagnosticAnalyzerServiceTests
                 var applicableDiagnostics = diagnostics.Where(
                     d => d.Id == analyzer.Descriptor.Id && d.DataLocation.UnmappedFileSpan.Path == additionalDoc.FilePath);
 
-                var text = await additionalDoc.GetTextAsync();
+                var text = await additionalDoc.GetTextAsync(TestContext.Current.CancellationToken);
 
                 var diagnostic = Assert.Single(applicableDiagnostics);
                 Assert.Equal(diagnosticSpan, diagnostic.DataLocation.UnmappedFileSpan.GetClampedTextSpan(text));
@@ -565,7 +565,7 @@ public sealed class DiagnosticAnalyzerServiceTests
 
         var service = workspace.Services.GetRequiredService<IDiagnosticAnalyzerService>();
 
-        var text = await document.GetTextAsync();
+        var text = await document.GetTextAsync(TestContext.Current.CancellationToken);
 
         switch (analysisScope)
         {
@@ -598,8 +598,8 @@ public sealed class DiagnosticAnalyzerServiceTests
             .Where(d => d.Id == IDEDiagnosticIds.RemoveUnnecessarySuppressionDiagnosticId)
             .OrderBy(d => d.DataLocation.UnmappedFileSpan.GetClampedTextSpan(text))];
 
-        var root = await document.GetSyntaxRootAsync();
-        text = await document.GetTextAsync();
+        var root = await document.GetSyntaxRootAsync(TestContext.Current.CancellationToken);
+        text = await document.GetTextAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(2, diagnostics.Length);
         if (testPragma)

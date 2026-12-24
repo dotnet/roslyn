@@ -311,7 +311,7 @@ public sealed class PullDiagnosticTests(ITestOutputHelper testOutputHelper) : Ab
         await using var testLspServer = await CreateTestWorkspaceWithDiagnosticsAsync(markup, mutatingLspWorkspace, BackgroundAnalysisScope.OpenFiles, useVSDiagnostics);
 
         var document = testLspServer.GetCurrentSolution().Projects.Single().Documents.Single();
-        var text = await document.GetTextAsync();
+        var text = await document.GetTextAsync(TestContext.Current.CancellationToken);
 
         await OpenDocumentAsync(testLspServer, document);
 
@@ -331,7 +331,7 @@ public sealed class PullDiagnosticTests(ITestOutputHelper testOutputHelper) : Ab
         await using var testLspServer = await CreateTestWorkspaceWithDiagnosticsAsync(markup, mutatingLspWorkspace, BackgroundAnalysisScope.OpenFiles, useVSDiagnostics);
 
         var document = testLspServer.GetCurrentSolution().Projects.Single().Documents.Single();
-        var text = await document.GetTextAsync();
+        var text = await document.GetTextAsync(TestContext.Current.CancellationToken);
 
         await OpenDocumentAsync(testLspServer, document);
         var results = await RunGetDocumentPullDiagnosticsAsync(testLspServer, document.GetURI());
@@ -751,7 +751,7 @@ public sealed class PullDiagnosticTests(ITestOutputHelper testOutputHelper) : Ab
         });
         var generatorReference = await AddGeneratorAsync(callbackGenerator, testLspServer.TestWorkspace);
 
-        var sourceGeneratedDocuments = await testLspServer.GetCurrentSolution().Projects.Single().GetSourceGeneratedDocumentsAsync();
+        var sourceGeneratedDocuments = await testLspServer.GetCurrentSolution().Projects.Single().GetSourceGeneratedDocumentsAsync(TestContext.Current.CancellationToken);
         var sourceGeneratedDocumentIdentity = sourceGeneratedDocuments.Single().Identity;
         var sourceGeneratorDocumentUri = SourceGeneratedDocumentUri.Create(sourceGeneratedDocumentIdentity);
 
@@ -1681,7 +1681,7 @@ public sealed class PullDiagnosticTests(ITestOutputHelper testOutputHelper) : Ab
         await InsertInClosedDocumentAsync(testLspServer, testLspServer.TestWorkspace.Documents.First().Id, " ", position: 0);
 
         var document = testLspServer.GetCurrentSolution().Projects.Single().Documents.First();
-        var text = await document.GetTextAsync();
+        var text = await document.GetTextAsync(TestContext.Current.CancellationToken);
 
         var results2 = await RunGetWorkspacePullDiagnosticsAsync(testLspServer);
 
@@ -1777,7 +1777,7 @@ public sealed class PullDiagnosticTests(ITestOutputHelper testOutputHelper) : Ab
 
         // Insert B into B.cs via the workspace.
         var caretLocation = testLspServer.GetLocations("caret").First().Range;
-        var csproj2DocumentText = await csproj2Document.GetTextAsync();
+        var csproj2DocumentText = await csproj2Document.GetTextAsync(TestContext.Current.CancellationToken);
         var newCsProj2Document = csproj2Document.WithText(csproj2DocumentText.WithChanges(new TextChange(ProtocolConversions.RangeToTextSpan(caretLocation, csproj2DocumentText), "B")));
         await testLspServer.TestWorkspace.ChangeDocumentAsync(csproj2Document.Id, newCsProj2Document.Project.Solution);
 
@@ -1863,7 +1863,7 @@ public sealed class PullDiagnosticTests(ITestOutputHelper testOutputHelper) : Ab
 
         // Insert C into C.cs via the workspace.
         var caretLocation = testLspServer.GetLocations("caret").First().Range;
-        var csproj3DocumentText = await csproj3Document.GetTextAsync().ConfigureAwait(false);
+        var csproj3DocumentText = await csproj3Document.GetTextAsync(TestContext.Current.CancellationToken).ConfigureAwait(false);
         var newCsProj3Document = csproj3Document.WithText(csproj3DocumentText.WithChanges(new TextChange(ProtocolConversions.RangeToTextSpan(caretLocation, csproj3DocumentText), "C")));
         await testLspServer.TestWorkspace.ChangeDocumentAsync(csproj3Document.Id, newCsProj3Document.Project.Solution).ConfigureAwait(false);
 
@@ -1931,7 +1931,7 @@ public sealed class PullDiagnosticTests(ITestOutputHelper testOutputHelper) : Ab
 
         // Insert B into B.cs via the workspace.
         var caretLocation = testLspServer.GetLocations("caret").First().Range;
-        var csproj2DocumentText = await csproj2Document.GetTextAsync();
+        var csproj2DocumentText = await csproj2Document.GetTextAsync(TestContext.Current.CancellationToken);
         var newCsProj2Document = csproj2Document.WithText(csproj2DocumentText.WithChanges(new TextChange(ProtocolConversions.RangeToTextSpan(caretLocation, csproj2DocumentText), "B")));
         await testLspServer.TestWorkspace.ChangeDocumentAsync(csproj2Document.Id, newCsProj2Document.Project.Solution);
 
@@ -2167,7 +2167,7 @@ public sealed class PullDiagnosticTests(ITestOutputHelper testOutputHelper) : Ab
         resultTask = RunGetWorkspacePullDiagnosticsAsync(testLspServer, useProgress: true, triggerConnectionClose: false);
 
         // Assert that the connection isn't closed and task doesn't complete even after some delay.
-        await Task.Delay(TimeSpan.FromSeconds(5));
+        await Task.Delay(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
         Assert.False(resultTask.IsCompleted);
 
         // Make an LSP document change that will trigger connection close.
@@ -2195,7 +2195,7 @@ public sealed class PullDiagnosticTests(ITestOutputHelper testOutputHelper) : Ab
         resultTask = RunGetWorkspacePullDiagnosticsAsync(testLspServer, useProgress: true, triggerConnectionClose: false);
 
         // Assert that the connection isn't closed and task doesn't complete even after some delay.
-        await Task.Delay(TimeSpan.FromSeconds(5));
+        await Task.Delay(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
         Assert.False(resultTask.IsCompleted);
 
         // Make workspace change that will trigger connection close.
@@ -2224,7 +2224,7 @@ public sealed class PullDiagnosticTests(ITestOutputHelper testOutputHelper) : Ab
         resultTask = RunGetWorkspacePullDiagnosticsAsync(testLspServer, useProgress: true, triggerConnectionClose: false);
 
         // Assert that the connection isn't closed and task doesn't complete even after some delay.
-        await Task.Delay(TimeSpan.FromSeconds(5));
+        await Task.Delay(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
         Assert.False(resultTask.IsCompleted);
 
         // Make workspace change that will trigger connection close.
@@ -2254,7 +2254,7 @@ public sealed class PullDiagnosticTests(ITestOutputHelper testOutputHelper) : Ab
         resultTaskTwo = RunGetWorkspacePullDiagnosticsAsync(testLspServer, useProgress: true, category: PullDiagnosticCategories.EditAndContinue, triggerConnectionClose: false);
 
         // Assert that the connection isn't closed and task doesn't complete even after some delay.
-        await Task.Delay(TimeSpan.FromSeconds(5));
+        await Task.Delay(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
         Assert.False(resultTaskOne.IsCompleted);
         Assert.False(resultTaskTwo.IsCompleted);
 
@@ -2280,7 +2280,7 @@ public sealed class PullDiagnosticTests(ITestOutputHelper testOutputHelper) : Ab
         resultTaskTwo = RunGetWorkspacePullDiagnosticsAsync(testLspServer, useProgress: true, category: PullDiagnosticCategories.EditAndContinue, triggerConnectionClose: false);
 
         // Assert that the new requests correctly wait for new changes and do not complete even after some delay.
-        await Task.Delay(TimeSpan.FromSeconds(5));
+        await Task.Delay(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
         Assert.False(resultTaskOne.IsCompleted);
         Assert.False(resultTaskTwo.IsCompleted);
 

@@ -262,7 +262,7 @@ public sealed class MemberSelectionCodeFixTests
         var project = workspace.CurrentSolution.Projects.Single();
         var document = project.AddAdditionalDocument("test.txt", SourceText.From("int bad; int good;"), filePath: "test.txt");
         Assert.True(workspace.TryApplyChanges(document.Project.Solution));
-        var selection = new TextSpan(0, (await document.GetTextAsync()).Length);
+        var selection = new TextSpan(0, (await document.GetTextAsync(TestContext.Current.CancellationToken)).Length);
         var service = CreateCodeFixService(workspace, LanguageNames.CSharp);
 
         Assert.NotEmpty(await service.GetFixesAsync(document, selection, selection, priority: null, CancellationToken.None));

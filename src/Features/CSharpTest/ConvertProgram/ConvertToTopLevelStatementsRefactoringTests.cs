@@ -34,7 +34,7 @@ public sealed class ConvertToTopLevelStatementsRefactoringTests
                 // error CS5001: Program does not contain a static 'Main' method suitable for an entry point
                 DiagnosticResult.CompilerError("CS5001"),
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestConvertToTopLevelStatementsWithDefaultTopLevelStatementPreference()
@@ -51,7 +51,7 @@ public sealed class ConvertToTopLevelStatementsRefactoringTests
             """,
             LanguageVersion = LanguageVersion.CSharp10,
             TestState = { OutputKind = OutputKind.ConsoleApplication },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestConvertToTopLevelStatementsWithProgramMainPreferenceSuggestion()
@@ -76,7 +76,7 @@ public sealed class ConvertToTopLevelStatementsRefactoringTests
             {
                 { CSharpCodeStyleOptions.PreferTopLevelStatements, false, NotificationOption2.Suggestion },
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotOfferedInLibrary()
@@ -96,7 +96,7 @@ public sealed class ConvertToTopLevelStatementsRefactoringTests
             {
                 { CSharpCodeStyleOptions.PreferTopLevelStatements, false, NotificationOption2.Suggestion },
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotWithNonViableType()
@@ -122,7 +122,7 @@ public sealed class ConvertToTopLevelStatementsRefactoringTests
                 // error CS5001: Program does not contain a static 'Main' method suitable for an entry point
                 DiagnosticResult.CompilerError("CS5001"),
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNoConvertToTopLevelStatementsWithProgramMainPreferenceSuggestionBeforeCSharp9()
@@ -143,7 +143,7 @@ public sealed class ConvertToTopLevelStatementsRefactoringTests
             {
                 { CSharpCodeStyleOptions.PreferTopLevelStatements, false, NotificationOption2.Suggestion },
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNoConvertToTopLevelStatementsWithTopLevelStatementsPreferenceSuggestion()
@@ -164,7 +164,7 @@ public sealed class ConvertToTopLevelStatementsRefactoringTests
             {
                 { CSharpCodeStyleOptions.PreferTopLevelStatements, true, NotificationOption2.Suggestion },
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNoConvertToTopLevelStatementsWithTopLevelStatementsPreferenceSilent()
@@ -185,7 +185,7 @@ public sealed class ConvertToTopLevelStatementsRefactoringTests
             {
                 { CSharpCodeStyleOptions.PreferTopLevelStatements, true, NotificationOption2.Silent },
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestConvertToTopLevelStatementWithTopLevelStatementPreferenceSuppress()
@@ -210,7 +210,7 @@ public sealed class ConvertToTopLevelStatementsRefactoringTests
             {
                 { CSharpCodeStyleOptions.PreferTopLevelStatements, true, NotificationOption2.None },
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/78002")]
     public Task TestPreserveStatementDirectives1()
@@ -247,7 +247,7 @@ public sealed class ConvertToTopLevelStatementsRefactoringTests
             {
                 { CSharpCodeStyleOptions.PreferTopLevelStatements, false, NotificationOption2.Suggestion },
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/78002")]
     public Task TestPreserveStatementDirectives2()
@@ -291,7 +291,7 @@ public sealed class ConvertToTopLevelStatementsRefactoringTests
             {
                 { CSharpCodeStyleOptions.PreferTopLevelStatements, false, NotificationOption2.Suggestion },
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/78002")]
     public Task TestPreserveStatementDirectives3()
@@ -331,7 +331,7 @@ public sealed class ConvertToTopLevelStatementsRefactoringTests
             {
                 { CSharpCodeStyleOptions.PreferTopLevelStatements, false, NotificationOption2.Suggestion },
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/78002")]
     public Task TestPreserveStatementDirectives4()
@@ -381,5 +381,5 @@ public sealed class ConvertToTopLevelStatementsRefactoringTests
             {
                 { CSharpCodeStyleOptions.PreferTopLevelStatements, false, NotificationOption2.Suggestion },
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 }

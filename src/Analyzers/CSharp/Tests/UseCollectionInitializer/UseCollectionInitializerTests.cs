@@ -971,7 +971,7 @@ public sealed partial class UseCollectionInitializerTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestTrivia1()
@@ -1640,7 +1640,7 @@ public sealed partial class UseCollectionInitializerTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestDictionaryInitializerAmbiguity2()
@@ -1675,7 +1675,7 @@ public sealed partial class UseCollectionInitializerTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/75214")]
     public Task TestComplexForeach()
@@ -1714,7 +1714,7 @@ public sealed partial class UseCollectionInitializerTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/77416")]
     public Task TestNoCollectionExpressionForBlockingCollection()
@@ -1750,7 +1750,7 @@ public sealed partial class UseCollectionInitializerTests
                 """,
             LanguageVersion = LanguageVersion.CSharp13,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net90,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/80862")]
     public Task TestDoNotOfferForUsingDeclaration()

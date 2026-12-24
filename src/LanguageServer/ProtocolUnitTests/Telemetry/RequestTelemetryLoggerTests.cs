@@ -44,8 +44,8 @@ public sealed class RequestTelemetryLoggerTests
         var telemetryEvent = Assert.Single(sink.PostedEvents);
         Assert.Equal("vs/ide/vbcs/lsp/symbolrequest/emptyresult", telemetryEvent.Name);
         var properties = telemetryEvent.Properties;
-        var text = await document.GetTextAsync();
-        var root = await document.GetSyntaxRootAsync();
+        var text = await document.GetTextAsync(TestContext.Current.CancellationToken);
+        var root = await document.GetSyntaxRootAsync(TestContext.Current.CancellationToken);
         var absolutePosition = text.Lines[2].Start;
 
         Assert.Equal(0, properties["vs.ide.vbcs.lsp.symbolrequest.emptyresult.character"]);
@@ -87,8 +87,8 @@ public sealed class RequestTelemetryLoggerTests
             CancellationToken.None);
 
         var properties = Assert.Single(sink.PostedEvents).Properties;
-        var text = await document.GetTextAsync();
-        var root = await document.GetSyntaxRootAsync();
+        var text = await document.GetTextAsync(TestContext.Current.CancellationToken);
+        var root = await document.GetSyntaxRootAsync(TestContext.Current.CancellationToken);
         var token = root!.FindToken(text.Lines.GetPosition(new LinePosition(position.Line, position.Character)), findInsideTrivia: true);
 
         Assert.Equal(text.Lines.Count, properties["vs.ide.vbcs.lsp.symbolrequest.emptyresult.linecount"]);

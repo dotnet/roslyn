@@ -1211,7 +1211,7 @@ public sealed class XmlDocumentationCommentCompletionProviderTests : AbstractCSh
         var summaryItem = completionList.ItemsList.First(i => i.DisplayText == "summary");
 
         // Simulate the user typing "su" after the "<"
-        var text = await document.GetTextAsync();
+        var text = await document.GetTextAsync(TestContext.Current.CancellationToken);
         var newText = text.WithChanges(new TextChange(new TextSpan(position, 0), "su"));
         var modifiedDocument = document.WithText(newText);
 

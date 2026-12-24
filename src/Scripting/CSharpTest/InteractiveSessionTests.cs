@@ -95,7 +95,7 @@ I1 iC = new InnerClass();
 iC.Goo()
 ");
 
-            Assert.Equal(1, await script.EvaluateAsync());
+            Assert.Equal(1, await script.EvaluateAsync(cancellationToken: TestContext.Current.CancellationToken));
         }
 
         [Fact]
@@ -141,7 +141,7 @@ var d = new { g = 1 };
 new object[] { new[] { a, c }, new[] { b, d } }
 ");
 
-            var result = script.EvaluateAsync().Result;
+            var result = script.EvaluateAsync(cancellationToken: TestContext.Current.CancellationToken).Result;
 
             Assert.Equal(2, result.Length);
             Assert.Equal(2, ((Array)result.GetValue(0)).Length);
@@ -164,7 +164,7 @@ object.ReferenceEquals(a.GetType(), c.GetType()).ToString() + "" "" +
     object.ReferenceEquals(b.GetType(), d.GetType()).ToString()
 ");
 
-            Assert.Equal("True False True", script.EvaluateAsync().Result.ToString());
+            Assert.Equal("True False True", script.EvaluateAsync(cancellationToken: TestContext.Current.CancellationToken).Result.ToString());
         }
 
         [Fact, WorkItem("http://vstfdevdiv:8080/DevDiv2/DevDiv/_workitems/edit/543863")]
@@ -178,7 +178,7 @@ var x = new { Goo = ""goo"" };
 x.Goo
 ");
 
-            var result = script.EvaluateAsync().Result;
+            var result = script.EvaluateAsync(cancellationToken: TestContext.Current.CancellationToken).Result;
             Assert.Equal("goo", result);
         }
 
@@ -194,7 +194,7 @@ var c = new { };
 var d = new { };
 new object[] { new[] { a, c }, new[] { b, d } }
 ");
-            var result = script.EvaluateAsync().Result;
+            var result = script.EvaluateAsync(cancellationToken: TestContext.Current.CancellationToken).Result;
 
             Assert.Equal(2, result.Length);
             Assert.Equal(2, ((Array)result.GetValue(0)).Length);
@@ -223,7 +223,7 @@ expando.goo = 1;
 expando.goo
 ");
 
-            Assert.Equal(1, script.EvaluateAsync().Result);
+            Assert.Equal(1, script.EvaluateAsync(cancellationToken: TestContext.Current.CancellationToken).Result);
         }
 
         #endregion
@@ -240,7 +240,7 @@ Enum1 E = Enum1.C;
 
 E
 ", ScriptOptions);
-            var e = script.EvaluateAsync().Result;
+            var e = script.EvaluateAsync(cancellationToken: TestContext.Current.CancellationToken).Result;
 
             Assert.True(e.GetType().GetTypeInfo().IsEnum, "Expected enum");
             Assert.Equal(typeof(int), Enum.GetUnderlyingType(e.GetType()));
@@ -272,7 +272,7 @@ class C { }
 
 typeof(C)
 ";
-            Type c = CSharpScript.EvaluateAsync<Type>(source, ScriptOptions).Result;
+            Type c = CSharpScript.EvaluateAsync<Type>(source, ScriptOptions, cancellationToken: TestContext.Current.CancellationToken).Result;
             var m = c.DeclaringType.GetTypeInfo().GetDeclaredMethod("M");
             Assert.Equal(MethodImplAttributes.PreserveSig, m.MethodImplementationFlags);
 
@@ -305,13 +305,13 @@ private static int f = 100;
 
 goo() + bar() + f
 ", ScriptOptions);
-            Assert.Equal(111, script.EvaluateAsync().Result);
+            Assert.Equal(111, script.EvaluateAsync(cancellationToken: TestContext.Current.CancellationToken).Result);
 
             script = script.ContinueWith<int>(@"
 goo() + bar() + f
 ");
 
-            Assert.Equal(111, script.EvaluateAsync().Result);
+            Assert.Equal(111, script.EvaluateAsync(cancellationToken: TestContext.Current.CancellationToken).Result);
 
             script = script.ContinueWith<int>(@"
 class C { public static int baz() { return bar() + f; } }
@@ -319,7 +319,7 @@ class C { public static int baz() { return bar() + f; } }
 C.baz()
 ");
 
-            Assert.Equal(110, script.EvaluateAsync().Result);
+            Assert.Equal(110, script.EvaluateAsync(cancellationToken: TestContext.Current.CancellationToken).Result);
         }
 
         [Fact]
@@ -349,9 +349,9 @@ private class C
     }
 }
 ", ScriptOptions);
-            Assert.Equal(1, script.ContinueWith<int>("C.D.goo()").EvaluateAsync().Result);
-            Assert.Equal(1, script.ContinueWith<int>("C.F.goo()").EvaluateAsync().Result);
-            Assert.Equal(1, script.ContinueWith<int>("C.G.goo()").EvaluateAsync().Result);
+            Assert.Equal(1, script.ContinueWith<int>("C.D.goo()").EvaluateAsync(cancellationToken: TestContext.Current.CancellationToken).Result);
+            Assert.Equal(1, script.ContinueWith<int>("C.F.goo()").EvaluateAsync(cancellationToken: TestContext.Current.CancellationToken).Result);
+            Assert.Equal(1, script.ContinueWith<int>("C.G.goo()").EvaluateAsync(cancellationToken: TestContext.Current.CancellationToken).Result);
 
             ScriptingTestHelpers.AssertCompilationError(script.ContinueWith<int>(@"C.E.goo()"),
                 // error CS0122: 'C.E' is inaccessible due to its protection level
@@ -376,11 +376,11 @@ l = l + l;
 pi = i + j + k + l;
 ");
 
-            Assert.Equal(4, script.ContinueWith<int>("i").EvaluateAsync().Result);
-            Assert.Equal(4, script.ContinueWith<int>("j").EvaluateAsync().Result);
-            Assert.Equal(4, script.ContinueWith<int>("k").EvaluateAsync().Result);
-            Assert.Equal(4, script.ContinueWith<int>("l").EvaluateAsync().Result);
-            Assert.Equal(16, script.ContinueWith<int>("pi").EvaluateAsync().Result);
+            Assert.Equal(4, script.ContinueWith<int>("i").EvaluateAsync(cancellationToken: TestContext.Current.CancellationToken).Result);
+            Assert.Equal(4, script.ContinueWith<int>("j").EvaluateAsync(cancellationToken: TestContext.Current.CancellationToken).Result);
+            Assert.Equal(4, script.ContinueWith<int>("k").EvaluateAsync(cancellationToken: TestContext.Current.CancellationToken).Result);
+            Assert.Equal(4, script.ContinueWith<int>("l").EvaluateAsync(cancellationToken: TestContext.Current.CancellationToken).Result);
+            Assert.Equal(16, script.ContinueWith<int>("pi").EvaluateAsync(cancellationToken: TestContext.Current.CancellationToken).Result);
         }
 
         [Fact, WorkItem("http://vstfdevdiv:8080/DevDiv2/DevDiv/_workitems/edit/100639")]
@@ -391,7 +391,7 @@ pi = i + j + k + l;
 {
     extern ~C();
 }", ScriptOptions);
-            Assert.Null(script.EvaluateAsync().Result);
+            Assert.Null(script.EvaluateAsync(cancellationToken: TestContext.Current.CancellationToken).Result);
         }
 
         #endregion
@@ -402,7 +402,7 @@ pi = i + j + k + l;
         public void CompilationChain_BasicFields()
         {
             var script = CSharpScript.Create("var x = 1;", ScriptOptions).ContinueWith("x");
-            Assert.Equal(1, script.EvaluateAsync().Result);
+            Assert.Equal(1, script.EvaluateAsync(cancellationToken: TestContext.Current.CancellationToken).Result);
         }
 
         [Fact]
@@ -412,7 +412,7 @@ pi = i + j + k + l;
                 CSharpScript.Create("using InteractiveFixtures.C;", ScriptOptions.AddReferences(HostAssembly)).
                 ContinueWith("using InteractiveFixtures.C;").
                 ContinueWith("System.Environment.ProcessorCount").
-                EvaluateAsync().Result;
+                EvaluateAsync(cancellationToken: TestContext.Current.CancellationToken).Result;
 
             Assert.Equal(Environment.ProcessorCount, result);
         }
@@ -420,23 +420,23 @@ pi = i + j + k + l;
         [Fact]
         public void CompilationChain_CurrentSubmissionUsings()
         {
-            var s0 = CSharpScript.RunAsync("", ScriptOptions.AddReferences(HostAssembly));
+            var s0 = CSharpScript.RunAsync("", ScriptOptions.AddReferences(HostAssembly), cancellationToken: TestContext.Current.CancellationToken);
 
             var state = s0.
-                ContinueWith("class X { public int goo() { return 1; } }").
-                ContinueWith("class X { public int goo() { return 1; } }").
-                ContinueWith("using InteractiveFixtures.A;").
-                ContinueWith("new X().goo()");
+                ContinueWith("class X { public int goo() { return 1; } }", cancellationToken: TestContext.Current.CancellationToken).
+                ContinueWith("class X { public int goo() { return 1; } }", cancellationToken: TestContext.Current.CancellationToken).
+                ContinueWith("using InteractiveFixtures.A;", cancellationToken: TestContext.Current.CancellationToken).
+                ContinueWith("new X().goo()", cancellationToken: TestContext.Current.CancellationToken);
 
             Assert.Equal(1, state.Result.ReturnValue);
 
             state =
                 s0.
-                ContinueWith("class X { public int goo() { return 1; } }").
+                ContinueWith("class X { public int goo() { return 1; } }", cancellationToken: TestContext.Current.CancellationToken).
                 ContinueWith(@"
 using InteractiveFixtures.A;
 new X().goo()
-");
+", cancellationToken: TestContext.Current.CancellationToken);
 
             Assert.Equal(1, state.Result.ReturnValue);
         }
@@ -454,7 +454,7 @@ using System;
 Environment.ProcessorCount
 ");
 
-            Assert.Equal(Environment.ProcessorCount, script.EvaluateAsync().Result);
+            Assert.Equal(Environment.ProcessorCount, script.EvaluateAsync(cancellationToken: TestContext.Current.CancellationToken).Result);
         }
 
         [Fact]
@@ -462,10 +462,10 @@ Environment.ProcessorCount
         {
             var options = ScriptOptions.AddImports("System");
 
-            var state = CSharpScript.RunAsync("Environment.ProcessorCount", options);
+            var state = CSharpScript.RunAsync("Environment.ProcessorCount", options, cancellationToken: TestContext.Current.CancellationToken);
             Assert.Equal(Environment.ProcessorCount, state.Result.ReturnValue);
 
-            state = state.ContinueWith("Environment.ProcessorCount");
+            state = state.ContinueWith("Environment.ProcessorCount", cancellationToken: TestContext.Current.CancellationToken);
             Assert.Equal(Environment.ProcessorCount, state.Result.ReturnValue);
         }
 
@@ -473,7 +473,7 @@ Environment.ProcessorCount
         public void CompilationChain_Accessibility()
         {
             // Submissions have internal and protected access to one another.
-            var state1 = CSharpScript.RunAsync("internal class C1 { }   protected int X;   1", ScriptOptions);
+            var state1 = CSharpScript.RunAsync("internal class C1 { }   protected int X;   1", ScriptOptions, cancellationToken: TestContext.Current.CancellationToken);
             var compilation1 = state1.Result.Script.GetCompilation();
             compilation1.VerifyDiagnostics(
                 // (1,39): warning CS0628: 'X': new protected member declared in sealed type
@@ -482,7 +482,7 @@ Environment.ProcessorCount
                 );
             Assert.Equal(1, state1.Result.ReturnValue);
 
-            var state2 = state1.ContinueWith("internal class C2 : C1 { }   2");
+            var state2 = state1.ContinueWith("internal class C2 : C1 { }   2", cancellationToken: TestContext.Current.CancellationToken);
             var compilation2 = state2.Result.Script.GetCompilation();
             compilation2.VerifyDiagnostics();
             Assert.Equal(2, state2.Result.ReturnValue);
@@ -492,7 +492,7 @@ Environment.ProcessorCount
             Assert.True(compilation2.IsSymbolAccessibleWithin(c2C1, c2C2));
             Assert.True(compilation2.IsSymbolAccessibleWithin(c2X, c2C2));  // access not enforced among submission symbols
 
-            var state3 = state2.ContinueWith("private class C3 : C2 { }   3");
+            var state3 = state2.ContinueWith("private class C3 : C2 { }   3", cancellationToken: TestContext.Current.CancellationToken);
             var compilation3 = state3.Result.Script.GetCompilation();
             compilation3.VerifyDiagnostics();
             Assert.Equal(3, state3.Result.ReturnValue);
@@ -516,11 +516,11 @@ Environment.ProcessorCount
         [Fact]
         public void CompilationChain_SubmissionSlotResize()
         {
-            var state = CSharpScript.RunAsync("", ScriptOptions);
+            var state = CSharpScript.RunAsync("", ScriptOptions, cancellationToken: TestContext.Current.CancellationToken);
 
             for (int i = 0; i < 17; i++)
             {
-                state = state.ContinueWith(@"public int i =  1;");
+                state = state.ContinueWith(@"public int i =  1;", cancellationToken: TestContext.Current.CancellationToken);
             }
 
             ScriptingTestHelpers.ContinueRunScriptWithOutput(state, @"System.Console.WriteLine(i);", "1");
@@ -533,7 +533,7 @@ Environment.ProcessorCount
                 CSharpScript.Create("using System;", ScriptOptions).
                 ContinueWith("int Environment = 1;").
                 ContinueWith<int>("Environment").
-                EvaluateAsync().Result;
+                EvaluateAsync(cancellationToken: TestContext.Current.CancellationToken).Result;
 
             Assert.Equal(1, result1);
 
@@ -541,7 +541,7 @@ Environment.ProcessorCount
                 CSharpScript.Create("int Environment = 1;", ScriptOptions).
                 ContinueWith("using System;").
                 ContinueWith<int>("Environment").
-                EvaluateAsync().Result;
+                EvaluateAsync(cancellationToken: TestContext.Current.CancellationToken).Result;
 
             Assert.Equal(1, result2);
         }
@@ -552,7 +552,7 @@ Environment.ProcessorCount
             var result =
                 CSharpScript.Create("int System = 1;", ScriptOptions).
                 ContinueWith("System").
-                EvaluateAsync().Result;
+                EvaluateAsync(cancellationToken: TestContext.Current.CancellationToken).Result;
 
             Assert.Equal(1, result);
         }
@@ -570,7 +570,7 @@ Environment.ProcessorCount
         public void CompilationChain_HostObjectMembersHidesGlobal()
         {
             var result =
-                CSharpScript.RunAsync("System", options: ScriptOptions, globals: new C1()).
+                CSharpScript.RunAsync("System", options: ScriptOptions, globals: new C1(), cancellationToken: TestContext.Current.CancellationToken).
                 Result.ReturnValue;
 
             Assert.Equal(1, result);
@@ -580,8 +580,8 @@ Environment.ProcessorCount
         public void CompilationChain_UsingNotHidingHostObjectMembers()
         {
             var result =
-                CSharpScript.RunAsync("using System;", options: ScriptOptions, globals: new C1()).
-                ContinueWith("Environment").
+                CSharpScript.RunAsync("using System;", options: ScriptOptions, globals: new C1(), cancellationToken: TestContext.Current.CancellationToken).
+                ContinueWith("Environment", cancellationToken: TestContext.Current.CancellationToken).
                 Result.ReturnValue;
 
             Assert.Equal(2, result);
@@ -591,8 +591,8 @@ Environment.ProcessorCount
         public void CompilationChain_DefinitionHidesHostObjectMembers()
         {
             var result =
-                CSharpScript.RunAsync("int System = 2;", options: ScriptOptions, globals: new C1()).
-                ContinueWith("System").
+                CSharpScript.RunAsync("int System = 2;", options: ScriptOptions, globals: new C1(), cancellationToken: TestContext.Current.CancellationToken).
+                ContinueWith("System", cancellationToken: TestContext.Current.CancellationToken).
                 Result.ReturnValue;
 
             Assert.Equal(2, result);
@@ -605,35 +605,35 @@ Environment.ProcessorCount
             var s1 = s0.ContinueWith("int y = 2;");
             var s2 = s1.ContinueWith<int>("x + y");
 
-            Assert.Equal(3, s2.EvaluateAsync().Result);
-            Assert.Null(s1.EvaluateAsync().Result);
-            Assert.Null(s0.EvaluateAsync().Result);
+            Assert.Equal(3, s2.EvaluateAsync(cancellationToken: TestContext.Current.CancellationToken).Result);
+            Assert.Null(s1.EvaluateAsync(cancellationToken: TestContext.Current.CancellationToken).Result);
+            Assert.Null(s0.EvaluateAsync(cancellationToken: TestContext.Current.CancellationToken).Result);
 
-            Assert.Equal(3, s2.EvaluateAsync().Result);
-            Assert.Null(s1.EvaluateAsync().Result);
-            Assert.Null(s0.EvaluateAsync().Result);
+            Assert.Equal(3, s2.EvaluateAsync(cancellationToken: TestContext.Current.CancellationToken).Result);
+            Assert.Null(s1.EvaluateAsync(cancellationToken: TestContext.Current.CancellationToken).Result);
+            Assert.Null(s0.EvaluateAsync(cancellationToken: TestContext.Current.CancellationToken).Result);
 
-            Assert.Equal(3, s2.EvaluateAsync().Result);
-            Assert.Equal(3, s2.EvaluateAsync().Result);
+            Assert.Equal(3, s2.EvaluateAsync(cancellationToken: TestContext.Current.CancellationToken).Result);
+            Assert.Equal(3, s2.EvaluateAsync(cancellationToken: TestContext.Current.CancellationToken).Result);
         }
 
         [Fact]
         public async Task Submissions_ExecutionOrder2()
         {
-            var s0 = await CSharpScript.RunAsync("int x = 1;", ScriptOptions);
+            var s0 = await CSharpScript.RunAsync("int x = 1;", ScriptOptions, cancellationToken: TestContext.Current.CancellationToken);
 
-            Assert.Throws<CompilationErrorException>(() => s0.ContinueWithAsync("invalid$syntax").Result);
+            Assert.Throws<CompilationErrorException>(() => s0.ContinueWithAsync("invalid$syntax", cancellationToken: TestContext.Current.CancellationToken).Result);
 
-            var s1 = await s0.ContinueWithAsync("x = 2; x = 10");
+            var s1 = await s0.ContinueWithAsync("x = 2; x = 10", cancellationToken: TestContext.Current.CancellationToken);
 
-            Assert.Throws<CompilationErrorException>(() => s1.ContinueWithAsync("invalid$syntax").Result);
-            Assert.Throws<CompilationErrorException>(() => s1.ContinueWithAsync("x = undefined_symbol").Result);
+            Assert.Throws<CompilationErrorException>(() => s1.ContinueWithAsync("invalid$syntax", cancellationToken: TestContext.Current.CancellationToken).Result);
+            Assert.Throws<CompilationErrorException>(() => s1.ContinueWithAsync("x = undefined_symbol", cancellationToken: TestContext.Current.CancellationToken).Result);
 
-            var s2 = await s1.ContinueWithAsync("int y = 2;");
+            var s2 = await s1.ContinueWithAsync("int y = 2;", cancellationToken: TestContext.Current.CancellationToken);
 
             Assert.Null(s2.ReturnValue);
 
-            var s3 = await s2.ContinueWithAsync("x + y");
+            var s3 = await s2.ContinueWithAsync("x + y", cancellationToken: TestContext.Current.CancellationToken);
             Assert.Equal(12, s3.ReturnValue);
         }
 
@@ -647,40 +647,40 @@ Environment.ProcessorCount
         [Fact]
         public async Task ObjectOverrides1()
         {
-            var state0 = await CSharpScript.RunAsync("", options: ScriptOptions, globals: new HostObjectWithOverrides());
+            var state0 = await CSharpScript.RunAsync("", options: ScriptOptions, globals: new HostObjectWithOverrides(), cancellationToken: TestContext.Current.CancellationToken);
 
-            var state1 = await state0.ContinueWithAsync<bool>("Equals(null)");
+            var state1 = await state0.ContinueWithAsync<bool>("Equals(null)", cancellationToken: TestContext.Current.CancellationToken);
             Assert.True(state1.ReturnValue);
 
-            var state2 = await state1.ContinueWithAsync<int>("GetHashCode()");
+            var state2 = await state1.ContinueWithAsync<int>("GetHashCode()", cancellationToken: TestContext.Current.CancellationToken);
             Assert.Equal(1234567, state2.ReturnValue);
 
-            var state3 = await state2.ContinueWithAsync<string>("ToString()");
+            var state3 = await state2.ContinueWithAsync<string>("ToString()", cancellationToken: TestContext.Current.CancellationToken);
             Assert.Equal("HostObjectToString impl", state3.ReturnValue);
         }
 
         [Fact]
         public async Task ObjectOverrides2()
         {
-            var state0 = await CSharpScript.RunAsync("", options: ScriptOptions, globals: new object());
+            var state0 = await CSharpScript.RunAsync("", options: ScriptOptions, globals: new object(), cancellationToken: TestContext.Current.CancellationToken);
             var state1 = await state0.ContinueWithAsync<bool>(@"
 object x = 1;
 object y = x;
-ReferenceEquals(x, y)");
+ReferenceEquals(x, y)", cancellationToken: TestContext.Current.CancellationToken);
 
             Assert.True(state1.ReturnValue);
 
-            var state2 = await state1.ContinueWithAsync<string>("ToString()");
+            var state2 = await state1.ContinueWithAsync<string>("ToString()", cancellationToken: TestContext.Current.CancellationToken);
             Assert.Equal("System.Object", state2.ReturnValue);
 
-            var state3 = await state2.ContinueWithAsync<bool>("Equals(null)");
+            var state3 = await state2.ContinueWithAsync<bool>("Equals(null)", cancellationToken: TestContext.Current.CancellationToken);
             Assert.False(state3.ReturnValue);
         }
 
         [Fact]
         public void ObjectOverrides3()
         {
-            var state0 = CSharpScript.RunAsync("", ScriptOptions);
+            var state0 = CSharpScript.RunAsync("", ScriptOptions, cancellationToken: TestContext.Current.CancellationToken);
 
             var src1 = @"
 Equals(null);
@@ -725,7 +725,7 @@ InnerClass<int> iC = new InnerClass<int>();
 iC.method(iC.field)
 ");
 
-            Assert.Equal(3, script.EvaluateAsync().Result);
+            Assert.Equal(3, script.EvaluateAsync(cancellationToken: TestContext.Current.CancellationToken).Result);
         }
 
         [Fact, WorkItem("http://vstfdevdiv:8080/DevDiv2/DevDiv/_workitems/edit/529243")]
@@ -734,7 +734,7 @@ iC.method(iC.field)
             CSharpScript.EvaluateAsync(@"
 class A<T> { }
 class B<T> : A<B<B<T>>> { }
-", ScriptOptions);
+", ScriptOptions, cancellationToken: TestContext.Current.CancellationToken);
         }
 
         [Fact, WorkItem(5378, "DevDiv_Projects/Roslyn")]
@@ -749,8 +749,8 @@ public static T bar<T>(T i)
 }
 ", ScriptOptions);
 
-            Assert.Equal(1, s0.ContinueWith(@"goo<int, int>(1)").EvaluateAsync().Result);
-            Assert.Equal(5, s0.ContinueWith(@"bar(5)").EvaluateAsync().Result);
+            Assert.Equal(1, s0.ContinueWith(@"goo<int, int>(1)").EvaluateAsync(cancellationToken: TestContext.Current.CancellationToken).Result);
+            Assert.Equal(5, s0.ContinueWith(@"bar(5)").EvaluateAsync(cancellationToken: TestContext.Current.CancellationToken).Result);
         }
 
         /// <summary>
@@ -770,11 +770,11 @@ public class C
    public int gg<T>() { return 20; }
    public virtual int gh<T>() { return 200; }
 }
-", ScriptOptions);
+", ScriptOptions, cancellationToken: TestContext.Current.CancellationToken);
             state = state.ContinueWith(@"
 new System.Func<int>(C.f)() +
 new System.Func<int>(new C().g)() +
-new System.Func<int>(new C().h)()"
+new System.Func<int>(new C().h)()", cancellationToken: TestContext.Current.CancellationToken
 );
             Assert.Equal(111, state.Result.ReturnValue);
 
@@ -782,7 +782,7 @@ new System.Func<int>(new C().h)()"
 new System.Func<int>(C.gf<int>)() +
 new System.Func<int>(new C().gg<object>)() +
 new System.Func<int>(new C().gh<bool>)()
-");
+", cancellationToken: TestContext.Current.CancellationToken);
             Assert.Equal(222, state.Result.ReturnValue);
         }
 
@@ -803,12 +803,12 @@ public class C<S>
    public int gg<T>() { return 20; }
    public virtual int gh<T>() { return 200; }
 }
-", ScriptOptions);
+", ScriptOptions, cancellationToken: TestContext.Current.CancellationToken);
             state = state.ContinueWith(@"
 new System.Func<int>(C<byte>.f)() +
 new System.Func<int>(new C<byte>().g)() +
 new System.Func<int>(new C<byte>().h)()
-");
+", cancellationToken: TestContext.Current.CancellationToken);
 
             Assert.Equal(111, state.Result.ReturnValue);
 
@@ -816,7 +816,7 @@ new System.Func<int>(new C<byte>().h)()
 new System.Func<int>(C<byte>.gf<int>)() +
 new System.Func<int>(new C<byte>().gg<object>)() +
 new System.Func<int>(new C<byte>().gh<bool>)()
-");
+", cancellationToken: TestContext.Current.CancellationToken);
             Assert.Equal(222, state.Result.ReturnValue);
         }
 
@@ -841,7 +841,7 @@ else
 }
 
 x
-", ScriptOptions).Result;
+", ScriptOptions, cancellationToken: TestContext.Current.CancellationToken).Result;
 
             Assert.Equal(5, result);
         }
@@ -849,8 +849,8 @@ x
         [Fact]
         public void ExprStmtParenthesesUsedToOverrideDefaultEval()
         {
-            Assert.Equal(18, CSharpScript.EvaluateAsync<int>("(4 + 5) * 2", ScriptOptions).Result);
-            Assert.Equal(1, CSharpScript.EvaluateAsync<long>("6 / (2 * 3)", ScriptOptions).Result);
+            Assert.Equal(18, CSharpScript.EvaluateAsync<int>("(4 + 5) * 2", ScriptOptions, cancellationToken: TestContext.Current.CancellationToken).Result);
+            Assert.Equal(1, CSharpScript.EvaluateAsync<long>("6 / (2 * 3)", ScriptOptions, cancellationToken: TestContext.Current.CancellationToken).Result);
         }
 
         [Fact, WorkItem(5397, "DevDiv_Projects/Roslyn")]
@@ -859,11 +859,11 @@ x
             var s = CSharpScript.RunAsync(@"
 using System;
 delegate void TestDelegate(string s);
-", ScriptOptions);
+", ScriptOptions, cancellationToken: TestContext.Current.CancellationToken);
 
             s = s.ContinueWith(@"
 TestDelegate testDelB = delegate (string s) { Console.WriteLine(s); };
-");
+", cancellationToken: TestContext.Current.CancellationToken);
 
             ScriptingTestHelpers.ContinueRunScriptWithOutput(s, @"testDelB(""hello"");", "hello");
         }
@@ -880,7 +880,7 @@ System.Func<int, int> f = (arg) =>
 };
 
 f
-", ScriptOptions).Result;
+", ScriptOptions, cancellationToken: TestContext.Current.CancellationToken).Result;
             Assert.Equal(3, f(2));
         }
 
@@ -897,16 +897,16 @@ List<string> result = new List<string>();
 string s = ""hello"";
 Enumerable.ToList(Enumerable.Range(1, 2)).ForEach(x => result.Add(s));
 result
-", ScriptOptions).Result;
+", ScriptOptions, cancellationToken: TestContext.Current.CancellationToken).Result;
             AssertEx.Equal(new[] { "hello", "hello" }, result);
         }
 
         [Fact]
         public void UseDelegateMixStaticAndDynamic()
         {
-            var f = CSharpScript.RunAsync("using System;", ScriptOptions).
-                ContinueWith("int Sqr(int x) {return x*x;}").
-                ContinueWith<Func<int, int>>("new Func<int,int>(Sqr)").Result.ReturnValue;
+            var f = CSharpScript.RunAsync("using System;", ScriptOptions, cancellationToken: TestContext.Current.CancellationToken).
+                ContinueWith("int Sqr(int x) {return x*x;}", cancellationToken: TestContext.Current.CancellationToken).
+                ContinueWith<Func<int, int>>("new Func<int,int>(Sqr)", cancellationToken: TestContext.Current.CancellationToken).Result.ReturnValue;
 
             Assert.Equal(4, f(2));
         }
@@ -918,13 +918,13 @@ result
 int[] arr_1 = { 1, 2, 3 };
 int[] arr_2 = new int[] { 1, 2, 3 };
 int[] arr_3 = new int[5];
-", ScriptOptions).ContinueWith(@"
+", ScriptOptions, cancellationToken: TestContext.Current.CancellationToken).ContinueWith(@"
 arr_2[0] = 5;
-");
+", cancellationToken: TestContext.Current.CancellationToken);
 
-            Assert.Equal(3, s.ContinueWith(@"arr_1[2]").Result.ReturnValue);
-            Assert.Equal(5, s.ContinueWith(@"arr_2[0]").Result.ReturnValue);
-            Assert.Equal(0, s.ContinueWith(@"arr_3[0]").Result.ReturnValue);
+            Assert.Equal(3, s.ContinueWith(@"arr_1[2]", cancellationToken: TestContext.Current.CancellationToken).Result.ReturnValue);
+            Assert.Equal(5, s.ContinueWith(@"arr_2[0]", cancellationToken: TestContext.Current.CancellationToken).Result.ReturnValue);
+            Assert.Equal(0, s.ContinueWith(@"arr_3[0]", cancellationToken: TestContext.Current.CancellationToken).Result.ReturnValue);
         }
 
         [Fact]
@@ -944,7 +944,7 @@ int z = 4 + f;
 result.Add(z);
 result.Add(a * z);
 result
-", ScriptOptions).Result;
+", ScriptOptions, cancellationToken: TestContext.Current.CancellationToken).Result;
             Assert.Equal(3, result.Count);
             Assert.Equal(3, result[0]);
             Assert.Equal(6, result[1]);
@@ -970,7 +970,7 @@ int field = 2;
 result.Add(constant);
 result.Add(field);
 result
-", ScriptOptions).Result;
+", ScriptOptions, cancellationToken: TestContext.Current.CancellationToken).Result;
             Assert.Equal(4, result.Count);
             Assert.Equal(1, result[0]);
             Assert.Equal(2, result[1]);
@@ -983,12 +983,12 @@ result
         {
             var result = CSharpScript.RunAsync(@"
 using System.Collections.Generic;
-static List<int> result = new List<int>();", ScriptOptions).
-            ContinueWith("int x = 1;").
-            ContinueWith("System.Func<int> f = () => x++;").
-            ContinueWith("result.Add(f());").
-            ContinueWith("result.Add(x);").
-            ContinueWith<List<int>>("result").Result.ReturnValue;
+static List<int> result = new List<int>();", ScriptOptions, cancellationToken: TestContext.Current.CancellationToken).
+            ContinueWith("int x = 1;", cancellationToken: TestContext.Current.CancellationToken).
+            ContinueWith("System.Func<int> f = () => x++;", cancellationToken: TestContext.Current.CancellationToken).
+            ContinueWith("result.Add(f());", cancellationToken: TestContext.Current.CancellationToken).
+            ContinueWith("result.Add(x);", cancellationToken: TestContext.Current.CancellationToken).
+            ContinueWith<List<int>>("result", cancellationToken: TestContext.Current.CancellationToken).Result.ReturnValue;
 
             Assert.Equal(2, result.Count);
             Assert.Equal(1, result[0]);
@@ -1004,7 +1004,7 @@ static List<int> result = new List<int>();", ScriptOptions).
             var result = CSharpScript.EvaluateAsync<int>(@"
 using System.Linq;
 string[] fruit = { ""banana"", ""orange"", ""lime"", ""apple"", ""kiwi"" };
-fruit.Skip(1).Where(s => s.Length > 4).Count()", options).Result;
+fruit.Skip(1).Where(s => s.Length > 4).Count()", options, cancellationToken: TestContext.Current.CancellationToken).Result;
 
             Assert.Equal(2, result);
         }
@@ -1021,7 +1021,7 @@ string goo(int a) { return null; }
 int goo(string a) { return 0; }
 
 new object[] { x, y, z }
-", ScriptOptions).Result;
+", ScriptOptions, cancellationToken: TestContext.Current.CancellationToken).Result;
             AssertEx.Equal(new object[] { 1, 1, null }, result);
         }
 
@@ -1035,19 +1035,19 @@ new object[] { x, y, z }
         [WorkItem(9229, "DevDiv_Projects/Roslyn")]
         public async Task PrivateImplementationDetailsType()
         {
-            var result1 = await CSharpScript.EvaluateAsync<int[]>("new int[] { 1,2,3,4 }", ScriptOptions);
+            var result1 = await CSharpScript.EvaluateAsync<int[]>("new int[] { 1,2,3,4 }", ScriptOptions, cancellationToken: TestContext.Current.CancellationToken);
             AssertEx.Equal(new[] { 1, 2, 3, 4 }, result1);
 
-            var result2 = await CSharpScript.EvaluateAsync<int[]>("new int[] { 1,2,3,4,5  }", ScriptOptions);
+            var result2 = await CSharpScript.EvaluateAsync<int[]>("new int[] { 1,2,3,4,5  }", ScriptOptions, cancellationToken: TestContext.Current.CancellationToken);
             AssertEx.Equal(new[] { 1, 2, 3, 4, 5 }, result2);
 
-            var s1 = await CSharpScript.RunAsync<int[]>("new int[] { 1,2,3,4,5,6  }", ScriptOptions);
+            var s1 = await CSharpScript.RunAsync<int[]>("new int[] { 1,2,3,4,5,6  }", ScriptOptions, cancellationToken: TestContext.Current.CancellationToken);
             AssertEx.Equal(new[] { 1, 2, 3, 4, 5, 6 }, s1.ReturnValue);
 
-            var s2 = await s1.ContinueWithAsync<int[]>("new int[] { 1,2,3,4,5,6,7  }", ScriptOptions);
+            var s2 = await s1.ContinueWithAsync<int[]>("new int[] { 1,2,3,4,5,6,7  }", ScriptOptions, cancellationToken: TestContext.Current.CancellationToken);
             AssertEx.Equal(new[] { 1, 2, 3, 4, 5, 6, 7 }, s2.ReturnValue);
 
-            var s3 = await s2.ContinueWithAsync<int[]>("new int[] { 1,2,3,4,5,6,7,8  }", ScriptOptions);
+            var s3 = await s2.ContinueWithAsync<int[]>("new int[] { 1,2,3,4,5,6,7,8  }", ScriptOptions, cancellationToken: TestContext.Current.CancellationToken);
             AssertEx.Equal(new[] { 1, 2, 3, 4, 5, 6, 7, 8 }, s3.ReturnValue);
         }
 
@@ -1055,7 +1055,7 @@ new object[] { x, y, z }
         public void NoAwait()
         {
             // No await. The return value is Task<int> rather than int.
-            var result = CSharpScript.EvaluateAsync("System.Threading.Tasks.Task.FromResult(1)", ScriptOptions).Result;
+            var result = CSharpScript.EvaluateAsync("System.Threading.Tasks.Task.FromResult(1)", ScriptOptions, cancellationToken: TestContext.Current.CancellationToken).Result;
             Assert.Equal(1, ((Task<int>)result).Result);
         }
 
@@ -1065,7 +1065,7 @@ new object[] { x, y, z }
         [Fact]
         public void Await()
         {
-            Assert.Equal(2, CSharpScript.EvaluateAsync("await System.Threading.Tasks.Task.FromResult(2)", ScriptOptions).Result);
+            Assert.Equal(2, CSharpScript.EvaluateAsync("await System.Threading.Tasks.Task.FromResult(2)", ScriptOptions, cancellationToken: TestContext.Current.CancellationToken).Result);
         }
 
         /// <summary>
@@ -1074,13 +1074,13 @@ new object[] { x, y, z }
         [Fact]
         public void AwaitSubExpression()
         {
-            Assert.Equal(3, CSharpScript.EvaluateAsync<int>("0 + await System.Threading.Tasks.Task.FromResult(3)", ScriptOptions).Result);
+            Assert.Equal(3, CSharpScript.EvaluateAsync<int>("0 + await System.Threading.Tasks.Task.FromResult(3)", ScriptOptions, cancellationToken: TestContext.Current.CancellationToken).Result);
         }
 
         [Fact]
         public void AwaitVoid()
         {
-            var task = CSharpScript.EvaluateAsync<object>("await System.Threading.Tasks.Task.Run(() => { })", ScriptOptions);
+            var task = CSharpScript.EvaluateAsync<object>("await System.Threading.Tasks.Task.Run(() => { })", ScriptOptions, cancellationToken: TestContext.Current.CancellationToken);
             Assert.Null(task.Result);
             Assert.Equal(TaskStatus.RanToCompletion, task.Status);
         }
@@ -1101,12 +1101,12 @@ static T F<T>(Func<Task<T>> f)
 static T G<T>(T t, Func<T, Task<T>> f)
 {
     return f(t).Result;
-}", ScriptOptions);
+}", ScriptOptions, cancellationToken: TestContext.Current.CancellationToken);
 
-            var s1 = await s0.ContinueWithAsync("F(async () => await Task.FromResult(4))");
+            var s1 = await s0.ContinueWithAsync("F(async () => await Task.FromResult(4))", cancellationToken: TestContext.Current.CancellationToken);
             Assert.Equal(4, s1.ReturnValue);
 
-            var s2 = await s1.ContinueWithAsync("G(5, async x => await Task.FromResult(x))");
+            var s2 = await s1.ContinueWithAsync("G(5, async x => await Task.FromResult(x))", cancellationToken: TestContext.Current.CancellationToken);
             Assert.Equal(5, s2.ReturnValue);
         }
 
@@ -1118,11 +1118,11 @@ static T G<T>(T t, Func<T, Task<T>> f)
                 AddImports("System.Threading.Tasks");
 
             var state =
-                CSharpScript.RunAsync("int i = 0;", options).
-                ContinueWith("await Task.Delay(1); i++;").
-                ContinueWith("await Task.Delay(1); i++;").
-                ContinueWith("await Task.Delay(1); i++;").
-                ContinueWith("i").
+                CSharpScript.RunAsync("int i = 0;", options, cancellationToken: TestContext.Current.CancellationToken).
+                ContinueWith("await Task.Delay(1); i++;", cancellationToken: TestContext.Current.CancellationToken).
+                ContinueWith("await Task.Delay(1); i++;", cancellationToken: TestContext.Current.CancellationToken).
+                ContinueWith("await Task.Delay(1); i++;", cancellationToken: TestContext.Current.CancellationToken).
+                ContinueWith("i", cancellationToken: TestContext.Current.CancellationToken).
                 Result;
 
             Assert.Equal(3, state.ReturnValue);
@@ -1139,9 +1139,9 @@ static T G<T>(T t, Func<T, Task<T>> f)
                 CSharpScript.Create("int i = 0;", options).
                 ContinueWith("await Task.Delay(1); i++;").
                 ContinueWith("await Task.Delay(1); i++;").
-                RunAsync().
-                ContinueWith("await Task.Delay(1); i++;").
-                ContinueWith("i").
+                RunAsync(cancellationToken: TestContext.Current.CancellationToken).
+                ContinueWith("await Task.Delay(1); i++;", cancellationToken: TestContext.Current.CancellationToken).
+                ContinueWith("i", cancellationToken: TestContext.Current.CancellationToken).
                 Result;
 
             Assert.Equal(3, state.ReturnValue);
@@ -1150,8 +1150,8 @@ static T G<T>(T t, Func<T, Task<T>> f)
         [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/39548")]
         public async Task PatternVariableDeclaration()
         {
-            var state = await CSharpScript.RunAsync("var x = (false, 4);", ScriptOptions);
-            state = await state.ContinueWithAsync("x is (false, var y)");
+            var state = await CSharpScript.RunAsync("var x = (false, 4);", ScriptOptions, cancellationToken: TestContext.Current.CancellationToken);
+            state = await state.ContinueWithAsync("x is (false, var y)", cancellationToken: TestContext.Current.CancellationToken);
             Assert.Equal(true, state.ReturnValue);
         }
 
@@ -1159,14 +1159,14 @@ static T G<T>(T t, Func<T, Task<T>> f)
         public async Task CSharp9PatternForms()
         {
             var options = ScriptOptions.WithLanguageVersion(MessageID.IDS_FeatureAndPattern.RequiredVersion());
-            var state = await CSharpScript.RunAsync("object x = 1;", options: options);
-            state = await state.ContinueWithAsync("x is long or int", options: options);
+            var state = await CSharpScript.RunAsync("object x = 1;", options: options, cancellationToken: TestContext.Current.CancellationToken);
+            state = await state.ContinueWithAsync("x is long or int", options: options, cancellationToken: TestContext.Current.CancellationToken);
             Assert.Equal(true, state.ReturnValue);
-            state = await state.ContinueWithAsync("x is int and < 10", options: options);
+            state = await state.ContinueWithAsync("x is int and < 10", options: options, cancellationToken: TestContext.Current.CancellationToken);
             Assert.Equal(true, state.ReturnValue);
-            state = await state.ContinueWithAsync("x is (long or < 10L)", options: options);
+            state = await state.ContinueWithAsync("x is (long or < 10L)", options: options, cancellationToken: TestContext.Current.CancellationToken);
             Assert.Equal(false, state.ReturnValue);
-            state = await state.ContinueWithAsync("x is not > 100", options: options);
+            state = await state.ContinueWithAsync("x is not > 100", options: options, cancellationToken: TestContext.Current.CancellationToken);
             Assert.Equal(true, state.ReturnValue);
         }
 
@@ -1179,7 +1179,7 @@ static T G<T>(T t, Func<T, Task<T>> f)
             var compilation = script.GetCompilation();
             var tree = compilation.SyntaxTrees.Single();
             var semanticModel = compilation.GetSemanticModel(tree);
-            var scopes = semanticModel.GetImportScopes(0);
+            var scopes = semanticModel.GetImportScopes(0, TestContext.Current.CancellationToken);
             Assert.Single(scopes);
 
             var scope = scopes.Single();
@@ -1211,7 +1211,7 @@ public interface I
     int F();
 }");
 
-            lib1.Emit(file1.Path);
+            lib1.Emit(file1.Path, cancellationToken: TestContext.Current.CancellationToken);
 
             var lib2 = CreateCSharpCompilation(@" 
 public class C : I
@@ -1219,13 +1219,13 @@ public class C : I
     public int F() => 1;
 }", new MetadataReference[] { NetStandard13.References.SystemRuntime, lib1.ToMetadataReference() });
 
-            lib2.Emit(file2.Path);
+            lib2.Emit(file2.Path, cancellationToken: TestContext.Current.CancellationToken);
 
             object result = CSharpScript.EvaluateAsync($@"
 #r ""{file1.Path}""
 #r ""{file2.Path}""
 new C()
-", ScriptOptions).Result;
+", ScriptOptions, cancellationToken: TestContext.Current.CancellationToken).Result;
             Assert.NotNull(result);
         }
 
@@ -1293,7 +1293,7 @@ new C()
             dir.CreateFile(libName + ".exe").WriteAllBytes(exeImage);
             dir.CreateFile(libName + ".winmd").WriteAllBytes(winmdImage);
 
-            var r2 = CSharpScript.Create($@"#r ""{fileMain.Path}""", ScriptOptions).ContinueWith($@"M.X.F").RunAsync().Result.ReturnValue;
+            var r2 = CSharpScript.Create($@"#r ""{fileMain.Path}""", ScriptOptions).ContinueWith($@"M.X.F").RunAsync(cancellationToken: TestContext.Current.CancellationToken).Result.ReturnValue;
             Assert.Equal("exe", r2);
         }
 
@@ -1324,7 +1324,7 @@ new C()
             dir.CreateFile(libName + ".dll").WriteAllBytes(dllImage);
             dir.CreateFile(libName + ".winmd").WriteAllBytes(winmdImage);
 
-            var r2 = CSharpScript.Create($@"#r ""{fileMain.Path}""", ScriptOptions).ContinueWith($@"M.X.F").RunAsync().Result.ReturnValue;
+            var r2 = CSharpScript.Create($@"#r ""{fileMain.Path}""", ScriptOptions).ContinueWith($@"M.X.F").RunAsync(cancellationToken: TestContext.Current.CancellationToken).Result.ReturnValue;
             Assert.Equal("dll", r2);
         }
 
@@ -1342,7 +1342,7 @@ public class E { }
             var script = CSharpScript.Create(@"new C()",
                 ScriptOptions.WithReferences(libRef.WithAliases(new[] { "Hidden" })).WithImports("Hidden::N"));
 
-            script.Compile().Verify();
+            script.Compile(TestContext.Current.CancellationToken).Verify();
         }
 
         #endregion
@@ -1357,7 +1357,7 @@ using D = System.Collections.Generic.Dictionary<string, int>;
 D d = new D();
 
 d
-", ScriptOptions).Result;
+", ScriptOptions, cancellationToken: TestContext.Current.CancellationToken).Result;
             Assert.True(result is Dictionary<string, int>, "Expected Dictionary<string, int>");
         }
 
@@ -1368,7 +1368,7 @@ d
                 AddImports("System", "System.Linq").
                 AddReferences(typeof(Enumerable).GetTypeInfo().Assembly);
 
-            object result = CSharpScript.EvaluateAsync("new int[] { 1, 2, 3 }.First()", options).Result;
+            object result = CSharpScript.EvaluateAsync("new int[] { 1, 2, 3 }.First()", options, cancellationToken: TestContext.Current.CancellationToken).Result;
             Assert.Equal(1, result);
         }
 
@@ -1379,10 +1379,10 @@ d
                  AddImports("System", "System.Linq").
                  AddReferences(typeof(Enumerable).GetTypeInfo().Assembly);
 
-            var s1 = CSharpScript.RunAsync("new int[] { 1, 2, 3 }.First()", options);
+            var s1 = CSharpScript.RunAsync("new int[] { 1, 2, 3 }.First()", options, cancellationToken: TestContext.Current.CancellationToken);
             Assert.Equal(1, s1.Result.ReturnValue);
 
-            var s2 = s1.ContinueWith("new List<int>()", options.AddImports("System.Collections.Generic"));
+            var s2 = s1.ContinueWith("new List<int>()", options.AddImports("System.Collections.Generic"), cancellationToken: TestContext.Current.CancellationToken);
             Assert.IsType<List<int>>(s2.Result.ReturnValue);
         }
 
@@ -1428,13 +1428,13 @@ d
         [Fact]
         public void Submission_HostConversions()
         {
-            Assert.Equal(2, CSharpScript.EvaluateAsync<int>("1+1", ScriptOptions).Result);
+            Assert.Equal(2, CSharpScript.EvaluateAsync<int>("1+1", ScriptOptions, cancellationToken: TestContext.Current.CancellationToken).Result);
 
-            Assert.Null(CSharpScript.EvaluateAsync<string>("null", ScriptOptions).Result);
+            Assert.Null(CSharpScript.EvaluateAsync<string>("null", ScriptOptions, cancellationToken: TestContext.Current.CancellationToken).Result);
 
             try
             {
-                CSharpScript.RunAsync<C<int>>("null", ScriptOptions);
+                CSharpScript.RunAsync<C<int>>("null", ScriptOptions, cancellationToken: TestContext.Current.CancellationToken);
                 Assert.Fail("Expected an exception");
             }
             catch (CompilationErrorException e)
@@ -1446,14 +1446,14 @@ d
 
             var options = ScriptOptions.AddReferences(HostAssembly);
 
-            var cint = CSharpScript.EvaluateAsync<C<int>>("null", options).Result;
+            var cint = CSharpScript.EvaluateAsync<C<int>>("null", options, cancellationToken: TestContext.Current.CancellationToken).Result;
             Assert.Null(cint);
 
-            Assert.Null(CSharpScript.EvaluateAsync<int?>("null", options).Result);
+            Assert.Null(CSharpScript.EvaluateAsync<int?>("null", options, cancellationToken: TestContext.Current.CancellationToken).Result);
 
             try
             {
-                CSharpScript.RunAsync<int>("null", ScriptOptions);
+                CSharpScript.RunAsync<int>("null", ScriptOptions, cancellationToken: TestContext.Current.CancellationToken);
                 Assert.Fail("Expected an exception");
             }
             catch (CompilationErrorException e)
@@ -1466,7 +1466,7 @@ d
 
             try
             {
-                CSharpScript.RunAsync<string>("1+1", ScriptOptions);
+                CSharpScript.RunAsync<string>("1+1", ScriptOptions, cancellationToken: TestContext.Current.CancellationToken);
                 Assert.Fail("Expected an exception");
             }
             catch (CompilationErrorException e)
@@ -1485,7 +1485,7 @@ d
 using System;
 using System.Collections.Generic;
 new List<ArgumentException>()
-", ScriptOptions).Result;
+", ScriptOptions, cancellationToken: TestContext.Current.CancellationToken).Result;
 
             Assert.Null(value.FirstOrDefault());
         }
@@ -1529,15 +1529,15 @@ new List<ArgumentException>()
         {
             var c = new C();
 
-            var s0 = CSharpScript.RunAsync<int>("x + Y + Z()", options: ScriptOptions, globals: c);
+            var s0 = CSharpScript.RunAsync<int>("x + Y + Z()", options: ScriptOptions, globals: c, cancellationToken: TestContext.Current.CancellationToken);
             Assert.Equal(6, s0.Result.ReturnValue);
 
-            var s1 = s0.ContinueWith<int>("x");
+            var s1 = s0.ContinueWith<int>("x", cancellationToken: TestContext.Current.CancellationToken);
             Assert.Equal(1, s1.Result.ReturnValue);
 
-            var s2 = s1.ContinueWith<int>("int x = 20;");
+            var s2 = s1.ContinueWith<int>("int x = 20;", cancellationToken: TestContext.Current.CancellationToken);
 
-            var s3 = s2.ContinueWith<int>("x");
+            var s3 = s2.ContinueWith<int>("x", cancellationToken: TestContext.Current.CancellationToken);
             Assert.Equal(20, s3.Result.ReturnValue);
         }
 
@@ -1545,7 +1545,7 @@ new List<ArgumentException>()
         public void HostObjectBinding_PublicGenericClassMembers()
         {
             var m = new M<string>();
-            var result = CSharpScript.EvaluateAsync<string>("G()", options: ScriptOptions, globals: m);
+            var result = CSharpScript.EvaluateAsync<string>("G()", options: ScriptOptions, globals: m, cancellationToken: TestContext.Current.CancellationToken);
             Assert.Null(result.Result);
         }
 
@@ -1554,7 +1554,7 @@ new List<ArgumentException>()
         {
             var c = new C();
 
-            var s0 = await CSharpScript.RunAsync<int>("Z()", options: ScriptOptions, globals: c, globalsType: typeof(I));
+            var s0 = await CSharpScript.RunAsync<int>("Z()", options: ScriptOptions, globals: c, globalsType: typeof(I), cancellationToken: TestContext.Current.CancellationToken);
             Assert.Equal(3, s0.ReturnValue);
 
             ScriptingTestHelpers.AssertCompilationError(s0, @"x + Y",
@@ -1562,7 +1562,7 @@ new List<ArgumentException>()
                 Diagnostic(ErrorCode.ERR_NameNotInContext, "x").WithArguments("x"),
                 Diagnostic(ErrorCode.ERR_NameNotInContext, "Y").WithArguments("Y"));
 
-            var s1 = await s0.ContinueWithAsync<string>("N");
+            var s1 = await s0.ContinueWithAsync<string>("N", cancellationToken: TestContext.Current.CancellationToken);
             Assert.Equal("2", s1.ReturnValue);
         }
 
@@ -1590,17 +1590,17 @@ new List<ArgumentException>()
         public void HostObjectBinding_PrivateClassImplementingPublicInterface()
         {
             var c = new PrivateClass();
-            var result = CSharpScript.EvaluateAsync<int>("Z()", options: ScriptOptions, globals: c, globalsType: typeof(I));
+            var result = CSharpScript.EvaluateAsync<int>("Z()", options: ScriptOptions, globals: c, globalsType: typeof(I), cancellationToken: TestContext.Current.CancellationToken);
             Assert.Equal(3, result.Result);
         }
 
         [Fact]
         public void HostObjectBinding_StaticMembers()
         {
-            var s0 = CSharpScript.RunAsync("static int goo = StaticField;", options: ScriptOptions, globals: new C());
-            var s1 = s0.ContinueWith("static int bar { get { return goo; } }");
-            var s2 = s1.ContinueWith("class C { public static int baz() { return bar; } }");
-            var s3 = s2.ContinueWith("C.baz()");
+            var s0 = CSharpScript.RunAsync("static int goo = StaticField;", options: ScriptOptions, globals: new C(), cancellationToken: TestContext.Current.CancellationToken);
+            var s1 = s0.ContinueWith("static int bar { get { return goo; } }", cancellationToken: TestContext.Current.CancellationToken);
+            var s2 = s1.ContinueWith("class C { public static int baz() { return bar; } }", cancellationToken: TestContext.Current.CancellationToken);
+            var s3 = s2.ContinueWith("C.baz()", cancellationToken: TestContext.Current.CancellationToken);
 
             Assert.Equal(123, s3.Result.ReturnValue);
         }
@@ -1616,11 +1616,11 @@ new List<ArgumentException>()
         [Fact]
         public void HostObjectBinding_Overloads()
         {
-            var s0 = CSharpScript.RunAsync("int goo(double a) { return 2; }", options: ScriptOptions, globals: new D());
-            var s1 = s0.ContinueWith("goo(1)");
+            var s0 = CSharpScript.RunAsync("int goo(double a) { return 2; }", options: ScriptOptions, globals: new D(), cancellationToken: TestContext.Current.CancellationToken);
+            var s1 = s0.ContinueWith("goo(1)", cancellationToken: TestContext.Current.CancellationToken);
             Assert.Equal(2, s1.Result.ReturnValue);
 
-            var s2 = s1.ContinueWith("goo(1.0)");
+            var s2 = s1.ContinueWith("goo(1.0)", cancellationToken: TestContext.Current.CancellationToken);
             Assert.Equal(2, s2.Result.ReturnValue);
         }
 
@@ -1628,11 +1628,11 @@ new List<ArgumentException>()
         public void HostObjectInRootNamespace()
         {
             var obj = new InteractiveFixtures_TopLevelHostObject { X = 1, Y = 2, Z = 3 };
-            var r0 = CSharpScript.EvaluateAsync<int>("X + Y + Z", options: ScriptOptions, globals: obj);
+            var r0 = CSharpScript.EvaluateAsync<int>("X + Y + Z", options: ScriptOptions, globals: obj, cancellationToken: TestContext.Current.CancellationToken);
             Assert.Equal(6, r0.Result);
 
             obj = new InteractiveFixtures_TopLevelHostObject { X = 1, Y = 2, Z = 3 };
-            var r1 = CSharpScript.EvaluateAsync<int>("X", options: ScriptOptions, globals: obj);
+            var r1 = CSharpScript.EvaluateAsync<int>("X", options: ScriptOptions, globals: obj, cancellationToken: TestContext.Current.CancellationToken);
             Assert.Equal(1, r1.Result);
         }
 
@@ -1842,7 +1842,7 @@ if(TryGetValue(out var result)){
 return true;
 ";
 
-            var result = await CSharpScript.EvaluateAsync<bool>(code, options: ScriptOptions, globalsType: typeof(E), globals: new E());
+            var result = await CSharpScript.EvaluateAsync<bool>(code, options: ScriptOptions, globalsType: typeof(E), globals: new E(), cancellationToken: TestContext.Current.CancellationToken);
             Assert.True(result);
         }
 
@@ -1906,7 +1906,7 @@ bool M()
 return M();
 ";
 
-            var result = await CSharpScript.EvaluateAsync<bool>(code, options: ScriptOptions, globalsType: typeof(F), globals: new F());
+            var result = await CSharpScript.EvaluateAsync<bool>(code, options: ScriptOptions, globalsType: typeof(F), globals: new F(), cancellationToken: TestContext.Current.CancellationToken);
             Assert.True(result);
         }
 
@@ -1928,11 +1928,11 @@ int j = 2;
 int F() => i + j;
 ");
 
-            var state1 = await s1.RunAsync(catchException: e => true);
+            var state1 = await s1.RunAsync(catchException: e => true, cancellationToken: TestContext.Current.CancellationToken);
 
             Assert.Equal("Bang!", state1.Exception.Message);
 
-            var state2 = await state1.ContinueWithAsync<int>("F()");
+            var state2 = await state1.ContinueWithAsync<int>("F()", cancellationToken: TestContext.Current.CancellationToken);
 
             Assert.Equal(10, state2.ReturnValue);
         }
@@ -1955,11 +1955,11 @@ int k = 3;
 int F() => i + j + k;
 ");
 
-            var state2 = await s2.RunAsync(catchException: e => true);
+            var state2 = await s2.RunAsync(catchException: e => true, cancellationToken: TestContext.Current.CancellationToken);
 
             Assert.Equal("Bang!", state2.Exception.Message);
 
-            var state3 = await state2.ContinueWithAsync<int>("F()");
+            var state3 = await state2.ContinueWithAsync<int>("F()", cancellationToken: TestContext.Current.CancellationToken);
 
             Assert.Equal(120, state3.ReturnValue);
         }
@@ -1983,11 +1983,11 @@ int l = 4;
 int F() => i + j + k + l;
 ");
 
-            var state3 = await s3.RunAsync(catchException: e => true);
+            var state3 = await s3.RunAsync(catchException: e => true, cancellationToken: TestContext.Current.CancellationToken);
 
             Assert.Equal("Bang!", state3.Exception.Message);
 
-            var state4 = await state3.ContinueWithAsync<int>("F()");
+            var state4 = await state3.ContinueWithAsync<int>("F()", cancellationToken: TestContext.Current.CancellationToken);
 
             Assert.Equal(1200, state4.ReturnValue);
         }
@@ -1998,12 +1998,12 @@ int F() => i + j + k + l;
         {
             var state0 = await CSharpScript.RunAsync(@"
 int i = 1000;
-", ScriptOptions);
+", ScriptOptions, cancellationToken: TestContext.Current.CancellationToken);
             var state1 = await state0.ContinueWithAsync(@"
 int j = 200;
 throw new System.Exception(""Bang 1!"");
 int k = 30;
-", catchException: e => true);
+", catchException: e => true, cancellationToken: TestContext.Current.CancellationToken);
 
             Assert.Equal("Bang 1!", state1.Exception.Message);
 
@@ -2011,13 +2011,13 @@ int k = 30;
 int l = 4;
 throw new System.Exception(""Bang 2!"");
 1
-", catchException: e => true);
+", catchException: e => true, cancellationToken: TestContext.Current.CancellationToken);
 
             Assert.Equal("Bang 2!", state2.Exception.Message);
 
             var state4 = await state2.ContinueWithAsync(@"
 i + j + k + l
-");
+", cancellationToken: TestContext.Current.CancellationToken);
             Assert.Equal(1204, state4.ReturnValue);
         }
 
@@ -2050,7 +2050,7 @@ int F() => i + j + k + l;
 
             Assert.IsType<OperationCanceledException>(state3.Exception);
 
-            var state4 = await state3.ContinueWithAsync<int>("F()");
+            var state4 = await state3.ContinueWithAsync<int>("F()", cancellationToken: TestContext.Current.CancellationToken);
 
             Assert.Equal(1230, state4.ReturnValue);
         }
@@ -2084,7 +2084,7 @@ int F() => i + j + k + l;
 
             Assert.IsType<OperationCanceledException>(state3.Exception);
 
-            var state4 = await state3.ContinueWithAsync<int>("F()");
+            var state4 = await state3.ContinueWithAsync<int>("F()", cancellationToken: TestContext.Current.CancellationToken);
 
             Assert.Equal(1234, state4.ReturnValue);
         }
@@ -2131,7 +2131,7 @@ int F() => i + j + k + l;
 {
     return LocalFunction();
     int LocalFunction() => Y;
-}", options: ScriptOptions, globals: new C()).
+}", options: ScriptOptions, globals: new C(), cancellationToken: TestContext.Current.CancellationToken).
                 ContinueWith(
 @"var lambda = new System.Func<int>(() =>
 {
@@ -2139,7 +2139,7 @@ int F() => i + j + k + l;
     int LocalFunction() => Y + InInitialSubmission();
 });
 
-lambda.Invoke()").
+lambda.Invoke()", cancellationToken: TestContext.Current.CancellationToken).
                 Result.ReturnValue;
 
             Assert.Equal(4, result);

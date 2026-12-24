@@ -50,7 +50,7 @@ public class DefaultRazorSyntaxTreePhaseTest
 
         // Act & Assert
         var ex = Assert.Throws<InvalidOperationException>(
-            () => phase.Execute(codeDocument));
+            () => phase.Execute(codeDocument, TestContext.Current.CancellationToken));
         Assert.Equal(
             $"The '{nameof(DefaultRazorSyntaxTreePhase)}' phase requires a '{nameof(RazorSyntaxTree)}' " +
             $"provided by the '{nameof(RazorCodeDocument)}'.",
@@ -65,9 +65,9 @@ public class DefaultRazorSyntaxTreePhaseTest
 
         // We're going to set up mocks to simulate a sequence of passes. We don't care about
         // what's in the trees, we're just going to look at the identity via strict mocks.
-        var originalSyntaxTree = RazorSyntaxTree.Parse(codeDocument.Source);
-        var firstPassSyntaxTree = RazorSyntaxTree.Parse(codeDocument.Source);
-        var secondPassSyntaxTree = RazorSyntaxTree.Parse(codeDocument.Source);
+        var originalSyntaxTree = RazorSyntaxTree.Parse(codeDocument.Source, cancellationToken: TestContext.Current.CancellationToken);
+        var firstPassSyntaxTree = RazorSyntaxTree.Parse(codeDocument.Source, cancellationToken: TestContext.Current.CancellationToken);
+        var secondPassSyntaxTree = RazorSyntaxTree.Parse(codeDocument.Source, cancellationToken: TestContext.Current.CancellationToken);
         codeDocument = codeDocument.WithSyntaxTree(originalSyntaxTree);
 
         var firstPass = new Mock<IRazorSyntaxTreePass>(MockBehavior.Strict);
@@ -81,7 +81,7 @@ public class DefaultRazorSyntaxTreePhaseTest
             .Setup(m => m.Initialize(It.IsAny<RazorEngine>()))
             .Callback((RazorEngine engine) => firstPassEngine = engine);
 
-        firstPass.Setup(m => m.Execute(codeDocument, originalSyntaxTree)).Returns(firstPassSyntaxTree);
+        firstPass.Setup(m => m.Execute(codeDocument, originalSyntaxTree, TestContext.Current.CancellationToken)).Returns(firstPassSyntaxTree);
 
         var secondPass = new Mock<IRazorSyntaxTreePass>(MockBehavior.Strict);
         secondPass.SetupGet(m => m.Order).Returns(1);
@@ -94,7 +94,7 @@ public class DefaultRazorSyntaxTreePhaseTest
             .Setup(m => m.Initialize(It.IsAny<RazorEngine>()))
             .Callback((RazorEngine engine) => secondPassEngine = engine);
 
-        secondPass.Setup(m => m.Execute(codeDocument, firstPassSyntaxTree)).Returns(secondPassSyntaxTree);
+        secondPass.Setup(m => m.Execute(codeDocument, firstPassSyntaxTree, TestContext.Current.CancellationToken)).Returns(secondPassSyntaxTree);
 
         var phase = new DefaultRazorSyntaxTreePhase();
 
@@ -107,7 +107,7 @@ public class DefaultRazorSyntaxTreePhaseTest
         });
 
         // Act
-        codeDocument = phase.Execute(codeDocument);
+        codeDocument = phase.Execute(codeDocument, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Same(secondPassSyntaxTree, codeDocument.GetSyntaxTree());

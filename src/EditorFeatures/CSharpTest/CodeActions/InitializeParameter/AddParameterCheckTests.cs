@@ -48,7 +48,7 @@ public sealed class AddParameterCheckTests
                 }
             }
             """
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/61181")]
     public Task TestSimpleReferenceType_AlreadyNullChecked2()
@@ -67,7 +67,7 @@ public sealed class AddParameterCheckTests
                 """,
             LanguageVersion = LanguageVersion.CSharp11,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net60,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestSimpleReferenceType()
@@ -123,7 +123,7 @@ public sealed class AddParameterCheckTests
                 }
                 """,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net60,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestSimpleReferenceType_CSharp6()
@@ -154,7 +154,7 @@ public sealed class AddParameterCheckTests
                 }
             }
             """
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNullable()
@@ -297,7 +297,7 @@ public sealed class AddParameterCheckTests
                 }
             }
             """
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotOnExtendedPartialMethodDefinition1()
@@ -316,7 +316,7 @@ public sealed class AddParameterCheckTests
                 }
             }
             """
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory]
     [InlineData(LanguageVersion.CSharp11)]
@@ -337,7 +337,7 @@ public sealed class AddParameterCheckTests
                 partial void M([||]string s);
             }
             """
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotOnExtendedPartialMethodDefinition2()
@@ -356,7 +356,7 @@ public sealed class AddParameterCheckTests
                 public partial void M([||]string s);
             }
             """
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestOnPartialMethodImplementation1()
@@ -423,7 +423,7 @@ public sealed class AddParameterCheckTests
                 }
             }
             """
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestOnPartialMethodImplementation2()
@@ -490,7 +490,7 @@ public sealed class AddParameterCheckTests
                 public partial void M(string s);
             }
             """
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestUpdateExistingFieldAssignment()
@@ -574,7 +574,7 @@ public sealed class AddParameterCheckTests
             """,
             CodeActionIndex = 3,
             CodeActionEquivalenceKey = nameof(FeaturesResources.Add_null_checks_for_all_parameters)
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/61181")]
     public Task TestMultiNullableParameters_Net7()
@@ -606,7 +606,7 @@ public sealed class AddParameterCheckTests
             CodeActionIndex = 3,
             CodeActionEquivalenceKey = nameof(FeaturesResources.Add_null_checks_for_all_parameters),
             ReferenceAssemblies = ReferenceAssemblies.Net.Net70,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMultiNullableParametersSomeNullableReferenceTypes()
@@ -655,7 +655,7 @@ public sealed class AddParameterCheckTests
             """,
             CodeActionIndex = 3,
             CodeActionEquivalenceKey = nameof(FeaturesResources.Add_null_checks_for_all_parameters)
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public async Task TestCursorNotOnParameters()
@@ -715,7 +715,7 @@ public sealed class AddParameterCheckTests
             }
             """,
             CodeActionEquivalenceKey = nameof(FeaturesResources.Add_null_checks_for_all_parameters)
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMultiNullableNonNullable()
@@ -760,7 +760,7 @@ public sealed class AddParameterCheckTests
             """,
             CodeActionIndex = 3,
             CodeActionEquivalenceKey = nameof(FeaturesResources.Add_null_checks_for_all_parameters)
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMultiNullableStringsAndObjects()
@@ -810,7 +810,7 @@ public sealed class AddParameterCheckTests
             """,
             CodeActionIndex = 3,
             CodeActionEquivalenceKey = nameof(FeaturesResources.Add_null_checks_for_all_parameters)
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMultiNullableObjects()
@@ -852,7 +852,7 @@ public sealed class AddParameterCheckTests
             """,
             CodeActionIndex = 1,
             CodeActionEquivalenceKey = nameof(FeaturesResources.Add_null_checks_for_all_parameters)
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMultiNullableStructs()
@@ -894,7 +894,7 @@ public sealed class AddParameterCheckTests
             """,
             CodeActionIndex = 1,
             CodeActionEquivalenceKey = nameof(FeaturesResources.Add_null_checks_for_all_parameters)
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestUpdateExistingPropertyAssignment()
@@ -962,7 +962,7 @@ public sealed class AddParameterCheckTests
                 }
             }
             """
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task RespectUseThrowExpressionOption()
@@ -1003,7 +1003,7 @@ public sealed class AddParameterCheckTests
             {
                 { CSharpCodeStyleOptions.PreferThrowExpression, false, NotificationOption2.Silent }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestUpdateExpressionBody1()
@@ -1109,7 +1109,7 @@ public sealed class AddParameterCheckTests
             {
                 { CSharpCodeStyleOptions.PreferExpressionBodiedConstructors, CSharpCodeStyleOptions.WhenPossibleWithSuggestionEnforcement }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/20983")]
     public Task TestUpdateLocalFunctionExpressionBody_NonVoid()
@@ -1700,7 +1700,7 @@ public sealed class AddParameterCheckTests
                 }
             }
             """
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/20983")]
     public Task TestOnDiscardLambdaParameter2()
@@ -1718,7 +1718,7 @@ public sealed class AddParameterCheckTests
                 }
             }
             """
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/20983")]
     public Task TestOnAnonymousMethodParameter()
@@ -1825,7 +1825,7 @@ public sealed class AddParameterCheckTests
             """,
             LanguageVersion = LanguageVersion.CSharp11,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net50,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public async Task TestNotOnIndexerParameters()
@@ -1880,7 +1880,7 @@ public sealed class AddParameterCheckTests
             """,
             CodeActionIndex = 1,
             CodeActionEquivalenceKey = "Add_string_IsNullOrEmpty_check"
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestSpecialStringCheck2()
@@ -1916,7 +1916,7 @@ public sealed class AddParameterCheckTests
             """,
             CodeActionIndex = 2,
             CodeActionEquivalenceKey = "Add_string_IsNullOrWhiteSpace_check"
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/61181")]
     public Task TestSpecialStringCheck2_Net8()
@@ -1946,7 +1946,7 @@ public sealed class AddParameterCheckTests
             CodeActionIndex = 2,
             CodeActionEquivalenceKey = "Add_string_IsNullOrWhiteSpace_check",
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/51338")]
     [UseCulture("de-DE", "de-DE")]
@@ -1983,7 +1983,7 @@ public sealed class AddParameterCheckTests
             """,
             CodeActionIndex = 1,
             CodeActionEquivalenceKey = "Add_string_IsNullOrEmpty_check"
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/19173")]
     public async Task TestMissingOnUnboundTypeWithExistingNullCheck()
@@ -2041,7 +2041,7 @@ public sealed class AddParameterCheckTests
             {
                 { CodeStyleOptions2.PreferIntrinsicPredefinedTypeKeywordInMemberAccess, CodeStyleOption2.FalseWithSuggestionEnforcement }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory, WorkItem("https://github.com/dotnet/roslyn/issues/19172")]
     [InlineData((int)PreferBracesPreference.None)]
@@ -2074,7 +2074,7 @@ public sealed class AddParameterCheckTests
             {
                 { CSharpCodeStyleOptions.PreferBraces, new CodeStyleOption2<PreferBracesPreference>((PreferBracesPreference)preferBraces, NotificationOption2.Silent) },
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/19956")]
     public Task TestNoBlock()
@@ -2112,7 +2112,7 @@ public sealed class AddParameterCheckTests
                     """ },
                 InheritanceMode = StateInheritanceMode.Explicit
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/21501")]
     public Task TestInArrowExpression1()
@@ -2395,7 +2395,7 @@ public sealed class AddParameterCheckTests
                 { CSharpCodeStyleOptions.PreferBraces, PreferBracesPreference.None },
                 { CSharpCodeStyleOptions.AllowEmbeddedStatementsOnSameLine, false },
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/52385")]
     public Task SingleLineStatement_NullCheck_BracesWhenMultiline_SameLineFalse()
@@ -2429,7 +2429,7 @@ public sealed class AddParameterCheckTests
                 { CSharpCodeStyleOptions.PreferBraces, PreferBracesPreference.WhenMultiline },
                 { CSharpCodeStyleOptions.AllowEmbeddedStatementsOnSameLine, false },
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/52385")]
     public Task SingleLineStatement_NullCheck_BracesAlways_SameLineFalse()
@@ -2465,7 +2465,7 @@ public sealed class AddParameterCheckTests
                 { CSharpCodeStyleOptions.PreferBraces, PreferBracesPreference.Always },
                 { CSharpCodeStyleOptions.AllowEmbeddedStatementsOnSameLine, false },
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/52385")]
     public Task SingleLineStatement_NullCheck_BracesNone_SameLineTrue()
@@ -2498,7 +2498,7 @@ public sealed class AddParameterCheckTests
                 { CSharpCodeStyleOptions.PreferBraces, PreferBracesPreference.None },
                 { CSharpCodeStyleOptions.AllowEmbeddedStatementsOnSameLine, true },
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/52385")]
     public Task SingleLineStatement_NullCheck_BracesWhenMultiline_SameLineTrue()
@@ -2531,7 +2531,7 @@ public sealed class AddParameterCheckTests
                 { CSharpCodeStyleOptions.PreferBraces, PreferBracesPreference.WhenMultiline },
                 { CSharpCodeStyleOptions.AllowEmbeddedStatementsOnSameLine, true },
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/52385")]
     public Task SingleLineStatement_NullCheck_BracesAlways_SameLineTrue()
@@ -2567,7 +2567,7 @@ public sealed class AddParameterCheckTests
                 { CSharpCodeStyleOptions.PreferBraces, PreferBracesPreference.Always },
                 { CSharpCodeStyleOptions.AllowEmbeddedStatementsOnSameLine, true },
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/52385")]
     public Task SingleLineStatement_StringIsNullOrEmpty_BracesNone_SameLineFalse()
@@ -2607,7 +2607,7 @@ public sealed class AddParameterCheckTests
             },
             CodeActionIndex = 1,
             CodeActionEquivalenceKey = "Add_string_IsNullOrEmpty_check"
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/52385")]
     public Task SingleLineStatement_StringIsNullOrEmpty_BracesWhenMultiline_SameLineFalse()
@@ -2647,7 +2647,7 @@ public sealed class AddParameterCheckTests
             },
             CodeActionIndex = 1,
             CodeActionEquivalenceKey = "Add_string_IsNullOrEmpty_check"
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/52385")]
     public Task SingleLineStatement_StringIsNullOrEmpty_BracesAlways_SameLineFalse()
@@ -2689,7 +2689,7 @@ public sealed class AddParameterCheckTests
             },
             CodeActionIndex = 1,
             CodeActionEquivalenceKey = "Add_string_IsNullOrEmpty_check"
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/52385")]
     public Task SingleLineStatement_StringIsNullOrEmpty_BracesNone_SameLineTrue()
@@ -2728,7 +2728,7 @@ public sealed class AddParameterCheckTests
             },
             CodeActionIndex = 1,
             CodeActionEquivalenceKey = "Add_string_IsNullOrEmpty_check"
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/52385")]
     public Task SingleLineStatement_StringIsNullOrEmpty_BracesWhenMultiline_SameLineTrue()
@@ -2767,7 +2767,7 @@ public sealed class AddParameterCheckTests
             },
             CodeActionIndex = 1,
             CodeActionEquivalenceKey = "Add_string_IsNullOrEmpty_check"
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/52385")]
     public Task SingleLineStatement_StringIsNullOrEmpty_BracesAlways_SameLineTrue()
@@ -2809,7 +2809,7 @@ public sealed class AddParameterCheckTests
             },
             CodeActionIndex = 1,
             CodeActionEquivalenceKey = "Add_string_IsNullOrEmpty_check"
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/52385")]
     public Task SingleLineStatement_NullCheck_AllParameters()
@@ -2846,7 +2846,7 @@ public sealed class AddParameterCheckTests
             },
             CodeActionIndex = 1,
             CodeActionEquivalenceKey = nameof(FeaturesResources.Add_null_checks_for_all_parameters)
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/58811")]
     public async Task TestMissingParameter1()
@@ -2923,7 +2923,7 @@ public sealed class AddParameterCheckTests
             TestCode = """
             record C([||]string s) { public string s; }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotInClass()
@@ -2933,7 +2933,7 @@ public sealed class AddParameterCheckTests
             TestCode = """
             class C([||]string s) { public string s; }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotInStruct()
@@ -2943,7 +2943,7 @@ public sealed class AddParameterCheckTests
             TestCode = """
             struct C([||]string s) { public string s; }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/38093")]
     public Task TestReadBeforeAssignment()
@@ -3071,7 +3071,7 @@ public sealed class AddParameterCheckTests
                 }
                 """,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/66327")]
     public Task TestSimpleEnumIsDefinedCheck_OldEnumIsDefinedOverload()
@@ -3104,7 +3104,7 @@ public sealed class AddParameterCheckTests
                 }
                 """,
             ReferenceAssemblies = ReferenceAssemblies.NetStandard.NetStandard20
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/66327")]
     public Task TestNoEnumIsDefinedCheckForOutEnumParameter()
@@ -3166,7 +3166,7 @@ public sealed class AddParameterCheckTests
             TestCode = code,
             FixedCode = code,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/66327")]
@@ -3193,7 +3193,7 @@ public sealed class AddParameterCheckTests
             TestCode = code,
             FixedCode = code,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/66327")]
@@ -3236,7 +3236,7 @@ public sealed class AddParameterCheckTests
                 }
                 """,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/66327")]
     public Task TestEnumIsDefinedCheckBeforeAnotherEnumIsDefinedCheck()
@@ -3278,7 +3278,7 @@ public sealed class AddParameterCheckTests
                 }
                 """,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/66327")]
     public Task TestEnumIsDefinedCheckAfterNullCheck()
@@ -3313,7 +3313,7 @@ public sealed class AddParameterCheckTests
                 }
                 """,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/66327")]
     public Task TestEnumIsDefinedCheckBeforeNullCheck()
@@ -3355,7 +3355,7 @@ public sealed class AddParameterCheckTests
                 }
                 """,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/66327")]
     public Task TestEnumIsDefinedCheckInBetweenChecks()
@@ -3401,7 +3401,7 @@ public sealed class AddParameterCheckTests
                 }
                 """,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory, WorkItem("https://github.com/dotnet/roslyn/issues/37653")]
     [InlineData("sbyte")]
@@ -3437,7 +3437,7 @@ public sealed class AddParameterCheckTests
                 """,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
             CodeActionIndex = 0,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
         await new VerifyCS.Test()
         {
@@ -3455,7 +3455,7 @@ public sealed class AddParameterCheckTests
                 """,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
             CodeActionIndex = 1,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Theory, WorkItem("https://github.com/dotnet/roslyn/issues/37653")]
@@ -3495,7 +3495,7 @@ public sealed class AddParameterCheckTests
                 """,
             ReferenceAssemblies = ReferenceAssemblies.NetStandard.NetStandard20,
             CodeActionIndex = 0,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
         await new VerifyCS.Test()
         {
@@ -3516,7 +3516,7 @@ public sealed class AddParameterCheckTests
                 """,
             ReferenceAssemblies = ReferenceAssemblies.NetStandard.NetStandard20,
             CodeActionIndex = 1,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Theory, WorkItem("https://github.com/dotnet/roslyn/issues/37653")]
@@ -3578,7 +3578,7 @@ public sealed class AddParameterCheckTests
                 }
                 """,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory, WorkItem("https://github.com/dotnet/roslyn/issues/37653")]
     [InlineData("num < 0")]
@@ -3618,7 +3618,7 @@ public sealed class AddParameterCheckTests
                 """,
             LanguageVersion = LanguageVersion.Latest,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/37653")]
     public Task TestNumericChecksAfterAnotherNumericCheck()
@@ -3648,7 +3648,7 @@ public sealed class AddParameterCheckTests
                 }
                 """,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/37653")]
     public Task TestNumericChecksBeforeAnotherNumericCheck()
@@ -3685,7 +3685,7 @@ public sealed class AddParameterCheckTests
                 """,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
             CodeActionIndex = 1
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/37653")]
     public Task TestNumericChecksInBetweenDifferentChecks()
@@ -3735,5 +3735,5 @@ public sealed class AddParameterCheckTests
                 }
                 """,
             ReferenceAssemblies = ReferenceAssemblies.NetStandard.NetStandard20
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 }

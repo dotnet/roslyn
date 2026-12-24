@@ -41,7 +41,7 @@ public class InsertionChangelogTests
             };
         }));
 
-        var (changes, diffLink) = await RoslynInsertionTool.GetChangesBetweenBuildsFromGitHubAsync(client, "dotnet/roslyn", "base", "head");
+        var (changes, diffLink) = await RoslynInsertionTool.GetChangesBetweenBuildsFromGitHubAsync(client, "dotnet/roslyn", "base", "head", TestContext.Current.CancellationToken);
 
         Assert.Equal(["head", "snap-pr", "config", "snap"], changes.Select(commit => commit.CommitId));
         Assert.Equal("//github.com/dotnet/roslyn/compare/base...head?w=1", diffLink);
@@ -84,7 +84,7 @@ public class InsertionChangelogTests
             };
         }));
 
-        var (changes, _) = await RoslynInsertionTool.GetChangesBetweenBuildsFromGitHubAsync(client, "dotnet/roslyn", "base", "head");
+        var (changes, _) = await RoslynInsertionTool.GetChangesBetweenBuildsFromGitHubAsync(client, "dotnet/roslyn", "base", "head", TestContext.Current.CancellationToken);
 
         Assert.Equal(["head", "right", "left"], changes.Select(commit => commit.CommitId));
         Assert.Single(requests, path => path == "/repos/dotnet/roslyn/commits/base");
@@ -108,7 +108,7 @@ public class InsertionChangelogTests
             });
         }));
 
-        var (changes, _) = await RoslynInsertionTool.GetChangesBetweenBuildsFromGitHubAsync(client, "dotnet/roslyn", "base", "commit-101");
+        var (changes, _) = await RoslynInsertionTool.GetChangesBetweenBuildsFromGitHubAsync(client, "dotnet/roslyn", "base", "commit-101", TestContext.Current.CancellationToken);
 
         Assert.Equal(Enumerable.Range(1, 101).Reverse().Select(i => $"commit-{i}"), changes.Select(commit => commit.CommitId));
     }

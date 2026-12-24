@@ -126,7 +126,7 @@ public sealed class GenerateFilteredReferenceAssembliesTaskTests : CSharpTestBas
             M.E<int, int> e3 = null;
             """, references: [libRef], TestOptions.DebugExe);
 
-        c.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error).Verify(
+        c.GetDiagnostics(TestContext.Current.CancellationToken).Where(d => d.Severity == DiagnosticSeverity.Error).Verify(
             // (1,3): error CS0122: 'C' is inaccessible due to its protection level
             // N.C.D d = null;
             Diagnostic(ErrorCode.ERR_BadAccess, "C").WithArguments("N.C").WithLocation(1, 3),
@@ -174,7 +174,7 @@ public sealed class GenerateFilteredReferenceAssembliesTaskTests : CSharpTestBas
             c.M2();
             """, references: [libRef], TestOptions.DebugExe);
 
-        c.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error).Verify(
+        c.GetDiagnostics(TestContext.Current.CancellationToken).Where(d => d.Severity == DiagnosticSeverity.Error).Verify(
             // (2,3): error CS0122: 'I.M1()' is inaccessible due to its protection level
             // i.M1();
             Diagnostic(ErrorCode.ERR_BadAccess, "M1").WithArguments("I.M1()").WithLocation(2, 3));
@@ -223,7 +223,7 @@ public sealed class GenerateFilteredReferenceAssembliesTaskTests : CSharpTestBas
             }
             """, references: [libRef], TestOptions.DebugExe);
 
-        c.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error).Verify(
+        c.GetDiagnostics(TestContext.Current.CancellationToken).Where(d => d.Severity == DiagnosticSeverity.Error).Verify(
             // (8,9): error CS0200: Property or indexer 'C.P2' cannot be assigned to -- it is read only
             //         P2 = 2;
             Diagnostic(ErrorCode.ERR_AssgReadonlyProp, "P2").WithArguments("C.P2").WithLocation(8, 9),

@@ -52,7 +52,7 @@ public sealed class SolutionAssetCacheTests
 
         for (var i = 0; i < 10; i++)
         {
-            await Task.Delay(10);
+            await Task.Delay(10, TestContext.Current.CancellationToken);
 
             if (!storage.TryGetAsset(checksum, out object _))
             {
@@ -91,7 +91,7 @@ public sealed class SolutionAssetCacheTests
 
         for (var i = 0; i < 10; i++)
         {
-            await Task.Delay(10);
+            await Task.Delay(10, TestContext.Current.CancellationToken);
 
             // We should always get this asset, as the solution is keeping it alive.
             Assert.True(storage.TryGetAsset(checksum1, out object current1));
@@ -109,7 +109,7 @@ public sealed class SolutionAssetCacheTests
 
         for (var i = 0; i < 10; i++)
         {
-            await Task.Delay(10);
+            await Task.Delay(10, TestContext.Current.CancellationToken);
 
             // Eventually, this asset should go away.
             if (!storage.TryGetAsset(checksum1, out object _))

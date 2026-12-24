@@ -19,7 +19,7 @@ public class RazorSyntaxTreeTest
         var source = TestRazorSourceDocument.Create(string.Empty);
 
         // Act
-        var syntaxTree = RazorSyntaxTree.Parse(source);
+        var syntaxTree = RazorSyntaxTree.Parse(source, cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         Assert.NotNull(syntaxTree);
@@ -34,7 +34,7 @@ public class RazorSyntaxTreeTest
         var source = TestRazorSourceDocument.Create("@if (true) { @if(false) { <div>@something.</div> } }", filePath: filePath);
 
         // Act
-        var syntaxTree = RazorSyntaxTree.Parse(source);
+        var syntaxTree = RazorSyntaxTree.Parse(source, cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Empty(syntaxTree.Diagnostics);
@@ -52,7 +52,7 @@ public class RazorSyntaxTreeTest
         var options = RazorParserOptions.Default.WithFlags(parseLeadingDirectives: true);
 
         // Act
-        var syntaxTree = RazorSyntaxTree.Parse(source, options);
+        var syntaxTree = RazorSyntaxTree.Parse(source, options, TestContext.Current.CancellationToken);
 
         // Assert
         var root = syntaxTree.Root;

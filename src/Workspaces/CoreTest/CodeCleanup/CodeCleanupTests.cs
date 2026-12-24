@@ -38,7 +38,7 @@ public sealed class CodeCleanupTests
     public async Task CodeCleanersCSharp_NoSpans()
     {
         var document = CreateDocument("class C { }", LanguageNames.CSharp);
-        var cleanDocument = await CodeCleaner.CleanupAsync(document, [], await document.GetCodeCleanupOptionsAsync(CancellationToken.None));
+        var cleanDocument = await CodeCleaner.CleanupAsync(document, [], await document.GetCodeCleanupOptionsAsync(CancellationToken.None), cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(document, cleanDocument);
     }
@@ -47,7 +47,7 @@ public sealed class CodeCleanupTests
     public async Task CodeCleanersCSharp_Document()
     {
         var document = CreateDocument("class C { }", LanguageNames.CSharp);
-        var cleanDocument = await CodeCleaner.CleanupAsync(document, await document.GetCodeCleanupOptionsAsync(CancellationToken.None));
+        var cleanDocument = await CodeCleaner.CleanupAsync(document, await document.GetCodeCleanupOptionsAsync(CancellationToken.None), cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(document, cleanDocument);
     }
@@ -56,8 +56,8 @@ public sealed class CodeCleanupTests
     public async Task CodeCleanersCSharp_Span()
     {
         var document = CreateDocument("class C { }", LanguageNames.CSharp);
-        var root = await document.GetSyntaxRootAsync();
-        var cleanDocument = await CodeCleaner.CleanupAsync(document, root.FullSpan, await document.GetCodeCleanupOptionsAsync(CancellationToken.None));
+        var root = await document.GetSyntaxRootAsync(TestContext.Current.CancellationToken);
+        var cleanDocument = await CodeCleaner.CleanupAsync(document, root.FullSpan, await document.GetCodeCleanupOptionsAsync(CancellationToken.None), cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(document, cleanDocument);
     }
@@ -66,8 +66,8 @@ public sealed class CodeCleanupTests
     public async Task CodeCleanersCSharp_Spans()
     {
         var document = CreateDocument("class C { }", LanguageNames.CSharp);
-        var root = await document.GetSyntaxRootAsync();
-        var cleanDocument = await CodeCleaner.CleanupAsync(document, [root.FullSpan], await document.GetCodeCleanupOptionsAsync(CancellationToken.None));
+        var root = await document.GetSyntaxRootAsync(TestContext.Current.CancellationToken);
+        var cleanDocument = await CodeCleaner.CleanupAsync(document, [root.FullSpan], await document.GetCodeCleanupOptionsAsync(CancellationToken.None), cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(document, cleanDocument);
     }
@@ -94,7 +94,7 @@ public sealed class CodeCleanupTests
             Class C
             End Class
             """, LanguageNames.VisualBasic);
-        var cleanDocument = await CodeCleaner.CleanupAsync(document, [], await document.GetCodeCleanupOptionsAsync(CancellationToken.None));
+        var cleanDocument = await CodeCleaner.CleanupAsync(document, [], await document.GetCodeCleanupOptionsAsync(CancellationToken.None), cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(document, cleanDocument);
     }
@@ -106,7 +106,7 @@ public sealed class CodeCleanupTests
             Class C
             End Class
             """, LanguageNames.VisualBasic);
-        var cleanDocument = await CodeCleaner.CleanupAsync(document, await document.GetCodeCleanupOptionsAsync(CancellationToken.None));
+        var cleanDocument = await CodeCleaner.CleanupAsync(document, await document.GetCodeCleanupOptionsAsync(CancellationToken.None), cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(document, cleanDocument);
     }
@@ -118,8 +118,8 @@ public sealed class CodeCleanupTests
             Class C
             End Class
             """, LanguageNames.VisualBasic);
-        var root = await document.GetSyntaxRootAsync();
-        var cleanDocument = await CodeCleaner.CleanupAsync(document, root.FullSpan, await document.GetCodeCleanupOptionsAsync(CancellationToken.None));
+        var root = await document.GetSyntaxRootAsync(TestContext.Current.CancellationToken);
+        var cleanDocument = await CodeCleaner.CleanupAsync(document, root.FullSpan, await document.GetCodeCleanupOptionsAsync(CancellationToken.None), cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(document, cleanDocument);
     }
@@ -131,8 +131,8 @@ public sealed class CodeCleanupTests
             Class C
             End Class
             """, LanguageNames.VisualBasic);
-        var root = await document.GetSyntaxRootAsync();
-        var cleanDocument = await CodeCleaner.CleanupAsync(document, [root.FullSpan], await document.GetCodeCleanupOptionsAsync(CancellationToken.None));
+        var root = await document.GetSyntaxRootAsync(TestContext.Current.CancellationToken);
+        var cleanDocument = await CodeCleaner.CleanupAsync(document, [root.FullSpan], await document.GetCodeCleanupOptionsAsync(CancellationToken.None), cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(document, cleanDocument);
     }
@@ -142,9 +142,9 @@ public sealed class CodeCleanupTests
     {
         var document = CreateDocument("class C { }", LanguageNames.CSharp);
         var annotation = new SyntaxAnnotation();
-        document = document.WithSyntaxRoot((await document.GetSyntaxRootAsync()).WithAdditionalAnnotations(annotation));
+        document = document.WithSyntaxRoot((await document.GetSyntaxRootAsync(TestContext.Current.CancellationToken)).WithAdditionalAnnotations(annotation));
 
-        var cleanDocument = await CodeCleaner.CleanupAsync(document, annotation, await document.GetCodeCleanupOptionsAsync(CancellationToken.None));
+        var cleanDocument = await CodeCleaner.CleanupAsync(document, annotation, await document.GetCodeCleanupOptionsAsync(CancellationToken.None), cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(document, cleanDocument);
     }
@@ -157,9 +157,9 @@ public sealed class CodeCleanupTests
             End Class
             """, LanguageNames.VisualBasic);
         var annotation = new SyntaxAnnotation();
-        document = document.WithSyntaxRoot((await document.GetSyntaxRootAsync()).WithAdditionalAnnotations(annotation));
+        document = document.WithSyntaxRoot((await document.GetSyntaxRootAsync(TestContext.Current.CancellationToken)).WithAdditionalAnnotations(annotation));
 
-        var cleanDocument = await CodeCleaner.CleanupAsync(document, annotation, await document.GetCodeCleanupOptionsAsync(CancellationToken.None));
+        var cleanDocument = await CodeCleaner.CleanupAsync(document, annotation, await document.GetCodeCleanupOptionsAsync(CancellationToken.None), cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(document, cleanDocument);
     }
@@ -307,15 +307,15 @@ public sealed class CodeCleanupTests
             End Class
             """;
         var document = CreateDocument(code, LanguageNames.VisualBasic);
-        var semanticModel = await document.GetSemanticModelAsync();
-        var root = await document.GetSyntaxRootAsync();
+        var semanticModel = await document.GetSemanticModelAsync(TestContext.Current.CancellationToken);
+        var root = await document.GetSyntaxRootAsync(TestContext.Current.CancellationToken);
         var accessor = root.DescendantNodes().OfType<VisualBasic.Syntax.AccessorBlockSyntax>().Last();
         var newSemanticModel = await document.ReuseExistingSpeculativeModelAsync(accessor.Statements[0], CancellationToken.None);
         Assert.NotNull(newSemanticModel);
         Assert.False(newSemanticModel.IsSpeculativeSemanticModel);
 
         var newDocument = CreateDocument(code, LanguageNames.VisualBasic);
-        var newRoot = await newDocument.GetSyntaxRootAsync();
+        var newRoot = await newDocument.GetSyntaxRootAsync(TestContext.Current.CancellationToken);
         var newAccessor = newRoot.DescendantNodes().OfType<VisualBasic.Syntax.AccessorBlockSyntax>().Last();
         root = root.ReplaceNode(accessor, newAccessor);
         document = document.WithSyntaxRoot(root);
@@ -324,7 +324,7 @@ public sealed class CodeCleanupTests
         Assert.NotNull(newSemanticModel);
         Assert.True(newSemanticModel.IsSpeculativeSemanticModel);
 
-        var cleanDocument = await CodeCleaner.CleanupAsync(document, await document.GetCodeCleanupOptionsAsync(CancellationToken.None));
+        var cleanDocument = await CodeCleaner.CleanupAsync(document, await document.GetCodeCleanupOptionsAsync(CancellationToken.None), cancellationToken: TestContext.Current.CancellationToken);
         Assert.Equal(document, cleanDocument);
     }
 

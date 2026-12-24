@@ -874,7 +874,7 @@ public sealed class UseExpressionBodyForLocalFunctionsAnalyzerTests
             },
             LanguageVersion = LanguageVersion.CSharp9,
             Options = { { CSharpCodeStyleOptions.PreferExpressionBodiedLocalFunctions, ExpressionBodyPreference.WhenPossible } },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/57570")]
     public Task TestUseBlockBodyTopLevelStatment()
@@ -901,5 +901,5 @@ public sealed class UseExpressionBodyForLocalFunctionsAnalyzerTests
             },
             LanguageVersion = LanguageVersion.CSharp9,
             Options = { { CSharpCodeStyleOptions.PreferExpressionBodiedLocalFunctions, ExpressionBodyPreference.Never } },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 }

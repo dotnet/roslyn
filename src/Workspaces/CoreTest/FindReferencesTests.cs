@@ -107,9 +107,9 @@ public sealed class FindReferencesTests : TestBase
         using var workspace = CreateWorkspace();
         var solution = GetSingleDocumentSolution(workspace, text);
         var project = solution.Projects.First();
-        var symbol = (await project.GetCompilationAsync()).GetTypeByMetadataName("C").GetMembers("X").First();
+        var symbol = (await project.GetCompilationAsync(TestContext.Current.CancellationToken)).GetTypeByMetadataName("C").GetMembers("X").First();
 
-        var result = (await SymbolFinder.FindReferencesAsync(symbol, solution)).ToList();
+        var result = (await SymbolFinder.FindReferencesAsync(symbol, solution, TestContext.Current.CancellationToken)).ToList();
         Assert.Equal(1, result.Count); // 1 symbol found
         Assert.Equal(3, result[0].Locations.Count()); // 3 locations found
     }
@@ -134,10 +134,10 @@ public sealed class FindReferencesTests : TestBase
         var solution = GetSingleDocumentSolution(workspace, text);
         var project = solution.Projects.Single();
         var document = project.Documents.Single();
-        var root = await document.GetSyntaxRootAsync();
-        var semanticModel = await document.GetSemanticModelAsync();
+        var root = await document.GetSyntaxRootAsync(TestContext.Current.CancellationToken);
+        var semanticModel = await document.GetSemanticModelAsync(TestContext.Current.CancellationToken);
         var lambda = root.DescendantNodes().OfType<ParenthesizedLambdaExpressionSyntax>().Single();
-        var symbol = (IMethodSymbol)semanticModel.GetSymbolInfo(lambda).Symbol;
+        var symbol = (IMethodSymbol)semanticModel.GetSymbolInfo(lambda, cancellationToken: TestContext.Current.CancellationToken).Symbol;
 
         Assert.Equal(MethodKind.AnonymousFunction, symbol.MethodKind);
         Assert.Empty(symbol.Name);
@@ -176,9 +176,9 @@ public sealed class FindReferencesTests : TestBase
                        .AddDocument(did, "goo.cs", SourceText.From(text));
 
         var project = solution.Projects.First();
-        var symbol = (IFieldSymbol)(await project.GetCompilationAsync()).GetTypeByMetadataName("C").GetMembers("X").First();
+        var symbol = (IFieldSymbol)(await project.GetCompilationAsync(TestContext.Current.CancellationToken)).GetTypeByMetadataName("C").GetMembers("X").First();
 
-        var result = (await SymbolFinder.FindReferencesAsync(symbol.Type, solution)).ToList();
+        var result = (await SymbolFinder.FindReferencesAsync(symbol.Type, solution, TestContext.Current.CancellationToken)).ToList();
         Assert.Equal(9, result.Count);
 
         var typeSymbol = result.Where(@ref => @ref.Definition.Kind == SymbolKind.NamedType).Single();
@@ -216,7 +216,7 @@ public sealed class FindReferencesTests : TestBase
                    End Sub
              End Module
                         
-            """);
+            """, cancellationToken: TestContext.Current.CancellationToken);
 
         var prj1Id = ProjectId.CreateNewId();
         var docId = DocumentId.CreateNewId(prj1Id);
@@ -224,25 +224,25 @@ public sealed class FindReferencesTests : TestBase
         var sln = CreateWorkspace().CurrentSolution
             .AddProject(prj1Id, "testDeclareReferences", "testAssembly", LanguageNames.VisualBasic)
             .AddMetadataReference(prj1Id, MscorlibRef)
-            .AddDocument(docId, "testFile", tree.GetText());
+            .AddDocument(docId, "testFile", tree.GetText(TestContext.Current.CancellationToken));
 
         var prj = sln.GetProject(prj1Id).WithCompilationOptions(new VisualBasic.VisualBasicCompilationOptions(OutputKind.ConsoleApplication, embedVbCoreRuntime: true));
-        tree = await prj.GetDocument(docId).GetSyntaxTreeAsync();
-        var comp = await prj.GetCompilationAsync();
+        tree = await prj.GetDocument(docId).GetSyntaxTreeAsync(TestContext.Current.CancellationToken);
+        var comp = await prj.GetCompilationAsync(TestContext.Current.CancellationToken);
 
         var semanticModel = comp.GetSemanticModel(tree);
 
-        SyntaxNode declareMethod = tree.GetRoot().DescendantNodes().OfType<Microsoft.CodeAnalysis.VisualBasic.Syntax.DeclareStatementSyntax>().FirstOrDefault();
-        SyntaxNode normalMethod = tree.GetRoot().DescendantNodes().OfType<Microsoft.CodeAnalysis.VisualBasic.Syntax.MethodStatementSyntax>().ToList()[1];
+        SyntaxNode declareMethod = tree.GetRoot(TestContext.Current.CancellationToken).DescendantNodes().OfType<Microsoft.CodeAnalysis.VisualBasic.Syntax.DeclareStatementSyntax>().FirstOrDefault();
+        SyntaxNode normalMethod = tree.GetRoot(TestContext.Current.CancellationToken).DescendantNodes().OfType<Microsoft.CodeAnalysis.VisualBasic.Syntax.MethodStatementSyntax>().ToList()[1];
 
         // declared method calls
-        var symbol = semanticModel.GetDeclaredSymbol(declareMethod);
-        var references = await SymbolFinder.FindReferencesAsync(symbol, prj.Solution);
+        var symbol = semanticModel.GetDeclaredSymbol(declareMethod, cancellationToken: TestContext.Current.CancellationToken);
+        var references = await SymbolFinder.FindReferencesAsync(symbol, prj.Solution, TestContext.Current.CancellationToken);
         Assert.Equal(expected: 2, actual: references.ElementAt(0).Locations.Count());
 
         // normal method calls
-        symbol = semanticModel.GetDeclaredSymbol(normalMethod);
-        references = await SymbolFinder.FindReferencesAsync(symbol, prj.Solution);
+        symbol = semanticModel.GetDeclaredSymbol(normalMethod, cancellationToken: TestContext.Current.CancellationToken);
+        references = await SymbolFinder.FindReferencesAsync(symbol, prj.Solution, TestContext.Current.CancellationToken);
         Assert.Equal(expected: 2, actual: references.ElementAt(0).Locations.Count());
     }
 
@@ -257,7 +257,7 @@ public sealed class FindReferencesTests : TestBase
                 private readonly property
             End Class
                         
-            """);
+            """, cancellationToken: TestContext.Current.CancellationToken);
 
         var prj1Id = ProjectId.CreateNewId();
         var docId = DocumentId.CreateNewId(prj1Id);
@@ -265,17 +265,17 @@ public sealed class FindReferencesTests : TestBase
         var sln = CreateWorkspace().CurrentSolution
             .AddProject(prj1Id, "testDeclareReferences", "testAssembly", LanguageNames.VisualBasic)
             .AddMetadataReference(prj1Id, MscorlibRef)
-            .AddDocument(docId, "testFile", tree.GetText());
+            .AddDocument(docId, "testFile", tree.GetText(TestContext.Current.CancellationToken));
 
         var prj = sln.GetProject(prj1Id).WithCompilationOptions(new VisualBasic.VisualBasicCompilationOptions(OutputKind.ConsoleApplication, embedVbCoreRuntime: true));
-        tree = await prj.GetDocument(docId).GetSyntaxTreeAsync();
-        var comp = await prj.GetCompilationAsync();
+        tree = await prj.GetDocument(docId).GetSyntaxTreeAsync(TestContext.Current.CancellationToken);
+        var comp = await prj.GetCompilationAsync(TestContext.Current.CancellationToken);
 
         var semanticModel = comp.GetSemanticModel(tree);
 
-        var propertyStatement = tree.GetRoot().DescendantNodes().OfType<Microsoft.CodeAnalysis.VisualBasic.Syntax.PropertyStatementSyntax>().FirstOrDefault();
-        var symbol = semanticModel.GetDeclaredSymbol(propertyStatement);
-        var references = await SymbolFinder.FindReferencesAsync(symbol, prj.Solution);
+        var propertyStatement = tree.GetRoot(TestContext.Current.CancellationToken).DescendantNodes().OfType<Microsoft.CodeAnalysis.VisualBasic.Syntax.PropertyStatementSyntax>().FirstOrDefault();
+        var symbol = semanticModel.GetDeclaredSymbol(propertyStatement, cancellationToken: TestContext.Current.CancellationToken);
+        var references = await SymbolFinder.FindReferencesAsync(symbol, prj.Solution, TestContext.Current.CancellationToken);
 
         Assert.Equal(expected: 0, actual: references.ElementAt(0).Locations.Count());
     }
@@ -323,7 +323,7 @@ public sealed class FindReferencesTests : TestBase
                     }
                 }
                             
-            """);
+            """, cancellationToken: TestContext.Current.CancellationToken);
 
         var prj1Id = ProjectId.CreateNewId();
         var docId = DocumentId.CreateNewId(prj1Id);
@@ -331,26 +331,26 @@ public sealed class FindReferencesTests : TestBase
         var sln = CreateWorkspace().CurrentSolution
             .AddProject(prj1Id, "testDeclareReferences", "testAssembly", LanguageNames.CSharp)
             .AddMetadataReference(prj1Id, MscorlibRef)
-            .AddDocument(docId, "testFile", tree.GetText());
+            .AddDocument(docId, "testFile", tree.GetText(TestContext.Current.CancellationToken));
 
         var prj = sln.GetProject(prj1Id).WithCompilationOptions(new CSharp.CSharpCompilationOptions(OutputKind.ConsoleApplication));
-        tree = await prj.GetDocument(docId).GetSyntaxTreeAsync();
-        var comp = await prj.GetCompilationAsync();
+        tree = await prj.GetDocument(docId).GetSyntaxTreeAsync(TestContext.Current.CancellationToken);
+        var comp = await prj.GetCompilationAsync(TestContext.Current.CancellationToken);
 
         var semanticModel = comp.GetSemanticModel(tree);
 
-        var methodlist = tree.GetRoot().DescendantNodes().OfType<Microsoft.CodeAnalysis.CSharp.Syntax.MethodDeclarationSyntax>().ToList();
+        var methodlist = tree.GetRoot(TestContext.Current.CancellationToken).DescendantNodes().OfType<Microsoft.CodeAnalysis.CSharp.Syntax.MethodDeclarationSyntax>().ToList();
         SyntaxNode declareMethod = methodlist.ElementAt(0);
         SyntaxNode normalMethod = methodlist.ElementAt(2);
 
         // pinvoke method calls
-        var symbol = semanticModel.GetDeclaredSymbol(declareMethod);
-        var references = await SymbolFinder.FindReferencesAsync(symbol, prj.Solution);
+        var symbol = semanticModel.GetDeclaredSymbol(declareMethod, cancellationToken: TestContext.Current.CancellationToken);
+        var references = await SymbolFinder.FindReferencesAsync(symbol, prj.Solution, TestContext.Current.CancellationToken);
         Assert.Equal(2, references.ElementAt(0).Locations.Count());
 
         // normal method calls
-        symbol = semanticModel.GetDeclaredSymbol(normalMethod);
-        references = await SymbolFinder.FindReferencesAsync(symbol, prj.Solution);
+        symbol = semanticModel.GetDeclaredSymbol(normalMethod, cancellationToken: TestContext.Current.CancellationToken);
+        references = await SymbolFinder.FindReferencesAsync(symbol, prj.Solution, TestContext.Current.CancellationToken);
         Assert.Equal(2, references.ElementAt(0).Locations.Count());
     }
 
@@ -379,12 +379,12 @@ public sealed class FindReferencesTests : TestBase
         using var workspace = CreateWorkspace();
         var solution = GetSingleDocumentSolution(workspace, text);
         var project = solution.Projects.First();
-        var comp = await project.GetCompilationAsync();
+        var comp = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
 
         // Find references on definition B.Boo()
         var typeB = comp.GetTypeByMetadataName("B");
         var boo = typeB.GetMembers("Boo").First();
-        var result = (await SymbolFinder.FindReferencesAsync(boo, solution)).ToList();
+        var result = (await SymbolFinder.FindReferencesAsync(boo, solution, TestContext.Current.CancellationToken)).ToList();
         Assert.Equal(2, result.Count); // 2 symbols found
 
         var expectedMatchedLines = new HashSet<int> { 3, 13, 14 };
@@ -395,7 +395,7 @@ public sealed class FindReferencesTests : TestBase
         // Find references on definition C.Boo()
         var typeC = comp.GetTypeByMetadataName("C");
         boo = typeC.GetMembers("Boo").First();
-        result = [.. (await SymbolFinder.FindReferencesAsync(boo, solution))];
+        result = [.. (await SymbolFinder.FindReferencesAsync(boo, solution, TestContext.Current.CancellationToken))];
         Assert.Equal(2, result.Count); // 2 symbols found
 
         expectedMatchedLines = [3, 13, 14];
@@ -406,7 +406,7 @@ public sealed class FindReferencesTests : TestBase
         // Find references on definition A.Boo()
         var typeA = comp.GetTypeByMetadataName("A");
         boo = typeA.GetMembers("Boo").First();
-        result = [.. (await SymbolFinder.FindReferencesAsync(boo, solution))];
+        result = [.. (await SymbolFinder.FindReferencesAsync(boo, solution, TestContext.Current.CancellationToken))];
         Assert.Equal(2, result.Count); // 2 symbols found
 
         expectedMatchedLines = [7, 12];
@@ -450,9 +450,9 @@ public sealed class FindReferencesTests : TestBase
         var netCoreProject = solution.Projects.First(p => p.Name == "NetCoreProject");
         var netStandardProject = solution.Projects.First(p => p.Name == "NetStandardProject");
 
-        var interfaceMethod = (IMethodSymbol)(await netStandardProject.GetCompilationAsync()).GetTypeByMetadataName("N.I").GetMembers("Get").First();
+        var interfaceMethod = (IMethodSymbol)(await netStandardProject.GetCompilationAsync(TestContext.Current.CancellationToken)).GetTypeByMetadataName("N.I").GetMembers("Get").First();
 
-        var references = (await SymbolFinder.FindReferencesAsync(interfaceMethod, solution)).ToList();
+        var references = (await SymbolFinder.FindReferencesAsync(interfaceMethod, solution, TestContext.Current.CancellationToken)).ToList();
         Assert.Equal(2, references.Count);
 
         var projectIds = new HashSet<ProjectId>();
@@ -501,10 +501,10 @@ public sealed class FindReferencesTests : TestBase
         solution = solution.AddMetadataReferences(solution.ProjectIds.Single(), NetFramework.References);
 
         var project = solution.Projects.Single();
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         var nameProperty = compilation.GetTypeByMetadataName("A.C").GetMembers("Uri").Single();
 
-        var references = await SymbolFinder.FindReferencesAsync(nameProperty, solution);
+        var references = await SymbolFinder.FindReferencesAsync(nameProperty, solution, TestContext.Current.CancellationToken);
 
         // References are: 
         // A.C.Uri
@@ -548,20 +548,20 @@ public sealed class FindReferencesTests : TestBase
             """, Net40.References.mscorlib, solution.Projects.Single(pid => pid.Name == "PortableProject").Id);
 
         // get symbols for methods
-        var portableCompilation = await solution.Projects.Single(p => p.Name == "PortableProject").GetCompilationAsync();
+        var portableCompilation = await solution.Projects.Single(p => p.Name == "PortableProject").GetCompilationAsync(TestContext.Current.CancellationToken);
         var baseType = portableCompilation.GetTypeByMetadataName("N.BaseClass");
         var baseVirtualMethodSymbol = baseType.GetMembers("SomeMethod").Single();
 
-        var normalCompilation = await solution.Projects.Single(p => p.Name == "NormalProject").GetCompilationAsync();
+        var normalCompilation = await solution.Projects.Single(p => p.Name == "NormalProject").GetCompilationAsync(TestContext.Current.CancellationToken);
         var derivedType = normalCompilation.GetTypeByMetadataName("M.DerivedClass");
         var overriddenMethodSymbol = derivedType.GetMembers("SomeMethod").Single();
 
         // FAR from the virtual method should find both methods
-        var refsFromVirtual = await SymbolFinder.FindReferencesAsync(baseVirtualMethodSymbol, solution);
+        var refsFromVirtual = await SymbolFinder.FindReferencesAsync(baseVirtualMethodSymbol, solution, TestContext.Current.CancellationToken);
         Assert.Equal(2, refsFromVirtual.Count());
 
         // FAR from the overridden method should find both methods
-        var refsFromOverride = await SymbolFinder.FindReferencesAsync(overriddenMethodSymbol, solution);
+        var refsFromOverride = await SymbolFinder.FindReferencesAsync(overriddenMethodSymbol, solution, TestContext.Current.CancellationToken);
         Assert.Equal(2, refsFromOverride.Count());
 
         // all methods returned should be equal
@@ -585,10 +585,10 @@ public sealed class FindReferencesTests : TestBase
         using var workspace = CreateWorkspace();
         var solution = GetSingleDocumentSolution(workspace, text);
         var project = solution.Projects.First();
-        var comp = await project.GetCompilationAsync();
+        var comp = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
 
         var constraint = comp.GetTypeByMetadataName("C`1").TypeParameters.Single().ConstraintTypes.Single();
-        var result = (await SymbolFinder.FindReferencesAsync(constraint, solution)).Single();
+        var result = (await SymbolFinder.FindReferencesAsync(constraint, solution, TestContext.Current.CancellationToken)).Single();
 
         Verify(result, [1, 4]);
     }
@@ -614,10 +614,10 @@ public sealed class FindReferencesTests : TestBase
         using var workspace = CreateWorkspace();
         var solution = GetSingleDocumentSolution(workspace, text);
         var project = solution.Projects.First();
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         var symbol = compilation.GetTypeByMetadataName("C");
 
-        var result = (await SymbolFinder.FindReferencesAsync(symbol, solution)).ToList();
+        var result = (await SymbolFinder.FindReferencesAsync(symbol, solution, TestContext.Current.CancellationToken)).ToList();
         Assert.Equal(2, result.Count);
 
         var typeResult = result.Single(r => r.Definition.Kind == SymbolKind.NamedType);
@@ -649,10 +649,10 @@ public sealed class FindReferencesTests : TestBase
         using var workspace = CreateWorkspace();
         var solution = GetSingleDocumentSolution(workspace, text, LanguageNames.VisualBasic);
         var project = solution.Projects.First();
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         var symbol = compilation.GetTypeByMetadataName("C");
 
-        var result = (await SymbolFinder.FindReferencesAsync(symbol, solution)).ToList();
+        var result = (await SymbolFinder.FindReferencesAsync(symbol, solution, TestContext.Current.CancellationToken)).ToList();
         Assert.Equal(2, result.Count);
 
         var typeResult = result.Single(r => r.Definition.Kind == SymbolKind.NamedType);
@@ -693,10 +693,10 @@ public sealed class FindReferencesTests : TestBase
         using var workspace = CreateWorkspace();
         var solution = GetSingleDocumentSolution(workspace, text, LanguageNames.CSharp);
         var project = solution.Projects.First();
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         var symbol = compilation.GetTypeByMetadataName("Test.Dummy+NestedDummy");
 
-        var result = (await SymbolFinder.FindReferencesAsync(symbol, solution)).ToList();
+        var result = (await SymbolFinder.FindReferencesAsync(symbol, solution, TestContext.Current.CancellationToken)).ToList();
         Assert.Equal(2, result.Count);
 
         var typeResult = result.Single(r => r.Definition.Kind == SymbolKind.NamedType);
@@ -739,14 +739,14 @@ public sealed class FindReferencesTests : TestBase
         using var workspace = CreateWorkspace();
         var solution = GetSingleDocumentSolution(workspace, text);
         var project = solution.Projects.First();
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
 
         var typeC = compilation.GetTypeByMetadataName("C");
         var innerCSymbol = typeC.GetMembers("InnerC").OfType<IFieldSymbol>().First();
         var fieldSymbol = typeC.GetMembers("Field").OfType<IFieldSymbol>().First();
 
         // Find references to InnerC
-        var innerCReferences = (await SymbolFinder.FindReferencesAsync(innerCSymbol, solution)).ToList();
+        var innerCReferences = (await SymbolFinder.FindReferencesAsync(innerCSymbol, solution, TestContext.Current.CancellationToken)).ToList();
         Assert.Equal(1, innerCReferences.Count);
 
         var innerCLocations = innerCReferences[0].Locations.Where(loc => !loc.IsImplicit).ToList();
@@ -765,7 +765,7 @@ public sealed class FindReferencesTests : TestBase
             $"Only Field should be written. UsageInfo: {innerCUsage.SymbolUsageInfo}");
 
         // Verify Field is written as expected
-        var fieldReferences = (await SymbolFinder.FindReferencesAsync(fieldSymbol, solution)).ToList();
+        var fieldReferences = (await SymbolFinder.FindReferencesAsync(fieldSymbol, solution, TestContext.Current.CancellationToken)).ToList();
         Assert.Equal(1, fieldReferences.Count);
 
         var fieldLocations = fieldReferences[0].Locations.Where(loc => !loc.IsImplicit).ToList();
@@ -825,8 +825,8 @@ public sealed class FindReferencesTests : TestBase
             }
             """, NetCoreApp.References, libProjectId);
 
-        var libCompilation = await solution.GetProject(libProjectId).GetCompilationAsync();
-        var appCompilation = await solution.Projects.Single(p => p.Name == "App").GetCompilationAsync();
+        var libCompilation = await solution.GetProject(libProjectId).GetCompilationAsync(TestContext.Current.CancellationToken);
+        var appCompilation = await solution.Projects.Single(p => p.Name == "App").GetCompilationAsync(TestContext.Current.CancellationToken);
         var libAsSeenByApp = appCompilation.GetAssemblyOrModuleSymbol(appCompilation.References.OfType<CompilationReference>().Single());
         Assert.False(SymbolEqualityComparer.Default.Equals(libCompilation.Assembly, libAsSeenByApp));
 
@@ -841,7 +841,7 @@ public sealed class FindReferencesTests : TestBase
         Assert.NotNull(searchSymbol);
 
         // The cross-project use must be found, and attributed to the same definitions as the same-project use.
-        var references = await SymbolFinder.FindReferencesAsync(searchSymbol, solution);
+        var references = await SymbolFinder.FindReferencesAsync(searchSymbol, solution, TestContext.Current.CancellationToken);
         var sameProjectDefinitions = DefinitionsReferencedFrom("Lib.cs");
         Assert.NotEmpty(sameProjectDefinitions);
         Assert.Equal(sameProjectDefinitions, DefinitionsReferencedFrom("App.cs"));
@@ -873,10 +873,10 @@ public sealed class FindReferencesTests : TestBase
             }
             """);
 
-        var compilation = await solution.Projects.Single().GetCompilationAsync();
+        var compilation = await solution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken);
         var definitionPart = (IMethodSymbol)compilation.GetTypeByMetadataName("C").GetMembers("M").Single();
         var references = await SymbolFinder.FindReferencesAsync(
-            searchImplementationPart ? definitionPart.PartialImplementationPart : definitionPart, solution);
+            searchImplementationPart ? definitionPart.PartialImplementationPart : definitionPart, solution, TestContext.Current.CancellationToken);
 
         var interfaceMember = references.Single(r => r.Definition.ContainingType.Name == "I");
         Assert.Single(interfaceMember.Locations);
@@ -898,10 +898,10 @@ public sealed class FindReferencesTests : TestBase
             }
             """);
 
-        var compilation = await solution.Projects.Single().GetCompilationAsync();
+        var compilation = await solution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken);
         var definitionPart = (IMethodSymbol)compilation.GetTypeByMetadataName("C").GetMembers("M").Single();
         var method = searchImplementationPart ? definitionPart.PartialImplementationPart : definitionPart;
-        var references = await SymbolFinder.FindReferencesAsync(method.Parameters.Single(), solution);
+        var references = await SymbolFinder.FindReferencesAsync(method.Parameters.Single(), solution, TestContext.Current.CancellationToken);
 
         var referencedNames = references
             .SelectMany(r => r.Locations)

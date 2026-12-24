@@ -15,7 +15,7 @@ public class RazorParserTest
     {
         var parser = new RazorParser();
         var sourceDocument = TestRazorSourceDocument.CreateResource("TestFiles/Source/BasicMarkup.cshtml", GetType());
-        var output = parser.Parse(sourceDocument);
+        var output = parser.Parse(sourceDocument, TestContext.Current.CancellationToken);
 
         Assert.NotNull(output);
     }
@@ -46,7 +46,7 @@ public class RazorParserTest
 ";
 
         // Act
-        var syntaxTree = parser.Parse(TestRazorSourceDocument.Create("foo @bar baz"));
+        var syntaxTree = parser.Parse(TestRazorSourceDocument.Create("foo @bar baz"), TestContext.Current.CancellationToken);
 
         // Assert
         var actual = TestSyntaxSerializer.Serialize(syntaxTree.Root, allowSpanEditHandlers: false);

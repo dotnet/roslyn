@@ -92,7 +92,7 @@ public sealed class ExtractClassTests
                 }
             },
             FileName = "Test1.cs",
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -112,7 +112,7 @@ public sealed class ExtractClassTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMiscellaneousFiles()
@@ -141,7 +141,7 @@ public sealed class ExtractClassTests
             }
             """,
             WorkspaceKind = WorkspaceKind.MiscellaneousFiles
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public async Task TestPartialClass()
@@ -210,7 +210,7 @@ public sealed class ExtractClassTests
             },
             FileName = "Test2.cs",
             DialogSelection = MakeSelection("Method", "Method2")
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -252,7 +252,7 @@ public sealed class ExtractClassTests
                 }
             },
             FileName = "Test1.cs",
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -294,7 +294,7 @@ public sealed class ExtractClassTests
                 }
             },
             FileName = "Test1.cs",
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -332,7 +332,7 @@ public sealed class ExtractClassTests
                 }
             },
             FileName = "Test1.cs",
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact(Skip = "https://github.com/dotnet/roslyn/issues/62415")]
@@ -370,7 +370,7 @@ public sealed class ExtractClassTests
                     expected2,
                 }
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact(Skip = "https://github.com/dotnet/roslyn/issues/62415")]
@@ -407,7 +407,7 @@ public sealed class ExtractClassTests
                     expected2,
                 }
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -421,7 +421,7 @@ public sealed class ExtractClassTests
             """,
             LanguageVersion = LanguageVersion.CSharp9,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net50,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestClassParam1()
@@ -434,7 +434,7 @@ public sealed class ExtractClassTests
             """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net50,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestClassParam2()
@@ -445,7 +445,7 @@ public sealed class ExtractClassTests
             """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net50,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestStructParam1()
@@ -458,7 +458,7 @@ public sealed class ExtractClassTests
             """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net50,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestStructParam2()
@@ -469,7 +469,7 @@ public sealed class ExtractClassTests
             """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net50,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestRecordStruct()
@@ -485,7 +485,7 @@ public sealed class ExtractClassTests
             """,
             LanguageVersion = LanguageVersion.CSharp10,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net50,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestStruct()
@@ -501,7 +501,7 @@ public sealed class ExtractClassTests
             """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net50,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public async Task TestInNamespace()
@@ -550,7 +550,7 @@ public sealed class ExtractClassTests
                 }
             },
             FileName = "Test1.cs",
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -604,7 +604,7 @@ public sealed class ExtractClassTests
                 { CSharpCodeStyleOptions.NamespaceDeclarations, NamespaceDeclarationPreference.FileScoped, NotificationOption2.Silent }
             },
             FileName = "Test1.cs",
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -659,7 +659,7 @@ public sealed class ExtractClassTests
                 { CSharpCodeStyleOptions.NamespaceDeclarations, NamespaceDeclarationPreference.FileScoped, NotificationOption2.Silent }
             },
             FileName = "Test1.cs",
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -714,7 +714,7 @@ public sealed class ExtractClassTests
                 { CSharpCodeStyleOptions.NamespaceDeclarations, NamespaceDeclarationPreference.BlockScoped, NotificationOption2.Silent }
             },
             FileName = "Test1.cs",
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -755,7 +755,7 @@ public sealed class ExtractClassTests
                 },
             },
             FileName = "Test1.cs",
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -796,7 +796,7 @@ public sealed class ExtractClassTests
                 }
             },
             FileName = "Test1.cs",
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -831,7 +831,7 @@ public sealed class ExtractClassTests
                 }
             },
             FileName = "Test1.cs",
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -866,7 +866,7 @@ public sealed class ExtractClassTests
                 }
             },
             FileName = "Test1.cs",
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -901,7 +901,7 @@ public sealed class ExtractClassTests
                 }
             },
             FileName = "Test1.cs",
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -936,7 +936,7 @@ public sealed class ExtractClassTests
                 }
             },
             FileName = "Test1.cs",
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -971,7 +971,7 @@ public sealed class ExtractClassTests
                 }
             },
             FileName = "Test1.cs",
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -1007,7 +1007,7 @@ public sealed class ExtractClassTests
                 }
             },
             FileName = "Test1.cs",
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -1043,7 +1043,7 @@ public sealed class ExtractClassTests
                 }
             },
             FileName = "Test1.cs",
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -1093,7 +1093,7 @@ public sealed class ExtractClassTests
                 }
             },
             FileName = "Test1.cs",
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -1146,7 +1146,7 @@ public sealed class ExtractClassTests
                 { CodeStyleOptions2.FileHeaderTemplate, "this is my real document header" }
             },
             FileName = "Test1.cs",
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [ConditionalFact(typeof(WindowsOnly), Reason = "https://github.com/dotnet/roslyn/issues/83159")]
@@ -1289,7 +1289,7 @@ public sealed class ExtractClassTests
                 { CSharpCodeStyleOptions.PreferredUsingDirectivePlacement, AddImportPlacement.InsideNamespace }
             },
             FileName = "Test1.cs",
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [ConditionalFact(typeof(WindowsOnly), Reason = "Extract class generates CRLF using directives in new files on Unix")]
@@ -1415,7 +1415,7 @@ public sealed class ExtractClassTests
                 { CSharpCodeStyleOptions.PreferredUsingDirectivePlacement, AddImportPlacement.InsideNamespace }
             },
             FileName = "Test1.cs",
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -1466,7 +1466,7 @@ public sealed class ExtractClassTests
                 }
             },
             FileName = "Test1.cs",
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact(Skip = "https://github.com/dotnet/roslyn/issues/45977")]
@@ -1518,7 +1518,7 @@ public sealed class ExtractClassTests
                 }
             },
             DialogSelection = MakeSelection("Method")
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -1561,7 +1561,7 @@ public sealed class ExtractClassTests
             },
             DialogSelection = MakeAbstractSelection("Method"),
             FileName = "Test1.cs",
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -1612,7 +1612,7 @@ public sealed class ExtractClassTests
             },
             DialogSelection = MakeAbstractSelection("Method", "Method2", "Method3"),
             FileName = "Test1.cs",
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -1658,7 +1658,7 @@ public sealed class ExtractClassTests
             },
             DialogSelection = MakeSelection("Method", "Method2"),
             FileName = "Test1.cs",
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -1704,7 +1704,7 @@ public sealed class ExtractClassTests
             },
             DialogSelection = MakeSelection("Method2"),
             FileName = "Test1.cs",
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -1751,7 +1751,7 @@ public sealed class ExtractClassTests
                 }
             },
             FileName = "Test1.cs",
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -1798,7 +1798,7 @@ public sealed class ExtractClassTests
                 }
             },
             FileName = "Test1.cs",
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -1845,7 +1845,7 @@ public sealed class ExtractClassTests
                 }
             },
             FileName = "Test1.cs",
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -1892,7 +1892,7 @@ public sealed class ExtractClassTests
                 }
             },
             FileName = "Test1.cs",
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -1949,7 +1949,7 @@ public sealed class ExtractClassTests
                 }
             },
             FileName = "Test1.cs",
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -2010,7 +2010,7 @@ public sealed class ExtractClassTests
                 }
             },
             FileName = "Test1.cs",
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact(Skip = "https://github.com/dotnet/roslyn/issues/45987")]
@@ -2071,7 +2071,7 @@ public sealed class ExtractClassTests
                     expected2
                 }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact(Skip = "https://github.com/dotnet/roslyn/issues/45987")]
@@ -2130,7 +2130,7 @@ public sealed class ExtractClassTests
                     expected2
                 }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -2158,7 +2158,7 @@ public sealed class ExtractClassTests
             }
             """,
             SameFile = true,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public async Task TestClassDeclaration()
@@ -2199,7 +2199,7 @@ public sealed class ExtractClassTests
             },
             IsClassDeclarationSelection = true,
             FileName = "Test1.cs",
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -2241,7 +2241,7 @@ public sealed class ExtractClassTests
             },
             IsClassDeclarationSelection = true,
             FileName = "Test1.cs",
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -2283,7 +2283,7 @@ public sealed class ExtractClassTests
             },
             IsClassDeclarationSelection = true,
             FileName = "Test1.cs",
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -2325,7 +2325,7 @@ public sealed class ExtractClassTests
             },
             IsClassDeclarationSelection = true,
             FileName = "Test1.cs",
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -2377,7 +2377,7 @@ public sealed class ExtractClassTests
             },
             IsClassDeclarationSelection = true,
             FileName = "Test1.cs",
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -2429,7 +2429,7 @@ public sealed class ExtractClassTests
             },
             IsClassDeclarationSelection = true,
             FileName = "Test1.cs",
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -2481,7 +2481,7 @@ public sealed class ExtractClassTests
             },
             IsClassDeclarationSelection = true,
             FileName = "Test1.cs",
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -2534,7 +2534,7 @@ public sealed class ExtractClassTests
             },
             IsClassDeclarationSelection = true,
             FileName = "Test1.cs",
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -2576,7 +2576,7 @@ public sealed class ExtractClassTests
             },
             IsClassDeclarationSelection = true,
             FileName = "Test1.cs",
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -2618,7 +2618,7 @@ public sealed class ExtractClassTests
             },
             IsClassDeclarationSelection = true,
             FileName = "Test1.cs",
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/55871")]
@@ -2669,7 +2669,7 @@ public sealed class ExtractClassTests
             },
             DialogSelection = MakeSelection("Field1", "Method"),
             FileName = "Test1.cs",
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -2682,7 +2682,7 @@ public sealed class ExtractClassTests
                 pub[||] {|CS1519:int|} Foo = 0;
             }
             """
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestIncompleteMethodSelection_NoAction()
@@ -2697,7 +2697,7 @@ public sealed class ExtractClassTests
                 }
             }
             """
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestTopLevelStatementSelection_NoAction()
@@ -2711,7 +2711,7 @@ public sealed class ExtractClassTests
             {
                 OutputKind = OutputKind.ConsoleApplication
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public async Task TestSealed()
@@ -2750,7 +2750,7 @@ public sealed class ExtractClassTests
                 }
             },
             FileName = "Test1.cs"
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/63315")]
@@ -2818,7 +2818,7 @@ public sealed class ExtractClassTests
                 DiagnosticResult.CompilerError("CS1513").WithSpan(10, 2, 10, 2),
             },
             FileName = "Test1.cs"
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/55610")]
     public Task TestMultipleMethodsSelected_WithTypeContainingBaseClass()
@@ -2835,7 +2835,7 @@ public sealed class ExtractClassTests
                 public void N() { }|]
             }
             """
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/55610")]
     public Task TestClassSelected_WithTypeContainingBaseClass()
@@ -2852,7 +2852,7 @@ public sealed class ExtractClassTests
                 public void N() { }
             }
             """
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public async Task TestMultipleMethodsSelected_HighlightedMembersAreSelected()
@@ -2891,7 +2891,7 @@ public sealed class ExtractClassTests
                 }
             },
             FileName = "Test1.cs"
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/55402")]
@@ -2927,7 +2927,7 @@ public sealed class ExtractClassTests
                 }
             },
             FileName = "Test1.cs",
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/81066")]
@@ -2998,7 +2998,7 @@ public sealed class ExtractClassTests
             },
             FileName = "Test2.cs",
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/81066")]
@@ -3059,7 +3059,7 @@ public sealed class ExtractClassTests
             },
             FileName = "Test2.cs",
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/81066")]
@@ -3120,7 +3120,7 @@ public sealed class ExtractClassTests
             },
             FileName = "Test2.cs",
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     private static IEnumerable<(string name, bool makeAbstract)> MakeAbstractSelection(params string[] memberNames)

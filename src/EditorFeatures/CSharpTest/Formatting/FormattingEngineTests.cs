@@ -2320,8 +2320,8 @@ public sealed class FormattingEngineTests(ITestOutputHelper output) : CSharpForm
                 """;
 
         var position = text.IndexOf("/* __marker__ */");
-        var syntaxTree = CSharpSyntaxTree.ParseText(text);
-        var root = syntaxTree.GetRoot();
+        var syntaxTree = CSharpSyntaxTree.ParseText(text, cancellationToken: TestContext.Current.CancellationToken);
+        var root = syntaxTree.GetRoot(TestContext.Current.CancellationToken);
 
         var annotation = new SyntaxAnnotation("marker");
         var markerTrivia = root.FindTrivia(position, findInsideTrivia: true);

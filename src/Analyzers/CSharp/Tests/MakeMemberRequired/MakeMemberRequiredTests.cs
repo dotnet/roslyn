@@ -133,7 +133,7 @@ public sealed class MakeMemberRequiredTests
             """,
             LanguageVersion = LanguageVersion.CSharp11,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net60,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task SimpleSetProperty()
@@ -155,7 +155,7 @@ public sealed class MakeMemberRequiredTests
                 """,
             LanguageVersion = LanguageVersion.CSharp11,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net70
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task SimpleInitProperty()
@@ -177,7 +177,7 @@ public sealed class MakeMemberRequiredTests
                 """,
             LanguageVersion = LanguageVersion.CSharp11,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net70
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task NotOnGetOnlyProperty()
@@ -193,7 +193,7 @@ public sealed class MakeMemberRequiredTests
             """,
             LanguageVersion = LanguageVersion.CSharp11,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net70
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory]
     [MemberData(nameof(MemberAccessibilityModifierCombinationsWhereShouldProvideFix))]
@@ -224,7 +224,7 @@ public sealed class MakeMemberRequiredTests
                 """,
             LanguageVersion = LanguageVersion.CSharp11,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net70
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory]
     [MemberData(nameof(MemberAccessibilityModifierCombinationsWhereShouldNotProvideFix))]
@@ -244,7 +244,7 @@ public sealed class MakeMemberRequiredTests
                 """,
             LanguageVersion = LanguageVersion.CSharp11,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net70
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory]
     [MemberData(nameof(AccessorAccessibilityModifierCombinationsWhereShouldProvideFix))]
@@ -269,7 +269,7 @@ public sealed class MakeMemberRequiredTests
                 """,
             LanguageVersion = LanguageVersion.CSharp11,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net70
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory]
     [MemberData(nameof(AccessorAccessibilityModifierCombinationsWhereShouldNotProvideFix))]
@@ -286,7 +286,7 @@ public sealed class MakeMemberRequiredTests
                 """,
             LanguageVersion = LanguageVersion.CSharp11,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net70
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory]
     [MemberData(nameof(AccessorAccessibilityModifierCombinationsWhereShouldProvideFix))]
@@ -311,7 +311,7 @@ public sealed class MakeMemberRequiredTests
                 """,
             LanguageVersion = LanguageVersion.CSharp11,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net70
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory]
     [MemberData(nameof(AccessorAccessibilityModifierCombinationsWhereShouldNotProvideFix))]
@@ -328,7 +328,7 @@ public sealed class MakeMemberRequiredTests
                 """,
             LanguageVersion = LanguageVersion.CSharp11,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net70
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task SimpleField()
@@ -352,7 +352,7 @@ public sealed class MakeMemberRequiredTests
                 """,
             LanguageVersion = LanguageVersion.CSharp11,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net70
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory]
     [MemberData(nameof(MemberAccessibilityModifierCombinationsWhereShouldProvideFix))]
@@ -383,7 +383,7 @@ public sealed class MakeMemberRequiredTests
                 """,
             LanguageVersion = LanguageVersion.CSharp11,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net70
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory]
     [MemberData(nameof(MemberAccessibilityModifierCombinationsWhereShouldNotProvideFix))]
@@ -403,7 +403,7 @@ public sealed class MakeMemberRequiredTests
                 """,
             LanguageVersion = LanguageVersion.CSharp11,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net70
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task NotForLowerVersionOfCSharp()
@@ -419,7 +419,7 @@ public sealed class MakeMemberRequiredTests
             """,
             LanguageVersion = LanguageVersion.CSharp10,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net70
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task NotOnConstructorDeclaration()
@@ -436,7 +436,7 @@ public sealed class MakeMemberRequiredTests
             """,
             LanguageVersion = LanguageVersion.CSharp11,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net70
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task NotOnEventDeclaration()
@@ -452,7 +452,7 @@ public sealed class MakeMemberRequiredTests
             """,
             LanguageVersion = LanguageVersion.CSharp11,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net70
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task NotOnStaticPropertyDeclaration()
@@ -468,7 +468,7 @@ public sealed class MakeMemberRequiredTests
             """,
             LanguageVersion = LanguageVersion.CSharp11,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net70
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task NotOnStaticFieldDeclaration()
@@ -484,7 +484,7 @@ public sealed class MakeMemberRequiredTests
             """,
             LanguageVersion = LanguageVersion.CSharp11,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net70
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task FixAll1()
@@ -508,7 +508,7 @@ public sealed class MakeMemberRequiredTests
                 """,
             LanguageVersion = LanguageVersion.CSharp11,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net70
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [ConditionalFact(typeof(IsEnglishLocal))]
     public Task FixAllIgnoresStaticMembers()
@@ -578,7 +578,7 @@ public sealed class MakeMemberRequiredTests
                 """,
             LanguageVersion = LanguageVersion.CSharp11,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net70
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task FixAll3()
@@ -600,7 +600,7 @@ public sealed class MakeMemberRequiredTests
                 """,
             LanguageVersion = LanguageVersion.CSharp11,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net70
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task FixAll4()
@@ -622,7 +622,7 @@ public sealed class MakeMemberRequiredTests
                 """,
             LanguageVersion = LanguageVersion.CSharp11,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net70
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task FixAll5()
@@ -646,7 +646,7 @@ public sealed class MakeMemberRequiredTests
                 """,
             LanguageVersion = LanguageVersion.CSharp11,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net70
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TwoFieldDeclaratorsWithOneIssue()
@@ -668,5 +668,5 @@ public sealed class MakeMemberRequiredTests
                 """,
             LanguageVersion = LanguageVersion.CSharp11,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net70
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 }

@@ -48,7 +48,7 @@ public sealed class CSharpValueTrackingTests : AbstractBaseValueTrackingTests
             [
                 (7, "s"),
                 (3, "public string S { get; set; } = \"\";"),
-            ]);
+            ], cancellationToken: TestContext.Current.CancellationToken);
     }
 
     [Theory, CombinatorialData]
@@ -83,7 +83,7 @@ public sealed class CSharpValueTrackingTests : AbstractBaseValueTrackingTests
             [
                 (7, "s"),
                 (3, "public string S { get; set; } = \"\";"),
-            ]);
+            ], cancellationToken: TestContext.Current.CancellationToken);
     }
 
     [Theory, CombinatorialData]
@@ -105,7 +105,7 @@ public sealed class CSharpValueTrackingTests : AbstractBaseValueTrackingTests
             }
             """;
         using var workspace = CreateWorkspace(code, testHost);
-        var initialItems = await GetTrackedItemsAsync(workspace);
+        var initialItems = await GetTrackedItemsAsync(workspace, TestContext.Current.CancellationToken);
 
         //
         // field _s 
@@ -120,7 +120,7 @@ public sealed class CSharpValueTrackingTests : AbstractBaseValueTrackingTests
                 (3, """
                 _s = ""
                 """)
-            ]);
+            ], cancellationToken: TestContext.Current.CancellationToken);
     }
 
     [Theory, CombinatorialData]
@@ -142,7 +142,7 @@ public sealed class CSharpValueTrackingTests : AbstractBaseValueTrackingTests
             }
             """;
         using var workspace = CreateWorkspace(code, testHost);
-        var initialItems = await GetTrackedItemsAsync(workspace);
+        var initialItems = await GetTrackedItemsAsync(workspace, TestContext.Current.CancellationToken);
 
         //
         // field _s 
@@ -157,7 +157,7 @@ public sealed class CSharpValueTrackingTests : AbstractBaseValueTrackingTests
                 (3, """
                 _s = ""
                 """)
-            ]);
+            ], cancellationToken: TestContext.Current.CancellationToken);
     }
 
     [Theory, CombinatorialData]
@@ -177,7 +177,7 @@ public sealed class CSharpValueTrackingTests : AbstractBaseValueTrackingTests
             }
             """;
         using var workspace = CreateWorkspace(code, testHost);
-        var initialItems = await GetTrackedItemsAsync(workspace);
+        var initialItems = await GetTrackedItemsAsync(workspace, TestContext.Current.CancellationToken);
 
         //
         // local variable z
@@ -205,7 +205,7 @@ public sealed class CSharpValueTrackingTests : AbstractBaseValueTrackingTests
             }
             """;
         using var workspace = CreateWorkspace(code, testHost);
-        var initialItems = await GetTrackedItemsAsync(workspace);
+        var initialItems = await GetTrackedItemsAsync(workspace, TestContext.Current.CancellationToken);
 
         //
         // parameter x 
@@ -238,7 +238,7 @@ public sealed class CSharpValueTrackingTests : AbstractBaseValueTrackingTests
             }
             """;
         using var workspace = CreateWorkspace(code, testHost);
-        var initialItems = await GetTrackedItemsAsync(workspace);
+        var initialItems = await GetTrackedItemsAsync(workspace, TestContext.Current.CancellationToken);
 
         //
         // public void M(|string? x = null|)
@@ -263,7 +263,7 @@ public sealed class CSharpValueTrackingTests : AbstractBaseValueTrackingTests
                 """),           // |M("test")|
                 (5, "arg"),     // M(|arg|)
                 (5, "M(arg)"),  // |M(arg)|
-            ]);
+            ], cancellationToken: TestContext.Current.CancellationToken);
     }
 
     [Theory, CombinatorialData]
@@ -282,7 +282,7 @@ public sealed class CSharpValueTrackingTests : AbstractBaseValueTrackingTests
             }
             """;
         using var workspace = CreateWorkspace(code, testHost);
-        var initialItems = await GetTrackedItemsAsync(workspace);
+        var initialItems = await GetTrackedItemsAsync(workspace, TestContext.Current.CancellationToken);
         Assert.Empty(initialItems);
     }
 
@@ -302,7 +302,7 @@ public sealed class CSharpValueTrackingTests : AbstractBaseValueTrackingTests
             }
             """;
         using var workspace = CreateWorkspace(code, testHost);
-        var initialItems = await GetTrackedItemsAsync(workspace);
+        var initialItems = await GetTrackedItemsAsync(workspace, TestContext.Current.CancellationToken);
         Assert.Empty(initialItems);
     }
 
@@ -325,7 +325,7 @@ public sealed class CSharpValueTrackingTests : AbstractBaseValueTrackingTests
             }
             """;
         using var workspace = CreateWorkspace(code, testHost);
-        var initialItems = await GetTrackedItemsAsync(workspace);
+        var initialItems = await GetTrackedItemsAsync(workspace, TestContext.Current.CancellationToken);
         Assert.Empty(initialItems);
     }
 
@@ -377,7 +377,7 @@ public sealed class CSharpValueTrackingTests : AbstractBaseValueTrackingTests
 
             """;
         using var workspace = CreateWorkspace(code, testHost);
-        var initialItems = await GetTrackedItemsAsync(workspace);
+        var initialItems = await GetTrackedItemsAsync(workspace, TestContext.Current.CancellationToken);
 
         //
         // S = s; [Code.cs:7]
@@ -400,10 +400,10 @@ public sealed class CSharpValueTrackingTests : AbstractBaseValueTrackingTests
             [
                 (17, "str"), // |> c.SetS([|str|]); [Code.cs:17]
                 (17, "c.SetS(str)"), // |> [|c.SetS(str)|]; [Code.cs:17]
-            ]);
+            ], cancellationToken: TestContext.Current.CancellationToken);
 
         // |> [|c.SetS(s)|]; [Code.cs:17]
-        await ValidateChildrenEmptyAsync(workspace, items[1]);
+        await ValidateChildrenEmptyAsync(workspace, items[1], TestContext.Current.CancellationToken);
 
         // |> c.SetS([|s|]); [Code.cs:17]
         items = await ValidateChildrenAsync(
@@ -415,14 +415,14 @@ public sealed class CSharpValueTrackingTests : AbstractBaseValueTrackingTests
                 (22, "c" ), // |> CallS(c, CalculateDefault([|c|])) [Code.cs:22]
                 (22, "CalculateDefault(c)" ), // |> CallS(c, [|CalculateDefault(c)|]) [Code.cs:22]
                 (22, "CallS(c, CalculateDefault(c))" ) // |> [|CallS(c, CalculateDefault(c))|] [Code.cs:22]
-            ]);
+            ], cancellationToken: TestContext.Current.CancellationToken);
 
         // |> CallS([|c|], CalculateDefault(c)) [Code.cs:22]
-        await ValidateChildrenEmptyAsync(workspace, items[0]);
+        await ValidateChildrenEmptyAsync(workspace, items[0], TestContext.Current.CancellationToken);
         // |> CallS(c, CalculateDefault([|c|])) [Code.cs:22]
-        await ValidateChildrenEmptyAsync(workspace, items[1]);
+        await ValidateChildrenEmptyAsync(workspace, items[1], TestContext.Current.CancellationToken);
         // |> CallS(c, [|CalculateDefault(c)|]) [Code.cs:22]
-        await ValidateChildrenEmptyAsync(workspace, items[3]);
+        await ValidateChildrenEmptyAsync(workspace, items[3], TestContext.Current.CancellationToken);
 
         // |> CallS(c, [|CalculateDefault(c)|]) [Code.cs:22]
         var children = await ValidateChildrenAsync(
@@ -439,11 +439,11 @@ public sealed class CSharpValueTrackingTests : AbstractBaseValueTrackingTests
                 (29, """
                 "null"
                 """), // |> return "null" [Code.cs:29]
-            ]);
+            ], cancellationToken: TestContext.Current.CancellationToken);
 
         foreach (var child in children)
         {
-            await ValidateChildrenEmptyAsync(workspace, child);
+            await ValidateChildrenEmptyAsync(workspace, child, TestContext.Current.CancellationToken);
         }
     }
 
@@ -511,7 +511,7 @@ public sealed class CSharpValueTrackingTests : AbstractBaseValueTrackingTests
 
             """;
         using var workspace = CreateWorkspace(code, testHost);
-        var initialItems = await GetTrackedItemsAsync(workspace);
+        var initialItems = await GetTrackedItemsAsync(workspace, TestContext.Current.CancellationToken);
 
         //
         // S = s; [Code.cs:7]
@@ -541,10 +541,10 @@ public sealed class CSharpValueTrackingTests : AbstractBaseValueTrackingTests
             [
                 (23, "s"), // |> c.SetS([|s|]); [Code.cs:23]
                 (23, "c.SetS(s)"), // |> c.SetS(s); [Code.cs:23]
-            ]);
+            ], cancellationToken: TestContext.Current.CancellationToken);
 
         // |> c.SetS(s); [Code.cs:23]
-        await ValidateChildrenEmptyAsync(workspace, items[1]);
+        await ValidateChildrenEmptyAsync(workspace, items[1], TestContext.Current.CancellationToken);
 
         // |> c.SetS([|s|]); [Code.cs:23]
         items = await ValidateChildrenAsync(
@@ -557,7 +557,7 @@ public sealed class CSharpValueTrackingTests : AbstractBaseValueTrackingTests
                 (28, "c" ), // |> CallS(c, CalculateDefault([|c|]) + _adornment) [Code.cs:28]
                 (28, "CalculateDefault(c)" ), // |> CallS(c, [|CalculateDefault|](c) + _adornment) [Code.cs:28]
                 (28, "CallS(c, CalculateDefault(c) + _adornment)" ), // |> [|CallS(c, CalculateDefault(c) + _adornment)|] [Code.cs:28]
-            ]);
+            ], cancellationToken: TestContext.Current.CancellationToken);
 
         // |> CallS([|c|], CalculateDefault(c) + _adornment) [Code.cs:28]
         var children = await ValidateChildrenAsync(
@@ -566,9 +566,9 @@ public sealed class CSharpValueTrackingTests : AbstractBaseValueTrackingTests
             childInfo:
             [
                 (53, "other.CallS(c)"), // |> other.CallS([|c|]); [Code.cs:53]
-            ]);
+            ], cancellationToken: TestContext.Current.CancellationToken);
 
-        await ValidateChildrenEmptyAsync(workspace, children);
+        await ValidateChildrenEmptyAsync(workspace, children, TestContext.Current.CancellationToken);
 
         // |> CallS(c, CalculateDefault([|c|]) + _adornment) [Code.cs:28]
         children = await ValidateChildrenAsync(
@@ -577,9 +577,9 @@ public sealed class CSharpValueTrackingTests : AbstractBaseValueTrackingTests
             childInfo:
             [
                 (53, "other.CallS(c)"), // |> other.CallS([|c|]); [Code.cs:53]
-            ]);
+            ], cancellationToken: TestContext.Current.CancellationToken);
 
-        await ValidateChildrenEmptyAsync(workspace, children);
+        await ValidateChildrenEmptyAsync(workspace, children, TestContext.Current.CancellationToken);
 
         // |> CallS(c, CalculateDefault(c) + [|_adornment|]) [Code.cs:28]
         children = await ValidateChildrenAsync(
@@ -588,7 +588,7 @@ public sealed class CSharpValueTrackingTests : AbstractBaseValueTrackingTests
             childInfo:
             [
                 (18, "adornment"), // |> _adornment = [|adornment|] [Code.cs:18]
-            ]);
+            ], cancellationToken: TestContext.Current.CancellationToken);
 
         children = await ValidateChildrenAsync(
             workspace,
@@ -598,8 +598,8 @@ public sealed class CSharpValueTrackingTests : AbstractBaseValueTrackingTests
                 (51, """
                 "some value"
                 """) // |> var other = new Other([|"some value"|]); [Code.cs:51]
-            ]);
-        await ValidateChildrenEmptyAsync(workspace, children);
+            ], cancellationToken: TestContext.Current.CancellationToken);
+        await ValidateChildrenEmptyAsync(workspace, children, TestContext.Current.CancellationToken);
 
         // |> CallS(c, [|CalculateDefault(c)|] + _adornment) [Code.cs:28]
         children = await ValidateChildrenAsync(
@@ -616,12 +616,12 @@ public sealed class CSharpValueTrackingTests : AbstractBaseValueTrackingTests
                 (35, """
                 "null"
                 """), // |> return "null" [Code.cs:29]
-            ]);
+            ], cancellationToken: TestContext.Current.CancellationToken);
 
-        await ValidateChildrenEmptyAsync(workspace, children);
+        await ValidateChildrenEmptyAsync(workspace, children, TestContext.Current.CancellationToken);
 
         // |> [|CallS(c, CalculateDefault(c) + _adornment)|] [Code.cs:28]
-        await ValidateChildrenEmptyAsync(workspace, items[4]);
+        await ValidateChildrenEmptyAsync(workspace, items[4], TestContext.Current.CancellationToken);
     }
 
     [Theory, CombinatorialData]
@@ -661,7 +661,7 @@ public sealed class CSharpValueTrackingTests : AbstractBaseValueTrackingTests
         //      |> Task.FromResult([|Add(x, y)|]) [Code.cs:13]
         //        |> return x [Code.cs:11]
         using var workspace = CreateWorkspace(code, testHost);
-        var initialItems = await GetTrackedItemsAsync(workspace);
+        var initialItems = await GetTrackedItemsAsync(workspace, TestContext.Current.CancellationToken);
         Assert.Equal(1, initialItems.Length);
         ValidateItem(initialItems.Single(), 18, "x"); // |> return [|x|] [Code.cs:18]
 
@@ -673,7 +673,7 @@ public sealed class CSharpValueTrackingTests : AbstractBaseValueTrackingTests
                 (17, "x"), // |> x = await AddAsync([|x|], x) [Code.cs:17]
                 (17, "x"), // |> x = await AddAsync(x, [|x|]) [Code.cs:17]
                 (17, "AddAsync(x, x)") // |> x = await [|AddAsync(x, x)|] [Code.cs:17]
-            ]);
+            ], cancellationToken: TestContext.Current.CancellationToken);
 
         // |> x = await [|AddAsync(x, x)|] [Code.cs:17]
         children = await ValidateChildrenAsync(
@@ -685,10 +685,10 @@ public sealed class CSharpValueTrackingTests : AbstractBaseValueTrackingTests
                 (13, "y"), // |> Task.FromResult(Add(x, [|y|])) [Code.cs:13]
                 (13, "Add(x,y)"),  // |> Task.FromResult([|Add(x, y)|]) [Code.cs:13]
                 (13, "Task.FromResult(Add(x,y))"), // |> [|Task.FromResult|](Add(x, y)) [Code.cs:13]
-            ]);
+            ], cancellationToken: TestContext.Current.CancellationToken);
 
         // |> [|Task.FromResult|](Add(x, y)) [Code.cs:13]
-        await ValidateChildrenEmptyAsync(workspace, children[3]);
+        await ValidateChildrenEmptyAsync(workspace, children[3], TestContext.Current.CancellationToken);
 
         // |> Task.FromResult([|Add(x, y)|]) [Code.cs:13]
         children = await ValidateChildrenAsync(
@@ -697,7 +697,7 @@ public sealed class CSharpValueTrackingTests : AbstractBaseValueTrackingTests
             childInfo:
             [
                 (10, "x") // |> return x [Code.cs:10]
-            ]);
+            ], cancellationToken: TestContext.Current.CancellationToken);
     }
 
     [Theory, CombinatorialData]
@@ -741,7 +741,7 @@ public sealed class CSharpValueTrackingTests : AbstractBaseValueTrackingTests
         //      |> if (int.TryParse(o.ToString(), out [|i|])) [Code.cs:5]
         //    |> int i = 0 [Code.cs:15]
         using var workspace = CreateWorkspace(code, testHost);
-        var initialItems = await GetTrackedItemsAsync(workspace);
+        var initialItems = await GetTrackedItemsAsync(workspace, TestContext.Current.CancellationToken);
 
         Assert.Equal(1, initialItems.Length);
 
@@ -756,10 +756,10 @@ public sealed class CSharpValueTrackingTests : AbstractBaseValueTrackingTests
                 (24, "2"), // |> i = [|2|] [Code.cs:24]
                 (18, "i"), // |> if (TryConvertInt(o, out [|i|])) [Code.cs:18]
                 (15, "0"), // |> int i = 0 [Code.cs:15]
-            ]);
+            ], cancellationToken: TestContext.Current.CancellationToken);
 
         // |> i = [|2|] [Code.cs:24]
-        await ValidateChildrenEmptyAsync(workspace, children[0]);
+        await ValidateChildrenEmptyAsync(workspace, children[0], TestContext.Current.CancellationToken);
 
         // |> if (TryConvertInt(o, out [|i|])) [Code.cs:18]
         children = await ValidateChildrenAsync(
@@ -768,9 +768,9 @@ public sealed class CSharpValueTrackingTests : AbstractBaseValueTrackingTests
             childInfo:
             [
                 (5, "i") // |> if (int.TryParse(o.ToString(), out [|i|])) [Code.cs:5]
-            ]);
+            ], cancellationToken: TestContext.Current.CancellationToken);
 
-        await ValidateChildrenEmptyAsync(workspace, children.Single());
+        await ValidateChildrenEmptyAsync(workspace, children.Single(), TestContext.Current.CancellationToken);
     }
 
     [Theory, CombinatorialData]
@@ -808,7 +808,7 @@ public sealed class CSharpValueTrackingTests : AbstractBaseValueTrackingTests
             itemInfo:
             [
                 (7, "x") // |> var y = [|x|] + 1; [Code.cs:7]
-            ]);
+            ], cancellationToken: TestContext.Current.CancellationToken);
 
         items = await ValidateChildrenAsync(
             workspace,
@@ -816,7 +816,7 @@ public sealed class CSharpValueTrackingTests : AbstractBaseValueTrackingTests
             childInfo:
             [
                 (5, "GetM()") // |> int x = [|GetM()|] [Code.cs:5]
-            ]);
+            ], cancellationToken: TestContext.Current.CancellationToken);
 
         items = await ValidateChildrenAsync(
             workspace,
@@ -824,7 +824,7 @@ public sealed class CSharpValueTrackingTests : AbstractBaseValueTrackingTests
             childInfo:
             [
                 (13, "x") // |> return [|x|]; [Code.cs:13]
-            ]);
+            ], cancellationToken: TestContext.Current.CancellationToken);
 
         items = await ValidateChildrenAsync(
             workspace,
@@ -832,9 +832,9 @@ public sealed class CSharpValueTrackingTests : AbstractBaseValueTrackingTests
             childInfo:
             [
                 (12, "0") // |> var x = [|0|]; [Code.cs:12]
-            ]);
+            ], cancellationToken: TestContext.Current.CancellationToken);
 
-        await ValidateChildrenEmptyAsync(workspace, items.Single());
+        await ValidateChildrenEmptyAsync(workspace, items.Single(), TestContext.Current.CancellationToken);
     }
 
     [Theory, CombinatorialData]
@@ -872,7 +872,7 @@ public sealed class CSharpValueTrackingTests : AbstractBaseValueTrackingTests
             itemInfo:
             [
                 (6, "x") // |> Console.Write([|x|]); [Code.cs:7]
-            ]);
+            ], cancellationToken: TestContext.Current.CancellationToken);
 
         items = await ValidateChildrenAsync(
             workspace,
@@ -880,7 +880,7 @@ public sealed class CSharpValueTrackingTests : AbstractBaseValueTrackingTests
             childInfo:
             [
                 (5, "GetM()") // |> int x = [|GetM()|] [Code.cs:5]
-            ]);
+            ], cancellationToken: TestContext.Current.CancellationToken);
 
         items = await ValidateChildrenAsync(
             workspace,
@@ -888,7 +888,7 @@ public sealed class CSharpValueTrackingTests : AbstractBaseValueTrackingTests
             childInfo:
             [
                 (13, "x") // |> return [|x|]; [Code.cs:13]
-            ]);
+            ], cancellationToken: TestContext.Current.CancellationToken);
 
         items = await ValidateChildrenAsync(
             workspace,
@@ -896,9 +896,9 @@ public sealed class CSharpValueTrackingTests : AbstractBaseValueTrackingTests
             childInfo:
             [
                 (12, "0") // |> var x = [|0|]; [Code.cs:12]
-            ]);
+            ], cancellationToken: TestContext.Current.CancellationToken);
 
-        await ValidateChildrenEmptyAsync(workspace, items.Single());
+        await ValidateChildrenEmptyAsync(workspace, items.Single(), TestContext.Current.CancellationToken);
     }
 
     [Theory, CombinatorialData]
@@ -940,7 +940,7 @@ public sealed class CSharpValueTrackingTests : AbstractBaseValueTrackingTests
             itemInfo:
             [
                 (6, "x") // |> Console.Write([|x|]); [Code.cs:7]
-            ]);
+            ], cancellationToken: TestContext.Current.CancellationToken);
 
         items = await ValidateChildrenAsync(
             workspace,
@@ -949,9 +949,9 @@ public sealed class CSharpValueTrackingTests : AbstractBaseValueTrackingTests
             [
                 (8, "1"),      // |> x += 1; [Codec.s:8]
                 (5, "GetM()"), // |> int x = [|GetM()|] [Code.cs:5]
-            ]);
+            ], cancellationToken: TestContext.Current.CancellationToken);
 
-        await ValidateChildrenEmptyAsync(workspace, items[0]);
+        await ValidateChildrenEmptyAsync(workspace, items[0], TestContext.Current.CancellationToken);
 
         items = await ValidateChildrenAsync(
             workspace,
@@ -959,7 +959,7 @@ public sealed class CSharpValueTrackingTests : AbstractBaseValueTrackingTests
             childInfo:
             [
                 (16, "x") // |> return [|x|]; [Code.cs:13]
-            ]);
+            ], cancellationToken: TestContext.Current.CancellationToken);
 
         items = await ValidateChildrenAsync(
             workspace,
@@ -967,9 +967,9 @@ public sealed class CSharpValueTrackingTests : AbstractBaseValueTrackingTests
             childInfo:
             [
                 (15, "0") // |> var x = [|0|]; [Code.cs:12]
-            ]);
+            ], cancellationToken: TestContext.Current.CancellationToken);
 
-        await ValidateChildrenEmptyAsync(workspace, items.Single());
+        await ValidateChildrenEmptyAsync(workspace, items.Single(), TestContext.Current.CancellationToken);
     }
 
     [Theory, CombinatorialData]
@@ -1011,7 +1011,7 @@ public sealed class CSharpValueTrackingTests : AbstractBaseValueTrackingTests
             itemInfo:
             [
                 (6, "x") // |> Console.Write([|x|]); [Code.cs:7]
-            ]);
+            ], cancellationToken: TestContext.Current.CancellationToken);
 
         items = await ValidateChildrenAsync(
             workspace,
@@ -1020,9 +1020,9 @@ public sealed class CSharpValueTrackingTests : AbstractBaseValueTrackingTests
             [
                 (8, "1"),      // |> x += 1; [Codec.s:8]
                 (5, "GetM()"), // |> int x = [|GetM()|] [Code.cs:5]
-            ]);
+            ], cancellationToken: TestContext.Current.CancellationToken);
 
-        await ValidateChildrenEmptyAsync(workspace, items[0]);
+        await ValidateChildrenEmptyAsync(workspace, items[0], TestContext.Current.CancellationToken);
 
         items = await ValidateChildrenAsync(
             workspace,
@@ -1030,7 +1030,7 @@ public sealed class CSharpValueTrackingTests : AbstractBaseValueTrackingTests
             childInfo:
             [
                 (16, "x") // |> return [|x|]; [Code.cs:13]
-            ]);
+            ], cancellationToken: TestContext.Current.CancellationToken);
 
         items = await ValidateChildrenAsync(
             workspace,
@@ -1038,9 +1038,9 @@ public sealed class CSharpValueTrackingTests : AbstractBaseValueTrackingTests
             childInfo:
             [
                 (15, "0") // |> var x = [|0|]; [Code.cs:12]
-            ]);
+            ], cancellationToken: TestContext.Current.CancellationToken);
 
-        await ValidateChildrenEmptyAsync(workspace, items.Single());
+        await ValidateChildrenEmptyAsync(workspace, items.Single(), TestContext.Current.CancellationToken);
     }
 
     [Theory, CombinatorialData]
@@ -1075,7 +1075,7 @@ public sealed class CSharpValueTrackingTests : AbstractBaseValueTrackingTests
             itemInfo:
             [
                 (3, "string key") // |>public int this[[|string key|]] => 0; [Code.cs:4]
-            ]);
+            ], cancellationToken: TestContext.Current.CancellationToken);
 
         items = await ValidateChildrenAsync(
             workspace,
@@ -1092,12 +1092,12 @@ public sealed class CSharpValueTrackingTests : AbstractBaseValueTrackingTests
                 (7, """
                 "test"
                 """),   // var assignedVariable = this[[|"test"|]]; [Code.cs:7]
-            ]);
+            ], cancellationToken: TestContext.Current.CancellationToken);
 
-        await ValidateChildrenEmptyAsync(workspace, items[0]);
-        await ValidateChildrenEmptyAsync(workspace, items[1]);
-        await ValidateChildrenEmptyAsync(workspace, items[2]);
-        await ValidateChildrenEmptyAsync(workspace, items[3]);
+        await ValidateChildrenEmptyAsync(workspace, items[0], TestContext.Current.CancellationToken);
+        await ValidateChildrenEmptyAsync(workspace, items[1], TestContext.Current.CancellationToken);
+        await ValidateChildrenEmptyAsync(workspace, items[2], TestContext.Current.CancellationToken);
+        await ValidateChildrenEmptyAsync(workspace, items[3], TestContext.Current.CancellationToken);
     }
 
     [Theory, CombinatorialData]
@@ -1133,7 +1133,7 @@ public sealed class CSharpValueTrackingTests : AbstractBaseValueTrackingTests
             itemInfo:
             [
                 (9, "value") // _i = [|value|]; [Code.cs:9]
-            ]);
+            ], cancellationToken: TestContext.Current.CancellationToken);
 
         items = await ValidateChildrenAsync(
             workspace,
@@ -1141,8 +1141,8 @@ public sealed class CSharpValueTrackingTests : AbstractBaseValueTrackingTests
             childInfo:
             [
                 (15, "5") // localTest.I = [|5|]; [Code.cs:15]
-            ]);
+            ], cancellationToken: TestContext.Current.CancellationToken);
 
-        await ValidateChildrenEmptyAsync(workspace, items.Single());
+        await ValidateChildrenEmptyAsync(workspace, items.Single(), TestContext.Current.CancellationToken);
     }
 }

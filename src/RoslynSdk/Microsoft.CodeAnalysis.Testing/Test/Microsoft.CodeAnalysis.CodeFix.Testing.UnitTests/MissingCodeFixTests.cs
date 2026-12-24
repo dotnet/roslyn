@@ -44,7 +44,7 @@ namespace Microsoft.CodeAnalysis.Testing
                 TestCode = testCode,
                 ExpectedDiagnostics = { expected },
                 FixedState = { InheritanceMode = StateInheritanceMode.AutoInheritAll },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
 
             // Test through the verifier
             await Verify<CodeFixNotOfferedProvider>.VerifyCodeFixAsync(testCode, expected, testCode);
@@ -76,7 +76,7 @@ namespace Microsoft.CodeAnalysis.Testing
                     TestCode = testCode,
                     ExpectedDiagnostics = { expected },
                     FixedState = { InheritanceMode = StateInheritanceMode.AutoInheritAll },
-                }.RunAsync();
+                }.RunAsync(TestContext.Current.CancellationToken);
             });
 
             Assert.Equal(
@@ -125,7 +125,7 @@ namespace Microsoft.CodeAnalysis.Testing
                 FixedState = { InheritanceMode = StateInheritanceMode.AutoInheritAll },
                 NumberOfIncrementalIterations = 1,
                 NumberOfFixAllIterations = 1,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
 
             // Test through the verifier
             await Verify<CodeFixNotOfferedProvider>.VerifyCodeFixAsync(testCode, expected, testCode);
@@ -159,7 +159,7 @@ namespace Microsoft.CodeAnalysis.Testing
                     FixedState = { InheritanceMode = StateInheritanceMode.AutoInheritAll },
                     NumberOfIncrementalIterations = 1,
                     NumberOfFixAllIterations = 1,
-                }.RunAsync();
+                }.RunAsync(TestContext.Current.CancellationToken);
             });
 
             Assert.Equal(

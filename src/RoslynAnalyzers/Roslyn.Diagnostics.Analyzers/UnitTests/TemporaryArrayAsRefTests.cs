@@ -79,7 +79,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
             {
                 LanguageVersion = CSharpLanguageVersion.CSharp9,
                 TestCode = code,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -105,7 +105,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
             {
                 LanguageVersion = VisualBasicLanguageVersion.VisualBasic16,
                 TestCode = code,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -132,7 +132,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
             {
                 LanguageVersion = CSharpLanguageVersion.CSharp9,
                 TestCode = code,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -159,7 +159,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
             {
                 LanguageVersion = CSharpLanguageVersion.CSharp9,
                 TestCode = code,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -184,7 +184,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
             {
                 LanguageVersion = VisualBasicLanguageVersion.VisualBasic16,
                 TestCode = code,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
     }
 }

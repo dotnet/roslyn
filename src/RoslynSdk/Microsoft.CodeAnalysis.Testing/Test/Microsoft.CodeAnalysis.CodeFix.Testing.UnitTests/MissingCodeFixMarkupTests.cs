@@ -42,7 +42,7 @@ namespace Microsoft.CodeAnalysis.Testing
             {
                 TestCode = testCode,
                 FixedState = { MarkupHandling = MarkupMode.Allow },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
 
             // Test through the verifier
             await Verify<CodeFixNotOfferedProvider>.VerifyCodeFixAsync(testCode, testCode);
@@ -72,7 +72,7 @@ namespace Microsoft.CodeAnalysis.Testing
                 {
                     TestCode = testCode,
                     FixedState = { MarkupHandling = MarkupMode.Allow },
-                }.RunAsync();
+                }.RunAsync(TestContext.Current.CancellationToken);
             });
 
             Assert.Equal(
@@ -119,7 +119,7 @@ namespace Microsoft.CodeAnalysis.Testing
                 FixedState = { MarkupHandling = MarkupMode.Allow },
                 NumberOfIncrementalIterations = 1,
                 NumberOfFixAllIterations = 1,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
 
             // Test through the verifier
             await Verify<CodeFixNotOfferedProvider>.VerifyCodeFixAsync(testCode, testCode);
@@ -151,7 +151,7 @@ namespace Microsoft.CodeAnalysis.Testing
                     FixedState = { MarkupHandling = MarkupMode.Allow },
                     NumberOfIncrementalIterations = 1,
                     NumberOfFixAllIterations = 1,
-                }.RunAsync();
+                }.RunAsync(TestContext.Current.CancellationToken);
             });
 
             Assert.Equal(

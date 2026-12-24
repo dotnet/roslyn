@@ -32,15 +32,15 @@ public sealed class OnTheFlyDocsUtilitiesTests
         var solution = workspace.CurrentSolution;
         var document = solution.Projects.First().Documents.First();
 
-        var syntaxTree = await document.GetSyntaxTreeAsync();
-        var semanticModel = await document.GetSemanticModelAsync();
+        var syntaxTree = await document.GetSyntaxTreeAsync(TestContext.Current.CancellationToken);
+        var semanticModel = await document.GetSemanticModelAsync(TestContext.Current.CancellationToken);
 
-        var methodDeclaration = syntaxTree!.GetRoot()
+        var methodDeclaration = syntaxTree!.GetRoot(TestContext.Current.CancellationToken)
             .DescendantNodes()
             .OfType<MethodDeclarationSyntax>()
             .First();
 
-        var methodSymbol = semanticModel!.GetDeclaredSymbol(methodDeclaration);
+        var methodSymbol = semanticModel!.GetDeclaredSymbol(methodDeclaration, cancellationToken: TestContext.Current.CancellationToken);
 
         var result = OnTheFlyDocsUtilities.GetAdditionalOnTheFlyDocsContext(solution, methodSymbol!);
         Assert.True(result.All(item => item == null));
@@ -68,15 +68,15 @@ public sealed class OnTheFlyDocsUtilitiesTests
         var solution = workspace.CurrentSolution;
         var document = solution.Projects.First().Documents.First();
 
-        var syntaxTree = await document.GetSyntaxTreeAsync();
-        var semanticModel = await document.GetSemanticModelAsync();
+        var syntaxTree = await document.GetSyntaxTreeAsync(TestContext.Current.CancellationToken);
+        var semanticModel = await document.GetSemanticModelAsync(TestContext.Current.CancellationToken);
 
-        var methodDeclaration = syntaxTree!.GetRoot()
+        var methodDeclaration = syntaxTree!.GetRoot(TestContext.Current.CancellationToken)
             .DescendantNodes()
             .OfType<MethodDeclarationSyntax>()
             .First();
 
-        var methodSymbol = semanticModel!.GetDeclaredSymbol(methodDeclaration);
+        var methodSymbol = semanticModel!.GetDeclaredSymbol(methodDeclaration, cancellationToken: TestContext.Current.CancellationToken);
 
         var result = OnTheFlyDocsUtilities.GetAdditionalOnTheFlyDocsContext(solution, methodSymbol!);
         Assert.NotNull(result.First());
@@ -114,15 +114,15 @@ public sealed class OnTheFlyDocsUtilitiesTests
         var solution = workspace.CurrentSolution;
         var document = solution.Projects.First().Documents.First();
 
-        var syntaxTree = await document.GetSyntaxTreeAsync();
-        var semanticModel = await document.GetSemanticModelAsync();
+        var syntaxTree = await document.GetSyntaxTreeAsync(TestContext.Current.CancellationToken);
+        var semanticModel = await document.GetSemanticModelAsync(TestContext.Current.CancellationToken);
 
-        var methodInvocation = syntaxTree!.GetRoot()
+        var methodInvocation = syntaxTree!.GetRoot(TestContext.Current.CancellationToken)
             .DescendantNodes()
             .OfType<InvocationExpressionSyntax>()
             .First();
 
-        var methodSymbol = semanticModel!.GetSymbolInfo(methodInvocation).Symbol;
+        var methodSymbol = semanticModel!.GetSymbolInfo(methodInvocation, cancellationToken: TestContext.Current.CancellationToken).Symbol;
 
         var result = OnTheFlyDocsUtilities.GetAdditionalOnTheFlyDocsContext(solution, methodSymbol!);
         Assert.True(result.All(item => item is not null));

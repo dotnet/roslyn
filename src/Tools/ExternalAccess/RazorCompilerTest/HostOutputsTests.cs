@@ -35,7 +35,7 @@ namespace Microsoft.CodeAnalysis.ExternalAccess.RazorCompiler.UnitTests
             });
 
             GeneratorDriver driver = CSharpGeneratorDriver.Create(new[] { generator.AsSourceGenerator() }, parseOptions: parseOptions);
-            driver = driver.RunGenerators(compilation);
+            driver = driver.RunGenerators(compilation, TestContext.Current.CancellationToken);
 
             var result = driver.GetRunResult().Results.Single();
             Assert.Empty(result.Diagnostics);

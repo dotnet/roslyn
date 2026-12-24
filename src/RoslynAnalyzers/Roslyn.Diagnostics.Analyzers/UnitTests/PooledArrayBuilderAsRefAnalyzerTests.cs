@@ -53,7 +53,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
             {
                 LanguageVersion = LanguageVersion.CSharp9,
                 TestCode = code,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -79,7 +79,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
             {
                 LanguageVersion = LanguageVersion.CSharp9,
                 TestCode = code,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -105,7 +105,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
             {
                 LanguageVersion = LanguageVersion.CSharp9,
                 TestCode = code,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
     }
 }

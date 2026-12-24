@@ -52,7 +52,7 @@ public sealed class DiagnosticAnalyzerDriverTests
 
         var document = workspace.CurrentSolution.Projects.Single().Documents.Single();
         AccessSupportedDiagnostics(analyzer);
-        await DiagnosticProviderTestUtilities.GetAllDiagnosticsAsync(workspace, document, new TextSpan(0, document.GetTextAsync().Result.Length));
+        await DiagnosticProviderTestUtilities.GetAllDiagnosticsAsync(workspace, document, new TextSpan(0, document.GetTextAsync(TestContext.Current.CancellationToken).Result.Length));
         analyzer.VerifyAllAnalyzerMembersWereCalled();
         analyzer.VerifyAnalyzeSymbolCalledForAllSymbolKinds();
         analyzer.VerifyAnalyzeNodeCalledForAllSyntaxKinds([]);
@@ -80,7 +80,7 @@ public sealed class DiagnosticAnalyzerDriverTests
             ideEngineWorkspace.TryApplyChanges(ideEngineWorkspace.CurrentSolution.WithAnalyzerReferences([analyzerReference]));
 
             var ideEngineDocument = ideEngineWorkspace.CurrentSolution.Projects.Single().Documents.Single();
-            await DiagnosticProviderTestUtilities.GetAllDiagnosticsAsync(ideEngineWorkspace, ideEngineDocument, new TextSpan(0, ideEngineDocument.GetTextAsync().Result.Length));
+            await DiagnosticProviderTestUtilities.GetAllDiagnosticsAsync(ideEngineWorkspace, ideEngineDocument, new TextSpan(0, ideEngineDocument.GetTextAsync(TestContext.Current.CancellationToken).Result.Length));
             foreach (var method in methodNames)
             {
                 Assert.False(ideEngineAnalyzer.CallLog.Any(e => e.CallerName == method && e.MethodKind == MethodKind.DelegateInvoke && e.ReturnsVoid));
@@ -93,7 +93,7 @@ public sealed class DiagnosticAnalyzerDriverTests
         var compilerEngineAnalyzer = new CSharpTrackingDiagnosticAnalyzer();
         using var compilerEngineWorkspace = EditorTestWorkspace.CreateCSharp(source, composition: s_compositionWithMockDiagnosticUpdateSourceRegistrationService);
         var compilerEngineCompilation = (CSharpCompilation)compilerEngineWorkspace.CurrentSolution.Projects.Single().GetRequiredCompilationAsync(CancellationToken.None).Result;
-        compilerEngineCompilation.GetAnalyzerDiagnostics([compilerEngineAnalyzer]);
+        compilerEngineCompilation.GetAnalyzerDiagnostics([compilerEngineAnalyzer], cancellationToken: TestContext.Current.CancellationToken);
         foreach (var method in methodNames)
         {
             Assert.False(compilerEngineAnalyzer.CallLog.Any(e => e.CallerName == method && e.MethodKind == MethodKind.DelegateInvoke && e.ReturnsVoid));
@@ -159,10 +159,10 @@ public sealed class DiagnosticAnalyzerDriverTests
 
         workspace.TryApplyChanges(workspace.CurrentSolution
             .WithAnalyzerReferences([analyzerReference])
-            .AddAdditionalDocument(additionalDocId, "add.config", additionalText.GetText()!));
+            .AddAdditionalDocument(additionalDocId, "add.config", additionalText.GetText(TestContext.Current.CancellationToken)!));
 
         var sourceDocument = workspace.CurrentSolution.Projects.Single().Documents.Single();
-        await DiagnosticProviderTestUtilities.GetAllDiagnosticsAsync(workspace, sourceDocument, new TextSpan(0, sourceDocument.GetTextAsync().Result.Length));
+        await DiagnosticProviderTestUtilities.GetAllDiagnosticsAsync(workspace, sourceDocument, new TextSpan(0, sourceDocument.GetTextAsync(TestContext.Current.CancellationToken).Result.Length));
         analyzer.VerifyAnalyzerOptions();
     }
 
@@ -192,7 +192,7 @@ public sealed class DiagnosticAnalyzerDriverTests
         workspace.TryApplyChanges(workspace.CurrentSolution.WithAnalyzerReferences([analyzerReference]));
 
         var ideEngineDocument = workspace.CurrentSolution.Projects.Single().Documents.Single();
-        var diagnostics = await DiagnosticProviderTestUtilities.GetAllDiagnosticsAsync(workspace, ideEngineDocument, new TextSpan(0, ideEngineDocument.GetTextAsync().Result.Length));
+        var diagnostics = await DiagnosticProviderTestUtilities.GetAllDiagnosticsAsync(workspace, ideEngineDocument, new TextSpan(0, ideEngineDocument.GetTextAsync(TestContext.Current.CancellationToken).Result.Length));
 
         var diagnosticsFromAnalyzer = diagnostics.Where(d => d.Id == "SyntaxDiagnostic");
 
@@ -248,7 +248,7 @@ public sealed class DiagnosticAnalyzerDriverTests
             ideEngineWorkspace.TryApplyChanges(ideEngineWorkspace.CurrentSolution.WithAnalyzerReferences([analyzerReference]));
 
             var ideEngineDocument = ideEngineWorkspace.CurrentSolution.Projects.Single().Documents.Single();
-            var diagnostics = await DiagnosticProviderTestUtilities.GetAllDiagnosticsAsync(ideEngineWorkspace, ideEngineDocument, new TextSpan(0, ideEngineDocument.GetTextAsync().Result.Length));
+            var diagnostics = await DiagnosticProviderTestUtilities.GetAllDiagnosticsAsync(ideEngineWorkspace, ideEngineDocument, new TextSpan(0, ideEngineDocument.GetTextAsync(TestContext.Current.CancellationToken).Result.Length));
             var diagnosticsFromAnalyzer = diagnostics.Where(d => d.Id == CodeBlockAnalyzerFactory.Descriptor.Id);
             Assert.Equal(2, diagnosticsFromAnalyzer.Count());
         }
@@ -267,7 +267,7 @@ public sealed class DiagnosticAnalyzerDriverTests
         using (var compilerEngineWorkspace = EditorTestWorkspace.CreateCSharp(source, composition: s_compositionWithMockDiagnosticUpdateSourceRegistrationService))
         {
             var compilerEngineCompilation = (CSharpCompilation)compilerEngineWorkspace.CurrentSolution.Projects.Single().GetRequiredCompilationAsync(CancellationToken.None).Result;
-            var diagnostics = compilerEngineCompilation.GetAnalyzerDiagnostics([analyzer]);
+            var diagnostics = compilerEngineCompilation.GetAnalyzerDiagnostics([analyzer], cancellationToken: TestContext.Current.CancellationToken);
             var diagnosticsFromAnalyzer = diagnostics.Where(d => d.Id == CodeBlockAnalyzerFactory.Descriptor.Id);
             Assert.Equal(4, diagnosticsFromAnalyzer.Count());
         }
@@ -327,7 +327,7 @@ public sealed class DiagnosticAnalyzerDriverTests
         using var compilerEngineWorkspace = EditorTestWorkspace.CreateCSharp(source);
         var compilerEngineCompilation = (CSharpCompilation)(await compilerEngineWorkspace.CurrentSolution.Projects.Single().GetRequiredCompilationAsync(CancellationToken.None));
 
-        var diagnostics = compilerEngineCompilation.GetAnalyzerDiagnostics([analyzer]);
+        var diagnostics = compilerEngineCompilation.GetAnalyzerDiagnostics([analyzer], cancellationToken: TestContext.Current.CancellationToken);
         AssertEx.Any(diagnostics, d => d.Id == DiagnosticAnalyzerService.AnalyzerExceptionDiagnosticId);
     }
 

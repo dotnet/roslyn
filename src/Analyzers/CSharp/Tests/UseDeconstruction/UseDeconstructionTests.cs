@@ -512,7 +512,7 @@ public sealed class UseDeconstructionTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp7_1
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithDefaultExpressionInitializer()
@@ -759,7 +759,7 @@ public sealed class UseDeconstructionTests
                 }
                 """,
             CodeActionValidationMode = Testing.CodeActionValidationMode.None
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/42770")]
     public Task TestPreserveAwait()
@@ -812,7 +812,7 @@ public sealed class UseDeconstructionTests
                 }
                 """,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net60
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/66994")]
     public Task TestTopLevelDeconstruct1()
@@ -832,7 +832,7 @@ public sealed class UseDeconstructionTests
                 OutputKind = OutputKind.ConsoleApplication
             },
             LanguageVersion = LanguageVersion.CSharp9
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/66994")]
     public Task TestTopLevelDeconstruct2()
@@ -865,5 +865,5 @@ public sealed class UseDeconstructionTests
                 OutputKind = OutputKind.ConsoleApplication
             },
             LanguageVersion = LanguageVersion.CSharp9
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 }

@@ -95,7 +95,7 @@ public class CompilationTagHelperFeatureTest
         var feature = engine.Engine.GetFeatures<CompilationTagHelperFeature>().First();
 
         // Act
-        var result = feature.GetTagHelpers();
+        var result = feature.GetTagHelpers(TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Empty(result);
@@ -138,7 +138,7 @@ public class CompilationTagHelperFeatureTest
         var feature = engine.Engine.GetFeatures<CompilationTagHelperFeature>().First();
 
         // Act
-        var result = feature.GetTagHelpers();
+        var result = feature.GetTagHelpers(TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Empty(result);

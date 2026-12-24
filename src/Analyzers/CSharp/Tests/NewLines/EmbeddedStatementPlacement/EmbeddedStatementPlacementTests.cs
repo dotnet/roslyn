@@ -33,7 +33,7 @@ public sealed class EmbeddedStatementPlacementTests
             }
             """,
             Options = { { CSharpCodeStyleOptions.AllowEmbeddedStatementsOnSameLine, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task ErrorOnNonWrappedIfStatement()
@@ -59,7 +59,7 @@ public sealed class EmbeddedStatementPlacementTests
             }
             """,
             Options = { { CSharpCodeStyleOptions.AllowEmbeddedStatementsOnSameLine, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task NoErrorOnNonWrappedIfStatement_WhenOptionDisabled()
@@ -75,7 +75,7 @@ public sealed class EmbeddedStatementPlacementTests
             }
             """,
             Options = { { CSharpCodeStyleOptions.AllowEmbeddedStatementsOnSameLine, true, NotificationOption2.Suggestion } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task NotOnElseIf()
@@ -94,7 +94,7 @@ public sealed class EmbeddedStatementPlacementTests
             }
             """,
             Options = { { CSharpCodeStyleOptions.AllowEmbeddedStatementsOnSameLine, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task ErrorOnElseWithNonIfStatementOnSameLine()
@@ -124,7 +124,7 @@ public sealed class EmbeddedStatementPlacementTests
             }
             """,
             Options = { { CSharpCodeStyleOptions.AllowEmbeddedStatementsOnSameLine, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task ErrorOnIfWithSingleLineBlock()
@@ -152,7 +152,7 @@ public sealed class EmbeddedStatementPlacementTests
             }
             """,
             Options = { { CSharpCodeStyleOptions.AllowEmbeddedStatementsOnSameLine, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task NoWrappingForMemberOrLambdaBlock()
@@ -178,7 +178,7 @@ public sealed class EmbeddedStatementPlacementTests
             }
             """,
             Options = { { CSharpCodeStyleOptions.AllowEmbeddedStatementsOnSameLine, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task WrappingForLocalFunction()
@@ -206,7 +206,7 @@ public sealed class EmbeddedStatementPlacementTests
             }
             """,
             Options = { { CSharpCodeStyleOptions.AllowEmbeddedStatementsOnSameLine, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task ErrorOnNonWrappedIfStatementWithEmptyBlock()
@@ -233,7 +233,7 @@ public sealed class EmbeddedStatementPlacementTests
             }
             """,
             Options = { { CSharpCodeStyleOptions.AllowEmbeddedStatementsOnSameLine, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task WrapLambdaWithNestedStatement()
@@ -266,7 +266,7 @@ public sealed class EmbeddedStatementPlacementTests
             }
             """,
             Options = { { CSharpCodeStyleOptions.AllowEmbeddedStatementsOnSameLine, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task FixAll1()
@@ -295,7 +295,7 @@ public sealed class EmbeddedStatementPlacementTests
             }
             """,
             Options = { { CSharpCodeStyleOptions.AllowEmbeddedStatementsOnSameLine, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/66017")]
     public Task SwitchFollowedByEmptyStatement()
@@ -326,5 +326,5 @@ public sealed class EmbeddedStatementPlacementTests
             }
             """,
             Options = { { CSharpCodeStyleOptions.AllowEmbeddedStatementsOnSameLine, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 }

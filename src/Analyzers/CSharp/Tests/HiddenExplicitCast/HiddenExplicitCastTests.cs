@@ -56,7 +56,7 @@ public sealed class HiddenExplicitCastTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNullableAndUserDefined()
@@ -94,7 +94,7 @@ public sealed class HiddenExplicitCastTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNumericAndUserDefined()
@@ -128,7 +128,7 @@ public sealed class HiddenExplicitCastTests
                     public UnixTime M(long i) => (UnixTime)(int)i;
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestTopLevel()
@@ -154,7 +154,7 @@ public sealed class HiddenExplicitCastTests
                 """,
             LanguageVersion = LanguageVersion.CSharp10,
             TestState = { OutputKind = OutputKind.ConsoleApplication },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestArgument()
@@ -196,7 +196,7 @@ public sealed class HiddenExplicitCastTests
                     static void Goo(int i) { }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestAssignment()
@@ -236,7 +236,7 @@ public sealed class HiddenExplicitCastTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestReturn()
@@ -276,7 +276,7 @@ public sealed class HiddenExplicitCastTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestFieldInitializer()
@@ -304,7 +304,7 @@ public sealed class HiddenExplicitCastTests
                     int i = (int)(decimal?)new S();
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestPropertyInitializer()
@@ -332,7 +332,7 @@ public sealed class HiddenExplicitCastTests
                     int X => (int)(decimal?)new S();
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestUserDefinedToDouble_ThenDoubleToFloat()
@@ -368,7 +368,7 @@ public sealed class HiddenExplicitCastTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestUserDefinedToLong_ThenLongToShort()
@@ -396,7 +396,7 @@ public sealed class HiddenExplicitCastTests
                     short M(BigNumber b) => (short)(long)b;
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestUserDefinedToDecimal_ThenDecimalToInt()
@@ -424,7 +424,7 @@ public sealed class HiddenExplicitCastTests
                     int M(Money m) => (int)(decimal)m;
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestUserDefinedToBaseClass_ThenBaseToDerived()
@@ -458,7 +458,7 @@ public sealed class HiddenExplicitCastTests
                     Dog M(AnimalFactory f) => (Dog)(Animal)f;
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestUserDefinedToGrandparent_ThenGrandparentToGrandchild()
@@ -494,7 +494,7 @@ public sealed class HiddenExplicitCastTests
                     Child M(Wrapper w) => (Child)(GrandParent)w;
                 }
                 """,
-           }.RunAsync();
+           }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestUserDefinedToNullableInt_ThenNullableIntToInt()
@@ -522,7 +522,7 @@ public sealed class HiddenExplicitCastTests
                     int M(OptionalNumber o) => (int)(int?)o;
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestUserDefinedToNullableLong_ThenNullableLongToShort()
@@ -550,7 +550,7 @@ public sealed class HiddenExplicitCastTests
                     short M(LargeOptional l) => (short)(long?)l;
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNullableSourceToUserDefinedFromInt()
@@ -578,7 +578,7 @@ public sealed class HiddenExplicitCastTests
                     Target M(long? l) => (Target)(int)l;
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestUserDefinedToNullableDouble_ThenToFloat()
@@ -606,7 +606,7 @@ public sealed class HiddenExplicitCastTests
                     float M(PreciseValue p) => (float)(double?)p;
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInArrayInitializer()
@@ -634,7 +634,7 @@ public sealed class HiddenExplicitCastTests
                     int[] M(Value v) => new int[] { (int)(long)v };
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInConditionalExpression()
@@ -662,7 +662,7 @@ public sealed class HiddenExplicitCastTests
                     int M(Value v, bool b) => b ? (int)(long)v : 0;
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInInterpolatedString()
@@ -690,7 +690,7 @@ public sealed class HiddenExplicitCastTests
                     string M(Value v) => $"Result: {(int)(double)v}";
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInLambdaExpression()
@@ -722,7 +722,7 @@ public sealed class HiddenExplicitCastTests
                     Func<Value, int> M() => v => (int)(long)v;
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInObjectInitializer()
@@ -760,7 +760,7 @@ public sealed class HiddenExplicitCastTests
                     Target M(Value v) => new Target { Number = (int)(long)v };
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInSwitchExpression()
@@ -796,7 +796,7 @@ public sealed class HiddenExplicitCastTests
                     };
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInCollectionInitializer()
@@ -828,7 +828,7 @@ public sealed class HiddenExplicitCastTests
                     List<int> M(Value v) => new List<int> { (int)(long)v };
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInLinqSelect()
@@ -862,7 +862,7 @@ public sealed class HiddenExplicitCastTests
                     IEnumerable<int> M(IEnumerable<Value> values) => values.Select(v => (int)(long)v);
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInTupleLiteral()
@@ -890,7 +890,7 @@ public sealed class HiddenExplicitCastTests
                         (int, int) M(Value v) => ((int)(long)v, 0);
                     }
                     """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInForLoopInitializer()
@@ -924,7 +924,7 @@ public sealed class HiddenExplicitCastTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInYieldReturn()
@@ -962,7 +962,7 @@ public sealed class HiddenExplicitCastTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInCheckedExpression()
@@ -990,7 +990,7 @@ public sealed class HiddenExplicitCastTests
                     int M(Value v) => checked((int)(long)v);
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInUncheckedExpression()
@@ -1018,7 +1018,7 @@ public sealed class HiddenExplicitCastTests
                     int M(Value v) => unchecked((int)(long)v);
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInBinaryExpression()
@@ -1046,7 +1046,7 @@ public sealed class HiddenExplicitCastTests
                     int M(Value v) => (int)(long)v + 1;
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInComparisonExpression()
@@ -1074,7 +1074,7 @@ public sealed class HiddenExplicitCastTests
                     bool M(Value v) => (int)(long)v > 5;
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInArrayIndex()
@@ -1102,7 +1102,7 @@ public sealed class HiddenExplicitCastTests
                     int M(Value v, int[] arr) => arr[(int)(long)v];
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInNullCoalescingExpression()
@@ -1130,7 +1130,7 @@ public sealed class HiddenExplicitCastTests
                     int M(Value v) => (int?)(long?)v ?? 0;
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInDiscard()
@@ -1164,7 +1164,7 @@ public sealed class HiddenExplicitCastTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInConstructorArgument()
@@ -1202,7 +1202,7 @@ public sealed class HiddenExplicitCastTests
                     Target M(Value v) => new Target((int)(long)v);
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInIndexerArgument()
@@ -1234,7 +1234,7 @@ public sealed class HiddenExplicitCastTests
                     string M(Value v, Dictionary<int, string> dict) => dict[(int)(long)v];
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInStringConcatenation()
@@ -1262,7 +1262,7 @@ public sealed class HiddenExplicitCastTests
                     string M(Value v) => "Value: " + (int)(long)v;
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInRangeExpression()
@@ -1295,7 +1295,7 @@ public sealed class HiddenExplicitCastTests
                 }
                 """,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net90,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInQueryExpression()
@@ -1333,7 +1333,7 @@ public sealed class HiddenExplicitCastTests
                         select (int)(long)v;
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInParenthesizedExpression()
@@ -1361,7 +1361,7 @@ public sealed class HiddenExplicitCastTests
                     int M(Value v) => ((int)(long)v);
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInThrowExpression()
@@ -1403,7 +1403,7 @@ public sealed class HiddenExplicitCastTests
                     void M(Value v) => throw new MyException((int)(long)v);
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInAwaitExpression()
@@ -1435,7 +1435,7 @@ public sealed class HiddenExplicitCastTests
                     async Task<int> M(Value v) => await Task.FromResult((int)(long)v);
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInNestedCast()
@@ -1463,7 +1463,7 @@ public sealed class HiddenExplicitCastTests
                     object M(Value v) => (object)(int)(long)v;
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInWhileCondition()
@@ -1497,7 +1497,7 @@ public sealed class HiddenExplicitCastTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInIfCondition()
@@ -1531,7 +1531,7 @@ public sealed class HiddenExplicitCastTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInSwitchStatement()
@@ -1573,7 +1573,7 @@ public sealed class HiddenExplicitCastTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInLocalFunctionReturn()
@@ -1607,7 +1607,7 @@ public sealed class HiddenExplicitCastTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInUsingDeclaration()
@@ -1647,5 +1647,5 @@ public sealed class HiddenExplicitCastTests
                     }
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 }

@@ -23,7 +23,7 @@ public sealed class ConsecutiveBracePlacementTests
         {
             TestCode = @"class C { void M() { }}",
             Options = { { CSharpCodeStyleOptions.AllowBlankLinesBetweenConsecutiveBraces, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task NotForBracesOnSameLineWithSpace()
@@ -31,7 +31,7 @@ public sealed class ConsecutiveBracePlacementTests
         {
             TestCode = @"class C { void M() { } }",
             Options = { { CSharpCodeStyleOptions.AllowBlankLinesBetweenConsecutiveBraces, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task NotForBracesOnSameLineWithComment()
@@ -39,7 +39,7 @@ public sealed class ConsecutiveBracePlacementTests
         {
             TestCode = @"class C { void M() { }/*goo*/}",
             Options = { { CSharpCodeStyleOptions.AllowBlankLinesBetweenConsecutiveBraces, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task NotForBracesOnSameLineWithCommentAndSpaces()
@@ -47,7 +47,7 @@ public sealed class ConsecutiveBracePlacementTests
         {
             TestCode = @"class C { void M() { } /*goo*/ }",
             Options = { { CSharpCodeStyleOptions.AllowBlankLinesBetweenConsecutiveBraces, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task NotForBracesOnSubsequentLines_TopLevel()
@@ -62,7 +62,7 @@ public sealed class ConsecutiveBracePlacementTests
             }
             """,
             Options = { { CSharpCodeStyleOptions.AllowBlankLinesBetweenConsecutiveBraces, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task NotForBracesOnSubsequentLinesWithComment1_TopLevel()
@@ -77,7 +77,7 @@ public sealed class ConsecutiveBracePlacementTests
             }
             """,
             Options = { { CSharpCodeStyleOptions.AllowBlankLinesBetweenConsecutiveBraces, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task NotForBracesOnSubsequentLinesWithComment2_TopLevel()
@@ -92,7 +92,7 @@ public sealed class ConsecutiveBracePlacementTests
             }
             """,
             Options = { { CSharpCodeStyleOptions.AllowBlankLinesBetweenConsecutiveBraces, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task NotForBracesOnSubsequentLinesIndented()
@@ -110,7 +110,7 @@ public sealed class ConsecutiveBracePlacementTests
             }
             """,
             Options = { { CSharpCodeStyleOptions.AllowBlankLinesBetweenConsecutiveBraces, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task NotForBracesOnSubsequentLinesIndentedWithComment1()
@@ -128,7 +128,7 @@ public sealed class ConsecutiveBracePlacementTests
             }
             """,
             Options = { { CSharpCodeStyleOptions.AllowBlankLinesBetweenConsecutiveBraces, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task NotForBracesOnSubsequentLinesIndentedWithComment2()
@@ -146,7 +146,7 @@ public sealed class ConsecutiveBracePlacementTests
             }
             """,
             Options = { { CSharpCodeStyleOptions.AllowBlankLinesBetweenConsecutiveBraces, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task NotForBracesWithBlankLinesIfCommentBetween1_TopLevel()
@@ -164,7 +164,7 @@ public sealed class ConsecutiveBracePlacementTests
             }
             """,
             Options = { { CSharpCodeStyleOptions.AllowBlankLinesBetweenConsecutiveBraces, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task NotForBracesWithBlankLinesIfCommentBetween2_TopLevel()
@@ -182,7 +182,7 @@ public sealed class ConsecutiveBracePlacementTests
             }
             """,
             Options = { { CSharpCodeStyleOptions.AllowBlankLinesBetweenConsecutiveBraces, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task NotForBracesWithBlankLinesIfDirectiveBetween1_TopLeve()
@@ -201,7 +201,7 @@ public sealed class ConsecutiveBracePlacementTests
             """,
             LanguageVersion = Microsoft.CodeAnalysis.CSharp.LanguageVersion.CSharp8,
             Options = { { CSharpCodeStyleOptions.AllowBlankLinesBetweenConsecutiveBraces, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task NotForBracesWithBlankLinesIfCommentBetween1_Nested()
@@ -222,7 +222,7 @@ public sealed class ConsecutiveBracePlacementTests
             }
             """,
             Options = { { CSharpCodeStyleOptions.AllowBlankLinesBetweenConsecutiveBraces, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task NotForBracesWithBlankLinesIfCommentBetween2_Nested()
@@ -243,7 +243,7 @@ public sealed class ConsecutiveBracePlacementTests
             }
             """,
             Options = { { CSharpCodeStyleOptions.AllowBlankLinesBetweenConsecutiveBraces, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task NotForBracesWithBlankLinesIfDirectiveBetween_Nested()
@@ -265,7 +265,7 @@ public sealed class ConsecutiveBracePlacementTests
             """,
             LanguageVersion = Microsoft.CodeAnalysis.CSharp.LanguageVersion.CSharp8,
             Options = { { CSharpCodeStyleOptions.AllowBlankLinesBetweenConsecutiveBraces, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task OneBlankLineBetweenBraces_TopLevel()
@@ -289,7 +289,7 @@ public sealed class ConsecutiveBracePlacementTests
             }
             """,
             Options = { { CSharpCodeStyleOptions.AllowBlankLinesBetweenConsecutiveBraces, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task OneBlankLineBetweenBraces_TopLevel_OptionDisabled()
@@ -305,7 +305,7 @@ public sealed class ConsecutiveBracePlacementTests
             }
             """,
             Options = { { CSharpCodeStyleOptions.AllowBlankLinesBetweenConsecutiveBraces, CodeStyleOption2.TrueWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TwoBlankLinesBetweenBraces_TopLevel()
@@ -330,7 +330,7 @@ public sealed class ConsecutiveBracePlacementTests
             }
             """,
             Options = { { CSharpCodeStyleOptions.AllowBlankLinesBetweenConsecutiveBraces, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task ThreeBlankLinesBetweenBraces_TopLevel()
@@ -356,7 +356,7 @@ public sealed class ConsecutiveBracePlacementTests
             }
             """,
             Options = { { CSharpCodeStyleOptions.AllowBlankLinesBetweenConsecutiveBraces, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task BlankLinesBetweenBraces_LeadingComment_TopLevel()
@@ -382,7 +382,7 @@ public sealed class ConsecutiveBracePlacementTests
             /*comment*/}
             """,
             Options = { { CSharpCodeStyleOptions.AllowBlankLinesBetweenConsecutiveBraces, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task BlankLinesBetweenBraces_TrailingComment_TopLevel()
@@ -408,7 +408,7 @@ public sealed class ConsecutiveBracePlacementTests
             }
             """,
             Options = { { CSharpCodeStyleOptions.AllowBlankLinesBetweenConsecutiveBraces, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task OneBlankLineBetweenBraces_Nested()
@@ -438,7 +438,7 @@ public sealed class ConsecutiveBracePlacementTests
             }
             """,
             Options = { { CSharpCodeStyleOptions.AllowBlankLinesBetweenConsecutiveBraces, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TwoBlankLinesBetweenBraces_Nested()
@@ -469,7 +469,7 @@ public sealed class ConsecutiveBracePlacementTests
             }
             """,
             Options = { { CSharpCodeStyleOptions.AllowBlankLinesBetweenConsecutiveBraces, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task ThreeBlankLinesBetweenBraces_Nested()
@@ -501,7 +501,7 @@ public sealed class ConsecutiveBracePlacementTests
             }
             """,
             Options = { { CSharpCodeStyleOptions.AllowBlankLinesBetweenConsecutiveBraces, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task BlankLinesBetweenBraces_LeadingComment_Nested()
@@ -533,7 +533,7 @@ public sealed class ConsecutiveBracePlacementTests
             }
             """,
             Options = { { CSharpCodeStyleOptions.AllowBlankLinesBetweenConsecutiveBraces, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task BlankLinesBetweenBraces_TrailingComment_Nested()
@@ -565,7 +565,7 @@ public sealed class ConsecutiveBracePlacementTests
             }
             """,
             Options = { { CSharpCodeStyleOptions.AllowBlankLinesBetweenConsecutiveBraces, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task FixAll1()
@@ -596,7 +596,7 @@ public sealed class ConsecutiveBracePlacementTests
             }
             """,
             Options = { { CSharpCodeStyleOptions.AllowBlankLinesBetweenConsecutiveBraces, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task RealCode1()
@@ -636,7 +636,7 @@ public sealed class ConsecutiveBracePlacementTests
             """,
             LanguageVersion = Microsoft.CodeAnalysis.CSharp.LanguageVersion.CSharp8,
             Options = { { CSharpCodeStyleOptions.AllowBlankLinesBetweenConsecutiveBraces, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task RealCode2()
@@ -677,5 +677,5 @@ public sealed class ConsecutiveBracePlacementTests
             """,
             LanguageVersion = Microsoft.CodeAnalysis.CSharp.LanguageVersion.CSharp8,
             Options = { { CSharpCodeStyleOptions.AllowBlankLinesBetweenConsecutiveBraces, CodeStyleOption2.FalseWithSuggestionEnforcement } }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 }

@@ -299,10 +299,10 @@ public sealed class SolutionTests : TestBase
         var solution = workspace.CurrentSolution;
         var documentId = solution.Projects.Single().DocumentIds.Single();
 
-        var tree = CS.SyntaxFactory.ParseSyntaxTree("class NewClass {}");
-        Assert.Equal(SourceHashAlgorithm.Sha1, tree.GetText().ChecksumAlgorithm);
+        var tree = CS.SyntaxFactory.ParseSyntaxTree("class NewClass {}", cancellationToken: TestContext.Current.CancellationToken);
+        Assert.Equal(SourceHashAlgorithm.Sha1, tree.GetText(TestContext.Current.CancellationToken).ChecksumAlgorithm);
 
-        var root = tree.GetRoot();
+        var root = tree.GetRoot(TestContext.Current.CancellationToken);
 
         var newSolution1 = solution.WithDocumentSyntaxRoot(documentId, root, PreservationMode.PreserveIdentity);
         Assert.True(newSolution1.GetDocument(documentId)!.TryGetSyntaxRoot(out var actualRoot));
@@ -346,7 +346,7 @@ public sealed class SolutionTests : TestBase
                         .AddAnalyzerConfigDocument(DocumentId.CreateNewId(projectId), "editorcfg", SourceText.From("config"));
 
         var project = solution.GetProject(projectId)!;
-        var compilation = (await project.GetCompilationAsync())!;
+        var compilation = (await project.GetCompilationAsync(TestContext.Current.CancellationToken))!;
         var tree = compilation.SyntaxTrees.Single();
         var provider = compilation.Options.SyntaxTreeOptionsProvider!;
         Assert.Throws<ArgumentException>(() => provider.TryGetDiagnosticValue(tree, "CA1234", CancellationToken.None, out _));
@@ -446,10 +446,10 @@ public sealed class SolutionTests : TestBase
         var document1 = solution.GetRequiredDocument(documentId1);
         var document2 = solution.GetRequiredDocument(documentId2);
 
-        var text1 = await document1.GetTextAsync();
-        var text2 = await document2.GetTextAsync();
-        var version1 = await document1.GetTextVersionAsync();
-        var version2 = await document2.GetTextVersionAsync();
+        var text1 = await document1.GetTextAsync(TestContext.Current.CancellationToken);
+        var text2 = await document2.GetTextAsync(TestContext.Current.CancellationToken);
+        var version1 = await document1.GetTextVersionAsync(TestContext.Current.CancellationToken);
+        var version2 = await document2.GetTextVersionAsync(TestContext.Current.CancellationToken);
         var root1 = await document1.GetRequiredSyntaxRootAsync(CancellationToken.None);
         var root2 = await document2.GetRequiredSyntaxRootAsync(CancellationToken.None);
 
@@ -469,10 +469,10 @@ public sealed class SolutionTests : TestBase
         document1 = solution.GetRequiredDocument(documentId1);
         document2 = solution.GetRequiredDocument(documentId2);
 
-        text1 = await document1.GetTextAsync();
-        text2 = await document2.GetTextAsync();
-        version1 = await document1.GetTextVersionAsync();
-        version2 = await document2.GetTextVersionAsync();
+        text1 = await document1.GetTextAsync(TestContext.Current.CancellationToken);
+        text2 = await document2.GetTextAsync(TestContext.Current.CancellationToken);
+        version1 = await document1.GetTextVersionAsync(TestContext.Current.CancellationToken);
+        version2 = await document2.GetTextVersionAsync(TestContext.Current.CancellationToken);
         root1 = await document1.GetRequiredSyntaxRootAsync(CancellationToken.None);
         root2 = await document2.GetRequiredSyntaxRootAsync(CancellationToken.None);
 
@@ -490,10 +490,10 @@ public sealed class SolutionTests : TestBase
         document1 = solution.GetRequiredDocument(documentId1);
         document2 = solution.GetRequiredDocument(documentId2);
 
-        text1 = await document1.GetTextAsync();
-        text2 = await document2.GetTextAsync();
-        version1 = await document1.GetTextVersionAsync();
-        version2 = await document2.GetTextVersionAsync();
+        text1 = await document1.GetTextAsync(TestContext.Current.CancellationToken);
+        text2 = await document2.GetTextAsync(TestContext.Current.CancellationToken);
+        version1 = await document1.GetTextVersionAsync(TestContext.Current.CancellationToken);
+        version2 = await document2.GetTextVersionAsync(TestContext.Current.CancellationToken);
         root1 = await document1.GetRequiredSyntaxRootAsync(CancellationToken.None);
         root2 = await document2.GetRequiredSyntaxRootAsync(CancellationToken.None);
 
@@ -534,10 +534,10 @@ public sealed class SolutionTests : TestBase
         var document1 = solution.GetRequiredDocument(documentId1);
         var document2 = solution.GetRequiredDocument(documentId2);
 
-        var text1 = await document1.GetTextAsync();
-        var text2 = await document2.GetTextAsync();
-        var version1 = await document1.GetTextVersionAsync();
-        var version2 = await document2.GetTextVersionAsync();
+        var text1 = await document1.GetTextAsync(TestContext.Current.CancellationToken);
+        var text2 = await document2.GetTextAsync(TestContext.Current.CancellationToken);
+        var version1 = await document1.GetTextVersionAsync(TestContext.Current.CancellationToken);
+        var version2 = await document2.GetTextVersionAsync(TestContext.Current.CancellationToken);
         var root1 = await document1.GetRequiredSyntaxRootAsync(CancellationToken.None);
         var root2 = await document2.GetRequiredSyntaxRootAsync(CancellationToken.None);
 
@@ -557,10 +557,10 @@ public sealed class SolutionTests : TestBase
         document1 = solution.GetRequiredDocument(documentId1);
         document2 = solution.GetRequiredDocument(documentId2);
 
-        text1 = await document1.GetTextAsync();
-        text2 = await document2.GetTextAsync();
-        version1 = await document1.GetTextVersionAsync();
-        version2 = await document2.GetTextVersionAsync();
+        text1 = await document1.GetTextAsync(TestContext.Current.CancellationToken);
+        text2 = await document2.GetTextAsync(TestContext.Current.CancellationToken);
+        version1 = await document1.GetTextVersionAsync(TestContext.Current.CancellationToken);
+        version2 = await document2.GetTextVersionAsync(TestContext.Current.CancellationToken);
         root1 = await document1.GetRequiredSyntaxRootAsync(CancellationToken.None);
         root2 = await document2.GetRequiredSyntaxRootAsync(CancellationToken.None);
 
@@ -578,10 +578,10 @@ public sealed class SolutionTests : TestBase
         document1 = solution.GetRequiredDocument(documentId1);
         document2 = solution.GetRequiredDocument(documentId2);
 
-        text1 = await document1.GetTextAsync();
-        text2 = await document2.GetTextAsync();
-        version1 = await document1.GetTextVersionAsync();
-        version2 = await document2.GetTextVersionAsync();
+        text1 = await document1.GetTextAsync(TestContext.Current.CancellationToken);
+        text2 = await document2.GetTextAsync(TestContext.Current.CancellationToken);
+        version1 = await document1.GetTextVersionAsync(TestContext.Current.CancellationToken);
+        version2 = await document2.GetTextVersionAsync(TestContext.Current.CancellationToken);
         root1 = await document1.GetRequiredSyntaxRootAsync(CancellationToken.None);
         root2 = await document2.GetRequiredSyntaxRootAsync(CancellationToken.None);
 
@@ -613,10 +613,10 @@ public sealed class SolutionTests : TestBase
         var document1 = solution.GetRequiredDocument(documentId1);
         var document2 = solution.GetRequiredDocument(documentId2);
 
-        var text1 = await document1.GetTextAsync();
-        var text2 = await document2.GetTextAsync();
-        var version1 = await document1.GetTextVersionAsync();
-        var version2 = await document2.GetTextVersionAsync();
+        var text1 = await document1.GetTextAsync(TestContext.Current.CancellationToken);
+        var text2 = await document2.GetTextAsync(TestContext.Current.CancellationToken);
+        var version1 = await document1.GetTextVersionAsync(TestContext.Current.CancellationToken);
+        var version2 = await document2.GetTextVersionAsync(TestContext.Current.CancellationToken);
         var root1 = await document1.GetRequiredSyntaxRootAsync(CancellationToken.None);
         var root2 = await document2.GetRequiredSyntaxRootAsync(CancellationToken.None);
 
@@ -640,10 +640,10 @@ public sealed class SolutionTests : TestBase
         document1 = solution.GetRequiredDocument(documentId1);
         document2 = solution.GetRequiredDocument(documentId2);
 
-        text1 = await document1.GetTextAsync();
-        text2 = await document2.GetTextAsync();
-        version1 = await document1.GetTextVersionAsync();
-        version2 = await document2.GetTextVersionAsync();
+        text1 = await document1.GetTextAsync(TestContext.Current.CancellationToken);
+        text2 = await document2.GetTextAsync(TestContext.Current.CancellationToken);
+        version1 = await document1.GetTextVersionAsync(TestContext.Current.CancellationToken);
+        version2 = await document2.GetTextVersionAsync(TestContext.Current.CancellationToken);
         root1 = await document1.GetRequiredSyntaxRootAsync(CancellationToken.None);
         root2 = await document2.GetRequiredSyntaxRootAsync(CancellationToken.None);
 
@@ -664,10 +664,10 @@ public sealed class SolutionTests : TestBase
         document1 = solution.GetRequiredDocument(documentId1);
         document2 = solution.GetRequiredDocument(documentId2);
 
-        text1 = await document1.GetTextAsync();
-        text2 = await document2.GetTextAsync();
-        version1 = await document1.GetTextVersionAsync();
-        version2 = await document2.GetTextVersionAsync();
+        text1 = await document1.GetTextAsync(TestContext.Current.CancellationToken);
+        text2 = await document2.GetTextAsync(TestContext.Current.CancellationToken);
+        version1 = await document1.GetTextVersionAsync(TestContext.Current.CancellationToken);
+        version2 = await document2.GetTextVersionAsync(TestContext.Current.CancellationToken);
         root1 = await document1.GetRequiredSyntaxRootAsync(CancellationToken.None);
         root2 = await document2.GetRequiredSyntaxRootAsync(CancellationToken.None);
 
@@ -699,10 +699,10 @@ public sealed class SolutionTests : TestBase
         var document1 = solution.GetRequiredDocument(documentId1);
         var document2 = solution.GetRequiredDocument(documentId2);
 
-        var text1 = await document1.GetTextAsync();
-        var text2 = await document2.GetTextAsync();
-        var version1 = await document1.GetTextVersionAsync();
-        var version2 = await document2.GetTextVersionAsync();
+        var text1 = await document1.GetTextAsync(TestContext.Current.CancellationToken);
+        var text2 = await document2.GetTextAsync(TestContext.Current.CancellationToken);
+        var version1 = await document1.GetTextVersionAsync(TestContext.Current.CancellationToken);
+        var version2 = await document2.GetTextVersionAsync(TestContext.Current.CancellationToken);
         var root1 = await document1.GetRequiredSyntaxRootAsync(CancellationToken.None);
         var root2 = await document2.GetRequiredSyntaxRootAsync(CancellationToken.None);
 
@@ -723,10 +723,10 @@ public sealed class SolutionTests : TestBase
         document1 = solution.GetRequiredDocument(documentId1);
         document2 = solution.GetRequiredDocument(documentId2);
 
-        text1 = await document1.GetTextAsync();
-        text2 = await document2.GetTextAsync();
-        version1 = await document1.GetTextVersionAsync();
-        version2 = await document2.GetTextVersionAsync();
+        text1 = await document1.GetTextAsync(TestContext.Current.CancellationToken);
+        text2 = await document2.GetTextAsync(TestContext.Current.CancellationToken);
+        version1 = await document1.GetTextVersionAsync(TestContext.Current.CancellationToken);
+        version2 = await document2.GetTextVersionAsync(TestContext.Current.CancellationToken);
         root1 = await document1.GetRequiredSyntaxRootAsync(CancellationToken.None);
         root2 = await document2.GetRequiredSyntaxRootAsync(CancellationToken.None);
 
@@ -744,10 +744,10 @@ public sealed class SolutionTests : TestBase
         document1 = solution.GetRequiredDocument(documentId1);
         document2 = solution.GetRequiredDocument(documentId2);
 
-        text1 = await document1.GetTextAsync();
-        text2 = await document2.GetTextAsync();
-        version1 = await document1.GetTextVersionAsync();
-        version2 = await document2.GetTextVersionAsync();
+        text1 = await document1.GetTextAsync(TestContext.Current.CancellationToken);
+        text2 = await document2.GetTextAsync(TestContext.Current.CancellationToken);
+        version1 = await document1.GetTextVersionAsync(TestContext.Current.CancellationToken);
+        version2 = await document2.GetTextVersionAsync(TestContext.Current.CancellationToken);
         root1 = await document1.GetRequiredSyntaxRootAsync(CancellationToken.None);
         root2 = await document2.GetRequiredSyntaxRootAsync(CancellationToken.None);
 
@@ -776,10 +776,10 @@ public sealed class SolutionTests : TestBase
         var document1 = solution.GetRequiredDocument(documentId1);
         var document2 = solution.GetRequiredDocument(documentId2);
 
-        var text1 = await document1.GetTextAsync();
-        var text2 = await document2.GetTextAsync();
-        var version1 = await document1.GetTextVersionAsync();
-        var version2 = await document2.GetTextVersionAsync();
+        var text1 = await document1.GetTextAsync(TestContext.Current.CancellationToken);
+        var text2 = await document2.GetTextAsync(TestContext.Current.CancellationToken);
+        var version1 = await document1.GetTextVersionAsync(TestContext.Current.CancellationToken);
+        var version2 = await document2.GetTextVersionAsync(TestContext.Current.CancellationToken);
         var root1 = await document1.GetRequiredSyntaxRootAsync(CancellationToken.None);
         var root2 = await document2.GetRequiredSyntaxRootAsync(CancellationToken.None);
 
@@ -799,10 +799,10 @@ public sealed class SolutionTests : TestBase
         document1 = solution.GetRequiredDocument(documentId1);
         document2 = solution.GetRequiredDocument(documentId2);
 
-        text1 = await document1.GetTextAsync();
-        text2 = await document2.GetTextAsync();
-        version1 = await document1.GetTextVersionAsync();
-        version2 = await document2.GetTextVersionAsync();
+        text1 = await document1.GetTextAsync(TestContext.Current.CancellationToken);
+        text2 = await document2.GetTextAsync(TestContext.Current.CancellationToken);
+        version1 = await document1.GetTextVersionAsync(TestContext.Current.CancellationToken);
+        version2 = await document2.GetTextVersionAsync(TestContext.Current.CancellationToken);
         root1 = await document1.GetRequiredSyntaxRootAsync(CancellationToken.None);
         root2 = await document2.GetRequiredSyntaxRootAsync(CancellationToken.None);
 
@@ -820,10 +820,10 @@ public sealed class SolutionTests : TestBase
         document1 = solution.GetRequiredDocument(documentId1);
         document2 = solution.GetRequiredDocument(documentId2);
 
-        text1 = await document1.GetTextAsync();
-        text2 = await document2.GetTextAsync();
-        version1 = await document1.GetTextVersionAsync();
-        version2 = await document2.GetTextVersionAsync();
+        text1 = await document1.GetTextAsync(TestContext.Current.CancellationToken);
+        text2 = await document2.GetTextAsync(TestContext.Current.CancellationToken);
+        version1 = await document1.GetTextVersionAsync(TestContext.Current.CancellationToken);
+        version2 = await document2.GetTextVersionAsync(TestContext.Current.CancellationToken);
         root1 = await document1.GetRequiredSyntaxRootAsync(CancellationToken.None);
         root2 = await document2.GetRequiredSyntaxRootAsync(CancellationToken.None);
 
@@ -864,10 +864,10 @@ public sealed class SolutionTests : TestBase
         var document1 = solution.GetRequiredDocument(documentId1);
         var document2 = solution.GetRequiredDocument(documentId2);
 
-        var text1 = await document1.GetTextAsync();
-        var text2 = await document2.GetTextAsync();
-        var version1 = await document1.GetTextVersionAsync();
-        var version2 = await document2.GetTextVersionAsync();
+        var text1 = await document1.GetTextAsync(TestContext.Current.CancellationToken);
+        var text2 = await document2.GetTextAsync(TestContext.Current.CancellationToken);
+        var version1 = await document1.GetTextVersionAsync(TestContext.Current.CancellationToken);
+        var version2 = await document2.GetTextVersionAsync(TestContext.Current.CancellationToken);
         var root1 = await document1.GetRequiredSyntaxRootAsync(CancellationToken.None);
         var root2 = await document2.GetRequiredSyntaxRootAsync(CancellationToken.None);
 
@@ -886,10 +886,10 @@ public sealed class SolutionTests : TestBase
         document1 = solution.GetRequiredDocument(documentId1);
         document2 = solution.GetRequiredDocument(documentId2);
 
-        text1 = await document1.GetTextAsync();
-        text2 = await document2.GetTextAsync();
-        version1 = await document1.GetTextVersionAsync();
-        version2 = await document2.GetTextVersionAsync();
+        text1 = await document1.GetTextAsync(TestContext.Current.CancellationToken);
+        text2 = await document2.GetTextAsync(TestContext.Current.CancellationToken);
+        version1 = await document1.GetTextVersionAsync(TestContext.Current.CancellationToken);
+        version2 = await document2.GetTextVersionAsync(TestContext.Current.CancellationToken);
         root1 = await document1.GetRequiredSyntaxRootAsync(CancellationToken.None);
         root2 = await document2.GetRequiredSyntaxRootAsync(CancellationToken.None);
 
@@ -909,10 +909,10 @@ public sealed class SolutionTests : TestBase
         document1 = solution.GetRequiredDocument(documentId1);
         document2 = solution.GetRequiredDocument(documentId2);
 
-        text1 = await document1.GetTextAsync();
-        text2 = await document2.GetTextAsync();
-        version1 = await document1.GetTextVersionAsync();
-        version2 = await document2.GetTextVersionAsync();
+        text1 = await document1.GetTextAsync(TestContext.Current.CancellationToken);
+        text2 = await document2.GetTextAsync(TestContext.Current.CancellationToken);
+        version1 = await document1.GetTextVersionAsync(TestContext.Current.CancellationToken);
+        version2 = await document2.GetTextVersionAsync(TestContext.Current.CancellationToken);
         root1 = await document1.GetRequiredSyntaxRootAsync(CancellationToken.None);
         root2 = await document2.GetRequiredSyntaxRootAsync(CancellationToken.None);
 
@@ -1345,7 +1345,7 @@ public sealed class SolutionTests : TestBase
         var newSolution2 = newSolution.AddDocument(documentId2, "e", TextLoader.From(TextAndVersion.Create(text, VersionStamp.Create(), filePath: docPath)));
 
         // does not throw (all syntax trees have the same parse options)
-        await newSolution2.GetRequiredProject(projectId).GetRequiredCompilationAsync(default);
+        await newSolution2.GetRequiredProject(projectId).GetRequiredCompilationAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -1857,7 +1857,7 @@ public sealed class SolutionTests : TestBase
 
         Assert.Equal(document.Project.ParseOptions, newTree.Options);
 
-        Assert.False(oldTree.GetRoot().IsIncrementallyIdenticalTo(newTree.GetRoot()));
+        Assert.False(oldTree.GetRoot(TestContext.Current.CancellationToken).IsIncrementallyIdenticalTo(newTree.GetRoot(TestContext.Current.CancellationToken)));
     }
 
     [Theory]
@@ -1890,7 +1890,7 @@ public sealed class SolutionTests : TestBase
         // Hold onto the old root, so we don't actually release the root; if the root were to fall away
         // we're unable to use IsIncrementallyIdenticalTo to see if we didn't reparse, since asking for
         // the old root will recover the tree and produce a new green node.
-        var oldRoot = oldTree.GetRoot();
+        var oldRoot = oldTree.GetRoot(TestContext.Current.CancellationToken);
 
         Assert.Equal(document.Project.ParseOptions, oldTree.Options);
 
@@ -1904,7 +1904,7 @@ public sealed class SolutionTests : TestBase
 
         Assert.Equal(document.Project.ParseOptions, newTree.Options);
 
-        Assert.Equal(expectReuse, oldRoot.IsIncrementallyIdenticalTo(newTree.GetRoot()));
+        Assert.Equal(expectReuse, oldRoot.IsIncrementallyIdenticalTo(newTree.GetRoot(TestContext.Current.CancellationToken)));
     }
 
     [Theory]
@@ -1927,7 +1927,7 @@ public sealed class SolutionTests : TestBase
         var newDocument = document.WithFilePath(newPath);
         var newTree = await newDocument.GetRequiredSyntaxTreeAsync(CancellationToken.None);
 
-        Assert.False(oldTree.GetRoot().IsIncrementallyIdenticalTo(newTree.GetRoot()));
+        Assert.False(oldTree.GetRoot(TestContext.Current.CancellationToken).IsIncrementallyIdenticalTo(newTree.GetRoot(TestContext.Current.CancellationToken)));
     }
 
     [Fact]
@@ -1946,7 +1946,7 @@ public sealed class SolutionTests : TestBase
         var newDocument = document.WithName("name2");
         var newTree = await newDocument.GetRequiredSyntaxTreeAsync(CancellationToken.None);
 
-        Assert.False(oldTree.GetRoot().IsIncrementallyIdenticalTo(newTree.GetRoot()));
+        Assert.False(oldTree.GetRoot(TestContext.Current.CancellationToken).IsIncrementallyIdenticalTo(newTree.GetRoot(TestContext.Current.CancellationToken)));
     }
 
     [Fact]
@@ -1965,7 +1965,7 @@ public sealed class SolutionTests : TestBase
         var newDocument = document.WithName("name2");
         var newTree = await newDocument.GetRequiredSyntaxTreeAsync(CancellationToken.None);
 
-        Assert.True(oldTree.GetRoot().IsIncrementallyIdenticalTo(newTree.GetRoot()));
+        Assert.True(oldTree.GetRoot(TestContext.Current.CancellationToken).IsIncrementallyIdenticalTo(newTree.GetRoot(TestContext.Current.CancellationToken)));
     }
 
     [Fact]
@@ -2432,7 +2432,7 @@ public sealed class SolutionTests : TestBase
         var document = solution2.GetRequiredDocument(documentId);
         AssertEx.Equal(folders, document.Folders);
         Assert.Equal(SourceCodeKind.Script, document.SourceCodeKind);
-        Assert.Equal(SourceHashAlgorithm.Sha1, document.GetTextSynchronously(default).ChecksumAlgorithm);
+        Assert.Equal(SourceHashAlgorithm.Sha1, document.GetTextSynchronously(TestContext.Current.CancellationToken).ChecksumAlgorithm);
 
         Assert.Throws<ArgumentNullException>("documentId", () => solution.AddDocument(documentId: null!, "name", loader));
         Assert.Throws<ArgumentNullException>("name", () => solution.AddDocument(documentId, name: null!, loader));
@@ -2456,7 +2456,7 @@ public sealed class SolutionTests : TestBase
 
         var solution2 = solution.AddDocument(documentId, "name", "text", folders, filePath);
         var document = solution2.GetRequiredDocument(documentId);
-        var sourceText = document.GetTextSynchronously(default);
+        var sourceText = document.GetTextSynchronously(TestContext.Current.CancellationToken);
 
         Assert.Equal("text", sourceText.ToString());
         Assert.Equal(SourceHashAlgorithms.Default, sourceText.ChecksumAlgorithm);
@@ -2511,7 +2511,7 @@ public sealed class SolutionTests : TestBase
         var newDocumentId = DocumentId.CreateNewId(project.Id);
 
         var document = project.GetRequiredDocument(origDocumentId);
-        var sourceText = await document.GetTextAsync();
+        var sourceText = await document.GetTextAsync(TestContext.Current.CancellationToken);
 
         var newSolution = origSolution.AddDocument(newDocumentId, document.Name, sourceText, filePath: document.FilePath!);
 
@@ -2671,12 +2671,12 @@ public sealed class SolutionTests : TestBase
         var filePath = Path.Combine(TempRoot.Root, "x.cs");
         var folders = new[] { "folder1", "folder2" };
 
-        var root = CSharp.SyntaxFactory.ParseSyntaxTree(SourceText.From("class C {}", encoding: Encoding.ASCII, SourceHashAlgorithm.Sha1)).GetRoot();
-        Assert.Equal(SourceHashAlgorithm.Sha1, root.SyntaxTree.GetText().ChecksumAlgorithm);
+        var root = CSharp.SyntaxFactory.ParseSyntaxTree(SourceText.From("class C {}", encoding: Encoding.ASCII, SourceHashAlgorithm.Sha1), cancellationToken: TestContext.Current.CancellationToken).GetRoot(TestContext.Current.CancellationToken);
+        Assert.Equal(SourceHashAlgorithm.Sha1, root.SyntaxTree.GetText(TestContext.Current.CancellationToken).ChecksumAlgorithm);
 
         var solution2 = solution.AddDocument(documentId, "name", root, folders, filePath);
         var document2 = solution2.GetRequiredDocument(documentId);
-        var sourceText = document2.GetTextSynchronously(default);
+        var sourceText = document2.GetTextSynchronously(TestContext.Current.CancellationToken);
         Assert.Equal("class C {}", sourceText.ToString());
 
         // the checksum algorithm of the tree is ignored, instead the one set on the project is used:
@@ -2704,11 +2704,11 @@ public sealed class SolutionTests : TestBase
         var documentId = DocumentId.CreateNewId(projectId);
 
         var root = CSharp.SyntaxFactory.ParseCompilationUnit("class C {}");
-        Assert.Equal(SourceHashAlgorithm.Sha1, root.SyntaxTree.GetText().ChecksumAlgorithm);
+        Assert.Equal(SourceHashAlgorithm.Sha1, root.SyntaxTree.GetText(TestContext.Current.CancellationToken).ChecksumAlgorithm);
 
         var solution2 = solution.AddDocument(documentId, "name", root);
         var document2 = solution2.GetRequiredDocument(documentId);
-        var sourceText = document2.GetTextSynchronously(default);
+        var sourceText = document2.GetTextSynchronously(TestContext.Current.CancellationToken);
         Assert.Equal("class C {}", sourceText.ToString());
 
         // the checksum algorithm of the tree is ignored, instead the one set on the project is used:
@@ -2776,7 +2776,7 @@ public sealed class SolutionTests : TestBase
         Assert.True(project.ContainsDocument(did), "Project was expected to have document " + did);
         Assert.Equal(document, project.GetDocument(did));
         Assert.Equal(document, solution.GetDocument(did));
-        var semantics = await document.GetSemanticModelAsync();
+        var semantics = await document.GetSemanticModelAsync(TestContext.Current.CancellationToken);
         Assert.NotNull(semantics);
 
         await ValidateSolutionAndCompilationsAsync(solution);
@@ -2893,7 +2893,7 @@ public sealed class SolutionTests : TestBase
 
         var finalProject = solution.Projects.Single();
         Assert.Empty(finalProject.Documents);
-        Assert.Empty((await finalProject.GetCompilationAsync()).SyntaxTrees);
+        Assert.Empty((await finalProject.GetCompilationAsync(TestContext.Current.CancellationToken)).SyntaxTrees);
     }
 
     [Fact]
@@ -2906,8 +2906,8 @@ public sealed class SolutionTests : TestBase
         var removedDocument = project.AddDocument("Removed.cs", "class Removed { }");
         var keptDocument = removedDocument.Project.AddDocument("Kept.cs", "class Kept { }");
         project = keptDocument.Project;
-        await project.GetCompilationAsync();
-        var keptTree = await keptDocument.GetSyntaxTreeAsync();
+        await project.GetCompilationAsync(TestContext.Current.CancellationToken);
+        var keptTree = await keptDocument.GetSyntaxTreeAsync(TestContext.Current.CancellationToken);
 
         // Queue a text update and removal without requesting a compilation between them.
         var loader = new CountingTextLoader("class Changed { }");
@@ -2916,7 +2916,7 @@ public sealed class SolutionTests : TestBase
             .RemoveDocument(removedDocument.Id);
 
         // Keep the unchanged tree without loading the removed document's replacement text.
-        var compilation = await solution.GetRequiredProject(project.Id).GetCompilationAsync();
+        var compilation = await solution.GetRequiredProject(project.Id).GetCompilationAsync(TestContext.Current.CancellationToken);
         Assert.NotNull(compilation);
         Assert.Same(keptTree, Assert.Single(compilation.SyntaxTrees));
         Assert.Equal(0, loader.LoadCount);
@@ -2932,7 +2932,7 @@ public sealed class SolutionTests : TestBase
         project = project.AddDocument("A.cs", "class A { }").Project;
         project = project.AddDocument("B.cs", "class B { }").Project;
         project = project.AddDocument("Kept.cs", "class Kept { }").Project;
-        await project.GetCompilationAsync();
+        await project.GetCompilationAsync(TestContext.Current.CancellationToken);
 
         // Queue overlapping updates without requesting a compilation.
         var aId = project.DocumentIds[0];
@@ -2954,9 +2954,9 @@ public sealed class SolutionTests : TestBase
             .RemoveDocument(bId);
 
         // Use Kept's final tree without loading any obsolete text.
-        var compilation = await solution.GetRequiredProject(project.Id).GetCompilationAsync();
+        var compilation = await solution.GetRequiredProject(project.Id).GetCompilationAsync(TestContext.Current.CancellationToken);
         Assert.NotNull(compilation);
-        Assert.Same(await solution.GetRequiredDocument(keptId).GetSyntaxTreeAsync(), Assert.Single(compilation.SyntaxTrees));
+        Assert.Same(await solution.GetRequiredDocument(keptId).GetSyntaxTreeAsync(TestContext.Current.CancellationToken), Assert.Single(compilation.SyntaxTrees));
         Assert.All(new[] { firstALoader, secondALoader, bLoader, intermediateKeptLoader }, loader => Assert.Equal(0, loader.LoadCount));
     }
 
@@ -2969,7 +2969,7 @@ public sealed class SolutionTests : TestBase
         var project = workspace.CurrentSolution.AddProject("Project", "Project", LanguageNames.CSharp);
         project = project.AddDocument("A.cs", "class A { }").Project;
         project = project.AddDocument("Kept.cs", "class Kept { }").Project;
-        await project.GetCompilationAsync();
+        await project.GetCompilationAsync(TestContext.Current.CancellationToken);
 
         // Queue a text change whose document will be removed after another kind of project update.
         var aId = project.DocumentIds[0];
@@ -2984,7 +2984,7 @@ public sealed class SolutionTests : TestBase
 
         // The intervening action prevents merging, so the changed text loads before removal.
         var finalProject = solution.GetRequiredProject(project.Id);
-        var compilation = await finalProject.GetCompilationAsync();
+        var compilation = await finalProject.GetCompilationAsync(TestContext.Current.CancellationToken);
         Assert.NotNull(compilation);
         AssertEx.SetEqual(await Task.WhenAll(finalProject.Documents.Select(document => document.GetSyntaxTreeAsync())), compilation.SyntaxTrees);
         Assert.Equal(1, loader.LoadCount);
@@ -3255,14 +3255,14 @@ public sealed class SolutionTests : TestBase
         solution = solution.AddMetadataReference(project1, s_mscorlib);
 
         solution = solution.AddMetadataReference(project1, mefReference);
-        var assemblyReference = (IAssemblySymbol)solution.GetProject(project1).GetCompilationAsync().Result.GetAssemblyOrModuleSymbol(mefReference);
+        var assemblyReference = (IAssemblySymbol)solution.GetProject(project1).GetCompilationAsync(TestContext.Current.CancellationToken).Result.GetAssemblyOrModuleSymbol(mefReference);
         var namespacesAndTypes = assemblyReference.GlobalNamespace.GetAllNamespacesAndTypes(CancellationToken.None);
         var foundSymbol = from symbol in namespacesAndTypes
                           where symbol.Name.Equals("Enumerable")
                           select symbol;
         Assert.Equal(1, foundSymbol.Count());
         solution = solution.RemoveMetadataReference(project1, mefReference);
-        assemblyReference = (IAssemblySymbol)solution.GetProject(project1).GetCompilationAsync().Result.GetAssemblyOrModuleSymbol(mefReference);
+        assemblyReference = (IAssemblySymbol)solution.GetProject(project1).GetCompilationAsync(TestContext.Current.CancellationToken).Result.GetAssemblyOrModuleSymbol(mefReference);
         Assert.Null(assemblyReference);
 
         await ValidateSolutionAndCompilationsAsync(solution);
@@ -3451,7 +3451,7 @@ public sealed class SolutionTests : TestBase
         var document = sol.GetDocument(did);
         Assert.False(document.TryGetSyntaxRoot(out _));
 
-        var root = await document.GetSyntaxRootAsync();
+        var root = await document.GetSyntaxRootAsync(TestContext.Current.CancellationToken);
         Assert.NotNull(root);
         Assert.Equal(text, root.ToString());
 
@@ -3470,12 +3470,12 @@ public sealed class SolutionTests : TestBase
             .AddDocument(documentId, "DocumentName", SourceText.From("class Class{}"));
 
         var document = solution1.GetDocument(documentId);
-        var newRoot = await Formatter.FormatAsync(document, CSharpSyntaxFormattingOptions.Default, CancellationToken.None).Result.GetSyntaxRootAsync();
+        var newRoot = await Formatter.FormatAsync(document, CSharpSyntaxFormattingOptions.Default, CancellationToken.None).Result.GetSyntaxRootAsync(TestContext.Current.CancellationToken);
         var solution2 = solution1.WithDocumentSyntaxRoot(documentId, newRoot);
 
         Assert.NotEqual(solution1, solution2);
 
-        var newText = solution2.GetDocument(documentId).GetTextAsync().Result.ToString();
+        var newText = solution2.GetDocument(documentId).GetTextAsync(TestContext.Current.CancellationToken).Result.ToString();
         Assert.Equal("class Class { }", newText);
     }
 
@@ -3493,21 +3493,21 @@ public sealed class SolutionTests : TestBase
                         .AddDocument(did, "goo.cs", text);
 
         var document = sol.GetDocument(did);
-        var tree = document.GetSyntaxTreeAsync().Result;
-        var root = tree.GetRoot();
+        var tree = document.GetSyntaxTreeAsync(TestContext.Current.CancellationToken).Result;
+        var root = tree.GetRoot(TestContext.Current.CancellationToken);
 
         var annotation = new SyntaxAnnotation();
         var annotatedRoot = root.WithAdditionalAnnotations(annotation);
 
         var sol2 = sol.WithDocumentSyntaxRoot(did, annotatedRoot);
         var doc2 = sol2.GetDocument(did);
-        var tree2 = doc2.GetSyntaxTreeAsync().Result;
-        var root2 = tree2.GetRoot();
+        var tree2 = doc2.GetSyntaxTreeAsync(TestContext.Current.CancellationToken).Result;
+        var root2 = tree2.GetRoot(TestContext.Current.CancellationToken);
         // text should not be available yet (it should be defer created from the node)
         // and getting the document or root should not cause it to be created.
         Assert.False(tree2.TryGetText(out _));
 
-        var text2 = tree2.GetText();
+        var text2 = tree2.GetText(TestContext.Current.CancellationToken);
         Assert.NotNull(text2);
 
         Assert.NotSame(tree, tree2);
@@ -3578,7 +3578,7 @@ public sealed class SolutionTests : TestBase
         {
             var oldDocument = solution.GetDocument(documentId);
             Assert.Equal(OldFilePath, oldDocument.FilePath);
-            Assert.Equal(OldFilePath, oldDocument.GetSyntaxTreeAsync().Result.FilePath);
+            Assert.Equal(OldFilePath, oldDocument.GetSyntaxTreeAsync(TestContext.Current.CancellationToken).Result.FilePath);
         }
 
         solution = solution.WithDocumentFilePath(documentId, NewFilePath);
@@ -3586,7 +3586,7 @@ public sealed class SolutionTests : TestBase
         {
             var newDocument = solution.GetDocument(documentId);
             Assert.Equal(NewFilePath, newDocument.FilePath);
-            Assert.Equal(NewFilePath, newDocument.GetSyntaxTreeAsync().Result.FilePath);
+            Assert.Equal(NewFilePath, newDocument.GetSyntaxTreeAsync(TestContext.Current.CancellationToken).Result.FilePath);
         }
     }
 
@@ -3638,7 +3638,7 @@ public sealed class SolutionTests : TestBase
 
         var doc = sol.GetDocument(did);
 
-        var docText = doc.GetTextAsync().Result;
+        var docText = doc.GetTextAsync(TestContext.Current.CancellationToken).Result;
 
         Assert.NotNull(docText);
         Assert.Equal(text, docText.ToString());
@@ -3660,7 +3660,7 @@ public sealed class SolutionTests : TestBase
 
         var doc = sol.GetDocument(did);
 
-        var docText = doc.GetTextAsync().Result;
+        var docText = doc.GetTextAsync(TestContext.Current.CancellationToken).Result;
 
         Assert.NotNull(docText);
         Assert.Equal(text, docText.ToString());
@@ -3705,10 +3705,10 @@ public sealed class SolutionTests : TestBase
 
         var doc = sol.GetDocument(did);
 
-        var docTree = doc.GetSyntaxTreeAsync().Result;
+        var docTree = doc.GetSyntaxTreeAsync(TestContext.Current.CancellationToken).Result;
 
         Assert.NotNull(docTree);
-        Assert.Equal(text, docTree.GetRoot().ToString());
+        Assert.Equal(text, docTree.GetRoot(TestContext.Current.CancellationToken).ToString());
     }
 
     [Fact]
@@ -3726,10 +3726,10 @@ public sealed class SolutionTests : TestBase
                                 .AddDocument(did, "x", new WorkspaceFileTextLoader(workspace.Services.SolutionServices, file.Path, Encoding.UTF8));
 
         var doc = sol.GetDocument(did);
-        var docTree = doc.GetSyntaxTreeAsync().Result;
+        var docTree = doc.GetSyntaxTreeAsync(TestContext.Current.CancellationToken).Result;
 
         Assert.NotNull(docTree);
-        Assert.Equal(text, docTree.GetRoot().ToString());
+        Assert.Equal(text, docTree.GetRoot(TestContext.Current.CancellationToken).ToString());
     }
 
     [Fact]
@@ -3738,7 +3738,7 @@ public sealed class SolutionTests : TestBase
         var pid = ProjectId.CreateNewId();
         var did = DocumentId.CreateNewId(pid);
 
-        var tree = CSharp.SyntaxFactory.ParseSyntaxTree("public class C {}").GetRoot(CancellationToken.None);
+        var tree = CSharp.SyntaxFactory.ParseSyntaxTree("public class C {}", cancellationToken: TestContext.Current.CancellationToken).GetRoot(CancellationToken.None);
         tree = tree.WithAdditionalAnnotations(new SyntaxAnnotation("test"));
 
         using var workspace = CreateWorkspace();
@@ -3747,7 +3747,7 @@ public sealed class SolutionTests : TestBase
                                 .AddDocument(did, "x", tree);
 
         var doc = sol.GetDocument(did);
-        var docTree = doc.GetSyntaxRootAsync().Result;
+        var docTree = doc.GetSyntaxRootAsync(TestContext.Current.CancellationToken).Result;
 
         Assert.NotNull(docTree);
         Assert.True(tree.IsEquivalentTo(docTree));
@@ -3768,7 +3768,7 @@ public sealed class SolutionTests : TestBase
 
         var doc = sol.GetDocument(did);
 
-        var docRoot = await doc.GetSyntaxRootAsync();
+        var docRoot = await doc.GetSyntaxRootAsync(TestContext.Current.CancellationToken);
 
         Assert.NotNull(docRoot);
         Assert.Equal(text, docRoot.ToString());
@@ -3788,7 +3788,7 @@ public sealed class SolutionTests : TestBase
 
         var proj = sol.GetProject(pid);
 
-        var compilation = proj.GetCompilationAsync().Result;
+        var compilation = proj.GetCompilationAsync(TestContext.Current.CancellationToken).Result;
 
         Assert.NotNull(compilation);
         Assert.Equal(1, compilation.SyntaxTrees.Count());
@@ -3808,7 +3808,7 @@ public sealed class SolutionTests : TestBase
 
         var doc = sol.GetDocument(did);
 
-        var docModel = doc.GetSemanticModelAsync().Result;
+        var docModel = doc.GetSemanticModelAsync(TestContext.Current.CancellationToken).Result;
         Assert.NotNull(docModel);
     }
 
@@ -4086,14 +4086,14 @@ public sealed class SolutionTests : TestBase
             .AddDocument(did, "test", SourceText.From(language == LanguageNames.CSharp ? "class C {}" : "Class C : End Class", Encoding.UTF8, SourceHashAlgorithm.Sha256), filePath: "old path");
 
         var document = sol.GetDocument(did);
-        var tree = document.GetSyntaxTreeSynchronously(default);
+        var tree = document.GetSyntaxTreeSynchronously(TestContext.Current.CancellationToken);
         //var recoverableTree = Assert.IsAssignableFrom<IRecoverableSyntaxTree>(tree);
 
         var tree2 = tree.WithFilePath("new path");
         //var recoverableTree2 = Assert.IsAssignableFrom<IRecoverableSyntaxTree>(tree2);
 
         Assert.Equal("new path", tree2.FilePath);
-        Assert.Same(tree2, tree2.GetRoot().SyntaxTree);
+        Assert.Same(tree2, tree2.GetRoot(TestContext.Current.CancellationToken).SyntaxTree);
         Assert.Same(tree.Options, tree2.Options);
         Assert.Same(tree.Encoding, tree2.Encoding);
         Assert.Equal(tree.Length, tree2.Length);
@@ -4121,25 +4121,25 @@ public sealed class SolutionTests : TestBase
         //var recoverableTree3 = Assert.IsAssignableFrom<IRecoverableSyntaxTree>(tree3);
 
         Assert.Equal("old path", tree3.FilePath);
-        Assert.Same(tree3, tree3.GetRoot().SyntaxTree);
+        Assert.Same(tree3, tree3.GetRoot(TestContext.Current.CancellationToken).SyntaxTree);
         Assert.Same(tree.Options, tree3.Options);
         Assert.Same(tree.Encoding, tree3.Encoding);
         Assert.Equal(newRoot.FullSpan.Length, tree3.Length);
         //Assert.True(recoverableTree3.ContainsDirectives);
 
         var newOptions = tree.Options.WithKind(SourceCodeKind.Script);
-        var tree4 = tree.WithRootAndOptions(tree.GetRoot(), newOptions);
+        var tree4 = tree.WithRootAndOptions(tree.GetRoot(TestContext.Current.CancellationToken), newOptions);
         //var recoverableTree4 = Assert.IsAssignableFrom<IRecoverableSyntaxTree>(tree4);
 
         Assert.Equal("old path", tree4.FilePath);
-        Assert.Same(tree4, tree4.GetRoot().SyntaxTree);
+        Assert.Same(tree4, tree4.GetRoot(TestContext.Current.CancellationToken).SyntaxTree);
         Assert.Same(newOptions, tree4.Options);
         Assert.Same(tree.Encoding, tree4.Encoding);
         Assert.Equal(tree.Length, tree4.Length);
         //Assert.Equal(recoverableTree.ContainsDirectives, recoverableTree4.ContainsDirectives);
 
         // unchanged:
-        Assert.Same(tree, tree.WithRootAndOptions(tree.GetRoot(), tree.Options));
+        Assert.Same(tree, tree.WithRootAndOptions(tree.GetRoot(TestContext.Current.CancellationToken), tree.Options));
     }
 
     [Fact]
@@ -4226,7 +4226,7 @@ public sealed class SolutionTests : TestBase
             .WithDocumentFilePath(did, "document path");
 
         var doc = solution.GetDocument(did);
-        var text = await doc.GetTextAsync().ConfigureAwait(false);
+        var text = await doc.GetTextAsync(TestContext.Current.CancellationToken).ConfigureAwait(false);
 
         var exceptionMessage = await doc.State.GetFailedToLoadExceptionMessageAsync(CancellationToken.None).ConfigureAwait(false);
 
@@ -4290,17 +4290,17 @@ public sealed class SolutionTests : TestBase
             .WithProjectCompilationOptions(pid2, options);
 
         var project3 = solution.GetProject(pid3);
-        var comp3 = project3.GetCompilationAsync().Result;
+        var comp3 = project3.GetCompilationAsync(TestContext.Current.CancellationToken).Result;
         var classC = comp3.GetTypeByMetadataName("C");
-        var projectForBaseType = solution.GetProject(classC.BaseType.ContainingAssembly);
+        var projectForBaseType = solution.GetProject(classC.BaseType.ContainingAssembly, TestContext.Current.CancellationToken);
         Assert.Equal(pid2, projectForBaseType.Id);
 
         // switch base type to A then try again
         var solution2 = solution.WithDocumentText(did3, SourceText.From(text4));
         project3 = solution2.GetProject(pid3);
-        comp3 = project3.GetCompilationAsync().Result;
+        comp3 = project3.GetCompilationAsync(TestContext.Current.CancellationToken).Result;
         classC = comp3.GetTypeByMetadataName("C");
-        projectForBaseType = solution2.GetProject(classC.BaseType.ContainingAssembly);
+        projectForBaseType = solution2.GetProject(classC.BaseType.ContainingAssembly, TestContext.Current.CancellationToken);
         Assert.Equal(pid1, projectForBaseType.Id);
     }
 
@@ -4311,14 +4311,14 @@ public sealed class SolutionTests : TestBase
         var proj = ws.AddProject("proj", LanguageNames.CSharp);
         var doc = ws.AddDocument(proj.Id, "a.cs", SourceText.From("public class c { }", Encoding.UTF32));
 
-        Assert.Equal(Encoding.UTF32, doc.GetTextAsync().Result.Encoding);
+        Assert.Equal(Encoding.UTF32, doc.GetTextAsync(TestContext.Current.CancellationToken).Result.Encoding);
 
         // updating root doesn't change original encoding
-        var root = doc.GetSyntaxRootAsync().Result;
+        var root = doc.GetSyntaxRootAsync(TestContext.Current.CancellationToken).Result;
         var newRoot = root.WithLeadingTrivia(root.GetLeadingTrivia().Add(CS.SyntaxFactory.Whitespace("    ")));
         var newDoc = doc.WithSyntaxRoot(newRoot);
 
-        Assert.Equal(Encoding.UTF32, newDoc.GetTextAsync().Result.Encoding);
+        Assert.Equal(Encoding.UTF32, newDoc.GetTextAsync(TestContext.Current.CancellationToken).Result.Encoding);
     }
 
     [Fact]
@@ -4327,7 +4327,7 @@ public sealed class SolutionTests : TestBase
         var workspace = new AdhocWorkspace();
         var project = workspace.AddProject("CSharpProject", LanguageNames.CSharp);
         Assert.False(await project.HasSuccessfullyLoadedAsync(CancellationToken.None));
-        Assert.Empty(project.GetCompilationAsync().Result.ExternalReferences);
+        Assert.Empty(project.GetCompilationAsync(TestContext.Current.CancellationToken).Result.ExternalReferences);
     }
 
     [Fact]
@@ -4359,7 +4359,7 @@ public sealed class SolutionTests : TestBase
         // Nothing should have incomplete references, and everything should build
         Assert.True(await project1.HasSuccessfullyLoadedAsync(CancellationToken.None));
         Assert.True(await project2.HasSuccessfullyLoadedAsync(CancellationToken.None));
-        Assert.Equal(2, project2.GetCompilationAsync().Result.ExternalReferences.Length);
+        Assert.Equal(2, project2.GetCompilationAsync(TestContext.Current.CancellationToken).Result.ExternalReferences.Length);
     }
 
     [Fact]
@@ -4388,7 +4388,7 @@ public sealed class SolutionTests : TestBase
 
         Assert.True(await project1.HasSuccessfullyLoadedAsync(CancellationToken.None));
         Assert.False(await project2.HasSuccessfullyLoadedAsync(CancellationToken.None));
-        Assert.Single(project2.GetCompilationAsync().Result.ExternalReferences);
+        Assert.Single(project2.GetCompilationAsync(TestContext.Current.CancellationToken).Result.ExternalReferences);
     }
 
     [Fact]
@@ -4403,17 +4403,17 @@ public sealed class SolutionTests : TestBase
 
         // Because we had no compilation produced yet, we expect that only the DocumentToFreeze is in the compilation
         Assert.NotSame(frozenDocument, documentToFreeze);
-        var tree = Assert.Single((await frozenDocument.Project.GetCompilationAsync()).SyntaxTrees);
+        var tree = Assert.Single((await frozenDocument.Project.GetCompilationAsync(TestContext.Current.CancellationToken)).SyntaxTrees);
         Assert.Equal("DocumentToFreeze.cs", tree.FilePath);
 
         // Versions should be different
         Assert.NotEqual(
-            await documentToFreeze.Project.GetDependentSemanticVersionAsync(),
-            await frozenDocument.Project.GetDependentSemanticVersionAsync());
+            await documentToFreeze.Project.GetDependentSemanticVersionAsync(TestContext.Current.CancellationToken),
+            await frozenDocument.Project.GetDependentSemanticVersionAsync(TestContext.Current.CancellationToken));
 
         Assert.NotEqual(
-            await documentToFreeze.Project.GetSemanticVersionAsync(),
-            await frozenDocument.Project.GetSemanticVersionAsync());
+            await documentToFreeze.Project.GetSemanticVersionAsync(TestContext.Current.CancellationToken),
+            await frozenDocument.Project.GetSemanticVersionAsync(TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -4428,17 +4428,17 @@ public sealed class SolutionTests : TestBase
 
         // Because we had no compilation produced yet, we expect that only the DocumentToFreeze is in the compilation
         Assert.NotSame(frozenDocument, documentToFreeze);
-        var tree = Assert.Single((await frozenDocument.Project.GetCompilationAsync()).SyntaxTrees);
+        var tree = Assert.Single((await frozenDocument.Project.GetCompilationAsync(TestContext.Current.CancellationToken)).SyntaxTrees);
         Assert.Equal("DocumentToFreeze.cs", tree.FilePath);
 
         // Versions should be different
         Assert.NotEqual(
-            await documentToFreeze.Project.GetDependentSemanticVersionAsync(),
-            await frozenDocument.Project.GetDependentSemanticVersionAsync());
+            await documentToFreeze.Project.GetDependentSemanticVersionAsync(TestContext.Current.CancellationToken),
+            await frozenDocument.Project.GetDependentSemanticVersionAsync(TestContext.Current.CancellationToken));
 
         Assert.NotEqual(
-            await documentToFreeze.Project.GetSemanticVersionAsync(),
-            await frozenDocument.Project.GetSemanticVersionAsync());
+            await documentToFreeze.Project.GetSemanticVersionAsync(TestContext.Current.CancellationToken),
+            await frozenDocument.Project.GetSemanticVersionAsync(TestContext.Current.CancellationToken));
 
         var frozenDocument2 = frozenDocument.WithFrozenPartialSemantics(CancellationToken.None);
         Assert.Same(frozenDocument, frozenDocument2);
@@ -4453,11 +4453,11 @@ public sealed class SolutionTests : TestBase
 
         var documentToFreezeOriginal = project.AddDocument("DocumentToFreeze.cs", SourceText.From("class DocumentToFreeze { void M() { } }"));
         project = documentToFreezeOriginal.Project;
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
 
         var solution = project.Solution.WithDocumentText(documentToFreezeOriginal.Id, SourceText.From("class DocumentToFreeze { void M() { /*no top level change*/ } }"));
         var documentToFreezeChanged = solution.GetDocument(documentToFreezeOriginal.Id);
-        var tree = await documentToFreezeChanged.GetSyntaxTreeAsync();
+        var tree = await documentToFreezeChanged.GetSyntaxTreeAsync(TestContext.Current.CancellationToken);
 
         var frozenDocument = documentToFreezeChanged.WithFrozenPartialSemantics(CancellationToken.None);
 
@@ -4465,28 +4465,28 @@ public sealed class SolutionTests : TestBase
 
         // Versions should the same since there wasn't a top level change different
         Assert.Equal(
-            await documentToFreezeOriginal.GetTopLevelChangeTextVersionAsync(),
-            await frozenDocument.GetTopLevelChangeTextVersionAsync());
+            await documentToFreezeOriginal.GetTopLevelChangeTextVersionAsync(TestContext.Current.CancellationToken),
+            await frozenDocument.GetTopLevelChangeTextVersionAsync(TestContext.Current.CancellationToken));
 
         Assert.Equal(
-            await documentToFreezeChanged.GetTopLevelChangeTextVersionAsync(),
-            await frozenDocument.GetTopLevelChangeTextVersionAsync());
+            await documentToFreezeChanged.GetTopLevelChangeTextVersionAsync(TestContext.Current.CancellationToken),
+            await frozenDocument.GetTopLevelChangeTextVersionAsync(TestContext.Current.CancellationToken));
 
         Assert.Equal(
-            await documentToFreezeOriginal.Project.GetDependentSemanticVersionAsync(),
-            await frozenDocument.Project.GetDependentSemanticVersionAsync());
+            await documentToFreezeOriginal.Project.GetDependentSemanticVersionAsync(TestContext.Current.CancellationToken),
+            await frozenDocument.Project.GetDependentSemanticVersionAsync(TestContext.Current.CancellationToken));
 
         Assert.Equal(
-            await documentToFreezeChanged.Project.GetDependentSemanticVersionAsync(),
-            await frozenDocument.Project.GetDependentSemanticVersionAsync());
+            await documentToFreezeChanged.Project.GetDependentSemanticVersionAsync(TestContext.Current.CancellationToken),
+            await frozenDocument.Project.GetDependentSemanticVersionAsync(TestContext.Current.CancellationToken));
 
         Assert.Equal(
-            await documentToFreezeOriginal.Project.GetSemanticVersionAsync(),
-            await frozenDocument.Project.GetSemanticVersionAsync());
+            await documentToFreezeOriginal.Project.GetSemanticVersionAsync(TestContext.Current.CancellationToken),
+            await frozenDocument.Project.GetSemanticVersionAsync(TestContext.Current.CancellationToken));
 
         Assert.Equal(
-            await documentToFreezeChanged.Project.GetSemanticVersionAsync(),
-            await frozenDocument.Project.GetSemanticVersionAsync());
+            await documentToFreezeChanged.Project.GetSemanticVersionAsync(TestContext.Current.CancellationToken),
+            await frozenDocument.Project.GetSemanticVersionAsync(TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -4498,11 +4498,11 @@ public sealed class SolutionTests : TestBase
 
         var documentToFreezeOriginal = project.AddDocument("DocumentToFreeze.cs", SourceText.From("class DocumentToFreeze { void M() { } }"));
         project = documentToFreezeOriginal.Project;
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
 
         var solution = project.Solution.WithDocumentText(documentToFreezeOriginal.Id, SourceText.From("class DocumentToFreeze { void M() { } public void NewMethod() { } }"));
         var documentToFreezeChanged = solution.GetDocument(documentToFreezeOriginal.Id);
-        var tree = await documentToFreezeChanged.GetSyntaxTreeAsync();
+        var tree = await documentToFreezeChanged.GetSyntaxTreeAsync(TestContext.Current.CancellationToken);
 
         var frozenDocument = documentToFreezeChanged.WithFrozenPartialSemantics(CancellationToken.None);
 
@@ -4511,28 +4511,28 @@ public sealed class SolutionTests : TestBase
         // Before/after the change must always result in a top level change.
         // After the change, we should get the same version between the doc and its frozen version.
         Assert.NotEqual(
-            await documentToFreezeOriginal.GetTopLevelChangeTextVersionAsync(),
-            await frozenDocument.GetTopLevelChangeTextVersionAsync());
+            await documentToFreezeOriginal.GetTopLevelChangeTextVersionAsync(TestContext.Current.CancellationToken),
+            await frozenDocument.GetTopLevelChangeTextVersionAsync(TestContext.Current.CancellationToken));
 
         Assert.Equal(
-            await documentToFreezeChanged.GetTopLevelChangeTextVersionAsync(),
-            await frozenDocument.GetTopLevelChangeTextVersionAsync());
+            await documentToFreezeChanged.GetTopLevelChangeTextVersionAsync(TestContext.Current.CancellationToken),
+            await frozenDocument.GetTopLevelChangeTextVersionAsync(TestContext.Current.CancellationToken));
 
         Assert.NotEqual(
-            await documentToFreezeOriginal.Project.GetDependentSemanticVersionAsync(),
-            await frozenDocument.Project.GetDependentSemanticVersionAsync());
+            await documentToFreezeOriginal.Project.GetDependentSemanticVersionAsync(TestContext.Current.CancellationToken),
+            await frozenDocument.Project.GetDependentSemanticVersionAsync(TestContext.Current.CancellationToken));
 
         Assert.Equal(
-            await documentToFreezeChanged.Project.GetDependentSemanticVersionAsync(),
-            await frozenDocument.Project.GetDependentSemanticVersionAsync());
+            await documentToFreezeChanged.Project.GetDependentSemanticVersionAsync(TestContext.Current.CancellationToken),
+            await frozenDocument.Project.GetDependentSemanticVersionAsync(TestContext.Current.CancellationToken));
 
         Assert.NotEqual(
-            await documentToFreezeOriginal.Project.GetSemanticVersionAsync(),
-            await frozenDocument.Project.GetSemanticVersionAsync());
+            await documentToFreezeOriginal.Project.GetSemanticVersionAsync(TestContext.Current.CancellationToken),
+            await frozenDocument.Project.GetSemanticVersionAsync(TestContext.Current.CancellationToken));
 
         Assert.Equal(
-            await documentToFreezeChanged.Project.GetSemanticVersionAsync(),
-            await frozenDocument.Project.GetSemanticVersionAsync());
+            await documentToFreezeChanged.Project.GetSemanticVersionAsync(TestContext.Current.CancellationToken),
+            await frozenDocument.Project.GetSemanticVersionAsync(TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -4579,7 +4579,7 @@ public sealed class SolutionTests : TestBase
             .AddDocument("RegularDocument.cs", "// Source File", filePath: "RegularDocument.cs").Project;
 
         // Fetch the compilation to ensure further changes produce in progress states
-        var originalCompilation = await project.GetCompilationAsync();
+        var originalCompilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         project = project.AddAdditionalDocument("Test.txt", "").Project;
 
         // Freeze semantics -- this should give us a compilation and state that don't include the additional file,
@@ -4601,8 +4601,8 @@ public sealed class SolutionTests : TestBase
         var frozenDocument = project.Documents.First().WithFrozenPartialSemantics(CancellationToken.None);
 
         Assert.Single(frozenDocument.Project.Documents);
-        var singleTree = Assert.Single((await frozenDocument.Project.GetCompilationAsync()).SyntaxTrees);
-        Assert.Same(await frozenDocument.GetSyntaxTreeAsync(), singleTree);
+        var singleTree = Assert.Single((await frozenDocument.Project.GetCompilationAsync(TestContext.Current.CancellationToken)).SyntaxTrees);
+        Assert.Same(await frozenDocument.GetSyntaxTreeAsync(TestContext.Current.CancellationToken), singleTree);
     }
 
     [Fact, WorkItem("https://devdiv.visualstudio.com/DevDiv/_workitems/edit/1467404")]
@@ -4613,7 +4613,7 @@ public sealed class SolutionTests : TestBase
             .AddDocument("RegularDocument.cs", "// Source File", filePath: "RegularDocument.cs").Project;
 
         // Fetch the compilation to ensure further changes produce in progress states
-        var originalCompilation = await originalProject.GetCompilationAsync();
+        var originalCompilation = await originalProject.GetCompilationAsync(TestContext.Current.CancellationToken);
         var forkedProject = originalProject.RemoveDocument(originalProject.DocumentIds.Single())
             .AddDocument("RegularDocument.cs", "// Source File", filePath: "RegularDocument.cs").Project;
 
@@ -4624,9 +4624,9 @@ public sealed class SolutionTests : TestBase
         // sibling. That they have the same path is not relevant.  They have different IDs and thus are considered
         // different.
         Assert.Equal(2, frozenDocument.Project.Documents.Count());
-        var frozenCompilation = await frozenDocument.Project.GetCompilationAsync();
-        Assert.True(frozenCompilation.ContainsSyntaxTree(await frozenDocument.GetSyntaxTreeAsync()));
-        Assert.True(frozenCompilation.ContainsSyntaxTree(await originalProject.Documents.Single().GetSyntaxTreeAsync()));
+        var frozenCompilation = await frozenDocument.Project.GetCompilationAsync(TestContext.Current.CancellationToken);
+        Assert.True(frozenCompilation.ContainsSyntaxTree(await frozenDocument.GetSyntaxTreeAsync(TestContext.Current.CancellationToken)));
+        Assert.True(frozenCompilation.ContainsSyntaxTree(await originalProject.Documents.Single().GetSyntaxTreeAsync(TestContext.Current.CancellationToken)));
     }
 
     [Fact, WorkItem("https://devdiv.visualstudio.com/DevDiv/_workitems/edit/1467404")]
@@ -4637,7 +4637,7 @@ public sealed class SolutionTests : TestBase
             .AddDocument("RegularDocument.cs", "// Source File", filePath: null).Project;
 
         // Fetch the compilation to ensure further changes produce in progress states
-        var originalCompilation = await originalProject.GetCompilationAsync();
+        var originalCompilation = await originalProject.GetCompilationAsync(TestContext.Current.CancellationToken);
         var forkedProject = originalProject.RemoveDocument(originalProject.DocumentIds.Single())
             .AddDocument("RegularDocument2.cs", "// Source File", filePath: null).Project;
 
@@ -4652,9 +4652,9 @@ public sealed class SolutionTests : TestBase
         // sibling. That they have the same path is not relevant.  They have different IDs and thus are considered
         // different.
         Assert.Equal(2, frozenDocument.Project.Documents.Count());
-        var frozenCompilation = await frozenDocument.Project.GetCompilationAsync();
-        Assert.True(frozenCompilation.ContainsSyntaxTree(await frozenDocument.GetSyntaxTreeAsync()));
-        Assert.True(frozenCompilation.ContainsSyntaxTree(await originalProject.Documents.Single().GetSyntaxTreeAsync()));
+        var frozenCompilation = await frozenDocument.Project.GetCompilationAsync(TestContext.Current.CancellationToken);
+        Assert.True(frozenCompilation.ContainsSyntaxTree(await frozenDocument.GetSyntaxTreeAsync(TestContext.Current.CancellationToken)));
+        Assert.True(frozenCompilation.ContainsSyntaxTree(await originalProject.Documents.Single().GetSyntaxTreeAsync(TestContext.Current.CancellationToken)));
     }
 
     [Fact]
@@ -4665,12 +4665,12 @@ public sealed class SolutionTests : TestBase
             .AddDocument("RegularDocument.cs", "// Source File", filePath: null);
 
         // Fetch the compilation to ensure further changes produce in progress states
-        var originalCompilation = await document.Project.GetCompilationAsync();
+        var originalCompilation = await document.Project.GetCompilationAsync(TestContext.Current.CancellationToken);
         document = document.WithText(SourceText.From("// Source File with Changes"));
 
         var frozenDocument = document.WithFrozenPartialSemantics(CancellationToken.None);
 
-        Assert.Contains(await frozenDocument.GetSyntaxTreeAsync(), (await frozenDocument.Project.GetCompilationAsync()).SyntaxTrees);
+        Assert.Contains(await frozenDocument.GetSyntaxTreeAsync(TestContext.Current.CancellationToken), (await frozenDocument.Project.GetCompilationAsync(TestContext.Current.CancellationToken)).SyntaxTrees);
     }
 
     [Theory, CombinatorialData]
@@ -4689,7 +4689,7 @@ public sealed class SolutionTests : TestBase
             .AddDocument(documentId3, nameof(documentId3), "// Document 3");
 
         // Fetch the compilation to ensure further changes produce in progress states
-        var originalCompilation = await solution.Projects.Single().GetCompilationAsync();
+        var originalCompilation = await solution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken);
 
         solution = solution
             .WithDocumentText(documentId1, SourceText.From("// Document 1 Changed"))
@@ -4702,9 +4702,9 @@ public sealed class SolutionTests : TestBase
 
         var frozen = solution.GetRequiredDocument(documentIdToFreeze).WithFrozenPartialSemantics(CancellationToken.None);
 
-        var tree = await frozen.GetSyntaxTreeAsync();
+        var tree = await frozen.GetSyntaxTreeAsync(TestContext.Current.CancellationToken);
         Assert.Contains("Changed", tree.ToString());
-        Assert.Contains(tree, (await frozen.Project.GetCompilationAsync()).SyntaxTrees);
+        Assert.Contains(tree, (await frozen.Project.GetCompilationAsync(TestContext.Current.CancellationToken)).SyntaxTrees);
     }
 
     [Fact]
@@ -4882,7 +4882,7 @@ public sealed class SolutionTests : TestBase
         var text = SourceText.From("// empty", encoding: null, SourceHashAlgorithms.Default);
         var strongTree = factory.ParseSyntaxTree("dummy", dummyProject.ParseOptions, text, CancellationToken.None);
 
-        var sourceText = strongTree.GetText();
+        var sourceText = strongTree.GetText(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -4985,8 +4985,8 @@ public sealed class SolutionTests : TestBase
         solution = solution.AddProject(projectId, "Test", "Test.dll", languageName);
         solution = solution.AddDocument(sourceDocumentId, "Test" + extension, "", filePath: TestHelpers.GetRootedPath("Test" + extension));
 
-        var originalSyntaxTree = await solution.GetDocument(sourceDocumentId).GetSyntaxTreeAsync();
-        var originalCompilation = await solution.GetProject(projectId).GetCompilationAsync();
+        var originalSyntaxTree = await solution.GetDocument(sourceDocumentId).GetSyntaxTreeAsync(TestContext.Current.CancellationToken);
+        var originalCompilation = await solution.GetProject(projectId).GetCompilationAsync(TestContext.Current.CancellationToken);
 
         var editorConfigDocumentId = DocumentId.CreateNewId(projectId);
         solution = solution.AddAnalyzerConfigDocuments(ImmutableArray.Create(
@@ -4996,9 +4996,9 @@ public sealed class SolutionTests : TestBase
                 filePath: TestHelpers.GetRootedPath(".editorconfig"),
                 loader: TextLoader.From(TextAndVersion.Create(SourceText.From("[*.*]\r\n\r\ndotnet_diagnostic.CA1234.severity = error"), VersionStamp.Default)))));
 
-        var newSyntaxTree = await solution.GetDocument(sourceDocumentId).GetSyntaxTreeAsync();
+        var newSyntaxTree = await solution.GetDocument(sourceDocumentId).GetSyntaxTreeAsync(TestContext.Current.CancellationToken);
         var project = solution.GetProject(projectId);
-        var newCompilation = await project.GetCompilationAsync();
+        var newCompilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
 
         Assert.Same(originalSyntaxTree, newSyntaxTree);
         Assert.NotSame(originalCompilation, newCompilation);
@@ -5029,7 +5029,7 @@ public sealed class SolutionTests : TestBase
                 filePath: TestHelpers.GetRootedPath(".editorconfig"),
                 loader: TextLoader.From(TextAndVersion.Create(SourceText.From("[*.*]\r\n\r\ndotnet_diagnostic.CA1234.severity = error"), VersionStamp.Default)))));
 
-        var syntaxTreeAfterAddingEditorConfig = await solution.GetDocument(sourceDocumentId).GetSyntaxTreeAsync();
+        var syntaxTreeAfterAddingEditorConfig = await solution.GetDocument(sourceDocumentId).GetSyntaxTreeAsync(TestContext.Current.CancellationToken);
 
         var project = solution.GetProject(projectId);
 
@@ -5040,12 +5040,12 @@ public sealed class SolutionTests : TestBase
         solution = solution.RemoveAnalyzerConfigDocument(editorConfigDocumentId);
         project = solution.GetProject(projectId);
 
-        var syntaxTreeAfterRemovingEditorConfig = await solution.GetDocument(sourceDocumentId).GetSyntaxTreeAsync();
+        var syntaxTreeAfterRemovingEditorConfig = await solution.GetDocument(sourceDocumentId).GetSyntaxTreeAsync(TestContext.Current.CancellationToken);
 
         provider = project.CompilationOptions.SyntaxTreeOptionsProvider;
         Assert.False(provider.TryGetDiagnosticValue(syntaxTreeAfterAddingEditorConfig, "CA1234", CancellationToken.None, out _));
 
-        var finalCompilation = await project.GetCompilationAsync();
+        var finalCompilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
 
         Assert.True(finalCompilation.ContainsSyntaxTree(syntaxTreeAfterRemovingEditorConfig));
     }
@@ -5070,11 +5070,11 @@ public sealed class SolutionTests : TestBase
                 filePath: TestHelpers.GetRootedPath(".editorconfig"),
                 loader: TextLoader.From(TextAndVersion.Create(SourceText.From("[*.*]\r\n\r\ndotnet_diagnostic.CA1234.severity = error"), VersionStamp.Default)))));
 
-        var syntaxTreeBeforeEditorConfigChange = await solution.GetDocument(sourceDocumentId).GetSyntaxTreeAsync();
+        var syntaxTreeBeforeEditorConfigChange = await solution.GetDocument(sourceDocumentId).GetSyntaxTreeAsync(TestContext.Current.CancellationToken);
 
         var project = solution.GetProject(projectId);
         var provider = project.CompilationOptions.SyntaxTreeOptionsProvider;
-        Assert.Equal(provider, (await project.GetCompilationAsync()).Options.SyntaxTreeOptionsProvider);
+        Assert.Equal(provider, (await project.GetCompilationAsync(TestContext.Current.CancellationToken)).Options.SyntaxTreeOptionsProvider);
         Assert.True(provider.TryGetDiagnosticValue(syntaxTreeBeforeEditorConfigChange, "CA1234", CancellationToken.None, out var severity));
         Assert.Equal(ReportDiagnostic.Error, severity);
 
@@ -5083,15 +5083,15 @@ public sealed class SolutionTests : TestBase
             TextLoader.From(TextAndVersion.Create(SourceText.From("[*.*]\r\n\r\ndotnet_diagnostic.CA6789.severity = error"), VersionStamp.Default)),
             PreservationMode.PreserveValue);
 
-        var syntaxTreeAfterEditorConfigChange = await solution.GetDocument(sourceDocumentId).GetSyntaxTreeAsync();
+        var syntaxTreeAfterEditorConfigChange = await solution.GetDocument(sourceDocumentId).GetSyntaxTreeAsync(TestContext.Current.CancellationToken);
 
         project = solution.GetProject(projectId);
         provider = project.CompilationOptions.SyntaxTreeOptionsProvider;
-        Assert.Equal(provider, (await project.GetCompilationAsync()).Options.SyntaxTreeOptionsProvider);
+        Assert.Equal(provider, (await project.GetCompilationAsync(TestContext.Current.CancellationToken)).Options.SyntaxTreeOptionsProvider);
         Assert.True(provider.TryGetDiagnosticValue(syntaxTreeBeforeEditorConfigChange, "CA6789", CancellationToken.None, out severity));
         Assert.Equal(ReportDiagnostic.Error, severity);
 
-        var finalCompilation = await project.GetCompilationAsync();
+        var finalCompilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
 
         Assert.True(finalCompilation.ContainsSyntaxTree(syntaxTreeAfterEditorConfigChange));
     }
@@ -5108,7 +5108,7 @@ public sealed class SolutionTests : TestBase
         solution = solution.AddDocument(sourceDocumentId, "Test.cs", "", filePath: TestHelpers.GetRootedPath("Test.cs"));
 
         var originalProvider = solution.GetProject(projectId).CompilationOptions.SyntaxTreeOptionsProvider;
-        Assert.False(originalProvider.TryGetGlobalDiagnosticValue("CA1234", default, out _));
+        Assert.False(originalProvider.TryGetGlobalDiagnosticValue("CA1234", TestContext.Current.CancellationToken, out _));
 
         var editorConfigDocumentId = DocumentId.CreateNewId(projectId);
         solution = solution.AddAnalyzerConfigDocuments(ImmutableArray.Create(
@@ -5119,12 +5119,12 @@ public sealed class SolutionTests : TestBase
                 loader: TextLoader.From(TextAndVersion.Create(SourceText.From("is_global = true\r\n\r\ndotnet_diagnostic.CA1234.severity = error"), VersionStamp.Default)))));
 
         var newProvider = solution.GetProject(projectId).CompilationOptions.SyntaxTreeOptionsProvider;
-        Assert.True(newProvider.TryGetGlobalDiagnosticValue("CA1234", default, out var severity));
+        Assert.True(newProvider.TryGetGlobalDiagnosticValue("CA1234", TestContext.Current.CancellationToken, out var severity));
         Assert.Equal(ReportDiagnostic.Error, severity);
 
         solution = solution.RemoveAnalyzerConfigDocument(editorConfigDocumentId);
         var finalProvider = solution.GetProject(projectId).CompilationOptions.SyntaxTreeOptionsProvider;
-        Assert.False(finalProvider.TryGetGlobalDiagnosticValue("CA1234", default, out _));
+        Assert.False(finalProvider.TryGetGlobalDiagnosticValue("CA1234", TestContext.Current.CancellationToken, out _));
     }
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/3705")]
@@ -5148,11 +5148,11 @@ public sealed class SolutionTests : TestBase
             }
             """, filePath: TestHelpers.GetRootedPath("Test.cs"));
 
-        var originalSyntaxTree = await solution.GetDocument(sourceDocumentId).GetSyntaxTreeAsync();
-        var originalCompilation = await solution.GetProject(projectId).GetCompilationAsync();
+        var originalSyntaxTree = await solution.GetDocument(sourceDocumentId).GetSyntaxTreeAsync(TestContext.Current.CancellationToken);
+        var originalCompilation = await solution.GetProject(projectId).GetCompilationAsync(TestContext.Current.CancellationToken);
 
         // warning CS8602: Dereference of a possibly null reference.
-        var diagnostics = originalCompilation.GetDiagnostics();
+        var diagnostics = originalCompilation.GetDiagnostics(TestContext.Current.CancellationToken);
         var diagnostic = Assert.Single(diagnostics);
         Assert.Equal("CS8602", diagnostic.Id);
 
@@ -5164,8 +5164,8 @@ public sealed class SolutionTests : TestBase
                 filePath: TestHelpers.GetRootedPath(".editorconfig"),
                 loader: TextLoader.From(TextAndVersion.Create(SourceText.From("[*.*]\r\n\r\ngenerated_code = true"), VersionStamp.Default)))));
 
-        var newSyntaxTree = await solution.GetDocument(sourceDocumentId).GetSyntaxTreeAsync();
-        var newCompilation = await solution.GetProject(projectId).GetCompilationAsync();
+        var newSyntaxTree = await solution.GetDocument(sourceDocumentId).GetSyntaxTreeAsync(TestContext.Current.CancellationToken);
+        var newCompilation = await solution.GetProject(projectId).GetCompilationAsync(TestContext.Current.CancellationToken);
 
         Assert.Same(originalSyntaxTree, newSyntaxTree);
         Assert.NotSame(originalCompilation, newCompilation);
@@ -5173,7 +5173,7 @@ public sealed class SolutionTests : TestBase
 
         // warning CS8669: The annotation for nullable reference types should only be used in code within a '#nullable' annotations context.
         // Auto-generated code requires an explicit '#nullable' directive in source.
-        diagnostics = newCompilation.GetDiagnostics();
+        diagnostics = newCompilation.GetDiagnostics(TestContext.Current.CancellationToken);
         diagnostic = Assert.Single(diagnostics);
         Assert.Contains("CS8669", diagnostic.Id);
     }
@@ -5192,11 +5192,11 @@ public sealed class SolutionTests : TestBase
         var document = solution.GetDocument(documentId)!;
 
         Assert.False(document.TryGetSyntaxTree(out _));
-        Assert.Null(document.GetSyntaxTreeAsync().Result);
+        Assert.Null(document.GetSyntaxTreeAsync(TestContext.Current.CancellationToken).Result);
         Assert.Null(document.GetSyntaxTreeSynchronously(CancellationToken.None));
 
         Assert.False(document.TryGetSemanticModel(out _));
-        Assert.Null(document.GetSemanticModelAsync().Result);
+        Assert.Null(document.GetSemanticModelAsync(TestContext.Current.CancellationToken).Result);
     }
 
     [Fact]
@@ -5230,11 +5230,11 @@ public sealed class SolutionTests : TestBase
         solution = solution.AddProject(projectId, "Test", "Test.dll", NoCompilationConstants.LanguageName);
         solution = solution.AddDocument(documentId, "Test.cs", "", filePath: @"Z:\Test.txt");
 
-        Assert.Null(solution.GetDocument(documentId)!.GetSyntaxTreeAsync().Result);
+        Assert.Null(solution.GetDocument(documentId)!.GetSyntaxTreeAsync(TestContext.Current.CancellationToken).Result);
 
         solution = solution.WithDocumentFilePath(documentId, @"Z:\NewPath.txt");
 
-        Assert.Null(solution.GetDocument(documentId)!.GetSyntaxTreeAsync().Result);
+        Assert.Null(solution.GetDocument(documentId)!.GetSyntaxTreeAsync(TestContext.Current.CancellationToken).Result);
     }
 
     [Fact]
@@ -5278,8 +5278,8 @@ public sealed class SolutionTests : TestBase
         Assert.Equal(2, solution.ProjectIds.Count);
         Assert.Equal(2, solution.SolutionState.ProjectCountByLanguage[LanguageNames.CSharp]);
 
-        var compilation1 = await solution.GetProject(projectId1).GetCompilationAsync();
-        var compilation2 = await solution.GetProject(projectId2).GetCompilationAsync();
+        var compilation1 = await solution.GetProject(projectId1).GetCompilationAsync(TestContext.Current.CancellationToken);
+        var compilation2 = await solution.GetProject(projectId2).GetCompilationAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -5304,8 +5304,8 @@ public sealed class SolutionTests : TestBase
 
         Assert.True(solution.GetProject(projectId1).ProjectReferences.Contains(p => p.ProjectId == projectId2));
 
-        var compilation1 = await solution.GetProject(projectId1).GetCompilationAsync();
-        var compilation2 = await solution.GetProject(projectId2).GetCompilationAsync();
+        var compilation1 = await solution.GetProject(projectId1).GetCompilationAsync(TestContext.Current.CancellationToken);
+        var compilation2 = await solution.GetProject(projectId2).GetCompilationAsync(TestContext.Current.CancellationToken);
 
         Assert.True(compilation1.References.Any(r => r is CompilationReference compilationReference && compilationReference.Compilation == compilation2));
     }
@@ -5332,8 +5332,8 @@ public sealed class SolutionTests : TestBase
 
         Assert.True(solution.GetProject(projectId2).ProjectReferences.Contains(p => p.ProjectId == projectId1));
 
-        var compilation1 = await solution.GetProject(projectId1).GetCompilationAsync();
-        var compilation2 = await solution.GetProject(projectId2).GetCompilationAsync();
+        var compilation1 = await solution.GetProject(projectId1).GetCompilationAsync(TestContext.Current.CancellationToken);
+        var compilation2 = await solution.GetProject(projectId2).GetCompilationAsync(TestContext.Current.CancellationToken);
 
         Assert.True(compilation2.References.Any(r => r is CompilationReference compilationReference && compilationReference.Compilation == compilation1));
     }
@@ -5349,7 +5349,7 @@ public sealed class SolutionTests : TestBase
         var projectId3 = ProjectId.CreateNewId();
 
         solution = solution.AddProject(ProjectInfo.Create(projectId1, VersionStamp.Default, "Test1", "Test1", LanguageNames.CSharp));
-        var compilation1 = await solution.GetProject(projectId1).GetCompilationAsync();
+        var compilation1 = await solution.GetProject(projectId1).GetCompilationAsync(TestContext.Current.CancellationToken);
 
         using var _ = ArrayBuilder<ProjectInfo>.GetInstance(out var projects);
 
@@ -5361,7 +5361,7 @@ public sealed class SolutionTests : TestBase
         Assert.Equal(3, solution.ProjectIds.Count);
         Assert.Equal(3, solution.SolutionState.ProjectCountByLanguage[LanguageNames.CSharp]);
 
-        var compilation1New = await solution.GetProject(projectId1).GetCompilationAsync();
+        var compilation1New = await solution.GetProject(projectId1).GetCompilationAsync(TestContext.Current.CancellationToken);
 
         // These compilations should be the same as adding the later projects should have no impact on the first project.
         Assert.Same(compilation1, compilation1New);
@@ -5379,7 +5379,7 @@ public sealed class SolutionTests : TestBase
 
         // Reference a project that will be added later.
         solution = solution.AddProject(ProjectInfo.Create(projectId1, VersionStamp.Default, "Test1", "Test1", LanguageNames.CSharp, projectReferences: [new ProjectReference(projectId2)]));
-        var compilation1 = await solution.GetProject(projectId1).GetCompilationAsync();
+        var compilation1 = await solution.GetProject(projectId1).GetCompilationAsync(TestContext.Current.CancellationToken);
 
         using var _ = ArrayBuilder<ProjectInfo>.GetInstance(out var projects);
 
@@ -5392,7 +5392,7 @@ public sealed class SolutionTests : TestBase
         Assert.Equal(3, solution.ProjectIds.Count);
         Assert.Equal(3, solution.SolutionState.ProjectCountByLanguage[LanguageNames.CSharp]);
 
-        var compilation1New = await solution.GetProject(projectId1).GetCompilationAsync();
+        var compilation1New = await solution.GetProject(projectId1).GetCompilationAsync(TestContext.Current.CancellationToken);
 
         // These compilations should not be the same as adding the later projects should fork the first project.
         Assert.NotSame(compilation1, compilation1New);
@@ -5411,7 +5411,7 @@ public sealed class SolutionTests : TestBase
         // Reference both projects that will be added later.
         solution = solution.AddProject(ProjectInfo.Create(projectId1, VersionStamp.Default, "Test1", "Test1", LanguageNames.CSharp,
             projectReferences: [new ProjectReference(projectId2), new ProjectReference(projectId3)]));
-        var compilation1 = await solution.GetProject(projectId1).GetCompilationAsync();
+        var compilation1 = await solution.GetProject(projectId1).GetCompilationAsync(TestContext.Current.CancellationToken);
 
         using var _ = ArrayBuilder<ProjectInfo>.GetInstance(out var projects);
 
@@ -5424,13 +5424,13 @@ public sealed class SolutionTests : TestBase
         Assert.Equal(3, solution.ProjectIds.Count);
         Assert.Equal(3, solution.SolutionState.ProjectCountByLanguage[LanguageNames.CSharp]);
 
-        var compilation1New = await solution.GetProject(projectId1).GetCompilationAsync();
+        var compilation1New = await solution.GetProject(projectId1).GetCompilationAsync(TestContext.Current.CancellationToken);
 
         // These compilations should not be the same as adding the later projects should fork the first project.
         Assert.NotSame(compilation1, compilation1New);
 
-        var compilation2 = await solution.GetProject(projectId2).GetCompilationAsync();
-        var compilation3 = await solution.GetProject(projectId2).GetCompilationAsync();
+        var compilation2 = await solution.GetProject(projectId2).GetCompilationAsync(TestContext.Current.CancellationToken);
+        var compilation3 = await solution.GetProject(projectId2).GetCompilationAsync(TestContext.Current.CancellationToken);
 
         Assert.True(compilation1New.References.Any(r => r is CompilationReference compilationReference && compilationReference.Compilation == compilation2));
         Assert.True(compilation1New.References.Any(r => r is CompilationReference compilationReference && compilationReference.Compilation == compilation3));
@@ -5476,9 +5476,9 @@ public sealed class SolutionTests : TestBase
         Assert.Equal(3, solution.ProjectIds.Count);
         Assert.Equal(3, solution.SolutionState.ProjectCountByLanguage[LanguageNames.CSharp]);
 
-        var compilation1 = await solution.GetProject(projectId1).GetCompilationAsync();
-        var compilation2 = await solution.GetProject(projectId2).GetCompilationAsync();
-        var compilation3 = await solution.GetProject(projectId2).GetCompilationAsync();
+        var compilation1 = await solution.GetProject(projectId1).GetCompilationAsync(TestContext.Current.CancellationToken);
+        var compilation2 = await solution.GetProject(projectId2).GetCompilationAsync(TestContext.Current.CancellationToken);
+        var compilation3 = await solution.GetProject(projectId2).GetCompilationAsync(TestContext.Current.CancellationToken);
 
         Assert.True(compilation1.References.Any(r => r is CompilationReference compilationReference && compilationReference.Compilation == compilation2));
         Assert.True(compilation1.References.Any(r => r is CompilationReference compilationReference && compilationReference.Compilation == compilation3));
@@ -5493,7 +5493,7 @@ public sealed class SolutionTests : TestBase
         Assert.Equal(1, solution.SolutionState.ProjectCountByLanguage[LanguageNames.CSharp]);
 
         Assert.Equal(projectId1, solution.ProjectIds.Single());
-        var compilation1New = await solution.Projects.Single().GetCompilationAsync();
+        var compilation1New = await solution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken);
 
         Assert.NotSame(compilation1, compilation1New);
         Assert.True(compilation1New.References.All(r => r is not CompilationReference));
@@ -5521,9 +5521,9 @@ public sealed class SolutionTests : TestBase
         Assert.Equal(3, solution.ProjectIds.Count);
         Assert.Equal(3, solution.SolutionState.ProjectCountByLanguage[LanguageNames.CSharp]);
 
-        var compilation1 = await solution.GetProject(projectId1).GetCompilationAsync();
-        var compilation2 = await solution.GetProject(projectId2).GetCompilationAsync();
-        var compilation3 = await solution.GetProject(projectId2).GetCompilationAsync();
+        var compilation1 = await solution.GetProject(projectId1).GetCompilationAsync(TestContext.Current.CancellationToken);
+        var compilation2 = await solution.GetProject(projectId2).GetCompilationAsync(TestContext.Current.CancellationToken);
+        var compilation3 = await solution.GetProject(projectId2).GetCompilationAsync(TestContext.Current.CancellationToken);
 
         Assert.False(compilation1.References.Any(r => r is CompilationReference));
 
@@ -5537,7 +5537,7 @@ public sealed class SolutionTests : TestBase
         Assert.Equal(1, solution.SolutionState.ProjectCountByLanguage[LanguageNames.CSharp]);
 
         Assert.Equal(projectId1, solution.ProjectIds.Single());
-        var compilation1New = await solution.Projects.Single().GetCompilationAsync();
+        var compilation1New = await solution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken);
 
         // Removing project2 and project3 should not change project1 here.
         Assert.Same(compilation1, compilation1New);
@@ -5759,18 +5759,18 @@ public sealed class SolutionTests : TestBase
         var doc = solution.GetDocument(docInfo.Id);
 
         // change document
-        var root = await doc.GetSyntaxRootAsync();
+        var root = await doc.GetSyntaxRootAsync(TestContext.Current.CancellationToken);
         var newRoot = root.WithAdditionalAnnotations(new SyntaxAnnotation());
         Assert.NotSame(root, newRoot);
         var newDoc = doc.Project.Solution.WithDocumentSyntaxRoot(doc.Id, newRoot).GetDocument(doc.Id);
         Assert.NotSame(doc, newDoc);
 
-        var newDocText = await newDoc.GetTextAsync();
-        var sameText = await newDoc.GetTextAsync();
+        var newDocText = await newDoc.GetTextAsync(TestContext.Current.CancellationToken);
+        var sameText = await newDoc.GetTextAsync(TestContext.Current.CancellationToken);
         Assert.Same(newDocText, sameText);
 
-        var newDocTree = await newDoc.GetSyntaxTreeAsync();
-        var treeText = newDocTree.GetText();
+        var newDocTree = await newDoc.GetSyntaxTreeAsync(TestContext.Current.CancellationToken);
+        var treeText = newDocTree.GetText(TestContext.Current.CancellationToken);
         Assert.Same(newDocText, treeText);
     }
 
@@ -5788,7 +5788,7 @@ public sealed class SolutionTests : TestBase
         var documentId = solution.Projects.Single().DocumentIds.Single();
 
         // Fetch the compilation, so further edits are going to be incremental updates of this one
-        var originalCompilation = await solution.Projects.Single().GetCompilationAsync();
+        var originalCompilation = await solution.Projects.Single().GetCompilationAsync(TestContext.Current.CancellationToken);
 
         // Create a source text we'll release and ensure it disappears. We'll also make sure we don't accidentally root
         // that solution in the middle.
@@ -5850,7 +5850,7 @@ public sealed class SolutionTests : TestBase
         Assert.Equal(appliedToDocument, documentOptions.GetOption(FormattingOptions.UseTabs));
 #pragma warning restore
 
-        var syntaxTree = await document.GetSyntaxTreeAsync();
+        var syntaxTree = await document.GetSyntaxTreeAsync(TestContext.Current.CancellationToken);
         var documentOptionsViaSyntaxTree = document.Project.State.ProjectAnalyzerOptions.AnalyzerConfigOptionsProvider.GetOptions(syntaxTree);
         Assert.Equal(appliedToDocument, documentOptionsViaSyntaxTree.TryGetValue("indent_style", out var value) == true && value == "tab");
 
@@ -5981,7 +5981,7 @@ public sealed class SolutionTests : TestBase
         var frozenProject = frozenSolution.Projects.Single();
         Assert.Empty(frozenProject.Documents);
 
-        var frozenCompilation = await frozenProject.GetCompilationAsync();
+        var frozenCompilation = await frozenProject.GetCompilationAsync(TestContext.Current.CancellationToken);
         Assert.Empty(frozenCompilation.SyntaxTrees);
     }
 
@@ -5992,7 +5992,7 @@ public sealed class SolutionTests : TestBase
         var project = workspace.CurrentSolution.AddProject("CSharpProject", "CSharpProject", LanguageNames.CSharp);
         project = project.AddDocument("Extra.cs", SourceText.From("class Extra { }")).Project;
 
-        await project.GetCompilationAsync();
+        await project.GetCompilationAsync(TestContext.Current.CancellationToken);
 
         // Because we froze after looking at anything semantics related, we should have the documents in this
         // project.
@@ -6000,9 +6000,9 @@ public sealed class SolutionTests : TestBase
         var frozenProject = frozenSolution.Projects.Single();
         Assert.Single(frozenProject.Documents);
 
-        var frozenCompilation = await frozenProject.GetCompilationAsync();
+        var frozenCompilation = await frozenProject.GetCompilationAsync(TestContext.Current.CancellationToken);
         Assert.Single(frozenCompilation.SyntaxTrees);
-        Assert.True(frozenCompilation.ContainsSyntaxTree(await frozenProject.Documents.Single().GetSyntaxTreeAsync()));
+        Assert.True(frozenCompilation.ContainsSyntaxTree(await frozenProject.Documents.Single().GetSyntaxTreeAsync(TestContext.Current.CancellationToken)));
     }
 
     [Fact]
@@ -6016,7 +6016,7 @@ public sealed class SolutionTests : TestBase
         project1 = project2.Solution.GetProject(project1.Id);
 
         // Getting compilation from one should not affect frozen-ness of other project.
-        await project1.GetCompilationAsync();
+        await project1.GetCompilationAsync(TestContext.Current.CancellationToken);
 
         var frozenSolution = project1.Solution.WithFrozenPartialCompilations(CancellationToken.None);
         var frozenProject1 = frozenSolution.GetProject(project1.Id);
@@ -6025,11 +6025,11 @@ public sealed class SolutionTests : TestBase
         var frozenProject2 = frozenSolution.GetProject(project2.Id);
         Assert.Empty(frozenProject2.Documents);
 
-        var frozenCompilation1 = await frozenProject1.GetCompilationAsync();
+        var frozenCompilation1 = await frozenProject1.GetCompilationAsync(TestContext.Current.CancellationToken);
         Assert.Single(frozenCompilation1.SyntaxTrees);
-        Assert.True(frozenCompilation1.ContainsSyntaxTree(await frozenProject1.Documents.Single().GetSyntaxTreeAsync()));
+        Assert.True(frozenCompilation1.ContainsSyntaxTree(await frozenProject1.Documents.Single().GetSyntaxTreeAsync(TestContext.Current.CancellationToken)));
 
-        var frozenCompilation2 = await frozenProject2.GetCompilationAsync();
+        var frozenCompilation2 = await frozenProject2.GetCompilationAsync(TestContext.Current.CancellationToken);
         Assert.Empty(frozenCompilation2.SyntaxTrees);
     }
 
@@ -6046,20 +6046,20 @@ public sealed class SolutionTests : TestBase
         project1 = project2.Solution.GetProject(project1.Id);
 
         // Getting compilation from project1 should not affect project 2.
-        await project1.GetCompilationAsync();
+        await project1.GetCompilationAsync(TestContext.Current.CancellationToken);
 
         var frozenSolution = project1.Solution.WithFrozenPartialCompilations(CancellationToken.None);
         var frozenProject1 = frozenSolution.GetProject(project1.Id);
         Assert.Single(frozenProject1.Documents);
 
-        var frozenCompilation1 = await frozenProject1.GetCompilationAsync();
+        var frozenCompilation1 = await frozenProject1.GetCompilationAsync(TestContext.Current.CancellationToken);
         Assert.Single(frozenCompilation1.SyntaxTrees);
-        Assert.True(frozenCompilation1.ContainsSyntaxTree(await frozenProject1.Documents.Single().GetSyntaxTreeAsync()));
+        Assert.True(frozenCompilation1.ContainsSyntaxTree(await frozenProject1.Documents.Single().GetSyntaxTreeAsync(TestContext.Current.CancellationToken)));
 
         var frozenProject2 = frozenSolution.GetProject(project2.Id);
         Assert.Empty(frozenProject2.Documents);
 
-        var frozenCompilation2 = await frozenProject2.GetCompilationAsync();
+        var frozenCompilation2 = await frozenProject2.GetCompilationAsync(TestContext.Current.CancellationToken);
         Assert.Empty(frozenCompilation2.SyntaxTrees);
     }
 
@@ -6076,22 +6076,22 @@ public sealed class SolutionTests : TestBase
         project1 = project2.Solution.GetProject(project1.Id);
 
         // Getting compilation from project2 should affect project 1 as there's a ptp relationship with it.
-        await project2.GetCompilationAsync();
+        await project2.GetCompilationAsync(TestContext.Current.CancellationToken);
 
         var frozenSolution = project1.Solution.WithFrozenPartialCompilations(CancellationToken.None);
         var frozenProject1 = frozenSolution.GetProject(project1.Id);
         Assert.Single(frozenProject1.Documents);
 
-        var frozenCompilation1 = await frozenProject1.GetCompilationAsync();
+        var frozenCompilation1 = await frozenProject1.GetCompilationAsync(TestContext.Current.CancellationToken);
         Assert.Single(frozenCompilation1.SyntaxTrees);
-        Assert.True(frozenCompilation1.ContainsSyntaxTree(await frozenProject1.Documents.Single().GetSyntaxTreeAsync()));
+        Assert.True(frozenCompilation1.ContainsSyntaxTree(await frozenProject1.Documents.Single().GetSyntaxTreeAsync(TestContext.Current.CancellationToken)));
 
         var frozenProject2 = frozenSolution.GetProject(project2.Id);
         Assert.Single(frozenProject2.Documents);
 
-        var frozenCompilation2 = await frozenProject2.GetCompilationAsync();
+        var frozenCompilation2 = await frozenProject2.GetCompilationAsync(TestContext.Current.CancellationToken);
         Assert.Single(frozenCompilation2.SyntaxTrees);
-        Assert.True(frozenCompilation2.ContainsSyntaxTree(await frozenProject2.Documents.Single().GetSyntaxTreeAsync()));
+        Assert.True(frozenCompilation2.ContainsSyntaxTree(await frozenProject2.Documents.Single().GetSyntaxTreeAsync(TestContext.Current.CancellationToken)));
 
         Assert.Single(frozenCompilation2.References, r => r is CompilationReference c && c.Compilation == frozenCompilation1);
     }
@@ -6105,18 +6105,18 @@ public sealed class SolutionTests : TestBase
 
         // If we freeze after getting the compilation, we should see those documents then show up in frozen
         // compilation as well.
-        var compilation1 = await project1.GetCompilationAsync();
-        var syntaxTree1 = await project1.Documents.Single().GetSyntaxTreeAsync();
+        var compilation1 = await project1.GetCompilationAsync(TestContext.Current.CancellationToken);
+        var syntaxTree1 = await project1.Documents.Single().GetSyntaxTreeAsync(TestContext.Current.CancellationToken);
 
         var frozenSolution = project1.Solution.WithFrozenPartialCompilations(CancellationToken.None);
 
         var forkedProject1 = frozenSolution.WithDocumentText(project1.Documents.Single().Id, SourceText.From("class Doc2 { }")).GetProject(project1.Id);
         var forkedDocument1 = forkedProject1.Documents.Single();
-        var forkedSyntaxTree1 = await forkedDocument1.GetSyntaxTreeAsync();
+        var forkedSyntaxTree1 = await forkedDocument1.GetSyntaxTreeAsync(TestContext.Current.CancellationToken);
 
         Assert.NotEqual(syntaxTree1, forkedSyntaxTree1);
 
-        var forkedCompilation1 = await forkedProject1.GetCompilationAsync();
+        var forkedCompilation1 = await forkedProject1.GetCompilationAsync(TestContext.Current.CancellationToken);
         Assert.NotEqual(compilation1, forkedCompilation1);
         Assert.True(forkedCompilation1.ContainsSyntaxTree(forkedSyntaxTree1));
     }
@@ -6138,9 +6138,9 @@ public sealed class SolutionTests : TestBase
             return ("hintname" + index, "// source" + index);
         })));
 
-        var compilation1 = await project1.GetCompilationAsync();
-        var syntaxTree1 = await project1.Documents.Single().GetSyntaxTreeAsync();
-        var generatedDocuments = await project1.GetSourceGeneratedDocumentsAsync();
+        var compilation1 = await project1.GetCompilationAsync(TestContext.Current.CancellationToken);
+        var syntaxTree1 = await project1.Documents.Single().GetSyntaxTreeAsync(TestContext.Current.CancellationToken);
+        var generatedDocuments = await project1.GetSourceGeneratedDocumentsAsync(TestContext.Current.CancellationToken);
 
         Assert.Single(generatedDocuments);
         Assert.Equal("// source1", generatedDocuments.Single().GetTextSynchronously(CancellationToken.None).ToString());
@@ -6151,13 +6151,13 @@ public sealed class SolutionTests : TestBase
 
         var forkedProject1 = frozenSolution.WithDocumentText(project1.Documents.Single().Id, SourceText.From("class Doc2 { }")).GetProject(project1.Id);
         var forkedDocument1 = forkedProject1.Documents.Single();
-        var forkedSyntaxTree1 = await forkedDocument1.GetSyntaxTreeAsync();
-        var forkedGeneratedDocuments = await forkedProject1.GetSourceGeneratedDocumentsAsync();
+        var forkedSyntaxTree1 = await forkedDocument1.GetSyntaxTreeAsync(TestContext.Current.CancellationToken);
+        var forkedGeneratedDocuments = await forkedProject1.GetSourceGeneratedDocumentsAsync(TestContext.Current.CancellationToken);
 
         Assert.Single(forkedGeneratedDocuments);
         Assert.NotEqual(syntaxTree1, forkedSyntaxTree1);
 
-        var forkedCompilation1 = await forkedProject1.GetCompilationAsync();
+        var forkedCompilation1 = await forkedProject1.GetCompilationAsync(TestContext.Current.CancellationToken);
 
         Assert.NotEqual(compilation1, forkedCompilation1);
         Assert.True(forkedCompilation1.ContainsSyntaxTree(forkedSyntaxTree1));
@@ -6185,7 +6185,7 @@ public sealed class SolutionTests : TestBase
         var frozenProject = frozenSolution.Projects.Single();
         Assert.Single(frozenProject.Documents);
 
-        var frozenCompilation = await frozenProject.GetCompilationAsync();
+        var frozenCompilation = await frozenProject.GetCompilationAsync(TestContext.Current.CancellationToken);
         Assert.Null(frozenCompilation);
     }
 
@@ -6232,7 +6232,7 @@ public sealed class SolutionTests : TestBase
             if (i % 33 == 0)
             {
                 var document1 = workspace.CurrentSolution.GetRequiredDocument(documentId1);
-                await document1.GetSyntaxRootAsync();
+                await document1.GetSyntaxRootAsync(TestContext.Current.CancellationToken);
             }
 
             if (i % intermediatePullCount == 0)
@@ -6240,7 +6240,7 @@ public sealed class SolutionTests : TestBase
                 var document2 = workspace.CurrentSolution.GetRequiredDocument(documentId2);
 
                 // Getting the second document should both be fine, and have contents equivalent to what is in the first document.
-                var root = await document2.GetSyntaxRootAsync();
+                var root = await document2.GetSyntaxRootAsync(TestContext.Current.CancellationToken);
                 Assert.Equal(lastContents, root.ToFullString());
             }
         }

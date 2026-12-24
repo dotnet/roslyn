@@ -47,7 +47,7 @@ public sealed class UseCoalesceExpressionForIfNullStatementCheckTests
                 object FindItem() => null;
             }
             """
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestLocalDeclaration_Block()
@@ -79,7 +79,7 @@ public sealed class UseCoalesceExpressionForIfNullStatementCheckTests
                 object FindItem() => null;
             }
             """
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestLocalDeclaration_IsPattern()
@@ -109,7 +109,7 @@ public sealed class UseCoalesceExpressionForIfNullStatementCheckTests
                 object FindItem() => null;
             }
             """
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestLocalDeclaration_Assignment1()
@@ -139,7 +139,7 @@ public sealed class UseCoalesceExpressionForIfNullStatementCheckTests
                 object FindItem() => null;
             }
             """
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestLocalDeclaration_Assignment2()
@@ -170,7 +170,7 @@ public sealed class UseCoalesceExpressionForIfNullStatementCheckTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestLocalDeclaration_NotWithWrongItemChecked()
@@ -189,7 +189,7 @@ public sealed class UseCoalesceExpressionForIfNullStatementCheckTests
                 object FindItem() => null;
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestLocalDeclaration_NotWithWrongCondition()
@@ -208,7 +208,7 @@ public sealed class UseCoalesceExpressionForIfNullStatementCheckTests
                 object FindItem() => null;
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestLocalDeclaration_NotWithWrongPattern()
@@ -228,7 +228,7 @@ public sealed class UseCoalesceExpressionForIfNullStatementCheckTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestLocalDeclaration_NotWithWrongAssignment()
@@ -247,7 +247,7 @@ public sealed class UseCoalesceExpressionForIfNullStatementCheckTests
                 object FindItem() => null;
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestLocalDeclaration_NotWithElseBlock()
@@ -268,7 +268,7 @@ public sealed class UseCoalesceExpressionForIfNullStatementCheckTests
                 object FindItem() => null;
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestLocalDeclaration_NotWithMultipleWhenTrueStatements()
@@ -290,7 +290,7 @@ public sealed class UseCoalesceExpressionForIfNullStatementCheckTests
                 object FindItem() => null;
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestLocalDeclaration_NotWithNoWhenTrueStatements()
@@ -310,7 +310,7 @@ public sealed class UseCoalesceExpressionForIfNullStatementCheckTests
                 object FindItem() => null;
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestLocalDeclaration_NotWithThrowWithoutExpression()
@@ -335,7 +335,7 @@ public sealed class UseCoalesceExpressionForIfNullStatementCheckTests
                 object FindItem() => null;
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestLocalDeclaration_NotWithLocalWithoutInitializer()
@@ -354,7 +354,7 @@ public sealed class UseCoalesceExpressionForIfNullStatementCheckTests
                 object FindItem() => null;
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestLocalDeclaration_NotWithValueTypeInitializer()
@@ -373,7 +373,7 @@ public sealed class UseCoalesceExpressionForIfNullStatementCheckTests
                 object FindItem() => null;
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestLocalDeclaration_NotWithReferenceToVariableInThrow()
@@ -393,7 +393,7 @@ public sealed class UseCoalesceExpressionForIfNullStatementCheckTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/74460")]
     public Task TestLocalDeclaration_CastWithParenthesizedExpression()
@@ -439,7 +439,7 @@ public sealed class UseCoalesceExpressionForIfNullStatementCheckTests
             {
             }
             """
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/74460")]
     public Task TestLocalDeclaration_CastWithoutParenthesizedExpression()
@@ -485,7 +485,7 @@ public sealed class UseCoalesceExpressionForIfNullStatementCheckTests
             {
             }
             """
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/74460")]
     public Task TestLocalDeclaration_NoCastWhenEqualSymbol()
@@ -523,7 +523,7 @@ public sealed class UseCoalesceExpressionForIfNullStatementCheckTests
                 }
             }
             """
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/74460")]
     public Task TestLocalDeclaration_NoCastWhenDerivedClass()
@@ -569,7 +569,7 @@ public sealed class UseCoalesceExpressionForIfNullStatementCheckTests
             {
             }
             """
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/74460")]
     public Task TestLocalDeclaration_NoCastWhenDerivedClassReversed()
@@ -615,7 +615,7 @@ public sealed class UseCoalesceExpressionForIfNullStatementCheckTests
             {
             }
             """
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/70514")]
     public Task TestNotAcrossPreprocessorRegion()
@@ -638,7 +638,7 @@ public sealed class UseCoalesceExpressionForIfNullStatementCheckTests
                     object FindItem() => null;
                 }
                 """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/81987")]
     public Task TestPointer1_A()
@@ -657,7 +657,7 @@ public sealed class UseCoalesceExpressionForIfNullStatementCheckTests
                 unsafe int* FindItem() => null;
             }
             """
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/81987")]
     public Task TestPointer1_B()
@@ -676,7 +676,7 @@ public sealed class UseCoalesceExpressionForIfNullStatementCheckTests
                 unsafe int* FindItem() => null;
             }
             """
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/81987")]
     public Task TestPointer2_A()
@@ -695,7 +695,7 @@ public sealed class UseCoalesceExpressionForIfNullStatementCheckTests
                 unsafe void* FindItem() => null;
             }
             """
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/81987")]
     public Task TestPointer2_B()
@@ -714,7 +714,7 @@ public sealed class UseCoalesceExpressionForIfNullStatementCheckTests
                 unsafe void* FindItem() => null;
             }
             """
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/82037")]
     public Task TestNotOfferedWithDirectivesOnIfStatement_LeadingPragma()
@@ -739,7 +739,7 @@ public sealed class UseCoalesceExpressionForIfNullStatementCheckTests
                 string? M2() => null;
             }
             """
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/82037")]
     public Task TestNotOfferedWithDirectivesOnIfStatement_LeadingRegion()
@@ -763,7 +763,7 @@ public sealed class UseCoalesceExpressionForIfNullStatementCheckTests
                 string? M2() => null;
             }
             """
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/82037")]
     public Task TestPreprocessorInBlock1()
@@ -787,7 +787,7 @@ public sealed class UseCoalesceExpressionForIfNullStatementCheckTests
                 string? M2() => null;
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/82037")]
     public Task TestPreprocessorInBlock2()
@@ -811,7 +811,7 @@ public sealed class UseCoalesceExpressionForIfNullStatementCheckTests
                 string? M2() => null;
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/82060")]
     public Task TestCommentMove1()
@@ -846,7 +846,7 @@ public sealed class UseCoalesceExpressionForIfNullStatementCheckTests
                 string M2() => null;
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/82060")]
     public Task TestCommentMove2()
@@ -881,7 +881,7 @@ public sealed class UseCoalesceExpressionForIfNullStatementCheckTests
                 string M2() => null;
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/82060")]
     public Task TestCommentMove3()
@@ -918,7 +918,7 @@ public sealed class UseCoalesceExpressionForIfNullStatementCheckTests
                 string M2() => null;
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/82060")]
     public Task TestCommentMove4()
@@ -955,7 +955,7 @@ public sealed class UseCoalesceExpressionForIfNullStatementCheckTests
                 string M2() => null;
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/82060")]
     public Task TestCommentMove5()
@@ -992,7 +992,7 @@ public sealed class UseCoalesceExpressionForIfNullStatementCheckTests
                 string M2() => null;
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/82060")]
     public Task TestCommentMove6()
@@ -1031,5 +1031,5 @@ public sealed class UseCoalesceExpressionForIfNullStatementCheckTests
                 string M2() => null;
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 }

@@ -36,7 +36,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                     }
                 }
                 """,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
 
         [Fact]
         public async Task TestAcquireFromReturnByValueAsync()
@@ -496,7 +496,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                 }
                 """,
                 LanguageVersion = Microsoft.CodeAnalysis.CSharp.LanguageVersion.CSharp8,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
 
         [Fact]
         public Task TestReturnMemberAsync()
@@ -608,7 +608,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                     VerifyCS.Diagnostic(AbstractDoNotCopyValue.UnsupportedUseRule).WithLocation(0).WithArguments("CannotCopy", "FieldReference"),
                 },
                 LanguageVersion = Microsoft.CodeAnalysis.CSharp.LanguageVersion.CSharp8,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
 
         [Fact]
         public Task NonReadonlyMemberPropertiesAsync()
@@ -628,7 +628,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                 internal sealed class NonCopyableAttribute : System.Attribute { }
                 """,
                 LanguageVersion = Microsoft.CodeAnalysis.CSharp.LanguageVersion.CSharp8,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
 
         [Fact]
         public Task NonReadonlyMemberMethodsAsync()
@@ -648,7 +648,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                 internal sealed class NonCopyableAttribute : System.Attribute { }
                 """,
                 LanguageVersion = Microsoft.CodeAnalysis.CSharp.LanguageVersion.CSharp8,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
 
         [Fact]
         public Task AllowObjectInitializerAsync()
@@ -675,7 +675,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                 internal sealed class NonCopyableAttribute : System.Attribute { }
                 """,
                 LanguageVersion = Microsoft.CodeAnalysis.CSharp.LanguageVersion.CSharp8,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
 
         [Fact]
         public Task AllowCustomForeachEnumeratorAsync()
@@ -710,7 +710,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                 internal sealed class NonCopyableAttribute : System.Attribute { }
                 """,
                 LanguageVersion = Microsoft.CodeAnalysis.CSharp.LanguageVersion.CSharp8,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
 
         [Theory]
         [CombinatorialData]
@@ -759,7 +759,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
             };
 
             test.ExpectedDiagnostics.AddRange(expected);
-            await test.RunAsync();
+            await test.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -797,7 +797,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                 internal sealed class NonCopyableAttribute : System.Attribute { }
                 """,
                 LanguageVersion = Microsoft.CodeAnalysis.CSharp.LanguageVersion.CSharp8,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
 
         [Fact]
         public Task AllowCustomForeachEnumeratorDisposableObject2Async()
@@ -836,7 +836,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                 internal sealed class NonCopyableAttribute : System.Attribute { }
                 """,
                 LanguageVersion = Microsoft.CodeAnalysis.CSharp.LanguageVersion.CSharp8,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
 
         [Theory]
         [InlineData("new CannotCopy()")]
@@ -891,7 +891,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                 internal sealed class NonCopyableAttribute : System.Attribute { }
                 """,
                 LanguageVersion = Microsoft.CodeAnalysis.CSharp.LanguageVersion.CSharp8,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
 
         [Fact]
         public Task AllowCustomForeachReadonlyEnumeratorAsync()
@@ -926,7 +926,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                 internal sealed class NonCopyableAttribute : System.Attribute { }
                 """,
                 LanguageVersion = Microsoft.CodeAnalysis.CSharp.LanguageVersion.CSharp8,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
 
         [Theory]
         [InlineData("")]
@@ -956,7 +956,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                 internal sealed class NonCopyableAttribute : System.Attribute { }
                 """,
                 LanguageVersion = Microsoft.CodeAnalysis.CSharp.LanguageVersion.CSharp8,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
 
         [Theory]
         [InlineData("ref")]
@@ -986,7 +986,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                 internal sealed class NonCopyableAttribute : System.Attribute { }
                 """,
                 LanguageVersion = Microsoft.CodeAnalysis.CSharp.LanguageVersion.CSharp8,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
 
         [Theory]
         [CombinatorialData]
@@ -1017,7 +1017,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                 internal sealed class NonCopyableAttribute : System.Attribute { }
                 """,
                 LanguageVersion = Microsoft.CodeAnalysis.CSharp.LanguageVersion.CSharp12,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
 
         [Theory]
         [InlineData("ref")]
@@ -1055,7 +1055,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                 internal sealed class NonCopyableAttribute : System.Attribute { }
                 """,
                 LanguageVersion = Microsoft.CodeAnalysis.CSharp.LanguageVersion.CSharp8,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -1099,7 +1099,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                     VerifyCS.Diagnostic(AbstractDoNotCopyValue.NoAssignValueFromReferenceRule).WithLocation(1).WithArguments("CannotCopy"),
                 },
                 LanguageVersion = Microsoft.CodeAnalysis.CSharp.LanguageVersion.CSharp8,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
 
         [Fact]
         public Task CannotReturnRefReturnByValueAsync()
@@ -1132,7 +1132,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                     VerifyCS.Diagnostic(AbstractDoNotCopyValue.NoReturnValueFromReferenceRule).WithLocation(0).WithArguments("CannotCopy"),
                 },
                 LanguageVersion = Microsoft.CodeAnalysis.CSharp.LanguageVersion.CSharp8,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
 
         [Fact]
         public Task TestNonCopyableAttributeAsync()
@@ -1370,7 +1370,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                 }
                 """,
                 LanguageVersion = Microsoft.CodeAnalysis.CSharp.LanguageVersion.CSharp12,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
 
         [Fact]
         public Task DoNotAllowCopyInCollectionExpressionElement()
@@ -1429,6 +1429,6 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                     // /0/Test0.cs(25,27): warning RS0042: Unsupported use of non-copyable type 'S' in 'LocalReference' operation
                     VerifyCS.Diagnostic(AbstractDoNotCopyValue.UnsupportedUseRule).WithLocation(0).WithArguments("S", "LocalReference")
                 }
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
     }
 }

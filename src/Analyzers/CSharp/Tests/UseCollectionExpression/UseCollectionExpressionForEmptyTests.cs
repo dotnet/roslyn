@@ -35,7 +35,7 @@ public sealed class UseCollectionExpressionForEmptyTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task ArrayEmpty2()
@@ -64,7 +64,7 @@ public sealed class UseCollectionExpressionForEmptyTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task ArrayEmpty2_A()
@@ -93,7 +93,7 @@ public sealed class UseCollectionExpressionForEmptyTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task ArrayEmpty3()
@@ -120,7 +120,7 @@ public sealed class UseCollectionExpressionForEmptyTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task ArrayEmpty3_Strict()
@@ -141,7 +141,7 @@ public sealed class UseCollectionExpressionForEmptyTests
                 [*]
                 dotnet_style_prefer_collection_expression=when_types_exactly_match
                 """
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task ArrayEmpty5_InterfacesOn()
@@ -172,7 +172,7 @@ public sealed class UseCollectionExpressionForEmptyTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task ArrayEmpty5_InterfacesOff()
@@ -195,7 +195,7 @@ public sealed class UseCollectionExpressionForEmptyTests
                 [*]
                 dotnet_style_prefer_collection_expression=when_types_exactly_match
                 """
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task ArrayEmpty6()
@@ -224,7 +224,7 @@ public sealed class UseCollectionExpressionForEmptyTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task ArrayEmpty7()
@@ -255,7 +255,7 @@ public sealed class UseCollectionExpressionForEmptyTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task ArrayEmpty8()
@@ -286,7 +286,7 @@ public sealed class UseCollectionExpressionForEmptyTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task ArrayEmpty9()
@@ -317,7 +317,7 @@ public sealed class UseCollectionExpressionForEmptyTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task ArrayEmpty10()
@@ -348,7 +348,7 @@ public sealed class UseCollectionExpressionForEmptyTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestCast()
@@ -377,7 +377,7 @@ public sealed class UseCollectionExpressionForEmptyTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestIdentifierCast()
@@ -396,7 +396,7 @@ public sealed class UseCollectionExpressionForEmptyTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestTrivia()
@@ -427,7 +427,7 @@ public sealed class UseCollectionExpressionForEmptyTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNonCollection()
@@ -450,7 +450,7 @@ public sealed class UseCollectionExpressionForEmptyTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestProperty1()
@@ -505,7 +505,7 @@ public sealed class UseCollectionExpressionForEmptyTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestBuilder1()
@@ -571,7 +571,7 @@ public sealed class UseCollectionExpressionForEmptyTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestBuilder2()
@@ -637,7 +637,7 @@ public sealed class UseCollectionExpressionForEmptyTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task ReadOnlySpan1()
@@ -667,7 +667,7 @@ public sealed class UseCollectionExpressionForEmptyTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/69507")]
     public Task NotForImmutableArrayNet70()
@@ -687,7 +687,7 @@ public sealed class UseCollectionExpressionForEmptyTests
             """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net70,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/69507")]
     public Task ForImmutableArrayNet80()
@@ -719,7 +719,7 @@ public sealed class UseCollectionExpressionForEmptyTests
             """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/69507")]
     public Task NotForImmutableListNet70()
@@ -739,7 +739,7 @@ public sealed class UseCollectionExpressionForEmptyTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net70,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/69507")]
     public Task ForImmutableListNet80()
@@ -771,7 +771,7 @@ public sealed class UseCollectionExpressionForEmptyTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/69507")]
     public Task NotForValueTypeWithoutNoArgConstructorAndWithoutCollectionBuilderAttribute()
@@ -802,7 +802,7 @@ public sealed class UseCollectionExpressionForEmptyTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/69507")]
     public Task NotForValueTypeWithOneArgConstructorAndWithoutCollectionBuilderAttribute()
@@ -835,7 +835,7 @@ public sealed class UseCollectionExpressionForEmptyTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/69507")]
     public async Task ForValueTypeWithCapacityConstructor()
@@ -885,7 +885,7 @@ public sealed class UseCollectionExpressionForEmptyTests
                 """ + collectionDefinition,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/69507")]
@@ -923,7 +923,7 @@ public sealed class UseCollectionExpressionForEmptyTests
                 """ + collectionDefinition,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/69507")]
@@ -975,7 +975,7 @@ public sealed class UseCollectionExpressionForEmptyTests
                 """ + collectionDefinition,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/69507")]
@@ -1028,7 +1028,7 @@ public sealed class UseCollectionExpressionForEmptyTests
                 """ + collectionDefinition,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/69507")]
@@ -1083,7 +1083,7 @@ public sealed class UseCollectionExpressionForEmptyTests
                 """ + collectionDefinition,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/69507")]
@@ -1121,7 +1121,7 @@ public sealed class UseCollectionExpressionForEmptyTests
                 """ + collectionDefinition,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/69507")]
@@ -1178,7 +1178,7 @@ public sealed class UseCollectionExpressionForEmptyTests
                 """ + collectionDefinition,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -1201,7 +1201,7 @@ public sealed class UseCollectionExpressionForEmptyTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestGlobalStatement()
@@ -1222,7 +1222,7 @@ public sealed class UseCollectionExpressionForEmptyTests
             {
                 OutputKind = OutputKind.ConsoleApplication,
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory]
     [InlineData("\n")]
@@ -1247,7 +1247,7 @@ public sealed class UseCollectionExpressionForEmptyTests
             {
                 OutputKind = OutputKind.ConsoleApplication,
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestForSpanField()
@@ -1279,7 +1279,7 @@ public sealed class UseCollectionExpressionForEmptyTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestForSpanProperty1()
@@ -1307,7 +1307,7 @@ public sealed class UseCollectionExpressionForEmptyTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestForSpanProperty2()
@@ -1335,7 +1335,7 @@ public sealed class UseCollectionExpressionForEmptyTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestForSpanProperty3()
@@ -1363,7 +1363,7 @@ public sealed class UseCollectionExpressionForEmptyTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestForMethodReturn()
@@ -1391,7 +1391,7 @@ public sealed class UseCollectionExpressionForEmptyTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestForMethodLocal1()
@@ -1425,7 +1425,7 @@ public sealed class UseCollectionExpressionForEmptyTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestForArgument()
@@ -1463,7 +1463,7 @@ public sealed class UseCollectionExpressionForEmptyTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/71012")]
     public Task TestInLambda()
@@ -1498,7 +1498,7 @@ public sealed class UseCollectionExpressionForEmptyTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/71012")]
     public Task TestNotInLambda1()
@@ -1519,7 +1519,7 @@ public sealed class UseCollectionExpressionForEmptyTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/71012")]
     public Task TestNotInExpressionTree()
@@ -1540,7 +1540,7 @@ public sealed class UseCollectionExpressionForEmptyTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory, CombinatorialData, WorkItem("https://github.com/dotnet/roslyn/issues/70996")]
     public Task TestInterfaceOn(
@@ -1576,7 +1576,7 @@ public sealed class UseCollectionExpressionForEmptyTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory, CombinatorialData, WorkItem("https://github.com/dotnet/roslyn/issues/70996")]
     public Task TestInterfaceOn_ReadWriteDestination(
@@ -1599,7 +1599,7 @@ public sealed class UseCollectionExpressionForEmptyTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/70996")]
     public Task TestInterfaceOff()
@@ -1622,5 +1622,5 @@ public sealed class UseCollectionExpressionForEmptyTests
                 [*]
                 dotnet_style_prefer_collection_expression=when_types_exactly_match
                 """
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 }

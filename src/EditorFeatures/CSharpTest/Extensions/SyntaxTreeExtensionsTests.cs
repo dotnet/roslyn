@@ -41,7 +41,7 @@ public sealed class SyntaxTreeExtensionsTests
             // This is active
             #endif
             """;
-        var tree = CSharpSyntaxTree.ParseText(code);
+        var tree = CSharpSyntaxTree.ParseText(code, cancellationToken: TestContext.Current.CancellationToken);
         VerifyWholeLineIsActive(tree, 0);
         VerifyWholeLineIsInactive(tree, 1);
         VerifyWholeLineIsActive(tree, 2);
@@ -56,7 +56,7 @@ public sealed class SyntaxTreeExtensionsTests
             #if false
             This is inactive
             """;
-        var tree = CSharpSyntaxTree.ParseText(code);
+        var tree = CSharpSyntaxTree.ParseText(code, cancellationToken: TestContext.Current.CancellationToken);
         VerifyWholeLineIsActive(tree, 0);
         VerifyWholeLineIsInactive(tree, 1);
     }
@@ -71,7 +71,7 @@ public sealed class SyntaxTreeExtensionsTests
             // This is active
             """;
 
-        var tree = CSharpSyntaxTree.ParseText(code);
+        var tree = CSharpSyntaxTree.ParseText(code, cancellationToken: TestContext.Current.CancellationToken);
         VerifyWholeLineIsActive(tree, 0);
         VerifyWholeLineIsInactive(tree, 1);
         VerifyWholeLineIsActive(tree, 2);

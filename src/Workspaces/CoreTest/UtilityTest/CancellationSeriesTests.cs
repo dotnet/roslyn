@@ -22,7 +22,7 @@ public sealed class CancellationSeriesTests
     public void CreateNext_ReturnsNonCancelledToken()
     {
         using var series = new CancellationSeries();
-        var token = series.CreateNext();
+        var token = series.CreateNext(TestContext.Current.CancellationToken);
 
         Assert.False(token.IsCancellationRequested);
         Assert.True(token.CanBeCanceled);
@@ -32,16 +32,16 @@ public sealed class CancellationSeriesTests
     public void CreateNext_CancelsPreviousToken()
     {
         using var series = new CancellationSeries();
-        var token1 = series.CreateNext();
+        var token1 = series.CreateNext(TestContext.Current.CancellationToken);
 
         Assert.False(token1.IsCancellationRequested);
 
-        var token2 = series.CreateNext();
+        var token2 = series.CreateNext(TestContext.Current.CancellationToken);
 
         Assert.True(token1.IsCancellationRequested);
         Assert.False(token2.IsCancellationRequested);
 
-        var token3 = series.CreateNext();
+        var token3 = series.CreateNext(TestContext.Current.CancellationToken);
 
         Assert.True(token2.IsCancellationRequested);
         Assert.False(token3.IsCancellationRequested);
@@ -54,7 +54,7 @@ public sealed class CancellationSeriesTests
 
         series.Dispose();
 
-        Assert.Throws<ObjectDisposedException>(() => series.CreateNext());
+        Assert.Throws<ObjectDisposedException>(() => series.CreateNext(TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -65,7 +65,7 @@ public sealed class CancellationSeriesTests
         using var series = new CancellationSeries(cts.Token);
         cts.Cancel();
 
-        var token = series.CreateNext();
+        var token = series.CreateNext(TestContext.Current.CancellationToken);
 
         Assert.True(token.IsCancellationRequested);
     }
@@ -89,7 +89,7 @@ public sealed class CancellationSeriesTests
         var cts = new CancellationTokenSource();
 
         using var series = new CancellationSeries(cts.Token);
-        var token = series.CreateNext();
+        var token = series.CreateNext(TestContext.Current.CancellationToken);
 
         Assert.False(token.IsCancellationRequested);
 
@@ -117,13 +117,13 @@ public sealed class CancellationSeriesTests
     public void CreateNext_HandlesExceptionsFromPreviousTokenRegistration()
     {
         using var series = new CancellationSeries();
-        var token1 = series.CreateNext();
+        var token1 = series.CreateNext(TestContext.Current.CancellationToken);
 
         var exception = new Exception();
 
         token1.Register(() => throw exception);
 
-        var aggregateException = Assert.Throws<AggregateException>(() => series.CreateNext());
+        var aggregateException = Assert.Throws<AggregateException>(() => series.CreateNext(TestContext.Current.CancellationToken));
 
         Assert.Same(exception, aggregateException.InnerExceptions.Single());
         Assert.True(token1.IsCancellationRequested);

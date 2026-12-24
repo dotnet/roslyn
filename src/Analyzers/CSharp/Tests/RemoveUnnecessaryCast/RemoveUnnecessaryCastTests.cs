@@ -581,7 +581,7 @@ public sealed class RemoveUnnecessaryCastTests
             {
                 Sources = { fixedSource },
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact, WorkItem("http://vstfdevdiv:8080/DevDiv2/DevDiv/_workitems/edit/545288")]
@@ -620,7 +620,7 @@ public sealed class RemoveUnnecessaryCastTests
             {
                 Sources = { fixedSource },
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact, WorkItem("http://vstfdevdiv:8080/DevDiv2/DevDiv/_workitems/edit/545291")]
@@ -661,7 +661,7 @@ public sealed class RemoveUnnecessaryCastTests
             {
                 Sources = { fixedSource },
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact, WorkItem("http://vstfdevdiv:8080/DevDiv2/DevDiv/_workitems/edit/545291")]
@@ -747,7 +747,7 @@ public sealed class RemoveUnnecessaryCastTests
             """,
             CodeFixTestBehaviors = CodeFixTestBehaviors.FixOne,
             DiagnosticSelector = diagnostics => diagnostics[1],
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact(Skip = "https://github.com/dotnet/roslyn/issues/56938")]
     [WorkItem("http://vstfdevdiv:8080/DevDiv2/DevDiv/_workitems/edit/545459")]
@@ -1189,7 +1189,7 @@ public sealed class RemoveUnnecessaryCastTests
                 }
                 """,
             LanguageVersion = LanguageVersion.Preview,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86140")]
     public Task DoNotRemoveUnionConversionToDifferentUnion()
@@ -1220,7 +1220,7 @@ public sealed class RemoveUnnecessaryCastTests
                 }
                 """,
             LanguageVersion = LanguageVersion.Preview,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86140")]
     public Task RemoveUnionConversionWhenTargetTyped()
@@ -1271,7 +1271,7 @@ public sealed class RemoveUnnecessaryCastTests
                 }
                 """,
             LanguageVersion = LanguageVersion.Preview,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("http://vstfdevdiv:8080/DevDiv2/DevDiv/_workitems/edit/545941")]
     public async Task DoNotRemoveNecessaryCastWithImplicitConversionInThrow()
@@ -5477,7 +5477,7 @@ public sealed class RemoveUnnecessaryCastTests
                     DiagnosticResult.CompilerError("CS0182").WithSpan(10, 2, 10, 67),
                 },
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/20630")]
@@ -5611,7 +5611,7 @@ public sealed class RemoveUnnecessaryCastTests
                 MarkupHandling = MarkupMode.Allow,
             },
             CodeFixTestBehaviors = CodeFixTestBehaviors.FixOne,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/18510")]
@@ -5650,7 +5650,7 @@ public sealed class RemoveUnnecessaryCastTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/18510")]
     public Task DoNotRemoveEnumCastToDifferentRepresentation()
@@ -5672,7 +5672,7 @@ public sealed class RemoveUnnecessaryCastTests
                     }
                 }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/25456#issuecomment-373549735")]
     public Task DoNotIntroduceDefaultLiteralInSwitchCase()
@@ -5692,7 +5692,7 @@ public sealed class RemoveUnnecessaryCastTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp7_1,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task DoNotIntroduceDefaultLiteralInSwitchCase_CastInsideParentheses()
@@ -5712,7 +5712,7 @@ public sealed class RemoveUnnecessaryCastTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp7_1,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task DoNotIntroduceDefaultLiteralInSwitchCase_DefaultInsideParentheses()
@@ -5732,7 +5732,7 @@ public sealed class RemoveUnnecessaryCastTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp7_1,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task DoNotIntroduceDefaultLiteralInSwitchCase_RemoveDoubleCast()
@@ -5765,7 +5765,7 @@ public sealed class RemoveUnnecessaryCastTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp7_1,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/12631")]
     public Task RemoveRedundantBoolCast()
@@ -5809,7 +5809,7 @@ public sealed class RemoveUnnecessaryCastTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp7_1,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task DoNotIntroduceDefaultLiteralInPatternSwitchCase_CastInsideParentheses()
@@ -5829,7 +5829,7 @@ public sealed class RemoveUnnecessaryCastTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp7_1,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task DoNotIntroduceDefaultLiteralInPatternSwitchCase_DefaultInsideParentheses()
@@ -5849,7 +5849,7 @@ public sealed class RemoveUnnecessaryCastTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp7_1,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task DoNotIntroduceDefaultLiteralInPatternSwitchCase_RemoveDoubleCast()
@@ -5882,7 +5882,7 @@ public sealed class RemoveUnnecessaryCastTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp7_1,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task DoNotIntroduceDefaultLiteralInPatternSwitchCase_RemoveInsideWhenClause()
@@ -5915,7 +5915,7 @@ public sealed class RemoveUnnecessaryCastTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp7_1,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task DoNotIntroduceDefaultLiteralInPatternIs()
@@ -5931,7 +5931,7 @@ public sealed class RemoveUnnecessaryCastTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp7_1,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task DoNotIntroduceDefaultLiteralInPatternIs_CastInsideParentheses()
@@ -5947,7 +5947,7 @@ public sealed class RemoveUnnecessaryCastTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp7_1,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task DoNotIntroduceDefaultLiteralInPatternIs_DefaultInsideParentheses()
@@ -5963,7 +5963,7 @@ public sealed class RemoveUnnecessaryCastTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp7_1,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task DoNotIntroduceDefaultLiteralInPatternIs_RemoveDoubleCast()
@@ -5988,7 +5988,7 @@ public sealed class RemoveUnnecessaryCastTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp7_1,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task DoNotIntroduceDefaultLiteralInPropertyPattern1()
@@ -6006,7 +6006,7 @@ public sealed class RemoveUnnecessaryCastTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp10,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task DoNotIntroduceDefaultLiteralInPropertyPattern2()
@@ -6024,7 +6024,7 @@ public sealed class RemoveUnnecessaryCastTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp10,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/27239")]
     public async Task DoNotOfferToRemoveCastWhereNoConversionExists()
@@ -6361,7 +6361,7 @@ public sealed class RemoveUnnecessaryCastTests
             """,
             CodeFixTestBehaviors = CodeFixTestBehaviors.FixOne,
             DiagnosticSelector = diagnostics => diagnostics[1],
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/36631")]
     public async Task TestFormattableString1()
@@ -7995,7 +7995,7 @@ public sealed class RemoveUnnecessaryCastTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem(20211, "https://github.com/dotnet/roslyn/issues/21613")]
     public async Task DoNotRemoveNecessaryCastInConditional1()
@@ -8062,7 +8062,7 @@ public sealed class RemoveUnnecessaryCastTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp8
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem(20211, "https://github.com/dotnet/roslyn/issues/21613")]
     public Task DoRemoveUnnecessaryCastInConditional4()
@@ -8087,7 +8087,7 @@ public sealed class RemoveUnnecessaryCastTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem(20211, "https://github.com/dotnet/roslyn/issues/21613")]
     public Task DoNotRemoveNecessaryCastInConditional5_CSharp8()
@@ -8103,7 +8103,7 @@ public sealed class RemoveUnnecessaryCastTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp8
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem(20211, "https://github.com/dotnet/roslyn/issues/21613")]
     public Task DoRemoveUnnecessaryCastInConditional5()
@@ -8128,7 +8128,7 @@ public sealed class RemoveUnnecessaryCastTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem(20211, "https://github.com/dotnet/roslyn/issues/21613")]
     public Task DoNotRemoveNecessaryCastInConditional6_CSharp8()
@@ -8144,7 +8144,7 @@ public sealed class RemoveUnnecessaryCastTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp8,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem(20211, "https://github.com/dotnet/roslyn/issues/21613")]
     public Task DoRemoveUnnecessaryCastInConditional6_CSharp8()
@@ -8169,7 +8169,7 @@ public sealed class RemoveUnnecessaryCastTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem(20211, "https://github.com/dotnet/roslyn/issues/21613")]
     public async Task DoNotRemoveNecessaryCastInConditional7()
@@ -8236,7 +8236,7 @@ public sealed class RemoveUnnecessaryCastTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp8
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem(20211, "https://github.com/dotnet/roslyn/issues/21613")]
     public Task DoRemoveUnnecessaryCastInConditional10()
@@ -8261,7 +8261,7 @@ public sealed class RemoveUnnecessaryCastTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem(20211, "https://github.com/dotnet/roslyn/issues/21613")]
     public Task DoNotRemoveNecessaryCastInConditional11_CSharp()
@@ -8277,7 +8277,7 @@ public sealed class RemoveUnnecessaryCastTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp8
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem(20211, "https://github.com/dotnet/roslyn/issues/21613")]
     public Task DoRemoveUnnecessaryCastInConditional11()
@@ -8302,7 +8302,7 @@ public sealed class RemoveUnnecessaryCastTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem(20211, "https://github.com/dotnet/roslyn/issues/21613")]
     public Task DoNotRemoveNecessaryCastInConditional12_CSharp8()
@@ -8318,7 +8318,7 @@ public sealed class RemoveUnnecessaryCastTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp8
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem(20211, "https://github.com/dotnet/roslyn/issues/21613")]
     public Task DoRemoveUnnecessaryCastInConditional12()
@@ -8343,7 +8343,7 @@ public sealed class RemoveUnnecessaryCastTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem(20211, "https://github.com/dotnet/roslyn/issues/21613")]
     public async Task DoNotRemoveNecessaryCastInConditional13()
@@ -8482,7 +8482,7 @@ public sealed class RemoveUnnecessaryCastTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem(20211, "https://github.com/dotnet/roslyn/issues/21613")]
     public Task RemoveUnnecessaryCastInConditional6()
@@ -9252,7 +9252,7 @@ public sealed class RemoveUnnecessaryCastTests
             LanguageVersion = LanguageVersion.CSharp9
         };
 
-        await test.RunAsync();
+        await test.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/47800")]
@@ -9270,7 +9270,7 @@ public sealed class RemoveUnnecessaryCastTests
             LanguageVersion = LanguageVersion.CSharp9
         };
 
-        await test.RunAsync();
+        await test.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/47800")]
@@ -9295,7 +9295,7 @@ public sealed class RemoveUnnecessaryCastTests
             LanguageVersion = LanguageVersion.CSharp9
         };
 
-        await test.RunAsync();
+        await test.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/51123")]
@@ -9313,7 +9313,7 @@ public sealed class RemoveUnnecessaryCastTests
             LanguageVersion = LanguageVersion.CSharp9
         };
 
-        await test.RunAsync();
+        await test.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/47800")]
@@ -9331,7 +9331,7 @@ public sealed class RemoveUnnecessaryCastTests
             LanguageVersion = LanguageVersion.CSharp9
         };
 
-        await test.RunAsync();
+        await test.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/47800")]
@@ -9399,7 +9399,7 @@ public sealed class RemoveUnnecessaryCastTests
             LanguageVersion = LanguageVersion.CSharp9
         };
 
-        await test.RunAsync();
+        await test.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/49140")]
@@ -9419,7 +9419,7 @@ public sealed class RemoveUnnecessaryCastTests
             LanguageVersion = LanguageVersion.CSharp9
         };
 
-        await test.RunAsync();
+        await test.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/49140")]
@@ -9439,7 +9439,7 @@ public sealed class RemoveUnnecessaryCastTests
             LanguageVersion = LanguageVersion.CSharp9
         };
 
-        await test.RunAsync();
+        await test.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/49140")]
@@ -9468,7 +9468,7 @@ public sealed class RemoveUnnecessaryCastTests
             LanguageVersion = LanguageVersion.CSharp9
         };
 
-        await test.RunAsync();
+        await test.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/49140")]
@@ -9498,7 +9498,7 @@ public sealed class RemoveUnnecessaryCastTests
             LanguageVersion = LanguageVersion.CSharp9
         };
 
-        await test.RunAsync();
+        await test.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/50000")]
@@ -9513,7 +9513,7 @@ public sealed class RemoveUnnecessaryCastTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/50000")]
     public Task RemoveUnnecessaryCastWhenConditionalExpressionIsLegal()
@@ -9534,7 +9534,7 @@ public sealed class RemoveUnnecessaryCastTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/52524")]
     public Task DoNotRemoveForValueTaskConstrutor()
@@ -9565,7 +9565,7 @@ public sealed class RemoveUnnecessaryCastTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/53698")]
     public Task DoNotRemoveForConditional()
@@ -9588,7 +9588,7 @@ public sealed class RemoveUnnecessaryCastTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/55621")]
     public Task DoNotRemoveForNullWithMultipleMatchingParameterTypes()
@@ -9606,7 +9606,7 @@ public sealed class RemoveUnnecessaryCastTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/56207")]
     public Task DoNotRemoveForNintPointerToVoidPointer()
@@ -9623,7 +9623,7 @@ public sealed class RemoveUnnecessaryCastTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task RemoveUnnecessaryCastInPattern1()
@@ -10425,7 +10425,7 @@ public sealed class RemoveUnnecessaryCastTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/57062")]
     public Task DoNotRemoveNonIdentityCastInConstantPattern3()
@@ -10462,7 +10462,7 @@ public sealed class RemoveUnnecessaryCastTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/57062")]
     public async Task DoNotRemoveNonIdentityCastInConstantPattern4()
@@ -11144,7 +11144,7 @@ public sealed class RemoveUnnecessaryCastTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp10,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/57064")]
     public Task DoRemoveNRTCastInConditional2()
@@ -11587,7 +11587,7 @@ public sealed class RemoveUnnecessaryCastTests
             }
             """,
             LanguageVersion = version,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/58095")]
     public Task DoNotRemoveNullableCastsInTuples()
@@ -11614,7 +11614,7 @@ public sealed class RemoveUnnecessaryCastTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp10,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/49954")]
     public Task DoNotRemoveNullableDefaultCast1()
@@ -11629,7 +11629,7 @@ public sealed class RemoveUnnecessaryCastTests
                     Boolean.TryParse("", out var b) ? b : (bool?)default;
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/34509")]
     public Task DoNotRemoveNullableDefaultCast2()
@@ -11644,7 +11644,7 @@ public sealed class RemoveUnnecessaryCastTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp10,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/49690")]
     public Task DoNotRemoveNullableGenericCast()
@@ -11665,7 +11665,7 @@ public sealed class RemoveUnnecessaryCastTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp10,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/83284")]
     public Task DoNotRemoveNullableGenericAsCast_InvariantType()
@@ -11686,7 +11686,7 @@ public sealed class RemoveUnnecessaryCastTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp10,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/83284")]
     public Task DoNotRemoveNullableGenericExplicitCast_InvariantType()
@@ -11707,7 +11707,7 @@ public sealed class RemoveUnnecessaryCastTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp10,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/83284")]
     public Task DoNotRemoveNullableNestedGenericAsCast()
@@ -11728,7 +11728,7 @@ public sealed class RemoveUnnecessaryCastTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp10,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/83284")]
     public Task DoNotRemoveNullableArrayAsCast()
@@ -11747,7 +11747,7 @@ public sealed class RemoveUnnecessaryCastTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp10,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/45925")]
     public Task DoNotRemoveNecesssaryPatternCasts1()
@@ -11766,7 +11766,7 @@ public sealed class RemoveUnnecessaryCastTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp10,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/37473")]
     public Task DoNotRemoveNecesssaryCastInTupleWrappedInObject1()
@@ -11784,7 +11784,7 @@ public sealed class RemoveUnnecessaryCastTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp10,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/33143")]
     public Task DoNotRemoveNecesssaryCastInTupleWrappedInObject2()
@@ -11802,7 +11802,7 @@ public sealed class RemoveUnnecessaryCastTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp10,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/33043")]
     public Task DoNotRemoveNecesssaryCastInIsNullCheck1()
@@ -11822,7 +11822,7 @@ public sealed class RemoveUnnecessaryCastTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp10,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/20617")]
     public Task DoNotRemoveNecesssaryBitwiseNotOnUnsignedValue1()
@@ -11841,7 +11841,7 @@ public sealed class RemoveUnnecessaryCastTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp10,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/11008")]
     public Task DoNotRemoveCastThatPreventsOverflowInChecked1()
@@ -11854,7 +11854,7 @@ public sealed class RemoveUnnecessaryCastTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp10,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/34553")]
     public Task DoNotRemoveCastThatPreventsOverflowInChecked2()
@@ -11873,7 +11873,7 @@ public sealed class RemoveUnnecessaryCastTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp10,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/11008")]
     public Task DoNotRemoveCastFromIntToNullableEnum1()
@@ -11894,7 +11894,7 @@ public sealed class RemoveUnnecessaryCastTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp10,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/11008")]
     public Task DoNotRemoveWideningCastInBitwiseOr1()
@@ -11910,7 +11910,7 @@ public sealed class RemoveUnnecessaryCastTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp10,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/32773")]
     public Task DoNotRemoveWideningCastInBitwiseOr2()
@@ -11926,7 +11926,7 @@ public sealed class RemoveUnnecessaryCastTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp10,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/25165")]
     public Task DoNotRemoveCastInIllegalDelegateCast()
@@ -11947,7 +11947,7 @@ public sealed class RemoveUnnecessaryCastTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp10,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/31303")]
     public Task DoNotRemoveUnsignedCastInBitwiseNot1()
@@ -11967,7 +11967,7 @@ public sealed class RemoveUnnecessaryCastTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp10,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/36755")]
     public Task DoNotRemoveNecessaryCastInSwitchExpressionArm1()
@@ -11995,7 +11995,7 @@ public sealed class RemoveUnnecessaryCastTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp10,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/36782")]
     public Task DoNotRemoveNecessaryCastWithOverloadedNegationAndImplicitConversion1()
@@ -12042,7 +12042,7 @@ public sealed class RemoveUnnecessaryCastTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp10,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/37041")]
     public Task DoNotRemoveNecessaryMethodGroupToDelegateCast1()
@@ -12080,7 +12080,7 @@ public sealed class RemoveUnnecessaryCastTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp10,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/54388")]
     public Task DoNotRemoveCastFromIntToDecimal()
@@ -12104,7 +12104,7 @@ public sealed class RemoveUnnecessaryCastTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp10,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/33285")]
     public Task DoNotRemoveNullableToStructCast1()
@@ -12148,7 +12148,7 @@ public sealed class RemoveUnnecessaryCastTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp10,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/58718")]
     public Task FunctionPointerWithImplicitOperator()
@@ -12190,7 +12190,7 @@ public sealed class RemoveUnnecessaryCastTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp10,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/58709")]
     public Task NotOnNarrowingIntCastInTernary()
@@ -12206,7 +12206,7 @@ public sealed class RemoveUnnecessaryCastTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp10,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/58898")]
     public Task SameNullableTypeOnBothSidesOfConditional1()
@@ -12235,7 +12235,7 @@ public sealed class RemoveUnnecessaryCastTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp10,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/58898")]
     public Task SameNullableTypeOnBothSidesOfConditional2()
@@ -12264,7 +12264,7 @@ public sealed class RemoveUnnecessaryCastTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp10,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/58898")]
     public Task SameNullableTypeOnBothSidesOfConditional3()
@@ -12293,7 +12293,7 @@ public sealed class RemoveUnnecessaryCastTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp10,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/58898")]
     public Task SameNullableTypeOnBothSidesOfConditional4()
@@ -12322,7 +12322,7 @@ public sealed class RemoveUnnecessaryCastTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp10,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/58898")]
     public Task SameNullableTypeOnBothSidesOfConditional5()
@@ -12351,7 +12351,7 @@ public sealed class RemoveUnnecessaryCastTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp10,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/58898")]
     public Task SameNullableTypeOnBothSidesOfConditional6()
@@ -12380,7 +12380,7 @@ public sealed class RemoveUnnecessaryCastTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp10,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/58804")]
     public Task ConvertingMethodGroupToObject_CastIsNecessary()
@@ -12396,7 +12396,7 @@ public sealed class RemoveUnnecessaryCastTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp10,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/58804")]
     public Task ConvertingMethodGroupToObject_CastIsNecessary2()
@@ -12419,7 +12419,7 @@ public sealed class RemoveUnnecessaryCastTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp10,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory, WorkItem("https://github.com/dotnet/roslyn/issues/58804")]
     [InlineData("Delegate")]
@@ -12453,7 +12453,7 @@ public sealed class RemoveUnnecessaryCastTests
             LanguageVersion = LanguageVersion.CSharp10,
             NumberOfIncrementalIterations = 2,
             NumberOfFixAllIterations = 2,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/58804")]
     public Task ConvertingMethodGroupToObject_CastIsUnnecessary2()
@@ -12484,7 +12484,7 @@ public sealed class RemoveUnnecessaryCastTests
             LanguageVersion = LanguageVersion.CSharp10,
             NumberOfIncrementalIterations = 2,
             NumberOfFixAllIterations = 2,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/60248")]
     public async Task RemoveCastInTopLevelPrograms()
@@ -12506,7 +12506,7 @@ public sealed class RemoveUnnecessaryCastTests
             },
         };
 
-        await test.RunAsync();
+        await test.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/60292")]
@@ -12553,7 +12553,7 @@ public sealed class RemoveUnnecessaryCastTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp10,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem(64346, "https://github.com/dotnet/roslyn/issues/61346")]
     public Task CanRemoveCastToObjectInStringInterpolation_NullableDisable()
@@ -13026,7 +13026,7 @@ public sealed class RemoveUnnecessaryCastTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory, CombinatorialData, WorkItem("https://github.com/dotnet/roslyn/issues/71511")]
     public Task KeepRequiredCastOnCollectionExpression2(
@@ -13042,7 +13042,7 @@ public sealed class RemoveUnnecessaryCastTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/71511")]
     public Task RemoveUnnecessaryCastOnCollectionExpression1()
@@ -13065,7 +13065,7 @@ public sealed class RemoveUnnecessaryCastTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory, CombinatorialData, WorkItem("https://github.com/dotnet/roslyn/issues/71511")]
     public Task RemoveUnnecessaryCastOnCollectionExpression2(
@@ -13090,7 +13090,7 @@ public sealed class RemoveUnnecessaryCastTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/71511")]
     public Task RemoveUnnecessaryCastOnCollectionExpression3()
@@ -13122,7 +13122,7 @@ public sealed class RemoveUnnecessaryCastTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/71926")]
     public Task NecessaryDelegateCast1()
@@ -13143,7 +13143,7 @@ public sealed class RemoveUnnecessaryCastTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/72134")]
     public Task NecessaryDelegateCast2()
@@ -13171,7 +13171,7 @@ public sealed class RemoveUnnecessaryCastTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/72933")]
     public Task RemoveCollectionExpressionCastToArray()
@@ -13212,7 +13212,7 @@ public sealed class RemoveUnnecessaryCastTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/75145")]
     public Task UnnecessaryInterpolationCast1()
@@ -13248,7 +13248,7 @@ public sealed class RemoveUnnecessaryCastTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/75145")]
     public Task UnnecessaryInterpolationCast2()
@@ -13324,7 +13324,7 @@ public sealed class RemoveUnnecessaryCastTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/75145")]
     public Task NecessaryInterpolationCast()
@@ -13362,7 +13362,7 @@ public sealed class RemoveUnnecessaryCastTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/75424")]
     public Task KeepNecessaryObjectOverrideCast()
@@ -13381,7 +13381,7 @@ public sealed class RemoveUnnecessaryCastTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/71695")]
     public Task TestObjectToDynamic1()
@@ -13400,7 +13400,7 @@ public sealed class RemoveUnnecessaryCastTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/71695")]
     public Task TestObjectToDynamic2()
@@ -13417,7 +13417,7 @@ public sealed class RemoveUnnecessaryCastTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/71695")]
     public Task TestNumericThroughDynamic()
@@ -13434,7 +13434,7 @@ public sealed class RemoveUnnecessaryCastTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/71695")]
     public Task TestNullableThroughDynamic()
@@ -13451,7 +13451,7 @@ public sealed class RemoveUnnecessaryCastTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/71695")]
     public Task TestEnumThroughDynamic1()
@@ -13470,7 +13470,7 @@ public sealed class RemoveUnnecessaryCastTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/71695")]
     public Task TestEnumThroughDynamic2()
@@ -13489,7 +13489,7 @@ public sealed class RemoveUnnecessaryCastTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/71695")]
     public Task TestConstantThroughDynamic()
@@ -13508,7 +13508,7 @@ public sealed class RemoveUnnecessaryCastTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory, WorkItem("https://github.com/dotnet/roslyn/issues/68307")]
     [InlineData(nameof(Delegate))]
@@ -13529,7 +13529,7 @@ public sealed class RemoveUnnecessaryCastTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/60859")]
     public Task UnnecessaryWithinConditionalBranch1()
@@ -13559,7 +13559,7 @@ public sealed class RemoveUnnecessaryCastTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/60859")]
     public Task UnnecessaryWithinConditionalBranch2()
@@ -13589,7 +13589,7 @@ public sealed class RemoveUnnecessaryCastTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/79180")]
     public Task ImplicitNumericConversionCastInTernary1()
@@ -13681,7 +13681,7 @@ public sealed class RemoveUnnecessaryCastTests
                 """,
             CodeFixTestBehaviors = CodeFixTestBehaviors.FixOne | CodeFixTestBehaviors.SkipFixAllCheck,
             DiagnosticSelector = d => d[1],
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/60720")]
     public Task TestNullableWithinGeneric()
@@ -13705,7 +13705,7 @@ public sealed class RemoveUnnecessaryCastTests
             {
                 OutputKind = OutputKind.ConsoleApplication,
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory, WorkItem("https://github.com/dotnet/roslyn/issues/80115")]
     [InlineData("Span")]
@@ -13735,7 +13735,7 @@ public sealed class RemoveUnnecessaryCastTests
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net90,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory, WorkItem("https://github.com/dotnet/roslyn/issues/80115")]
     [InlineData("Span")]
@@ -13783,7 +13783,7 @@ public sealed class RemoveUnnecessaryCastTests
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net90,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
 #if NET
     [Fact]
@@ -13812,6 +13812,6 @@ public sealed class RemoveUnnecessaryCastTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 #endif
 }

@@ -18,7 +18,7 @@ public class DefaultRazorProjectEngineIntegrationTest
         var projectEngine = RazorProjectEngine.Create(RazorConfiguration.Default, TestRazorProjectFileSystem.Empty);
 
         // Act
-        var codeDocument = projectEngine.Process(projectItem);
+        var codeDocument = projectEngine.Process(projectItem, TestContext.Current.CancellationToken);
 
         // Assert
         var codeGenerationOptions = codeDocument.CodeGenerationOptions;
@@ -42,7 +42,7 @@ public class DefaultRazorProjectEngineIntegrationTest
         });
 
         // Act
-        var codeDocument = projectEngine.Process(projectItem);
+        var codeDocument = projectEngine.Process(projectItem, TestContext.Current.CancellationToken);
 
         // Assert
         var import = Assert.Single(codeDocument.Imports);
@@ -68,7 +68,7 @@ public class DefaultRazorProjectEngineIntegrationTest
         });
 
         // Act
-        var codeDocument = projectEngine.Process(projectItem);
+        var codeDocument = projectEngine.Process(projectItem, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Collection(codeDocument.Imports,
@@ -84,7 +84,7 @@ public class DefaultRazorProjectEngineIntegrationTest
         var projectEngine = RazorProjectEngine.Create(RazorConfiguration.Default, TestRazorProjectFileSystem.Empty);
 
         // Act
-        var codeDocument = projectEngine.Process(projectItem);
+        var codeDocument = projectEngine.Process(projectItem, TestContext.Current.CancellationToken);
 
         // Assert
         var csharpDocument = codeDocument.GetRequiredImplCSharpDocument();
@@ -104,7 +104,7 @@ public class DefaultRazorProjectEngineIntegrationTest
         var projectEngine = RazorProjectEngine.Create(configuration, TestRazorProjectFileSystem.Empty);
 
         // Act
-        var codeDocument = projectEngine.Process(projectItem);
+        var codeDocument = projectEngine.Process(projectItem, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Empty(codeDocument.GetRequiredImplCSharpDocument().Diagnostics);
@@ -122,7 +122,7 @@ public class DefaultRazorProjectEngineIntegrationTest
         var projectEngine = RazorProjectEngine.Create(configuration, TestRazorProjectFileSystem.Empty);
 
         // Act
-        var codeDocument = projectEngine.Process(projectItem);
+        var codeDocument = projectEngine.Process(projectItem, TestContext.Current.CancellationToken);
 
         // Assert
         var diagnostic = Assert.Single(codeDocument.GetRequiredImplCSharpDocument().Diagnostics);
@@ -147,7 +147,7 @@ public class DefaultRazorProjectEngineIntegrationTest
         var projectEngine = RazorProjectEngine.Create(RazorConfiguration.Default, TestRazorProjectFileSystem.Empty);
 
         // Act
-        var codeDocument = projectEngine.Process(RazorSourceDocument.ReadFrom(projectItem), RazorFileKind.Legacy, expectedImports, expectedTagHelpers);
+        var codeDocument = projectEngine.Process(RazorSourceDocument.ReadFrom(projectItem), RazorFileKind.Legacy, expectedImports, expectedTagHelpers, TestContext.Current.CancellationToken);
 
         // Assert
         var tagHelpers = codeDocument.GetTagHelpers();
@@ -164,7 +164,7 @@ public class DefaultRazorProjectEngineIntegrationTest
         var projectEngine = RazorProjectEngine.Create(RazorConfiguration.Default, TestRazorProjectFileSystem.Empty);
 
         // Act
-        var codeDocument = projectEngine.Process(RazorSourceDocument.ReadFrom(projectItem), RazorFileKind.Legacy, importSources: default, tagHelpers: null);
+        var codeDocument = projectEngine.Process(RazorSourceDocument.ReadFrom(projectItem), RazorFileKind.Legacy, importSources: default, tagHelpers: null, cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         var actual = codeDocument.FileKind;
@@ -180,7 +180,7 @@ public class DefaultRazorProjectEngineIntegrationTest
         var projectEngine = RazorProjectEngine.Create(RazorConfiguration.Default, TestRazorProjectFileSystem.Empty);
 
         // Act
-        var codeDocument = projectEngine.Process(RazorSourceDocument.ReadFrom(projectItem), RazorFileKind.Legacy, importSources: default, tagHelpers: null);
+        var codeDocument = projectEngine.Process(RazorSourceDocument.ReadFrom(projectItem), RazorFileKind.Legacy, importSources: default, tagHelpers: null, cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         var tagHelpers = codeDocument.GetTagHelpers();
@@ -196,7 +196,7 @@ public class DefaultRazorProjectEngineIntegrationTest
         var projectEngine = RazorProjectEngine.Create(RazorConfiguration.Default, TestRazorProjectFileSystem.Empty);
 
         // Act
-        var codeDocument = projectEngine.Process(projectItem);
+        var codeDocument = projectEngine.Process(projectItem, TestContext.Current.CancellationToken);
 
         // Assert
         var tagHelpers = codeDocument.GetTagHelpers();
@@ -212,7 +212,7 @@ public class DefaultRazorProjectEngineIntegrationTest
         var projectEngine = RazorProjectEngine.Create(RazorConfiguration.Default, TestRazorProjectFileSystem.Empty);
 
         // Act
-        var codeDocument = projectEngine.Process(projectItem);
+        var codeDocument = projectEngine.Process(projectItem, TestContext.Current.CancellationToken);
 
         // Assert
         var actual = codeDocument.FileKind;
@@ -228,7 +228,7 @@ public class DefaultRazorProjectEngineIntegrationTest
         var projectEngine = RazorProjectEngine.Create(RazorConfiguration.Default, TestRazorProjectFileSystem.Empty);
 
         // Act
-        var codeDocument = projectEngine.Process(projectItem);
+        var codeDocument = projectEngine.Process(projectItem, TestContext.Current.CancellationToken);
 
         // Assert
         var actual = codeDocument.FileKind;
@@ -244,7 +244,7 @@ public class DefaultRazorProjectEngineIntegrationTest
         var projectEngine = RazorProjectEngine.Create(RazorConfiguration.Default, TestRazorProjectFileSystem.Empty);
 
         // Act
-        var codeDocument = projectEngine.Process(RazorSourceDocument.ReadFrom(projectItem), RazorFileKind.Legacy, importSources: default, tagHelpers: null);
+        var codeDocument = projectEngine.Process(RazorSourceDocument.ReadFrom(projectItem), RazorFileKind.Legacy, importSources: default, tagHelpers: null, cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Empty(codeDocument.Imports);

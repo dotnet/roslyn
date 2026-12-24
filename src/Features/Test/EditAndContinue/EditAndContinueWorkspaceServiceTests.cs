@@ -64,9 +64,9 @@ public sealed class EditAndContinueWorkspaceServiceTests : EditAndContinueWorksp
         var sourceFileC = dir.CreateFile("C.cs").WriteAllBytes(sourceBytesC1);
         var sourceFileD = dir.CreateFile("dummy").WriteAllBytes(sourceBytesD1);
         var sourceFileE = dir.CreateFile("E.cs").WriteAllBytes(sourceBytesE1);
-        var sourceTreeA1 = SyntaxFactory.ParseSyntaxTree(SourceText.From(sourceBytesA1, sourceBytesA1.Length, encodingA, SourceHashAlgorithms.Default), TestOptions.Regular, sourceFileA.Path);
-        var sourceTreeB1 = SyntaxFactory.ParseSyntaxTree(SourceText.From(sourceBytesB1, sourceBytesB1.Length, encodingB, SourceHashAlgorithms.Default), TestOptions.Regular, sourceFileB.Path);
-        var sourceTreeC1 = SyntaxFactory.ParseSyntaxTree(SourceText.From(sourceBytesC1, sourceBytesC1.Length, encodingC, SourceHashAlgorithm.Sha1), TestOptions.Regular, sourceFileC.Path);
+        var sourceTreeA1 = SyntaxFactory.ParseSyntaxTree(SourceText.From(sourceBytesA1, sourceBytesA1.Length, encodingA, SourceHashAlgorithms.Default), TestOptions.Regular, sourceFileA.Path, TestContext.Current.CancellationToken);
+        var sourceTreeB1 = SyntaxFactory.ParseSyntaxTree(SourceText.From(sourceBytesB1, sourceBytesB1.Length, encodingB, SourceHashAlgorithms.Default), TestOptions.Regular, sourceFileB.Path, TestContext.Current.CancellationToken);
+        var sourceTreeC1 = SyntaxFactory.ParseSyntaxTree(SourceText.From(sourceBytesC1, sourceBytesC1.Length, encodingC, SourceHashAlgorithm.Sha1), TestOptions.Regular, sourceFileC.Path, TestContext.Current.CancellationToken);
 
         var projectPId = ProjectId.CreateNewId("P");
 
@@ -113,10 +113,10 @@ public sealed class EditAndContinueWorkspaceServiceTests : EditAndContinueWorksp
             filePath: sourceFileE.Path));
 
         // check that we are testing documents whose hash algorithm does not match the PDB (but the hash itself does):
-        Assert.Equal(SourceHashAlgorithm.Sha1, solution.GetDocument(documentIdA).GetTextSynchronously(default).ChecksumAlgorithm);
-        Assert.Equal(SourceHashAlgorithm.Sha1, solution.GetDocument(documentIdB).GetTextSynchronously(default).ChecksumAlgorithm);
-        Assert.Equal(SourceHashAlgorithm.Sha1, solution.GetDocument(documentIdC).GetTextSynchronously(default).ChecksumAlgorithm);
-        Assert.Equal(SourceHashAlgorithm.Sha1, solution.GetDocument(documentIdE).GetTextSynchronously(default).ChecksumAlgorithm);
+        Assert.Equal(SourceHashAlgorithm.Sha1, solution.GetDocument(documentIdA).GetTextSynchronously(TestContext.Current.CancellationToken).ChecksumAlgorithm);
+        Assert.Equal(SourceHashAlgorithm.Sha1, solution.GetDocument(documentIdB).GetTextSynchronously(TestContext.Current.CancellationToken).ChecksumAlgorithm);
+        Assert.Equal(SourceHashAlgorithm.Sha1, solution.GetDocument(documentIdC).GetTextSynchronously(TestContext.Current.CancellationToken).ChecksumAlgorithm);
+        Assert.Equal(SourceHashAlgorithm.Sha1, solution.GetDocument(documentIdE).GetTextSynchronously(TestContext.Current.CancellationToken).ChecksumAlgorithm);
 
         // design-time-only document with and without absolute path:
         solution = solution.
@@ -366,7 +366,7 @@ public sealed class EditAndContinueWorkspaceServiceTests : EditAndContinueWorksp
             class C { int Y => 2; }
             """));
 
-        var generatedDocument = (await solution.Projects.Single().GetSourceGeneratedDocumentsAsync()).Single();
+        var generatedDocument = (await solution.Projects.Single().GetSourceGeneratedDocumentsAsync(TestContext.Current.CancellationToken)).Single();
 
         var diagnostics1 = await service.GetDocumentDiagnosticsAsync(generatedDocument, s_noActiveSpans, CancellationToken.None);
         Assert.Empty(diagnostics1);
@@ -1846,7 +1846,7 @@ public sealed class EditAndContinueWorkspaceServiceTests : EditAndContinueWorksp
 
             """));
 
-        var generatedDocument = (await solution.Projects.Single().GetSourceGeneratedDocumentsAsync()).Single();
+        var generatedDocument = (await solution.Projects.Single().GetSourceGeneratedDocumentsAsync(TestContext.Current.CancellationToken)).Single();
 
         var docDiagnostics = await service.GetDocumentDiagnosticsAsync(generatedDocument, s_noActiveSpans, CancellationToken.None);
         AssertEx.Equal(
@@ -2400,7 +2400,7 @@ public sealed class EditAndContinueWorkspaceServiceTests : EditAndContinueWorksp
         var projectId = project.Id;
         solution = project.Solution.AddAnalyzerReference(projectId, new TestGeneratorReference(generator));
         project = solution.GetRequiredProject(projectId);
-        var generatedDocument = (await project.GetSourceGeneratedDocumentsAsync()).Single();
+        var generatedDocument = (await project.GetSourceGeneratedDocumentsAsync(TestContext.Current.CancellationToken)).Single();
         var generatedDocumentId = generatedDocument.Id;
 
         var debuggingSession = StartDebuggingSession(service, solution);
@@ -2652,7 +2652,7 @@ public sealed class EditAndContinueWorkspaceServiceTests : EditAndContinueWorksp
         var projectId = project.Id;
         solution = project.Solution.AddAnalyzerReference(projectId, new TestGeneratorReference(generator));
         var oldProject = solution.GetRequiredProject(projectId);
-        var generatedDocumentId = (await oldProject.GetSourceGeneratedDocumentsAsync()).Single().Id;
+        var generatedDocumentId = (await oldProject.GetSourceGeneratedDocumentsAsync(TestContext.Current.CancellationToken)).Single().Id;
 
         solution = solution.WithAdditionalDocumentText(oldProject.AdditionalDocumentIds.Single(), CreateText(newInput));
         project = solution.GetRequiredProject(projectId);
@@ -3808,8 +3808,8 @@ public sealed class EditAndContinueWorkspaceServiceTests : EditAndContinueWorksp
                 .AddTestDocument(libSource1, "Lib.cs", out var libDocumentId).Project.Solution
             .AddProjectReference(appProjectId, new ProjectReference(libProjectId));
 
-        var appModuleId = LoadLibraryToDebuggee(EmitLibrary(appProjectId, await solution.GetRequiredProject(appProjectId).GetCompilationAsync()));
-        var libModuleId = LoadLibraryToDebuggee(EmitLibrary(libProjectId, await solution.GetRequiredProject(libProjectId).GetCompilationAsync()));
+        var appModuleId = LoadLibraryToDebuggee(EmitLibrary(appProjectId, await solution.GetRequiredProject(appProjectId).GetCompilationAsync(TestContext.Current.CancellationToken)));
+        var libModuleId = LoadLibraryToDebuggee(EmitLibrary(libProjectId, await solution.GetRequiredProject(libProjectId).GetCompilationAsync(TestContext.Current.CancellationToken)));
 
         var debuggingSession = StartDebuggingSession(service, solution);
 
@@ -4405,7 +4405,7 @@ public sealed class EditAndContinueWorkspaceServiceTests : EditAndContinueWorksp
         Assert.Equal(ModuleUpdateStatus.None, results.ModuleUpdates.Status);
 
         // solution has been updated:
-        var text = await debuggingSession.LastCommittedSolution.GetRequiredProject(document1.Project.Id).GetRequiredDocument(document1.Id).GetTextAsync();
+        var text = await debuggingSession.LastCommittedSolution.GetRequiredProject(document1.Project.Id).GetRequiredDocument(document1.Id).GetTextAsync(TestContext.Current.CancellationToken);
         Assert.Equal(source2, text.ToString());
 
         EndDebuggingSession(debuggingSession);
@@ -5067,8 +5067,8 @@ public sealed class EditAndContinueWorkspaceServiceTests : EditAndContinueWorksp
         var documents = solution.Projects.Single().Documents;
         var doc1 = documents.First();
         var doc2 = documents.Skip(1).First();
-        var text1 = await doc1.GetTextAsync();
-        var text2 = await doc2.GetTextAsync();
+        var text1 = await doc1.GetTextAsync(TestContext.Current.CancellationToken);
+        var text2 = await doc2.GetTextAsync(TestContext.Current.CancellationToken);
 
         DocumentId AddProjectAndLinkDocument(string projectName, Document doc, SourceText text)
         {
@@ -5268,7 +5268,7 @@ public sealed class EditAndContinueWorkspaceServiceTests : EditAndContinueWorksp
         using var _ = CreateWorkspace(out var solution, out var service);
         (solution, var document1) = AddDefaultTestProject(solution, source1, generator: generator, additionalFileText: additionalFileSourceV1);
 
-        var generatedDocument1 = (await solution.Projects.Single().GetSourceGeneratedDocumentsAsync().ConfigureAwait(false)).Single();
+        var generatedDocument1 = (await solution.Projects.Single().GetSourceGeneratedDocumentsAsync(TestContext.Current.CancellationToken).ConfigureAwait(false)).Single();
 
         var moduleId = EmitLibrary(document1.Project.Id, source1, generatorProject: document1.Project, additionalFileText: additionalFileSourceV1);
         LoadLibraryToDebuggee(moduleId);
@@ -5777,12 +5777,12 @@ public sealed class EditAndContinueWorkspaceServiceTests : EditAndContinueWorksp
         // Apply code fix: Move type to AnotherClass.cs
 
         var moveTypeService = document.GetLanguageService<IMoveTypeService>();
-        var root = await document.GetSyntaxRootAsync();
+        var root = await document.GetSyntaxRootAsync(TestContext.Current.CancellationToken);
         var span = root.DescendantTokens()
             .Where(s => s.Text is movedType)
             .FirstOrDefault()
             .Span;
-        var modifiedSolution = await moveTypeService.GetModifiedSolutionAsync(document, span, MoveTypeOperationKind.MoveType, cancellationToken: default);
+        var modifiedSolution = await moveTypeService.GetModifiedSolutionAsync(document, span, MoveTypeOperationKind.MoveType, cancellationToken: TestContext.Current.CancellationToken);
 
         // Apply edit on remaining document: source after code fix -> modifiedSource
 

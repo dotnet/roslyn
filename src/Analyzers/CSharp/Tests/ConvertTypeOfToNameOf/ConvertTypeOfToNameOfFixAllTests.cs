@@ -163,7 +163,7 @@ public sealed partial class ConvertTypeOfToNameOfTests
                     """,
                 }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     [Trait(Traits.Feature, Traits.Features.ConvertTypeOfToNameOf)]
@@ -269,5 +269,5 @@ public sealed partial class ConvertTypeOfToNameOfTests
                     }
                 }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 }

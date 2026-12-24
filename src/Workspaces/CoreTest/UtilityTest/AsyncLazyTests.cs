@@ -106,7 +106,7 @@ public sealed partial class AsyncLazyTests
         synchronousComputationShouldCompleteEvent.Set();
 
         // And wait for our continuation to run
-        asyncContinuation.Wait();
+        asyncContinuation.Wait(TestContext.Current.CancellationToken);
 
         AssertEx.NotNull(asyncContinuationRanSynchronously, "The continuation never ran.");
         Assert.False(asyncContinuationRanSynchronously.Value, "The continuation did not run asynchronously.");
@@ -210,7 +210,7 @@ public sealed partial class AsyncLazyTests
         // Now wait until the task completes
         try
         {
-            task.Wait();
+            task.Wait(TestContext.Current.CancellationToken);
             Assert.Fail(nameof(AsyncLazy<>.GetValueAsync) + " did not throw an exception.");
         }
         catch (AggregateException ex)

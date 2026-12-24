@@ -60,7 +60,7 @@ public class TestService
                 ReplacementNode = SyntaxFactory.ParseMemberDeclaration(replacementCodeBlock),
             };
         })
-        .RunAsync();
+        .RunAsync(TestContext.Current.CancellationToken);
 
     private static readonly Dictionary<string, object[]> s_codeBlockSuggestions = new()
     {

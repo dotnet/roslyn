@@ -41,7 +41,7 @@ public class DocumentationDirectiveCodeGenerationTest_Legacy()
         Assert.NotNull(@class);
         var type = compiled.Compilation.GetTypeByMetadataName($"{@namespace.Name}.{@class.Name}");
         Assert.NotNull(type);
-        Assert.Contains("<remarks>More documentation.</remarks>", type.GetDocumentationCommentXml());
+        Assert.Contains("<remarks>More documentation.</remarks>", type.GetDocumentationCommentXml(cancellationToken: TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -75,7 +75,7 @@ public class DocumentationDirectiveCodeGenerationTest_Legacy()
 
         Assert.Empty(result.CodeDocument.GetRequiredImplCSharpDocument().Diagnostics);
         var compiled = CompileToAssembly(result, throwOnFailure: false);
-        var diagnostics = compiled.Compilation.GetDiagnostics().Where(diagnostic => diagnostic.Severity >= DiagnosticSeverity.Warning);
+        var diagnostics = compiled.Compilation.GetDiagnostics(TestContext.Current.CancellationToken).Where(diagnostic => diagnostic.Severity >= DiagnosticSeverity.Warning);
         Assert.NotEmpty(diagnostics);
         Assert.All(diagnostics, diagnostic => Assert.Equal("CS1570", diagnostic.Id));
     }
@@ -98,7 +98,7 @@ public class DocumentationDirectiveCodeGenerationTest_Legacy()
 
         Assert.Empty(result.CodeDocument.GetRequiredImplCSharpDocument().Diagnostics);
         var compiled = CompileToAssembly(result, throwOnFailure: false);
-        var diagnostics = compiled.Compilation.GetDiagnostics().Where(diagnostic => diagnostic.Severity >= DiagnosticSeverity.Warning);
+        var diagnostics = compiled.Compilation.GetDiagnostics(TestContext.Current.CancellationToken).Where(diagnostic => diagnostic.Severity >= DiagnosticSeverity.Warning);
         Assert.NotEmpty(diagnostics);
         Assert.All(diagnostics, diagnostic => Assert.Equal("CS1570", diagnostic.Id));
     }
@@ -146,7 +146,7 @@ public class DocumentationDirectiveCodeGenerationTest_Legacy()
         Assert.Contains("/* note */", generated.Text.ToString());
         Assert.Contains("public string EndTag", generated.Text.ToString());
         var compiled = CompileToAssembly(result, throwOnFailure: false);
-        var diagnostics = compiled.Compilation.GetDiagnostics().Where(diagnostic => diagnostic.Severity >= DiagnosticSeverity.Warning);
+        var diagnostics = compiled.Compilation.GetDiagnostics(TestContext.Current.CancellationToken).Where(diagnostic => diagnostic.Severity >= DiagnosticSeverity.Warning);
         Assert.NotEmpty(diagnostics);
         Assert.All(diagnostics, diagnostic => Assert.Equal("CS1570", diagnostic.Id));
     }
@@ -170,7 +170,7 @@ public class DocumentationDirectiveCodeGenerationTest_Legacy()
         Assert.Contains("/* note */", generated.Text.ToString());
         Assert.Contains("public int Value", generated.Text.ToString());
         var compiled = CompileToAssembly(result, throwOnFailure: false);
-        var diagnostics = compiled.Compilation.GetDiagnostics().Where(diagnostic => diagnostic.Severity >= DiagnosticSeverity.Warning);
+        var diagnostics = compiled.Compilation.GetDiagnostics(TestContext.Current.CancellationToken).Where(diagnostic => diagnostic.Severity >= DiagnosticSeverity.Warning);
         Assert.NotEmpty(diagnostics);
         Assert.All(diagnostics, diagnostic => Assert.Equal("CS1570", diagnostic.Id));
     }
@@ -272,7 +272,7 @@ public class DocumentationDirectiveCodeGenerationTest_Legacy()
         Assert.NotNull(type);
         Assert.Single(type.GetMembers("Actual"));
         Assert.Empty(type.GetMembers("Example"));
-        Assert.Contains("@functions { public string Example", type.GetDocumentationCommentXml());
+        Assert.Contains("@functions { public string Example", type.GetDocumentationCommentXml(cancellationToken: TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -340,7 +340,7 @@ public class DocumentationDirectiveCodeGenerationTest_Legacy()
         Assert.NotNull(@class);
         var type = compiled.Compilation.GetTypeByMetadataName($"{@namespace.Name}.{@class.Name}");
         Assert.NotNull(type);
-        Assert.Contains("<summary>Local</summary>", type.GetDocumentationCommentXml());
+        Assert.Contains("<summary>Local</summary>", type.GetDocumentationCommentXml(cancellationToken: TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -357,7 +357,7 @@ public class DocumentationDirectiveCodeGenerationTest_Legacy()
         Assert.NotNull(@class);
         var type = compiled.Compilation.GetTypeByMetadataName($"{@namespace.Name}.{@class.Name}");
         Assert.NotNull(type);
-        Assert.Contains("<summary>Local</summary>", type.GetDocumentationCommentXml());
+        Assert.Contains("<summary>Local</summary>", type.GetDocumentationCommentXml(cancellationToken: TestContext.Current.CancellationToken));
     }
 
     [Theory]

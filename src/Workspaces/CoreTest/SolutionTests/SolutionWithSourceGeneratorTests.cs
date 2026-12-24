@@ -68,8 +68,8 @@ public sealed class SolutionWithSourceGeneratorTests : TestBase
 
         Assert.Equal(Path.Combine(generatedFilesOutputDir, generatorType.Assembly.GetName().Name!, generatorType.FullName!, "Test.generated.cs"), generatedTree.FilePath);
 
-        var generatedDocument = Assert.Single(await project.GetSourceGeneratedDocumentsAsync());
-        Assert.Same(generatedTree, await generatedDocument.GetSyntaxTreeAsync());
+        var generatedDocument = Assert.Single(await project.GetSourceGeneratedDocumentsAsync(TestContext.Current.CancellationToken));
+        Assert.Same(generatedTree, await generatedDocument.GetSyntaxTreeAsync(TestContext.Current.CancellationToken));
     }
 
     [Theory, CombinatorialData, WorkItem("https://devdiv.visualstudio.com/DevDiv/_workitems/edit/1655835")]
@@ -366,14 +366,14 @@ public sealed class SolutionWithSourceGeneratorTests : TestBase
             .AddAnalyzerReference(analyzerReference)
             .AddAdditionalDocument("Test.txt", "Hello, world!").Project;
 
-        var generatedDocumentBeforeChange = Assert.Single(await projectBeforeChange.GetSourceGeneratedDocumentsAsync());
+        var generatedDocumentBeforeChange = Assert.Single(await projectBeforeChange.GetSourceGeneratedDocumentsAsync(TestContext.Current.CancellationToken));
 
         var projectAfterChange =
             projectBeforeChange.Solution.WithAdditionalDocumentText(
                 projectBeforeChange.AdditionalDocumentIds.Single(),
                 SourceText.From("Hello, world!!!!")).Projects.Single();
 
-        var generatedDocumentAfterChange = Assert.Single(await projectAfterChange.GetSourceGeneratedDocumentsAsync());
+        var generatedDocumentAfterChange = Assert.Single(await projectAfterChange.GetSourceGeneratedDocumentsAsync(TestContext.Current.CancellationToken));
 
         Assert.NotSame(generatedDocumentBeforeChange, generatedDocumentAfterChange);
         Assert.Equal(generatedDocumentBeforeChange.Id, generatedDocumentAfterChange.Id);
@@ -390,8 +390,8 @@ public sealed class SolutionWithSourceGeneratorTests : TestBase
 
         var projectIds = solutionWithProjects.ProjectIds.ToList();
 
-        var generatedDocumentsInFirstProject = await solutionWithProjects.GetRequiredProject(projectIds[0]).GetSourceGeneratedDocumentsAsync();
-        var generatedDocumentsInSecondProject = await solutionWithProjects.GetRequiredProject(projectIds[1]).GetSourceGeneratedDocumentsAsync();
+        var generatedDocumentsInFirstProject = await solutionWithProjects.GetRequiredProject(projectIds[0]).GetSourceGeneratedDocumentsAsync(TestContext.Current.CancellationToken);
+        var generatedDocumentsInSecondProject = await solutionWithProjects.GetRequiredProject(projectIds[1]).GetSourceGeneratedDocumentsAsync(TestContext.Current.CancellationToken);
 
         // A DocumentId consists of a GUID and then the ProjectId it's within. Even if these two documents have the same GUID,
         // they'll still be not equal because of the different ProjectIds. However, we'll also assert the GUIDs should be different as well,
@@ -446,7 +446,7 @@ public sealed class SolutionWithSourceGeneratorTests : TestBase
 
         var syntaxTree = Assert.Single((await project.GetRequiredCompilationAsync(CancellationToken.None)).SyntaxTrees);
         var generatedDocument = Assert.IsType<SourceGeneratedDocument>(project.GetDocument(syntaxTree));
-        Assert.Same(syntaxTree, await generatedDocument.GetSyntaxTreeAsync());
+        Assert.Same(syntaxTree, await generatedDocument.GetSyntaxTreeAsync(TestContext.Current.CancellationToken));
     }
 
     [Theory, CombinatorialData]
@@ -460,7 +460,7 @@ public sealed class SolutionWithSourceGeneratorTests : TestBase
             .AddAdditionalDocument("Test.txt", "Hello, world!").Project;
 
         // Ensure we've ran generators at least once
-        await project.GetCompilationAsync();
+        await project.GetCompilationAsync(TestContext.Current.CancellationToken);
 
         // Produce an in-progress snapshot
         project = project.Documents.Single(d => d.Name == "RegularDocument.cs").WithFrozenPartialSemantics(CancellationToken.None).Project;
@@ -469,7 +469,7 @@ public sealed class SolutionWithSourceGeneratorTests : TestBase
         // generated trees.
         var syntaxTree = Assert.Single((await project.GetRequiredCompilationAsync(CancellationToken.None)).SyntaxTrees, t => t.FilePath != "RegularDocument.cs");
         var generatedDocument = Assert.IsType<SourceGeneratedDocument>(project.GetDocument(syntaxTree));
-        Assert.Same(syntaxTree, await generatedDocument.GetSyntaxTreeAsync());
+        Assert.Same(syntaxTree, await generatedDocument.GetSyntaxTreeAsync(TestContext.Current.CancellationToken));
     }
 
     [Theory, CombinatorialData]
@@ -482,12 +482,12 @@ public sealed class SolutionWithSourceGeneratorTests : TestBase
             .AddDocument("RegularDocument.cs", "// Source File", filePath: "RegularDocument.cs").Project
             .AddAdditionalDocument("Test.txt", "Hello, world!").Project;
 
-        var generatedTreeBeforeChange = await Assert.Single(await project.GetSourceGeneratedDocumentsAsync()).GetSyntaxTreeAsync();
+        var generatedTreeBeforeChange = await Assert.Single(await project.GetSourceGeneratedDocumentsAsync(TestContext.Current.CancellationToken)).GetSyntaxTreeAsync(TestContext.Current.CancellationToken);
 
         // Mutate the regular document to produce a new compilation
         project = project.Documents.Single().WithText(SourceText.From("// Change")).Project;
 
-        var generatedTreeAfterChange = await Assert.Single(await project.GetSourceGeneratedDocumentsAsync()).GetSyntaxTreeAsync();
+        var generatedTreeAfterChange = await Assert.Single(await project.GetSourceGeneratedDocumentsAsync(TestContext.Current.CancellationToken)).GetSyntaxTreeAsync(TestContext.Current.CancellationToken);
 
         Assert.Same(generatedTreeBeforeChange, generatedTreeAfterChange);
     }
@@ -502,13 +502,13 @@ public sealed class SolutionWithSourceGeneratorTests : TestBase
             .AddDocument("RegularDocument.cs", "// Source File", filePath: "RegularDocument.cs").Project
             .AddAdditionalDocument("Test.txt", "Hello, world!").Project;
 
-        var generatedTreeBeforeChange = await Assert.Single(await project.GetSourceGeneratedDocumentsAsync()).GetSyntaxTreeAsync();
+        var generatedTreeBeforeChange = await Assert.Single(await project.GetSourceGeneratedDocumentsAsync(TestContext.Current.CancellationToken)).GetSyntaxTreeAsync(TestContext.Current.CancellationToken);
 
         // Mutate the parse options to produce a new compilation
         Assert.NotEqual(DocumentationMode.Diagnose, project.ParseOptions!.DocumentationMode);
         project = project.WithParseOptions(project.ParseOptions.WithDocumentationMode(DocumentationMode.Diagnose));
 
-        var generatedTreeAfterChange = await Assert.Single(await project.GetSourceGeneratedDocumentsAsync()).GetSyntaxTreeAsync();
+        var generatedTreeAfterChange = await Assert.Single(await project.GetSourceGeneratedDocumentsAsync(TestContext.Current.CancellationToken)).GetSyntaxTreeAsync(TestContext.Current.CancellationToken);
 
         Assert.NotSame(generatedTreeBeforeChange, generatedTreeAfterChange);
         Assert.Equal(DocumentationMode.Diagnose, generatedTreeAfterChange!.Options.DocumentationMode);
@@ -529,7 +529,7 @@ public sealed class SolutionWithSourceGeneratorTests : TestBase
             .AddDocument("RegularDocument.cs", "// Source File", filePath: "RegularDocument.cs").Project;
 
         // Ensure we already have a compilation created
-        _ = await project.GetCompilationAsync();
+        _ = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
 
         project = await MakeChangesToDocument(project);
 
@@ -574,7 +574,7 @@ public sealed class SolutionWithSourceGeneratorTests : TestBase
         using var workspace = CreateWorkspace(testHost: testHost);
         var project = AddEmptyProject(workspace.CurrentSolution);
 
-        Assert.Empty(await project.GetSourceGeneratedDocumentsAsync());
+        Assert.Empty(await project.GetSourceGeneratedDocumentsAsync(TestContext.Current.CancellationToken));
 
         // We shouldn't have any compilation since we didn't have to run anything
         Assert.False(project.TryGetCompilation(out _));
@@ -590,16 +590,16 @@ public sealed class SolutionWithSourceGeneratorTests : TestBase
 
         Assert.True(workspace.SetCurrentSolution(_ => project.Solution, WorkspaceChangeKind.SolutionChanged));
 
-        var generatedDocument = Assert.Single(await project.GetSourceGeneratedDocumentsAsync());
+        var generatedDocument = Assert.Single(await project.GetSourceGeneratedDocumentsAsync(TestContext.Current.CancellationToken));
         var differentOpenTextContainer = SourceText.From("// Open Text").Container;
 
         workspace.OnSourceGeneratedDocumentOpened(differentOpenTextContainer, generatedDocument);
 
         generatedDocument = Assert.IsType<SourceGeneratedDocument>(differentOpenTextContainer.CurrentText.GetOpenDocumentInCurrentContextWithChanges());
-        Assert.Same(differentOpenTextContainer.CurrentText, await generatedDocument.GetTextAsync());
+        Assert.Same(differentOpenTextContainer.CurrentText, await generatedDocument.GetTextAsync(TestContext.Current.CancellationToken));
         Assert.NotSame(workspace.CurrentSolution, generatedDocument.Project.Solution);
 
-        var generatedTree = await generatedDocument.GetSyntaxTreeAsync();
+        var generatedTree = await generatedDocument.GetSyntaxTreeAsync(TestContext.Current.CancellationToken);
         var compilation = await generatedDocument.Project.GetRequiredCompilationAsync(CancellationToken.None);
         Assert.Contains(generatedTree, compilation.SyntaxTrees);
     }
@@ -614,7 +614,7 @@ public sealed class SolutionWithSourceGeneratorTests : TestBase
 
         Assert.True(workspace.SetCurrentSolution(_ => project.Solution, WorkspaceChangeKind.SolutionChanged));
 
-        var generatedDocument = Assert.Single(await workspace.CurrentSolution.Projects.Single().GetSourceGeneratedDocumentsAsync());
+        var generatedDocument = Assert.Single(await workspace.CurrentSolution.Projects.Single().GetSourceGeneratedDocumentsAsync(TestContext.Current.CancellationToken));
         var differentOpenTextContainer = SourceText.From("// StaticContent", Encoding.UTF8).Container;
 
         workspace.OnSourceGeneratedDocumentOpened(differentOpenTextContainer, generatedDocument);
@@ -634,19 +634,19 @@ public sealed class SolutionWithSourceGeneratorTests : TestBase
 
         Assert.True(workspace.SetCurrentSolution(_ => originalAdditionalFile.Project.Solution, WorkspaceChangeKind.SolutionChanged));
 
-        var generatedDocument = Assert.Single(await originalAdditionalFile.Project.GetSourceGeneratedDocumentsAsync());
+        var generatedDocument = Assert.Single(await originalAdditionalFile.Project.GetSourceGeneratedDocumentsAsync(TestContext.Current.CancellationToken));
         var differentOpenTextContainer = SourceText.From("// Open Text").Container;
 
         workspace.OnSourceGeneratedDocumentOpened(differentOpenTextContainer, generatedDocument);
         workspace.OnAdditionalDocumentRemoved(originalAdditionalFile.Id);
 
         // At this point there should be no generated documents, even though our file is still open
-        Assert.Empty(await workspace.CurrentSolution.Projects.Single().GetSourceGeneratedDocumentsAsync());
+        Assert.Empty(await workspace.CurrentSolution.Projects.Single().GetSourceGeneratedDocumentsAsync(TestContext.Current.CancellationToken));
 
         generatedDocument = Assert.IsType<SourceGeneratedDocument>(differentOpenTextContainer.CurrentText.GetOpenDocumentInCurrentContextWithChanges());
-        Assert.Same(differentOpenTextContainer.CurrentText, await generatedDocument.GetTextAsync());
+        Assert.Same(differentOpenTextContainer.CurrentText, await generatedDocument.GetTextAsync(TestContext.Current.CancellationToken));
 
-        var generatedTree = await generatedDocument.GetSyntaxTreeAsync();
+        var generatedTree = await generatedDocument.GetSyntaxTreeAsync(TestContext.Current.CancellationToken);
         var compilation = await generatedDocument.Project.GetRequiredCompilationAsync(CancellationToken.None);
         Assert.Contains(generatedTree, compilation.SyntaxTrees);
     }
@@ -665,13 +665,13 @@ public sealed class SolutionWithSourceGeneratorTests : TestBase
 
         Assert.True(workspace.SetCurrentSolution(_ => solution, WorkspaceChangeKind.SolutionChanged));
 
-        var generatedDocument = Assert.Single(await workspace.CurrentSolution.GetRequiredProject(projectIdWithGenerator).GetSourceGeneratedDocumentsAsync());
+        var generatedDocument = Assert.Single(await workspace.CurrentSolution.GetRequiredProject(projectIdWithGenerator).GetSourceGeneratedDocumentsAsync(TestContext.Current.CancellationToken));
         var differentOpenTextContainer = SourceText.From("// Open Text").Container;
 
         workspace.OnSourceGeneratedDocumentOpened(differentOpenTextContainer, generatedDocument);
 
         generatedDocument = Assert.IsType<SourceGeneratedDocument>(differentOpenTextContainer.CurrentText.GetOpenDocumentInCurrentContextWithChanges());
-        var generatedTree = await generatedDocument.GetSyntaxTreeAsync();
+        var generatedTree = await generatedDocument.GetSyntaxTreeAsync(TestContext.Current.CancellationToken);
 
         // Fetch the compilation from the other project, it should have a compilation reference that
         // contains the generated tree
@@ -692,7 +692,7 @@ public sealed class SolutionWithSourceGeneratorTests : TestBase
 
         Assert.True(workspace.SetCurrentSolution(_ => project.Solution, WorkspaceChangeKind.SolutionChanged));
 
-        var generatedDocument = Assert.Single(await project.GetSourceGeneratedDocumentsAsync());
+        var generatedDocument = Assert.Single(await project.GetSourceGeneratedDocumentsAsync(TestContext.Current.CancellationToken));
         var differentOpenTextContainer = SourceText.From("// Open Text").Container;
 
         workspace.OnSourceGeneratedDocumentOpened(differentOpenTextContainer, generatedDocument);
@@ -751,7 +751,7 @@ public sealed class SolutionWithSourceGeneratorTests : TestBase
             .AddDocument("RegularDocument.cs", "// Source File", filePath: "RegularDocument.cs").Project;
 
         // Ensure generators are ran
-        var objectReference = await project.GetCompilationAsync();
+        var objectReference = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
 
         Assert.True(generatorRan);
         generatorRan = false;
@@ -780,7 +780,7 @@ public sealed class SolutionWithSourceGeneratorTests : TestBase
             .AddDocument("RegularDocument.cs", "// Source File", filePath: "RegularDocument.cs").Project;
 
         // Ensure generators are ran
-        var objectReference = await project.GetCompilationAsync();
+        var objectReference = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
 
         Assert.True(generatorRan);
         generatorRan = false;
@@ -812,7 +812,7 @@ public sealed class SolutionWithSourceGeneratorTests : TestBase
         // this is a linked document of document1 above
         var originalDocument2 = AddEmptyProject(originalDocument1.Project.Solution, name: "Project2")
             .AddAnalyzerReference(analyzerReference)
-            .AddDocument(originalDocument1.Name, await originalDocument1.GetTextAsync().ConfigureAwait(false), filePath: originalDocument1.FilePath);
+            .AddDocument(originalDocument1.Name, await originalDocument1.GetTextAsync(TestContext.Current.CancellationToken).ConfigureAwait(false), filePath: originalDocument1.FilePath);
 
         var frozenSolution = originalDocument2.WithFrozenPartialSemantics(CancellationToken.None).Project.Solution;
         var documentIdsToTest = new[] { originalDocument1.Id, originalDocument2.Id };
@@ -852,7 +852,7 @@ public sealed class SolutionWithSourceGeneratorTests : TestBase
         project = project.Solution.AddDocument(documentInfo).Projects.Single()
             .AddAnalyzerReference(analyzerReference);
 
-        _ = await project.GetCompilationAsync();
+        _ = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
 
         // We should have ran the generator, and it should not have had any trees
         Assert.True(noTreesPassed.HasValue);
@@ -869,7 +869,7 @@ public sealed class SolutionWithSourceGeneratorTests : TestBase
 
         var project = AddEmptyProject(workspace.CurrentSolution).AddAnalyzerReference(analyzerReference);
 
-        var sourceGeneratedDocument = Assert.Single(await project.GetSourceGeneratedDocumentsAsync());
+        var sourceGeneratedDocument = Assert.Single(await project.GetSourceGeneratedDocumentsAsync(TestContext.Current.CancellationToken));
         var sourceGeneratedDocumentIdentity = sourceGeneratedDocument.Identity;
 
         // Do some assertions with freezing that document
@@ -906,15 +906,15 @@ public sealed class SolutionWithSourceGeneratorTests : TestBase
         solution = project2.Solution;
         var projectId2 = project2.Id;
 
-        var sourceGeneratedDocument1 = Assert.Single(await solution.GetRequiredProject(projectId1).GetSourceGeneratedDocumentsAsync());
-        var sourceGeneratedDocument2 = Assert.Single(await solution.GetRequiredProject(projectId2).GetSourceGeneratedDocumentsAsync());
+        var sourceGeneratedDocument1 = Assert.Single(await solution.GetRequiredProject(projectId1).GetSourceGeneratedDocumentsAsync(TestContext.Current.CancellationToken));
+        var sourceGeneratedDocument2 = Assert.Single(await solution.GetRequiredProject(projectId2).GetSourceGeneratedDocumentsAsync(TestContext.Current.CancellationToken));
 
         // And now freeze both of them at once
         var solutionWithFrozenDocuments = solution.WithFrozenSourceGeneratedDocuments(
             [(sourceGeneratedDocument1.Identity, DateTime.Now, SourceText.From("// Frozen 1")), (sourceGeneratedDocument2.Identity, DateTime.Now, SourceText.From("// Frozen 2"))]);
 
-        Assert.Equal("// Frozen 1", (await (await solutionWithFrozenDocuments.GetRequiredProject(projectId1).GetSourceGeneratedDocumentsAsync()).Single().GetTextAsync()).ToString());
-        Assert.Equal("// Frozen 2", (await (await solutionWithFrozenDocuments.GetRequiredProject(projectId2).GetSourceGeneratedDocumentsAsync()).Single().GetTextAsync()).ToString());
+        Assert.Equal("// Frozen 1", (await (await solutionWithFrozenDocuments.GetRequiredProject(projectId1).GetSourceGeneratedDocumentsAsync(TestContext.Current.CancellationToken)).Single().GetTextAsync(TestContext.Current.CancellationToken)).ToString());
+        Assert.Equal("// Frozen 2", (await (await solutionWithFrozenDocuments.GetRequiredProject(projectId2).GetSourceGeneratedDocumentsAsync(TestContext.Current.CancellationToken)).Single().GetTextAsync(TestContext.Current.CancellationToken)).ToString());
     }
 
     [Theory, CombinatorialData]
@@ -927,7 +927,7 @@ public sealed class SolutionWithSourceGeneratorTests : TestBase
 
         var project = AddEmptyProject(workspace.CurrentSolution).AddAnalyzerReference(analyzerReference);
 
-        var sourceGeneratedDocument = Assert.Single(await project.GetSourceGeneratedDocumentsAsync());
+        var sourceGeneratedDocument = Assert.Single(await project.GetSourceGeneratedDocumentsAsync(TestContext.Current.CancellationToken));
         var sourceGeneratedDocumentIdentity = sourceGeneratedDocument.Identity;
 
         var frozenSolution = project.Solution.WithFrozenSourceGeneratedDocument(
@@ -986,11 +986,11 @@ public sealed class SolutionWithSourceGeneratorTests : TestBase
             .AddDocument("RegularDocument.cs", "// Source File", filePath: "RegularDocument.cs").Project;
 
         // Ensure generators are ran
-        var objectReference = await project.GetCompilationAsync();
+        var objectReference = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
 
         Assert.True(generatorRan);
 
-        var generatedDocuments = await project.GetSourceGeneratedDocumentsAsync();
+        var generatedDocuments = await project.GetSourceGeneratedDocumentsAsync(TestContext.Current.CancellationToken);
         var sourceGeneratedDocument = generatedDocuments.First();
         var ordinaryDocument = project.Documents.First();
 
@@ -998,12 +998,12 @@ public sealed class SolutionWithSourceGeneratorTests : TestBase
             [(ordinaryDocument.Id, SourceText.From("// Regular modified")),
             (sourceGeneratedDocument.Id, SourceText.From("// Source gen modified"))]);
 
-        generatedDocuments = await solution.GetRequiredProject(project.Id).GetSourceGeneratedDocumentsAsync();
+        generatedDocuments = await solution.GetRequiredProject(project.Id).GetSourceGeneratedDocumentsAsync(TestContext.Current.CancellationToken);
         var updatedDocument = Assert.Single(generatedDocuments);
-        var sourceText = await updatedDocument.GetTextAsync();
+        var sourceText = await updatedDocument.GetTextAsync(TestContext.Current.CancellationToken);
         Assert.Equal("// Source gen modified", sourceText.ToString());
 
-        sourceText = await solution.GetRequiredDocument(ordinaryDocument.Id).GetTextAsync();
+        sourceText = await solution.GetRequiredDocument(ordinaryDocument.Id).GetTextAsync(TestContext.Current.CancellationToken);
         Assert.Equal("// Regular modified", sourceText.ToString());
     }
 
@@ -1018,22 +1018,22 @@ public sealed class SolutionWithSourceGeneratorTests : TestBase
             .AddDocument("RegularDocument.cs", "// Source File", filePath: "RegularDocument.cs").Project;
 
         // Ensure generators are ran
-        var objectReference = await project.GetCompilationAsync();
+        var objectReference = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
 
         Assert.True(generatorRan);
 
-        var generatedDocuments = await project.GetSourceGeneratedDocumentsAsync();
+        var generatedDocuments = await project.GetSourceGeneratedDocumentsAsync(TestContext.Current.CancellationToken);
         var sourceGeneratedDocument = generatedDocuments.First();
         var root = await sourceGeneratedDocument.GetRequiredSyntaxRootAsync(CancellationToken.None);
         var modifiedRoot = root.WithTrailingTrivia(root.GetLeadingTrivia());
 
         sourceGeneratedDocument = sourceGeneratedDocument.WithSyntaxRoot(modifiedRoot);
-        var sourceText = await sourceGeneratedDocument.GetTextAsync();
+        var sourceText = await sourceGeneratedDocument.GetTextAsync(TestContext.Current.CancellationToken);
         Assert.Equal("// Hello World!// Hello World!", sourceText.ToString());
 
-        generatedDocuments = await sourceGeneratedDocument.Project.GetSourceGeneratedDocumentsAsync();
+        generatedDocuments = await sourceGeneratedDocument.Project.GetSourceGeneratedDocumentsAsync(TestContext.Current.CancellationToken);
         var updatedDocument = Assert.Single(generatedDocuments);
-        sourceText = await updatedDocument.GetTextAsync();
+        sourceText = await updatedDocument.GetTextAsync(TestContext.Current.CancellationToken);
         Assert.Equal("// Hello World!// Hello World!", sourceText.ToString());
     }
 
@@ -1049,11 +1049,11 @@ public sealed class SolutionWithSourceGeneratorTests : TestBase
             .AddDocument("RegularDocument.cs", "// Source File", filePath: "RegularDocument.cs").Project;
 
         // Ensure generators are ran
-        var objectReference = await project.GetCompilationAsync();
+        var objectReference = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
 
         Assert.True(generatorRan);
 
-        var generatedDocuments = await project.GetSourceGeneratedDocumentsAsync();
+        var generatedDocuments = await project.GetSourceGeneratedDocumentsAsync(TestContext.Current.CancellationToken);
         var sourceGeneratedDocument = generatedDocuments.First();
         var root = await sourceGeneratedDocument.GetRequiredSyntaxRootAsync(CancellationToken.None);
 
@@ -1062,15 +1062,15 @@ public sealed class SolutionWithSourceGeneratorTests : TestBase
         Assert.NotEqual(LanguageVersion.CSharp7, modifiedRoot.SyntaxTree.Options.LanguageVersion());
 
         sourceGeneratedDocument = sourceGeneratedDocument.WithSyntaxRoot(modifiedRoot);
-        var sourceText = await sourceGeneratedDocument.GetTextAsync();
+        var sourceText = await sourceGeneratedDocument.GetTextAsync(TestContext.Current.CancellationToken);
         Assert.Equal("// Changed document", sourceText.ToString());
 
         var newTree = await sourceGeneratedDocument.GetRequiredSyntaxTreeAsync(CancellationToken.None);
         Assert.Equal(LanguageVersion.CSharp7, newTree.Options.LanguageVersion());
 
-        generatedDocuments = await sourceGeneratedDocument.Project.GetSourceGeneratedDocumentsAsync();
+        generatedDocuments = await sourceGeneratedDocument.Project.GetSourceGeneratedDocumentsAsync(TestContext.Current.CancellationToken);
         var updatedDocument = Assert.Single(generatedDocuments);
-        sourceText = await updatedDocument.GetTextAsync();
+        sourceText = await updatedDocument.GetTextAsync(TestContext.Current.CancellationToken);
         Assert.Equal("// Changed document", sourceText.ToString());
 
         newTree = await updatedDocument.GetRequiredSyntaxTreeAsync(CancellationToken.None);
@@ -1088,21 +1088,21 @@ public sealed class SolutionWithSourceGeneratorTests : TestBase
             .AddDocument("RegularDocument.cs", "// Source File", filePath: "RegularDocument.cs").Project;
 
         // Ensure generators are ran
-        var objectReference = await project.GetCompilationAsync();
+        var objectReference = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
 
         Assert.True(generatorRan);
 
-        var generatedDocuments = await project.GetSourceGeneratedDocumentsAsync();
+        var generatedDocuments = await project.GetSourceGeneratedDocumentsAsync(TestContext.Current.CancellationToken);
         var sourceGeneratedDocument = generatedDocuments.First();
         var root = await sourceGeneratedDocument.GetRequiredSyntaxRootAsync(CancellationToken.None);
 
         sourceGeneratedDocument = sourceGeneratedDocument.WithSyntaxRoot(root);
-        var sourceText = await sourceGeneratedDocument.GetTextAsync();
-        Assert.Same(root, await sourceGeneratedDocument.GetSyntaxRootAsync());
+        var sourceText = await sourceGeneratedDocument.GetTextAsync(TestContext.Current.CancellationToken);
+        Assert.Same(root, await sourceGeneratedDocument.GetSyntaxRootAsync(TestContext.Current.CancellationToken));
 
-        generatedDocuments = await sourceGeneratedDocument.Project.GetSourceGeneratedDocumentsAsync();
+        generatedDocuments = await sourceGeneratedDocument.Project.GetSourceGeneratedDocumentsAsync(TestContext.Current.CancellationToken);
         var updatedDocument = Assert.Single(generatedDocuments);
-        Assert.Same(root, await updatedDocument.GetSyntaxRootAsync());
+        Assert.Same(root, await updatedDocument.GetSyntaxRootAsync(TestContext.Current.CancellationToken));
     }
 
     [Theory, CombinatorialData]
@@ -1116,13 +1116,13 @@ public sealed class SolutionWithSourceGeneratorTests : TestBase
             .AddDocument("RegularDocument.cs", "// Source File", filePath: "RegularDocument.cs").Project;
 
         // Ensure generators are ran
-        var objectReference = await project.GetCompilationAsync();
+        var objectReference = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
 
         Assert.True(generatorRan);
 
         var annotation = new SyntaxAnnotation("yellow");
 
-        var generatedDocuments = await project.GetSourceGeneratedDocumentsAsync();
+        var generatedDocuments = await project.GetSourceGeneratedDocumentsAsync(TestContext.Current.CancellationToken);
         var sourceGeneratedDocument = generatedDocuments.First();
         var root = await sourceGeneratedDocument.GetRequiredSyntaxRootAsync(CancellationToken.None);
         var modifiedRoot = root.WithAdditionalAnnotations(annotation);
@@ -1143,20 +1143,20 @@ public sealed class SolutionWithSourceGeneratorTests : TestBase
             .AddDocument("RegularDocument.cs", "// Source File", filePath: "RegularDocument.cs").Project;
 
         // Ensure generators are ran
-        var objectReference = await project.GetCompilationAsync();
+        var objectReference = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
 
         Assert.True(generatorRan);
 
-        var generatedDocuments = await project.GetSourceGeneratedDocumentsAsync();
+        var generatedDocuments = await project.GetSourceGeneratedDocumentsAsync(TestContext.Current.CancellationToken);
         var sourceGeneratedDocument = generatedDocuments.First();
 
         sourceGeneratedDocument = sourceGeneratedDocument.WithText(SourceText.From("// Something else"));
-        var sourceText = await sourceGeneratedDocument.GetTextAsync();
+        var sourceText = await sourceGeneratedDocument.GetTextAsync(TestContext.Current.CancellationToken);
         Assert.Equal("// Something else", sourceText.ToString());
 
-        generatedDocuments = await sourceGeneratedDocument.Project.GetSourceGeneratedDocumentsAsync();
+        generatedDocuments = await sourceGeneratedDocument.Project.GetSourceGeneratedDocumentsAsync(TestContext.Current.CancellationToken);
         var updatedDocument = Assert.Single(generatedDocuments);
-        sourceText = await updatedDocument.GetTextAsync();
+        sourceText = await updatedDocument.GetTextAsync(TestContext.Current.CancellationToken);
         Assert.Equal("// Something else", sourceText.ToString());
     }
 
@@ -1171,24 +1171,24 @@ public sealed class SolutionWithSourceGeneratorTests : TestBase
             .AddDocument("RegularDocument.cs", "// Source File", filePath: "RegularDocument.cs").Project;
 
         // Ensure generators are ran
-        var objectReference = await project.GetCompilationAsync();
+        var objectReference = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
 
         Assert.True(generatorRan);
 
-        var generatedDocuments = await project.GetSourceGeneratedDocumentsAsync();
+        var generatedDocuments = await project.GetSourceGeneratedDocumentsAsync(TestContext.Current.CancellationToken);
         var sourceGeneratedDocument = generatedDocuments.First();
 
         sourceGeneratedDocument = sourceGeneratedDocument.WithText(SourceText.From("// Something else"));
-        var sourceText = await sourceGeneratedDocument.GetTextAsync();
+        var sourceText = await sourceGeneratedDocument.GetTextAsync(TestContext.Current.CancellationToken);
         Assert.Equal("// Something else", sourceText.ToString());
 
         sourceGeneratedDocument = sourceGeneratedDocument.WithText(SourceText.From("// Thrice is nice"));
-        sourceText = await sourceGeneratedDocument.GetTextAsync();
+        sourceText = await sourceGeneratedDocument.GetTextAsync(TestContext.Current.CancellationToken);
         Assert.Equal("// Thrice is nice", sourceText.ToString());
 
-        generatedDocuments = await sourceGeneratedDocument.Project.GetSourceGeneratedDocumentsAsync();
+        generatedDocuments = await sourceGeneratedDocument.Project.GetSourceGeneratedDocumentsAsync(TestContext.Current.CancellationToken);
         var updatedDocument = Assert.Single(generatedDocuments);
-        sourceText = await updatedDocument.GetTextAsync();
+        sourceText = await updatedDocument.GetTextAsync(TestContext.Current.CancellationToken);
         Assert.Equal("// Thrice is nice", sourceText.ToString());
     }
 
@@ -1205,44 +1205,44 @@ public sealed class SolutionWithSourceGeneratorTests : TestBase
             .AddDocument("RegularDocument.cs", "// Source File", filePath: "RegularDocument.cs").Project;
 
         // Ensure generators are ran
-        var objectReference = await project.GetCompilationAsync();
+        var objectReference = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
 
         Assert.True(generatorRan);
 
-        var generatedDocuments = await project.GetSourceGeneratedDocumentsAsync();
+        var generatedDocuments = await project.GetSourceGeneratedDocumentsAsync(TestContext.Current.CancellationToken);
         var sourceGeneratedDocument1 = generatedDocuments.Single(d => d.Identity.Generator.TypeName.EndsWith("CallbackGenerator"));
         var sourceGeneratedDocument2 = generatedDocuments.Single(d => d.Identity.Generator.TypeName.EndsWith("CallbackGenerator2"));
 
         // Change doc 1 and make sure it worked
         var solution = sourceGeneratedDocument1.WithText(SourceText.From("// Change doc 1")).Project.Solution;
-        sourceGeneratedDocument1 = await solution.GetRequiredProject(project.Id).GetSourceGeneratedDocumentAsync(sourceGeneratedDocument1.Id);
-        var sourceText = await sourceGeneratedDocument1!.GetTextAsync();
+        sourceGeneratedDocument1 = await solution.GetRequiredProject(project.Id).GetSourceGeneratedDocumentAsync(sourceGeneratedDocument1.Id, TestContext.Current.CancellationToken);
+        var sourceText = await sourceGeneratedDocument1!.GetTextAsync(TestContext.Current.CancellationToken);
         Assert.Equal("// Change doc 1", sourceText.ToString());
 
         // Change doc 2
-        sourceGeneratedDocument2 = await solution.GetRequiredProject(project.Id).GetSourceGeneratedDocumentAsync(sourceGeneratedDocument2.Id);
+        sourceGeneratedDocument2 = await solution.GetRequiredProject(project.Id).GetSourceGeneratedDocumentAsync(sourceGeneratedDocument2.Id, TestContext.Current.CancellationToken);
         solution = sourceGeneratedDocument2!.WithText(SourceText.From("// Change doc 2")).Project.Solution;
 
         // Doc 1 should still be our modified version
-        sourceGeneratedDocument1 = await solution.GetRequiredProject(project.Id).GetSourceGeneratedDocumentAsync(sourceGeneratedDocument1.Id);
-        sourceText = await sourceGeneratedDocument1!.GetTextAsync();
+        sourceGeneratedDocument1 = await solution.GetRequiredProject(project.Id).GetSourceGeneratedDocumentAsync(sourceGeneratedDocument1.Id, TestContext.Current.CancellationToken);
+        sourceText = await sourceGeneratedDocument1!.GetTextAsync(TestContext.Current.CancellationToken);
         Assert.Equal("// Change doc 1", sourceText.ToString());
 
         // Doc 2 should have changed too
-        sourceGeneratedDocument2 = await solution.GetRequiredProject(project.Id).GetSourceGeneratedDocumentAsync(sourceGeneratedDocument2.Id);
-        sourceText = await sourceGeneratedDocument2!.GetTextAsync();
+        sourceGeneratedDocument2 = await solution.GetRequiredProject(project.Id).GetSourceGeneratedDocumentAsync(sourceGeneratedDocument2.Id, TestContext.Current.CancellationToken);
+        sourceText = await sourceGeneratedDocument2!.GetTextAsync(TestContext.Current.CancellationToken);
         Assert.Equal("// Change doc 2", sourceText.ToString());
 
         solution = solution.WithoutFrozenSourceGeneratedDocuments();
 
         // Doc 1 should be back to the original
-        sourceGeneratedDocument1 = await solution.GetRequiredProject(project.Id).GetSourceGeneratedDocumentAsync(sourceGeneratedDocument1.Id);
-        sourceText = await sourceGeneratedDocument1!.GetTextAsync();
+        sourceGeneratedDocument1 = await solution.GetRequiredProject(project.Id).GetSourceGeneratedDocumentAsync(sourceGeneratedDocument1.Id, TestContext.Current.CancellationToken);
+        sourceText = await sourceGeneratedDocument1!.GetTextAsync(TestContext.Current.CancellationToken);
         Assert.Equal("// Generated document 1", sourceText.ToString());
 
         // Doc 2 should be back to the original
-        sourceGeneratedDocument2 = await solution.GetRequiredProject(project.Id).GetSourceGeneratedDocumentAsync(sourceGeneratedDocument2.Id);
-        sourceText = await sourceGeneratedDocument2!.GetTextAsync();
+        sourceGeneratedDocument2 = await solution.GetRequiredProject(project.Id).GetSourceGeneratedDocumentAsync(sourceGeneratedDocument2.Id, TestContext.Current.CancellationToken);
+        sourceText = await sourceGeneratedDocument2!.GetTextAsync(TestContext.Current.CancellationToken);
         Assert.Equal("// Generated document 2", sourceText.ToString());
     }
 
@@ -1256,7 +1256,7 @@ public sealed class SolutionWithSourceGeneratorTests : TestBase
 
         var project = AddEmptyProject(workspace.CurrentSolution).AddAnalyzerReference(analyzerReference);
 
-        var sourceGeneratedDocument = Assert.Single(await project.GetSourceGeneratedDocumentsAsync());
+        var sourceGeneratedDocument = Assert.Single(await project.GetSourceGeneratedDocumentsAsync(TestContext.Current.CancellationToken));
         var sourceGeneratedDocumentIdentity = sourceGeneratedDocument.Identity;
 
         // Now remove the generator, and re-freeze it as a completely new source generated document
@@ -1291,7 +1291,7 @@ public sealed class SolutionWithSourceGeneratorTests : TestBase
 
         var project = AddEmptyProject(workspace.CurrentSolution).AddAnalyzerReference(analyzerReference);
 
-        var sourceGeneratedDocument = Assert.Single(await project.GetSourceGeneratedDocumentsAsync());
+        var sourceGeneratedDocument = Assert.Single(await project.GetSourceGeneratedDocumentsAsync(TestContext.Current.CancellationToken));
         var sourceGeneratedDocumentIdentity = sourceGeneratedDocument.Identity;
 
         // Now remove the generator, and re-freeze it as a completely new source generated document
@@ -1328,7 +1328,7 @@ public sealed class SolutionWithSourceGeneratorTests : TestBase
 
         var project = AddEmptyProject(workspace.CurrentSolution).AddAnalyzerReference(analyzerReference);
 
-        var sourceGeneratedDocument = Assert.Single(await project.GetSourceGeneratedDocumentsAsync());
+        var sourceGeneratedDocument = Assert.Single(await project.GetSourceGeneratedDocumentsAsync(TestContext.Current.CancellationToken));
         var sourceGeneratedDocumentIdentity = sourceGeneratedDocument.Identity;
 
         // Do some assertions with freezing that document
@@ -1359,7 +1359,7 @@ public sealed class SolutionWithSourceGeneratorTests : TestBase
 
         var project = AddEmptyProject(workspace.CurrentSolution).AddAnalyzerReference(analyzerReference);
 
-        var sourceGeneratedDocument = Assert.Single(await project.GetSourceGeneratedDocumentsAsync());
+        var sourceGeneratedDocument = Assert.Single(await project.GetSourceGeneratedDocumentsAsync(TestContext.Current.CancellationToken));
         var sourceGeneratedDocumentIdentity = sourceGeneratedDocument.Identity;
 
         // Do some assertions with freezing that document
@@ -1410,7 +1410,7 @@ public sealed class SolutionWithSourceGeneratorTests : TestBase
         // Now we'll request generators for both in "parallel". We'll wait until the first generator is initializing before we start the second work
         var first = Task.Run(() => project.GetCompilationAsync());
 
-        generatorBeingInitializedEvent.Wait();
+        generatorBeingInitializedEvent.Wait(TestContext.Current.CancellationToken);
 
         // The generator is being initialized now, so let's start the second request
         var second = Task.Run(() => project2.GetCompilationAsync());
@@ -1473,10 +1473,10 @@ public sealed class SolutionWithSourceGeneratorTests : TestBase
             // Pass in an always throwing assembly loader so we can be sure that no loading happens on the host side.
             project1 = project1.WithAnalyzerReferences([new AnalyzerFileReference(analyzerPath, DoNotLoadAssemblyLoader.Instance)]);
 
-            var generatedDocuments = await project1.GetSourceGeneratedDocumentsAsync();
+            var generatedDocuments = await project1.GetSourceGeneratedDocumentsAsync(TestContext.Current.CancellationToken);
             var helloWorldDoc = generatedDocuments.Single(d => d.Name == "HelloWorld.cs");
 
-            var contents = await helloWorldDoc.GetTextAsync();
+            var contents = await helloWorldDoc.GetTextAsync(TestContext.Current.CancellationToken);
             Assert.True(contents.ToString().Contains("Hello, World 1!"));
         }
 
@@ -1507,13 +1507,13 @@ public sealed class SolutionWithSourceGeneratorTests : TestBase
                 project1 = workspace.CurrentSolution.GetRequiredProject(project1.Id);
             }
 
-            var generatedDocuments = await project1.GetSourceGeneratedDocumentsAsync();
+            var generatedDocuments = await project1.GetSourceGeneratedDocumentsAsync(TestContext.Current.CancellationToken);
             var helloWorldDoc = generatedDocuments.Single(d => d.Name == "HelloWorld.cs");
 
             // Note that the contents are now different than what we saw before.  This is with an analyzer at the same path,
             // with the same assembly name and type name for the generator.  Because there is a dedicated ALC, this reloads
             // fine.
-            var contents = await helloWorldDoc.GetTextAsync();
+            var contents = await helloWorldDoc.GetTextAsync(TestContext.Current.CancellationToken);
             Assert.True(contents.ToString().Contains("Hello, World 2!"));
         }
     }

@@ -35,7 +35,7 @@ public sealed class UseCollectionExpressionForStackAllocTests
                 """,
             LanguageVersion = LanguageVersion.CSharp11,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotInCSharp11_Implicit()
@@ -54,7 +54,7 @@ public sealed class UseCollectionExpressionForStackAllocTests
                 """,
             LanguageVersion = LanguageVersion.CSharp11,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotInCSharp12_Net70()
@@ -73,7 +73,7 @@ public sealed class UseCollectionExpressionForStackAllocTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net70,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotInCSharp12_Net70_Implicit()
@@ -92,7 +92,7 @@ public sealed class UseCollectionExpressionForStackAllocTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net70,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInCSharp12()
@@ -122,7 +122,7 @@ public sealed class UseCollectionExpressionForStackAllocTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInCSharp12_Implicit()
@@ -152,7 +152,7 @@ public sealed class UseCollectionExpressionForStackAllocTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInCSharp12_Span()
@@ -182,7 +182,7 @@ public sealed class UseCollectionExpressionForStackAllocTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInCSharp12_Span_Implicit()
@@ -212,7 +212,7 @@ public sealed class UseCollectionExpressionForStackAllocTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMultipleArraySizes()
@@ -231,7 +231,7 @@ public sealed class UseCollectionExpressionForStackAllocTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMismatchedSize1()
@@ -250,7 +250,7 @@ public sealed class UseCollectionExpressionForStackAllocTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMismatchedSize2()
@@ -269,7 +269,7 @@ public sealed class UseCollectionExpressionForStackAllocTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNonConstSize()
@@ -288,7 +288,7 @@ public sealed class UseCollectionExpressionForStackAllocTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestConstSize()
@@ -320,7 +320,7 @@ public sealed class UseCollectionExpressionForStackAllocTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithPointer()
@@ -339,7 +339,7 @@ public sealed class UseCollectionExpressionForStackAllocTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithPointer_Implicit()
@@ -358,7 +358,7 @@ public sealed class UseCollectionExpressionForStackAllocTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithVar()
@@ -377,7 +377,7 @@ public sealed class UseCollectionExpressionForStackAllocTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithVar_Implicit()
@@ -396,7 +396,7 @@ public sealed class UseCollectionExpressionForStackAllocTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithSpanArgument()
@@ -430,7 +430,7 @@ public sealed class UseCollectionExpressionForStackAllocTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithSpanArgument_Implicit()
@@ -464,7 +464,7 @@ public sealed class UseCollectionExpressionForStackAllocTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestEmpty()
@@ -494,7 +494,7 @@ public sealed class UseCollectionExpressionForStackAllocTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestCast()
@@ -524,7 +524,7 @@ public sealed class UseCollectionExpressionForStackAllocTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestIdentifierCast()
@@ -544,7 +544,7 @@ public sealed class UseCollectionExpressionForStackAllocTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestEmptyWithSize()
@@ -574,7 +574,7 @@ public sealed class UseCollectionExpressionForStackAllocTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestEmpty_Implicit()
@@ -593,7 +593,7 @@ public sealed class UseCollectionExpressionForStackAllocTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNoInitializer_ZeroSize()
@@ -623,7 +623,7 @@ public sealed class UseCollectionExpressionForStackAllocTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNoInitializer_NotEnoughFollowingStatements()
@@ -642,7 +642,7 @@ public sealed class UseCollectionExpressionForStackAllocTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNoInitializer_WrongFollowingStatement()
@@ -662,7 +662,7 @@ public sealed class UseCollectionExpressionForStackAllocTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNoInitializer_NotLocalStatementInitializer()
@@ -684,7 +684,7 @@ public sealed class UseCollectionExpressionForStackAllocTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNoInitializer_ExpressionStatementNotAssignment()
@@ -704,7 +704,7 @@ public sealed class UseCollectionExpressionForStackAllocTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNoInitializer_AssignmentNotElementAccess()
@@ -724,7 +724,7 @@ public sealed class UseCollectionExpressionForStackAllocTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNoInitializer_ElementAccessNotToIdentifier()
@@ -746,7 +746,7 @@ public sealed class UseCollectionExpressionForStackAllocTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNoInitializer_IdentifierNotEqualToVariableName()
@@ -768,7 +768,7 @@ public sealed class UseCollectionExpressionForStackAllocTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNoInitializer_ArgumentNotConstant()
@@ -788,7 +788,7 @@ public sealed class UseCollectionExpressionForStackAllocTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNoInitializer_ConstantArgumentNotCorrect1()
@@ -808,7 +808,7 @@ public sealed class UseCollectionExpressionForStackAllocTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNoInitializer_ConstantArgumentNotCorrect2()
@@ -829,7 +829,7 @@ public sealed class UseCollectionExpressionForStackAllocTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNoInitializer_OneElement()
@@ -860,7 +860,7 @@ public sealed class UseCollectionExpressionForStackAllocTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNoInitializer_OneElement_MultipleFollowingStatements()
@@ -893,7 +893,7 @@ public sealed class UseCollectionExpressionForStackAllocTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNoInitializer_TwoElement2()
@@ -925,7 +925,7 @@ public sealed class UseCollectionExpressionForStackAllocTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNoInitializer_TwoElement2_Constant()
@@ -959,7 +959,7 @@ public sealed class UseCollectionExpressionForStackAllocTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNoInitializer_TwoElement2_SecondWrongIndex()
@@ -980,7 +980,7 @@ public sealed class UseCollectionExpressionForStackAllocTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNoInitializer_TwoElement2_SecondNonConstant()
@@ -1002,7 +1002,7 @@ public sealed class UseCollectionExpressionForStackAllocTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNoInitializer_TwoElement2_SecondWrongDestination()
@@ -1026,7 +1026,7 @@ public sealed class UseCollectionExpressionForStackAllocTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestTrivia1()
@@ -1064,7 +1064,7 @@ public sealed class UseCollectionExpressionForStackAllocTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestTrivia2()
@@ -1102,7 +1102,7 @@ public sealed class UseCollectionExpressionForStackAllocTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestExistingInitializer_MultiLine1()
@@ -1138,7 +1138,7 @@ public sealed class UseCollectionExpressionForStackAllocTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestExistingInitializer_MultiLine2()
@@ -1176,7 +1176,7 @@ public sealed class UseCollectionExpressionForStackAllocTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestExistingInitializer_MultiLine3()
@@ -1210,7 +1210,7 @@ public sealed class UseCollectionExpressionForStackAllocTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestExistingInitializer_MultiLine4()
@@ -1246,7 +1246,7 @@ public sealed class UseCollectionExpressionForStackAllocTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestExistingInitializer_MultiLine1_Implicit()
@@ -1282,7 +1282,7 @@ public sealed class UseCollectionExpressionForStackAllocTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestExistingInitializer_MultiLine2_Implicit()
@@ -1320,7 +1320,7 @@ public sealed class UseCollectionExpressionForStackAllocTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestExistingInitializer_MultiLine3_Implicit()
@@ -1354,7 +1354,7 @@ public sealed class UseCollectionExpressionForStackAllocTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestExistingInitializer_MultiLine4_Implicit()
@@ -1390,7 +1390,7 @@ public sealed class UseCollectionExpressionForStackAllocTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNoInitializer_MultiLine1()
@@ -1426,7 +1426,7 @@ public sealed class UseCollectionExpressionForStackAllocTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNoInitializer_MultiLine2()
@@ -1466,7 +1466,7 @@ public sealed class UseCollectionExpressionForStackAllocTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestGlobalStatement1()
@@ -1488,7 +1488,7 @@ public sealed class UseCollectionExpressionForStackAllocTests
             {
                 OutputKind = OutputKind.ConsoleApplication,
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestGlobalStatement2()
@@ -1522,5 +1522,5 @@ public sealed class UseCollectionExpressionForStackAllocTests
             {
                 OutputKind = OutputKind.ConsoleApplication,
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 }

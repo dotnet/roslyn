@@ -532,7 +532,7 @@ public sealed class SnapshotSerializationTests(AssemblyLoadTestFixture testFixtu
         var document = CreateWorkspace().CurrentSolution.AddProject("empty", "empty", LanguageNames.CSharp).AddDocument("empty", SourceText.From(""));
         var serializer = document.Project.Solution.Services.GetService<ISerializerService>();
 
-        var text = await document.GetTextAsync().ConfigureAwait(false);
+        var text = await document.GetTextAsync(TestContext.Current.CancellationToken).ConfigureAwait(false);
         var source = new SerializableSourceText(text, text.GetContentHash()).ContentChecksum;
         var metadata = serializer.CreateChecksum(new MissingMetadataReference(), CancellationToken.None);
         var analyzer = serializer.CreateChecksum(new AnalyzerFileReference(Path.Combine(TempRoot.Root, "missing"), new MissingAnalyzerLoader()), CancellationToken.None);
@@ -593,7 +593,7 @@ public sealed class SnapshotSerializationTests(AssemblyLoadTestFixture testFixtu
 
         var compilation = await recovered.Projects.First().GetCompilationAsync(CancellationToken.None);
         var objectType = compilation.GetTypeByMetadataName("System.Object");
-        var xmlDocComment = objectType.GetDocumentationCommentXml();
+        var xmlDocComment = objectType.GetDocumentationCommentXml(cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.False(string.IsNullOrEmpty(xmlDocComment));
     }

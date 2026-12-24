@@ -43,10 +43,10 @@ int F(C c) => c.X;
             var s1 = s0.ContinueWith($@"
 F(new C())
 ");
-            var diagnostics = s1.Compile();
+            var diagnostics = s1.Compile(TestContext.Current.CancellationToken);
             Assert.Empty(diagnostics);
 
-            var result = await s1.EvaluateAsync();
+            var result = await s1.EvaluateAsync(cancellationToken: TestContext.Current.CancellationToken);
             Assert.Equal(1, (int)result);
         }
 
@@ -99,10 +99,10 @@ public class D
 #r ""{r2}""
 new A().X + new B().X
 ", ScriptOptions);
-            var diagnostics0 = s0.Compile();
+            var diagnostics0 = s0.Compile(TestContext.Current.CancellationToken);
             Assert.Empty(diagnostics0);
 
-            var result = await s0.EvaluateAsync();
+            var result = await s0.EvaluateAsync(cancellationToken: TestContext.Current.CancellationToken);
             Assert.Equal(2, (int)result);
         }
 
@@ -137,7 +137,7 @@ public class D
 #r ""{libAFile.Path}""
 int F(C c) => c.X;
 ", ScriptOptions);
-            var diagnostics0 = s0.Compile();
+            var diagnostics0 = s0.Compile(TestContext.Current.CancellationToken);
             Assert.Empty(diagnostics0);
 
             File.Move(libBFile.Path, Path.Combine(dir.Path, "libB.dll"));
@@ -145,7 +145,7 @@ int F(C c) => c.X;
             var s1 = s0.ContinueWith($@"
 F(new C())
 ");
-            var diagnostics1 = s1.Compile();
+            var diagnostics1 = s1.Compile(TestContext.Current.CancellationToken);
             Assert.Empty(diagnostics1);
 
             var m = s1.GetCompilation().Assembly.Modules.Single();

@@ -254,7 +254,7 @@ namespace Analyzer.Utilities.UnitTests.Options
                 "MyClass*->SomeValue3",
                 "T:MyClass*->SomeValue4");
 
-            var namedTypeSymbol = (INamedTypeSymbol)compilation.GetSymbolsWithName("MyClass").Single();
+            var namedTypeSymbol = (INamedTypeSymbol)compilation.GetSymbolsWithName("MyClass", cancellationToken: TestContext.Current.CancellationToken).Single();
 
             // Act
             var options = SymbolNamesWithValueOption<string>.Create(symbolNames, compilation, null,
@@ -289,7 +289,7 @@ namespace Analyzer.Utilities.UnitTests.Options
                 }
                 """);
 
-            var namedTypeSymbol = (INamedTypeSymbol)compilation.GetSymbolsWithName("MyClass").Single();
+            var namedTypeSymbol = (INamedTypeSymbol)compilation.GetSymbolsWithName("MyClass", cancellationToken: TestContext.Current.CancellationToken).Single();
 
             var options = SymbolNamesWithValueOption<Unit>.Empty;
 

@@ -42,7 +42,7 @@ public sealed class JsonStringDetectorTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNonStrict()
@@ -68,7 +68,7 @@ public sealed class JsonStringDetectorTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNonStrictRawString()
@@ -95,7 +95,7 @@ public sealed class JsonStringDetectorTests
             }
             """",
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotWithExistingComment()
@@ -110,7 +110,7 @@ public sealed class JsonStringDetectorTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotOnUnlikelyJson()
@@ -125,5 +125,5 @@ public sealed class JsonStringDetectorTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 }

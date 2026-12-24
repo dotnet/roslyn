@@ -40,7 +40,7 @@ public sealed class ProjectSemanticVersionTests
         using var workspace = CreateWorkspace();
         var document = AddEmptyProject(workspace.CurrentSolution)
             .AddDocument("Hello.cs", "class C { }");
-        var text = await document.GetTextAsync();
+        var text = await document.GetTextAsync(TestContext.Current.CancellationToken);
         var position = text.ToString().LastIndexOf('{') + 1;
 
         await AssertSemanticVersionChangedAsync(
@@ -54,7 +54,7 @@ public sealed class ProjectSemanticVersionTests
         using var workspace = CreateWorkspace();
         var document = AddEmptyProject(workspace.CurrentSolution)
             .AddDocument("Hello.cs", "class C { void M() { } }");
-        var text = await document.GetTextAsync();
+        var text = await document.GetTextAsync(TestContext.Current.CancellationToken);
         var position = text.ToString().LastIndexOf('{') + 1;
 
         await AssertSemanticVersionUnchangedAsync(
@@ -68,7 +68,7 @@ public sealed class ProjectSemanticVersionTests
         using var workspace = CreateWorkspace();
         var document = AddEmptyProject(workspace.CurrentSolution)
             .AddDocument("Hello.cs", "class C { void M() { } }");
-        var text = await document.GetTextAsync();
+        var text = await document.GetTextAsync(TestContext.Current.CancellationToken);
         var position = text.ToString().LastIndexOf('(') + 1;
 
         await AssertSemanticVersionChangedAsync(
@@ -82,7 +82,7 @@ public sealed class ProjectSemanticVersionTests
         using var workspace = CreateWorkspace();
         var document = AddEmptyProject(workspace.CurrentSolution)
             .AddDocument("Hello.cs", "class C { void M() { } }");
-        var text = await document.GetTextAsync();
+        var text = await document.GetTextAsync(TestContext.Current.CancellationToken);
         var position = text.ToString().IndexOf('{') + 1;
 
         await AssertSemanticVersionUnchangedAsync(
@@ -96,7 +96,7 @@ public sealed class ProjectSemanticVersionTests
         using var workspace = CreateWorkspace();
         var document = AddEmptyProject(workspace.CurrentSolution)
             .AddDocument("Hello.cs", "class C { }");
-        var text = await document.GetTextAsync();
+        var text = await document.GetTextAsync(TestContext.Current.CancellationToken);
         var position = text.ToString().IndexOf('{') + 1;
 
         await AssertSemanticVersionChangedAsync(
@@ -110,7 +110,7 @@ public sealed class ProjectSemanticVersionTests
         using var workspace = CreateWorkspace();
         var document = AddEmptyProject(workspace.CurrentSolution)
             .AddDocument("Hello.cs", "class C { public int X = 20; }");
-        var text = await document.GetTextAsync();
+        var text = await document.GetTextAsync(TestContext.Current.CancellationToken);
         var span = new TextSpan(text.ToString().IndexOf("20"), length: 2);
 
         await AssertSemanticVersionUnchangedAsync(
@@ -124,7 +124,7 @@ public sealed class ProjectSemanticVersionTests
         using var workspace = CreateWorkspace();
         var document = AddEmptyProject(workspace.CurrentSolution)
             .AddDocument("Hello.cs", "class C { }");
-        var text = await document.GetTextAsync();
+        var text = await document.GetTextAsync(TestContext.Current.CancellationToken);
         var position = text.ToString().IndexOf('{') + 1;
 
         await AssertSemanticVersionChangedAsync(
@@ -138,7 +138,7 @@ public sealed class ProjectSemanticVersionTests
         using var workspace = CreateWorkspace();
         var document = AddEmptyProject(workspace.CurrentSolution)
             .AddDocument("Hello.cs", "class C { public const int X = 20; }");
-        var text = await document.GetTextAsync();
+        var text = await document.GetTextAsync(TestContext.Current.CancellationToken);
         var span = new TextSpan(text.ToString().IndexOf("20"), length: 2);
 
         await AssertSemanticVersionChangedAsync(
@@ -152,7 +152,7 @@ public sealed class ProjectSemanticVersionTests
         using var workspace = CreateWorkspace();
         var document = AddEmptyProject(workspace.CurrentSolution, LanguageNames.VisualBasic)
             .AddDocument("Hello.vb", "Class C\r\n\r\nEnd Class");
-        var text = await document.GetTextAsync();
+        var text = await document.GetTextAsync(TestContext.Current.CancellationToken);
         var position = text.Lines[1].Start;
 
         await AssertSemanticVersionChangedAsync(
@@ -166,7 +166,7 @@ public sealed class ProjectSemanticVersionTests
         using var workspace = CreateWorkspace();
         var document = AddEmptyProject(workspace.CurrentSolution, LanguageNames.VisualBasic)
             .AddDocument("Hello.vb", "Class C\r\nSub M()\r\n\r\nEnd Sub\r\nEnd Class");
-        var text = await document.GetTextAsync();
+        var text = await document.GetTextAsync(TestContext.Current.CancellationToken);
         var position = text.Lines[2].Start;
 
         await AssertSemanticVersionUnchangedAsync(
@@ -180,7 +180,7 @@ public sealed class ProjectSemanticVersionTests
         using var workspace = CreateWorkspace();
         var document = AddEmptyProject(workspace.CurrentSolution, LanguageNames.VisualBasic)
             .AddDocument("Hello.vb", "Class C\r\nSub M()\r\n\r\nEnd Sub\r\nEnd Class");
-        var text = await document.GetTextAsync();
+        var text = await document.GetTextAsync(TestContext.Current.CancellationToken);
         var position = text.ToString().IndexOf('(') + 1;
 
         await AssertSemanticVersionChangedAsync(
@@ -194,7 +194,7 @@ public sealed class ProjectSemanticVersionTests
         using var workspace = CreateWorkspace();
         var document = AddEmptyProject(workspace.CurrentSolution, LanguageNames.VisualBasic)
             .AddDocument("Hello.vb", "Class C\r\n\r\nEnd Class");
-        var text = await document.GetTextAsync();
+        var text = await document.GetTextAsync(TestContext.Current.CancellationToken);
         var position = text.Lines[1].Start;
 
         await AssertSemanticVersionUnchangedAsync(
@@ -208,7 +208,7 @@ public sealed class ProjectSemanticVersionTests
         using var workspace = CreateWorkspace();
         var document = AddEmptyProject(workspace.CurrentSolution, LanguageNames.VisualBasic)
             .AddDocument("Hello.vb", "Class C\r\n\r\nEnd Class");
-        var text = await document.GetTextAsync();
+        var text = await document.GetTextAsync(TestContext.Current.CancellationToken);
         var position = text.Lines[1].Start;
 
         await AssertSemanticVersionChangedAsync(
@@ -222,7 +222,7 @@ public sealed class ProjectSemanticVersionTests
         using var workspace = CreateWorkspace();
         var document = AddEmptyProject(workspace.CurrentSolution, LanguageNames.VisualBasic)
             .AddDocument("Hello.vb", "Class C\r\nPublic X As Integer = 20\r\nEnd Class");
-        var text = await document.GetTextAsync();
+        var text = await document.GetTextAsync(TestContext.Current.CancellationToken);
         var span = new TextSpan(text.ToString().IndexOf("20"), length: 2);
 
         await AssertSemanticVersionUnchangedAsync(
@@ -236,7 +236,7 @@ public sealed class ProjectSemanticVersionTests
         using var workspace = CreateWorkspace();
         var document = AddEmptyProject(workspace.CurrentSolution, LanguageNames.VisualBasic)
             .AddDocument("Hello.vb", "Class C\r\n\r\nEnd Class");
-        var text = await document.GetTextAsync();
+        var text = await document.GetTextAsync(TestContext.Current.CancellationToken);
         var position = text.ToString().IndexOf('{') + 1;
 
         await AssertSemanticVersionChangedAsync(
@@ -250,7 +250,7 @@ public sealed class ProjectSemanticVersionTests
         using var workspace = CreateWorkspace();
         var document = AddEmptyProject(workspace.CurrentSolution, LanguageNames.VisualBasic)
             .AddDocument("Hello.vb", "Class C\r\nPublic Const X As Integer = 20\r\nEnd Class");
-        var text = await document.GetTextAsync();
+        var text = await document.GetTextAsync(TestContext.Current.CancellationToken);
         var span = new TextSpan(text.ToString().IndexOf("20"), length: 2);
 
         await AssertSemanticVersionChangedAsync(

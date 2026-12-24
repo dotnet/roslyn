@@ -227,7 +227,7 @@ namespace Microsoft.CodeAnalysis.Analyzers.UnitTests.MetaAnalyzers
             {
                 TestState = { Sources = { source, SymbolEqualityComparerStubCSharp } },
                 FixedState = { Sources = { fixedSource, SymbolEqualityComparerStubCSharp } },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Theory]
@@ -285,7 +285,7 @@ namespace Microsoft.CodeAnalysis.Analyzers.UnitTests.MetaAnalyzers
             await new VerifyCS.Test
             {
                 TestState = { Sources = { source, MinimalSymbolImplementationCSharp } },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Theory]
@@ -315,7 +315,7 @@ namespace Microsoft.CodeAnalysis.Analyzers.UnitTests.MetaAnalyzers
             {
                 TestState = { Sources = { source, MinimalSymbolImplementationCSharp, SymbolEqualityComparerStubCSharp } },
                 FixedState = { Sources = { fixedSource, MinimalSymbolImplementationCSharp, SymbolEqualityComparerStubCSharp } },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Theory]
@@ -344,7 +344,7 @@ namespace Microsoft.CodeAnalysis.Analyzers.UnitTests.MetaAnalyzers
             {
                 TestState = { Sources = { source, MinimalSymbolImplementationCSharp } },
                 FixedState = { Sources = { fixedSource, MinimalSymbolImplementationCSharp } },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Theory]
@@ -405,7 +405,7 @@ namespace Microsoft.CodeAnalysis.Analyzers.UnitTests.MetaAnalyzers
             {
                 TestState = { Sources = { source, SymbolEqualityComparerStubVisualBasic } },
                 FixedState = { Sources = { fixedSource, SymbolEqualityComparerStubVisualBasic } },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Theory]
@@ -465,7 +465,7 @@ namespace Microsoft.CodeAnalysis.Analyzers.UnitTests.MetaAnalyzers
             await new VerifyVB.Test
             {
                 TestState = { Sources = { source, MinimalSymbolImplementationVisualBasic } },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Theory]
@@ -514,7 +514,7 @@ namespace Microsoft.CodeAnalysis.Analyzers.UnitTests.MetaAnalyzers
             {
                 TestState = { Sources = { source, SymbolEqualityComparerStubVisualBasic } },
                 FixedState = { Sources = { fixedSource, SymbolEqualityComparerStubVisualBasic } },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Theory]
@@ -549,7 +549,7 @@ namespace Microsoft.CodeAnalysis.Analyzers.UnitTests.MetaAnalyzers
             {
                 TestState = { Sources = { source, SymbolEqualityComparerStubCSharp } },
                 FixedState = { Sources = { fixedSource, SymbolEqualityComparerStubCSharp } },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -577,7 +577,7 @@ namespace Microsoft.CodeAnalysis.Analyzers.UnitTests.MetaAnalyzers
             {
                 TestState = { Sources = { source, SymbolEqualityComparerStubVisualBasic } },
                 FixedState = { Sources = { fixedSource, SymbolEqualityComparerStubVisualBasic } },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -609,7 +609,7 @@ namespace Microsoft.CodeAnalysis.Analyzers.UnitTests.MetaAnalyzers
             {
                 TestState = { Sources = { source, SymbolEqualityComparerStubCSharp } },
                 FixedState = { Sources = { fixedSource, SymbolEqualityComparerStubCSharp } },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -657,7 +657,7 @@ namespace Microsoft.CodeAnalysis.Analyzers.UnitTests.MetaAnalyzers
             {
                 TestState = { Sources = { source, SymbolEqualityComparerStubVisualBasic } },
                 FixedState = { Sources = { fixedSource, SymbolEqualityComparerStubVisualBasic } },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -713,7 +713,7 @@ namespace Microsoft.CodeAnalysis.Analyzers.UnitTests.MetaAnalyzers
             {
                 TestState = { Sources = { source, SymbolEqualityComparerStubCSharp } },
                 FixedState = { Sources = { fixedSource, SymbolEqualityComparerStubCSharp } },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -773,7 +773,7 @@ namespace Microsoft.CodeAnalysis.Analyzers.UnitTests.MetaAnalyzers
             {
                 TestState = { Sources = { source, SymbolEqualityComparerStubCSharp } },
                 FixedState = { Sources = { fixedSource, SymbolEqualityComparerStubCSharp } },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Theory]
@@ -802,7 +802,7 @@ namespace Microsoft.CodeAnalysis.Analyzers.UnitTests.MetaAnalyzers
             {
                 TestState = { Sources = { source, SymbolEqualityComparerStubCSharp } },
                 FixedState = { Sources = { fixedSource, SymbolEqualityComparerStubCSharp } },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact, WorkItem(2493, "https://github.com/dotnet/roslyn-analyzers/issues/2493")]
@@ -922,7 +922,7 @@ namespace Microsoft.CodeAnalysis.Analyzers.UnitTests.MetaAnalyzers
                         SymbolEqualityComparerStubCSharp,
                     }
                 }
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
 
             await new VerifyVB.Test
             {
@@ -1005,7 +1005,7 @@ namespace Microsoft.CodeAnalysis.Analyzers.UnitTests.MetaAnalyzers
                         SymbolEqualityComparerStubVisualBasic,
                     },
                 }
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact, WorkItem(2493, "https://github.com/dotnet/roslyn-analyzers/issues/2493")]
@@ -1147,7 +1147,7 @@ namespace Microsoft.CodeAnalysis.Analyzers.UnitTests.MetaAnalyzers
                         SymbolEqualityComparerStubCSharp,
                     },
                 }
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
 
             await new VerifyVB.Test
             {
@@ -1279,7 +1279,7 @@ namespace Microsoft.CodeAnalysis.Analyzers.UnitTests.MetaAnalyzers
                         SymbolEqualityComparerStubVisualBasic,
                     },
                 }
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact, WorkItem(4469, "https://github.com/dotnet/roslyn-analyzers/issues/4469")]
@@ -1312,7 +1312,7 @@ namespace Microsoft.CodeAnalysis.Analyzers.UnitTests.MetaAnalyzers
                         SymbolEqualityComparerStubCSharp,
                     },
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
 
         [Fact]
         [WorkItem(4470, "https://github.com/dotnet/roslyn-analyzers/issues/4470")]
@@ -1338,7 +1338,7 @@ namespace Microsoft.CodeAnalysis.Analyzers.UnitTests.MetaAnalyzers
                         SymbolEqualityComparerStubCSharp,
                     },
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
 
         [Fact, WorkItem(4413, "https://github.com/dotnet/roslyn-analyzers/issues/4413")]
         public Task RS1024_SourceCollectionIsSymbolButLambdaIsNotAsync()
@@ -1370,7 +1370,7 @@ namespace Microsoft.CodeAnalysis.Analyzers.UnitTests.MetaAnalyzers
                         SymbolEqualityComparerStubCSharp,
                     },
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
 
         [Fact, WorkItem(4956, "https://github.com/dotnet/roslyn-analyzers/issues/4956")]
         public Task RS1024_StringGetHashCodeAsync()
@@ -1396,7 +1396,7 @@ namespace Microsoft.CodeAnalysis.Analyzers.UnitTests.MetaAnalyzers
                     },
                     ReferenceAssemblies = CreateNetCoreReferenceAssemblies()
                 }
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
 
         [Fact]
         public async Task RS1024_GetHashCodeOnInt64Async()
@@ -1473,7 +1473,7 @@ namespace Microsoft.CodeAnalysis.Analyzers.UnitTests.MetaAnalyzers
                     MarkupHandling = Testing.MarkupMode.Allow
                 },
                 ReferenceAssemblies = CreateNetCoreReferenceAssemblies()
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -1513,7 +1513,7 @@ namespace Microsoft.CodeAnalysis.Analyzers.UnitTests.MetaAnalyzers
                 FixedCode = csCode,
                 ReferenceAssemblies = CreateNetCoreReferenceAssemblies(),
 
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
 
             var vbCode = """
                 Imports System.Collections.Generic
@@ -1553,7 +1553,7 @@ namespace Microsoft.CodeAnalysis.Analyzers.UnitTests.MetaAnalyzers
                 FixedCode = vbCode,
                 ReferenceAssemblies = CreateNetCoreReferenceAssemblies(),
 
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -1593,7 +1593,7 @@ namespace Microsoft.CodeAnalysis.Analyzers.UnitTests.MetaAnalyzers
                 FixedCode = csCode,
                 ReferenceAssemblies = CreateNetCoreReferenceAssemblies(),
 
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
 
             var vbCode = """
                 Imports System.Collections.Generic
@@ -1632,7 +1632,7 @@ namespace Microsoft.CodeAnalysis.Analyzers.UnitTests.MetaAnalyzers
                 FixedCode = vbCode,
                 ReferenceAssemblies = CreateNetCoreReferenceAssemblies(),
 
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         private static ReferenceAssemblies CreateNetCoreReferenceAssemblies()

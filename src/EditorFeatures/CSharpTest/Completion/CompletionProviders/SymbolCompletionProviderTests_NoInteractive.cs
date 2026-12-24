@@ -334,7 +334,7 @@ public sealed class SymbolCompletionProviderTests_NoInteractive : AbstractCSharp
         var service = CompletionService.GetService(document);
         var options = CompletionOptions.Default;
         var displayOptions = SymbolDescriptionOptions.Default;
-        var completions = await service.GetCompletionsAsync(document, position, options, OptionSet.Empty);
+        var completions = await service.GetCompletionsAsync(document, position, options, OptionSet.Empty, cancellationToken: TestContext.Current.CancellationToken);
 
         var item = completions.ItemsList.First(i => i.DisplayText == "Beep");
         using var edit = testDocument.GetTextBuffer().CreateEdit();
@@ -344,6 +344,6 @@ public sealed class SymbolCompletionProviderTests_NoInteractive : AbstractCSharp
         var currentDocument = workspace.CurrentSolution.GetDocument(testDocument.Id);
 
         Assert.NotEqual(currentDocument, document);
-        var description = service.GetDescriptionAsync(document, item, options, displayOptions);
+        var description = service.GetDescriptionAsync(document, item, options, displayOptions, TestContext.Current.CancellationToken);
     }
 }

@@ -143,7 +143,7 @@ public sealed class FileBasedProgramsWorkspaceTests(ITestOutputHelper testOutput
             process.ErrorDataReceived += (sender, args) => sb.AppendLine($"! {args.Data}");
             process.BeginOutputReadLine();
             process.BeginErrorReadLine();
-            await process.WaitForExitAsync();
+            await process.WaitForExitAsync(TestContext.Current.CancellationToken);
             Assert.True(process.ExitCode == 0, sb.ToString());
         }
 
@@ -153,7 +153,7 @@ public sealed class FileBasedProgramsWorkspaceTests(ITestOutputHelper testOutput
         var (workspace, document) = await GetRequiredLspWorkspaceAndDocumentAsync(looseFileUri, testLspServer).ConfigureAwait(false);
         Assert.NotEmpty(document.Project.MetadataReferences);
         var model = await document.GetRequiredSemanticModelAsync(CancellationToken.None);
-        model.GetDiagnostics().Verify();
+        model.GetDiagnostics(cancellationToken: TestContext.Current.CancellationToken).Verify();
     }
 
     [Theory, CombinatorialData]
@@ -223,7 +223,7 @@ public sealed class FileBasedProgramsWorkspaceTests(ITestOutputHelper testOutput
             static reference => StringComparer.OrdinalIgnoreCase.Equals(Path.GetFileName(reference.Display), "Newtonsoft.Json.dll"));
 
         var model = await document.GetRequiredSemanticModelAsync(CancellationToken.None);
-        model.GetDiagnostics().Verify();
+        model.GetDiagnostics(cancellationToken: TestContext.Current.CancellationToken).Verify();
     }
 
     [Theory, CombinatorialData]
@@ -1146,7 +1146,7 @@ public sealed class FileBasedProgramsWorkspaceTests(ITestOutputHelper testOutput
         Assert.True(document.Project.State.HasAllInformation);
 
         var model = await document.GetRequiredSemanticModelAsync(CancellationToken.None);
-        Assert.Empty(model.GetDiagnostics());
+        Assert.Empty(model.GetDiagnostics(cancellationToken: TestContext.Current.CancellationToken));
 
         // Verify no semantic errors for Util.cs
         var appCsProject = document.Project;
@@ -1158,7 +1158,7 @@ public sealed class FileBasedProgramsWorkspaceTests(ITestOutputHelper testOutput
             $"Unexpected false: ({appCsProject.FilePath}, {appCsProject.Id}), != ({document.Project.FilePath}, {document.Project.Id})");
 
         model = await document.GetRequiredSemanticModelAsync(CancellationToken.None);
-        Assert.Empty(model.GetDiagnostics());
+        Assert.Empty(model.GetDiagnostics(cancellationToken: TestContext.Current.CancellationToken));
     }
 
     [Theory, CombinatorialData, WorkItem("https://github.com/dotnet/roslyn/issues/81410")]
@@ -1216,12 +1216,12 @@ public sealed class FileBasedProgramsWorkspaceTests(ITestOutputHelper testOutput
 
         // Lookup "Util.cs" in the "App" project context
         var utilCsUri = ProtocolConversions.CreateAbsoluteDocumentUri(utilCsFile.Path);
-        var textDocument = (await testLspServer.CaptureLspDocumentContextAsync(CreateTextDocumentIdentifier(utilCsUri, projects[0].Id)))?.Document;
+        var textDocument = (await testLspServer.CaptureLspDocumentContextAsync(CreateTextDocumentIdentifier(utilCsUri, projects[0].Id), TestContext.Current.CancellationToken))?.Document;
         Assert.NotNull(textDocument);
         Assert.Equal("App", textDocument.Project.AssemblyName);
 
         // Lookup "Util.cs" in the "Ordinary" project context
-        textDocument = (await testLspServer.CaptureLspDocumentContextAsync(CreateTextDocumentIdentifier(utilCsUri, projects[1].Id)))?.Document;
+        textDocument = (await testLspServer.CaptureLspDocumentContextAsync(CreateTextDocumentIdentifier(utilCsUri, projects[1].Id), TestContext.Current.CancellationToken))?.Document;
         Assert.NotNull(textDocument);
         Assert.Equal("Ordinary", textDocument.Project.AssemblyName);
     }
@@ -1350,7 +1350,7 @@ public sealed class FileBasedProgramsWorkspaceTests(ITestOutputHelper testOutput
 
         // Semantic error on 'new Util2()'.
         var model = await document.GetRequiredSemanticModelAsync(CancellationToken.None);
-        model.GetDiagnostics().Verify(
+        model.GetDiagnostics(cancellationToken: TestContext.Current.CancellationToken).Verify(
             // Util.cs(1,5): error CS0246: The type or namespace name 'Util2' could not be found (are you missing a using directive or an assembly reference?)
             TestHelpers.Diagnostic(code: 246, squiggledText: "Util2").WithArguments("Util2").WithLocation(1, 5)
         );
@@ -1369,7 +1369,7 @@ public sealed class FileBasedProgramsWorkspaceTests(ITestOutputHelper testOutput
         // NOTE: Semantic error should be gone now, but, it's not. This is a bug.
         // 'SourceFileCreatedOrDeletedChangeContext_FileChanged' fires for Util.cs, but it doesn't match any of the '_mostRecentFileMatchers'.
         model = await document.GetRequiredSemanticModelAsync(CancellationToken.None);
-        model.GetDiagnostics().Verify(
+        model.GetDiagnostics(cancellationToken: TestContext.Current.CancellationToken).Verify(
             // Util.cs(2,5): error CS0246: The type or namespace name 'Util2' could not be found (are you missing a using directive or an assembly reference?)
             TestHelpers.Diagnostic(code: 246, squiggledText: "Util2").WithArguments("Util2").WithLocation(2, 5)
         );
@@ -1390,7 +1390,7 @@ public sealed class FileBasedProgramsWorkspaceTests(ITestOutputHelper testOutput
         Assert.Equal(appProjectId, document.Project.Id);
 
         model = await document.GetRequiredSemanticModelAsync(CancellationToken.None);
-        model.GetDiagnostics().Verify();
+        model.GetDiagnostics(cancellationToken: TestContext.Current.CancellationToken).Verify();
     }
 
     [Theory, CombinatorialData]
@@ -1498,7 +1498,7 @@ public sealed class FileBasedProgramsWorkspaceTests(ITestOutputHelper testOutput
         // Lookup "App.cs" in the "App" project context
         var utilCsUri = ProtocolConversions.CreateAbsoluteDocumentUri(appCsFile.Path);
         var textDocument = (await testLspServer.CaptureLspDocumentContextAsync(
-            CreateTextDocumentIdentifier(utilCsUri, projects[0].Id)))?.Document;
+            CreateTextDocumentIdentifier(utilCsUri, projects[0].Id), TestContext.Current.CancellationToken))?.Document;
         document = (Document)textDocument!;
         Assert.Equal("App", document.Project.AssemblyName);
 
@@ -1508,7 +1508,7 @@ public sealed class FileBasedProgramsWorkspaceTests(ITestOutputHelper testOutput
 
         // Lookup "App.cs" in the "Ordinary" project context
         textDocument = (await testLspServer.CaptureLspDocumentContextAsync(
-            CreateTextDocumentIdentifier(utilCsUri, projects[1].Id)))?.Document;
+            CreateTextDocumentIdentifier(utilCsUri, projects[1].Id), TestContext.Current.CancellationToken))?.Document;
         Assert.NotNull(textDocument);
         document = (Document)textDocument!;
         Assert.Equal("Ordinary", document.Project.AssemblyName);

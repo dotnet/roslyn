@@ -65,7 +65,7 @@ public sealed class ConflictMarkerResolutionTests
             """,
             NumberOfIncrementalIterations = 1,
             CodeActionEquivalenceKey = AbstractResolveConflictMarkerCodeFixProvider.TakeTopEquivalenceKey,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestTakeBottom1()
@@ -115,7 +115,7 @@ public sealed class ConflictMarkerResolutionTests
             NumberOfIncrementalIterations = 1,
             CodeActionIndex = 1,
             CodeActionEquivalenceKey = AbstractResolveConflictMarkerCodeFixProvider.TakeBottomEquivalenceKey,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestTakeBoth1()
@@ -173,7 +173,7 @@ public sealed class ConflictMarkerResolutionTests
             NumberOfIncrementalIterations = 1,
             CodeActionIndex = 2,
             CodeActionEquivalenceKey = AbstractResolveConflictMarkerCodeFixProvider.TakeBothEquivalenceKey,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestEmptyTop_TakeTop()
@@ -206,7 +206,7 @@ public sealed class ConflictMarkerResolutionTests
             """,
             NumberOfIncrementalIterations = 1,
             CodeActionEquivalenceKey = AbstractResolveConflictMarkerCodeFixProvider.TakeTopEquivalenceKey,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestEmptyTop_TakeBottom()
@@ -248,7 +248,7 @@ public sealed class ConflictMarkerResolutionTests
             NumberOfIncrementalIterations = 1,
             CodeActionIndex = 1,
             CodeActionEquivalenceKey = AbstractResolveConflictMarkerCodeFixProvider.TakeBottomEquivalenceKey,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestEmptyBottom_TakeTop()
@@ -289,7 +289,7 @@ public sealed class ConflictMarkerResolutionTests
             """,
             NumberOfIncrementalIterations = 1,
             CodeActionEquivalenceKey = AbstractResolveConflictMarkerCodeFixProvider.TakeTopEquivalenceKey,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestEmptyBottom_TakeBottom()
@@ -323,7 +323,7 @@ public sealed class ConflictMarkerResolutionTests
             NumberOfIncrementalIterations = 1,
             CodeActionIndex = 1,
             CodeActionEquivalenceKey = AbstractResolveConflictMarkerCodeFixProvider.TakeBottomEquivalenceKey,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestTakeTop_WhitespaceInSection()
@@ -376,7 +376,7 @@ public sealed class ConflictMarkerResolutionTests
             """,
             NumberOfIncrementalIterations = 1,
             CodeActionEquivalenceKey = AbstractResolveConflictMarkerCodeFixProvider.TakeTopEquivalenceKey,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestTakeBottom1_WhitespaceInSection()
@@ -430,7 +430,7 @@ public sealed class ConflictMarkerResolutionTests
             NumberOfIncrementalIterations = 1,
             CodeActionIndex = 1,
             CodeActionEquivalenceKey = AbstractResolveConflictMarkerCodeFixProvider.TakeBottomEquivalenceKey,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestTakeBoth_WhitespaceInSection()
@@ -496,7 +496,7 @@ public sealed class ConflictMarkerResolutionTests
             NumberOfIncrementalIterations = 1,
             CodeActionIndex = 2,
             CodeActionEquivalenceKey = AbstractResolveConflictMarkerCodeFixProvider.TakeBothEquivalenceKey,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/23847")]
     public Task TestTakeTop_TopCommentedOut()
@@ -533,7 +533,7 @@ public sealed class ConflictMarkerResolutionTests
             """,
             NumberOfIncrementalIterations = 1,
             CodeActionEquivalenceKey = AbstractResolveConflictMarkerCodeFixProvider.TakeTopEquivalenceKey,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/23847")]
     public Task TestTakeTop_SecondMiddleAndBottomCommentedOut()
@@ -568,7 +568,7 @@ public sealed class ConflictMarkerResolutionTests
             """,
             NumberOfIncrementalIterations = 1,
             CodeActionEquivalenceKey = AbstractResolveConflictMarkerCodeFixProvider.TakeTopEquivalenceKey,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/23847")]
     public Task TestTakeTop_TopInString()
@@ -596,7 +596,7 @@ public sealed class ConflictMarkerResolutionTests
             """,
             NumberOfIncrementalIterations = 1,
             CodeActionEquivalenceKey = AbstractResolveConflictMarkerCodeFixProvider.TakeTopEquivalenceKey,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/23847")]
     public Task TestTakeBottom_TopInString()
@@ -625,7 +625,7 @@ public sealed class ConflictMarkerResolutionTests
             NumberOfIncrementalIterations = 1,
             CodeActionIndex = 1,
             CodeActionEquivalenceKey = AbstractResolveConflictMarkerCodeFixProvider.TakeBottomEquivalenceKey,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/23847")]
     public Task TestMissingWithMiddleMarkerAtTopOfFile()
@@ -637,7 +637,7 @@ public sealed class ConflictMarkerResolutionTests
             }
             {|CS8300:>>>>>>>|} merge rev
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/23847")]
     public Task TestMissingWithMiddleMarkerAtBottomOfFile()
@@ -649,7 +649,7 @@ public sealed class ConflictMarkerResolutionTests
             }
             {|CS8300:=======|}
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMissingWithFirstMiddleMarkerAtBottomOfFile()
@@ -661,7 +661,7 @@ public sealed class ConflictMarkerResolutionTests
             }
             {|CS8300:||||||||}
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/21107")]
     public Task TestFixAll1()
@@ -709,7 +709,7 @@ public sealed class ConflictMarkerResolutionTests
             """,
             NumberOfIncrementalIterations = 2,
             CodeActionEquivalenceKey = AbstractResolveConflictMarkerCodeFixProvider.TakeTopEquivalenceKey,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/21107")]
     public Task TestFixAll2()
@@ -758,7 +758,7 @@ public sealed class ConflictMarkerResolutionTests
             NumberOfIncrementalIterations = 2,
             CodeActionIndex = 1,
             CodeActionEquivalenceKey = AbstractResolveConflictMarkerCodeFixProvider.TakeBottomEquivalenceKey,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/21107")]
     public Task TestFixAll3()
@@ -813,7 +813,7 @@ public sealed class ConflictMarkerResolutionTests
             NumberOfIncrementalIterations = 2,
             CodeActionIndex = 2,
             CodeActionEquivalenceKey = AbstractResolveConflictMarkerCodeFixProvider.TakeBothEquivalenceKey,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestTakeTop_WithBaseline()
@@ -864,7 +864,7 @@ public sealed class ConflictMarkerResolutionTests
             """,
             NumberOfIncrementalIterations = 1,
             CodeActionEquivalenceKey = AbstractResolveConflictMarkerCodeFixProvider.TakeTopEquivalenceKey,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestTakeBottom1_WithBaseline()
@@ -916,7 +916,7 @@ public sealed class ConflictMarkerResolutionTests
             NumberOfIncrementalIterations = 1,
             CodeActionIndex = 1,
             CodeActionEquivalenceKey = AbstractResolveConflictMarkerCodeFixProvider.TakeBottomEquivalenceKey,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestTakeBoth1_WithBaseline()
@@ -976,7 +976,7 @@ public sealed class ConflictMarkerResolutionTests
             NumberOfIncrementalIterations = 1,
             CodeActionIndex = 2,
             CodeActionEquivalenceKey = AbstractResolveConflictMarkerCodeFixProvider.TakeBothEquivalenceKey,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestEmptyTop_TakeTop_WithBaseline()
@@ -1011,7 +1011,7 @@ public sealed class ConflictMarkerResolutionTests
             """,
             NumberOfIncrementalIterations = 1,
             CodeActionEquivalenceKey = AbstractResolveConflictMarkerCodeFixProvider.TakeTopEquivalenceKey,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestEmptyTop_TakeBottom_WithBaseline()
@@ -1055,7 +1055,7 @@ public sealed class ConflictMarkerResolutionTests
             NumberOfIncrementalIterations = 1,
             CodeActionIndex = 1,
             CodeActionEquivalenceKey = AbstractResolveConflictMarkerCodeFixProvider.TakeBottomEquivalenceKey,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestEmptyBottom_TakeTop_WithBaseline()
@@ -1098,7 +1098,7 @@ public sealed class ConflictMarkerResolutionTests
             """,
             NumberOfIncrementalIterations = 1,
             CodeActionEquivalenceKey = AbstractResolveConflictMarkerCodeFixProvider.TakeTopEquivalenceKey,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestEmptyBottom_TakeBottom_WithBaseline()
@@ -1134,7 +1134,7 @@ public sealed class ConflictMarkerResolutionTests
             NumberOfIncrementalIterations = 1,
             CodeActionIndex = 1,
             CodeActionEquivalenceKey = AbstractResolveConflictMarkerCodeFixProvider.TakeBottomEquivalenceKey,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestTakeTop_TopCommentedOut_WithBaseline()
@@ -1174,7 +1174,7 @@ public sealed class ConflictMarkerResolutionTests
             """,
             NumberOfIncrementalIterations = 1,
             CodeActionEquivalenceKey = AbstractResolveConflictMarkerCodeFixProvider.TakeTopEquivalenceKey,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestTakeTop_FirstMiddleAndSecondMiddleAndBottomCommentedOut()
@@ -1211,7 +1211,7 @@ public sealed class ConflictMarkerResolutionTests
             """,
             NumberOfIncrementalIterations = 1,
             CodeActionEquivalenceKey = AbstractResolveConflictMarkerCodeFixProvider.TakeTopEquivalenceKey,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestTakeTop_TopInString_WithBaseline()
@@ -1241,7 +1241,7 @@ public sealed class ConflictMarkerResolutionTests
             """,
             NumberOfIncrementalIterations = 1,
             CodeActionEquivalenceKey = AbstractResolveConflictMarkerCodeFixProvider.TakeTopEquivalenceKey,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestTakeBottom_TopInString_WithBaseline()
@@ -1272,7 +1272,7 @@ public sealed class ConflictMarkerResolutionTests
             NumberOfIncrementalIterations = 1,
             CodeActionIndex = 1,
             CodeActionEquivalenceKey = AbstractResolveConflictMarkerCodeFixProvider.TakeBottomEquivalenceKey,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMissingWithFirstMiddleMarkerAtTopOfFile()
@@ -1285,7 +1285,7 @@ public sealed class ConflictMarkerResolutionTests
             }
             {|CS8300:>>>>>>>|} merge rev
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestFixAll1_WithBaseline()
@@ -1337,7 +1337,7 @@ public sealed class ConflictMarkerResolutionTests
             """,
             NumberOfIncrementalIterations = 2,
             CodeActionEquivalenceKey = AbstractResolveConflictMarkerCodeFixProvider.TakeTopEquivalenceKey,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestFixAll2_WithBaseline()
@@ -1390,7 +1390,7 @@ public sealed class ConflictMarkerResolutionTests
             NumberOfIncrementalIterations = 2,
             CodeActionIndex = 1,
             CodeActionEquivalenceKey = AbstractResolveConflictMarkerCodeFixProvider.TakeBottomEquivalenceKey,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestFixAll3_WithBaseline()
@@ -1449,5 +1449,5 @@ public sealed class ConflictMarkerResolutionTests
             NumberOfIncrementalIterations = 2,
             CodeActionIndex = 2,
             CodeActionEquivalenceKey = AbstractResolveConflictMarkerCodeFixProvider.TakeBothEquivalenceKey,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 }

@@ -52,7 +52,7 @@ public class RazorEngineTest
         var document = TestRazorCodeDocument.CreateEmpty();
 
         // Act
-        engine.Process(document);
+        engine.Process(document, TestContext.Current.CancellationToken);
 
         // Assert
         foreach (var phase in phases)

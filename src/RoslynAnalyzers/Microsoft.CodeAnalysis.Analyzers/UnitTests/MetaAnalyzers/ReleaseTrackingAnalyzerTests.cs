@@ -95,7 +95,7 @@ namespace Microsoft.CodeAnalysis.Analyzers.UnitTests.MetaAnalyzers
             };
 
             test.SolutionTransforms.Add(DisableNonReleaseTrackingWarnings);
-            await test.RunAsync();
+            await test.RunAsync(TestContext.Current.CancellationToken);
         }
 
         // Unshipped release with existing new rules table.

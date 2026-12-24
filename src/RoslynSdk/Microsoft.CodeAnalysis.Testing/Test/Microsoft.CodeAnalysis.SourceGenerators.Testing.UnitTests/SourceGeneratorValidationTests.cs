@@ -34,7 +34,7 @@ namespace Microsoft.CodeAnalysis.Testing
                         (typeof(AddEmptyFile), "EmptyGeneratedFile.cs", CreateExpectedGeneratedSource(string.Empty)),
                     },
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -54,7 +54,7 @@ namespace Microsoft.CodeAnalysis.Testing
                         (typeof(AddTwoEmptyFiles), "EmptyGeneratedFile2.cs", CreateExpectedGeneratedSource(string.Empty)),
                     },
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
 
             await new CSharpSourceGeneratorTest<AddTwoEmptyFiles>
             {
@@ -70,7 +70,7 @@ namespace Microsoft.CodeAnalysis.Testing
                         (typeof(AddTwoEmptyFiles), "EmptyGeneratedFile1.cs", CreateExpectedGeneratedSource(string.Empty)),
                     },
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -89,7 +89,7 @@ namespace Microsoft.CodeAnalysis.Testing
                         (typeof(AddEmptyFile), "EmptyGeneratedFile.cs", CreateExpectedGeneratedSource(string.Empty)),
                     },
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -108,7 +108,7 @@ namespace Microsoft.CodeAnalysis.Testing
                         (typeof(AddEmptyFile), "EmptyGeneratedFile.cs", CreateExpectedGeneratedSource(string.Empty)),
                     },
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -126,7 +126,7 @@ namespace Microsoft.CodeAnalysis.Testing
                         (typeof(AddEmptyFile), "EmptyGeneratedFile.cs", CreateExpectedGeneratedSource(string.Empty)),
                     },
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -143,7 +143,7 @@ namespace Microsoft.CodeAnalysis.Testing
                             (typeof(AddEmptyFile), "EmptyGeneratedFile.cs", SourceText.From(string.Empty, Encoding.Unicode)),
                         },
                     },
-                }.RunAsync();
+                }.RunAsync(TestContext.Current.CancellationToken);
             });
 
             var generatedFilePath = GetGeneratedFilePath(typeof(AddEmptyFile), "EmptyGeneratedFile.cs");
@@ -175,7 +175,7 @@ namespace Microsoft.CodeAnalysis.Testing
                             (typeof(AddFileWithCompileError), "ErrorGeneratedFile.cs", CreateExpectedGeneratedSource(@"class C {")),
                         },
                     },
-                }.RunAsync();
+                }.RunAsync(TestContext.Current.CancellationToken);
             });
 
             var generatedFilePath = GetGeneratedFilePath(typeof(AddFileWithCompileError), "ErrorGeneratedFile.cs");
@@ -213,7 +213,7 @@ namespace Microsoft.CodeAnalysis.Testing
                             (typeof(AddFileWithCompileError), "ErrorGeneratedFile.vb", CreateExpectedGeneratedSource("Class C")),
                         },
                     },
-                }.RunAsync();
+                }.RunAsync(TestContext.Current.CancellationToken);
             });
 
             var generatedFilePath = GetGeneratedFilePath(typeof(AddFileWithCompileError), "ErrorGeneratedFile.vb");
@@ -253,7 +253,7 @@ namespace Microsoft.CodeAnalysis.Testing
                         new DiagnosticResult(AddEmptyFileWithDiagnostic.Descriptor).WithLocation(0),
                     },
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -274,7 +274,7 @@ namespace Microsoft.CodeAnalysis.Testing
                         new DiagnosticResult(AddEmptyFileWithDiagnostic.Descriptor).WithLocation(0),
                     },
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         private static string GetGeneratedFilePath(Type sourceGeneratorType, string fileName)

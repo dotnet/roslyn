@@ -242,7 +242,7 @@ public sealed class MakeMethodSynchronousTests
                     DiagnosticResult.CompilerError("CS1643").WithLocation(0),
                 },
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -287,7 +287,7 @@ public sealed class MakeMethodSynchronousTests
                     DiagnosticResult.CompilerError("CS1643").WithLocation(0),
                 },
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -334,7 +334,7 @@ public sealed class MakeMethodSynchronousTests
                     DiagnosticResult.CompilerError("CS1662").WithLocation(0),
                 },
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -379,7 +379,7 @@ public sealed class MakeMethodSynchronousTests
                     DiagnosticResult.CompilerError("CS1643").WithLocation(0),
                 },
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -464,7 +464,7 @@ public sealed class MakeMethodSynchronousTests
                 MarkupHandling = MarkupMode.Allow,
             },
             CodeFixTestBehaviors = CodeFixTestBehaviors.FixOne,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -511,7 +511,7 @@ public sealed class MakeMethodSynchronousTests
                 MarkupHandling = MarkupMode.Allow,
             },
             CodeFixTestBehaviors = CodeFixTestBehaviors.FixOne,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -558,7 +558,7 @@ public sealed class MakeMethodSynchronousTests
                 MarkupHandling = MarkupMode.Allow,
             },
             CodeFixTestBehaviors = CodeFixTestBehaviors.FixOne,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -605,7 +605,7 @@ public sealed class MakeMethodSynchronousTests
                 MarkupHandling = MarkupMode.Allow,
             },
             CodeFixTestBehaviors = CodeFixTestBehaviors.FixOne,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -654,7 +654,7 @@ public sealed class MakeMethodSynchronousTests
                 MarkupHandling = MarkupMode.Allow,
             },
             CodeFixTestBehaviors = CodeFixTestBehaviors.FixOne,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -703,7 +703,7 @@ public sealed class MakeMethodSynchronousTests
                 MarkupHandling = MarkupMode.Allow,
             },
             CodeFixTestBehaviors = CodeFixTestBehaviors.FixOne,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact, Trait(Traits.Feature, Traits.Features.CodeActionsMakeMethodAsynchronous)]
@@ -849,7 +849,7 @@ public sealed class MakeMethodSynchronousTests
                 DiagnosticResult.CompilerError("CS8410").WithLocation(0).WithArguments("object"),
             },
             FixedCode = source,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -1013,7 +1013,7 @@ public sealed class MakeMethodSynchronousTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestIAsyncEnumeratorReturnTypeOnLocalFunction()
@@ -1050,5 +1050,5 @@ public sealed class MakeMethodSynchronousTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 }

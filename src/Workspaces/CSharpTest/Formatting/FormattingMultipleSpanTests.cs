@@ -153,8 +153,8 @@ public sealed class FormattingEngineMultiSpanTests : CSharpFormattingTestBase
         var project = workspace.CurrentSolution.AddProject("Project", "Project.dll", LanguageNames.CSharp);
         var document = project.AddDocument("Document", SourceText.From(""));
 
-        var syntaxTree = await document.GetSyntaxTreeAsync();
-        var root = await syntaxTree.GetRootAsync();
+        var syntaxTree = await document.GetSyntaxTreeAsync(TestContext.Current.CancellationToken);
+        var root = await syntaxTree.GetRootAsync(TestContext.Current.CancellationToken);
         var result = Formatter.Format(root, TextSpan.FromBounds(0, 0), workspace.Services.SolutionServices, CSharpSyntaxFormattingOptions.Default, CancellationToken.None);
     }
 

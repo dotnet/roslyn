@@ -303,7 +303,7 @@ public sealed class AsynchronousOperationListenerTests
                 firstDone = true;
             }, CancellationToken.None, TaskCreationOptions.None, TaskScheduler.Default);
         firstTask.CompletesAsyncOperation(asyncToken1);
-        firstTask.Wait();
+        firstTask.Wait(TestContext.Current.CancellationToken);
 
         var asyncToken2 = listener.BeginAsyncOperation("Test");
         var secondTask = Task.Factory.StartNew(() =>

@@ -197,7 +197,7 @@ public sealed class ReplaceConditionalWithStatementsTests
                 a = 1L;
             }
             """
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestAssignment_GlobalStatement_OnAssignment()
@@ -224,7 +224,7 @@ public sealed class ReplaceConditionalWithStatementsTests
                 a = 1L;
             }
             """
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public async Task TestRefLocalDeclaration1()
@@ -338,7 +338,7 @@ public sealed class ReplaceConditionalWithStatementsTests
                 }
             }
             """
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestLocalDeclarationStatement1()
@@ -491,7 +491,7 @@ public sealed class ReplaceConditionalWithStatementsTests
                 a = 1L;
             }
             """
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestLocalDeclarationStatement_TopLevel_OnDeclaration1()
@@ -518,7 +518,7 @@ public sealed class ReplaceConditionalWithStatementsTests
                 a = 1L;
             }
             """
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestLocalDeclarationStatement_TopLevel_WithVar1()
@@ -545,7 +545,7 @@ public sealed class ReplaceConditionalWithStatementsTests
                 a = 1L;
             }
             """
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestReturnStatement_ObjectReturn()

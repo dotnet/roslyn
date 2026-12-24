@@ -15,7 +15,7 @@ public class BasicIntegrationTest() : IntegrationTestBase(layer: TestProject.Lay
         var projectItem = CreateProjectItemFromFile();
 
         // Act
-        var codeDocument = projectEngine.Process(projectItem);
+        var codeDocument = projectEngine.Process(projectItem, TestContext.Current.CancellationToken);
 
         // Assert
         AssertDocumentNodeMatchesBaseline(codeDocument.GetRequiredDocumentNode());
@@ -29,7 +29,7 @@ public class BasicIntegrationTest() : IntegrationTestBase(layer: TestProject.Lay
         var projectItem = CreateProjectItemFromFile();
 
         // Act
-        var codeDocument = projectEngine.Process(projectItem);
+        var codeDocument = projectEngine.Process(projectItem, TestContext.Current.CancellationToken);
 
         // Assert
         AssertDocumentNodeMatchesBaseline(codeDocument.GetRequiredDocumentNode());
@@ -47,7 +47,7 @@ public class BasicIntegrationTest() : IntegrationTestBase(layer: TestProject.Lay
         var projectItem = CreateProjectItemFromFile();
 
         // Act
-        var codeDocument = projectEngine.Process(projectItem);
+        var codeDocument = projectEngine.Process(projectItem, TestContext.Current.CancellationToken);
 
         // Assert
         AssertDocumentNodeMatchesBaseline(codeDocument.GetRequiredDocumentNode());

@@ -41,13 +41,13 @@ public sealed class CommandLineProjectWorkspaceTests
         Assert.Equal(0, gooDoc.Folders.Count);
         Assert.Equal(tempFile.Path, gooDoc.FilePath);
 
-        var text = (await gooDoc.GetTextAsync()).ToString();
+        var text = (await gooDoc.GetTextAsync(TestContext.Current.CancellationToken)).ToString();
         Assert.Equal(tempFile.ReadAllText(), text);
 
-        var tree = await gooDoc.GetSyntaxRootAsync();
+        var tree = await gooDoc.GetSyntaxRootAsync(TestContext.Current.CancellationToken);
         Assert.False(tree.ContainsDiagnostics);
 
-        var compilation = await project.GetCompilationAsync();
+        var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]

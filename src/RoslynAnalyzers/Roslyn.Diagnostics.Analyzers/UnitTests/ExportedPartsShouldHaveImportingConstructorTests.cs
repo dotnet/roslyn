@@ -38,7 +38,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                     Sources = { source },
                     AdditionalReferences = { AdditionalMetadataReferences.SystemComponentModelCompositionReference },
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Theory]
@@ -64,7 +64,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                     Sources = { source },
                     AdditionalReferences = { AdditionalMetadataReferences.SystemComponentModelCompositionReference },
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Theory]
@@ -97,7 +97,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                     Sources = { source },
                     AdditionalReferences = { AdditionalMetadataReferences.SystemComponentModelCompositionReference },
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Theory]
@@ -134,7 +134,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                     Sources = { source },
                     AdditionalReferences = { AdditionalMetadataReferences.SystemComponentModelCompositionReference },
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Theory(Skip = "https://github.com/dotnet/roslyn-analyzers/issues/2490")]
@@ -182,7 +182,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                 {
                     Sources = { fixedSource },
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Theory(Skip = "https://github.com/dotnet/roslyn-analyzers/issues/2490")]
@@ -233,7 +233,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                 {
                     Sources = { fixedSource },
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Theory]
@@ -260,7 +260,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                     Sources = { source },
                     AdditionalReferences = { AdditionalMetadataReferences.SystemComponentModelCompositionReference },
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Theory]
@@ -290,7 +290,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                     Sources = { source },
                     AdditionalReferences = { AdditionalMetadataReferences.SystemComponentModelCompositionReference },
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Theory]
@@ -317,7 +317,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                     Sources = { source },
                     AdditionalReferences = { AdditionalMetadataReferences.SystemComponentModelCompositionReference },
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Theory]
@@ -345,7 +345,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                     Sources = { source },
                     AdditionalReferences = { AdditionalMetadataReferences.SystemComponentModelCompositionReference },
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Theory]
@@ -374,7 +374,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                     Sources = { source },
                     AdditionalReferences = { AdditionalMetadataReferences.SystemComponentModelCompositionReference },
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Theory]
@@ -406,7 +406,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                     Sources = { source },
                     AdditionalReferences = { AdditionalMetadataReferences.SystemComponentModelCompositionReference },
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Theory]
@@ -444,7 +444,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                 {
                     Sources = { fixedSource },
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Theory]
@@ -482,7 +482,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                 {
                     Sources = { fixedSource },
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Theory]
@@ -518,7 +518,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                 {
                     Sources = { fixedSource },
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Theory]
@@ -554,7 +554,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                 {
                     Sources = { fixedSource },
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Theory]
@@ -600,7 +600,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                 {
                     Sources = { fixedSource },
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Theory]
@@ -653,7 +653,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                 {
                     Sources = { fixedSource },
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Theory]
@@ -691,7 +691,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                 {
                     Sources = { fixedSource },
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Theory]
@@ -731,7 +731,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                 {
                     Sources = { fixedSource },
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Theory]
@@ -767,7 +767,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                 {
                     Sources = { fixedSource },
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Theory]
@@ -805,7 +805,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                 {
                     Sources = { fixedSource },
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Theory]
@@ -844,7 +844,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                 {
                     Sources = { fixedSource },
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Theory]
@@ -885,7 +885,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                 {
                     Sources = { fixedSource },
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Theory]
@@ -924,7 +924,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                     // No code fix is offered for this case
                     Sources = { source },
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Theory]
@@ -966,7 +966,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                     // No code fix is offered for this case
                     Sources = { source },
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
     }
 }

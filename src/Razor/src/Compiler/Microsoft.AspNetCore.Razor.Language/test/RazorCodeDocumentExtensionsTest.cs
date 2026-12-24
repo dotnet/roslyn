@@ -18,7 +18,7 @@ public class RazorCodeDocumentExtensionsTest
         // Arrange
         var codeDocument = TestRazorCodeDocument.CreateEmpty();
 
-        var importSyntaxTree = RazorSyntaxTree.Parse(codeDocument.Source);
+        var importSyntaxTree = RazorSyntaxTree.Parse(codeDocument.Source, cancellationToken: TestContext.Current.CancellationToken);
         codeDocument = codeDocument.WithImportSyntaxTrees([importSyntaxTree]);
 
         // Act
@@ -290,7 +290,7 @@ public class RazorCodeDocumentExtensionsTest
             }),
             codeGenerationOptions: RazorCodeGenerationOptions.Default.WithRootNamespace("Hello.World"));
 
-        codeDocument = codeDocument.WithSyntaxTree(RazorSyntaxTree.Parse(source, codeDocument.ParserOptions));
+        codeDocument = codeDocument.WithSyntaxTree(RazorSyntaxTree.Parse(source, codeDocument.ParserOptions, TestContext.Current.CancellationToken));
 
         // Act
         codeDocument.TryGetNamespace(fallbackToRootNamespace: true, out var @namespace);
@@ -315,14 +315,14 @@ public class RazorCodeDocumentExtensionsTest
             }),
             codeGenerationOptions: RazorCodeGenerationOptions.Default.WithRootNamespace("Hello.World"));
 
-        codeDocument = codeDocument.WithSyntaxTree(RazorSyntaxTree.Parse(source, codeDocument.ParserOptions));
+        codeDocument = codeDocument.WithSyntaxTree(RazorSyntaxTree.Parse(source, codeDocument.ParserOptions, TestContext.Current.CancellationToken));
 
         var importSource = TestRazorSourceDocument.Create(
             content: "@namespace My.Custom.NS",
             filePath: "C:\\Hello\\_Imports.razor",
             relativePath: "\\_Imports.razor");
 
-        var importSyntaxTree = RazorSyntaxTree.Parse(importSource, codeDocument.ParserOptions);
+        var importSyntaxTree = RazorSyntaxTree.Parse(importSource, codeDocument.ParserOptions, TestContext.Current.CancellationToken);
         codeDocument = codeDocument.WithImportSyntaxTrees([importSyntaxTree]);
 
         // Act
@@ -347,14 +347,14 @@ public class RazorCodeDocumentExtensionsTest
             }),
             codeGenerationOptions: RazorCodeGenerationOptions.Default.WithRootNamespace("Hello.World"));
 
-        codeDocument = codeDocument.WithSyntaxTree(RazorSyntaxTree.Parse(source, codeDocument.ParserOptions));
+        codeDocument = codeDocument.WithSyntaxTree(RazorSyntaxTree.Parse(source, codeDocument.ParserOptions, TestContext.Current.CancellationToken));
 
         var importSource = TestRazorSourceDocument.Create(
             content: "@namespace My.Custom.NS",
             filePath: "C:\\Hello\\_Imports.razor",
             relativePath: "\\_Imports.razor");
 
-        var importSyntaxTree = RazorSyntaxTree.Parse(importSource, codeDocument.ParserOptions);
+        var importSyntaxTree = RazorSyntaxTree.Parse(importSource, codeDocument.ParserOptions, TestContext.Current.CancellationToken);
         codeDocument = codeDocument.WithImportSyntaxTrees([importSyntaxTree]);
 
         // Act
@@ -380,14 +380,14 @@ public class RazorCodeDocumentExtensionsTest
             }),
             codeGenerationOptions: RazorCodeGenerationOptions.Default.WithRootNamespace("Hello.World"));
 
-        codeDocument = codeDocument.WithSyntaxTree(RazorSyntaxTree.Parse(source, codeDocument.ParserOptions));
+        codeDocument = codeDocument.WithSyntaxTree(RazorSyntaxTree.Parse(source, codeDocument.ParserOptions, TestContext.Current.CancellationToken));
 
         var importSource = TestRazorSourceDocument.Create(
             content: "@namespace My.Custom.NS",
             filePath: "C:\\Hello\\Components\\_Imports.razor",
             relativePath: "\\Components\\_Imports.razor");
 
-        var importSyntaxTree = RazorSyntaxTree.Parse(importSource, codeDocument.ParserOptions);
+        var importSyntaxTree = RazorSyntaxTree.Parse(importSource, codeDocument.ParserOptions, TestContext.Current.CancellationToken);
         codeDocument = codeDocument.WithImportSyntaxTrees([importSyntaxTree]);
 
         // Act
@@ -413,14 +413,14 @@ public class RazorCodeDocumentExtensionsTest
                 builder.Directives = [NamespaceDirective.Directive];
             }));
 
-        codeDocument = codeDocument.WithSyntaxTree(RazorSyntaxTree.Parse(source, codeDocument.ParserOptions));
+        codeDocument = codeDocument.WithSyntaxTree(RazorSyntaxTree.Parse(source, codeDocument.ParserOptions, TestContext.Current.CancellationToken));
 
         var importSource = TestRazorSourceDocument.Create(
             content: "@namespace My.Custom.NS",
             filePath: "C:\\Hello\\_Imports.razor",
             relativePath: "\\_Imports.razor");
 
-        var importSyntaxTree = RazorSyntaxTree.Parse(importSource, codeDocument.ParserOptions);
+        var importSyntaxTree = RazorSyntaxTree.Parse(importSource, codeDocument.ParserOptions, TestContext.Current.CancellationToken);
         codeDocument = codeDocument.WithImportSyntaxTrees([importSyntaxTree]);
 
         // Act
@@ -445,21 +445,21 @@ public class RazorCodeDocumentExtensionsTest
                 builder.Directives = [NamespaceDirective.Directive];
             }));
 
-        codeDocument = codeDocument.WithSyntaxTree(RazorSyntaxTree.Parse(source, codeDocument.ParserOptions));
+        codeDocument = codeDocument.WithSyntaxTree(RazorSyntaxTree.Parse(source, codeDocument.ParserOptions, TestContext.Current.CancellationToken));
 
         var importSource1 = TestRazorSourceDocument.Create(
             content: "@namespace RazorPagesWebSite.Pages",
             filePath: "C:\\RazorPagesWebPage\\Pages\\_ViewImports.cshtml",
             relativePath: "\\Pages\\_ViewImports.cshtml");
 
-        var importSyntaxTree1 = RazorSyntaxTree.Parse(importSource1, codeDocument.ParserOptions);
+        var importSyntaxTree1 = RazorSyntaxTree.Parse(importSource1, codeDocument.ParserOptions, TestContext.Current.CancellationToken);
 
         var importSource2 = TestRazorSourceDocument.Create(
             content: "@namespace CustomNamespace",
             filePath: "C:\\RazorPagesWebPage\\Pages\\Namespace\\_ViewImports.cshtml",
             relativePath: "\\Pages\\Namespace\\_ViewImports.cshtml");
 
-        var importSyntaxTree2 = RazorSyntaxTree.Parse(importSource2, codeDocument.ParserOptions);
+        var importSyntaxTree2 = RazorSyntaxTree.Parse(importSource2, codeDocument.ParserOptions, TestContext.Current.CancellationToken);
 
         codeDocument = codeDocument.WithImportSyntaxTrees([importSyntaxTree1, importSyntaxTree2]);
 
@@ -492,7 +492,7 @@ public class RazorCodeDocumentExtensionsTest
             source,
             parserOptions: RazorParserOptions.Default.WithDirectives(NamespaceDirective.Directive));
 
-        codeDocument = codeDocument.WithSyntaxTree(RazorSyntaxTree.Parse(source, codeDocument.ParserOptions));
+        codeDocument = codeDocument.WithSyntaxTree(RazorSyntaxTree.Parse(source, codeDocument.ParserOptions, TestContext.Current.CancellationToken));
 
         var importRelativePath = "_ViewImports.cshtml";
         var importSource = TestRazorSourceDocument.Create(
@@ -500,7 +500,7 @@ public class RazorCodeDocumentExtensionsTest
             filePath: Path.Combine(basePath, importRelativePath),
             relativePath: importRelativePath);
 
-        var importSyntaxTree = RazorSyntaxTree.Parse(importSource, codeDocument.ParserOptions);
+        var importSyntaxTree = RazorSyntaxTree.Parse(importSource, codeDocument.ParserOptions, TestContext.Current.CancellationToken);
         codeDocument = codeDocument.WithImportSyntaxTrees([importSyntaxTree]);
 
         // Act
@@ -522,14 +522,14 @@ public class RazorCodeDocumentExtensionsTest
             source,
             parserOptions: RazorParserOptions.Default.WithDirectives(NamespaceDirective.Directive));
 
-        codeDocument = codeDocument.WithSyntaxTree(RazorSyntaxTree.Parse(source, codeDocument.ParserOptions));
+        codeDocument = codeDocument.WithSyntaxTree(RazorSyntaxTree.Parse(source, codeDocument.ParserOptions, TestContext.Current.CancellationToken));
 
         var importSource = TestRazorSourceDocument.Create(
             content: "@namespace Base",
             filePath: "c:\\foo\\baz\\bleh.cshtml",
             relativePath: "baz\\bleh.cshtml");
 
-        var importSyntaxTree = RazorSyntaxTree.Parse(importSource, codeDocument.ParserOptions);
+        var importSyntaxTree = RazorSyntaxTree.Parse(importSource, codeDocument.ParserOptions, TestContext.Current.CancellationToken);
         codeDocument = codeDocument.WithImportSyntaxTrees([importSyntaxTree]);
 
         // Act

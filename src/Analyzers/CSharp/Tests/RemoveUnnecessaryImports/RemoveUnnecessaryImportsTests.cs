@@ -193,7 +193,7 @@ public sealed class RemoveUnnecessaryImportsTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestRazorGeneratedCode()
@@ -241,7 +241,7 @@ public sealed class RemoveUnnecessaryImportsTests
                 VerifyCS.Diagnostic(RemoveUnnecessaryImportsConstants.IDE0005_gen).WithSpan(generatedFilePath, 1, 1, 1, 14),
                 VerifyCS.Diagnostic(RemoveUnnecessaryImportsConstants.DiagnosticFixableId).WithSpan(generatedFilePath, 1, 1, 2, 34),
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -502,7 +502,7 @@ public sealed class RemoveUnnecessaryImportsTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp10,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNestedUsedUsings()
@@ -649,7 +649,7 @@ public sealed class RemoveUnnecessaryImportsTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp10,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public async Task TestAttribute()
@@ -1024,7 +1024,7 @@ public sealed class RemoveUnnecessaryImportsTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp5,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public async Task TestUsingStaticClassAccessField2()
@@ -1099,7 +1099,7 @@ public sealed class RemoveUnnecessaryImportsTests
             }|]
             """,
             LanguageVersion = LanguageVersion.CSharp5,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public async Task TestUsingStaticClassAccessMethod2()
@@ -1389,7 +1389,7 @@ public sealed class RemoveUnnecessaryImportsTests
             // Fixing the first diagnostic introduces a second diagnostic to fix.
             NumberOfIncrementalIterations = 2,
             NumberOfFixAllIterations = 2,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("http://vstfdevdiv:8080/DevDiv2/DevDiv/_workitems/edit/542723")]
     public async Task TestRemoveCorrectUsing2()
@@ -1879,7 +1879,7 @@ public sealed class RemoveUnnecessaryImportsTests
                 DiagnosticResult.CompilerError("CS1022").WithSpan(15, 1, 15, 2),
             },
             FixedCode = code,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact, WorkItem("http://vstfdevdiv:8080/DevDiv2/DevDiv/_workitems/edit/530980")]
@@ -1901,7 +1901,7 @@ public sealed class RemoveUnnecessaryImportsTests
                 Sources = { code },
                 DocumentationMode = DocumentationMode.None,
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
         // fully parsing doc comments; System is necessary
         await new VerifyCS.Test
@@ -1911,7 +1911,7 @@ public sealed class RemoveUnnecessaryImportsTests
                 Sources = { code },
                 DocumentationMode = DocumentationMode.Parse,
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
         // fully parsing and diagnosing doc comments; System is necessary
         await new VerifyCS.Test
@@ -1921,7 +1921,7 @@ public sealed class RemoveUnnecessaryImportsTests
                 Sources = { code },
                 DocumentationMode = DocumentationMode.Diagnose,
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact, WorkItem("http://vstfdevdiv:8080/DevDiv2/DevDiv/_workitems/edit/751283")]
@@ -2025,7 +2025,7 @@ public sealed class RemoveUnnecessaryImportsTests
                     return solution.WithProjectCompilationOptions(projectId, compilationOptions.WithWarningLevel(warningLevel));
                 },
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/58972")]
@@ -2062,7 +2062,7 @@ public sealed class RemoveUnnecessaryImportsTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp10,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/45866")]
     public Task TestUsingGroups_DeleteLeadingBlankLinesIfFirstGroupWasDeleted_SingleUsing()
@@ -2094,7 +2094,7 @@ public sealed class RemoveUnnecessaryImportsTests
                 }
             }
             """
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/45866")]
     public Task TestUsingGroups_DeleteLeadingBlankLinesIfFirstGroupWasDeleted_MultipleUsings()
@@ -2127,7 +2127,7 @@ public sealed class RemoveUnnecessaryImportsTests
                 }
             }
             """
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/45866")]
     public Task TestUsingGroups_NotAllFirstGroupIsDeleted()
@@ -2164,7 +2164,7 @@ public sealed class RemoveUnnecessaryImportsTests
                 }
             }
             """
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/45866")]
     public Task TestUsingGroups_AllLastGroupIsDeleted()
@@ -2197,7 +2197,7 @@ public sealed class RemoveUnnecessaryImportsTests
                 }
             }
             """
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/65114")]
     public Task DoNotTouchInnerNamespaceWithoutUsings()

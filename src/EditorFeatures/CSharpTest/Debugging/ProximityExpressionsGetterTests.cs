@@ -61,7 +61,7 @@ public sealed partial class ProximityExpressionsGetterTests
                 }
             }
             """);
-        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 245, cancellationToken: default);
+        var terms = CSharpProximityExpressionsService.GetProximityExpressions(tree, 245, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotNull(terms);
         AssertEx.Equal((string[])["yy", "xx"], terms);
     }

@@ -77,7 +77,7 @@ public sealed partial class CSharpSimplifyLinqExpressionTests
                 }
             }
             """
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory, CombinatorialData]
     public static Task TestWhereWithIndexMethodTypes(
@@ -155,7 +155,7 @@ public sealed partial class CSharpSimplifyLinqExpressionTests
                 }
             }
             """
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory]
     [InlineData("First")]
@@ -215,7 +215,7 @@ public sealed partial class CSharpSimplifyLinqExpressionTests
                 }
             }
             """
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory]
     [InlineData("First", "string")]
@@ -261,7 +261,7 @@ public sealed partial class CSharpSimplifyLinqExpressionTests
                 {{returnType}} result = test.{{methodName}}(x => FooTest(x));
             }
             """
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory]
     [InlineData("First")]
@@ -385,7 +385,7 @@ public sealed partial class CSharpSimplifyLinqExpressionTests
                 }
             }
             """
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestUserDefinedWhere()
@@ -533,7 +533,7 @@ public sealed partial class CSharpSimplifyLinqExpressionTests
                     }
                 }
                 """
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/71293")]
     public static Task TestOffOfObjectCreation()
@@ -565,7 +565,7 @@ public sealed partial class CSharpSimplifyLinqExpressionTests
                     }
                 }
                 """
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/71293")]
     public static Task TestOffOfFieldReference()
@@ -601,7 +601,7 @@ public sealed partial class CSharpSimplifyLinqExpressionTests
                     private static readonly List<string> s_wordsField;
                 }
                 """
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/75845")]
     public static Task TestSelectSum()
@@ -633,7 +633,7 @@ public sealed partial class CSharpSimplifyLinqExpressionTests
                     }
                 }
                 """
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/82388")]
     public Task FixParenthesizedExpression()
@@ -665,7 +665,7 @@ public sealed partial class CSharpSimplifyLinqExpressionTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/82388")]
     public Task FixNullableSuppressionExpression()
@@ -697,7 +697,7 @@ public sealed partial class CSharpSimplifyLinqExpressionTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/82388")]
     public Task FixParenthesizedAndNullableSuppressionExpression()
@@ -729,5 +729,5 @@ public sealed partial class CSharpSimplifyLinqExpressionTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 }

@@ -72,7 +72,7 @@ public sealed class SymbolEditorTests
         var symbol = (await GetSymbolsAsync(solution, "C")).First();
         var editor = SymbolEditor.Create(solution);
 
-        var newSymbol = (INamedTypeSymbol)await editor.EditOneDeclarationAsync(symbol, (e, d) => e.AddMember(d, e.Generator.MethodDeclaration("m")));
+        var newSymbol = (INamedTypeSymbol)await editor.EditOneDeclarationAsync(symbol, (e, d) => e.AddMember(d, e.Generator.MethodDeclaration("m")), TestContext.Current.CancellationToken);
         Assert.Equal(1, newSymbol.GetMembers("m").Length);
 
         var actual = await GetActualAsync(editor.GetChangedDocuments().First());
@@ -100,11 +100,11 @@ public sealed class SymbolEditorTests
         var symbol = (await GetSymbolsAsync(solution, "C")).First();
         var editor = SymbolEditor.Create(solution);
 
-        var newSymbol = (INamedTypeSymbol)await editor.EditOneDeclarationAsync(symbol, (e, d) => e.AddMember(d, Generator.MethodDeclaration("m")));
+        var newSymbol = (INamedTypeSymbol)await editor.EditOneDeclarationAsync(symbol, (e, d) => e.AddMember(d, Generator.MethodDeclaration("m")), TestContext.Current.CancellationToken);
         Assert.Equal(1, newSymbol.GetMembers("m").Length);
         Assert.Equal(0, newSymbol.GetMembers("m2").Length);
 
-        newSymbol = (INamedTypeSymbol)await editor.EditOneDeclarationAsync(symbol, (e, d) => e.AddMember(d, Generator.MethodDeclaration("m2")));
+        newSymbol = (INamedTypeSymbol)await editor.EditOneDeclarationAsync(symbol, (e, d) => e.AddMember(d, Generator.MethodDeclaration("m2")), TestContext.Current.CancellationToken);
         Assert.Equal(1, newSymbol.GetMembers("m").Length);
         Assert.Equal(1, newSymbol.GetMembers("m2").Length);
 
@@ -137,11 +137,11 @@ public sealed class SymbolEditorTests
         var symbol = (await GetSymbolsAsync(solution, "C")).First();
         var editor = SymbolEditor.Create(solution);
 
-        var newSymbol = (INamedTypeSymbol)await editor.EditOneDeclarationAsync(symbol, (e, d) => e.AddMember(d, e.Generator.MethodDeclaration("m")));
+        var newSymbol = (INamedTypeSymbol)await editor.EditOneDeclarationAsync(symbol, (e, d) => e.AddMember(d, e.Generator.MethodDeclaration("m")), TestContext.Current.CancellationToken);
         Assert.Equal(1, newSymbol.GetMembers("m").Length);
         Assert.Equal(0, newSymbol.GetMembers("m2").Length);
 
-        newSymbol = (INamedTypeSymbol)await editor.EditOneDeclarationAsync(newSymbol, (e, d) => e.AddMember(d, e.Generator.MethodDeclaration("m2")));
+        newSymbol = (INamedTypeSymbol)await editor.EditOneDeclarationAsync(newSymbol, (e, d) => e.AddMember(d, e.Generator.MethodDeclaration("m2")), TestContext.Current.CancellationToken);
         Assert.Equal(1, newSymbol.GetMembers("m").Length);
         Assert.Equal(1, newSymbol.GetMembers("m2").Length);
 
@@ -175,16 +175,16 @@ public sealed class SymbolEditorTests
             }
             """;
         var solution = GetSolution(code);
-        var comp = await solution.Projects.First().GetCompilationAsync();
+        var comp = await solution.Projects.First().GetCompilationAsync(TestContext.Current.CancellationToken);
         var symbolA = comp.GlobalNamespace.GetMembers("A").First();
         var symbolB = comp.GlobalNamespace.GetMembers("B").First();
 
         var editor = SymbolEditor.Create(solution);
 
-        var newSymbolA = (INamedTypeSymbol)await editor.EditOneDeclarationAsync(symbolA, (e, d) => e.AddMember(d, e.Generator.MethodDeclaration("ma")));
+        var newSymbolA = (INamedTypeSymbol)await editor.EditOneDeclarationAsync(symbolA, (e, d) => e.AddMember(d, e.Generator.MethodDeclaration("ma")), TestContext.Current.CancellationToken);
         Assert.Equal(1, newSymbolA.GetMembers("ma").Length);
 
-        var newSymbolB = (INamedTypeSymbol)await editor.EditOneDeclarationAsync(symbolB, (e, d) => e.AddMember(d, e.Generator.MethodDeclaration("mb")));
+        var newSymbolB = (INamedTypeSymbol)await editor.EditOneDeclarationAsync(symbolB, (e, d) => e.AddMember(d, e.Generator.MethodDeclaration("mb")), TestContext.Current.CancellationToken);
         Assert.Equal(1, newSymbolB.GetMembers("mb").Length);
 
         var actual = await GetActualAsync(editor.GetChangedDocuments().First());
@@ -222,16 +222,16 @@ public sealed class SymbolEditorTests
             }
             """;
         var solution = GetSolution(code1, code2);
-        var comp = await solution.Projects.First().GetCompilationAsync();
+        var comp = await solution.Projects.First().GetCompilationAsync(TestContext.Current.CancellationToken);
         var symbolA = comp.GlobalNamespace.GetMembers("A").First();
         var symbolB = comp.GlobalNamespace.GetMembers("B").First();
 
         var editor = SymbolEditor.Create(solution);
 
-        var newSymbolA = (INamedTypeSymbol)await editor.EditOneDeclarationAsync(symbolA, (e, d) => e.AddMember(d, e.Generator.MethodDeclaration("ma")));
+        var newSymbolA = (INamedTypeSymbol)await editor.EditOneDeclarationAsync(symbolA, (e, d) => e.AddMember(d, e.Generator.MethodDeclaration("ma")), TestContext.Current.CancellationToken);
         Assert.Equal(1, newSymbolA.GetMembers("ma").Length);
 
-        var newSymbolB = (INamedTypeSymbol)await editor.EditOneDeclarationAsync(symbolB, (e, d) => e.AddMember(d, e.Generator.MethodDeclaration("mb")));
+        var newSymbolB = (INamedTypeSymbol)await editor.EditOneDeclarationAsync(symbolB, (e, d) => e.AddMember(d, e.Generator.MethodDeclaration("mb")), TestContext.Current.CancellationToken);
         Assert.Equal(1, newSymbolB.GetMembers("mb").Length);
 
         var docs = editor.GetChangedDocuments().ToList();
@@ -273,7 +273,7 @@ public sealed class SymbolEditorTests
         var symbol = (await GetSymbolsAsync(solution, "C")).First();
         var editor = SymbolEditor.Create(solution);
 
-        var newSymbol = (INamedTypeSymbol)await editor.EditAllDeclarationsAsync(symbol, (e, d) => e.SetAccessibility(d, Accessibility.Internal));
+        var newSymbol = (INamedTypeSymbol)await editor.EditAllDeclarationsAsync(symbol, (e, d) => e.SetAccessibility(d, Accessibility.Internal), TestContext.Current.CancellationToken);
 
         var actual = await GetActualAsync(editor.GetChangedDocuments().First());
 
@@ -306,11 +306,11 @@ public sealed class SymbolEditorTests
             }
             """;
         var solution = GetSolution(code1, code2);
-        var comp = await solution.Projects.First().GetCompilationAsync();
+        var comp = await solution.Projects.First().GetCompilationAsync(TestContext.Current.CancellationToken);
         var symbol = comp.GlobalNamespace.GetMembers("C").First();
 
         var editor = SymbolEditor.Create(solution);
-        var newSymbol = (INamedTypeSymbol)await editor.EditAllDeclarationsAsync(symbol, (e, d) => e.SetAccessibility(d, Accessibility.Public));
+        var newSymbol = (INamedTypeSymbol)await editor.EditAllDeclarationsAsync(symbol, (e, d) => e.SetAccessibility(d, Accessibility.Public), TestContext.Current.CancellationToken);
 
         var docs = editor.GetChangedDocuments().ToList();
         var actual1 = await GetActualAsync(docs[0]);
@@ -347,7 +347,7 @@ public sealed class SymbolEditorTests
         var location = symbol.Locations.Last();
         var editor = SymbolEditor.Create(solution);
 
-        var newSymbol = (INamedTypeSymbol)await editor.EditOneDeclarationAsync(symbol, location, (e, d) => e.AddMember(d, e.Generator.MethodDeclaration("m")));
+        var newSymbol = (INamedTypeSymbol)await editor.EditOneDeclarationAsync(symbol, location, (e, d) => e.AddMember(d, e.Generator.MethodDeclaration("m")), TestContext.Current.CancellationToken);
         Assert.Equal(1, newSymbol.GetMembers("m").Length);
 
         var actual = await GetActualAsync(editor.GetChangedDocuments().First());
@@ -384,7 +384,7 @@ public sealed class SymbolEditorTests
         var location = symbol.Locations.First();
         var editor = SymbolEditor.Create(solution);
 
-        var newSymbol = (INamedTypeSymbol)await editor.EditOneDeclarationAsync(symbol, location, (e, d) => e.AddMember(d, e.Generator.MethodDeclaration("m")));
+        var newSymbol = (INamedTypeSymbol)await editor.EditOneDeclarationAsync(symbol, location, (e, d) => e.AddMember(d, e.Generator.MethodDeclaration("m")), TestContext.Current.CancellationToken);
         Assert.Equal(1, newSymbol.GetMembers("m").Length);
 
         var actual = await GetActualAsync(editor.GetChangedDocuments().First());
@@ -421,11 +421,11 @@ public sealed class SymbolEditorTests
         var location = symbol.Locations.Last();
         var editor = SymbolEditor.Create(solution);
 
-        var newSymbol = (INamedTypeSymbol)await editor.EditOneDeclarationAsync(symbol, location, (e, d) => e.AddMember(d, e.Generator.MethodDeclaration("m")));
+        var newSymbol = (INamedTypeSymbol)await editor.EditOneDeclarationAsync(symbol, location, (e, d) => e.AddMember(d, e.Generator.MethodDeclaration("m")), TestContext.Current.CancellationToken);
         Assert.Equal(1, newSymbol.GetMembers("m").Length);
 
         // reuse location from original symbol/solution
-        var newSymbol2 = (INamedTypeSymbol)await editor.EditOneDeclarationAsync(newSymbol, location, (e, d) => e.AddMember(d, e.Generator.MethodDeclaration("m2")));
+        var newSymbol2 = (INamedTypeSymbol)await editor.EditOneDeclarationAsync(newSymbol, location, (e, d) => e.AddMember(d, e.Generator.MethodDeclaration("m2")), TestContext.Current.CancellationToken);
         Assert.Equal(1, newSymbol2.GetMembers("m").Length);
         Assert.Equal(1, newSymbol2.GetMembers("m2").Length);
 
@@ -467,12 +467,12 @@ public sealed class SymbolEditorTests
         var location = symbol.Locations.Last();
         var editor = SymbolEditor.Create(solution);
 
-        var newSymbol = (INamedTypeSymbol)await editor.EditOneDeclarationAsync(symbol, location, (e, d) => e.AddMember(d, e.Generator.MethodDeclaration("m")));
+        var newSymbol = (INamedTypeSymbol)await editor.EditOneDeclarationAsync(symbol, location, (e, d) => e.AddMember(d, e.Generator.MethodDeclaration("m")), TestContext.Current.CancellationToken);
         Assert.Equal(1, newSymbol.GetMembers("m").Length);
 
         // use location from new symbol
         var newLocation = newSymbol.Locations.Last();
-        var newSymbol2 = (INamedTypeSymbol)await editor.EditOneDeclarationAsync(newSymbol, newLocation, (e, d) => e.AddMember(d, e.Generator.MethodDeclaration("m2")));
+        var newSymbol2 = (INamedTypeSymbol)await editor.EditOneDeclarationAsync(newSymbol, newLocation, (e, d) => e.AddMember(d, e.Generator.MethodDeclaration("m2")), TestContext.Current.CancellationToken);
         Assert.Equal(1, newSymbol2.GetMembers("m").Length);
         Assert.Equal(1, newSymbol2.GetMembers("m2").Length);
 
@@ -517,7 +517,7 @@ public sealed class SymbolEditorTests
         var member = symbol.GetMembers("m").First();
         var editor = SymbolEditor.Create(solution);
 
-        var newSymbol = (INamedTypeSymbol)await editor.EditOneDeclarationAsync(symbol, member, (e, d) => e.AddMember(d, e.Generator.MethodDeclaration("m2")));
+        var newSymbol = (INamedTypeSymbol)await editor.EditOneDeclarationAsync(symbol, member, (e, d) => e.AddMember(d, e.Generator.MethodDeclaration("m2")), TestContext.Current.CancellationToken);
         Assert.Equal(1, newSymbol.GetMembers("m").Length);
 
         var actual = await GetActualAsync(editor.GetChangedDocuments().First());
@@ -554,11 +554,11 @@ public sealed class SymbolEditorTests
         var symbol = (await GetSymbolsAsync(solution, "C")).First();
         var editor = SymbolEditor.Create(solution);
 
-        var newSymbol = (INamedTypeSymbol)await editor.EditOneDeclarationAsync(symbol, (e, d) => e.SetName(d, "X"));
+        var newSymbol = (INamedTypeSymbol)await editor.EditOneDeclarationAsync(symbol, (e, d) => e.SetName(d, "X"), TestContext.Current.CancellationToken);
         Assert.Equal("X", newSymbol.Name);
 
         // original symbols cannot be rebound after identity change.
-        var reboundSymbol = await editor.GetCurrentSymbolAsync(symbol);
+        var reboundSymbol = await editor.GetCurrentSymbolAsync(symbol, TestContext.Current.CancellationToken);
         Assert.Null(reboundSymbol);
 
         var actual = await GetActualAsync(editor.GetChangedDocuments().First());
@@ -588,11 +588,11 @@ public sealed class SymbolEditorTests
         var symbol = (await GetSymbolsAsync(solution, "C")).First();
         var editor = SymbolEditor.Create(solution);
 
-        var newSymbol = (INamedTypeSymbol)await editor.EditAllDeclarationsAsync(symbol, (e, d) => e.SetName(d, "X"));
+        var newSymbol = (INamedTypeSymbol)await editor.EditAllDeclarationsAsync(symbol, (e, d) => e.SetName(d, "X"), TestContext.Current.CancellationToken);
         Assert.Equal("X", newSymbol.Name);
 
         // original symbols cannot be rebound after identity change.
-        var reboundSymbol = await editor.GetCurrentSymbolAsync(symbol);
+        var reboundSymbol = await editor.GetCurrentSymbolAsync(symbol, TestContext.Current.CancellationToken);
         Assert.Null(reboundSymbol);
 
         var actual = await GetActualAsync(editor.GetChangedDocuments().First());
@@ -621,7 +621,7 @@ public sealed class SymbolEditorTests
         var symbol = (await GetSymbolsAsync(solution, "C")).First();
         var editor = SymbolEditor.Create(solution);
 
-        var newSymbol = (INamedTypeSymbol)await editor.EditOneDeclarationAsync(symbol, (e, d) => e.RemoveNode(d));
+        var newSymbol = (INamedTypeSymbol)await editor.EditOneDeclarationAsync(symbol, (e, d) => e.RemoveNode(d), TestContext.Current.CancellationToken);
         Assert.Null(newSymbol);
 
         var actual = await GetActualAsync(editor.GetChangedDocuments().First());
@@ -646,7 +646,7 @@ public sealed class SymbolEditorTests
         var symbol = (await GetSymbolsAsync(solution, "C")).First();
         var editor = SymbolEditor.Create(solution);
 
-        var newSymbol = (INamedTypeSymbol)await editor.EditOneDeclarationAsync(symbol, (e, d) => e.RemoveNode(d));
+        var newSymbol = (INamedTypeSymbol)await editor.EditOneDeclarationAsync(symbol, (e, d) => e.RemoveNode(d), TestContext.Current.CancellationToken);
         Assert.NotNull(newSymbol);
         Assert.Equal("C", newSymbol.Name);
 
@@ -677,7 +677,7 @@ public sealed class SymbolEditorTests
         var symbol = (await GetSymbolsAsync(solution, "C")).First();
         var editor = SymbolEditor.Create(solution);
 
-        var newSymbol = (INamedTypeSymbol)await editor.EditAllDeclarationsAsync(symbol, (e, d) => e.RemoveNode(d));
+        var newSymbol = (INamedTypeSymbol)await editor.EditAllDeclarationsAsync(symbol, (e, d) => e.RemoveNode(d), TestContext.Current.CancellationToken);
         Assert.Null(newSymbol);
 
         var actual = await GetActualAsync(editor.GetChangedDocuments().First());
@@ -706,7 +706,7 @@ public sealed class SymbolEditorTests
         var editor = SymbolEditor.Create(solution);
 
         // remove X -- should remove only part of the field declaration.
-        var newSymbolX = (INamedTypeSymbol)await editor.EditOneDeclarationAsync(symbolX, (e, d) => e.RemoveNode(d));
+        var newSymbolX = (INamedTypeSymbol)await editor.EditOneDeclarationAsync(symbolX, (e, d) => e.RemoveNode(d), TestContext.Current.CancellationToken);
         Assert.Null(newSymbolX);
 
         var actual = await GetActualAsync(editor.GetChangedDocuments().First());
@@ -718,7 +718,7 @@ public sealed class SymbolEditorTests
             """, actual);
 
         // now remove Y -- should remove entire remaining field declaration
-        var newSymbolY = (INamedTypeSymbol)await editor.EditOneDeclarationAsync(symbolY, (e, d) => e.RemoveNode(d));
+        var newSymbolY = (INamedTypeSymbol)await editor.EditOneDeclarationAsync(symbolY, (e, d) => e.RemoveNode(d), TestContext.Current.CancellationToken);
         Assert.Null(newSymbolY);
 
         actual = await GetActualAsync(editor.GetChangedDocuments().First());
@@ -752,7 +752,7 @@ public sealed class SymbolEditorTests
         var editor = SymbolEditor.Create(solution);
 
         // set base to A
-        var newSymbolC = await editor.SetBaseTypeAsync(symbol, g => g.IdentifierName("A"));
+        var newSymbolC = await editor.SetBaseTypeAsync(symbol, g => g.IdentifierName("A"), cancellationToken: TestContext.Current.CancellationToken);
 
         var actual = await GetActualAsync(editor.GetChangedDocuments().First());
         Assert.Equal("""
@@ -793,7 +793,7 @@ public sealed class SymbolEditorTests
         var editor = SymbolEditor.Create(solution);
 
         // set base to A
-        var newSymbolC = await editor.SetBaseTypeAsync(symbol, g => g.IdentifierName("A"));
+        var newSymbolC = await editor.SetBaseTypeAsync(symbol, g => g.IdentifierName("A"), cancellationToken: TestContext.Current.CancellationToken);
 
         var actual = await GetActualAsync(editor.GetChangedDocuments().First());
         Assert.Equal("""
@@ -830,7 +830,7 @@ public sealed class SymbolEditorTests
         var editor = SymbolEditor.Create(solution);
 
         // set base to A
-        var newSymbolC = await editor.SetBaseTypeAsync(symbol, g => g.IdentifierName("A"));
+        var newSymbolC = await editor.SetBaseTypeAsync(symbol, g => g.IdentifierName("A"), cancellationToken: TestContext.Current.CancellationToken);
 
         var actual = await GetActualAsync(editor.GetChangedDocuments().First());
         Assert.Equal("""
@@ -863,7 +863,7 @@ public sealed class SymbolEditorTests
         var editor = SymbolEditor.Create(solution);
 
         // set base to A
-        var newSymbolC = editor.SetBaseTypeAsync(symbol, g => g.IdentifierName("A"));
+        var newSymbolC = editor.SetBaseTypeAsync(symbol, g => g.IdentifierName("A"), cancellationToken: TestContext.Current.CancellationToken);
 
         var actual = await GetActualAsync(editor.GetChangedDocuments().First());
         Assert.Equal("""
@@ -896,7 +896,7 @@ public sealed class SymbolEditorTests
         var editor = SymbolEditor.Create(solution);
 
         // set base to null
-        var newSymbolC = await editor.SetBaseTypeAsync(symbol, g => null);
+        var newSymbolC = await editor.SetBaseTypeAsync(symbol, g => null, cancellationToken: TestContext.Current.CancellationToken);
 
         var actual = await GetActualAsync(editor.GetChangedDocuments().First());
         Assert.Equal("""
@@ -933,7 +933,7 @@ public sealed class SymbolEditorTests
         var editor = SymbolEditor.Create(solution);
 
         // set base to null
-        var newSymbolC = await editor.SetBaseTypeAsync(symbol, g => null);
+        var newSymbolC = await editor.SetBaseTypeAsync(symbol, g => null, cancellationToken: TestContext.Current.CancellationToken);
 
         var actual = await GetActualAsync(editor.GetChangedDocuments().First());
         Assert.Equal("""
@@ -970,7 +970,7 @@ public sealed class SymbolEditorTests
         var editor = SymbolEditor.Create(solution);
 
         // set base to null
-        var newSymbolC = await editor.SetBaseTypeAsync(symbol, g => null);
+        var newSymbolC = await editor.SetBaseTypeAsync(symbol, g => null, cancellationToken: TestContext.Current.CancellationToken);
 
         var actual = await GetActualAsync(editor.GetChangedDocuments().First());
         Assert.Equal("""
@@ -999,7 +999,7 @@ public sealed class SymbolEditorTests
         var editor = SymbolEditor.Create(solution);
 
         // set base to null
-        var newSymbolC = await editor.SetBaseTypeAsync(symbol, g => null);
+        var newSymbolC = await editor.SetBaseTypeAsync(symbol, g => null, cancellationToken: TestContext.Current.CancellationToken);
 
         var actual = await GetActualAsync(editor.GetChangedDocuments().First());
         Assert.Equal("""
@@ -1040,7 +1040,7 @@ public sealed class SymbolEditorTests
         var newProperty = editor.EditOneDeclarationAsync(property, (e, d) =>
         {
             // nothing
-        });
+        }, TestContext.Current.CancellationToken);
 
         var typeI = (INamedTypeSymbol)(await GetSymbolsAsync(solution, "I")).First();
         var iproperty = typeI.GetMembers().First(m => m.Kind == SymbolKind.Property);
@@ -1048,6 +1048,6 @@ public sealed class SymbolEditorTests
         var newIProperty = editor.EditOneDeclarationAsync(iproperty, (e, d) =>
         {
             // nothing;
-        });
+        }, TestContext.Current.CancellationToken);
     }
 }

@@ -146,10 +146,10 @@ public sealed class AsyncPriorityWorkQueueTests
             equalityComparer: EqualityComparer<int>.Default,
             asyncListener: listener);
         queue.AddWork(1, priority: 0);
-        callbackStarted.SignalAndWait();
+        callbackStarted.SignalAndWait(TestContext.Current.CancellationToken);
 
         queue.AddWork(2, priority: 1);
-        continueCallback.SignalAndWait();
+        continueCallback.SignalAndWait(TestContext.Current.CancellationToken);
         await listener.ExpeditedWaitAsync();
 
         Assert.Equal(1, callbackCount);
@@ -338,10 +338,10 @@ public sealed class AsyncPriorityWorkQueueTests
         queue.AddWork(20, priority: 2);
         queue.AddWork(30, priority: 3);
         var waitTask = listener.ExpeditedWaitAsync();
-        firstItemProcessed.SignalAndWait();
+        firstItemProcessed.SignalAndWait(TestContext.Current.CancellationToken);
 
         queue.AddWork(10, priority: 3);
-        continueCallback.SignalAndWait();
+        continueCallback.SignalAndWait(TestContext.Current.CancellationToken);
         await waitTask;
 
         Assert.Equal(new[] { 30, 10, 20 }, processed);
@@ -380,10 +380,10 @@ public sealed class AsyncPriorityWorkQueueTests
 
         queue.AddWork(1, priority: 0);
         var waitTask = listener.ExpeditedWaitAsync();
-        firstBatchDrained.SignalAndWait();
+        firstBatchDrained.SignalAndWait(TestContext.Current.CancellationToken);
 
         queue.AddWork(2, priority: 0);
-        allowFirstCallbackToReturn.SignalAndWait();
+        allowFirstCallbackToReturn.SignalAndWait(TestContext.Current.CancellationToken);
         await waitTask;
 
         Assert.Equal(2, callbackCount);
@@ -480,11 +480,11 @@ public sealed class AsyncPriorityWorkQueueTests
 
         queue.AddWork("requeued", priority: 1);
         var waitTask = listener.ExpeditedWaitAsync();
-        firstItemStarted.SignalAndWait();
+        firstItemStarted.SignalAndWait(TestContext.Current.CancellationToken);
 
         queue.AddWork("requeued", priority: 1);
         queue.AddWork("unrelated", priority: 0);
-        additionalWorkQueued.SignalAndWait();
+        additionalWorkQueued.SignalAndWait(TestContext.Current.CancellationToken);
         await waitTask;
 
         Assert.Equal(new[] { "unrelated" }, processedWhileFirstItemInFlight);
@@ -623,7 +623,7 @@ public sealed class AsyncPriorityWorkQueueTests
         queue.AddWork(1, priority: 0);
         queue.AddWork(2, priority: 1);
         var waitTask = listener.ExpeditedWaitAsync();
-        callbackStarted.SignalAndWait();
+        callbackStarted.SignalAndWait(TestContext.Current.CancellationToken);
 
         queue.Dispose();
         await waitTask;

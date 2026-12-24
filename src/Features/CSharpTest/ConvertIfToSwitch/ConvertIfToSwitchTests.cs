@@ -48,7 +48,7 @@ public sealed class ConvertIfToSwitchTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestReachableEndPoint()
@@ -80,7 +80,7 @@ public sealed class ConvertIfToSwitchTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public async Task TestMissingOnSubsequentBlock()
@@ -151,7 +151,7 @@ public sealed class ConvertIfToSwitchTests
                     DiagnosticResult.CompilerError("CS0161").WithLocation(0).WithArguments("C.M(int)"),
                 },
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -195,7 +195,7 @@ public sealed class ConvertIfToSwitchTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMultipleCases_01()
@@ -236,7 +236,7 @@ public sealed class ConvertIfToSwitchTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMultipleCases_02_CSharp8()
@@ -273,7 +273,7 @@ public sealed class ConvertIfToSwitchTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp8,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMultipleCases_02_CSharp9()
@@ -310,7 +310,7 @@ public sealed class ConvertIfToSwitchTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestExpressionOrder()
@@ -341,7 +341,7 @@ public sealed class ConvertIfToSwitchTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestConstantExpression()
@@ -374,7 +374,7 @@ public sealed class ConvertIfToSwitchTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public async Task TestMissingOnNonConstantExpression()
@@ -484,7 +484,7 @@ public sealed class ConvertIfToSwitchTests
             """,
             FixedCode = fixedSource,
             LanguageVersion = languageVersion,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [ConditionalFact(typeof(WindowsOnly), Reason = "https://github.com/dotnet/roslyn/issues/83159")]
@@ -743,7 +743,7 @@ public sealed class ConvertIfToSwitchTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public async Task TestMissingOnBreak_01()
@@ -831,7 +831,7 @@ public sealed class ConvertIfToSwitchTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestSubsequentIfStatements_01()
@@ -865,7 +865,7 @@ public sealed class ConvertIfToSwitchTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestSwitchExpression_01()
@@ -898,7 +898,7 @@ public sealed class ConvertIfToSwitchTests
             """,
             CodeActionIndex = 1,
             CodeActionEquivalenceKey = "SwitchExpression",
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestSwitchExpression_02()
@@ -931,7 +931,7 @@ public sealed class ConvertIfToSwitchTests
             """,
             CodeActionIndex = 1,
             CodeActionEquivalenceKey = "SwitchExpression",
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestSubsequentIfStatements_02()
@@ -966,7 +966,7 @@ public sealed class ConvertIfToSwitchTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public async Task TestSubsequentIfStatements_03()
@@ -1030,7 +1030,7 @@ public sealed class ConvertIfToSwitchTests
                     DiagnosticResult.CompilerError("CS0161").WithLocation(0).WithArguments("C.M(int?)"),
                 },
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -1066,7 +1066,7 @@ public sealed class ConvertIfToSwitchTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestSubsequentIfStatements_05()
@@ -1101,7 +1101,7 @@ public sealed class ConvertIfToSwitchTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestSubsequentIfStatements_06()
@@ -1148,7 +1148,7 @@ public sealed class ConvertIfToSwitchTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestSubsequentIfStatements_07()
@@ -1213,7 +1213,7 @@ public sealed class ConvertIfToSwitchTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/21109")]
     public async Task TestTrivia1()
@@ -1294,7 +1294,7 @@ public sealed class ConvertIfToSwitchTests
                     DiagnosticResult.CompilerError("CS0103").WithLocation(3).WithArguments("Console"),
                 },
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/21101")]
@@ -1328,7 +1328,7 @@ public sealed class ConvertIfToSwitchTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/21360")]
     public Task TestCompoundLogicalAnd1_CSharp8()
@@ -1362,7 +1362,7 @@ public sealed class ConvertIfToSwitchTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp8,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/21360")]
     public async Task TestCompoundLogicalAnd1_CSharp9()
@@ -1408,7 +1408,7 @@ public sealed class ConvertIfToSwitchTests
                 },
             },
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/21360")]
@@ -1443,7 +1443,7 @@ public sealed class ConvertIfToSwitchTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp8,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/21360")]
     public async Task TestCompoundLogicalAnd2_CSharp9()
@@ -1489,7 +1489,7 @@ public sealed class ConvertIfToSwitchTests
                 },
             },
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/21360")]
@@ -1524,7 +1524,7 @@ public sealed class ConvertIfToSwitchTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp8,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/21360")]
     public async Task TestCompoundLogicalAnd3_CSharp9()
@@ -1570,7 +1570,7 @@ public sealed class ConvertIfToSwitchTests
                 },
             },
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/21360")]
@@ -1605,7 +1605,7 @@ public sealed class ConvertIfToSwitchTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp8,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/21360")]
     public async Task TestCompoundLogicalAnd4_CSharp9()
@@ -1651,7 +1651,7 @@ public sealed class ConvertIfToSwitchTests
                 },
             },
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/21360")]
@@ -1685,7 +1685,7 @@ public sealed class ConvertIfToSwitchTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/21360")]
     public Task TestCompoundLogicalAnd6()
@@ -1718,7 +1718,7 @@ public sealed class ConvertIfToSwitchTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/21360")]
     public Task TestCompoundLogicalAnd7()
@@ -1751,7 +1751,7 @@ public sealed class ConvertIfToSwitchTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/21360")]
     public Task TestCompoundLogicalAnd8()
@@ -1784,7 +1784,7 @@ public sealed class ConvertIfToSwitchTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/21360")]
     public Task TestCompoundLogicalAnd9()
@@ -1817,7 +1817,7 @@ public sealed class ConvertIfToSwitchTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/21360")]
     public Task TestCompoundLogicalAnd10()
@@ -1850,7 +1850,7 @@ public sealed class ConvertIfToSwitchTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/21360")]
     public Task TestCompoundLogicalAnd11()
@@ -1883,7 +1883,7 @@ public sealed class ConvertIfToSwitchTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/21360")]
     public Task TestCompoundLogicalAnd12()
@@ -1916,7 +1916,7 @@ public sealed class ConvertIfToSwitchTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/21360")]
     public Task TestCompoundLogicalAnd13()
@@ -1949,7 +1949,7 @@ public sealed class ConvertIfToSwitchTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/21360")]
     public Task TestCompoundLogicalAnd14()
@@ -1982,7 +1982,7 @@ public sealed class ConvertIfToSwitchTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/21360")]
     public Task TestCompoundLogicalAnd15()
@@ -2015,7 +2015,7 @@ public sealed class ConvertIfToSwitchTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/21360")]
     public Task TestCompoundLogicalAnd16()
@@ -2048,7 +2048,7 @@ public sealed class ConvertIfToSwitchTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/37035")]
     public Task TestComplexExpression_02()
@@ -2106,7 +2106,7 @@ public sealed class ConvertIfToSwitchTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp8,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/42368")]
     public Task TestRange_CSharp9()
@@ -2144,7 +2144,7 @@ public sealed class ConvertIfToSwitchTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/42368")]
     public Task TestComparison_CSharp8()
@@ -2163,7 +2163,7 @@ public sealed class ConvertIfToSwitchTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp8,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/42368")]
     public Task TestComparison_CSharp9()
@@ -2196,7 +2196,7 @@ public sealed class ConvertIfToSwitchTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/42368")]
     public async Task TestComparison_SwitchExpression_CSharp9()
@@ -2246,7 +2246,7 @@ public sealed class ConvertIfToSwitchTests
             LanguageVersion = LanguageVersion.CSharp9,
             CodeActionIndex = 1,
             CodeActionEquivalenceKey = "SwitchExpression",
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/42368")]
@@ -2266,7 +2266,7 @@ public sealed class ConvertIfToSwitchTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp8,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/42368")]
     public async Task TestComplexIf_CSharp9()
@@ -2315,7 +2315,7 @@ public sealed class ConvertIfToSwitchTests
                 },
             },
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/42368")]
@@ -2349,7 +2349,7 @@ public sealed class ConvertIfToSwitchTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInequality()
@@ -2382,7 +2382,7 @@ public sealed class ConvertIfToSwitchTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/44278")]
     public async Task TestTopLevelStatement()
@@ -2431,7 +2431,7 @@ public sealed class ConvertIfToSwitchTests
             // /0/Test0.cs(2,1): error CS8805: Program using top-level statements must be an executable.
             DiagnosticResult.CompilerError("CS8805").WithSpan(1, 1, 1, 19));
 
-        await test.RunAsync();
+        await test.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/46863")]
@@ -2481,7 +2481,7 @@ public sealed class ConvertIfToSwitchTests
                 void DoB() { }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMissingOnImplicitCastInRelationalPattern()
@@ -2498,7 +2498,7 @@ public sealed class ConvertIfToSwitchTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMissingExpressionOnImplicitCastInRelationalPattern()
@@ -2517,7 +2517,7 @@ public sealed class ConvertIfToSwitchTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMissingOnImplicitCastInRangePattern()
@@ -2534,7 +2534,7 @@ public sealed class ConvertIfToSwitchTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMissingOnImplicitCastInConstantPattern()
@@ -2551,7 +2551,7 @@ public sealed class ConvertIfToSwitchTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestExplicitCastInConstantPattern()
@@ -2583,7 +2583,7 @@ public sealed class ConvertIfToSwitchTests
             }
             """,
             LanguageVersion = LanguageVersion.CSharp9,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/41131")]
     public Task MoveTriviaFromElse1()
@@ -2637,7 +2637,7 @@ public sealed class ConvertIfToSwitchTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/41131")]
     public Task MoveTriviaFromElse2()
@@ -2693,7 +2693,7 @@ public sealed class ConvertIfToSwitchTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/71295")]
     public Task TestCodeAfterElseIf()
@@ -2740,7 +2740,7 @@ public sealed class ConvertIfToSwitchTests
                 }
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/81052")]
     public Task TestPatternWithWhenClause()
@@ -2793,7 +2793,7 @@ public sealed class ConvertIfToSwitchTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/81714")]
     public Task TestNullableBool()
@@ -2804,5 +2804,5 @@ public sealed class ConvertIfToSwitchTests
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
             TestState = { OutputKind = OutputKind.ConsoleApplication }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 }

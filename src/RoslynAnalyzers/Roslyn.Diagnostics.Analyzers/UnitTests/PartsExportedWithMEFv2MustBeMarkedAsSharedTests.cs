@@ -100,7 +100,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                     },
                 },
                 ReferenceAssemblies = ReferenceAssemblies.Default,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
 
             await new VerifyVB.Test
             {
@@ -121,7 +121,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
                     },
                 },
                 ReferenceAssemblies = ReferenceAssemblies.Default,
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         #endregion

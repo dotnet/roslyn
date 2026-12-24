@@ -31,7 +31,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp11,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInCSharp12()
@@ -50,7 +50,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestSingleLine_TrailingComma()
@@ -69,7 +69,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestSingleLine_Trivia()
@@ -88,7 +88,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMultiLine()
@@ -111,7 +111,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMultiLine_TrailingComma()
@@ -134,7 +134,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestEmpty1()
@@ -153,7 +153,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestEmpty2()
@@ -172,7 +172,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotWithIncompatibleExplicitArrays_Strict()
@@ -189,7 +189,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 [*]
                 dotnet_style_prefer_collection_expression=when_types_exactly_match
                 """
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotWithIncompatibleExplicitArrays()
@@ -208,7 +208,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithCompatibleExplicitArrays1()
@@ -227,7 +227,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithCompatibleExplicitArrays2()
@@ -252,7 +252,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithCompatibleExplicitArrays_Empty()
@@ -271,7 +271,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithCompatibleExplicitArrays_TrailingComma()
@@ -290,7 +290,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithExplicitArray_ExplicitSize()
@@ -309,7 +309,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithExplicitArray_MultiDimensionalArray_ExplicitSizes1()
@@ -322,7 +322,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithExplicitArray_MultiDimensionalArray_ExplicitSizes2()
@@ -335,7 +335,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithExplicitArray_MultiDimensionalArray_ImplicitSizes1()
@@ -348,7 +348,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotWithIncompatibleImplicitArrays()
@@ -367,7 +367,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotWithIncompatibleImplicitArrays_Strict()
@@ -384,7 +384,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 [*]
                 dotnet_style_prefer_collection_expression=when_types_exactly_match
                 """
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithCompatibleImplicitArrays1()
@@ -403,7 +403,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithCompatibleImplicitArrays2()
@@ -428,7 +428,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMissingOnEmptyImplicitArray()
@@ -441,7 +441,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestWithCompatibleImplicitArrays_TrailingComma()
@@ -460,7 +460,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory, CombinatorialData]
     public Task TestNotWithVar_ExplicitArrayType(
@@ -477,7 +477,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory, CombinatorialData]
     public Task TestNotWithVar_ExplicitArrayType2(
@@ -494,7 +494,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory, CombinatorialData]
     public Task TestNotWithVar_ImplicitArrayType(
@@ -511,7 +511,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory, CombinatorialData]
     public Task TestNotWithVar_ImplicitArrayType2(
@@ -528,7 +528,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotWithExtension()
@@ -547,7 +547,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net70,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestTargetTypedToField()
@@ -566,7 +566,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestTargetTypedToProperty()
@@ -585,7 +585,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestTargetTypedToComplexCast()
@@ -610,7 +610,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestTargetTypedToComplexCast2()
@@ -626,7 +626,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotWithNaturalType1()
@@ -642,7 +642,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotWithNaturalType2()
@@ -658,7 +658,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotTargetTypedWithIdentifierCast()
@@ -676,7 +676,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestTargetTypedInConditional1()
@@ -701,7 +701,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestTargetTypedInConditional2()
@@ -726,7 +726,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestTargetTypedInConditional3()
@@ -751,7 +751,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotTargetTypedInConditional4()
@@ -767,7 +767,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestTargetTypedInSwitchExpressionArm1()
@@ -792,7 +792,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestTargetTypedInSwitchExpressionArm2()
@@ -817,7 +817,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestTargetTypedInSwitchExpressionArm3()
@@ -842,7 +842,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotTargetTypedInSwitchExpressionArm4()
@@ -858,7 +858,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotTargetTypedInitializer1()
@@ -874,7 +874,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestTargetTypedInitializer2()
@@ -899,7 +899,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestTargetTypedInitializer3()
@@ -924,7 +924,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestTargetTypedInitializer4()
@@ -940,7 +940,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestTargetTypedInitializer5()
@@ -966,7 +966,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             NumberOfFixAllIterations = 2,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestTargetTypedArgument1()
@@ -995,7 +995,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/72337")]
     public Task TestTargetTypedArgumentPrimaryConstructor1()
@@ -1010,7 +1010,7 @@ public sealed class UseCollectionExpressionForArrayTests
                         class C2() : C([1, 2, 3]);
                         """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotTargetTypedArgument2()
@@ -1030,7 +1030,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestTargetTypedAttributeArgument1()
@@ -1059,7 +1059,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNonTargetTypedAttributeArgument1()
@@ -1077,7 +1077,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNonTargetTypedAttributeArgument2()
@@ -1095,7 +1095,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNonTargetTypedAttributeArgument3()
@@ -1113,7 +1113,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestTargetTypedReturn1()
@@ -1138,7 +1138,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestAssignment1()
@@ -1163,7 +1163,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestAssignment2()
@@ -1198,7 +1198,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestCoalesce1()
@@ -1223,7 +1223,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNotWithLinqLet()
@@ -1244,7 +1244,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInitializerFormatting1()
@@ -1263,7 +1263,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInitializerFormatting2()
@@ -1284,7 +1284,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInitializerFormatting3()
@@ -1307,7 +1307,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInitializerFormatting4()
@@ -1332,7 +1332,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInitializerFormatting5()
@@ -1353,7 +1353,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInitializerFormatting6()
@@ -1376,7 +1376,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInitializerFormatting7()
@@ -1401,7 +1401,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInitializerFormatting8()
@@ -1428,7 +1428,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInitializerFormatting1_Explicit()
@@ -1447,7 +1447,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInitializerFormatting2_Explicit()
@@ -1468,7 +1468,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInitializerFormatting3_Explicit()
@@ -1491,7 +1491,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInitializerFormatting4_Explicit()
@@ -1516,7 +1516,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInitializerFormatting5_Explicit()
@@ -1542,7 +1542,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInitializerFormatting6_Explicit()
@@ -1567,7 +1567,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInitializerFormatting7_Explicit()
@@ -1593,7 +1593,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInitializerFormatting8_Explicit()
@@ -1618,7 +1618,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInitializerFormatting9_Explicit()
@@ -1641,7 +1641,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInitializerFormatting10_Explicit()
@@ -1669,7 +1669,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInitializerFormatting1_Implicit()
@@ -1688,7 +1688,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInitializerFormatting2_Implicit()
@@ -1709,7 +1709,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInitializerFormatting3_Implicit()
@@ -1732,7 +1732,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInitializerFormatting4_Implicit()
@@ -1757,7 +1757,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInitializerFormatting5_Implicit()
@@ -1783,7 +1783,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInitializerFormatting6_Implicit()
@@ -1808,7 +1808,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInitializerFormatting7_Implicit()
@@ -1834,7 +1834,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInitializerFormatting8_Implicit()
@@ -1859,7 +1859,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInitializerFormatting9_Implicit()
@@ -1882,7 +1882,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestInitializerFormatting10_Implicit()
@@ -1910,7 +1910,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNoMultiLineEvenWhenLongIfAllElementsAlreadyPresent()
@@ -1959,7 +1959,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNoInitializer_MultiLine1()
@@ -1994,7 +1994,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNoInitializer_MultiLine2()
@@ -2033,7 +2033,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNoInitializer_ZeroSize()
@@ -2062,7 +2062,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNoInitializer_NotEnoughFollowingStatements()
@@ -2080,7 +2080,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNoInitializer_WrongFollowingStatement()
@@ -2099,7 +2099,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNoInitializer_NotLocalStatementInitializer()
@@ -2120,7 +2120,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNoInitializer_ExpressionStatementNotAssignment()
@@ -2139,7 +2139,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNoInitializer_AssignmentNotElementAccess()
@@ -2158,7 +2158,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNoInitializer_ElementAccessNotToIdentifier()
@@ -2179,7 +2179,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNoInitializer_IdentifierNotEqualToVariableName()
@@ -2200,7 +2200,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNoInitializer_ArgumentNotConstant()
@@ -2219,7 +2219,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNoInitializer_ConstantArgumentNotCorrect1()
@@ -2238,7 +2238,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNoInitializer_ConstantArgumentNotCorrect2()
@@ -2258,7 +2258,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNoInitializer_OneElement()
@@ -2288,7 +2288,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNoInitializer_OneElement_MultipleFollowingStatements()
@@ -2320,7 +2320,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNoInitializer_TwoElement2()
@@ -2351,7 +2351,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNoInitializer_TwoElement2_Constant()
@@ -2384,7 +2384,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNoInitializer_TwoElement2_SecondWrongIndex()
@@ -2404,7 +2404,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNoInitializer_TwoElement2_SecondNonConstant()
@@ -2425,7 +2425,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNoInitializer_TwoElement2_SecondWrongDestination()
@@ -2448,7 +2448,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNoInitializer_TwoElement_TwoDimensional1()
@@ -2479,7 +2479,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNoInitializer_TwoElement_TwoDimensional2()
@@ -2510,7 +2510,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNoInitializer_TwoElement_TwoDimensional2_Trivia1()
@@ -2548,7 +2548,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNoInitializer_TwoElement_TwoDimensional2_Trivia2()
@@ -2591,7 +2591,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestGlobalStatement1()
@@ -2608,7 +2608,7 @@ public sealed class UseCollectionExpressionForArrayTests
             {
                 OutputKind = OutputKind.ConsoleApplication,
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestGlobalStatement2()
@@ -2635,7 +2635,7 @@ public sealed class UseCollectionExpressionForArrayTests
             {
                 OutputKind = OutputKind.ConsoleApplication,
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory]
     [InlineData("\n")]
@@ -2664,7 +2664,7 @@ public sealed class UseCollectionExpressionForArrayTests
             {
                 OutputKind = OutputKind.ConsoleApplication,
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     public static readonly IEnumerable<object[]> EmptyOrConstantsOnly = new object[][]
     {
@@ -2704,7 +2704,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestForSpanField2()
@@ -2725,7 +2725,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory, MemberData(nameof(EmptyOrConstantsOnly))]
     public Task TestForSpanProperty1(string expression, string expected)
@@ -2753,7 +2753,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory, MemberData(nameof(EmptyOrConstantsOnly))]
     public Task TestForSpanProperty2(string expression, string expected)
@@ -2781,7 +2781,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory, MemberData(nameof(EmptyOrConstantsOnly))]
     public Task TestForSpanProperty3(string expression, string expected)
@@ -2809,7 +2809,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestForSpanProperty4()
@@ -2828,7 +2828,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory, MemberData(nameof(EmptyOrConstantsOnly))]
     public Task TestForMethodReturn(string expression, string expected)
@@ -2856,7 +2856,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestForSpanMethodReturn2()
@@ -2875,7 +2875,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory, MemberData(nameof(EmptyOrConstantsOnly))]
     public Task TestForMethodLocal1(string expression, string expected)
@@ -2909,7 +2909,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory, MemberData(nameof(EmptyOrConstantsOnly))]
     public Task TestForArgument(string expression, string expected)
@@ -2947,7 +2947,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestLocalSpan1()
@@ -2981,7 +2981,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestLocalSpan2()
@@ -3017,7 +3017,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestLocalSpan3()
@@ -3059,7 +3059,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestLocalSpan4()
@@ -3095,7 +3095,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestLocalSpan5()
@@ -3135,7 +3135,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestLocalSpan6()
@@ -3175,7 +3175,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestLocalSpan7()
@@ -3211,7 +3211,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestLocalSpan7_A()
@@ -3247,7 +3247,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestLocalSpan8()
@@ -3287,7 +3287,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestLocalSpan9()
@@ -3327,7 +3327,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestLocalSpan9_A()
@@ -3363,7 +3363,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestLocalSpan10()
@@ -3399,7 +3399,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestLocalSpan11()
@@ -3435,7 +3435,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestLocalSpan12()
@@ -3457,7 +3457,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestLocalSpan13()
@@ -3478,7 +3478,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestLocalSpan13_A()
@@ -3497,7 +3497,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestLocalSpan14()
@@ -3520,7 +3520,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestLocalSpan14_A()
@@ -3541,7 +3541,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestLocalSpan15()
@@ -3564,7 +3564,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestLocalSpan15_A()
@@ -3585,7 +3585,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestLocalSpan16()
@@ -3607,7 +3607,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestLocalSpan17()
@@ -3629,7 +3629,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestLocalSpan18()
@@ -3652,7 +3652,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestLocalSpan19()
@@ -3675,7 +3675,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestLocalSpan20()
@@ -3700,7 +3700,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestLocalSpan21()
@@ -3725,7 +3725,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestLocalSpan21_A()
@@ -3750,7 +3750,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestLocalSpan22()
@@ -3792,7 +3792,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestLocalSpan23()
@@ -3832,7 +3832,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestLocalSpan24()
@@ -3874,7 +3874,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestFixAllConditionalExpression1()
@@ -3909,7 +3909,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestFixAllConditionalExpression2()
@@ -3944,7 +3944,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestSelfReference()
@@ -3963,7 +3963,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/71012")]
     public Task TestInLambda()
@@ -3998,7 +3998,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/71012")]
     public Task TestNotInLambda1()
@@ -4019,7 +4019,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/71012")]
     public Task TestNotInExpressionTree()
@@ -4040,7 +4040,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/70998")]
     public Task ForMismatchedTupleNames1()
@@ -4070,7 +4070,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/70998")]
     public Task ForMismatchedTupleNames2()
@@ -4094,7 +4094,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/70816")]
     public Task NotWithInvalidNumericInference()
@@ -4114,7 +4114,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestFixAllImplicitArray1()
@@ -4152,7 +4152,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/70996")]
     public Task TestInterfaceOn()
@@ -4187,7 +4187,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/70996")]
     public Task TestInterfaceOn_ReadWriteDestination()
@@ -4222,7 +4222,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/70996")]
     public Task TestInterfaceOff()
@@ -4247,7 +4247,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 [*]
                 dotnet_style_prefer_collection_expression=when_types_exactly_match
                 """
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory, CombinatorialData, WorkItem("https://github.com/dotnet/roslyn/issues/71522")]
     public Task TestTargetTypedConditional1(
@@ -4287,7 +4287,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory, CombinatorialData, WorkItem("https://github.com/dotnet/roslyn/issues/71522")]
     public Task TestTargetTypedConditional2(
@@ -4320,7 +4320,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             TestState = { OutputKind = OutputKind.ConsoleApplication }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory, CombinatorialData, WorkItem("https://github.com/dotnet/roslyn/issues/71522")]
     public Task TestTargetTypedConditional3(
@@ -4374,7 +4374,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             TestState = { OutputKind = OutputKind.ConsoleApplication }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNullableArrays1()
@@ -4443,7 +4443,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMultiDimensionalArray1()
@@ -4480,7 +4480,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMultiDimensionalArray1_Strict()
@@ -4506,7 +4506,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 [*]
                 dotnet_style_prefer_collection_expression=when_types_exactly_match
                 """
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMultiDimensionalArray2()
@@ -4558,7 +4558,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMultiDimensionalArray2_Strict()
@@ -4584,7 +4584,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 [*]
                 dotnet_style_prefer_collection_expression=when_types_exactly_match
                 """
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMultiDimensionalArray3()
@@ -4621,7 +4621,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMultiDimensionalArray3_Strict()
@@ -4647,7 +4647,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 [*]
                 dotnet_style_prefer_collection_expression=when_types_exactly_match
                 """
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMultiDimensionalArray4()
@@ -4684,7 +4684,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMultiDimensionalArray4_Strict()
@@ -4710,7 +4710,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 [*]
                 dotnet_style_prefer_collection_expression=when_types_exactly_match
                 """
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMultiDimensionalArray5()
@@ -4762,7 +4762,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestMultiDimensionalArray6()
@@ -4814,7 +4814,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestArray1()
@@ -4835,7 +4835,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestArray2()
@@ -4856,7 +4856,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/72640")]
     public Task TestDynamic1()
@@ -4877,7 +4877,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/72640")]
     public Task TestDynamic2()
@@ -4898,7 +4898,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/72640")]
     public Task TestDynamic3()
@@ -4919,7 +4919,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/72640")]
     public Task TestDynamic4()
@@ -4940,7 +4940,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/72640")]
     public Task TestDynamic5()
@@ -4961,7 +4961,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/72640")]
     public Task TestDynamic6()
@@ -4986,7 +4986,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/72640")]
     public Task TestDynamic7()
@@ -5011,7 +5011,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/73740")]
     public Task PreservesTrailingTriviaAfterInitializer1()
@@ -5033,7 +5033,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/73740")]
     public Task PreservesTrailingTriviaAfterInitializer2()
@@ -5054,7 +5054,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/73740")]
     public Task PreservesTrailingTriviaAfterInitializer3()
@@ -5093,7 +5093,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/73740")]
     public Task PreservesTrailingTriviaAfterInitializer4()
@@ -5114,7 +5114,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/73740")]
     public Task PreservesTrailingTriviaAfterInitializer5()
@@ -5135,7 +5135,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/73740")]
     public Task PreservesTrailingTriviaAfterInitializer6()
@@ -5156,7 +5156,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/73740")]
     public Task PreservesTrailingTriviaAfterInitializer7()
@@ -5176,7 +5176,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/73740")]
     public Task PreservesTrailingTriviaAfterInitializer8()
@@ -5198,7 +5198,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/73740")]
     public Task PreservesTrailingTriviaAfterInitializer9()
@@ -5219,7 +5219,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/73740")]
     public Task PreservesTrailingTriviaAfterInitializer10()
@@ -5258,7 +5258,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/73740")]
     public Task PreservesTrailingTriviaAfterInitializer11()
@@ -5279,7 +5279,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/73740")]
     public Task PreservesTrailingTriviaAfterInitializer12()
@@ -5300,7 +5300,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/73740")]
     public Task PreservesTrailingTriviaAfterInitializer14()
@@ -5335,7 +5335,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory, CombinatorialData, WorkItem("https://github.com/dotnet/roslyn/issues/74931")]
     public Task AllowSwitchToReadOnlySpanCSharp12(bool implicitType, bool whenTypesLooselyMatch)
@@ -5375,7 +5375,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory, CombinatorialData, WorkItem("https://github.com/dotnet/roslyn/issues/74931")]
     public Task AllowSwitchToReadOnlySpanCSharp13(bool implicitType, bool whenTypesLooselyMatch)
@@ -5415,7 +5415,7 @@ public sealed class UseCollectionExpressionForArrayTests
                 """,
             LanguageVersion = LanguageVersion.CSharp13,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Theory, CombinatorialData, WorkItem("https://github.com/dotnet/roslyn/issues/74931")]
     public Task AllowSwitchToReadOnlySpanGeneric1(bool implicitType, bool whenTypesLooselyMatch)
@@ -5455,5 +5455,5 @@ public sealed class UseCollectionExpressionForArrayTests
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 }

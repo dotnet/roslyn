@@ -24,8 +24,8 @@ public sealed partial class SyntaxNodeTests : TestBase
     public async Task TestReplaceOneNodeAsync()
     {
         var text = @"public class C { public int X; }";
-        var tree = SyntaxFactory.ParseSyntaxTree(text);
-        var root = tree.GetRoot();
+        var tree = SyntaxFactory.ParseSyntaxTree(text, cancellationToken: TestContext.Current.CancellationToken);
+        var root = tree.GetRoot(TestContext.Current.CancellationToken);
 
         var node = root.DescendantNodes().OfType<VariableDeclaratorSyntax>().Single();
         var newRoot = await root.ReplaceNodesAsync([node], async (o, n, c) =>
@@ -43,8 +43,8 @@ public sealed partial class SyntaxNodeTests : TestBase
     public async Task TestReplaceNestedNodesAsync()
     {
         var text = @"public class C { public int X; }";
-        var tree = SyntaxFactory.ParseSyntaxTree(text);
-        var root = tree.GetRoot();
+        var tree = SyntaxFactory.ParseSyntaxTree(text, cancellationToken: TestContext.Current.CancellationToken);
+        var root = tree.GetRoot(TestContext.Current.CancellationToken);
 
         var nodes = root.DescendantNodes().Where(n => n is VariableDeclaratorSyntax or ClassDeclarationSyntax).ToList();
         var computations = 0;
@@ -87,7 +87,7 @@ public sealed partial class SyntaxNodeTests : TestBase
         var doc = sol.GetDocument(did);
 
         // find initial nodes of interest
-        var root = await doc.GetSyntaxRootAsync();
+        var root = await doc.GetSyntaxRootAsync(TestContext.Current.CancellationToken);
         var classDecl = root.DescendantNodes().OfType<ClassDeclarationSyntax>().First();
         var methodDecl = classDecl.DescendantNodes().OfType<MethodDeclarationSyntax>().First();
 
@@ -112,7 +112,7 @@ public sealed partial class SyntaxNodeTests : TestBase
         doc = doc.WithSyntaxRoot(trackedRoot);
 
         // re-get root of new document
-        var root2 = await doc.GetSyntaxRootAsync();
+        var root2 = await doc.GetSyntaxRootAsync(TestContext.Current.CancellationToken);
         Assert.NotEqual(trackedRoot, root2);
 
         // we can still find the tracked node in the new document

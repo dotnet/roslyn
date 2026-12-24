@@ -56,9 +56,9 @@ public class MetadataAttributeTargetExtensionTest
 
         extension.WriteRazorCompiledItemAttribute(context, node);
 
-        var tree = CSharpSyntaxTree.ParseText(context.CodeWriter.GetText());
-        Assert.Empty(tree.GetDiagnostics());
-        var attribute = Assert.Single(Assert.Single(((CompilationUnitSyntax)tree.GetRoot()).AttributeLists).Attributes);
+        var tree = CSharpSyntaxTree.ParseText(context.CodeWriter.GetText(), cancellationToken: TestContext.Current.CancellationToken);
+        Assert.Empty(tree.GetDiagnostics(TestContext.Current.CancellationToken));
+        var attribute = Assert.Single(Assert.Single(((CompilationUnitSyntax)tree.GetRoot(TestContext.Current.CancellationToken)).AttributeLists).Attributes);
         Assert.Equal(node.Kind, Assert.IsType<LiteralExpressionSyntax>(attribute.ArgumentList.Arguments[1].Expression).Token.ValueText);
         Assert.Equal(node.Identifier, Assert.IsType<LiteralExpressionSyntax>(attribute.ArgumentList.Arguments[2].Expression).Token.ValueText);
     }
@@ -106,9 +106,9 @@ public class MetadataAttributeTargetExtensionTest
 
         extension.WriteRazorSourceChecksumAttribute(context, node);
 
-        var tree = CSharpSyntaxTree.ParseText(context.CodeWriter.GetText().ToString() + "class C {}");
-        Assert.Empty(tree.GetDiagnostics());
-        var declaration = Assert.IsType<ClassDeclarationSyntax>(Assert.Single(((CompilationUnitSyntax)tree.GetRoot()).Members));
+        var tree = CSharpSyntaxTree.ParseText(context.CodeWriter.GetText().ToString() + "class C {}", cancellationToken: TestContext.Current.CancellationToken);
+        Assert.Empty(tree.GetDiagnostics(TestContext.Current.CancellationToken));
+        var declaration = Assert.IsType<ClassDeclarationSyntax>(Assert.Single(((CompilationUnitSyntax)tree.GetRoot(TestContext.Current.CancellationToken)).Members));
         var attribute = Assert.Single(Assert.Single(declaration.AttributeLists).Attributes);
         Assert.Equal(node.Identifier, Assert.IsType<LiteralExpressionSyntax>(attribute.ArgumentList.Arguments[2].Expression).Token.ValueText);
     }

@@ -90,7 +90,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
             {
                 LanguageVersion = LanguageVersion.CSharp8,
                 TestState = { Sources = { code, NonDefaultableAttribute } },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Theory]
@@ -120,7 +120,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
             {
                 LanguageVersion = LanguageVersion.CSharp8,
                 TestState = { Sources = { code, NonDefaultableAttribute } },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Theory]
@@ -147,7 +147,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
             {
                 LanguageVersion = LanguageVersion.CSharp8,
                 TestState = { Sources = { code, NonDefaultableAttribute } },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Theory]
@@ -174,7 +174,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
             {
                 LanguageVersion = LanguageVersion.CSharp8,
                 TestState = { Sources = { code, NonDefaultableAttribute } },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Theory]
@@ -199,7 +199,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
             {
                 LanguageVersion = LanguageVersion.CSharp8,
                 TestState = { Sources = { code, NonDefaultableAttribute } },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Theory]
@@ -224,7 +224,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
             {
                 LanguageVersion = LanguageVersion.CSharp8,
                 TestState = { Sources = { code, NonDefaultableAttribute } },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Theory]
@@ -249,7 +249,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
             {
                 LanguageVersion = LanguageVersion.CSharp8,
                 TestState = { Sources = { code, NonDefaultableAttribute } },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Theory]
@@ -278,7 +278,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
             {
                 LanguageVersion = LanguageVersion.CSharp8,
                 TestState = { Sources = { code, NonDefaultableAttribute } },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Theory]
@@ -307,7 +307,7 @@ namespace Roslyn.Diagnostics.Analyzers.UnitTests
             {
                 LanguageVersion = LanguageVersion.CSharp8,
                 TestState = { Sources = { code, NonDefaultableAttribute } },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
     }
 }

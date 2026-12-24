@@ -355,7 +355,7 @@ public sealed partial class UseCollectionInitializerTests_CollectionExpression
                 [*]
                 dotnet_style_prefer_collection_expression=when_types_exactly_match
                 """
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestOnVariableDeclarator()
@@ -754,7 +754,7 @@ public sealed partial class UseCollectionInitializerTests_CollectionExpression
                 [*]
                 dotnet_style_prefer_collection_expression=when_types_exactly_match
                 """
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/73879")]
     public Task TestOnVariableDeclaratorDifferentType_Interface_ExactlyMatch_ReadOnlyInterface()
@@ -777,7 +777,7 @@ public sealed partial class UseCollectionInitializerTests_CollectionExpression
                 [*]
                 dotnet_style_prefer_collection_expression=when_types_exactly_match
                 """
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestOnVariableDeclarator_Foreach1()
@@ -1827,7 +1827,7 @@ public sealed partial class UseCollectionInitializerTests_CollectionExpression
             }
             """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestTrivia1()
@@ -4127,7 +4127,7 @@ public sealed partial class UseCollectionInitializerTests_CollectionExpression
                 }
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestCapacity1()
@@ -5030,7 +5030,7 @@ public sealed partial class UseCollectionInitializerTests_CollectionExpression
             {
                 OutputKind = OutputKind.DynamicallyLinkedLibrary,
             },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/71607")]
     public Task TestAddRangeOfCollectionExpression1()
@@ -5065,7 +5065,7 @@ public sealed partial class UseCollectionInitializerTests_CollectionExpression
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/71607")]
     public Task TestAddRangeOfCollectionExpression2()
@@ -5100,7 +5100,7 @@ public sealed partial class UseCollectionInitializerTests_CollectionExpression
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/72169")]
     public Task TestInValueTuple1()
@@ -5132,7 +5132,7 @@ public sealed partial class UseCollectionInitializerTests_CollectionExpression
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/72169")]
     public Task TestInValueTuple2()
@@ -5164,7 +5164,7 @@ public sealed partial class UseCollectionInitializerTests_CollectionExpression
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/72169")]
     public Task TestInValueTuple3()
@@ -5196,7 +5196,7 @@ public sealed partial class UseCollectionInitializerTests_CollectionExpression
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/72169")]
     public Task TestInValueTuple4()
@@ -5238,7 +5238,7 @@ public sealed partial class UseCollectionInitializerTests_CollectionExpression
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/72169")]
     public Task TestInValueTuple5()
@@ -5270,7 +5270,7 @@ public sealed partial class UseCollectionInitializerTests_CollectionExpression
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/72169")]
     public Task TestInValueTuple6()
@@ -5302,7 +5302,7 @@ public sealed partial class UseCollectionInitializerTests_CollectionExpression
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/72169")]
     public Task TestInValueTuple7()
@@ -5344,7 +5344,7 @@ public sealed partial class UseCollectionInitializerTests_CollectionExpression
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/72701")]
     public Task TestNotWithObservableCollection1()
@@ -5366,7 +5366,7 @@ public sealed partial class UseCollectionInitializerTests_CollectionExpression
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/72701")]
     public Task TestNotWithObservableCollection2()
@@ -5402,7 +5402,7 @@ public sealed partial class UseCollectionInitializerTests_CollectionExpression
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/72699")]
     public Task TestObjectCreationArgument1()
@@ -5434,7 +5434,7 @@ public sealed partial class UseCollectionInitializerTests_CollectionExpression
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/72699")]
     public Task TestObjectCreationArgument2()
@@ -5466,7 +5466,7 @@ public sealed partial class UseCollectionInitializerTests_CollectionExpression
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/73362")]
     public Task TestWithOverloadResolution1()
@@ -5518,7 +5518,7 @@ public sealed partial class UseCollectionInitializerTests_CollectionExpression
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/75894")]
     public Task TestNotOnDictionaryConstructor()
@@ -5538,7 +5538,7 @@ public sealed partial class UseCollectionInitializerTests_CollectionExpression
                 """,
             LanguageVersion = LanguageVersion.CSharp13,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net90,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/76092")]
     public Task TestNotOnSetAssignedToNonSet()
@@ -5557,7 +5557,7 @@ public sealed partial class UseCollectionInitializerTests_CollectionExpression
                 """,
             LanguageVersion = LanguageVersion.CSharp13,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net90,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/76092")]
     public Task TestOnSetAssignedToSet()
@@ -5587,7 +5587,7 @@ public sealed partial class UseCollectionInitializerTests_CollectionExpression
                 """,
             LanguageVersion = LanguageVersion.CSharp13,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net90,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/76683")]
     public Task TestNotOnStack()
@@ -5608,7 +5608,7 @@ public sealed partial class UseCollectionInitializerTests_CollectionExpression
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/77962")]
     public Task TestNotOnBindingList()
@@ -5627,7 +5627,7 @@ public sealed partial class UseCollectionInitializerTests_CollectionExpression
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/79156")]
     public Task TestNotWithConstructorArgNotValidAsAddArgument()
@@ -5652,7 +5652,7 @@ public sealed partial class UseCollectionInitializerTests_CollectionExpression
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
             TestState = { OutputKind = OutputKind.ConsoleApplication },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/79156")]
     public Task TestWithConstructorArgValidAsAddArgument()
@@ -5713,7 +5713,7 @@ public sealed partial class UseCollectionInitializerTests_CollectionExpression
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
             TestState = { OutputKind = OutputKind.ConsoleApplication },
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/80471")]
     public Task TestNeedForCast1()
@@ -5756,7 +5756,7 @@ public sealed partial class UseCollectionInitializerTests_CollectionExpression
                 """,
             LanguageVersion = LanguageVersion.CSharp12,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/70099")]
     public Task TestNotInCollectionBuilderMethod()
@@ -5894,7 +5894,7 @@ public sealed partial class UseCollectionInitializerTests_CollectionExpression
                 """,
             LanguageVersion = LanguageVersion.CSharp15,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/72699")]
     public Task TestObjectCreationArgument2_CSharp15()
@@ -5926,7 +5926,7 @@ public sealed partial class UseCollectionInitializerTests_CollectionExpression
                 """,
             LanguageVersion = LanguageVersion.CSharp15,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/72699")]
     public Task TestObjectCreationArgument3_CSharp15()
@@ -5958,7 +5958,7 @@ public sealed partial class UseCollectionInitializerTests_CollectionExpression
                 """,
             LanguageVersion = LanguageVersion.CSharp15,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/72699")]
     public Task TestObjectCreationArgument4_CSharp15()
@@ -5990,7 +5990,7 @@ public sealed partial class UseCollectionInitializerTests_CollectionExpression
                 """,
             LanguageVersion = LanguageVersion.CSharp15,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     [WorkItem("https://github.com/dotnet/roslyn/issues/74208")]
@@ -6011,7 +6011,7 @@ public sealed partial class UseCollectionInitializerTests_CollectionExpression
                 """,
             LanguageVersion = LanguageVersion.CSharp14,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net100,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     [WorkItem("https://github.com/dotnet/roslyn/issues/74208")]
@@ -6044,7 +6044,7 @@ public sealed partial class UseCollectionInitializerTests_CollectionExpression
                 """,
             LanguageVersion = LanguageVersion.CSharp15,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net100,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestNonGenericCollectionBuilder()
@@ -6156,7 +6156,7 @@ public sealed partial class UseCollectionInitializerTests_CollectionExpression
                 """,
             LanguageVersion = LanguageVersion.CSharp15,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/83029")]
     public Task TestWithOverMultipleLines2()
@@ -6201,7 +6201,7 @@ public sealed partial class UseCollectionInitializerTests_CollectionExpression
                 """,
             LanguageVersion = LanguageVersion.CSharp15,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/83029")]
     public Task TestWithOverMultipleLines3()
@@ -6246,7 +6246,7 @@ public sealed partial class UseCollectionInitializerTests_CollectionExpression
                 """,
             LanguageVersion = LanguageVersion.CSharp15,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/83029")]
     public Task TestWithOverMultipleLines4()
@@ -6293,7 +6293,7 @@ public sealed partial class UseCollectionInitializerTests_CollectionExpression
                 """,
             LanguageVersion = LanguageVersion.CSharp15,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/83029")]
     public Task TestWithOverMultipleLines5()
@@ -6340,7 +6340,7 @@ public sealed partial class UseCollectionInitializerTests_CollectionExpression
                 """,
             LanguageVersion = LanguageVersion.CSharp15,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/83029")]
     public Task TestWithOverMultipleLines6()
@@ -6389,7 +6389,7 @@ public sealed partial class UseCollectionInitializerTests_CollectionExpression
                 """,
             LanguageVersion = LanguageVersion.CSharp15,
             ReferenceAssemblies = ReferenceAssemblies.Net.Net80,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     // Enable when dictionary-expressions come online.
 #if false

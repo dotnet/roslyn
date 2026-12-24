@@ -39,7 +39,7 @@ namespace Microsoft.CodeAnalysis.Analyzers.UnitTests
             {
                 ReferenceAssemblies = AdditionalMetadataReferences.DefaultWithoutRoslynSymbols,
                 TestState = { Sources = { source } },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -85,7 +85,7 @@ namespace Microsoft.CodeAnalysis.Analyzers.UnitTests
                         VerifyCS.Diagnostic().WithSpan(4, 7, 4, 21).WithArguments("SomeOtherClass", "IMyInterface"),
                     },
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -128,7 +128,7 @@ namespace Microsoft.CodeAnalysis.Analyzers.UnitTests
                     },
                     AdditionalProjectReferences = { "DependencyProject" },
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -310,7 +310,7 @@ namespace Microsoft.CodeAnalysis.Analyzers.UnitTests
                         DiagnosticResult.CompilerError("CS0535").WithSpan(4, 24, 4, 62).WithArguments("SomeOtherClass", "System.IEquatable<Microsoft.CodeAnalysis.ISymbol>.Equals(Microsoft.CodeAnalysis.ISymbol?)")
                     },
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -390,7 +390,7 @@ namespace Microsoft.CodeAnalysis.Analyzers.UnitTests
                         DiagnosticResult.CompilerError("CS0535").WithSpan(4, 24, 4, 78).WithArguments("SomeOtherClass", "Microsoft.CodeAnalysis.Operations.IInvocationOperation.TargetMethod")
                     },
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         private const string AttributeStringBasic = """
@@ -424,7 +424,7 @@ namespace Microsoft.CodeAnalysis.Analyzers.UnitTests
             {
                 ReferenceAssemblies = AdditionalMetadataReferences.DefaultWithoutRoslynSymbols,
                 TestState = { Sources = { source } },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -478,7 +478,7 @@ namespace Microsoft.CodeAnalysis.Analyzers.UnitTests
                         VerifyVB.Diagnostic().WithSpan(6, 7, 6, 21).WithArguments("SomeOtherClass", "IMyInterface"),
                     },
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]
@@ -529,7 +529,7 @@ namespace Microsoft.CodeAnalysis.Analyzers.UnitTests
                     },
                     AdditionalProjectReferences = { "DependencyProject" },
                 },
-            }.RunAsync();
+            }.RunAsync(TestContext.Current.CancellationToken);
         }
 
         [Fact]

@@ -1124,7 +1124,7 @@ public sealed class FileBasedProgramsEntryPointDiscoveryTests : AbstractLanguage
             }
             """;
 
-        var tree = CSharp.CSharpSyntaxTree.ParseText(SourceText.From(source));
+        var tree = CSharp.CSharpSyntaxTree.ParseText(SourceText.From(source), cancellationToken: TestContext.Current.CancellationToken);
 
         IEnumerable<Assembly> assemblies =
         [
@@ -1149,7 +1149,7 @@ public sealed class FileBasedProgramsEntryPointDiscoveryTests : AbstractLanguage
             references,
             new CSharp.CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
 
-        var errors = compilation.GetDiagnostics()
+        var errors = compilation.GetDiagnostics(TestContext.Current.CancellationToken)
             .Where(d => d.Severity == DiagnosticSeverity.Error)
             .Where(d => d.Id != "CS0281") // ignore IVT errors
             .Select(d => $"{d.Id}: {d.GetMessage()}");

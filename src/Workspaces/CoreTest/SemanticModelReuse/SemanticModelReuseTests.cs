@@ -74,7 +74,7 @@ public sealed class SemanticModelReuseTests
         Assert.Equal(model1, model2);
 
         // Which also should be the normal model the document provides.
-        var actualModel = await document.GetSemanticModelAsync();
+        var actualModel = await document.GetSemanticModelAsync(TestContext.Current.CancellationToken);
         Assert.Equal(model1, actualModel);
     }
 
@@ -315,7 +315,7 @@ public sealed class SemanticModelReuseTests
         Assert.Equal(model1, model2);
 
         // Which also should be the normal model the document provides.
-        var actualModel = await document.GetSemanticModelAsync();
+        var actualModel = await document.GetSemanticModelAsync(TestContext.Current.CancellationToken);
         Assert.Equal(model1, actualModel);
     }
 

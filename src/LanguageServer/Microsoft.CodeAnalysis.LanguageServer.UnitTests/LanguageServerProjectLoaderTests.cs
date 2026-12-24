@@ -158,7 +158,7 @@ public sealed class LanguageServerProjectLoaderTests(ITestOutputHelper testOutpu
         var (unrelatedProject, unrelatedDesignTimeBuild) = await loader.ExpectDesignTimeBuildAndBeginLoadingProjectAsync(unrelatedPath);
         await Task.WhenAll(requestedDesignTimeBuild.Started.Task, unrelatedDesignTimeBuild.Started.Task);
 
-        var explicitLoad = LanguageServerProjectLoader.WaitForProjectLoadsAsync([requestedProject]);
+        var explicitLoad = LanguageServerProjectLoader.WaitForProjectLoadsAsync([requestedProject], cancellationToken: TestContext.Current.CancellationToken);
 
         requestedDesignTimeBuild.CompleteSuccessfully(loader.WorkspaceFactory.HostProjectFactory, requestedPath);
         await explicitLoad;
@@ -180,7 +180,7 @@ public sealed class LanguageServerProjectLoaderTests(ITestOutputHelper testOutpu
         var (secondProject, successfulDesignTimeBuild) = await loader.ExpectDesignTimeBuildAndBeginLoadingProjectAsync(secondPath);
         await Task.WhenAll(failedDesignTimeBuild.Started.Task, successfulDesignTimeBuild.Started.Task);
 
-        var explicitLoad = LanguageServerProjectLoader.WaitForProjectLoadsAsync([firstProject, secondProject]);
+        var explicitLoad = LanguageServerProjectLoader.WaitForProjectLoadsAsync([firstProject, secondProject], cancellationToken: TestContext.Current.CancellationToken);
 
         failedDesignTimeBuild.Fail(new InvalidOperationException("Expected test failure"));
         await firstProject.WaitForLoadAsync(CancellationToken.None);
@@ -206,8 +206,8 @@ public sealed class LanguageServerProjectLoaderTests(ITestOutputHelper testOutpu
         await using (var firstProgress = new LanguageServerProjectLoader.WorkDoneProgressTracker(firstReporter, totalItems: 1))
         await using (var secondProgress = new LanguageServerProjectLoader.WorkDoneProgressTracker(secondReporter, totalItems: 1))
         {
-            var firstLoad = LanguageServerProjectLoader.WaitForProjectLoadsAsync([firstLoadedProject], firstProgress);
-            var secondLoad = LanguageServerProjectLoader.WaitForProjectLoadsAsync([secondLoadedProject], secondProgress);
+            var firstLoad = LanguageServerProjectLoader.WaitForProjectLoadsAsync([firstLoadedProject], firstProgress, TestContext.Current.CancellationToken);
+            var secondLoad = LanguageServerProjectLoader.WaitForProjectLoadsAsync([secondLoadedProject], secondProgress, TestContext.Current.CancellationToken);
 
             await designTimeBuild.Started.Task;
             designTimeBuild.CompleteSuccessfully(loader.WorkspaceFactory.HostProjectFactory, projectPath);

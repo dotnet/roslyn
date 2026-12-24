@@ -945,5 +945,5 @@ public sealed class UseCompoundCoalesceAssignmentTests
                 }
                 """,
             LanguageVersion = LanguageVersion.Preview,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 }

@@ -18,7 +18,7 @@ namespace APISamples
         public void TextParseTreeRoundtrip()
         {
             string text = "class C { void M() { } } // exact text round trip, including comments and whitespace";
-            SyntaxTree tree = SyntaxFactory.ParseSyntaxTree(text);
+            SyntaxTree tree = SyntaxFactory.ParseSyntaxTree(text, cancellationToken: TestContext.Current.CancellationToken);
             Assert.Equal(text, tree.ToString());
         }
 
@@ -86,7 +86,7 @@ namespace APISamples
             SourceText oldText = SourceText.From("class C { }");
             SourceText newText = oldText.WithChanges(new TextChange(new TextSpan(9, 0), "void M() { } "));
 
-            SyntaxTree tree = SyntaxFactory.ParseSyntaxTree(oldText);
+            SyntaxTree tree = SyntaxFactory.ParseSyntaxTree(oldText, cancellationToken: TestContext.Current.CancellationToken);
 
             SyntaxTree newTree = tree.WithChangedText(newText);
 
@@ -100,8 +100,8 @@ namespace APISamples
 class A { }
 #else
 class B { }
-#endif");
-            SyntaxToken eof = tree.GetRoot().FindToken(tree.GetText().Length, false);
+#endif", cancellationToken: TestContext.Current.CancellationToken);
+            SyntaxToken eof = tree.GetRoot(TestContext.Current.CancellationToken).FindToken(tree.GetText(TestContext.Current.CancellationToken).Length, false);
             Assert.True(eof.HasLeadingTrivia);
             Assert.False(eof.HasTrailingTrivia);
             Assert.True(eof.ContainsDirectives);
@@ -112,7 +112,7 @@ class B { }
             Assert.Equal(SyntaxKind.DisabledTextTrivia, trivia.ElementAt(1).Kind());
             Assert.Equal("#endif", trivia.ElementAt(2).ToString());
 
-            DirectiveTriviaSyntax directive = tree.GetRoot().GetLastDirective();
+            DirectiveTriviaSyntax directive = tree.GetRoot(TestContext.Current.CancellationToken).GetLastDirective();
             Assert.Equal("endif", directive.DirectiveNameToken.Value);
 
             directive = directive.GetPreviousDirective();

@@ -34,7 +34,7 @@ public sealed class SyntaxGeneratorTests
 
         var solution = workspace.CurrentSolution;
         var document = solution.Projects.Single().Documents.Single();
-        var root = await document.GetSyntaxRootAsync();
+        var root = await document.GetSyntaxRootAsync(TestContext.Current.CancellationToken);
 
         // validate that if we change `return "a";` to `return nameof(M);` that this binds
         // without a problem.  We need to do special work in SyntaxGenerator.NameOfExpression to
@@ -45,8 +45,8 @@ public sealed class SyntaxGeneratorTests
         var newRoot = root.ReplaceNode(statement, replacement);
         var newDocument = document.WithSyntaxRoot(newRoot);
 
-        var semanticModel = await newDocument.GetSemanticModelAsync();
-        var diagnostics = semanticModel.GetDiagnostics();
+        var semanticModel = await newDocument.GetSemanticModelAsync(TestContext.Current.CancellationToken);
+        var diagnostics = semanticModel.GetDiagnostics(cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Empty(diagnostics);
     }
@@ -68,15 +68,15 @@ public sealed class SyntaxGeneratorTests
 
         var solution = workspace.CurrentSolution;
         var document = solution.Projects.Single().Documents.Single();
-        var root = await document.GetSyntaxRootAsync();
+        var root = await document.GetSyntaxRootAsync(TestContext.Current.CancellationToken);
 
         // validate that if we change `return "a";` to `return nameof(M);` that this binds
         // without a problem.  We need to do special work in SyntaxGenerator.NameOfExpression to
         // make this happen.
         var statement = root.DescendantNodes().Single(n => n is ReturnStatementSyntax);
 
-        var semanticModel = await document.GetSemanticModelAsync();
-        var diagnostics = semanticModel.GetDiagnostics();
+        var semanticModel = await document.GetSemanticModelAsync(TestContext.Current.CancellationToken);
+        var diagnostics = semanticModel.GetDiagnostics(cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Empty(diagnostics);
 
@@ -87,11 +87,11 @@ public sealed class SyntaxGeneratorTests
 
         // Make sure even in the speculative model that the compiler understands that this is a
         // the special `nameof` construct.
-        var typeInfo = speculativeModel.GetTypeInfo(replacement.Expression);
+        var typeInfo = speculativeModel.GetTypeInfo(replacement.Expression, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Equal(SpecialType.System_String, typeInfo.Type.SpecialType);
         Assert.Equal(SpecialType.System_String, typeInfo.ConvertedType.SpecialType);
 
-        var constantValue = speculativeModel.GetConstantValue(replacement.Expression);
+        var constantValue = speculativeModel.GetConstantValue(replacement.Expression, TestContext.Current.CancellationToken);
         Assert.True(constantValue.HasValue);
         Assert.Equal("M", constantValue.Value);
     }

@@ -30,7 +30,7 @@ public sealed class FixIncorrectConstraintTests
             {
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestEnumConstraintWithUsing()
@@ -50,7 +50,7 @@ public sealed class FixIncorrectConstraintTests
             {
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestDelegateConstraint()
@@ -66,7 +66,7 @@ public sealed class FixIncorrectConstraintTests
             {
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public Task TestDelegateConstraintWithUsing()
@@ -86,5 +86,5 @@ public sealed class FixIncorrectConstraintTests
             {
             }
             """,
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 }

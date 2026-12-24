@@ -49,7 +49,7 @@ public class PRFinderTests
             connections: connections,
             logger: NullLogger.Instance,
             repoPath: repo.Info.WorkingDirectory,
-            builder: description);
+            builder: description, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(0, result);
         Assert.Equal(

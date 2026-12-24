@@ -56,8 +56,8 @@ public sealed class SyntaxTreeCacheServiceTests(ITestOutputHelper testOutputHelp
         Assert.Equal(secondPath, secondTree.FilePath);
         Assert.Same(Encoding.UTF8, firstTree.Encoding);
         Assert.Same(Encoding.Unicode, secondTree.Encoding);
-        Assert.Same(firstText, firstTree.GetText());
-        Assert.Same(secondText, secondTree.GetText());
+        Assert.Same(firstText, firstTree.GetText(TestContext.Current.CancellationToken));
+        Assert.Same(secondText, secondTree.GetText(TestContext.Current.CancellationToken));
         Assert.NotEqual(firstDocument.Id, secondDocument.Id);
 
         var changedDocument = secondDocument.WithText(SourceText.From(source + "\r\nclass D { }"));
@@ -110,8 +110,8 @@ public sealed class SyntaxTreeCacheServiceTests(ITestOutputHelper testOutputHelp
             Enumerable.Range(0, 16).Select(_ => Task.Run(
                 () => GetOrCreateCSharpTree(cache, text))));
 
-        var canonicalRoot = trees[0].GetRoot();
-        Assert.All(trees, tree => Assert.True(canonicalRoot.IsIncrementallyIdenticalTo(tree.GetRoot())));
+        var canonicalRoot = trees[0].GetRoot(TestContext.Current.CancellationToken);
+        Assert.All(trees, tree => Assert.True(canonicalRoot.IsIncrementallyIdenticalTo(tree.GetRoot(TestContext.Current.CancellationToken))));
     }
 
     [Fact]
@@ -120,7 +120,7 @@ public sealed class SyntaxTreeCacheServiceTests(ITestOutputHelper testOutputHelp
         using var workspace = CreateCacheWorkspace(out var cache);
         var text = SourceText.From("class C { }");
         var firstTree = GetOrCreateCSharpTree(cache, text);
-        var firstRoot = firstTree.GetRoot();
+        var firstRoot = firstTree.GetRoot(TestContext.Current.CancellationToken);
         var secondRootReference = ObjectReference.CreateFromFactory(
             static state =>
             {
@@ -132,7 +132,7 @@ public sealed class SyntaxTreeCacheServiceTests(ITestOutputHelper testOutputHelp
 
         secondRootReference.AssertReleased();
 
-        var thirdRoot = GetOrCreateCSharpTree(cache, text).GetRoot();
+        var thirdRoot = GetOrCreateCSharpTree(cache, text).GetRoot(TestContext.Current.CancellationToken);
         Assert.True(firstRoot.IsIncrementallyIdenticalTo(thirdRoot));
     }
 
@@ -168,8 +168,8 @@ public sealed class SyntaxTreeCacheServiceTests(ITestOutputHelper testOutputHelp
             (cache, text));
         rootReference.AssertReleased();
 
-        var replacementRoot = GetOrCreateCSharpTree(cache, text).GetRoot();
-        var cachedReplacementRoot = GetOrCreateCSharpTree(cache, text).GetRoot();
+        var replacementRoot = GetOrCreateCSharpTree(cache, text).GetRoot(TestContext.Current.CancellationToken);
+        var cachedReplacementRoot = GetOrCreateCSharpTree(cache, text).GetRoot(TestContext.Current.CancellationToken);
         Assert.True(replacementRoot.IsIncrementallyIdenticalTo(cachedReplacementRoot));
     }
 
@@ -182,7 +182,7 @@ public sealed class SyntaxTreeCacheServiceTests(ITestOutputHelper testOutputHelp
         var visualBasicTree = GetOrCreateVisualBasicTree(cache, text);
 
         Assert.NotEqual(csharpTree.GetType(), visualBasicTree.GetType());
-        Assert.False(csharpTree.GetRoot().IsIncrementallyIdenticalTo(visualBasicTree.GetRoot()));
+        Assert.False(csharpTree.GetRoot(TestContext.Current.CancellationToken).IsIncrementallyIdenticalTo(visualBasicTree.GetRoot(TestContext.Current.CancellationToken)));
     }
 
     private ExportProvider GetLanguageServerExportProvider(bool isDaemon = true)

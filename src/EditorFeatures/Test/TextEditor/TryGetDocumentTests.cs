@@ -37,7 +37,7 @@ public sealed class TryGetDocumentTests
 
         var newDocument = buffer.CurrentSnapshot.GetRelatedDocumentsWithChanges().FirstOrDefault();
         Assert.NotNull(newDocument);
-        var newSourceText = newDocument.GetTextAsync().Result;
+        var newSourceText = newDocument.GetTextAsync(TestContext.Current.CancellationToken).Result;
         Assert.Equal("""
             class C
             { }

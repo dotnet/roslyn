@@ -78,8 +78,8 @@ public sealed class ConvertToRecordCodeRefactoringTests
             FixedCode = changedMarkup,
             CodeActionVerifier = Verify,
         };
-        await refactoringTest.RunAsync();
-        await codeFixTest.RunAsync();
+        await refactoringTest.RunAsync(TestContext.Current.CancellationToken);
+        await codeFixTest.RunAsync(TestContext.Current.CancellationToken);
         Assert.NotNull(codeAction);
 
         void Verify(CodeAction action, IVerifier _)
@@ -3857,7 +3857,7 @@ public sealed class ConvertToRecordCodeRefactoringTests
                     changedMarkup2
                 }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact, WorkItem("https://devdiv.visualstudio.com/DevDiv/_queries/edit/1932546")]
@@ -3957,7 +3957,7 @@ public sealed class ConvertToRecordCodeRefactoringTests
                     DiagnosticResult.CompilerError("CS7036").WithSpan($"Microsoft.CodeAnalysis.CSharp.Features.UnitTests{Path.DirectorySeparatorChar}Microsoft.CodeAnalysis.Editor.CSharp.UnitTests.ConvertToRecord.ConvertToRecordCodeRefactoringTests+ConvertToRecordTestGenerator{Path.DirectorySeparatorChar}file.cs", 7, 24, 7, 25).WithArguments("P", "N.C.C(int, bool)"),
                 }
             }
-        }.RunAsync();
+        }.RunAsync(TestContext.Current.CancellationToken);
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/78664")]
     public Task TestDoesNotCrashOnAbstractMethod()

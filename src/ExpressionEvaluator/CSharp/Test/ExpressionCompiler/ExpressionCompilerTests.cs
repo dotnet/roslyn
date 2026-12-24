@@ -6148,8 +6148,8 @@ public class C
                 pdbStream1 = new MemoryStream(),
                 pdbStream2 = new MemoryStream())
             {
-                Assert.True(comp1.Emit(peStream1Unused, pdbStream1).Success);
-                Assert.True(comp2.Emit(peStream2, pdbStream2).Success);
+                Assert.True(comp1.Emit(peStream1Unused, pdbStream1, cancellationToken: TestContext.Current.CancellationToken).Success);
+                Assert.True(comp2.Emit(peStream2, pdbStream2, cancellationToken: TestContext.Current.CancellationToken).Success);
 
                 pdbStream1.Position = 0;
                 pdbStream2.Position = 0;
