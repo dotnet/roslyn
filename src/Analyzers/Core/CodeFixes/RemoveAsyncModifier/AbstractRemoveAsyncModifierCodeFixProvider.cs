@@ -223,7 +223,12 @@ internal abstract class AbstractRemoveAsyncModifierCodeFixProvider<TReturnStatem
         {
             var taskTypeExpression = TypeExpressionForStaticMemberAccess(generator, knownTypes.TaskType!);
             var unwrappedReturnType = returnType.GetTypeArguments()[0];
-            var memberName = generator.GenericName(nameof(Task.FromResult), unwrappedReturnType);
+
+            // An anonymous type can't be named, so let the type argument be inferred.  The analyzer only reports when
+            // inference produces the right type.
+            var memberName = unwrappedReturnType.ContainsAnonymousType()
+                ? generator.IdentifierName(nameof(Task.FromResult))
+                : generator.GenericName(nameof(Task.FromResult), unwrappedReturnType);
             var taskFromResult = generator.MemberAccessExpression(taskTypeExpression, memberName);
             return generator.InvocationExpression(taskFromResult, expression.WithoutTrivia()).WithTriviaFrom(expression);
         }
