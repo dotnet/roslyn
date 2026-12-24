@@ -4727,7 +4727,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                     return _localScopeDepth;
 
                 case BoundKind.ArgList:
-                    // Only possible in error scenarios in runtime async (arglist operators are disallowed in runtime async methods)
+                    // E.g. possible in error scenarios in runtime async (arglist operators are disallowed in runtime async methods)
                     return _localScopeDepth;
 
                 case BoundKind.ConvertedSwitchExpression:
