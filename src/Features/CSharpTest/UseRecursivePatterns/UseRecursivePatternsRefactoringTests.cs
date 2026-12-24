@@ -157,6 +157,8 @@ public sealed class UseRecursivePatternsRefactoringTests
     [InlineData("{ a: { b: n } x }", "x.c is C", "{ a: { b: n, c: C } x }", true)]
     [InlineData("{ a: { b: n } x }", "x.c is { a: n }", "{ a: { b: n, c: { a: n } } x }")]
     [InlineData("{ a: var x }", "x == null", "{ a: var x and null }")]
+    [InlineData("{ a: C x }", "x.B1", "{ a: C { B1: true } x }")]
+    [InlineData("{ a: var x }", "x.B1", "{ a: { B1: true } x }")]
     public async Task TestVariableDesignation(string pattern, string expression, string expected, bool skipCodeActionValidation = false)
     {
         await ValidateAsync(WrapInSwitchArm($"{pattern} when {expression}", "when"), WrapInSwitchArm($"{expected}"));
