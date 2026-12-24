@@ -292,6 +292,12 @@ internal sealed class CSharpUseLocalFunctionCodeFixProvider() : SyntaxEditorBase
                 parameterNode = parameterNode.WithDefault(GetDefaultValue(delegateParameter));
             }
 
+            // Keep 'params' from the delegate so calls using the expanded form still compile.
+            if (delegateParameter?.IsParams == true && !parameterNode.Modifiers.Any(SyntaxKind.ParamsKeyword))
+            {
+                parameterNode = parameterNode.AddModifiers(ParamsKeyword);
+            }
+
             return parameterNode;
         }
     }
