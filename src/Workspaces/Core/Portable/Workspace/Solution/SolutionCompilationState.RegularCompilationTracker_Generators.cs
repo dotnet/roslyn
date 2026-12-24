@@ -346,20 +346,28 @@ internal sealed partial class SolutionCompilationState
             }
 
             using var generatedDocumentsBuilder = TemporaryArray<SourceGeneratedDocumentState>.Empty;
+            using var _2 = PooledDictionary<(SourceGeneratorIdentity Generator, string HintName), SourceGeneratedDocumentState>.GetInstance(out var oldDocumentsMap);
+            foreach (var (_, state) in oldGeneratedDocuments.States)
+            {
+                var key = (state.Identity.Generator, state.HintName);
+                if (!oldDocumentsMap.ContainsKey(key))
+                    oldDocumentsMap.Add(key, state);
+            }
 
             // Capture the date now.  We want all the generated files to use this date consistently.
             var generationDateTime = DateTime.Now;
             foreach (var generatorResult in runResult.Results)
             {
                 var generatorAnalyzerReference = GetAnalyzerReference(this.ProjectState, generatorResult.Generator);
+                var generatorIdentity = oldDocumentsMap.Count > 0
+                    ? SourceGeneratorIdentity.Create(generatorResult.Generator, generatorAnalyzerReference)
+                    : default;
 
                 foreach (var generatedSource in generatorResult.GeneratedSources)
                 {
-                    var existing = FindExistingGeneratedDocumentState(
-                        oldGeneratedDocuments,
-                        generatorResult.Generator,
-                        generatorAnalyzerReference,
-                        generatedSource.HintName);
+                    SourceGeneratedDocumentState? existing = null;
+                    if (oldDocumentsMap.Count > 0)
+                        oldDocumentsMap.TryGetValue((generatorIdentity, generatedSource.HintName), out existing);
 
                     if (existing != null)
                     {
@@ -422,28 +430,6 @@ internal sealed partial class SolutionCompilationState
                 await newGeneratedDocuments.States.Values.SelectAsArrayAsync(
                     static (state, cancellationToken) => state.GetSyntaxTreeAsync(cancellationToken), cancellationToken).ConfigureAwait(false));
             return (compilationWithGeneratedFiles, newGeneratedDocuments, generatorDriver);
-
-            static SourceGeneratedDocumentState? FindExistingGeneratedDocumentState(
-                TextDocumentStates<SourceGeneratedDocumentState> states,
-                ISourceGenerator generator,
-                AnalyzerReference analyzerReference,
-                string hintName)
-            {
-                var generatorIdentity = SourceGeneratorIdentity.Create(generator, analyzerReference);
-
-                foreach (var (_, state) in states.States)
-                {
-                    if (state.Identity.Generator != generatorIdentity)
-                        continue;
-
-                    if (state.HintName != hintName)
-                        continue;
-
-                    return state;
-                }
-
-                return null;
-            }
 
             [Conditional("DEBUG")]
             static void CheckGeneratorDriver(GeneratorDriver generatorDriver, ProjectState projectState)
