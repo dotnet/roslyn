@@ -788,6 +788,10 @@ namespace Microsoft.CodeAnalysis.CSharp
                         {
                             localToUse = local;
                         }
+                        else
+                        {
+                            Debug.Assert(false);
+                        }
 
                         value = new BoundLocal(syntax, isInUnsafeRegion: false, localToUse, null, localToUse.Type);
                         break;
