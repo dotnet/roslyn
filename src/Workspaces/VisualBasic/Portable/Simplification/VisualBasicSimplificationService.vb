@@ -19,16 +19,17 @@ Namespace Microsoft.CodeAnalysis.VisualBasic.Simplification
     Partial Friend Class VisualBasicSimplificationService
         Inherits AbstractSimplificationService(Of CompilationUnitSyntax, ExpressionSyntax, ExecutableStatementSyntax, CrefReferenceSyntax)
 
+        ' Both cast passes can introduce parentheses. VisualBasicCallReducer simplifies those from the first pass.
         Private Shared ReadOnly s_reducers As ImmutableArray(Of AbstractReducer) =
             ImmutableArray.Create(Of AbstractReducer)(
                 New VisualBasicExtensionMethodReducer(),
                 New VisualBasicCastReducer(),
                 New VisualBasicNameReducer(),
-                New VisualBasicParenthesesReducer(),
                 New VisualBasicCallReducer(),
                 New VisualBasicEscapingReducer(), ' order before VisualBasicMiscellaneousReducer, see RenameNewOverload test
                 New VisualBasicMiscellaneousReducer(),
                 New VisualBasicCastReducer(),
+                New VisualBasicParenthesesReducer(),
                 New VisualBasicVariableDeclaratorReducer(),
                 New VisualBasicInferredMemberNameReducer())
 
