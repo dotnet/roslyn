@@ -449,6 +449,187 @@ public class CohostGoToDefinitionEndpointTest(ITestOutputHelper testOutputHelper
     }
 
     [Fact]
+    public async Task ComponentAttribute_Minimized()
+    {
+        var input = """
+            <File1 MyPro$$perty />
+
+            @code {
+                [Parameter]
+                public bool [|MyProperty|] { get; set; }
+            }
+            """;
+
+        await VerifyGoToDefinitionAsync(input, RazorFileKind.Component);
+    }
+
+    [Fact]
+    public async Task ComponentAttribute_WriteOnlyProperty()
+    {
+        var input = """
+            <File1 MyPro$$perty="123" />
+
+            @code {
+                [Parameter]
+                public string? [|MyProperty|] { set { } }
+            }
+            """;
+
+        await VerifyGoToDefinitionAsync(input, RazorFileKind.Component);
+    }
+
+    [Fact]
+    public Task ComponentAttribute_BindGet()
+        => VerifyBindAccessorTargetAsync("""<File1 @bind-My$$Property:get="value" @bind-MyProperty:set="(value) => { text = value; }" @bind-MyProperty:after="After" />""");
+
+    [Fact]
+    public Task ComponentAttribute_BindSet()
+        => VerifyBindAccessorTargetAsync("""<File1 @bind-MyProperty:get="value" @bind-My$$Property:set="(value) => { text = value; }" @bind-MyProperty:after="After" />""");
+
+    [Fact]
+    public Task ComponentAttribute_BindAfter()
+        => VerifyBindAccessorTargetAsync("""<File1 @bind-MyProperty:get="value" @bind-MyProperty:set="(value) => { text = value; }" @bind-My$$Property:after="After" />""");
+
+    private async Task VerifyBindAccessorTargetAsync(string component)
+    {
+        var input = $$"""
+            {{component}}
+
+            @code {
+                private string value = "";
+                private string? text;
+
+                [Parameter]
+                public string? [|MyProperty|] { get; set; }
+
+                public void After()
+                {
+                }
+            }
+            """;
+
+        await VerifyGoToDefinitionAsync(input, RazorFileKind.Component);
+    }
+
+    [Fact]
+    public async Task ComponentAttribute_GenericComponent()
+    {
+        TestCode input = """
+            <MyComponent TItem="string" It$$em="@("hi")" />
+            """;
+
+        // lang=c#-test
+        TestCode myComponent = """
+            using Microsoft.AspNetCore.Components;
+
+            namespace SomeProject;
+
+            public class MyComponent<TItem> : ComponentBase
+            {
+                [Parameter] public TItem [|Item|] { get; set; }
+            }
+            """;
+
+        var result = await GetGoToDefinitionResultAsync(input, RazorFileKind.Component,
+            additionalFiles: (FilePath("MyComponent.cs"), myComponent.Text));
+
+        Contract.ThrowIfNull(result);
+        Assert.NotNull(result.Value.Second);
+        var locations = result.Value.Second;
+        var location = Assert.Single(locations);
+
+        Assert.Equal(FileUri("MyComponent.cs"), location.DocumentUri);
+        var text = SourceText.From(myComponent.Text);
+        var range = text.GetRange(myComponent.Span);
+        Assert.Equal(range, location.Range);
+    }
+
+    [Fact]
+    public async Task ComponentAttribute_CascadingGenericComponentWithConstraints()
+    {
+        TestCode input = """
+            <Grid TItem="WeatherForecast" Items="@(Array.Empty<WeatherForecast>())">
+                <ColumnsTemplate>
+                    <Column Title="Date" Fie$$ldName="Date" Format="d" Width="10rem" />
+                </ColumnsTemplate>
+            </Grid>
+            """;
+
+        // lang=c#-test
+        TestCode components = """
+            using Microsoft.AspNetCore.Components;
+
+            namespace SomeProject;
+
+            [CascadingTypeParameter(nameof(TItem))]
+            public class Grid<TItem> : ComponentBase
+            {
+                [Parameter] public RenderFragment ColumnsTemplate { get; set; }
+            }
+
+            public abstract partial class BaseColumn<TItem> : ComponentBase where TItem : class
+            {
+                [CascadingParameter]
+                internal Grid<TItem> Grid { get; set; }
+            }
+
+            public class Column<TItem> : BaseColumn<TItem>, IGridFieldColumn<TItem> where TItem : class
+            {
+                [Parameter]
+                public string [|FieldName|] { get; set; }
+            }
+
+            internal interface IGridFieldColumn<TItem> where TItem : class
+            {
+            }
+
+            public class WeatherForecast { }
+            """;
+
+        var result = await GetGoToDefinitionResultAsync(input, RazorFileKind.Component,
+            additionalFiles: (FilePath("Grid.cs"), components.Text));
+
+        Contract.ThrowIfNull(result);
+        Assert.NotNull(result.Value.Second);
+        var locations = result.Value.Second;
+        var location = Assert.Single(locations);
+
+        Assert.Equal(FileUri("Grid.cs"), location.DocumentUri);
+        var text = SourceText.From(components.Text);
+        var range = text.GetRange(components.Span);
+        Assert.Equal(range, location.Range);
+    }
+
+    [Fact]
+    public async Task ComponentAttribute_MetadataReference()
+    {
+        TestCode input = """
+            @using Microsoft.AspNetCore.Components.Routing
+
+            <NavLink href="counter" Ma$$tch="NavLinkMatch.All">Counter</NavLink>
+            """;
+
+        var document = CreateProjectAndRazorDocument(input.Text, RazorFileKind.Component);
+        var response = await GetRemoteGoToDefinitionResponseAsync(document, input);
+
+        Assert.False(response.StopHandling);
+        Contract.ThrowIfNull(response.Result);
+        Assert.Null(response.Result.Locations);
+        Assert.NotNull(response.Result.CSharpRequest);
+
+        var result = await GetGoToDefinitionResultCoreAsync(document, input, htmlResponse: null);
+
+        Contract.ThrowIfNull(result);
+        Assert.NotNull(result.Value.Second);
+        var location = Assert.Single(result.Value.Second);
+        Assert.EndsWith("NavLink.cs", location.DocumentUri.UriString);
+
+        // Metadata-as-source output differs between frameworks, so check the navigated line rather than its line number.
+        var line = File.ReadLines(location.DocumentUri.GetRequiredSystemUri().LocalPath).ElementAt(location.Range.Start.Line);
+        Assert.Contains("NavLinkMatch Match", line);
+    }
+
+    [Fact]
     public async Task Html()
     {
         // This really just validates Uri remapping, the actual response is largely arbitrary

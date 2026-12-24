@@ -1083,6 +1083,249 @@ public class DocumentFormattingTest(ITestOutputHelper testOutput) : DocumentForm
     }
 
     [Fact]
+    public async Task CSharpIfElseInsideForBlock()
+    {
+        await RunFormattingTestAsync(
+            input: """
+                <ol>
+                    @for (int i = 0; i < 10; i++)
+                    {
+                        if (i % 2 == 00)
+                        {
+                        <li>@i</li>
+                    }
+                    else
+                    {
+                        <li>Odd: @i</li>
+                    }
+                    }
+                </ol>
+                """,
+            htmlFormatted: """
+                <ol>
+                    @for (int i = 0; i < 10; i++)
+                    {
+                    if (i % 2 == 00)
+                    {
+                    <li>@i</li>
+                    }
+                    else
+                    {
+                    <li>Odd: @i</li>
+                    }
+                    }
+                </ol>
+                """,
+            expected: """
+                <ol>
+                    @for (int i = 0; i < 10; i++)
+                    {
+                        if (i % 2 == 00)
+                        {
+                            <li>@i</li>
+                        }
+                        else
+                        {
+                            <li>Odd: @i</li>
+                        }
+                    }
+                </ol>
+                """,
+            fileKind: RazorFileKind.Legacy);
+    }
+
+    [Fact]
+    public async Task SwitchCasesWithTextTags()
+    {
+        await RunFormattingTestAsync(
+            input: """
+                <ol class="round">
+                @for (int i = 0; i < 10; i++)
+                {
+                <li>
+                @switch (i)
+                {
+                case 0:
+                <text>first</text>;
+                break;
+                default:
+                <text>@(i + 1)</text>;
+                break;
+                }
+                </li>
+                }
+                </ol>
+
+                <div>
+                <div>
+                @switch (i)
+                {
+                case 0:
+                <text>foo</text>
+                break;
+                case 1:
+                <text>bar</text>
+                break;
+                }
+                </div>
+                </div>
+                """,
+            htmlFormatted: """
+                <ol class="round">
+                    @for (int i = 0; i < 10; i++)
+                    {
+                    <li>
+                        @switch (i)
+                        {
+                        case 0:
+                        <text>first</text>;
+                        break;
+                        default:
+                        <text>@(i + 1)</text>;
+                        break;
+                        }
+                    </li>
+                    }
+                </ol>
+
+                <div>
+                <div>
+                @switch (i)
+                {
+                case 0:
+                <text>foo</text>
+                break;
+                case 1:
+                <text>bar</text>
+                break;
+                }
+                </div>
+                </div>
+                """,
+            expected: """
+                <ol class="round">
+                    @for (int i = 0; i < 10; i++)
+                    {
+                        <li>
+                            @switch (i)
+                            {
+                                case 0:
+                                    <text>first</text>
+                                    ;
+                                    break;
+                                default:
+                                    <text>@(i + 1)</text>
+                                    ;
+                                    break;
+                            }
+                        </li>
+                    }
+                </ol>
+
+                <div>
+                    <div>
+                        @switch (i)
+                        {
+                            case 0:
+                                <text>foo</text>
+                                break;
+                            case 1:
+                                <text>bar</text>
+                                break;
+                        }
+                    </div>
+                </div>
+                """,
+            fileKind: RazorFileKind.Legacy);
+    }
+
+    [Fact]
+    public async Task FunctionsBlockInsideHtmlElement()
+    {
+        await RunFormattingTestAsync(
+            input: """
+                <div>
+                @functions {
+
+                int userAge = 0;
+
+                string HelloMessage(string user)
+                {
+                var msg = "Hi " + user + "how are you?";
+                return msg;
+                }
+                }
+                </div>
+                """,
+            htmlFormatted: """
+                <div>
+                    @functions {
+
+                    int userAge = 0;
+
+                    string HelloMessage(string user)
+                    {
+                    var msg = "Hi " + user + "how are you?";
+                    return msg;
+                    }
+                    }
+                </div>
+                """,
+            expected: """
+                <div>
+                @functions {
+
+                    int userAge = 0;
+
+                    string HelloMessage(string user)
+                    {
+                        var msg = "Hi " + user + "how are you?";
+                        return msg;
+                    }
+                }
+                </div>
+                """,
+            fileKind: RazorFileKind.Legacy);
+    }
+
+    [Fact]
+    public async Task RazorCommentWithBracesBeforeStatement()
+    {
+        await RunFormattingTestAsync(
+            input: """
+                <p>
+                @*
+                {{{{{{{
+                *@
+                @while (true)
+                {
+                }
+                </p>
+                """,
+            htmlFormatted: """
+                <p>
+                    @*
+                    {{{{{{{
+                    *@
+                    @while (true)
+                    {
+                    }
+                </p>
+                """,
+            expected: """
+                <p>
+                    @*
+                {{{{{{{
+                *@
+                    @while (true)
+                    {
+                    }
+                </p>
+                """,
+            fileKind: RazorFileKind.Legacy);
+    }
+
+    [Fact]
     public async Task RoslynFormatSpaceAfterDot()
     {
         await RunFormattingTestAsync(

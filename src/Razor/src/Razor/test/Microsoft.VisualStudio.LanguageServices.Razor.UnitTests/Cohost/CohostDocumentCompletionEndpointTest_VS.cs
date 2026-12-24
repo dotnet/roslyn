@@ -334,6 +334,68 @@ public partial class CohostDocumentCompletionEndpointTest
     }
 
     [Fact]
+    [WorkItem("https://github.com/dotnet/razor/issues/9427")]
+    public async Task HtmlSnippetsCompletion_NotInTextContent_OnDeletion()
+    {
+        await VerifyCompletionListAsync(
+            input: """
+                <div>Hel$$lo</div>
+                """,
+            completionContext: new VSInternalCompletionContext()
+            {
+                InvokeKind = VSInternalCompletionInvokeKind.Deletion,
+                TriggerKind = CompletionTriggerKind.Invoked
+            },
+            expectedItemLabels: [],
+            unexpectedItemLabels: ["snippet1", "snippet2"],
+            snippetLabels: ["snippet1", "snippet2"]);
+    }
+
+    [Fact]
+    [WorkItem("https://github.com/dotnet/razor/issues/9427")]
+    public async Task HtmlSnippetsCompletion_NotInHtmlComment()
+    {
+        await VerifyCompletionListAsync(
+            input: """
+                <!-- comment block $$ -->
+                """,
+            completionContext: new VSInternalCompletionContext()
+            {
+                InvokeKind = VSInternalCompletionInvokeKind.Explicit,
+                TriggerKind = CompletionTriggerKind.Invoked
+            },
+            expectedItemLabels: [],
+            unexpectedItemLabels: ["snippet1", "snippet2"],
+            snippetLabels: ["snippet1", "snippet2"]);
+    }
+
+    [Fact]
+    public async Task HtmlSnippetsCompletion_InTextContent_DoNotCommitWithSpace()
+    {
+        var result = await VerifyCompletionListAsync(
+            input: """
+                <div></div>
+                $$
+                """,
+            completionContext: new VSInternalCompletionContext()
+            {
+                InvokeKind = VSInternalCompletionInvokeKind.Explicit,
+                TriggerKind = CompletionTriggerKind.Invoked
+            },
+            expectedItemLabels: ["iframe"],
+            snippetLabels: ["iframe"]);
+
+        Assert.NotNull(result);
+        var snippetItem = Assert.Single(result.Items, static item => item.Label == "iframe" && item.Kind == CompletionItemKind.Snippet);
+
+        // Typing a space after a snippet shortcut in text content shouldn't commit the snippet. Without an
+        // override, VS falls back to the server's AllCommitCharacters, which includes space.
+        var commitCharacters = snippetItem.CommitCharacters ?? result.CommitCharacters?.First ?? result.ItemDefaults?.CommitCharacters;
+        Assert.NotNull(commitCharacters);
+        Assert.DoesNotContain(" ", commitCharacters);
+    }
+
+    [Fact]
     public async Task HtmlSnippetsCompletion_InWhitespaceDocument_OnExplicitInvocation()
     {
         // Explicit invocation (Ctrl+Space) in whitespace-only document should show snippets.

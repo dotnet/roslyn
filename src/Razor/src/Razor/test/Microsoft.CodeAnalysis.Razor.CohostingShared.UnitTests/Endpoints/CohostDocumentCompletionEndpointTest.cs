@@ -691,6 +691,65 @@ public partial class CohostDocumentCompletionEndpointTest(ITestOutputHelper test
     }
 
     [Fact]
+    [WorkItem("https://github.com/dotnet/razor/issues/9346")]
+    public async Task CSharpEnumMembersInComponentParameterWithLeadingAt()
+    {
+        await VerifyCompletionListAsync(
+            input: """
+                <File1 Param="@MyEnum.$$" />
+
+                @code {
+                    [Parameter] public string Param { get; set; }
+
+                    public enum MyEnum
+                    {
+                        One
+                    }
+                }
+                """,
+            completionContext: new VSInternalCompletionContext()
+            {
+                InvokeKind = VSInternalCompletionInvokeKind.Typing,
+                TriggerCharacter = ".",
+                TriggerKind = CompletionTriggerKind.TriggerCharacter
+            },
+            expectedItemLabels: ["One"],
+            itemToResolve: "One",
+            expectedResolvedItemDescription: "MyEnum.One = 0",
+            expected: """
+                <File1 Param="@MyEnum.One" />
+
+                @code {
+                    [Parameter] public string Param { get; set; }
+
+                    public enum MyEnum
+                    {
+                        One
+                    }
+                }
+                """);
+    }
+
+    [Fact]
+    [WorkItem("https://github.com/dotnet/razor/issues/11565")]
+    public async Task ElementNameTagHelpersCompletion_OnDeletion()
+    {
+        await VerifyCompletionListAsync(
+            input: """
+                <PageTitl$$>Test</PageTitle>
+                """,
+            completionContext: new VSInternalCompletionContext()
+            {
+                InvokeKind = VSInternalCompletionInvokeKind.Deletion,
+                TriggerKind = CompletionTriggerKind.Invoked
+            },
+#if VSCODE
+            htmlItemLabels: ["div"],
+#endif
+            expectedItemLabels: ["PageTitle", "div"]);
+    }
+
+    [Fact]
     public async Task CSharpClassesInCodeBlock()
     {
         await VerifyCompletionListAsync(
