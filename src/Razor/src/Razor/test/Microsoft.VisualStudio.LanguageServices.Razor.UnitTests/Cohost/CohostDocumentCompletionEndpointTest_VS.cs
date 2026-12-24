@@ -76,6 +76,77 @@ public partial class CohostDocumentCompletionEndpointTest
     }
 
     [Fact]
+    [WorkItem("https://github.com/dotnet/roslyn/issues/86908")]
+    public async Task AttributeCompletion_AutoInsertAttributeQuotesEnabled()
+    {
+        await VerifyCompletionListAsync(
+            input: """
+                This is a Razor document.
+
+                <div $$></div>
+
+                The end.
+                """,
+            completionContext: new VSInternalCompletionContext()
+            {
+                InvokeKind = VSInternalCompletionInvokeKind.Explicit,
+                TriggerKind = CompletionTriggerKind.Invoked
+            },
+            expectedItemLabels: ["class"],
+            unexpectedItemLabels: ["html-should-not-delegate"],
+            htmlItemLabels: ["html-should-not-delegate"],
+            itemToResolve: "class",
+            // The HTML schema description uses LF line endings, so join its paragraphs explicitly rather
+            // than relying on the line endings of this file.
+            expectedResolvedItemDescription: """
+                A space-separated list of the classes of the element. Classes allows CSS and JavaScript to select and access specific elements via the [class selectors](https://developer.mozilla.org/docs/Web/CSS/Class_selectors) or functions like the method [`Document.getElementsByClassName()`](https://developer.mozilla.org/docs/Web/API/Document/getElementsByClassName "returns an array-like object of all child elements which have all of the given class names.").
+                """ + "\n\n" + "MDN Reference: https://developer.mozilla.org/docs/Web/HTML/Reference/Global_attributes/class",
+            expected: """
+                This is a Razor document.
+
+                <div class="$0"></div>
+
+                The end.
+                """);
+    }
+
+    [Fact]
+    [WorkItem("https://github.com/dotnet/roslyn/issues/86908")]
+    public async Task AttributeCompletion_AutoInsertAttributeQuotesDisabled()
+    {
+        await VerifyCompletionListAsync(
+            input: """
+                This is a Razor document.
+
+                <div $$></div>
+
+                The end.
+                """,
+            completionContext: new VSInternalCompletionContext()
+            {
+                InvokeKind = VSInternalCompletionInvokeKind.Explicit,
+                TriggerKind = CompletionTriggerKind.Invoked
+            },
+            expectedItemLabels: ["class"],
+            unexpectedItemLabels: ["html-should-not-delegate"],
+            htmlItemLabels: ["html-should-not-delegate"],
+            itemToResolve: "class",
+            // The HTML schema description uses LF line endings, so join its paragraphs explicitly rather
+            // than relying on the line endings of this file.
+            expectedResolvedItemDescription: """
+                A space-separated list of the classes of the element. Classes allows CSS and JavaScript to select and access specific elements via the [class selectors](https://developer.mozilla.org/docs/Web/CSS/Class_selectors) or functions like the method [`Document.getElementsByClassName()`](https://developer.mozilla.org/docs/Web/API/Document/getElementsByClassName "returns an array-like object of all child elements which have all of the given class names.").
+                """ + "\n\n" + "MDN Reference: https://developer.mozilla.org/docs/Web/HTML/Reference/Global_attributes/class",
+            expected: """
+                This is a Razor document.
+
+                <div class=$0></div>
+
+                The end.
+                """,
+            autoInsertAttributeQuotes: false);
+    }
+
+    [Fact]
     public async Task HtmlAttributeNamesAndTagHelpersCompletion_TriggerWithSpace()
     {
         await VerifyCompletionListAsync(
@@ -122,6 +193,15 @@ public partial class CohostDocumentCompletionEndpointTest
                 TriggerKind = CompletionTriggerKind.TriggerCharacter
             },
             expectedItemLabels: ["FormName", "OnValidSubmit", "@...", "style"],
+            itemToResolve: "FormName",
+            expected: """
+                This is a Razor document.
+
+                <EditForm FormName=$0></EditForm>
+
+                The end.
+                """,
+            expectedResolvedItemDescription: "string Microsoft.AspNetCore.Components.Forms.EditForm.FormName",
             autoInsertAttributeQuotes: false);
     }
 

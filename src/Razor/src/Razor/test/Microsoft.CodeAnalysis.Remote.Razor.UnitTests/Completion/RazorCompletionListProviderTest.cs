@@ -191,6 +191,38 @@ public class RazorCompletionListProviderTest
     }
 
     [Fact]
+    [WorkItem("https://github.com/dotnet/roslyn/issues/86908")]
+    public void TryConvert_DirectiveAttribute_PreservesNonInsertingCommitCharactersAcrossClients()
+    {
+        var completionItem = RazorCompletionItem.CreateDirectiveAttribute(
+            displayText: "@bind",
+            insertText: "@bind=$0",
+            descriptionInfo: null!,
+            commitCharacters: [new("=", Insert: false), new(" ", Insert: false)],
+            isSnippet: true);
+        var vsCapabilities = new VSInternalClientCapabilities { SupportsVisualStudioExtensions = true };
+
+        Assert.True(RazorCompletionListProvider.TryConvert(completionItem, _clientCapabilities, out var nonVsItem));
+        Assert.NotNull(nonVsItem.CommitCharacters);
+        Assert.Equal(["=", " "], nonVsItem.CommitCharacters);
+
+        Assert.True(RazorCompletionListProvider.TryConvert(completionItem, vsCapabilities, out var vsItem));
+        Assert.NotNull(vsItem.VsCommitCharacters);
+        Assert.True(vsItem.VsCommitCharacters.Value.TryGetSecond(out var commitCharacters));
+        Assert.Collection(commitCharacters,
+            character =>
+            {
+                Assert.Equal("=", character.Character);
+                Assert.False(character.Insert);
+            },
+            character =>
+            {
+                Assert.Equal(" ", character.Character);
+                Assert.False(character.Insert);
+            });
+    }
+
+    [Fact]
     public void TryConvert_DirectiveAttributeParameter_ReturnsTrue()
     {
         // Arrange

@@ -1733,6 +1733,49 @@ public partial class CohostDocumentCompletionEndpointTest(ITestOutputHelper test
 #endif
     }
 
+    [Fact]
+    [WorkItem("https://github.com/dotnet/roslyn/issues/86908")]
+    public async Task HtmlAndDirectiveAttributeNamesCompletion_AutoInsertAttributeQuotesDisabled()
+    {
+        await VerifyCompletionListAsync(
+            input: """
+                This is a Razor document.
+
+                <div @$$></div>
+
+                The end.
+                """,
+            completionContext: new VSInternalCompletionContext()
+            {
+                InvokeKind = VSInternalCompletionInvokeKind.Typing,
+                TriggerCharacter = "@",
+                TriggerKind = CompletionTriggerKind.TriggerCharacter
+            },
+            expectedItemLabels: ["style", "dir", "@rendermode", "@bind-..."],
+            itemToResolve: "@rendermode",
+            expected: """
+                This is a Razor document.
+
+                <div @rendermode=$0></div>
+
+                The end.
+                """,
+            autoInsertAttributeQuotes: false,
+#if VSCODE
+            htmlItemLabels: ["style", "dir"],
+            expectedResolvedItemDescription: """
+                IComponentRenderMode RenderMode.RenderMode
+
+                Specifies the render mode for a component.
+                """);
+#else
+            expectedResolvedItemDescription: """
+                IComponentRenderMode Microsoft.AspNetCore.Components.RenderMode.RenderMode
+                Specifies the render mode for a component.
+                """);
+#endif
+    }
+
     // The @bind docs have <code> blocks in their summary, so this checks they're formatted rather than shown as raw XML
     [Fact]
     [WorkItem("https://github.com/dotnet/roslyn/issues/85487")]
@@ -2224,6 +2267,19 @@ public partial class CohostDocumentCompletionEndpointTest(ITestOutputHelper test
 #if VSCODE
             htmlItemLabels: ["style"],
 #endif
+            itemToResolve: "FormName",
+#if VSCODE
+            expectedResolvedItemDescription: "string EditForm.FormName",
+#else
+            expectedResolvedItemDescription: "string Microsoft.AspNetCore.Components.Forms.EditForm.FormName",
+#endif
+            expected: """
+                This is a Razor document.
+
+                <EditForm FormName=$0></EditForm>
+
+                The end.
+                """,
             autoInsertAttributeQuotes: false);
     }
 
@@ -2322,6 +2378,40 @@ public partial class CohostDocumentCompletionEndpointTest(ITestOutputHelper test
     }
 
     [Fact]
+    [WorkItem("https://github.com/dotnet/roslyn/issues/86908")]
+    public async Task ComponentWithEditorRequiredAttributes_AutoInsertAttributeQuotesDisabled()
+    {
+        await VerifyCompletionListAsync(
+            input: """
+                This is a Razor document.
+
+                <$$
+
+                The end.
+                """,
+            completionContext: new VSInternalCompletionContext()
+            {
+                InvokeKind = VSInternalCompletionInvokeKind.Typing,
+                TriggerCharacter = "<",
+                TriggerKind = CompletionTriggerKind.TriggerCharacter
+            },
+            expectedItemLabels: ["LayoutView", "EditForm", "ValidationMessage", "div", "Router", SR.FormatComponentCompletionWithRequiredAttributesLabel("Router")],
+#if VSCODE
+            htmlItemLabels: ["div"],
+#endif
+            itemToResolve: SR.FormatComponentCompletionWithRequiredAttributesLabel("Router"),
+            expectedResolvedItemDescription: "Microsoft.AspNetCore.Components.Routing.Router",
+            expected: """
+                This is a Razor document.
+
+                <Router AppAssembly=$1 Found=$2>$0</Router>
+
+                The end.
+                """,
+            autoInsertAttributeQuotes: false);
+    }
+
+    [Fact]
     [WorkItem("https://github.com/dotnet/razor/issues/9378")]
     public async Task BlazorDataEnhanceAttributeCompletion_OnFormElement()
     {
@@ -2343,6 +2433,73 @@ public partial class CohostDocumentCompletionEndpointTest(ITestOutputHelper test
             htmlItemLabels: ["dir"],
 #endif
             expectedItemLabels: ["data-enhance", "data-enhance-nav", "data-permanent", "dir", "@..."]);
+    }
+
+    [Fact]
+    [WorkItem("https://github.com/dotnet/roslyn/issues/86908")]
+    public async Task BlazorDataEnhanceAttributeCompletion_AutoInsertAttributeQuotesEnabled()
+    {
+        await VerifyCompletionListAsync(
+            input: """
+                This is a Razor document.
+
+                <form $$></form>
+
+                The end.
+                """,
+            completionContext: new VSInternalCompletionContext()
+            {
+                InvokeKind = VSInternalCompletionInvokeKind.Explicit,
+                TriggerCharacter = null,
+                TriggerKind = CompletionTriggerKind.Invoked
+            },
+#if VSCODE
+            htmlItemLabels: ["dir"],
+#endif
+            expectedItemLabels: ["data-enhance"],
+            itemToResolve: "data-enhance",
+            expectedResolvedItemDescription: "Opts in to enhanced form handling for a form element.",
+            expected: """
+                This is a Razor document.
+
+                <form data-enhance="$0"></form>
+
+                The end.
+                """);
+    }
+
+    [Fact]
+    [WorkItem("https://github.com/dotnet/roslyn/issues/86908")]
+    public async Task BlazorDataEnhanceAttributeCompletion_AutoInsertAttributeQuotesDisabled()
+    {
+        await VerifyCompletionListAsync(
+            input: """
+                This is a Razor document.
+
+                <form $$></form>
+
+                The end.
+                """,
+            completionContext: new VSInternalCompletionContext()
+            {
+                InvokeKind = VSInternalCompletionInvokeKind.Explicit,
+                TriggerCharacter = null,
+                TriggerKind = CompletionTriggerKind.Invoked
+            },
+#if VSCODE
+            htmlItemLabels: ["dir"],
+#endif
+            expectedItemLabels: ["data-enhance"],
+            itemToResolve: "data-enhance",
+            expectedResolvedItemDescription: "Opts in to enhanced form handling for a form element.",
+            expected: """
+                This is a Razor document.
+
+                <form data-enhance=$0></form>
+
+                The end.
+                """,
+            autoInsertAttributeQuotes: false);
     }
 
     [Fact]
@@ -2905,15 +3062,6 @@ public partial class CohostDocumentCompletionEndpointTest(ITestOutputHelper test
         if (!commitElementsWithSpace)
         {
             Assert.False(result.Items.Any(item => item.CommitCharacters?.Any(commitCharacter => commitCharacter.Contains(' ')) ?? false));
-        }
-
-        if (!autoInsertAttributeQuotes)
-        {
-            // Tag helper attributes create InsertText that looks something like
-            // "OnValidSubmit=\"$0\"" (for OnValidSubmit attribute). Make sure the value
-            // placeholder $0 is not surrounded with quotes if we set AutoInsertAttributeQuotes
-            // to false
-            Assert.False(result.Items.Any(item => item.InsertText?.Contains("\"$0\"") ?? false));
         }
 
         if (itemToResolve is not null)
