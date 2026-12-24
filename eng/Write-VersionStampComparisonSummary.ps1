@@ -26,6 +26,7 @@ if ($haveEvidence) {
   Get-ChildItem -LiteralPath $EvidenceRoot -Recurse -File |
     Where-Object {
       ($_.Name -like '*.comparison.json' -or $_.Name -like '*.raw-differences.json' -or $_.Name -like '*.stamp.json' -or
+       $_.Name -eq 'identity-recompute.json' -or
        $_.Name -eq 'stamp-report.json' -or $_.Name -eq 'values.json' -or $_.Name -eq 'producer-values.json' -or $_.Extension -eq '.log') -and
       $_.Length -lt 5MB
     } |
@@ -90,6 +91,8 @@ foreach ($raw in $rawReports) {
   }
 }
 
+$identity = if ($haveEvidence) { Read-Json (Join-Path $EvidenceRoot 'identity-recompute.json') } else { $null }
+
 $md = [Text.StringBuilder]::new()
 [void]$md.AppendLine("# Version stamping comparison: $verdict")
 [void]$md.AppendLine()
@@ -145,6 +148,27 @@ if ($rawReports) {
   [void]$md.AppendLine('Per-leaf regions and examples are in `details/<output>.raw-differences.json`.')
 } else {
   [void]$md.AppendLine('Not run or no report produced. See the pipeline logs.')
+}
+[void]$md.AppendLine()
+[void]$md.AppendLine('## Identity recompute')
+[void]$md.AppendLine()
+if (!$identity) {
+  [void]$md.AppendLine('Not run.')
+} elseif ($identity.Skipped) {
+  [void]$md.AppendLine("Skipped: $($identity.Skipped)")
+} else {
+  [void]$md.AppendLine('| Measure | Count |')
+  [void]$md.AppendLine('|---|---|')
+  foreach ($property in $identity.PSObject.Properties | Where-Object { $_.Value -is [int] -or $_.Value -is [long] }) {
+    [void]$md.AppendLine("| $($property.Name) | $($property.Value) |")
+  }
+  if ($identity.ReferenceVerification) {
+    $v = $identity.ReferenceVerification
+    [void]$md.AppendLine()
+    [void]$md.AppendLine("Ordinary build self-check: MVIDs reproduced $($v.PeReproduced)/$($v.PeChecked), PDB IDs reproduced $($v.PdbReproduced)/$($v.PdbChecked).")
+  }
+  [void]$md.AppendLine()
+  [void]$md.AppendLine('Examples per category are in `details/identity-recompute.json`.')
 }
 if ($stamps) {
   [void]$md.AppendLine()

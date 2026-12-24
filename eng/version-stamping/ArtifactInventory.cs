@@ -13,8 +13,8 @@ using System.Text.Json.Nodes;
 internal static class ArtifactInventory
 {
     private static readonly JsonSerializerOptions s_json = new() { WriteIndented = true };
-    private static readonly string[] s_domains = ["Roslyn", "Razor", "RoslynAuto", "RazorVsix", "EditorConfig"];
-    private const string CompilerCommitMarker = "STAMP-COMMIT-wwwwwwwwwwwwwwwwwwwwwwwwwww";
+    internal static readonly string[] s_domains = ["Roslyn", "Razor", "RoslynAuto", "RazorVsix", "EditorConfig"];
+    internal const string CompilerCommitMarker = "STAMP-COMMIT-wwwwwwwwwwwwwwwwwwwwwwwwwww";
 
     public static void Write<T>(string path, T value) =>
         File.WriteAllText(path, JsonSerializer.Serialize(value, s_json));
@@ -295,8 +295,8 @@ internal static class ArtifactInventory
                 continue;
             }
             string prefix = $"{255 - index}.{255 - index}.{255 - index}";
-            result.Add(prefix + ".65535", (domain, "FileVersion"));
-            result.Add(prefix + "-STAMP+" + new string('w', 66), (domain, "InformationalVersion"));
+            result.Add(values.GetValueOrDefault(domain + "FileVersionMarker") ?? prefix + ".65535", (domain, "FileVersion"));
+            result.Add(values.GetValueOrDefault(domain + "InformationalVersionMarker") ?? prefix + "-STAMP+" + new string('w', 66), (domain, "InformationalVersion"));
             result.Add(prefix + ".0", (domain, "ProductVersion"));
         }
         return result;

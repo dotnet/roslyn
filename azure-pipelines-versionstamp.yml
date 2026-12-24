@@ -8,6 +8,19 @@
 trigger: none
 pr: none
 
+parameters:
+# Markers as long as the real values keep stamped structures at their final size.
+- name: equalLengthMarkers
+  displayName: Use markers as long as the real values
+  type: boolean
+  default: true
+# Recomputes MVIDs, PDB IDs, and the checksums derived from them after stamping. Needs
+# equal-length markers; with long markers it reports that it was skipped.
+- name: recomputeIdentity
+  displayName: Recompute content-derived identity after stamping
+  type: boolean
+  default: true
+
 resources:
   repositories:
   - repository: 1ESPipelineTemplates
@@ -221,6 +234,7 @@ extends:
                        /p:VisualStudioDropName=Products/$(System.TeamProject)/$(Build.Repository.Name)/main/$(OfficialBuildNumber)
                        /p:DotNetSignType=test
                        /p:DotNetBuildTests=false /p:StampMarkerSpace=true /p:UseSharedCompilation=false
+                       /p:VersionStampEqualLengthMarkers=${{ parameters.equalLengthMarkers }}
                        /p:VersionStampSourceLinkValidation=true /p:DeterministicSourcePaths=true
         - task: PowerShell@2
           displayName: Capture marker producer evidence
@@ -234,6 +248,13 @@ extends:
             pwsh: true
             filePath: eng/Invoke-VersionStamp.ps1
             arguments: -Mode Stamp -Configuration $(BuildConfiguration) -RequireReadyToRun -FinalizeSourceLink
+        - ${{ if parameters.recomputeIdentity }}:
+          - task: PowerShell@2
+            displayName: Recompute content-derived identity
+            inputs:
+              pwsh: true
+              filePath: eng/Invoke-VersionStamp.ps1
+              arguments: -Mode RecomputeIdentity -Configuration $(BuildConfiguration)
         - task: PowerShell@2
           displayName: Refresh insertion metadata for stamped outputs
           inputs:

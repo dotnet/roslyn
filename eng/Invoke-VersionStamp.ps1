@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-  [ValidateSet('Reference', 'Stamp', 'VerifySigned', 'VerifyInstallers', 'Compare', 'RawDiff', 'CaptureProducers', 'PrepareSigning')]
+  [ValidateSet('Reference', 'Stamp', 'VerifySigned', 'VerifyInstallers', 'Compare', 'RawDiff', 'RecomputeIdentity', 'CaptureProducers', 'PrepareSigning')]
   [string] $Mode = 'Stamp',
   [string] $Configuration = 'Release',
   [string] $BinRoot,
@@ -32,7 +32,7 @@ foreach ($component in @('packages', 'VSSetup')) {
     $components[$component] = $path
   }
 }
-if ($Mode -in @('CaptureProducers', 'Reference', 'Stamp', 'Compare', 'RawDiff')) {
+if ($Mode -in @('CaptureProducers', 'Reference', 'Stamp', 'Compare', 'RawDiff', 'RecomputeIdentity')) {
   foreach ($component in @('bin', 'packages', 'VSSetup')) {
     if (!$components.Contains($component) -or !(Test-Path -LiteralPath $components[$component] -PathType Container)) {
       throw "Required $component build output is missing."
@@ -194,6 +194,27 @@ try {
     exit 0
   }
 
+  if ($Mode -eq 'RecomputeIdentity') {
+    # Runs on the applied outputs after stamping, so the comparison inventories are refreshed to
+    # describe the final bytes.
+    $request = Join-Path $scratch 'identity-request.json'
+    [ordered]@{
+      repoRoot = $repo
+      values = (Join-Path $evidence 'values.json')
+      roots = @($components.Values)
+      referenceRoot = (Join-Path $scratch 'reference-bin')
+    } | ConvertTo-Json | Set-Content -LiteralPath $request -Encoding utf8
+    Invoke-Logged 'recompute-identity' @($hostDll, 'recompute-identity', $request,
+      (Join-Path $scratch 'identity'), (Join-Path $evidence 'identity-recompute.json'))
+    $emptyValues = Join-Path $evidence 'identity-empty-values.json'
+    '{}' | Set-Content -LiteralPath $emptyValues -Encoding utf8
+    foreach ($component in @('bin', 'packages')) {
+      Invoke-Logged "identity-inventory-$component" @($hostDll, 'inventory', $components[$component], $emptyValues,
+        (Join-Path $evidence "$component.verification.json.inventory.json"))
+    }
+    exit 0
+  }
+
   $valuesPath = Join-Path $evidence 'values.json'
   Invoke-Logged 'producer-values' @($hostDll, 'values', (Join-Path $repo 'artifacts\obj'), $valuesPath,
     (Join-Path $evidence 'producer-values.json'))
@@ -214,6 +235,12 @@ try {
     $totalSurfaces += ($artifacts | ForEach-Object { @($_.Expected.PSObject.Properties).Count } | Measure-Object -Sum).Sum
     $r2rCount += @($artifacts | Where-Object { $_.Facts -and $_.Facts.NonWindowsPe -and @($_.Expected.PSObject.Properties).Count -gt 0 }).Count
     $config = Get-Content -LiteralPath (Join-Path $PSScriptRoot "version-stamping\rules\$component.json") -Raw | ConvertFrom-Json
+    # Rules name the default long markers; builds that used other markers recorded them as values.
+    foreach ($edit in @($config.operations | ForEach-Object edits)) {
+      if ($values.ContainsKey($edit.valueKey + 'Marker')) {
+        $edit.markerText = $values[$edit.valueKey + 'Marker']
+      }
+    }
     $config.operations = @($config.operations | Where-Object {
       @($_.edits | Where-Object { !$values.ContainsKey($_.valueKey) }).Count -eq 0
     })

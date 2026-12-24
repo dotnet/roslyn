@@ -7,7 +7,7 @@ using System.Text.Json;
 
 if (args.Length != 4)
 {
-    throw new ArgumentException("Expected: values <obj-root> <values.json> <report.json>, inventory <closure> <values.json> <inventory.json>, verify <closure> <inventory.json> <report.json>, verify-installers <insertion-root> <manifest-list.json> <report.json>, apply <closure> <destination> <inventory.json>, compare <reference-inventory> <stamped-inventory> <report.json>, or raw-diff <reference-root> <stamped-root> <report.json>.");
+    throw new ArgumentException("Expected: values <obj-root> <values.json> <report.json>, inventory <closure> <values.json> <inventory.json>, verify <closure> <inventory.json> <report.json>, verify-installers <insertion-root> <manifest-list.json> <report.json>, apply <closure> <destination> <inventory.json>, compare <reference-inventory> <stamped-inventory> <report.json>, raw-diff <reference-root> <stamped-root> <report.json>, or recompute-identity <request.json> <work-dir> <report.json>.");
 }
 
 switch (args[0])
@@ -42,6 +42,9 @@ switch (args[0])
         break;
     case "raw-diff":
         RawDifferences.Report(args[1], args[2], args[3]);
+        break;
+    case "recompute-identity":
+        IdentityRecompute.Run(args[1], args[2], args[3]);
         break;
     case "verify-installers":
         InstallerMetadata.Verify(args[1], args[2], args[3]);
@@ -100,6 +103,14 @@ static void CaptureValues(string objRoot, string valuesPath, string reportPath)
             {
                 string key = domain + suffix;
                 AddValue(key, value, path);
+            }
+            // Builds record the markers they used; absent markers mean the default long ones.
+            foreach (var (suffix, property) in new[] { ("FileVersionMarker", "fileVersionMarker"), ("InformationalVersionMarker", "informationalVersionMarker") })
+            {
+                if (capture.RootElement.TryGetProperty(property, out var marker) && marker.GetString() is { Length: > 0 } text)
+                {
+                    AddValue(domain + suffix, text, path);
+                }
             }
         }
     }
