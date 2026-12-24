@@ -2,6 +2,8 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for more information.
 
+using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Threading;
@@ -13,6 +15,7 @@ using Microsoft.CodeAnalysis.CSharp.Shared.Extensions;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.CSharp.Utilities;
 using Microsoft.CodeAnalysis.Diagnostics;
+using Microsoft.CodeAnalysis.Operations;
 using Microsoft.CodeAnalysis.Shared.Extensions;
 using Microsoft.CodeAnalysis.Text;
 using Roslyn.Utilities;
@@ -45,14 +48,61 @@ internal sealed class CSharpRemoveUnnecessaryLambdaExpressionDiagnosticAnalyzer(
                 var expressionType = context.Compilation.ExpressionOfTType();
                 var conditionalAttributeType = context.Compilation.ConditionalAttribute();
 
+                // Writes to fields, collected from every type. A nested type can write to a private field of the type it
+                // is in, and the nested type is finished before the outer type's symbol end action runs.
+                var writtenFields = new ConcurrentSet<IFieldSymbol>();
+
+                // Lambdas in a script or interactive submission live in the Script type, which never gets a symbol
+                // start action, so they are analyzed here directly. Everything else, top level statements included,
+                // goes through the symbol start action below.
                 context.RegisterSyntaxNodeAction(
-                    context => AnalyzeSyntax(context, expressionType, conditionalAttributeType),
+                    context =>
+                    {
+                        if (context.ContainingSymbol?.ContainingType is { IsScriptClass: true })
+                            AnalyzeSyntax(context, expressionType, conditionalAttributeType, containingType: null, deferredDiagnostics: null);
+                    },
                     SyntaxKind.SimpleLambdaExpression, SyntaxKind.ParenthesizedLambdaExpression, SyntaxKind.AnonymousMethodExpression);
+
+                context.RegisterSymbolStartAction(context =>
+                {
+                    var containingType = (INamedTypeSymbol)context.Symbol;
+                    if (containingType.IsScriptClass)
+                        return;
+
+                    // A lambda that calls through a private field can only be reported once every part of the type, and
+                    // every type nested in it, has been seen, as any of them can write to that field.
+                    var deferredDiagnostics = new ConcurrentQueue<(Diagnostic diagnostic, IFieldSymbol field)>();
+
+                    context.RegisterSyntaxNodeAction(
+                        context => AnalyzeSyntax(context, expressionType, conditionalAttributeType, containingType, deferredDiagnostics),
+                        SyntaxKind.SimpleLambdaExpression, SyntaxKind.ParenthesizedLambdaExpression, SyntaxKind.AnonymousMethodExpression);
+
+                    context.RegisterOperationAction(context =>
+                    {
+                        var fieldReference = (IFieldReferenceOperation)context.Operation;
+                        if (IsFieldWrite(fieldReference, context.ContainingSymbol))
+                            writtenFields.Add(fieldReference.Field.OriginalDefinition);
+                    }, OperationKind.FieldReference);
+
+                    context.RegisterSymbolEndAction(context =>
+                    {
+                        foreach (var (diagnostic, field) in deferredDiagnostics)
+                        {
+                            if (!writtenFields.Contains(field))
+                                context.ReportDiagnostic(diagnostic);
+                        }
+                    });
+                }, SymbolKind.NamedType);
             }
         });
     }
 
-    private void AnalyzeSyntax(SyntaxNodeAnalysisContext context, INamedTypeSymbol? expressionType, INamedTypeSymbol? conditionalAttributeType)
+    private void AnalyzeSyntax(
+        SyntaxNodeAnalysisContext context,
+        INamedTypeSymbol? expressionType,
+        INamedTypeSymbol? conditionalAttributeType,
+        INamedTypeSymbol? containingType,
+        ConcurrentQueue<(Diagnostic diagnostic, IFieldSymbol field)>? deferredDiagnostics)
     {
         var cancellationToken = context.CancellationToken;
         var semanticModel = context.SemanticModel;
@@ -109,6 +159,8 @@ internal sealed class CSharpRemoveUnnecessaryLambdaExpressionDiagnosticAnalyzer(
         // if we have `() => new C().X()` then converting to `new C().X` very much changes the meaning.
         if (MayHaveSideEffects(invokedExpression))
             return;
+
+        var privateField = GetWritableReceiverField(semanticModel, containingType, invokedExpression, cancellationToken);
 
         // Looks like a reasonable candidate to simplify.  Now switch to semantics to check for sure.
 
@@ -229,13 +281,18 @@ internal sealed class CSharpRemoveUnnecessaryLambdaExpressionDiagnosticAnalyzer(
         var startReportSpan = TextSpan.FromBounds(anonymousFunction.SpanStart, invokedExpression.SpanStart);
         var endReportSpan = TextSpan.FromBounds(invokedExpression.Span.End, anonymousFunction.Span.End);
 
-        context.ReportDiagnostic(DiagnosticHelper.CreateWithLocationTags(
+        var diagnostic = DiagnosticHelper.CreateWithLocationTags(
             Descriptor,
             syntaxTree.GetLocation(startReportSpan),
             preference.Notification,
             context.Options,
             additionalLocations: [anonymousFunction.GetLocation()],
-            additionalUnnecessaryLocations: [syntaxTree.GetLocation(startReportSpan), syntaxTree.GetLocation(endReportSpan)]));
+            additionalUnnecessaryLocations: [syntaxTree.GetLocation(startReportSpan), syntaxTree.GetLocation(endReportSpan)]);
+
+        if (privateField != null && deferredDiagnostics != null)
+            deferredDiagnostics.Enqueue((diagnostic, privateField));
+        else
+            context.ReportDiagnostic(diagnostic);
     }
 
     private static bool OverloadsChanged(
@@ -353,5 +410,133 @@ internal sealed class CSharpRemoveUnnecessaryLambdaExpressionDiagnosticAnalyzer(
 
         invocation = expression as InvocationExpressionSyntax;
         return invocation != null;
+    }
+
+    /// <summary>
+    /// Returns the field when the method is called on a private, non-readonly field of this type, like
+    /// <c>_list.Contains</c>. A lambda like that is only reported once the whole type has been analyzed and nothing
+    /// assigns the field.
+    /// </summary>
+    /// <remarks>
+    /// For example:
+    /// <code>
+    /// class C
+    /// {
+    ///     private List&lt;int&gt; _list = [1];
+    ///
+    ///     bool N()
+    ///     {
+    ///         var func = M();
+    ///         _list = [2];
+    ///         return func(2);
+    ///     }
+    ///
+    ///     Func&lt;int, bool&gt; M() => x => _list.Contains(x);
+    /// }
+    /// </code>
+    /// <c>x => _list.Contains(x)</c> reads <c>_list</c> each time it is called, so <c>func(2)</c> looks in the new list
+    /// and returns true. <c>_list.Contains</c> reads <c>_list</c> once, when the delegate is made, so <c>func(2)</c> would
+    /// look in the old list and return false.
+    /// </remarks>
+    private static IFieldSymbol? GetWritableReceiverField(
+        SemanticModel semanticModel, INamedTypeSymbol? containingType, ExpressionSyntax invokedExpression, CancellationToken cancellationToken)
+    {
+        // In a script there is no symbol end action to wait for, so nothing can be deferred.
+        if (containingType is null)
+            return null;
+
+        // A plain `Contains(...)` has no receiver to read. Writing into the list, like `_list[x] = y`, doesn't matter,
+        // as the lambda and the method group use the same list.
+        if (invokedExpression is not MemberAccessExpressionSyntax { Expression: var receiver })
+            return null;
+
+        // A readonly field is only assigned in a constructor or initializer, and IsFieldWrite doesn't count those, so
+        // skipping it misses nothing.
+        if (semanticModel.GetSymbolInfo(receiver, cancellationToken).Symbol is not IFieldSymbol { IsReadOnly: false } field)
+            return null;
+
+        // Every write to a private field of this type is in this type or a type nested in it, so all of them are seen
+        // before the diagnostic is reported.
+        if (field.DeclaredAccessibility != Accessibility.Private || !field.ContainingType.OriginalDefinition.Equals(containingType))
+            return null;
+
+        return field.OriginalDefinition;
+    }
+
+    /// <summary>
+    /// Whether <paramref name="operation"/> writes to what it refers to: <c>_f = x</c>, <c>_f++</c>, <c>ref _f</c>, or,
+    /// for a struct, setting a property on it like <c>_point.X = 1</c> or calling a method that isn't readonly on it like
+    /// <c>_point.Offset(1, 1)</c>, which change the struct itself.
+    /// </summary>
+    private static bool IsWrittenTo(IOperation? operation, ISymbol owningSymbol)
+    {
+        if (operation is null)
+            return false;
+
+        var result = operation.GetValueUsageInfo(owningSymbol);
+        if (result.IsWrittenTo())
+            return true;
+
+        // Accessing an indexer/property off of a value type will read/write the value type depending on how the
+        // indexer/property itself is used.
+        if (operation is { Type.IsValueType: true, Parent: IPropertyReferenceOperation })
+            return IsWrittenTo(operation.Parent, owningSymbol);
+
+        // A method that isn't readonly can change the value type it is called on.
+        return operation is { Type.IsValueType: true, Parent: IInvocationOperation { TargetMethod.IsReadOnly: false } invocation } &&
+            invocation.Instance == operation;
+    }
+
+    /// <summary>
+    /// Whether this write can change the field after a lambda calling through it was made. This is the rule IDE0044
+    /// (make field readonly) uses: a write that only sets the field up in its own type's constructor doesn't count, as
+    /// a readonly field allows the same write.
+    /// </summary>
+    /// <remarks>
+    /// <code>
+    /// public C(List&lt;int&gt; list) { _list = list; }     // sets up this instance, doesn't count
+    /// public C(C other) { other._list = []; }           // another instance, counts
+    /// public C() { Action a = () => _list = []; }      // can run later, counts
+    /// void N() { _list = [2]; }                         // not a constructor, counts
+    /// </code>
+    /// As with a readonly field, a constructor that makes the lambda and only then sets the field isn't caught.
+    /// </remarks>
+    private static bool IsFieldWrite(IFieldReferenceOperation fieldReference, ISymbol owningSymbol)
+    {
+        // Check if the underlying member is being written or a writable reference to the member is taken.
+        if (!IsWrittenTo(fieldReference, owningSymbol))
+            return false;
+
+        // A write outside a constructor always counts.
+        var isInInstanceConstructor = owningSymbol.IsConstructor();
+        var isInStaticConstructor = owningSymbol.IsStaticConstructor();
+        if (!isInInstanceConstructor && !isInStaticConstructor)
+            return true;
+
+        // A constructor of another type, a nested type included, isn't setting this field up.
+        var field = fieldReference.Field;
+        if (!field.ContainingType.Equals(owningSymbol.ContainingType))
+            return true;
+
+        if (isInStaticConstructor)
+        {
+            // A static constructor only sets up static fields.
+            if (!field.IsStatic)
+                return true;
+        }
+        else
+        {
+            // An instance constructor only sets up the instance it is making: `_list = ...`, not `other._list = ...`
+            // or `new C { _list = ... }`.
+            Debug.Assert(isInInstanceConstructor);
+            if (fieldReference.Instance?.Kind != OperationKind.InstanceReference ||
+                fieldReference.IsTargetOfObjectMemberInitializer())
+            {
+                return true;
+            }
+        }
+
+        // A write inside a lambda or local function in the constructor can run at any later time.
+        return fieldReference.TryGetContainingAnonymousFunctionOrLocalFunction() is not null;
     }
 }
