@@ -71,6 +71,7 @@ internal static class IdentityRecompute
         public int ShippedReferenceAssembliesDifferingFromObj { get; set; }
         public int FilesRewritten { get; set; }
         public int ArchivesRewritten { get; set; }
+        public int VsixManifestHashesUpdated { get; set; }
         public int LeavesRewritten { get; set; }
         public Verification? ReferenceVerification { get; set; }
         public SortedDictionary<string, List<string>> Examples { get; } = new(StringComparer.Ordinal);
@@ -370,27 +371,28 @@ internal static class IdentityRecompute
                     if (embedded.TryGetValue(handle, out var blob) && EmbeddedSource(unit, metadata.GetBlobBytes(blob), marker, real) is { } content)
                     {
                         resizes.Add((blob, content));
+                        if (content.Length != metadata.GetBlobReader(blob).Length)
+                        {
+                            report.EmbeddedSourcesResized++;
+                        }
                     }
                 }
             }
 
-            // Later blobs first, so each change leaves the offsets of the remaining ones intact.
-            foreach (var (blob, content) in resizes.OrderByDescending(resize => MetadataTokens.GetHeapOffset(resize.Blob)))
+            if (resizes.Count == 0)
             {
-                if (ReplaceBlob(pdb, blob, content) is { } updated)
-                {
-                    if (updated.Length != pdb.Length)
-                    {
-                        report.EmbeddedSourcesResized++;
-                    }
-                    pdb = updated;
-                    report.EmbeddedSourcesUpdated++;
-                }
-                else
-                {
-                    report.EmbeddedSourcesSizeChanged++;
-                    report.Example("embedded source could not be resized", unit.Name);
-                }
+                return;
+            }
+            var replacementsByOffset = resizes.ToDictionary(resize => MetadataTokens.GetHeapOffset(resize.Blob), resize => resize.Content);
+            if (RebuildBlobHeap(pdb, replacementsByOffset, out string? failure) is { } rebuilt)
+            {
+                pdb = rebuilt;
+                report.EmbeddedSourcesUpdated += resizes.Count;
+            }
+            else
+            {
+                report.EmbeddedSourcesSizeChanged += resizes.Count;
+                report.Example("blob heap could not be rebuilt", $"{unit.Name}: {failure}");
             }
         }
 
@@ -443,7 +445,7 @@ internal static class IdentityRecompute
         {
             if (Path.GetExtension(name).ToLowerInvariant() is ".zip" or ".nupkg" or ".vsix")
             {
-                return TransformArchive(content);
+                return TransformArchive(name, content);
             }
             string sha = Hash(content);
             if (cache.TryGetValue(sha, out string? cached))
@@ -489,22 +491,48 @@ internal static class IdentityRecompute
             return result;
         }
 
-        byte[]? TransformArchive(byte[] content)
+        byte[]? TransformArchive(string archiveName, byte[] content)
         {
             var changes = new Dictionary<string, byte[]>(StringComparer.Ordinal);
+            var hashes = new List<(string Old, string New)>();
+            byte[]? manifest = null;
             using (var archive = new ZipArchive(new MemoryStream(content), ZipArchiveMode.Read))
             {
                 foreach (var entry in archive.Entries.Where(entry => !entry.FullName.EndsWith('/')))
                 {
-                    if (Transform(entry.Name, Read(entry)) is { } updated)
+                    byte[] data = Read(entry);
+                    if (entry.FullName == "manifest.json")
+                    {
+                        manifest = data;
+                    }
+                    if (Transform(entry.Name, data) is { } updated)
                     {
                         changes[entry.FullName] = updated;
+                        hashes.Add((Hash(data), Hash(updated)));
                     }
                 }
             }
             if (changes.Count == 0)
             {
                 return null;
+            }
+
+            // A VSIX manifest records each payload's SHA-256; the replacement has the same length, so
+            // nothing else in the manifest moves.
+            if (Path.GetExtension(archiveName).Equals(".vsix", StringComparison.OrdinalIgnoreCase) && manifest is not null && !changes.ContainsKey("manifest.json"))
+            {
+                byte[] updated = (byte[])manifest.Clone();
+                int replaced = 0;
+                foreach (var (oldHash, newHash) in hashes)
+                {
+                    replaced += ReplaceAll(updated, Encoding.ASCII.GetBytes(oldHash), Encoding.ASCII.GetBytes(newHash));
+                    replaced += ReplaceAll(updated, Encoding.ASCII.GetBytes(oldHash.ToLowerInvariant()), Encoding.ASCII.GetBytes(newHash.ToLowerInvariant()));
+                }
+                if (replaced != 0)
+                {
+                    changes["manifest.json"] = updated;
+                    report.VsixManifestHashesUpdated += replaced;
+                }
             }
 
             // Update mode copies unchanged entries' compressed bytes as they are.
@@ -998,28 +1026,22 @@ internal static class IdentityRecompute
     private static int PdbStreamStart(byte[] pdb) => StreamOffset(pdb, "#Pdb");
 
     /// <summary>
-    /// Replaces one blob in a portable PDB, moving later blobs when its size changes. Roslyn's
-    /// writer lays blobs out in insertion order and pads the heap to four bytes, so splicing the new
-    /// blob and shifting later indexes reproduces what the compiler writes for the new content.
+    /// Rewrites a portable PDB's blob heap with some blobs replaced. Roslyn's writer lays blobs out
+    /// in insertion order and pads the heap to four bytes, so re-emitting every blob in order
+    /// reproduces what the compiler writes for the new content. Document names and import scopes
+    /// encode heap offsets of earlier blobs, so they are re-encoded through the offset map.
     /// </summary>
-    /// <returns>Null when the change would alter the blob index width.</returns>
-    private static byte[]? ReplaceBlob(byte[] pdb, BlobHandle handle, byte[] content)
+    private static byte[]? RebuildBlobHeap(byte[] pdb, Dictionary<int, byte[]> replacements, out string? failure)
     {
         using var provider = MetadataReaderProvider.FromPortablePdbImage(pdb.ToImmutableArray());
         var metadata = provider.GetMetadataReader();
         int heapStart = metadata.GetHeapMetadataOffset(HeapIndex.Blob);
         int heapSize = metadata.GetHeapSize(HeapIndex.Blob);
-        int offset = MetadataTokens.GetHeapOffset(handle);
-        int oldLength = metadata.GetBlobReader(handle).Length;
-        int oldEnd = offset + CompressedIntegerSize(oldLength) + oldLength;
-        if (CompressedIntegerSize(oldLength) == CompressedIntegerSize(content.Length) && oldLength == content.Length)
-        {
-            byte[] same = (byte[])pdb.Clone();
-            content.CopyTo(same, heapStart + oldEnd - oldLength);
-            return same;
-        }
+        var names = metadata.Documents.Select(handle => MetadataTokens.GetHeapOffset(metadata.GetDocument(handle).Name)).ToHashSet();
+        var imports = metadata.ImportScopes.Select(handle => MetadataTokens.GetHeapOffset(metadata.GetImportScope(handle).ImportsBlob)).ToHashSet();
 
         // Trailing zeros after the last non-empty blob are alignment padding.
+        var blobs = new List<BlobHandle>();
         int used = 1;
         for (var blob = MetadataTokens.BlobHandle(0); ;)
         {
@@ -1028,27 +1050,52 @@ internal static class IdentityRecompute
             {
                 break;
             }
+            blobs.Add(blob);
             int length = metadata.GetBlobReader(blob).Length;
             if (length != 0)
             {
                 used = MetadataTokens.GetHeapOffset(blob) + CompressedIntegerSize(length) + length;
             }
         }
-        var heap = new List<byte>(heapSize + content.Length);
-        heap.AddRange(pdb.AsSpan(heapStart, offset).ToArray());
-        heap.AddRange(CompressedInteger(content.Length));
-        heap.AddRange(content);
-        heap.AddRange(pdb.AsSpan(heapStart + oldEnd, used - oldEnd).ToArray());
+
+        var map = new Dictionary<int, int> { [0] = 0 };
+        var heap = new List<byte>(heapSize + 1024) { 0 };
+        foreach (var blob in blobs)
+        {
+            int offset = MetadataTokens.GetHeapOffset(blob);
+            if (offset >= used)
+            {
+                break;
+            }
+            byte[]? content = replacements.TryGetValue(offset, out byte[]? replacement) ? replacement : metadata.GetBlobBytes(blob);
+            if (names.Contains(offset))
+            {
+                // A document name is a separator byte followed by the heap offsets of its parts.
+                content = RemapOffsets(content, 1, map);
+            }
+            else if (imports.Contains(offset))
+            {
+                content = RemapImports(content, map);
+            }
+            if (content is null)
+            {
+                failure = $"blob at {offset} refers to a later blob";
+                return null;
+            }
+            map[offset] = heap.Count;
+            heap.AddRange(CompressedInteger(content.Length));
+            heap.AddRange(content);
+        }
         while (heap.Count % 4 != 0)
         {
             heap.Add(0);
         }
-        int delta = heap.Count - heapSize;
-        int shift = CompressedIntegerSize(content.Length) + content.Length - (oldEnd - offset);
+
         int indexSize = (pdb[StreamOffset(pdb, "#~") + 6] & 0x04) != 0 ? 4 : 2;
         // Index width follows heap size; a change in width would move every table row.
         if (indexSize == 4 != heapSize >= 0x10000 || indexSize == 4 != heap.Count >= 0x10000)
         {
+            failure = $"blob index width would change ({heapSize} -> {heap.Count})";
             return null;
         }
 
@@ -1063,24 +1110,26 @@ internal static class IdentityRecompute
                 foreach (int column in columns)
                 {
                     int position = tableStart + row * rowSize + column;
-                    uint value = indexSize == 4 ? BitConverter.ToUInt32(result, position) : BitConverter.ToUInt16(result, position);
-                    if (value >= oldEnd)
+                    int value = indexSize == 4 ? BitConverter.ToInt32(result, position) : BitConverter.ToUInt16(result, position);
+                    if (!map.TryGetValue(value, out int mapped))
                     {
-                        value = (uint)(value + shift);
-                        if (indexSize == 4)
-                        {
-                            BitConverter.GetBytes(value).CopyTo(result, position);
-                        }
-                        else
-                        {
-                            BitConverter.GetBytes((ushort)value).CopyTo(result, position);
-                        }
+                        failure = $"{table} refers to blob offset {value}, which is not a blob start";
+                        return null;
+                    }
+                    if (indexSize == 4)
+                    {
+                        BitConverter.GetBytes(mapped).CopyTo(result, position);
+                    }
+                    else
+                    {
+                        BitConverter.GetBytes((ushort)mapped).CopyTo(result, position);
                     }
                 }
             }
         }
 
         // Rewrite the stream headers: the blob heap's size and the offsets of streams after it.
+        int delta = heap.Count - heapSize;
         int versionLength = BitConverter.ToInt32(result, 12);
         int header = 16 + versionLength + 2;
         int streams = BitConverter.ToUInt16(result, header);
@@ -1100,7 +1149,77 @@ internal static class IdentityRecompute
             }
             header = (nameEnd + 1 + 3) & ~3;
         }
+        failure = null;
         return [.. result.AsSpan(0, heapStart), .. heap, .. result.AsSpan(heapStart + heapSize)];
+    }
+
+    /// <summary>
+    /// Re-encodes a blob of compressed blob offsets after a fixed prefix. Returns null when an
+    /// offset refers to a blob not yet placed.
+    /// </summary>
+    private static byte[]? RemapOffsets(byte[] content, int prefix, Dictionary<int, int> map)
+    {
+        var result = new List<byte>(content.AsSpan(0, prefix).ToArray());
+        int position = prefix;
+        while (position < content.Length)
+        {
+            int value = ReadCompressedInteger(content, ref position);
+            if (!map.TryGetValue(value, out int mapped))
+            {
+                return null;
+            }
+            result.AddRange(CompressedInteger(mapped));
+        }
+        return [.. result];
+    }
+
+    private static byte[]? RemapImports(byte[] content, Dictionary<int, int> map)
+    {
+        // Each import is a kind followed by its operands; B marks blob offsets, K values kept as-is.
+        string[] layouts = ["", "B", "KB", "K", "BB", "B", "BK", "BB", "BKB", "BK"];
+        var result = new List<byte>(content.Length);
+        int position = 0;
+        while (position < content.Length)
+        {
+            int kind = ReadCompressedInteger(content, ref position);
+            if (kind <= 0 || kind >= layouts.Length)
+            {
+                return null;
+            }
+            result.AddRange(CompressedInteger(kind));
+            foreach (char operand in layouts[kind])
+            {
+                int value = ReadCompressedInteger(content, ref position);
+                if (operand == 'B')
+                {
+                    if (!map.TryGetValue(value, out value))
+                    {
+                        return null;
+                    }
+                }
+                result.AddRange(CompressedInteger(value));
+            }
+        }
+        return [.. result];
+    }
+
+    private static int ReadCompressedInteger(byte[] content, ref int position)
+    {
+        byte first = content[position];
+        if ((first & 0x80) == 0)
+        {
+            position += 1;
+            return first;
+        }
+        if ((first & 0xC0) == 0x80)
+        {
+            int value = (first & 0x3F) << 8 | content[position + 1];
+            position += 2;
+            return value;
+        }
+        int large = (first & 0x1F) << 24 | content[position + 1] << 16 | content[position + 2] << 8 | content[position + 3];
+        position += 4;
+        return large;
     }
 
     private static int StreamOffset(byte[] metadata, string name)
