@@ -1,4 +1,4 @@
-﻿// Licensed to the .NET Foundation under one or more agreements.
+// Licensed to the .NET Foundation under one or more agreements.
 // The .NET Foundation licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for more information.
 
@@ -12503,13 +12503,29 @@ namespace Microsoft.CodeAnalysis.CSharp
             Debug.Assert(node.Expression != null);
 
             var receiver = node.Expression;
-            while (receiver.IsKind(SyntaxKind.ParenthesizedExpression))
+            while (true)
             {
-                receiver = ((ParenthesizedExpressionSyntax)receiver).Expression;
+                switch (receiver.Kind())
+                {
+                    case SyntaxKind.ParenthesizedExpression:
+                        receiver = ((ParenthesizedExpressionSyntax)receiver).Expression;
+                        break;
+                    case SyntaxKind.CheckedExpression:
+                    case SyntaxKind.UncheckedExpression:
+                        receiver = ((CheckedExpressionSyntax)receiver).Expression;
+                        break;
+                    case SyntaxKind.UnsafeExpression:
+                        receiver = ((UnsafeExpressionSyntax)receiver).Expression;
+                        break;
+                    case SyntaxKind.SuppressNullableWarningExpression:
+                        receiver = ((PostfixUnaryExpressionSyntax)receiver).Operand;
+                        break;
+                    default:
+                        return receiver;
+                }
+
                 Debug.Assert(receiver != null);
             }
-
-            return receiver;
         }
 
         private BoundExpression GetReceiverForConditionalBinding(ExpressionSyntax binding, BindingDiagnosticBag diagnostics)

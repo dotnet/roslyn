@@ -1,4 +1,4 @@
-﻿// Licensed to the .NET Foundation under one or more agreements.
+// Licensed to the .NET Foundation under one or more agreements.
 // The .NET Foundation licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for more information.
 
@@ -1559,6 +1559,43 @@ Test
                 // (5,17): error CS0103: The name 'bad' does not exist in the current context
                 //         _ = new(bad) ? null : new object();
                 Diagnostic(ErrorCode.ERR_NameNotInContext, "bad").WithArguments("bad").WithLocation(5, 17)
+            );
+        }
+
+        [Fact]
+        [WorkItem("https://github.com/dotnet/roslyn/issues/86969")]
+        public void ConditionalAccess_TransparentReceiverWrappers_NoDuplicateDiagnostics()
+        {
+            var source = """
+class C
+{
+    void M()
+    {
+        _ = (Undefined1())?.ToString();
+        _ = checked(Undefined2())?.ToString();
+        _ = unchecked(Undefined3())?.ToString();
+        _ = Undefined4()!?.ToString();
+        _ = (checked(Undefined5()!))?.ToString();
+    }
+}
+""";
+            var comp = CreateCompilation(source);
+            comp.VerifyDiagnostics(
+                // (5,14): error CS0103: The name 'Undefined1' does not exist in the current context
+                //         _ = (Undefined1())?.ToString();
+                Diagnostic(ErrorCode.ERR_NameNotInContext, "Undefined1").WithArguments("Undefined1").WithLocation(5, 14),
+                // (6,21): error CS0103: The name 'Undefined2' does not exist in the current context
+                //         _ = checked(Undefined2())?.ToString();
+                Diagnostic(ErrorCode.ERR_NameNotInContext, "Undefined2").WithArguments("Undefined2").WithLocation(6, 21),
+                // (7,23): error CS0103: The name 'Undefined3' does not exist in the current context
+                //         _ = unchecked(Undefined3())?.ToString();
+                Diagnostic(ErrorCode.ERR_NameNotInContext, "Undefined3").WithArguments("Undefined3").WithLocation(7, 23),
+                // (8,13): error CS0103: The name 'Undefined4' does not exist in the current context
+                //         _ = Undefined4()!?.ToString();
+                Diagnostic(ErrorCode.ERR_NameNotInContext, "Undefined4").WithArguments("Undefined4").WithLocation(8, 13),
+                // (9,22): error CS0103: The name 'Undefined5' does not exist in the current context
+                //         _ = (checked(Undefined5()!))?.ToString();
+                Diagnostic(ErrorCode.ERR_NameNotInContext, "Undefined5").WithArguments("Undefined5").WithLocation(9, 22)
             );
         }
     }
