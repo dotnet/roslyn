@@ -1,4 +1,4 @@
-﻿' Licensed to the .NET Foundation under one or more agreements.
+' Licensed to the .NET Foundation under one or more agreements.
 ' The .NET Foundation licenses this file to you under the MIT license.
 ' See the LICENSE file in the project root for more information.
 
@@ -348,13 +348,20 @@ Namespace Microsoft.CodeAnalysis.VisualBasic.Utilities
                 End If
 
                 Return Not ImplicitConversionsAreCompatible(originalExpression, newExpression)
+            ElseIf TypeOf currentOriginalNode Is UnaryExpressionSyntax Then
+                Dim originalExpression = DirectCast(currentOriginalNode, UnaryExpressionSyntax)
+                Dim newExpression = DirectCast(currentReplacedNode, UnaryExpressionSyntax)
+                Return Not SymbolsAreCompatible(originalExpression, newExpression) OrElse
+                    Not TypesAreCompatible(originalExpression, newExpression)
             ElseIf TypeOf currentOriginalNode Is AssignmentStatementSyntax Then
                 Dim originalAssignmentStatement = DirectCast(currentOriginalNode, AssignmentStatementSyntax)
 
                 If SyntaxFacts.IsAssignmentStatementOperatorToken(originalAssignmentStatement.OperatorToken.Kind()) Then
                     Dim newAssignmentStatement = DirectCast(currentReplacedNode, AssignmentStatementSyntax)
 
-                    If ReplacementBreaksCompoundAssignment(originalAssignmentStatement.Left, originalAssignmentStatement.Right, newAssignmentStatement.Left, newAssignmentStatement.Right) Then
+                    If ReplacementBreaksCompoundAssignment(originalAssignmentStatement.Left, originalAssignmentStatement.Right, newAssignmentStatement.Left, newAssignmentStatement.Right) OrElse
+                        Not SymbolsAreCompatible(originalAssignmentStatement, newAssignmentStatement) OrElse
+                        Not CompoundAssignmentTypesAreCompatible(originalAssignmentStatement, newAssignmentStatement) Then
                         Return True
                     End If
                 End If
@@ -497,6 +504,21 @@ Namespace Microsoft.CodeAnalysis.VisualBasic.Utilities
                 Case Else
                     Return Nothing
             End Select
+        End Function
+
+        Private Function CompoundAssignmentTypesAreCompatible(
+            originalAssignment As AssignmentStatementSyntax,
+            newAssignment As AssignmentStatementSyntax) As Boolean
+            If originalAssignment.OperatorToken.IsKind(SyntaxKind.BackslashEqualsToken) AndAlso
+               Me.OriginalSemanticModel.GetTypeInfo(originalAssignment.Left).Type?.SpecialType = SpecialType.System_UInt64 Then
+                Dim originalRightType = Me.OriginalSemanticModel.GetTypeInfo(originalAssignment.Right).Type
+                Dim newRightType = Me.SpeculativeSemanticModel.GetTypeInfo(newAssignment.Right).Type
+                If Not Equals(originalRightType, newRightType) Then
+                    Return False
+                End If
+            End If
+
+            Return True
         End Function
 
         Private Function ReplacementBreaksBinaryExpression(binaryExpression As BinaryExpressionSyntax, newBinaryExpression As BinaryExpressionSyntax) As Boolean

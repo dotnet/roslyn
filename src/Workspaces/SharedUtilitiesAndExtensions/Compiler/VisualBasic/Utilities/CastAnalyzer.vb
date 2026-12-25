@@ -1,4 +1,4 @@
-﻿' Licensed to the .NET Foundation under one or more agreements.
+' Licensed to the .NET Foundation under one or more agreements.
 ' The .NET Foundation licenses this file to you under the MIT license.
 ' See the LICENSE file in the project root for more information.
 
@@ -320,6 +320,10 @@ Namespace Microsoft.CodeAnalysis.VisualBasic.Extensions
                     ElseIf expressionToCastType.IsWidening AndAlso expressionToCastType.IsNumeric AndAlso Not castToOuterType.IsIdentity Then
                         ' Some widening numeric conversions can cause loss of precision and must not be removed.
                         Return Not IsRequiredWideningNumericConversion(castExpressionType, castType)
+                    ElseIf expressionToCastType.IsNarrowing AndAlso expressionToCastType.IsNumeric AndAlso Not castToOuterType.IsIdentity Then
+                        ' Narrowing numeric conversions change the operand value (truncate/overflow) and must not be removed
+                        ' when the outer context widens the result.
+                        Return False
                     End If
 
                     Return True

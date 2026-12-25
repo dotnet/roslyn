@@ -1,4 +1,4 @@
-﻿' Licensed to the .NET Foundation under one or more agreements.
+' Licensed to the .NET Foundation under one or more agreements.
 ' The .NET Foundation licenses this file to you under the MIT license.
 ' See the LICENSE file in the project root for more information.
 
@@ -9292,6 +9292,61 @@ Class C
         Dim b As Byte
         b = b + CByte(1)
     End Sub
+End Class
+</code>
+
+            Await TestAsync(input, expected)
+        End Function
+
+        <Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86957")>
+        Public Async Function TestVisualBasic_DoNotRemove_NumericConversionChangingValue() As Task
+            Dim input =
+<Workspace>
+    <Project Language="Visual Basic" CommonReferences="true">
+        <Document>
+Option Strict Off
+Public Class Test
+    Public Shared Function NotOfWidened(b As Byte) As Object
+        Return Not {|Simplify:CInt(b)|} And &amp;HFFFF
+    End Function
+    Public Shared Function NegateWidened(sb As SByte) As Object
+        Return -{|Simplify:CInt(sb)|} And &amp;HFF
+    End Function
+    Public Shared Function NarrowOperand(x As Integer, a As Byte) As Object
+        Return CInt(x) + {|Simplify:CSByte(a)|}
+    End Function
+    Public Shared Function NarrowInsideWiden(a As UShort) As Object
+        Return CInt({|Simplify:CSByte(a)|}) + 1
+    End Function
+    Public Shared Function DivAssign(w As ULong) As Object
+        w \= {|Simplify:CULng(1UI * &amp;H8000)|}
+        Return w
+    End Function
+End Class
+        </Document>
+    </Project>
+</Workspace>
+
+            Dim expected =
+<code>
+Option Strict Off
+Public Class Test
+    Public Shared Function NotOfWidened(b As Byte) As Object
+        Return Not CInt(b) And &amp;HFFFF
+    End Function
+    Public Shared Function NegateWidened(sb As SByte) As Object
+        Return -CInt(sb) And &amp;HFF
+    End Function
+    Public Shared Function NarrowOperand(x As Integer, a As Byte) As Object
+        Return CInt(x) + CSByte(a)
+    End Function
+    Public Shared Function NarrowInsideWiden(a As UShort) As Object
+        Return CInt(CSByte(a)) + 1
+    End Function
+    Public Shared Function DivAssign(w As ULong) As Object
+        w \= CULng(1UI * &amp;H8000)
+        Return w
+    End Function
 End Class
 </code>
 
