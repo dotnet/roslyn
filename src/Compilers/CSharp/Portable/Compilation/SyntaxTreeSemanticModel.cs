@@ -1614,7 +1614,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                     var container = GetDeclaredTypeMemberContainer(propertyOrEventDecl);
                     Debug.Assert((object)container != null);
                     Debug.Assert(declarationSyntax.Keyword.Kind() != SyntaxKind.IdentifierToken);
-                    return (this.GetDeclaredMember(container, declarationSyntax.Span, isKnownToBeANamespace: false) as MethodSymbol).GetPublicSymbol();
+                    return GetAccessorSymbol(container, propertyOrEventDecl, declarationSyntax).GetPublicSymbol();
 
                 default:
                     throw ExceptionUtilities.UnexpectedValue(propertyOrEventDecl.Kind());
@@ -1637,13 +1637,39 @@ namespace Microsoft.CodeAnalysis.CSharp
                     // We are looking for the SourcePropertyAccessorSymbol here,
                     // not the SourcePropertySymbol, so use declarationSyntax
                     // to exclude the property symbol from being retrieved.
-                    return (this.GetDeclaredMember(container, declarationSyntax.Span, isKnownToBeANamespace: false) as MethodSymbol).GetPublicSymbol();
+                    return GetAccessorSymbol(container, containingMemberSyntax, declarationSyntax).GetPublicSymbol();
 
                 default:
                     // Don't throw, use only for the assert
                     ExceptionUtilities.UnexpectedValue(containingMemberSyntax.Kind());
                     return null;
             }
+        }
+
+        private MethodSymbol GetAccessorSymbol(NamespaceOrTypeSymbol container, SyntaxNode propertyOrEventDecl, SyntaxNode declarationSyntax)
+        {
+            if (propertyOrEventDecl.Kind() != SyntaxKind.EventFieldDeclaration)
+            {
+                var name = GetDeclarationName((CSharpSyntaxNode)propertyOrEventDecl);
+                var member = GetDeclaredMember(container, propertyOrEventDecl.Span, isKnownToBeANamespace: false, name);
+                MethodSymbol accessor = (member, declarationSyntax.Kind()) switch
+                {
+                    (PropertySymbol property, SyntaxKind.GetAccessorDeclaration or SyntaxKind.ArrowExpressionClause) => property.GetMethod,
+                    (PropertySymbol property, SyntaxKind.SetAccessorDeclaration or SyntaxKind.InitAccessorDeclaration) => property.SetMethod,
+                    (EventSymbol @event, SyntaxKind.AddAccessorDeclaration) => @event.AddMethod,
+                    (EventSymbol @event, SyntaxKind.RemoveAccessorDeclaration) => @event.RemoveMethod,
+                    _ => null,
+                };
+
+                if ((object)accessor != null
+                    && accessor.HasLocationContainedWithin(this.SyntaxTree, declarationSyntax.Span, out var wasZeroWidthMatch)
+                    && !wasZeroWidthMatch)
+                {
+                    return accessor;
+                }
+            }
+
+            return GetDeclaredMember(container, declarationSyntax.Span, isKnownToBeANamespace: false) as MethodSymbol;
         }
 
         private string GetDeclarationName(CSharpSyntaxNode declaration)
