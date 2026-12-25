@@ -1,4 +1,4 @@
-﻿// Licensed to the .NET Foundation under one or more agreements.
+// Licensed to the .NET Foundation under one or more agreements.
 // The .NET Foundation licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for more information.
 
@@ -444,8 +444,11 @@ namespace Microsoft.CodeAnalysis.CSharp.CodeGen
             if (inPlaceTarget is null && !used)
             {
                 // The caller has specified that we're creating a ReadOnlySpan expression that won't be used.
-                // We needn't emit anything.
-                return true;
+                // We needn't emit anything as long as the wrapped expression and any start/length arguments have no side effects.
+                return wrappedExpression is BoundArrayCreation { InitializerOpt: { } init, Bounds: var bounds } &&
+                    bounds.All(static b => b.ConstantValueOpt is not null) &&
+                    init.Initializers.All(static i => i.ConstantValueOpt is not null || i is BoundDefaultExpression) &&
+                    (start is null || (start.ConstantValueOpt is not null && length!.ConstantValueOpt is not null));
             }
 
             if (!_module.FieldRvaSupported)

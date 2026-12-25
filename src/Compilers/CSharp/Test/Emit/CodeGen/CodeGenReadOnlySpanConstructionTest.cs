@@ -1,4 +1,4 @@
-﻿// Licensed to the .NET Foundation under one or more agreements.
+// Licensed to the .NET Foundation under one or more agreements.
 // The .NET Foundation licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for more information.
 
@@ -3458,6 +3458,43 @@ public class Test
   IL_0000:  ldc.i4.s   42
   IL_0002:  ret
 }
+""");
+        }
+
+        [Fact]
+        [WorkItem("https://github.com/dotnet/roslyn/issues/86970")]
+        public void UnusedSpan_SideEffectsPreserved()
+        {
+            string csharp = """
+using System;
+
+class Program
+{
+    static T M<T>(T value)
+    {
+        Console.WriteLine(value);
+        return value;
+    }
+
+    static void Main()
+    {
+        ReadOnlySpan<int> b = new int[] { M(1) };
+        ReadOnlySpan<string> c = new[] { M("c") };
+        ReadOnlySpan<object> d = (ReadOnlySpan<object>)new object[] { M<object>("d") };
+        _ = (ReadOnlySpan<object>)new object[] { M<object>("e") };
+        _ = new ReadOnlySpan<int>(new int[] { M(2) }, 0, 1);
+        _ = new ReadOnlySpan<int>(new int[] { 3 }, M(0), 1);
+    }
+}
+""";
+            var compilation = CreateCompilationWithMscorlibAndSpan(csharp, TestOptions.ReleaseExe);
+            CompileAndVerify(compilation, expectedOutput: """
+1
+c
+d
+e
+2
+0
 """);
         }
     }
