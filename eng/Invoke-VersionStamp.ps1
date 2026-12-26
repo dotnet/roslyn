@@ -12,7 +12,10 @@ param(
   [switch] $FinalizeSourceLink,
   [switch] $PreserveCompilerOutputs,
   # RawDiff compares signed outputs with the signed ordinary snapshot.
-  [switch] $Signed
+  [switch] $Signed,
+  # Stamper recomputes identity over the combined SourceLink closure before outputs are applied.
+  [ValidateSet('Stamper', 'Host', 'None')]
+  [string] $IdentityRecompute = 'None'
 )
 
 Set-StrictMode -Version Latest
@@ -52,6 +55,52 @@ function Invoke-Logged([string] $Name, [string[]] $Arguments) {
   if ($code -ne 0) {
     throw "$Name failed with exit code $code. See $log"
   }
+}
+
+function Get-IdentityReplacements([hashtable] $Values) {
+  # Mirrors the host's equal-length marker convention: each domain's file and informational
+  # markers, its VS_FIXEDFILEINFO file version, and its numeric product-version placeholder.
+  $domains = @('Roslyn', 'Razor', 'RoslynAuto', 'RazorVsix', 'EditorConfig')
+  $text = @()
+  $fixed = @()
+  for ($index = 0; $index -lt $domains.Count; $index++) {
+    $domain = $domains[$index]
+    if (!$Values.ContainsKey("$($domain)FileVersion")) { continue }
+    $fileMarker = $Values["$($domain)FileVersionMarker"]
+    $informationalMarker = $Values["$($domain)InformationalVersionMarker"]
+    if (!$fileMarker -or !$informationalMarker) {
+      return @{ skipped = "$domain uses the default long markers; identity can only be recomputed for equal-length markers." }
+    }
+    foreach ($pair in @(@($fileMarker, $Values["$($domain)FileVersion"]), @($informationalMarker, $Values["$($domain)InformationalVersion"]))) {
+      if ($pair[0].Length -ne $pair[1].Length) {
+        return @{ skipped = "$domain marker '$($pair[0])' is not as long as '$($pair[1])'." }
+      }
+      $text += [ordered]@{ marker = $pair[0]; value = $pair[1] }
+    }
+    $component = 255 - $index
+    $fixed += [ordered]@{ marker = $fileMarker; value = $Values["$($domain)FileVersion"] }
+    $fixed += [ordered]@{ marker = "$component.$component.$component.0"; value = $Values["$($domain)ProductVersion"] }
+  }
+  if ($Values.ContainsKey('CompilerCommitHash')) {
+    $text += [ordered]@{ marker = 'STAMP-COMMIT-wwwwwwwwwwwwwwwwwwwwwwwwwww'; value = $Values['CompilerCommitHash'] }
+  }
+  if (!$text.Count) { return @{ skipped = 'No version values were captured.' } }
+  return @{ replacements = $text; fixedVersionReplacements = $fixed }
+}
+
+function Get-StrongNameKeyFiles {
+  # Arcade signs Razor's AspNetCore and Open keyed assemblies with these full key pairs at compile
+  # time; the marker build only public-signs them.
+  $global = Get-Content -LiteralPath (Join-Path $repo 'global.json') -Raw | ConvertFrom-Json
+  $version = $global.'msbuild-sdks'.'Microsoft.DotNet.Arcade.Sdk'
+  $caches = @($env:NUGET_PACKAGES, (Join-Path $repo '.packages'), (Join-Path $env:USERPROFILE '.nuget\packages')) | Where-Object { $_ }
+  foreach ($cache in $caches) {
+    $snk = Join-Path $cache "microsoft.dotnet.arcade.sdk\$version\tools\snk"
+    if (Test-Path -LiteralPath $snk -PathType Container) {
+      return @('AspNetCore.snk', 'Open.snk' | ForEach-Object { Join-Path $snk $_ } | Where-Object { Test-Path -LiteralPath $_ })
+    }
+  }
+  throw "Arcade SDK $version strong-name keys were not found in: $($caches -join ', ')"
 }
 
 function Copy-Closure([string] $Source, [string] $Destination) {
@@ -309,6 +358,9 @@ try {
       Invoke-Logged "apply-$component" @($hostDll, 'apply', $closure, $components[$component], $inventory)
     }
   }
+  if ($IdentityRecompute -eq 'Stamper' -and !$FinalizeSourceLink) {
+    throw 'Stamper identity recompute runs over the combined SourceLink closure and requires -FinalizeSourceLink.'
+  }
   if ($FinalizeSourceLink) {
     $combined = Join-Path $scratch 'source-link-closure'
     if (Test-Path -LiteralPath $combined) { throw "SourceLink closure already exists: $combined" }
@@ -329,6 +381,25 @@ try {
         if (Test-Path -LiteralPath $path) {
           Copy-Item -LiteralPath $path -Destination (Join-Path $sourceEvidence $file)
         }
+      }
+    }
+    if ($IdentityRecompute -eq 'Stamper') {
+      $identityReport = Join-Path $evidence 'identity-recompute.json'
+      $identity = Get-IdentityReplacements (Get-Content -LiteralPath $valuesPath -Raw | ConvertFrom-Json -AsHashtable)
+      if ($identity.ContainsKey('skipped')) {
+        @{ Skipped = $identity.skipped } | ConvertTo-Json | Set-Content -LiteralPath $identityReport -Encoding utf8
+        Write-Host "IDENTITY skipped: $($identity.skipped)"
+      } else {
+        $identityOptions = Join-Path $scratch 'identity-options.json'
+        [ordered]@{
+          compileOutputRoots = @((Join-Path $repo 'artifacts\obj'))
+          sourceRoot = $repo
+          replacements = @($identity.replacements)
+          fixedVersionReplacements = @($identity.fixedVersionReplacements)
+          strongNameKeyFiles = @(Get-StrongNameKeyFiles)
+        } | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $identityOptions -Encoding utf8
+        Invoke-Logged 'stamper-identity' @($tool, 'identity', '--closure', $combined, '--work', (Join-Path $scratch 'identity-work'),
+          '--options', $identityOptions, '--report', $identityReport)
       }
     }
     $emptyValues = Join-Path $evidence 'source-link-empty-values.json'

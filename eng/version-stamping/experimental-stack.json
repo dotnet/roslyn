@@ -2,11 +2,11 @@
   "packages": [
     {
       "id": "Microsoft.CloudBuild.VersionStamp",
-      "version": "1.0.0-sourcelink.test.20261214.2",
-      "file": "Microsoft.CloudBuild.VersionStamp.1.0.0-sourcelink.test.20261214.2.nupkg",
+      "version": "1.0.0-identity.test.20261226.1",
+      "file": "Microsoft.CloudBuild.VersionStamp.1.0.0-identity.test.20261226.1.nupkg",
       "role": "stamper",
-      "sourceCommit": "e1b79519f93622bf903fb1f8376db16c977607bc",
-      "sha256": "A6A386F22AFAF23B893AB28687B911E9EE611D2A45B623D50F80508E885E6AE3"
+      "sourceCommit": "15a7643a403bc024e55da721f14ee95fe2bb3790",
+      "sha256": "DFC0100D6AF98FEE37CE9D95E451630B6B72AAF9DC0C530AF70B967D33848EC5"
     },
     {
       "id": "System.IO.Hashing",

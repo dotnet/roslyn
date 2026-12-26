@@ -14,12 +14,18 @@ parameters:
   displayName: Use markers as long as the real values
   type: boolean
   default: true
-# Recomputes MVIDs, PDB IDs, and the checksums derived from them after stamping. Needs
-# equal-length markers; with long markers it reports that it was skipped.
-- name: recomputeIdentity
+# Recomputes MVIDs, PDB IDs, strong-name signatures, and the checksums derived from them after
+# stamping. Needs equal-length markers; with long markers it reports that it was skipped. The
+# stamper runs it over every copy of the outputs before they are applied; the host variant runs
+# afterwards on the applied outputs.
+- name: identityRecompute
   displayName: Recompute content-derived identity after stamping
-  type: boolean
-  default: true
+  type: string
+  default: Stamper
+  values:
+  - Stamper
+  - Host
+  - None
 # Test-signs the ordinary outputs and the stamped outputs with the same signer, then reports the
 # raw differences between the signed trees. The equivalence gate still compares unsigned outputs.
 - name: sign
@@ -41,6 +47,9 @@ variables:
   value: 327
 - name: BuildConfiguration
   value: Release
+# MicroBuild signing attributes its requests to a team.
+- name: TeamName
+  value: DotNet-Roslyn
 - name: ComparisonDirectory
   value: $(Build.ArtifactStagingDirectory)\VersionStampComparison
 
@@ -298,8 +307,8 @@ extends:
           inputs:
             pwsh: true
             filePath: eng/Invoke-VersionStamp.ps1
-            arguments: -Mode Stamp -Configuration $(BuildConfiguration) -RequireReadyToRun -FinalizeSourceLink
-        - ${{ if parameters.recomputeIdentity }}:
+            arguments: -Mode Stamp -Configuration $(BuildConfiguration) -RequireReadyToRun -FinalizeSourceLink -IdentityRecompute ${{ parameters.identityRecompute }}
+        - ${{ if eq(parameters.identityRecompute, 'Host') }}:
           - task: PowerShell@2
             displayName: Recompute content-derived identity
             inputs:
