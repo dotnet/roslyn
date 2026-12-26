@@ -19,6 +19,13 @@ Namespace Microsoft.CodeAnalysis.VisualBasic.Extensions
                 closeParen.LeadingTrivia.Any(SyntaxKind.CommentTrivia)
         End Function
 
+        Private Function IsLateBoundArgument(node As ParenthesizedExpressionSyntax, semanticModel As SemanticModel, cancellationToken As CancellationToken) As Boolean
+            ' A late-bound call can pass a variable ByRef even when no parameter is known at compile time.
+            Dim argumentList = TryCast(node.Parent.Parent, ArgumentListSyntax)
+            Return argumentList IsNot Nothing AndAlso
+                semanticModel.GetSymbolInfo(argumentList.Parent, cancellationToken).CandidateReason = CandidateReason.LateBound
+        End Function
+
         Private Function EndsQuery(token As SyntaxToken, semanticModel As SemanticModel, cancellationToken As CancellationToken) As Boolean
             Dim query = token.Parent.FirstAncestorOrSelf(Of QueryExpressionSyntax)()
             If query IsNot Nothing Then
@@ -261,13 +268,15 @@ Namespace Microsoft.CodeAnalysis.VisualBasic.Extensions
             ' Parentheses prevent copy-back for ByRef arguments, including extension method receivers.
             If node.IsParentKind(SyntaxKind.SimpleArgument, SyntaxKind.SimpleMemberAccessExpression) AndAlso
                expression.IsKind(SyntaxKind.IdentifierName, SyntaxKind.SimpleMemberAccessExpression, SyntaxKind.InvocationExpression) AndAlso
-               node.IsWrittenTo(semanticModel, cancellationToken) Then
+               (node.IsWrittenTo(semanticModel, cancellationToken) OrElse IsLateBoundArgument(node, semanticModel, cancellationToken)) Then
                 Select Case semanticModel.GetOperation(expression, cancellationToken)?.Kind
                     Case OperationKind.LocalReference,
                          OperationKind.FieldReference,
                          OperationKind.ParameterReference,
                          OperationKind.PropertyReference,
-                         OperationKind.ArrayElementReference
+                         OperationKind.ArrayElementReference,
+                         OperationKind.DynamicMemberReference,
+                         OperationKind.DynamicInvocation
                         Return False
                 End Select
             End If

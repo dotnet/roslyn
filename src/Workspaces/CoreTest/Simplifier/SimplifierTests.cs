@@ -201,6 +201,26 @@ public sealed class SimplifierTests
             GetSource("(a)", "(x(0))", "Call (a).Bump"));
     }
 
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86956")]
+    public Task ReduceAsync_VisualBasicPreventsCopyBackWhenRemovingCastFromLateBoundArgument()
+    {
+        static string GetSource(string argument) => $"""
+            Option Strict Off
+            Public Class Test
+                Public Sub Bump(ByRef i As Integer)
+                    i += 1
+                End Sub
+
+                Public Shared Function M(target As Object, a As Integer) As Integer
+                    target.Bump({argument})
+                    Return a
+                End Function
+            End Class
+            """;
+
+        return TestVisualBasicSimplificationAsync(GetSource("CInt(a)"), GetSource("(a)"));
+    }
+
     private static Task TestVisualBasicCastAsync(string parameters, string expression, string expectedExpression)
     {
         string GetSource(string value) => $"""
