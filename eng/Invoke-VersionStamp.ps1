@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-  [ValidateSet('Reference', 'Stamp', 'VerifySigned', 'VerifyInstallers', 'Compare', 'RawDiff', 'RecomputeIdentity', 'CaptureProducers', 'PrepareSigning')]
+  [ValidateSet('Reference', 'Stamp', 'VerifySigned', 'VerifyInstallers', 'Compare', 'RawDiff', 'RecomputeIdentity', 'CaptureProducers', 'PrepareSigning', 'SnapshotSigned')]
   [string] $Mode = 'Stamp',
   [string] $Configuration = 'Release',
   [string] $BinRoot,
@@ -10,7 +10,9 @@ param(
   [string] $ProducerStage = 'Marker',
   [switch] $RequireReadyToRun,
   [switch] $FinalizeSourceLink,
-  [switch] $PreserveCompilerOutputs
+  [switch] $PreserveCompilerOutputs,
+  # RawDiff compares signed outputs with the signed ordinary snapshot.
+  [switch] $Signed
 )
 
 Set-StrictMode -Version Latest
@@ -32,7 +34,7 @@ foreach ($component in @('packages', 'VSSetup')) {
     $components[$component] = $path
   }
 }
-if ($Mode -in @('CaptureProducers', 'Reference', 'Stamp', 'Compare', 'RawDiff', 'RecomputeIdentity')) {
+if ($Mode -in @('CaptureProducers', 'Reference', 'Stamp', 'Compare', 'RawDiff', 'RecomputeIdentity', 'SnapshotSigned')) {
   foreach ($component in @('bin', 'packages', 'VSSetup')) {
     if (!$components.Contains($component) -or !(Test-Path -LiteralPath $components[$component] -PathType Container)) {
       throw "Required $component build output is missing."
@@ -123,6 +125,14 @@ try {
     exit 0
   }
 
+  if ($Mode -eq 'SnapshotSigned') {
+    # The ordinary outputs are signed in place, so keep a copy before the marker build replaces them.
+    foreach ($component in $components.Keys) {
+      Copy-Closure $components[$component] (Join-Path $scratch "signed-reference-$component")
+    }
+    exit 0
+  }
+
   if ($Mode -eq 'VerifySigned') {
     foreach ($component in $components.Keys) {
       Invoke-Logged "verify-signed-$component" @($hostDll, 'verify-signed', $components[$component],
@@ -180,12 +190,13 @@ try {
     # build, attributed to PE and PDB regions. It never decides equivalence.
     foreach ($component in $components.Keys) {
       try {
-        $reference = Join-Path $scratch "reference-$component"
+        $prefix = if ($Signed) { 'signed-' } else { '' }
+        $reference = Join-Path $scratch "$($prefix)reference-$component"
         if (!(Test-Path -LiteralPath $reference -PathType Container)) {
           throw "The ordinary reference closure is missing: $reference"
         }
-        Invoke-Logged "raw-diff-$component" @($hostDll, 'raw-diff', $reference, $components[$component],
-          (Join-Path $evidence "$component.raw-differences.json"))
+        Invoke-Logged "$($prefix)raw-diff-$component" @($hostDll, 'raw-diff', $reference, $components[$component],
+          (Join-Path $evidence "$component.$($prefix)raw-differences.json"))
       }
       catch {
         Write-Host "##vso[task.logissue type=warning]Raw byte differences for $component are unavailable: $($_.Exception.Message)"

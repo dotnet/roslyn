@@ -1,5 +1,5 @@
 # Non-publishing pipeline for developing Roslyn version stamping.
-# It never publishes, inserts, or signs.
+# It never publishes or inserts. With signing enabled it test-signs both builds with the same signer.
 #
 # Each run picks an official Roslyn build of main (the one that triggered it, or the latest
 # successful one for manual runs), checks out that build's commit with this branch's version
@@ -18,6 +18,12 @@ parameters:
 # equal-length markers; with long markers it reports that it was skipped.
 - name: recomputeIdentity
   displayName: Recompute content-derived identity after stamping
+  type: boolean
+  default: true
+# Test-signs the ordinary outputs and the stamped outputs with the same signer, then reports the
+# raw differences between the signed trees. The equivalence gate still compares unsigned outputs.
+- name: sign
+  displayName: Test-sign both builds and compare the signed outputs
   type: boolean
   default: true
 
@@ -56,7 +62,7 @@ extends:
       jobs:
       - job: Compare
         displayName: Build ordinary and stamped, then compare
-        timeoutInMinutes: 360
+        timeoutInMinutes: 480
         templateContext:
           outputs:
           - output: pipelineArtifact
@@ -173,6 +179,13 @@ extends:
             pwsh: true
             filePath: eng/Initialize-VersionStampTool.ps1
             arguments: -Configuration $(BuildConfiguration)
+        - ${{ if parameters.sign }}:
+          - task: MicroBuildSigningPlugin@4
+            displayName: Install test signing
+            inputs:
+              signType: test
+              zipSources: false
+              feedSource: https://dnceng.pkgs.visualstudio.com/_packaging/MicroBuildToolset/nuget/v3/index.json
 
         # Optimization data is not applied, so the drop token build.ps1 requires for official builds
         # is never used and a placeholder satisfies the check.
@@ -212,6 +225,44 @@ extends:
             pwsh: true
             filePath: eng/Invoke-VersionStamp.ps1
             arguments: -Mode Reference -Configuration $(BuildConfiguration)
+        - ${{ if parameters.sign }}:
+          # Both builds are signed by the same SignTool build, which also refreshes VSIX payload
+          # hashes when it repacks.
+          - task: PowerShell@2
+            displayName: Build the shared signer
+            inputs:
+              pwsh: true
+              filePath: eng/Build-VersionStampExperimentalSigner.ps1
+              arguments: -Configuration $(BuildConfiguration)
+          - task: PowerShell@2
+            displayName: Test-sign ordinary outputs
+            inputs:
+              filePath: eng/build.ps1
+              arguments: -ci -restore -sign -binaryLogName VersionStampReferenceSign.binlog
+                         -configuration $(BuildConfiguration)
+                         -officialBuildId $(OfficialBuildNumber)
+                         -officialSkipApplyOptimizationData true
+                         -officialSourceBranchName main
+                         -officialIbcDrop default
+                         -officialVisualStudioDropAccessToken unused
+                         /p:RepositoryName=$(Build.Repository.Name)
+                         /p:VisualStudioDropName=Products/$(System.TeamProject)/$(Build.Repository.Name)/main/$(OfficialBuildNumber)
+                         /p:MicrosoftDotNetSignToolTaskAssembly="$(VersionStampExperimentalSignToolAssembly)"
+                         /p:DotNetSignType=test /p:DotNetBuildTests=false
+          - task: PowerShell@2
+            displayName: Finalize signed ordinary insertion metadata
+            inputs:
+              pwsh: true
+              filePath: eng/Finalize-VersionStampInstallerMetadata.ps1
+              arguments: -CI -Stage Reference -Configuration $(BuildConfiguration)
+                         -OfficialBuildId $(OfficialBuildNumber)
+                         -VisualStudioDropName "Products/$(System.TeamProject)/$(Build.Repository.Name)/main/$(OfficialBuildNumber)"
+          - task: PowerShell@2
+            displayName: Keep the signed ordinary outputs
+            inputs:
+              pwsh: true
+              filePath: eng/Invoke-VersionStamp.ps1
+              arguments: -Mode SnapshotSigned -Configuration $(BuildConfiguration)
         - pwsh: |
             $ErrorActionPreference = 'Stop'
             foreach ($directory in 'bin', 'obj', 'packages', 'VSSetup') {
@@ -279,6 +330,40 @@ extends:
             pwsh: true
             filePath: eng/Invoke-VersionStamp.ps1
             arguments: -Mode RawDiff -Configuration $(BuildConfiguration)
+        - ${{ if parameters.sign }}:
+          - task: PowerShell@2
+            displayName: Test-sign stamped outputs
+            condition: and(succeededOrFailed(), eq(variables['VersionStampOutputsReady'], 'true'))
+            inputs:
+              filePath: eng/build.ps1
+              arguments: -ci -restore -sign -binaryLogName VersionStampSign.binlog
+                         -configuration $(BuildConfiguration)
+                         -officialBuildId $(OfficialBuildNumber)
+                         -officialSkipApplyOptimizationData true
+                         -officialSourceBranchName main
+                         -officialIbcDrop default
+                         -officialVisualStudioDropAccessToken unused
+                         /p:RepositoryName=$(Build.Repository.Name)
+                         /p:VisualStudioDropName=Products/$(System.TeamProject)/$(Build.Repository.Name)/main/$(OfficialBuildNumber)
+                         /p:MicrosoftDotNetSignToolTaskAssembly="$(VersionStampExperimentalSignToolAssembly)"
+                         /p:DotNetSignType=test /p:DotNetBuildTests=false
+          - task: PowerShell@2
+            displayName: Finalize signed stamped insertion metadata
+            condition: and(succeededOrFailed(), eq(variables['VersionStampOutputsReady'], 'true'))
+            inputs:
+              pwsh: true
+              filePath: eng/Finalize-VersionStampInstallerMetadata.ps1
+              arguments: -CI -Stage PostSign -Configuration $(BuildConfiguration)
+                         -OfficialBuildId $(OfficialBuildNumber)
+                         -VisualStudioDropName "Products/$(System.TeamProject)/$(Build.Repository.Name)/main/$(OfficialBuildNumber)"
+          - task: PowerShell@2
+            displayName: Measure raw byte differences after signing (report only)
+            condition: and(succeededOrFailed(), eq(variables['VersionStampOutputsReady'], 'true'))
+            continueOnError: true
+            inputs:
+              pwsh: true
+              filePath: eng/Invoke-VersionStamp.ps1
+              arguments: -Mode RawDiff -Signed -Configuration $(BuildConfiguration)
 
         # Official outputs are signed and use different optimization inputs. This is diagnostic
         # only; byte differences are not evidence of a stamping regression or of equivalence.
