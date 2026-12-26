@@ -204,7 +204,7 @@ Namespace Microsoft.CodeAnalysis.VisualBasic.Simplification.Simplifiers
                             End If
 
                             Dim oldType = genericName.TypeArgumentList.Arguments.First()
-                            replacementNode = SyntaxFactory.NullableType(oldType).WithLeadingTrivia(name.GetLeadingTrivia())
+                            replacementNode = SyntaxFactory.NullableType(oldType).WithTriviaFrom(name)
 
                             issueSpan = name.Span
 

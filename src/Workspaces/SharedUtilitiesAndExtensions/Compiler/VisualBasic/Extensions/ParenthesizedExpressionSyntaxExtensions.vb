@@ -10,6 +10,22 @@ Imports Microsoft.CodeAnalysis.VisualBasic.Syntax
 Namespace Microsoft.CodeAnalysis.VisualBasic.Extensions
     Friend Module ParenthesizedExpressionSyntaxExtensions
 
+        Public Function HasCommentInsideParentheses(
+            openParen As SyntaxToken, expression As ExpressionSyntax, closeParen As SyntaxToken
+        ) As Boolean
+            Return openParen.TrailingTrivia.Any(SyntaxKind.CommentTrivia) OrElse
+                expression.GetLeadingTrivia().Any(SyntaxKind.CommentTrivia) OrElse
+                expression.GetTrailingTrivia().Any(SyntaxKind.CommentTrivia) OrElse
+                closeParen.LeadingTrivia.Any(SyntaxKind.CommentTrivia)
+        End Function
+
+        Private Function IsLateBoundArgument(node As ParenthesizedExpressionSyntax, semanticModel As SemanticModel, cancellationToken As CancellationToken) As Boolean
+            ' A late-bound call can pass a variable ByRef even when no parameter is known at compile time.
+            Dim argumentList = TryCast(node.Parent.Parent, ArgumentListSyntax)
+            Return argumentList IsNot Nothing AndAlso
+                semanticModel.GetSymbolInfo(argumentList.Parent, cancellationToken).CandidateReason = CandidateReason.LateBound
+        End Function
+
         Private Function EndsQuery(token As SyntaxToken, semanticModel As SemanticModel, cancellationToken As CancellationToken) As Boolean
             Dim query = token.Parent.FirstAncestorOrSelf(Of QueryExpressionSyntax)()
             If query IsNot Nothing Then
@@ -51,6 +67,11 @@ Namespace Microsoft.CodeAnalysis.VisualBasic.Extensions
             End If
 
             Dim expression = node.Expression
+
+            ' A comment at either edge can end the statement without the enclosing parentheses.
+            If HasCommentInsideParentheses(node.OpenParenToken, expression, node.CloseParenToken) Then
+                Return False
+            End If
 
             ' Cases:
             '   ((Goo))
@@ -244,6 +265,16 @@ Namespace Microsoft.CodeAnalysis.VisualBasic.Extensions
                 Return True
             End If
 
+            ' Parentheses prevent copy-back for ByRef arguments, including extension method receivers.
+            If node.IsParentKind(SyntaxKind.SimpleArgument, SyntaxKind.SimpleMemberAccessExpression) AndAlso
+               expression.IsKind(SyntaxKind.IdentifierName, SyntaxKind.GenericName, SyntaxKind.SimpleMemberAccessExpression, SyntaxKind.InvocationExpression) AndAlso
+               (node.IsWrittenTo(semanticModel, cancellationToken) OrElse IsLateBoundArgument(node, semanticModel, cancellationToken)) Then
+                Dim method = TryCast(semanticModel.GetSymbolInfo(expression, cancellationToken).Symbol, IMethodSymbol)
+                If method Is Nothing OrElse method.ReturnsByRef Then
+                    Return False
+                End If
+            End If
+
             ' Cases:
             ' 1.   (Goo)
             ' 2.   (Goo())
@@ -274,24 +305,6 @@ Namespace Microsoft.CodeAnalysis.VisualBasic.Extensions
             '   (Goo)
             If expression.IsKind(SyntaxKind.IdentifierName) OrElse
                expression.IsKind(SyntaxKind.SimpleMemberAccessExpression) Then
-
-                ' If this is a local, field or property is passed to a ByRef parameter, we should
-                ' keep the parentheses to ensure that we don't change copy-back semantics.
-                If TypeOf node.Parent Is ArgumentSyntax Then
-                    Dim symbol = semanticModel.GetSymbolInfo(expression, cancellationToken).Symbol
-                    If symbol IsNot Nothing Then
-                        If symbol.MatchesKind(SymbolKind.Local, SymbolKind.Field, SymbolKind.Property) Then
-                            Dim argument = DirectCast(node.Parent, ArgumentSyntax)
-                            Dim parameter = argument.DetermineParameter(semanticModel, cancellationToken:=cancellationToken)
-
-                            If parameter IsNot Nothing AndAlso
-                               parameter.RefKind <> RefKind.None Then
-
-                                Return False
-                            End If
-                        End If
-                    End If
-                End If
 
                 ' If the next token is an open paren, we need to be careful to ensure
                 ' that it is the opening of the argument list of a parenting invocation
@@ -353,14 +366,17 @@ Namespace Microsoft.CodeAnalysis.VisualBasic.Extensions
 
                 Dim parentExpression = TryCast(node.Parent, ExpressionSyntax)
                 If parentExpression IsNot Nothing Then
-                    If parentExpression.IsKind(SyntaxKind.SimpleMemberAccessExpression) OrElse
+                    If TypeOf parentExpression Is MemberAccessExpressionSyntax OrElse
                        parentExpression.IsKind(SyntaxKind.ConditionalAccessExpression) OrElse
                        parentExpression.IsKind(SyntaxKind.InvocationExpression) Then
                         Return False
                     End If
 
                     Dim precedence = expression.GetOperatorPrecedence()
-                    Dim parentPrecedence = parentExpression.GetOperatorPrecedence()
+                    ' TypeOf parses its operand up to the relational Is or IsNot operator.
+                    Dim parentPrecedence = If(TypeOf parentExpression Is TypeOfExpressionSyntax,
+                                              OperatorPrecedence.PrecedenceRelational,
+                                              parentExpression.GetOperatorPrecedence())
 
                     ' Only remove if the expression's precedence is higher than its parent.
                     If parentPrecedence <> OperatorPrecedence.PrecedenceNone AndAlso

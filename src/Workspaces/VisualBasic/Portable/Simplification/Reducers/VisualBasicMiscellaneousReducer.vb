@@ -39,6 +39,18 @@ Namespace Microsoft.CodeAnalysis.VisualBasic.Simplification
             Return parameter
         End Function
 
+        Private Shared Function GetTrailingTriviaAfterRemovingArgumentList(argumentList As ArgumentListSyntax) As SyntaxTriviaList
+            ' Keep the following word or type character from becoming part of the name.
+            Dim nextToken = argumentList.CloseParenToken.GetNextToken()
+            If argumentList.Span.End = nextToken.SpanStart AndAlso
+               (nextToken.IsWord() OrElse nextToken.IsKind(SyntaxKind.AmpersandToken)) AndAlso
+               argumentList.OpenParenToken.GetPreviousToken().IsWord() Then
+                Return SyntaxFactory.TriviaList(SyntaxFactory.ElasticSpace)
+            End If
+
+            Return argumentList.GetTrailingTrivia().PreserveTrailingComment()
+        End Function
+
         Private Shared ReadOnly s_simplifyInvocationExpression As Func(Of InvocationExpressionSyntax, SemanticModel, SimplifierOptions, CancellationToken, SyntaxNode) = AddressOf SimplifyInvocationExpression
 
         Private Shared Function SimplifyInvocationExpression(
@@ -51,7 +63,7 @@ Namespace Microsoft.CodeAnalysis.VisualBasic.Simplification
             If invocationExpression.CanRemoveEmptyArgumentList(semanticModel) Then
                 Dim resultNode = invocationExpression _
                     .WithArgumentList(Nothing) _
-                    .WithTrailingTrivia(invocationExpression.GetTrailingTrivia())
+                    .WithTrailingTrivia(GetTrailingTriviaAfterRemovingArgumentList(invocationExpression.ArgumentList))
 
                 resultNode = SimplificationHelpers.CopyAnnotations(invocationExpression, resultNode)
 
@@ -72,9 +84,10 @@ Namespace Microsoft.CodeAnalysis.VisualBasic.Simplification
         ) As ObjectCreationExpressionSyntax
 
             If objectCreationExpression.CanRemoveEmptyArgumentList() Then
-                Dim resultNode = objectCreationExpression _
-                    .WithArgumentList(Nothing) _
-                    .WithTrailingTrivia(objectCreationExpression.GetTrailingTrivia())
+                ' The trivia after () belongs before any With or From initializer.
+                Dim trailingTrivia = GetTrailingTriviaAfterRemovingArgumentList(objectCreationExpression.ArgumentList)
+                Dim type = objectCreationExpression.Type.WithTrailingTrivia(trailingTrivia)
+                Dim resultNode = objectCreationExpression.WithType(type).WithArgumentList(Nothing)
 
                 resultNode = SimplificationHelpers.CopyAnnotations(objectCreationExpression, resultNode)
 

@@ -191,6 +191,26 @@ Namespace Microsoft.CodeAnalysis.VisualBasic.Extensions
             cancellationToken As CancellationToken
         ) As Boolean
 
+            ' Keep comments on the removed keyword or type with the syntax they describe.
+            If castNode.GetFirstToken().TrailingTrivia.Any(SyntaxKind.CommentTrivia) Then
+                Return False
+            End If
+
+            Dim cast = TryCast(castNode, CastExpressionSyntax)
+            If cast IsNot Nothing Then
+                If cast.CommaToken.LeadingTrivia.Any(SyntaxKind.CommentTrivia) OrElse
+                   cast.Type.DescendantTrivia().Any(Function(t) t.IsRegularOrDocComment()) Then
+                    Return False
+                End If
+
+                ' Moving a comment after the comma would overwrite another comment.
+                If cast.CommaToken.TrailingTrivia.Any(SyntaxKind.CommentTrivia) AndAlso
+                   (cast.Expression.GetTrailingTrivia().Any(SyntaxKind.CommentTrivia) OrElse
+                    cast.CloseParenToken.LeadingTrivia.Any(SyntaxKind.CommentTrivia)) Then
+                    Return False
+                End If
+            End If
+
             Return CastAnalyzer.IsUnnecessary(castNode, castExpressionNode, semanticModel, assumeCallKeyword, cancellationToken)
         End Function
 

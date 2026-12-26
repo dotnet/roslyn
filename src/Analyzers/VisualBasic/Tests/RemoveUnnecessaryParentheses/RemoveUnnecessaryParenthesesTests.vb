@@ -50,6 +50,31 @@ Namespace Microsoft.CodeAnalysis.Editor.VisualBasic.UnitTests.RemoveUnnecessaryP
             End If
         End Function
 
+        <Fact, WorkItem("https://github.com/dotnet/roslyn/pull/86960")>
+        Public Async Function TestKeepParenthesesBeforeAdjacentRemComment() As Task
+            Await TestMissingAsync(
+"Class C
+    Function F(a As Integer) As Integer
+        Return $$(a)REM note
+    End Function
+End Class")
+        End Function
+
+        <Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86956")>
+        Public Async Function TestSeparateIdentifierFromConcatenationOperator() As Task
+            Await TestAsync(
+"Class C
+    Function F(s As String) As String
+        Return $$(s)& s
+    End Function
+End Class",
+"Class C
+    Function F(s As String) As String
+        Return s & s
+    End Function
+End Class", offeredWhenRequireAllParenthesesForClarityIsEnabled:=True)
+        End Function
+
         <Fact>
         Public Async Function TestVariableInitializer_Always() As Task
             Await TestMissingAsync(

@@ -10,11 +10,12 @@ Namespace Microsoft.CodeAnalysis.VisualBasic.Extensions
 
         <Extension>
         Public Function CanRemoveEmptyArgumentList(objectCreationExpression As ObjectCreationExpressionSyntax) As Boolean
-            If objectCreationExpression.ArgumentList Is Nothing Then
+            If Not objectCreationExpression.ArgumentList.CanRemoveEmptyArgumentList() Then
                 Return False
             End If
 
-            If objectCreationExpression.ArgumentList.Arguments.Count > 0 Then
+            If objectCreationExpression.Initializer IsNot Nothing AndAlso
+               objectCreationExpression.ArgumentList.GetTrailingTrivia().Any(SyntaxKind.CommentTrivia) Then
                 Return False
             End If
 

@@ -1341,6 +1341,35 @@ End Class
             Await TestMissingAsync(markup)
         End Function
 
+        Private Shared Function GetCastCommentSource(firstLine As String, secondLine As String, Optional parameters As String = "a As Integer") As XElement
+            Return <File>
+Module Program
+    Function F(<%= parameters %>) As Integer
+        Return <%= firstLine & vbLf & "            " & secondLine %>
+    End Function
+End Module
+</File>
+        End Function
+
+        <Fact, WorkItem("https://github.com/dotnet/roslyn/pull/86960")>
+        Public Async Function TestPreserveCommentInQualifiedCastOperand() As Task
+            Await TestAsync(
+                GetCastCommentSource("[|CInt(System. ' name", "Int32.MaxValue)|]", parameters:=""),
+                GetCastCommentSource("System. ' name", "Int32.MaxValue", parameters:=""))
+        End Function
+
+        <Fact, WorkItem("https://github.com/dotnet/roslyn/pull/86960")>
+        Public Async Function TestKeepCastWithCommentOnType() As Task
+            Await TestMissingAsync(GetCastCommentSource("[|CType(a, Integer ' type", ")|]"))
+        End Function
+
+        <Fact, WorkItem("https://github.com/dotnet/roslyn/pull/86960")>
+        Public Async Function TestKeepRemCommentOnOperandLine() As Task
+            Await TestAsync(
+                GetCastCommentSource("[|CType(a,REM note", "Integer)|]"),
+                GetCastCommentSource("(a REM note", ")"))
+        End Function
+
         <Fact>
         Public Async Function TestDoNotMoveTrailingComment() As Task
             Dim markup =
