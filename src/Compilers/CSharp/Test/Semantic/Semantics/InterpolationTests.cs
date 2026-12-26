@@ -19731,5 +19731,114 @@ IExpressionStatementOperation (OperationKind.ExpressionStatement, Type: null, Is
 
 """, graph, symbol);
         }
+
+        [Fact]
+        public void UnconvertedInterpolatedString_SyntaxErrorOnAssignmentLeft()
+        {
+            var source = """
+                int x = 1;
+                $$ = x;
+                """;
+
+            var comp = CreateCompilation(source);
+            comp.VerifyDiagnostics(
+                // (2,1): error CS9009: String must start with quote character: "
+                // $$ = x;
+                Diagnostic(ErrorCode.ERR_StringMustStartWithQuoteCharacter, "$$").WithLocation(2, 1)
+            );
+
+            var tree = comp.SyntaxTrees[0];
+            var model = comp.GetSemanticModel(tree);
+            var assignment = tree.GetRoot().DescendantNodes().OfType<AssignmentExpressionSyntax>().Single();
+            Assert.IsType<InterpolatedStringExpressionSyntax>(assignment.Left);
+
+            VerifyOperationTree(comp, model.GetOperation(assignment), """
+                ISimpleAssignmentOperation (OperationKind.SimpleAssignment, Type: System.String, IsInvalid) (Syntax: '$$ = x')
+                  Left:
+                    IInterpolatedStringOperation (OperationKind.InterpolatedString, Type: System.String, Constant: "", IsInvalid) (Syntax: '$$')
+                      Parts(0)
+                  Right:
+                    IConversionOperation (TryCast: False, Unchecked) (OperationKind.Conversion, Type: System.String, IsImplicit) (Syntax: 'x')
+                      Conversion: CommonConversion (Exists: False, IsIdentity: False, IsNumeric: False, IsReference: False, IsUserDefined: False) (MethodSymbol: null)
+                      Operand:
+                        ILocalReferenceOperation: x (OperationKind.LocalReference, Type: System.Int32) (Syntax: 'x')
+                """);
+        }
+
+        [Fact]
+        public void UnconvertedInterpolatedString_SyntaxErrorOnAssignmentLeft_Attribute()
+        {
+            var source = """
+                [Missing($$ = 1)]
+                class C { }
+                """;
+
+            var comp = CreateCompilation(source);
+            comp.VerifyDiagnostics(
+                // (1,2): error CS0246: The type or namespace name 'MissingAttribute' could not be found (are you missing a using directive or an assembly reference?)
+                // [Missing($$ = 1)]
+                Diagnostic(ErrorCode.ERR_SingleTypeNameNotFound, "Missing").WithArguments("MissingAttribute").WithLocation(1, 2),
+                // (1,2): error CS0246: The type or namespace name 'Missing' could not be found (are you missing a using directive or an assembly reference?)
+                // [Missing($$ = 1)]
+                Diagnostic(ErrorCode.ERR_SingleTypeNameNotFound, "Missing").WithArguments("Missing").WithLocation(1, 2),
+                // (1,10): error CS9009: String must start with quote character: "
+                // [Missing($$ = 1)]
+                Diagnostic(ErrorCode.ERR_StringMustStartWithQuoteCharacter, "$$").WithLocation(1, 10)
+            );
+
+            var tree = comp.SyntaxTrees[0];
+            var model = comp.GetSemanticModel(tree);
+            var attribute = tree.GetRoot().DescendantNodes().OfType<AttributeSyntax>().Single();
+            Assert.IsType<InterpolatedStringExpressionSyntax>(((AssignmentExpressionSyntax)attribute.ArgumentList.Arguments.Single().Expression).Left);
+
+            VerifyOperationTree(comp, model.GetOperation(attribute), """
+                IAttributeOperation (OperationKind.Attribute, Type: null, IsInvalid) (Syntax: 'Missing($$ = 1)')
+                  IInvalidOperation (OperationKind.Invalid, Type: null, IsInvalid, IsImplicit) (Syntax: 'Missing($$ = 1)')
+                    Children(1):
+                        ISimpleAssignmentOperation (OperationKind.SimpleAssignment, Type: System.String, IsInvalid) (Syntax: '$$ = 1')
+                          Left:
+                            IInterpolatedStringOperation (OperationKind.InterpolatedString, Type: System.String, Constant: "", IsInvalid) (Syntax: '$$')
+                              Parts(0)
+                          Right:
+                            IConversionOperation (TryCast: False, Unchecked) (OperationKind.Conversion, Type: System.String, IsImplicit) (Syntax: '1')
+                              Conversion: CommonConversion (Exists: False, IsIdentity: False, IsNumeric: False, IsReference: False, IsUserDefined: False) (MethodSymbol: null)
+                              Operand:
+                                ILiteralOperation (OperationKind.Literal, Type: System.Int32, Constant: 1) (Syntax: '1')
+                """);
+        }
+
+        [Fact]
+        public void UnconvertedInterpolatedString_MakeRefOperand()
+        {
+            var source = """
+                _ = __makeref($"{e}");
+                """;
+
+            var comp = CreateCompilation(source);
+            comp.VerifyDiagnostics(
+                // (1,18): error CS0103: The name 'e' does not exist in the current context
+                // _ = __makeref($"{e}");
+                Diagnostic(ErrorCode.ERR_NameNotInContext, "e").WithArguments("e").WithLocation(1, 18)
+            );
+
+            var tree = comp.SyntaxTrees[0];
+            var model = comp.GetSemanticModel(tree);
+            var makeRef = tree.GetRoot().DescendantNodes().OfType<MakeRefExpressionSyntax>().Single();
+
+            VerifyOperationTree(comp, model.GetOperation(makeRef), """
+                IOperation:  (OperationKind.None, Type: System.TypedReference, IsInvalid) (Syntax: '__makeref($"{e}")')
+                  Children(1):
+                      IInterpolatedStringOperation (OperationKind.InterpolatedString, Type: System.String, IsInvalid) (Syntax: '$"{e}"')
+                        Parts(1):
+                            IInterpolationOperation (OperationKind.Interpolation, Type: null, IsInvalid) (Syntax: '{e}')
+                              Expression:
+                                IInvalidOperation (OperationKind.Invalid, Type: ?, IsInvalid) (Syntax: 'e')
+                                  Children(0)
+                              Alignment:
+                                null
+                              FormatString:
+                                null
+                """);
+        }
     }
 }
