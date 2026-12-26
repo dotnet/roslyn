@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for more information.
 
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -76,24 +77,12 @@ public sealed class SimplifierTests
     public Task ReduceAsync_VisualBasicPreservesPrecedenceWhenRemovingCast()
         => TestVisualBasicCastAsync("a As ULong, b As ULong", @"CULng(a Mod a) \ b", @"(a Mod a) \ b");
 
-    [Fact, WorkItem("https://github.com/dotnet/roslyn/pull/86960")]
-    public Task ReduceAsync_VisualBasicPreservesCommentsInsideAndAfterCastExpression()
-        => TestVisualBasicCastAsync(
-            "a As Integer, b As Integer, c As Integer",
-            """
-            CInt( ' explains this operand
-                        a + b) * c _ '  c contains something important
-                        + 2
-            """,
-            """
-            ( ' explains this operand
-                        a + b) * c _ '  c contains something important
-                        + 2
-            """);
-
     [Theory, WorkItem("https://github.com/dotnet/roslyn/pull/86960")]
     [InlineData("CInt( ' note\n    a)", "( ' note\n    a)")]
     [InlineData("CInt( _ ' note\n    a + b) * c", "( _ ' note\n    a + b) * c")]
+    [InlineData(
+        "CInt( ' explains this operand\n            a + b) * c _ '  c contains something important\n            + 2",
+        "( ' explains this operand\n            a + b) * c _ '  c contains something important\n            + 2")]
     public Task ReduceAsync_VisualBasicPreservesCommentAfterOpeningCastParenthesis(string expression, string expected)
         => TestVisualBasicCastAsync("a As Integer, b As Integer, c As Integer", expression, expected);
 
@@ -212,8 +201,9 @@ public sealed class SimplifierTests
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86956")]
     public Task ReduceAsync_VisualBasicPreventsCopyBackWhenRemovingCastsFromByRefArguments()
     {
-        static string GetSource(string parameter, string element, string extensionCall) => $"""
+        static string GetSource(string parameter, string element, string refReturn, string valueReturn, string extensionCall) => $"""
             Imports System.Runtime.CompilerServices
+            Imports System.Runtime.InteropServices
 
             Public Module Extensions
                 <Extension>
@@ -226,15 +216,17 @@ public sealed class SimplifierTests
                 Public Shared Function M(a As Integer, x As Integer()) As Integer
                     Bump({parameter})
                     Bump({element})
+                    Bump({refReturn})
+                    Bump({valueReturn})
                     {extensionCall}
                     Return a + x(0)
                 End Function
             End Class
             """;
 
-        return TestVisualBasicSimplificationAsync(
-            GetSource("CInt(a)", "CInt(x(0))", "Call CInt(a).Bump()"),
-            GetSource("(a)", "(x(0))", "Call (a).Bump"));
+        var source = GetSource("CInt(a)", "CInt(x(0))", "CInt(MemoryMarshal.GetArrayDataReference(x))", "CInt(System.Math.Abs(a))", "Call CInt(a).Bump()");
+        var expected = GetSource("(a)", "(x(0))", "(MemoryMarshal.GetArrayDataReference(x))", "System.Math.Abs(a)", "Call (a).Bump");
+        return TestVisualBasicSimplificationAsync(VB.SyntaxFactory.ParseCompilationUnit(source), expected, NetCoreApp.References);
     }
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86956")]
@@ -274,11 +266,12 @@ public sealed class SimplifierTests
     private static Task TestVisualBasicSimplificationAsync(string source, string expected)
         => TestVisualBasicSimplificationAsync(VB.SyntaxFactory.ParseCompilationUnit(source), expected);
 
-    private static async Task TestVisualBasicSimplificationAsync(SyntaxNode root, string expected)
+    private static async Task TestVisualBasicSimplificationAsync(
+        SyntaxNode root, string expected, IEnumerable<MetadataReference>? references = null)
     {
         using var workspace = new AdhocWorkspace();
         var project = workspace.AddProject("VB", LanguageNames.VisualBasic)
-            .AddMetadataReferences([NetFramework.mscorlib, NetFramework.MicrosoftVisualBasic]);
+            .AddMetadataReferences(references ?? [NetFramework.mscorlib, NetFramework.MicrosoftVisualBasic]);
         var annotatedRoot = root.ReplaceNodes(root.DescendantNodesAndSelf(), static (_, node) => node.WithAdditionalAnnotations(Simplifier.Annotation));
         var document = project.AddDocument("Test.vb", annotatedRoot);
 

@@ -267,18 +267,12 @@ Namespace Microsoft.CodeAnalysis.VisualBasic.Extensions
 
             ' Parentheses prevent copy-back for ByRef arguments, including extension method receivers.
             If node.IsParentKind(SyntaxKind.SimpleArgument, SyntaxKind.SimpleMemberAccessExpression) AndAlso
-               expression.IsKind(SyntaxKind.IdentifierName, SyntaxKind.SimpleMemberAccessExpression, SyntaxKind.InvocationExpression) AndAlso
+               expression.IsKind(SyntaxKind.IdentifierName, SyntaxKind.GenericName, SyntaxKind.SimpleMemberAccessExpression, SyntaxKind.InvocationExpression) AndAlso
                (node.IsWrittenTo(semanticModel, cancellationToken) OrElse IsLateBoundArgument(node, semanticModel, cancellationToken)) Then
-                Select Case semanticModel.GetOperation(expression, cancellationToken)?.Kind
-                    Case OperationKind.LocalReference,
-                         OperationKind.FieldReference,
-                         OperationKind.ParameterReference,
-                         OperationKind.PropertyReference,
-                         OperationKind.ArrayElementReference,
-                         OperationKind.DynamicMemberReference,
-                         OperationKind.DynamicInvocation
-                        Return False
-                End Select
+                Dim method = TryCast(semanticModel.GetSymbolInfo(expression, cancellationToken).Symbol, IMethodSymbol)
+                If method Is Nothing OrElse method.ReturnsByRef Then
+                    Return False
+                End If
             End If
 
             ' Cases:
