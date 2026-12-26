@@ -34,8 +34,9 @@ Namespace Microsoft.CodeAnalysis.VisualBasic.Simplification
                 ' have any effect.
                 Dim resultNode = VisualBasicSyntaxFacts.Instance.Unparenthesize(node, SyntaxFactory.ElasticSpace)
                 Dim trailingTrivia = resultNode.GetTrailingTrivia()
-                If trailingTrivia.StartsWithRemComment() Then
-                    resultNode = resultNode.WithTrailingTrivia(trailingTrivia.Insert(0, SyntaxFactory.Space))
+                Dim preservedTrivia = trailingTrivia.PreserveTrailingComment()
+                If preservedTrivia <> trailingTrivia Then
+                    resultNode = resultNode.WithTrailingTrivia(preservedTrivia)
                 End If
 
                 resultNode = SimplificationHelpers.CopyAnnotations(node, resultNode)

@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for more information.
 
 using System;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.CodeAnalysis.CodeStyle;
@@ -16,6 +17,7 @@ using Microsoft.CodeAnalysis.Text;
 using Microsoft.CodeAnalysis.VisualBasic.Simplification;
 using Roslyn.Test.Utilities;
 using Xunit;
+using VB = Microsoft.CodeAnalysis.VisualBasic;
 
 namespace Microsoft.CodeAnalysis.Editor.UnitTests.Simplification;
 
@@ -109,6 +111,29 @@ public sealed class SimplifierTests
     public Task ReduceAsync_VisualBasicSeparatesRemCommentFromCastOperand()
         => TestVisualBasicCastAsync("a As Integer", "CInt(a)REM note", "a REM note");
 
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/pull/86960")]
+    public Task ReduceAsync_VisualBasicSeparatesCastOperandsFromOperatorsAndCommentsWithElasticMarkers()
+    {
+        static string GetSource(string mod, string afterCast, string afterComma) => $"""
+            Class Test
+                Sub M(a As Integer, b As Integer)
+                    Dim x = {mod}
+                    Dim y = {afterCast}
+                    Dim z = {afterComma}
+                End Sub
+            End Class
+            """;
+
+        var root = VB.SyntaxFactory.ParseCompilationUnit(GetSource("CInt(a)Mod b", "CInt(a)REM note", "CType(a,REM note\n    Integer)"));
+        var tokens = root.DescendantTokens().Where(t =>
+            t.Parent is VB.Syntax.PredefinedCastExpressionSyntax && t.IsKind(VB.SyntaxKind.CloseParenToken) ||
+            t.Parent is VB.Syntax.CastExpressionSyntax && t.IsKind(VB.SyntaxKind.CommaToken));
+        var generated = root.ReplaceTokens(tokens, static (_, token) =>
+            token.WithTrailingTrivia(token.TrailingTrivia.Insert(0, VB.SyntaxFactory.ElasticMarker)));
+
+        return TestVisualBasicSimplificationAsync(generated, GetSource("a Mod b", "a REM note", "(a REM note\n    )"));
+    }
+
     [Theory, WorkItem("https://github.com/dotnet/roslyn/pull/86960")]
     [InlineData("CInt(a.GetHashCode( ' call\n    )) + b", "a.GetHashCode( ' call\n    ) + b")]
     [InlineData("CObj(New Object( ' new\n    )) Is Nothing", "New Object( ' new\n    ) Is Nothing")]
@@ -121,6 +146,13 @@ public sealed class SimplifierTests
             "",
             "CObj(New System.Exception() _ ' ctor\n    With {.Source = Nothing}) Is Nothing",
             "New System.Exception() _ ' ctor\n    With {.Source = Nothing} Is Nothing");
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/pull/86960")]
+    public Task ReduceAsync_VisualBasicRemovesEmptyArgumentListBeforeObjectInitializer()
+        => TestVisualBasicCastAsync(
+            "",
+            "CObj(New System.Exception() With {.Source = Nothing}) Is Nothing",
+            "New System.Exception With {.Source = Nothing} Is Nothing");
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/pull/86960")]
     public Task ReduceAsync_VisualBasicPreservesCommentWhenSimplifyingNullableCastType()
@@ -167,9 +199,13 @@ public sealed class SimplifierTests
     public Task ReduceAsync_VisualBasicKeepsModOperatorSeparateWhenRemovingCast()
         => TestVisualBasicCastAsync("a As Integer, b As Integer, aModb As Integer", "CInt(a)Mod(b)", "a Mod b");
 
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86956")]
+    public Task ReduceAsync_VisualBasicKeepsIsOperatorSeparateFromObjectCreationWhenRemovingCast()
+        => TestVisualBasicCastAsync("", "CObj(New Object())Is Nothing", "New Object Is Nothing");
+
     [Theory, WorkItem("https://github.com/dotnet/roslyn/issues/86956")]
     [InlineData("CStr(a)& b", "a & b")]
-    [InlineData("CStr(a.Trim())& b", "a.Trim()& b")]
+    [InlineData("CStr(a.Trim())& b", "a.Trim & b")]
     public Task ReduceAsync_VisualBasicKeepsConcatenationOperatorSeparateWhenRemovingCast(string expression, string expected)
         => TestVisualBasicCastAsync("a As String, b As String", expression, expected);
 
@@ -235,16 +271,18 @@ public sealed class SimplifierTests
         return TestVisualBasicSimplificationAsync(GetSource(expression), GetSource(expectedExpression));
     }
 
-    private static async Task TestVisualBasicSimplificationAsync(string source, string expected)
+    private static Task TestVisualBasicSimplificationAsync(string source, string expected)
+        => TestVisualBasicSimplificationAsync(VB.SyntaxFactory.ParseCompilationUnit(source), expected);
+
+    private static async Task TestVisualBasicSimplificationAsync(SyntaxNode root, string expected)
     {
         using var workspace = new AdhocWorkspace();
         var project = workspace.AddProject("VB", LanguageNames.VisualBasic)
             .AddMetadataReferences([NetFramework.mscorlib, NetFramework.MicrosoftVisualBasic]);
-        var document = project.AddDocument("Test.vb", source);
-        var root = await document.GetRequiredSyntaxRootAsync(CancellationToken.None);
         var annotatedRoot = root.ReplaceNodes(root.DescendantNodesAndSelf(), static (_, node) => node.WithAdditionalAnnotations(Simplifier.Annotation));
+        var document = project.AddDocument("Test.vb", annotatedRoot);
 
-        var reduced = await Simplifier.ReduceAsync(document.WithSyntaxRoot(annotatedRoot), VisualBasicSimplifierOptions.Default, CancellationToken.None);
+        var reduced = await Simplifier.ReduceAsync(document, VisualBasicSimplifierOptions.Default, CancellationToken.None);
 
         AssertEx.EqualOrDiff(expected, (await reduced.GetTextAsync()).ToString());
     }

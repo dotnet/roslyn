@@ -11,8 +11,27 @@ Namespace Microsoft.CodeAnalysis.VisualBasic.Extensions
         <Extension>
         Public Function StartsWithRemComment(list As SyntaxTriviaList) As Boolean
             ' Unlike an apostrophe, REM can become part of the preceding identifier.
-            Return list.Count > 0 AndAlso list(0).IsKind(SyntaxKind.CommentTrivia) AndAlso list(0).Span.Length > 0 AndAlso
-                SyntaxFacts.IsIdentifierStartCharacter(list(0).ToString()(0))
+            For Each trivia In list
+                If Not trivia.Span.IsEmpty Then
+                    Return trivia.IsKind(SyntaxKind.CommentTrivia) AndAlso SyntaxFacts.IsIdentifierStartCharacter(trivia.ToString()(0))
+                End If
+            Next
+
+            Return False
+        End Function
+
+        <Extension>
+        Public Function PreserveTrailingComment(list As SyntaxTriviaList) As SyntaxTriviaList
+            If Not list.Any(SyntaxKind.CommentTrivia) Then
+                Return list
+            End If
+
+            ' An elastic marker can move an inline comment to a new line and break implicit continuation.
+            If list(0).Span.IsEmpty Then
+                list = list.SkipWhile(Function(t) t.Span.IsEmpty).ToSyntaxTriviaList()
+            End If
+
+            Return If(list.StartsWithRemComment(), list.Insert(0, SyntaxFactory.Space), list)
         End Function
 
         <Extension()>

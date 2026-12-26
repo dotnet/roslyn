@@ -14,12 +14,7 @@ Namespace Microsoft.CodeAnalysis.VisualBasic.Extensions
             Dim closeParen = cast.CloseParenToken
             Dim afterComma = cast.CommaToken.TrailingTrivia
             If afterComma.Any(SyntaxKind.CommentTrivia) Then
-                ' Keep the comment on the operand line. An elastic space can turn into a line break.
-                If afterComma.StartsWithRemComment() Then
-                    afterComma = afterComma.Insert(0, SyntaxFactory.Space)
-                End If
-
-                expression = expression.WithTrailingTrivia(afterComma)
+                expression = expression.WithTrailingTrivia(afterComma.PreserveTrailingComment())
                 closeParen = closeParen.WithLeadingTrivia(cast.Type.GetLeadingTrivia())
             End If
 

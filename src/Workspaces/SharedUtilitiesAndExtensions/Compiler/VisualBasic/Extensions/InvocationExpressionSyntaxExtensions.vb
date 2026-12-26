@@ -16,11 +16,13 @@ Namespace Microsoft.CodeAnalysis.VisualBasic.Extensions
 
         <Extension>
         Public Function CanRemoveEmptyArgumentList(argumentList As ArgumentListSyntax) As Boolean
-            Return argumentList IsNot Nothing AndAlso argumentList.Arguments.Count = 0 AndAlso
-                Not argumentList.OpenParenToken.TrailingTrivia.Any(SyntaxKind.CommentTrivia) AndAlso
+            If argumentList Is Nothing OrElse argumentList.Arguments.Count <> 0 Then
+                Return False
+            End If
+
+            Return Not argumentList.OpenParenToken.TrailingTrivia.Any(SyntaxKind.CommentTrivia) AndAlso
                 Not argumentList.CloseParenToken.LeadingTrivia.Any(SyntaxKind.CommentTrivia) AndAlso
-                Not argumentList.OpenParenToken.GetPreviousToken().TrailingTrivia.Any(SyntaxKind.CommentTrivia) AndAlso
-                Not argumentList.CloseParenToken.TrailingTrivia.StartsWithRemComment()
+                Not argumentList.OpenParenToken.GetPreviousToken().TrailingTrivia.Any(SyntaxKind.CommentTrivia)
         End Function
 
         Private Function CanHaveOmittedArgumentList(invocationExpression As InvocationExpressionSyntax, semanticModel As SemanticModel) As Boolean
@@ -35,13 +37,6 @@ Namespace Microsoft.CodeAnalysis.VisualBasic.Extensions
             Dim lastExpressionToken = invocationExpression.Expression.GetLastToken()
             If lastExpressionToken.IsKindOrHasMatchingText(SyntaxKind.CloseParenToken) AndAlso
                lastExpressionToken.Parent.IsKind(SyntaxKind.ArgumentList) Then
-                Return False
-            End If
-
-            ' Keep () when the following word or type character would become part of the name.
-            If invocationExpression.Span.End = nextToken.SpanStart AndAlso
-               lastExpressionToken.IsWord() AndAlso
-               (nextToken.IsWord() OrElse nextToken.IsKind(SyntaxKind.AmpersandToken)) Then
                 Return False
             End If
 

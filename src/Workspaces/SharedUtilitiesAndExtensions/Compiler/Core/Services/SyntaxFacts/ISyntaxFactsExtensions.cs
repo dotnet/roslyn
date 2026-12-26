@@ -351,10 +351,10 @@ internal static class ISyntaxFactsExtensions
 
         // Callers that emit text before formatting can supply a space to keep adjacent words
         // and numbers from merging. By default, an elastic marker leaves spacing to the formatter.
-        if (resultNode.GetLeadingTrivia().Count == 0)
+        if (IsEmpty(resultNode.GetLeadingTrivia()))
         {
             var previousToken = node.GetFirstToken().GetPreviousToken();
-            if (previousToken.TrailingTrivia.Count == 0 &&
+            if (IsEmpty(previousToken.TrailingTrivia) &&
                 syntaxFacts.IsWordOrNumber(previousToken) &&
                 syntaxFacts.IsWordOrNumber(resultNode.GetFirstToken()))
             {
@@ -362,13 +362,13 @@ internal static class ISyntaxFactsExtensions
             }
         }
 
-        if (resultNode.GetTrailingTrivia().Count == 0)
+        if (IsEmpty(resultNode.GetTrailingTrivia()))
         {
             // In VB, an adjacent '&' can become a type character on the preceding token.
             var nextToken = node.GetLastToken().GetNextToken();
-            if (nextToken.LeadingTrivia.Count == 0 &&
+            if (IsEmpty(nextToken.LeadingTrivia) &&
                 (syntaxFacts.IsWordOrNumber(nextToken) ||
-                 (separator is not null && syntaxFacts.IsPredefinedOperator(nextToken, PredefinedOperator.Concatenate))) &&
+                 syntaxFacts.IsPredefinedOperator(nextToken, PredefinedOperator.Concatenate)) &&
                 syntaxFacts.IsWordOrNumber(resultNode.GetLastToken()))
             {
                 resultNode = resultNode.WithAppendedTrailingTrivia(separator ?? syntaxFacts.ElasticMarker);
@@ -376,6 +376,10 @@ internal static class ISyntaxFactsExtensions
         }
 
         return resultNode;
+
+        // A zero-width elastic marker separates tokens only after formatting.
+        bool IsEmpty(SyntaxTriviaList trivia)
+            => separator is null ? trivia.Count == 0 : trivia.FullSpan.IsEmpty;
     }
 
     private static bool IsWordOrNumber(this ISyntaxFacts syntaxFacts, SyntaxToken token)
