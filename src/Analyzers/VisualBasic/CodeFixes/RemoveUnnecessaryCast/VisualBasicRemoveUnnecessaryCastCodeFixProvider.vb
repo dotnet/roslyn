@@ -147,12 +147,12 @@ Namespace Microsoft.CodeAnalysis.VisualBasic.RemoveUnnecessaryCast
             ' parens will be removed if unnecessary. 
             Dim castExpression = TryCast(old, CastExpressionSyntax)
             If castExpression IsNot Nothing Then
-                Return castExpression.Uncast().Parenthesize()
+                Return castExpression.UncastAndParenthesize()
             End If
 
             Dim predefinedCastExpression = TryCast(old, PredefinedCastExpressionSyntax)
             If predefinedCastExpression IsNot Nothing Then
-                Return predefinedCastExpression.Uncast().Parenthesize()
+                Return predefinedCastExpression.UncastAndParenthesize()
             End If
 
             Throw ExceptionUtilities.UnexpectedValue(old)

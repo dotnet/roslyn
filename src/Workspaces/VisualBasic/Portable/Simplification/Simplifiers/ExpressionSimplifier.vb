@@ -40,11 +40,13 @@ Namespace Microsoft.CodeAnalysis.VisualBasic.Simplification.Simplifiers
                 Return True
             End If
 
-            If TryReduceExplicitName(expression, semanticModel, replacementNode, issueSpan, options, cancellationToken) Then
-                Return True
+            If TryReduceExplicitName(expression, semanticModel, replacementNode, issueSpan, options, cancellationToken) OrElse
+               TrySimplify(expression, semanticModel, replacementNode, issueSpan) Then
+                ' A shortened name may discard comments between its tokens.
+                Return Not expression.DescendantTrivia(expression.Span).Any(Function(t) t.IsRegularOrDocComment())
             End If
 
-            Return TrySimplify(expression, semanticModel, replacementNode, issueSpan)
+            Return False
         End Function
 
         Private Shared Function TryReduceExplicitName(

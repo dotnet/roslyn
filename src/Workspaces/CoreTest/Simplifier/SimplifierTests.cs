@@ -74,6 +74,79 @@ public sealed class SimplifierTests
     public Task ReduceAsync_VisualBasicPreservesPrecedenceWhenRemovingCast()
         => TestVisualBasicCastAsync("a As ULong, b As ULong", @"CULng(a Mod a) \ b", @"(a Mod a) \ b");
 
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/pull/86960")]
+    public Task ReduceAsync_VisualBasicPreservesCommentsInsideAndAfterCastExpression()
+        => TestVisualBasicCastAsync(
+            "a As Integer, b As Integer, c As Integer",
+            """
+            CInt( ' explains this operand
+                        a + b) * c _ '  c contains something important
+                        + 2
+            """,
+            """
+            ( ' explains this operand
+                        a + b) * c _ '  c contains something important
+                        + 2
+            """);
+
+    [Theory, WorkItem("https://github.com/dotnet/roslyn/pull/86960")]
+    [InlineData("CInt( ' note\n    a)", "( ' note\n    a)")]
+    [InlineData("CInt( _ ' note\n    a + b) * c", "( _ ' note\n    a + b) * c")]
+    public Task ReduceAsync_VisualBasicPreservesCommentAfterOpeningCastParenthesis(string expression, string expected)
+        => TestVisualBasicCastAsync("a As Integer, b As Integer, c As Integer", expression, expected);
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/pull/86960")]
+    public Task ReduceAsync_VisualBasicPreservesCommentBeforeClosingCastParenthesis()
+        => TestVisualBasicCastAsync("a As Integer, b As Integer", "CInt(a ' close\n    ) + b", "(a ' close\n    ) + b");
+
+    [Theory, WorkItem("https://github.com/dotnet/roslyn/pull/86960")]
+    [InlineData("CType(a, ' note\n    Integer)", "(a ' note\n    )")]
+    [InlineData("CType(a,REM note\n    Integer)", "(a REM note\n    )")]
+    public Task ReduceAsync_VisualBasicPreservesCommentAfterCastComma(string expression, string expected)
+        => TestVisualBasicCastAsync("a As Integer", expression, expected);
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/pull/86960")]
+    public Task ReduceAsync_VisualBasicSeparatesRemCommentFromCastOperand()
+        => TestVisualBasicCastAsync("a As Integer", "CInt(a)REM note", "a REM note");
+
+    [Theory, WorkItem("https://github.com/dotnet/roslyn/pull/86960")]
+    [InlineData("CInt(a.GetHashCode( ' call\n    )) + b", "a.GetHashCode( ' call\n    ) + b")]
+    [InlineData("CObj(New Object( ' new\n    )) Is Nothing", "New Object( ' new\n    ) Is Nothing")]
+    public Task ReduceAsync_VisualBasicPreservesCommentInEmptyArgumentList(string expression, string expected)
+        => TestVisualBasicCastAsync("a As Integer, b As Integer", expression, expected);
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/pull/86960")]
+    public Task ReduceAsync_VisualBasicPreservesCommentBeforeObjectInitializer()
+        => TestVisualBasicCastAsync(
+            "",
+            "CObj(New System.Exception() _ ' ctor\n    With {.Source = Nothing}) Is Nothing",
+            "New System.Exception() _ ' ctor\n    With {.Source = Nothing} Is Nothing");
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/pull/86960")]
+    public Task ReduceAsync_VisualBasicPreservesCommentWhenSimplifyingNullableCastType()
+        => TestVisualBasicCastAsync("a As Integer", "CType(a, System.Nullable(Of Integer) ' type\n    )", "CType(a, Integer? ' type\n    )");
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/pull/86960")]
+    public Task ReduceAsync_VisualBasicKeepsCastWithCommentOnKeyword()
+    {
+        const string expression = "CInt _ ' before\n    (a)";
+        return TestVisualBasicCastAsync("a As Integer", expression, expression);
+    }
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/pull/86960")]
+    public Task ReduceAsync_VisualBasicKeepsCastWithCommentInQualifiedType()
+    {
+        const string expression = "CType(a, System. _ ' qualified\n    Int32)";
+        return TestVisualBasicCastAsync("a As Integer", expression, expression);
+    }
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/pull/86960")]
+    public Task ReduceAsync_VisualBasicKeepsCastWithCommentsOnBothSidesOfComma()
+    {
+        const string expression = "CType(a _ ' operand\n    , ' type\n    Integer)";
+        return TestVisualBasicCastAsync("a As Integer", expression, expression);
+    }
+
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86956")]
     public Task ReduceAsync_VisualBasicPreservesSubtractionGroupingWhenRemovingCasts()
         => TestVisualBasicCastAsync("a As Integer, b As Integer, c As Integer", "CInt(a * b) - CType(b - c, Integer)", "a * b - (b - c)");

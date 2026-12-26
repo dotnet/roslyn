@@ -10,8 +10,17 @@ Namespace Microsoft.CodeAnalysis.VisualBasic.Extensions
 
         <Extension>
         Public Function CanRemoveEmptyArgumentList(invocationExpression As InvocationExpressionSyntax, semanticModel As SemanticModel) As Boolean
-            Return invocationExpression.ArgumentList IsNot Nothing AndAlso invocationExpression.ArgumentList.Arguments.Count = 0 AndAlso
+            Return invocationExpression.ArgumentList.CanRemoveEmptyArgumentList() AndAlso
                 CanHaveOmittedArgumentList(invocationExpression, semanticModel)
+        End Function
+
+        <Extension>
+        Public Function CanRemoveEmptyArgumentList(argumentList As ArgumentListSyntax) As Boolean
+            Return argumentList IsNot Nothing AndAlso argumentList.Arguments.Count = 0 AndAlso
+                Not argumentList.OpenParenToken.TrailingTrivia.Any(SyntaxKind.CommentTrivia) AndAlso
+                Not argumentList.CloseParenToken.LeadingTrivia.Any(SyntaxKind.CommentTrivia) AndAlso
+                Not argumentList.OpenParenToken.GetPreviousToken().TrailingTrivia.Any(SyntaxKind.CommentTrivia) AndAlso
+                Not argumentList.CloseParenToken.TrailingTrivia.StartsWithRemComment()
         End Function
 
         Private Function CanHaveOmittedArgumentList(invocationExpression As InvocationExpressionSyntax, semanticModel As SemanticModel) As Boolean

@@ -37,8 +37,9 @@ Namespace Microsoft.CodeAnalysis.VisualBasic.RemoveUnnecessaryParentheses
         Public Shared Function CanRemoveParenthesesHelper(
                 parenthesizedExpression As ParenthesizedExpressionSyntax, semanticModel As SemanticModel,
                 ByRef precedence As PrecedenceKind, ByRef clarifiesPrecedence As Boolean, ByRef innerExpressionHasPrimaryPrecedence As Boolean) As Boolean
-            Dim result = parenthesizedExpression.CanRemoveParentheses(semanticModel)
-            If Not result Then
+            ' The code fix removes the parentheses without inserting a separator before REM.
+            If parenthesizedExpression.GetTrailingTrivia().StartsWithRemComment() OrElse
+               Not parenthesizedExpression.CanRemoveParentheses(semanticModel) Then
                 precedence = Nothing
                 clarifiesPrecedence = False
                 innerExpressionHasPrimaryPrecedence = False

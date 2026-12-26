@@ -33,6 +33,11 @@ Namespace Microsoft.CodeAnalysis.VisualBasic.Simplification
                 ' Specifically removing the elastic trivia formatting rule doesn't
                 ' have any effect.
                 Dim resultNode = VisualBasicSyntaxFacts.Instance.Unparenthesize(node, SyntaxFactory.ElasticSpace)
+                Dim trailingTrivia = resultNode.GetTrailingTrivia()
+                If trailingTrivia.StartsWithRemComment() Then
+                    resultNode = resultNode.WithTrailingTrivia(trailingTrivia.Insert(0, SyntaxFactory.Space))
+                End If
+
                 resultNode = SimplificationHelpers.CopyAnnotations(node, resultNode)
 
                 Return resultNode

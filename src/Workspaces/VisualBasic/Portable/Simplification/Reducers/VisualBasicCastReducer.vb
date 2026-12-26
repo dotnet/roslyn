@@ -35,7 +35,7 @@ Namespace Microsoft.CodeAnalysis.VisualBasic.Simplification
                 Return node
             End If
 
-            Return node.Uncast().Parenthesize()
+            Return node.UncastAndParenthesize()
         End Function
 
         Private Shared ReadOnly s_simplifyPredefinedCast As Func(Of PredefinedCastExpressionSyntax, SemanticModel, SimplifierOptions, CancellationToken, SyntaxNode) = AddressOf SimplifyPredefinedCast
@@ -51,7 +51,7 @@ Namespace Microsoft.CodeAnalysis.VisualBasic.Simplification
                 Return node
             End If
 
-            Return node.Uncast().Parenthesize()
+            Return node.UncastAndParenthesize()
         End Function
     End Class
 End Namespace

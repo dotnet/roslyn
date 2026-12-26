@@ -10,6 +10,15 @@ Imports Microsoft.CodeAnalysis.VisualBasic.Syntax
 Namespace Microsoft.CodeAnalysis.VisualBasic.Extensions
     Friend Module ParenthesizedExpressionSyntaxExtensions
 
+        Public Function HasCommentInsideParentheses(
+            openParen As SyntaxToken, expression As ExpressionSyntax, closeParen As SyntaxToken
+        ) As Boolean
+            Return openParen.TrailingTrivia.Any(SyntaxKind.CommentTrivia) OrElse
+                expression.GetLeadingTrivia().Any(SyntaxKind.CommentTrivia) OrElse
+                expression.GetTrailingTrivia().Any(SyntaxKind.CommentTrivia) OrElse
+                closeParen.LeadingTrivia.Any(SyntaxKind.CommentTrivia)
+        End Function
+
         Private Function EndsQuery(token As SyntaxToken, semanticModel As SemanticModel, cancellationToken As CancellationToken) As Boolean
             Dim query = token.Parent.FirstAncestorOrSelf(Of QueryExpressionSyntax)()
             If query IsNot Nothing Then
@@ -51,6 +60,11 @@ Namespace Microsoft.CodeAnalysis.VisualBasic.Extensions
             End If
 
             Dim expression = node.Expression
+
+            ' A comment at either edge can end the statement without the enclosing parentheses.
+            If HasCommentInsideParentheses(node.OpenParenToken, expression, node.CloseParenToken) Then
+                Return False
+            End If
 
             ' Cases:
             '   ((Goo))
