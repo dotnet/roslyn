@@ -50,6 +50,9 @@ if (Test-Path -LiteralPath $helper) { throw 'The private signer helper unexpecte
 Copy-Item -LiteralPath (Join-Path $snapshot 'VsixManifestChecksums.cs.txt') -Destination $helper
 $project = Join-Path $source 'src\Microsoft.DotNet.SignTool\Microsoft.DotNet.SignTool.csproj'
 $packages = Join-Path $work 'packages'
+# The shadow pipeline's OfficialBuildId variable holds an AzDO build ID, which Arcade would read
+# from the environment as a yyyyMMdd.N official build ID; the private signer is not an official build.
+Remove-Item -LiteralPath Env:OfficialBuildId -ErrorAction SilentlyContinue
 Push-Location -LiteralPath $source
 try {
     Invoke-Logged 'pack' $dotnet @('pack', $project, '-c', $Configuration, '-o', $packages,
