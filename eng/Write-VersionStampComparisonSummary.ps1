@@ -169,7 +169,7 @@ Add-RawSection $md $signedRawReports 'signed-raw-differences'
 [void]$md.AppendLine()
 if (!$identity) {
   [void]$md.AppendLine('Not run.')
-} elseif ($identity.Skipped) {
+} elseif ($identity.PSObject.Properties['Skipped'] -and $identity.Skipped) {
   [void]$md.AppendLine("Skipped: $($identity.Skipped)")
 } else {
   [void]$md.AppendLine('| Measure | Count |')
@@ -177,7 +177,8 @@ if (!$identity) {
   foreach ($property in $identity.PSObject.Properties | Where-Object { $_.Value -is [int] -or $_.Value -is [long] }) {
     [void]$md.AppendLine("| $($property.Name) | $($property.Value) |")
   }
-  if ($identity.ReferenceVerification) {
+  # The host recompute also checks itself against the ordinary build; the stamper does not.
+  if ($identity.PSObject.Properties['ReferenceVerification'] -and $identity.ReferenceVerification) {
     $v = $identity.ReferenceVerification
     [void]$md.AppendLine()
     [void]$md.AppendLine("Ordinary build self-check: MVIDs reproduced $($v.PeReproduced)/$($v.PeChecked), PDB IDs reproduced $($v.PdbReproduced)/$($v.PdbChecked).")
