@@ -1288,6 +1288,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             BoundExpression argument = this.BindValue(node.Expression, diagnostics, BindValueKind.RefOrOut);
 
             bool hasErrors = argument.HasAnyErrors;
+            argument = BindToTypeForErrorRecovery(argument);
 
             TypeSymbol typedReferenceType = GetSpecialType(SpecialType.System_TypedReference, diagnostics, node);
 
