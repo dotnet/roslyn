@@ -31,12 +31,16 @@ Namespace Microsoft.CodeAnalysis.VisualBasic.Extensions
         ) As ParenthesizedExpressionSyntax
             Dim operand = SimplificationHelpers.CopyAnnotations(cast, expression)
             If HasCommentInsideParentheses(openParen, operand, closeParen) Then
-                Return SyntaxFactory.ParenthesizedExpression(openParen, operand, closeParen) _
-                    .WithTriviaFrom(cast) _
-                    .WithAdditionalAnnotations(Simplifier.Annotation)
+                openParen = openParen.WithLeadingTrivia(cast.GetLeadingTrivia())
+            Else
+                openParen = SyntaxFactory.Token(cast.GetLeadingTrivia(), SyntaxKind.OpenParenToken)
+                closeParen = SyntaxFactory.Token(SyntaxKind.CloseParenToken, closeParen.TrailingTrivia)
+                If operand.HasLeadingTrivia OrElse operand.HasTrailingTrivia Then
+                    operand = operand.WithoutTrivia()
+                End If
             End If
 
-            Return operand.WithTriviaFrom(cast).Parenthesize()
+            Return SyntaxFactory.ParenthesizedExpression(openParen, operand, closeParen).WithAdditionalAnnotations(Simplifier.Annotation)
         End Function
     End Module
 End Namespace

@@ -1341,69 +1341,33 @@ End Class
             Await TestMissingAsync(markup)
         End Function
 
+        Private Shared Function GetCastCommentSource(firstLine As String, secondLine As String, Optional parameters As String = "a As Integer") As XElement
+            Return <File>
+Module Program
+    Function F(<%= parameters %>) As Integer
+        Return <%= firstLine & vbLf & "            " & secondLine %>
+    End Function
+End Module
+</File>
+        End Function
+
         <Fact, WorkItem("https://github.com/dotnet/roslyn/pull/86960")>
         Public Async Function TestPreserveCommentInQualifiedCastOperand() As Task
-            Dim markup =
-<File>
-Module Program
-    Function F() As Integer
-        Return [|CInt(System. ' name
-            Int32.MaxValue)|]
-    End Function
-End Module
-</File>
-
-            Dim expected =
-<File>
-Module Program
-    Function F() As Integer
-        Return System. ' name
-            Int32.MaxValue
-    End Function
-End Module
-</File>
-
-            Await TestAsync(markup, expected)
+            Await TestAsync(
+                GetCastCommentSource("[|CInt(System. ' name", "Int32.MaxValue)|]", parameters:=""),
+                GetCastCommentSource("System. ' name", "Int32.MaxValue", parameters:=""))
         End Function
 
         <Fact, WorkItem("https://github.com/dotnet/roslyn/pull/86960")>
         Public Async Function TestKeepCastWithCommentOnType() As Task
-            Dim markup =
-<File>
-Module Program
-    Function F(a As Integer) As Integer
-        Return [|CType(a, Integer ' type
-            )|]
-    End Function
-End Module
-</File>
-
-            Await TestMissingAsync(markup)
+            Await TestMissingAsync(GetCastCommentSource("[|CType(a, Integer ' type", ")|]"))
         End Function
 
         <Fact, WorkItem("https://github.com/dotnet/roslyn/pull/86960")>
         Public Async Function TestKeepRemCommentOnOperandLine() As Task
-            Dim markup =
-<File>
-Module Program
-    Function F(a As Integer) As Integer
-        Return [|CType(a,REM note
-            Integer)|]
-    End Function
-End Module
-</File>
-
-            Dim expected =
-<File>
-Module Program
-    Function F(a As Integer) As Integer
-        Return (a REM note
-            )
-    End Function
-End Module
-</File>
-
-            Await TestAsync(markup, expected)
+            Await TestAsync(
+                GetCastCommentSource("[|CType(a,REM note", "Integer)|]"),
+                GetCastCommentSource("(a REM note", ")"))
         End Function
 
         <Fact>
