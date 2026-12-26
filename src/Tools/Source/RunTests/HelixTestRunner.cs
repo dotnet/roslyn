@@ -442,7 +442,7 @@ internal sealed class HelixTestRunner
         builder.AppendLine($@"/Platform:{platform}");
 
         // The xml file must end in test-results.xml for the Azure Pipelines reporter to pick it up.
-        builder.AppendLine($@"/Logger:xunit;LogFilePath=work-item-test-results.xml");
+        builder.AppendLine($@"/Logger:xunit;LogFilePath=test-results.xml");
 
         // Specifies the results directory - this is where dumps from the blame options will get published. 
         builder.AppendLine($"/ResultsDirectory:.");
