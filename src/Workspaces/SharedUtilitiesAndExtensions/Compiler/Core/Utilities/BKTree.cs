@@ -70,7 +70,7 @@ internal readonly partial struct BKTree
         if (_nodes.Length == 0)
             return;
 
-        Span<char> lowerCaseCharacters = value.Length < 512
+        var lowerCaseCharacters = value.Length < 512
             ? stackalloc char[value.Length]
             : new char[value.Length];
 
