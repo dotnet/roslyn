@@ -1,4 +1,4 @@
-﻿// Licensed to the .NET Foundation under one or more agreements.
+// Licensed to the .NET Foundation under one or more agreements.
 // The .NET Foundation licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for more information.
 
@@ -9511,4 +9511,50 @@ class C
                 }
             }
             """, optionName);
+
+    [Theory, WorkItem("https://github.com/dotnet/roslyn/issues/78280")]
+    [InlineData(UnusedValuePreference.DiscardVariable)]
+    [InlineData(UnusedValuePreference.UnusedLocalVariable)]
+    public Task UserDefinedInstanceAssignmentOperators_NoDiagnostic(object option)
+        => new VerifyCS.Test
+        {
+            TestCode = """
+                class Program
+                {
+                    static void Main()
+                    {
+                        var c1 = new C1();
+                        c1++;
+
+                        var c2 = new C1();
+                        c2 -= 1;
+                    }
+                }
+
+                class C1
+                {
+                    private int _value;
+
+                    public void operator ++()
+                    {
+                        _value++;
+                    }
+
+                    public void operator -=(int i)
+                    {
+                        _value -= i;
+                    }
+                }
+
+                namespace System.Runtime.CompilerServices
+                {
+                    sealed class CompilerFeatureRequiredAttribute(string featureName) : System.Attribute
+                    {
+                        public string FeatureName { get; } = featureName;
+                    }
+                }
+                """,
+            LanguageVersion = LanguageVersion.CSharp14,
+            Options = { { CSharpCodeStyleOptions.UnusedValueAssignment, (UnusedValuePreference)option, NotificationOption2.Suggestion } },
+        }.RunAsync();
 }
