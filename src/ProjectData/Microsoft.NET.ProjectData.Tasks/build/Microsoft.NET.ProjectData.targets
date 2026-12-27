@@ -338,10 +338,13 @@
     </PropertyGroup>
 
     <Error Condition="'$(_ProjectDataResolvedAssetsFile)' == '' or !Exists('$(_ProjectDataResolvedAssetsFile)')"
+           Code="PD0001"
            Text="ProjectData: cannot write project data for '$(MSBuildProjectFullPath)' because restore has not produced '$(_ProjectDataResolvedAssetsFile)'. Run restore successfully before ProjectDataBuild, then rerun ProjectDataBuild. Safe entry points include 'dotnet build -t:ProjectDataBuild' and 'msbuild -r -t:ProjectDataBuild'." />
     <Error Condition="!Exists('$(_ProjectDataNuGetGeneratedPropsFile)') or !Exists('$(_ProjectDataNuGetGeneratedTargetsFile)')"
+           Code="PD0001"
            Text="ProjectData: cannot write project data for '$(MSBuildProjectFullPath)' because restore has not produced one or both NuGet generated imports '$(_ProjectDataNuGetGeneratedPropsFile)' and '$(_ProjectDataNuGetGeneratedTargetsFile)'. Run restore successfully before ProjectDataBuild, then rerun ProjectDataBuild. Safe entry points include 'dotnet build -t:ProjectDataBuild' and 'msbuild -r -t:ProjectDataBuild'." />
     <Error Condition="Exists('$(_ProjectDataNuGetGeneratedPropsFile)') and '$(_ProjectDataNuGetGeneratedPropsImported)' != 'true'"
+           Code="PD0002"
            Text="ProjectData: cannot write project data for '$(MSBuildProjectFullPath)' because NuGet generated props '$(_ProjectDataNuGetGeneratedPropsFile)' were not imported into the current project evaluation. Do not run Restore and ProjectDataBuild in the same MSBuild evaluation. Run restore first, then rerun ProjectDataBuild; safe entry points include 'dotnet build -t:ProjectDataBuild' and 'msbuild -r -t:ProjectDataBuild'." />
   </Target>
 
@@ -411,8 +414,10 @@
     </ItemGroup>
 
     <Error Condition="'$(NoStdLib)' != 'true' and '@(ReferencePathWithRefAssemblies)' == ''"
+           Code="PD0004"
            Text="ProjectData: cannot write project data for '$(MSBuildProjectFullPath)' because no metadata references were resolved. This usually means the targeting pack for '$(TargetFramework)' is not installed or restore did not complete successfully. Run 'dotnet restore' and ensure the required SDK is installed." />
     <Error Condition="'$(NoStdLib)' != 'true' and '@(ReferencePathWithRefAssemblies)' != '' and '@(_ProjectDataFrameworkMetadataReference)' == ''"
+           Code="PD0004"
            Text="ProjectData: cannot write project data for '$(MSBuildProjectFullPath)' because metadata references were resolved but no framework reference assemblies were resolved for '$(TargetFramework)'. Project-to-project or package-only references are not sufficient for project-data generation. Run restore successfully before ProjectDataBuild and ensure the required SDK/targeting pack is installed." />
   </Target>
 

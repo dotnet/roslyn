@@ -9,6 +9,10 @@ const Microsoft.NET.ProjectData.ProjectDataBuildDiagnosticRecord.ProjectFileProj
 const Microsoft.NET.ProjectData.ProjectDataBuildDiagnosticRecord.UnknownProjectPathSource = "Unknown" -> string!
 const Microsoft.NET.ProjectData.ProjectDataBuildReceipt.AggregateCompletionFileName = "aggregate.completed" -> string!
 const Microsoft.NET.ProjectData.ProjectDataBuildReceipt.SchemaVersion = 2 -> int
+const Microsoft.NET.ProjectData.ProjectDataDiagnosticCodes.MissingFrameworkReferences = "PD0004" -> string!
+const Microsoft.NET.ProjectData.ProjectDataDiagnosticCodes.MissingRestoreOutputs = "PD0001" -> string!
+const Microsoft.NET.ProjectData.ProjectDataDiagnosticCodes.RestoreGraphValidationFailed = "PD0003" -> string!
+const Microsoft.NET.ProjectData.ProjectDataDiagnosticCodes.RestoreImportsNotLoaded = "PD0002" -> string!
 const Microsoft.NET.ProjectData.UnsupportedProjectDataMarker.RulesVersion = 2 -> int
 const Microsoft.NET.ProjectData.UnsupportedProjectDataMarker.SchemaVersion = 1 -> int
 Microsoft.NET.ProjectData.CachedEmbeddedResource
@@ -232,6 +236,7 @@ Microsoft.NET.ProjectData.ProjectDataCacheSource.None = 0 -> Microsoft.NET.Proje
 Microsoft.NET.ProjectData.ProjectDataCacheSource.ProjectFolder = 1 -> Microsoft.NET.ProjectData.ProjectDataCacheSource
 Microsoft.NET.ProjectData.ProjectDataCacheSource.UnsupportedMarker = 3 -> Microsoft.NET.ProjectData.ProjectDataCacheSource
 Microsoft.NET.ProjectData.ProjectDataCacheSource.UserFolder = 2 -> Microsoft.NET.ProjectData.ProjectDataCacheSource
+Microsoft.NET.ProjectData.ProjectDataDiagnosticCodes
 Microsoft.NET.ProjectData.ProjectDataDonorCandidate
 Microsoft.NET.ProjectData.ProjectDataDonorCandidate.FilePath.get -> string!
 Microsoft.NET.ProjectData.ProjectDataDonorCandidate.ProjectDataDonorCandidate() -> void
