@@ -635,12 +635,13 @@ internal static partial class ISymbolExtensions
 
     /// <summary>
     /// First, remove symbols from the set if they are overridden by other symbols in the set.
-    /// If a symbol is overridden only by symbols outside of the set, then it is not removed. 
+    /// If a symbol is overridden only by symbols outside of the set, then it is not removed.
     /// This is useful for filtering out symbols that cannot be accessed in a given context due
-    /// to the existence of overriding members. Second, remove remaining symbols that are
-    /// unsupported (e.g. pointer types in VB) or not editor browsable based on the EditorBrowsable
-    /// attribute. Finally, keep only remaining symbols which the given inclusionFilter indicates
-    /// should be included.
+    /// to the existence of overriding members. Base methods hidden by a non-browsable method in
+    /// the set are removed as well, so they do not show up in its place. Second, remove remaining
+    /// symbols that are unsupported (e.g. pointer types in VB) or not editor browsable based on
+    /// the EditorBrowsable attribute. Finally, keep only remaining symbols which the given
+    /// inclusionFilter indicates should be included.
     /// </summary>
     public static ImmutableArray<T> FilterToVisibleAndBrowsableSymbols<T>(
         this ImmutableArray<T> symbols, bool hideAdvancedMembers, Compilation compilation, Func<T, bool> inclusionFilter) where T : ISymbol
@@ -650,16 +651,35 @@ internal static partial class ISymbolExtensions
 
         using var _ = MetadataUnifyingSymbolHashSet.GetInstance(out var overriddenSymbols);
 
+        // Since all symbols are from the same compilation, find the required attribute
+        // constructors once and reuse.
+        var editorBrowsableInfo = new EditorBrowsableInfo(compilation);
+
         foreach (var symbol in symbols)
         {
             var overriddenMember = symbol.GetOverriddenMember();
             if (overriddenMember != null)
                 overriddenSymbols.Add(overriddenMember);
-        }
 
-        // Since all symbols are from the same compilation, find the required attribute
-        // constructors once and reuse.
-        var editorBrowsableInfo = new EditorBrowsableInfo(compilation);
+            // Methods hidden by a non-browsable method must not show up in its place.
+            // See https://github.com/dotnet/roslyn/issues/4434#issuecomment-546428317
+            if (symbol is IMethodSymbol { MethodKind: MethodKind.Ordinary, ContainingType: { IsExtension: false } containingType } hidingMethod &&
+                !hidingMethod.IsEditorBrowsable(hideAdvancedMembers, compilation, editorBrowsableInfo))
+            {
+                if (containingType.TypeKind == TypeKind.Interface)
+                {
+                    foreach (var baseInterface in containingType.AllInterfaces)
+                        AddHiddenBaseMethods(baseInterface, hidingMethod, compilation, overriddenSymbols);
+
+                    AddHiddenBaseMethods(compilation.GetSpecialType(SpecialType.System_Object), hidingMethod, compilation, overriddenSymbols);
+                }
+                else
+                {
+                    for (var baseType = containingType.BaseType; baseType != null; baseType = baseType.BaseType)
+                        AddHiddenBaseMethods(baseType, hidingMethod, compilation, overriddenSymbols);
+                }
+            }
+        }
 
         // PERF: HasUnsupportedMetadata may require recreating the syntax tree to get the base class, so first
         // check to see if we're referencing a symbol defined in source.
@@ -677,6 +697,57 @@ internal static partial class ISymbolExtensions
             arg: (hideAdvancedMembers, editorBrowsableInfo, overriddenSymbols, inclusionFilter));
 
         return filteredSymbols;
+
+        static void AddHiddenBaseMethods(
+            INamedTypeSymbol baseType,
+            IMethodSymbol hidingMethod,
+            Compilation compilation,
+            MetadataUnifyingSymbolHashSet hiddenSymbols)
+        {
+            var isCaseSensitive = compilation.IsCaseSensitive;
+            var isCSharp = compilation.Language == LanguageNames.CSharp;
+
+            foreach (var member in baseType.GetMembers(hidingMethod.Name))
+            {
+                if (member is IMethodSymbol baseMethod &&
+                    HaveSameHidingSignature(hidingMethod, baseMethod, isCaseSensitive, isCSharp))
+                {
+                    hiddenSymbols.Add(baseMethod);
+                }
+            }
+        }
+
+        static bool HaveSameHidingSignature(
+            IMethodSymbol hidingMethod,
+            IMethodSymbol baseMethod,
+            bool isCaseSensitive,
+            bool isCSharp)
+        {
+            if (hidingMethod.IsVararg != baseMethod.IsVararg ||
+                !SignatureComparer.Instance.HaveSameSignature(hidingMethod, baseMethod, isCaseSensitive))
+            {
+                return false;
+            }
+
+            if (!isCSharp)
+                return true;
+
+            // SignatureComparer treats all non-None ref kinds as equivalent, whereas C# treats
+            // ref/out/in as distinct overload signatures while allowing in and ref readonly to hide each other.
+            var hidingParameters = hidingMethod.Parameters;
+            var baseParameters = baseMethod.Parameters;
+            for (var i = 0; i < hidingParameters.Length; i++)
+            {
+                if (!HaveCompatibleCSharpRefKinds(hidingParameters[i].RefKind, baseParameters[i].RefKind))
+                    return false;
+            }
+
+            return true;
+        }
+
+        static bool HaveCompatibleCSharpRefKinds(RefKind refKind1, RefKind refKind2)
+            => refKind1 == refKind2 ||
+               (refKind1, refKind2) is (RefKind.In, RefKind.RefReadOnlyParameter) or (RefKind.RefReadOnlyParameter, RefKind.In);
     }
 
     public static ImmutableArray<T> FilterToVisibleAndBrowsableSymbolsAndNotUnsafeSymbols<T>(
