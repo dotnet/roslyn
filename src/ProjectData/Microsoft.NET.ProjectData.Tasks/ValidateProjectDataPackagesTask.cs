@@ -181,7 +181,7 @@ public sealed class ValidateProjectDataPackagesTask : Microsoft.Build.Utilities.
 
 		if (missingPackages.Count > 0)
 		{
-			this.Log.LogError(
+			this.LogRestoreGraphError(
 				"ProjectData: cannot write project data for '{0}' because the restore graph does not contain declared PackageReference items: {1}. Run restore successfully before ProjectDataBuild.",
 				this.ProjectFilePath,
 				string.Join("; ", missingPackages.OrderBy(static packageId => packageId, StringComparer.OrdinalIgnoreCase)));
@@ -189,7 +189,7 @@ public sealed class ValidateProjectDataPackagesTask : Microsoft.Build.Utilities.
 
 		if (missingRequestedVersions.Count > 0)
 		{
-			this.Log.LogError(
+			this.LogRestoreGraphError(
 				"ProjectData: cannot write project data for '{0}' because declared PackageReference items have no evaluated version request: {1}. Restore may be stale or central package version metadata may be missing. Run restore successfully before ProjectDataBuild.",
 				this.ProjectFilePath,
 				string.Join("; ", missingRequestedVersions.OrderBy(static packageId => packageId, StringComparer.OrdinalIgnoreCase)));
@@ -197,7 +197,7 @@ public sealed class ValidateProjectDataPackagesTask : Microsoft.Build.Utilities.
 
 		if (incompatiblePackages.Count > 0)
 		{
-			this.Log.LogError(
+			this.LogRestoreGraphError(
 				"ProjectData: cannot write project data for '{0}' because declared PackageReference versions are not satisfied by the restore graph: {1}. Run restore successfully before ProjectDataBuild.",
 				this.ProjectFilePath,
 				string.Join("; ", incompatiblePackages.OrderBy(static package => package, StringComparer.OrdinalIgnoreCase)));
@@ -205,7 +205,7 @@ public sealed class ValidateProjectDataPackagesTask : Microsoft.Build.Utilities.
 
 		if (staleRequestedVersions.Count > 0)
 		{
-			this.Log.LogError(
+			this.LogRestoreGraphError(
 				"ProjectData: cannot write project data for '{0}' because declared PackageReference requests differ from the restore graph: {1}. Run restore successfully before ProjectDataBuild.",
 				this.ProjectFilePath,
 				string.Join("; ", staleRequestedVersions.OrderBy(static package => package, StringComparer.OrdinalIgnoreCase)));
@@ -213,7 +213,7 @@ public sealed class ValidateProjectDataPackagesTask : Microsoft.Build.Utilities.
 
 		if (incompatibleCentralTransitiveVersions.Count > 0)
 		{
-			this.Log.LogError(
+			this.LogRestoreGraphError(
 				"ProjectData: cannot write project data for '{0}' because central transitive package version requests are not satisfied by the restore graph: {1}. Run restore successfully before ProjectDataBuild.",
 				this.ProjectFilePath,
 				string.Join("; ", incompatibleCentralTransitiveVersions.OrderBy(static package => package, StringComparer.OrdinalIgnoreCase)));
@@ -221,7 +221,7 @@ public sealed class ValidateProjectDataPackagesTask : Microsoft.Build.Utilities.
 
 		if (staleCentralTransitiveVersions.Count > 0)
 		{
-			this.Log.LogError(
+			this.LogRestoreGraphError(
 				"ProjectData: cannot write project data for '{0}' because central transitive package version requests differ from the restore graph: {1}. Run restore successfully before ProjectDataBuild.",
 				this.ProjectFilePath,
 				string.Join("; ", staleCentralTransitiveVersions.OrderBy(static package => package, StringComparer.OrdinalIgnoreCase)));
@@ -229,7 +229,7 @@ public sealed class ValidateProjectDataPackagesTask : Microsoft.Build.Utilities.
 
 		if (centralTransitivePinningModeChanged)
 		{
-			this.Log.LogError(
+			this.LogRestoreGraphError(
 				"ProjectData: cannot write project data for '{0}' because central transitive package pinning mode differs from the restore graph: current '{1}', restored '{2}'. Run restore successfully before ProjectDataBuild.",
 				this.ProjectFilePath,
 				this.CentralPackageTransitivePinningEnabled,
@@ -281,14 +281,14 @@ public sealed class ValidateProjectDataPackagesTask : Microsoft.Build.Utilities.
 			string packagePath = resolvedPackage.GetMetadata("Path");
 			if (string.IsNullOrWhiteSpace(packagePath))
 			{
-				this.Log.LogError(
+				this.LogRestoreGraphError(
 					"ProjectData: cannot write project data for '{0}' because resolved package '{1}' has no package path. Run restore successfully before ProjectDataBuild.",
 					this.ProjectFilePath,
 					resolvedPackage.ItemSpec);
 			}
 			else if (!Directory.Exists(this.TaskEnvironment.GetAbsolutePath(packagePath)))
 			{
-				this.Log.LogError(
+				this.LogRestoreGraphError(
 					"ProjectData: cannot write project data for '{0}' because package files are missing: {1} at {2}. Run restore successfully before ProjectDataBuild.",
 					this.ProjectFilePath,
 					resolvedPackage.ItemSpec,
@@ -329,7 +329,7 @@ public sealed class ValidateProjectDataPackagesTask : Microsoft.Build.Utilities.
 				!TryGetProperty(project, "frameworks", out JsonElement frameworks) ||
 				!TryGetProperty(frameworks, this.TargetFramework, out JsonElement framework))
 			{
-				this.Log.LogError(
+				this.LogRestoreGraphError(
 					"ProjectData: cannot write project data for '{0}' because restore graph '{1}' does not contain dependency requests for target framework '{2}'. Run restore successfully before ProjectDataBuild.",
 					this.ProjectFilePath,
 					this.AssetsFile,
@@ -645,12 +645,25 @@ public sealed class ValidateProjectDataPackagesTask : Microsoft.Build.Utilities.
 
 	private void LogAssetsFileError(string message)
 	{
-		this.Log.LogError(
+		this.LogRestoreGraphError(
 			"ProjectData: cannot write project data for '{0}' because restore graph '{1}' could not be read: {2}. Run restore successfully before ProjectDataBuild.",
 			this.ProjectFilePath,
 			this.AssetsFile,
 			message);
 	}
+
+	private void LogRestoreGraphError(string message, params object?[] messageArgs)
+		=> this.Log.LogError(
+			subcategory: null,
+			errorCode: ProjectDataDiagnosticCodes.RestoreGraphValidationFailed,
+			helpKeyword: null,
+			file: null,
+			lineNumber: 0,
+			columnNumber: 0,
+			endLineNumber: 0,
+			endColumnNumber: 0,
+			message: message,
+			messageArgs: messageArgs!);
 
 	private string GetRequestedVersion(ITaskItem packageReference, IReadOnlyDictionary<string, string> centralVersionsById)
 	{

@@ -2904,6 +2904,7 @@ public sealed class TargetsFileSmokeTests : IDisposable
 			]);
 
 		Assert.NotEqual(0, result.ExitCode);
+		Assert.Contains($"error {ProjectDataDiagnosticCodes.RestoreImportsNotLoaded}:", result.Output);
 		Assert.Contains("were not imported into the current project evaluation", result.Output);
 		Assert.Contains("Do not run Restore and ProjectDataBuild in the same MSBuild evaluation", result.Output);
 		Assert.False(File.Exists(cacheFile), $"ProjectDataBuild should not create {cacheFile} when Restore ran in the same evaluation.\n{result.Output}");
@@ -2949,6 +2950,7 @@ public sealed class TargetsFileSmokeTests : IDisposable
 			]);
 
 		Assert.NotEqual(0, result.ExitCode);
+		Assert.Contains($"error {ProjectDataDiagnosticCodes.MissingFrameworkReferences}:", result.Output);
 		Assert.Contains("no metadata references were resolved", result.Output);
 		Assert.Contains(projectFile, result.Output);
 		Assert.False(File.Exists(cacheFile), $"ProjectDataBuild should not create {cacheFile} when no metadata references resolved.\n{result.Output}");
@@ -2989,6 +2991,7 @@ public sealed class TargetsFileSmokeTests : IDisposable
 			]);
 
 		Assert.NotEqual(0, result.ExitCode);
+		Assert.Contains($"error {ProjectDataDiagnosticCodes.MissingFrameworkReferences}:", result.Output);
 		Assert.Contains("no metadata references were resolved", result.Output);
 		Assert.Equal("existing-cache", File.ReadAllText(cacheFile));
 	}
@@ -3067,6 +3070,7 @@ public sealed class TargetsFileSmokeTests : IDisposable
 			]);
 
 		Assert.NotEqual(0, result.ExitCode);
+		Assert.Contains($"error {ProjectDataDiagnosticCodes.MissingFrameworkReferences}:", result.Output);
 		Assert.Contains("no framework reference assemblies were resolved", result.Output);
 		Assert.Equal("existing-cache", File.ReadAllText(cacheFile));
 	}
@@ -4314,6 +4318,7 @@ $@"<Project Sdk=""Microsoft.NET.Sdk"">
 
 	private static void AssertMissingAssetsError(string projectFile, string output)
 	{
+		Assert.Contains($"error {ProjectDataDiagnosticCodes.MissingRestoreOutputs}:", output);
 		Assert.Contains("ProjectData: cannot write project data", output);
 		Assert.Contains(projectFile, output);
 		Assert.Contains("project.assets.json", output);

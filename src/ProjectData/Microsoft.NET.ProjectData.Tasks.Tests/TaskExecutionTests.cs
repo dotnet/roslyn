@@ -1801,6 +1801,10 @@ public class TaskExecutionTests
 
 			Assert.Equal(expectedResult, task.Execute());
 			Assert.Equal(expectedResult ? 0 : 1, engine.Errors.Count);
+			if (!expectedResult)
+			{
+				Assert.Equal(ProjectDataDiagnosticCodes.RestoreGraphValidationFailed, Assert.Single(engine.Errors).Code);
+			}
 		}
 		finally
 		{
@@ -1903,7 +1907,9 @@ public class TaskExecutionTests
 			};
 
 			Assert.False(task.Execute());
-			Assert.Contains("current request '12.0.3', restored request '[13.0.1, )'", Assert.Single(engine.Errors).Message);
+			BuildErrorEventArgs error = Assert.Single(engine.Errors);
+			Assert.Equal(ProjectDataDiagnosticCodes.RestoreGraphValidationFailed, error.Code);
+			Assert.Contains("current request '12.0.3', restored request '[13.0.1, )'", error.Message);
 		}
 		finally
 		{
@@ -1976,7 +1982,9 @@ public class TaskExecutionTests
 			Assert.Equal(expectedResult, task.Execute());
 			if (!expectedResult)
 			{
-				Assert.Contains("current assets", Assert.Single(engine.Errors).Message);
+				BuildErrorEventArgs error = Assert.Single(engine.Errors);
+				Assert.Equal(ProjectDataDiagnosticCodes.RestoreGraphValidationFailed, error.Code);
+				Assert.Contains("current assets", error.Message);
 			}
 		}
 		finally
@@ -1999,6 +2007,7 @@ public class TaskExecutionTests
 		};
 
 		Assert.False(task.Execute());
+		Assert.All(engine.Errors, error => Assert.Equal(ProjectDataDiagnosticCodes.RestoreGraphValidationFailed, error.Code));
 		Assert.Contains(engine.Errors, error => error.Message?.Contains("restore graph does not contain declared PackageReference items: Declared.Package", StringComparison.Ordinal) == true);
 		Assert.Contains(engine.Errors, error => error.Message?.Contains($"package files are missing: Other.Package/2.0.0 at {missingPath}", StringComparison.Ordinal) == true);
 	}
@@ -2038,7 +2047,9 @@ public class TaskExecutionTests
 			};
 
 			Assert.False(task.Execute());
-			Assert.Contains("Removed.Package (restored request '[1.0.0, )', no current PackageReference)", Assert.Single(engine.Errors).Message);
+			BuildErrorEventArgs error = Assert.Single(engine.Errors);
+			Assert.Equal(ProjectDataDiagnosticCodes.RestoreGraphValidationFailed, error.Code);
+			Assert.Contains("Removed.Package (restored request '[1.0.0, )', no current PackageReference)", error.Message);
 		}
 		finally
 		{
@@ -2063,7 +2074,9 @@ public class TaskExecutionTests
 			};
 
 			Assert.False(task.Execute());
-			Assert.Contains("declared PackageReference items have no evaluated version request: Central.Package", Assert.Single(engine.Errors).Message);
+			BuildErrorEventArgs error = Assert.Single(engine.Errors);
+			Assert.Equal(ProjectDataDiagnosticCodes.RestoreGraphValidationFailed, error.Code);
+			Assert.Contains("declared PackageReference items have no evaluated version request: Central.Package", error.Message);
 		}
 		finally
 		{
@@ -2104,6 +2117,7 @@ public class TaskExecutionTests
 
 			Assert.False(task.Execute());
 			BuildErrorEventArgs error = Assert.Single(engine.Errors);
+			Assert.Equal(ProjectDataDiagnosticCodes.RestoreGraphValidationFailed, error.Code);
 			Assert.Contains($"restore graph '{assetsFile}' could not be read", error.Message);
 			Assert.Contains("target framework 'net8.0' must be a JSON object", error.Message);
 		}
@@ -2362,6 +2376,7 @@ public class TaskExecutionTests
 			}
 			else
 			{
+				Assert.All(engine.Errors, error => Assert.Equal(ProjectDataDiagnosticCodes.RestoreGraphValidationFailed, error.Code));
 				Assert.Contains(
 					engine.Errors,
 					error => error.Message?.Contains("central transitive package version requests differ from the restore graph", StringComparison.Ordinal) == true);
@@ -2564,7 +2579,9 @@ public class TaskExecutionTests
 			Assert.Equal(expectedResult, task.Execute());
 			Assert.Equal(
 				expectedResult ? 0 : 1,
-				engine.Errors.Count(error => error.Message?.Contains("central transitive package pinning mode differs from the restore graph", StringComparison.Ordinal) == true));
+				engine.Errors.Count(error =>
+					error.Code == ProjectDataDiagnosticCodes.RestoreGraphValidationFailed &&
+					error.Message?.Contains("central transitive package pinning mode differs from the restore graph", StringComparison.Ordinal) == true));
 		}
 		finally
 		{
