@@ -249,7 +249,14 @@ internal sealed class VisualStudioDocumentNavigationService(
             // in a permanent tab, this allows the document to transition to the new state.
 
             if (workspace.CanOpenDocuments)
+            {
                 await OpenDocumentAsync(_threadingContext, workspace, documentId, cancellationToken).ConfigureAwait(false);
+
+                // Subtle issue.  We may already be in a provisional-tab.  Opening the document can take over that tab,
+                // which dismisses the wait-indicator in it and so cancels this token.  To avoid that problem, we disable
+                // cancellation from this point.  The document is already open, so navigating in it is effectively free.
+                cancellationToken = default;
+            }
 
             if (!workspace.IsDocumentOpen(documentId))
                 return false;
