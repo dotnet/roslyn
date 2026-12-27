@@ -67,7 +67,8 @@ internal class RequestTelemetryLogger : IDisposable, ILspService
         var isValidPosition = positionKind is null;
         var line = optionalLine.GetValueOrDefault();
 
-        if (isValidPosition)
+        // Languages without a Roslyn syntax tree (e.g. F#) have no token to describe the position with.
+        if (isValidPosition && document.SupportsSyntaxTree)
         {
             var absolutePosition = line.Start + position.Character;
             var root = await document.GetRequiredSyntaxRootAsync(cancellationToken).ConfigureAwait(false);
