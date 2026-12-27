@@ -6,12 +6,14 @@ parameters:
   HelixTargetQueues: ''                  # required -- semicolon-delimited list of Helix queues to test on; see https://helix.dot.net/ for a list of queues
   HelixAccessToken: ''                   # optional -- legacy access token; not forwarded when HelixUseEntraAuthentication is true
   HelixUseEntraAuthentication: false     # optional -- use refreshable Entra authentication instead of a PAT or anonymous access
+  HelixEntraScope: ''                    # optional -- explicit Entra scope required for custom HelixBaseUri hosts
   HelixAzureSubscription: ''             # required when HelixUseEntraAuthentication is true -- workload identity federation service connection name authorized for Helix
   HelixProjectPath: 'eng/common/helixpublish.proj'  # optional -- path to the project file to build relative to BUILD_SOURCESDIRECTORY
   HelixProjectArguments: ''              # optional -- arguments passed to the build command
   HelixConfiguration: ''                 # optional -- additional property attached to a job
   HelixPreCommands: ''                   # optional -- commands to run before Helix work item execution
   HelixPostCommands: ''                  # optional -- commands to run after Helix work item execution
+  UseHelixMonitor: false                 # optional -- true will submit Helix jobs configured for the standalone Helix Job Monitor (results are reported/waited on out-of-band; this step will not wait, and WaitForWorkItemCompletion will be overridden)
   WorkItemDirectory: ''                  # optional -- a payload directory to zip up and send to Helix; requires WorkItemCommand; incompatible with XUnitProjects
   WorkItemCommand: ''                    # optional -- a command to execute on the payload; requires WorkItemDirectory; incompatible with XUnitProjects
   WorkItemTimeout: ''                    # optional -- a timeout in TimeSpan.Parse-ready value (e.g. 00:02:00) for the work item command; requires WorkItemDirectory; incompatible with XUnitProjects
@@ -54,6 +56,7 @@ steps:
             $(Build.SourcesDirectory)/${{ parameters.HelixProjectPath }} `
             /restore `
             /p:TreatWarningsAsErrors=false `
+            /p:EnableHelixJobMonitor=${{ parameters.UseHelixMonitor }} `
             /p:HelixUseEntraAuthentication=${{ parameters.HelixUseEntraAuthentication }} `
             ${{ parameters.HelixProjectArguments }} `
             /t:Test `
@@ -65,6 +68,7 @@ steps:
         HelixBuild: ${{ parameters.HelixBuild }}
         HelixConfiguration:  ${{ parameters.HelixConfiguration }}
         HelixTargetQueues: ${{ parameters.HelixTargetQueues }}
+        HelixEntraScope: ${{ parameters.HelixEntraScope }}
         HelixPreCommands: ${{ parameters.HelixPreCommands }}
         HelixPostCommands: ${{ parameters.HelixPostCommands }}
         WorkItemDirectory: ${{ parameters.WorkItemDirectory }}
@@ -100,6 +104,7 @@ steps:
             $(Build.SourcesDirectory)/${{ parameters.HelixProjectPath }} \
             /restore \
             /p:TreatWarningsAsErrors=false \
+            /p:EnableHelixJobMonitor=${{ parameters.UseHelixMonitor }} \
             /p:HelixUseEntraAuthentication=${{ parameters.HelixUseEntraAuthentication }} \
             ${{ parameters.HelixProjectArguments }} \
             /t:Test \
@@ -111,6 +116,7 @@ steps:
         HelixBuild: ${{ parameters.HelixBuild }}
         HelixConfiguration:  ${{ parameters.HelixConfiguration }}
         HelixTargetQueues: ${{ parameters.HelixTargetQueues }}
+        HelixEntraScope: ${{ parameters.HelixEntraScope }}
         HelixPreCommands: ${{ parameters.HelixPreCommands }}
         HelixPostCommands: ${{ parameters.HelixPostCommands }}
         WorkItemDirectory: ${{ parameters.WorkItemDirectory }}
@@ -133,7 +139,16 @@ steps:
       continueOnError: ${{ parameters.continueOnError }}
 
   - ${{ if eq(parameters.HelixUseEntraAuthentication, false) }}:
-    - powershell: 'powershell "$env:BUILD_SOURCESDIRECTORY\eng\common\msbuild.ps1 $env:BUILD_SOURCESDIRECTORY/${{ parameters.HelixProjectPath }} /restore /p:TreatWarningsAsErrors=false /p:HelixUseEntraAuthentication=${{ parameters.HelixUseEntraAuthentication }} ${{ parameters.HelixProjectArguments }} /t:Test /bl:$env:BUILD_SOURCESDIRECTORY\artifacts\log\$env:BuildConfig\SendToHelix.binlog"'
+    - powershell: >
+        $(Build.SourcesDirectory)\eng\common\msbuild.ps1
+        $(Build.SourcesDirectory)/${{ parameters.HelixProjectPath }}
+        /restore
+        /p:TreatWarningsAsErrors=false
+        /p:EnableHelixJobMonitor=${{ parameters.UseHelixMonitor }}
+        /p:HelixUseEntraAuthentication=${{ parameters.HelixUseEntraAuthentication }}
+        ${{ parameters.HelixProjectArguments }}
+        /t:Test
+        /bl:$(Build.SourcesDirectory)/artifacts/log/$(_BuildConfig)/SendToHelix.binlog
       displayName: ${{ parameters.DisplayNamePrefix }} (Windows)
       env:
         BuildConfig: $(_BuildConfig)
@@ -160,10 +175,20 @@ steps:
         WaitForWorkItemCompletion: ${{ parameters.WaitForWorkItemCompletion }}
         HelixBaseUri: ${{ parameters.HelixBaseUri }}
         Creator: ${{ parameters.Creator }}
-        SYSTEM_ACCESSTOKEN: $(System.AccessToken)
+        ${{ if ne(parameters.UseHelixMonitor, true) }}:
+          SYSTEM_ACCESSTOKEN: $(System.AccessToken)
       condition: and(${{ parameters.condition }}, eq(variables['Agent.Os'], 'Windows_NT'))
       continueOnError: ${{ parameters.continueOnError }}
-    - script: $BUILD_SOURCESDIRECTORY/eng/common/msbuild.sh $BUILD_SOURCESDIRECTORY/${{ parameters.HelixProjectPath }} /restore /p:TreatWarningsAsErrors=false /p:HelixUseEntraAuthentication=${{ parameters.HelixUseEntraAuthentication }} ${{ parameters.HelixProjectArguments }} /t:Test /bl:$BUILD_SOURCESDIRECTORY/artifacts/log/$BuildConfig/SendToHelix.binlog
+    - script: >
+        $(Build.SourcesDirectory)/eng/common/msbuild.sh
+        $(Build.SourcesDirectory)/${{ parameters.HelixProjectPath }}
+        /restore
+        /p:TreatWarningsAsErrors=false
+        /p:EnableHelixJobMonitor=${{ parameters.UseHelixMonitor }}
+        /p:HelixUseEntraAuthentication=${{ parameters.HelixUseEntraAuthentication }}
+        ${{ parameters.HelixProjectArguments }}
+        /t:Test
+        /bl:$(Build.SourcesDirectory)/artifacts/log/$(_BuildConfig)/SendToHelix.binlog
       displayName: ${{ parameters.DisplayNamePrefix }} (Unix)
       env:
         BuildConfig: $(_BuildConfig)
@@ -190,6 +215,7 @@ steps:
         WaitForWorkItemCompletion: ${{ parameters.WaitForWorkItemCompletion }}
         HelixBaseUri: ${{ parameters.HelixBaseUri }}
         Creator: ${{ parameters.Creator }}
-        SYSTEM_ACCESSTOKEN: $(System.AccessToken)
+        ${{ if ne(parameters.UseHelixMonitor, true) }}:
+          SYSTEM_ACCESSTOKEN: $(System.AccessToken)
       condition: and(${{ parameters.condition }}, ne(variables['Agent.Os'], 'Windows_NT'))
       continueOnError: ${{ parameters.continueOnError }}
