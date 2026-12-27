@@ -153,5 +153,9 @@
       <Uri>https://github.com/dotnet/roslyn</Uri>
       <Sha>411469b8cd5e1ac891644ef6e3bf5cc8fa7943cc</Sha>
     </Dependency>
+    <Dependency Name="Microsoft.DotNet.Helix.JobMonitor" Version="10.0.0-beta.26614.2">
+      <Uri>https://github.com/dotnet/arcade</Uri>
+      <Sha>3d2e2ce22e71259a0dbbf8df2ec5a5ebe7fd3e6d</Sha>
+    </Dependency>
   </ToolsetDependencies>
 </Dependencies>
