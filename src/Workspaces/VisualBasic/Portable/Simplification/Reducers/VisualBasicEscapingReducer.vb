@@ -4,7 +4,9 @@
 
 Imports System.Threading
 Imports Microsoft.CodeAnalysis
+Imports Microsoft.CodeAnalysis.LanguageService
 Imports Microsoft.CodeAnalysis.PooledObjects
+Imports Microsoft.CodeAnalysis.VisualBasic.LanguageService
 Imports Microsoft.CodeAnalysis.VisualBasic.Syntax
 
 Namespace Microsoft.CodeAnalysis.VisualBasic.Simplification
@@ -192,8 +194,9 @@ Namespace Microsoft.CodeAnalysis.VisualBasic.Simplification
                 End If
             End If
 
-            ' build new unescaped identifier token
-            Dim newIdentifier = CreateNewIdentifierTokenFromToken(identifier, False)
+            ' Brackets can separate the identifier from a keyword or a REM comment.
+            Dim newIdentifier = identifier.CopyAnnotationsTo(SyntaxFactory.Identifier(
+                identifier.LeadingTrivia, unescapedIdentifier, identifier.TrailingTrivia.PreserveTrailingComment()))
 
             Dim parentAsSimpleName = TryCast(parent, SimpleNameSyntax)
             If parentAsSimpleName IsNot Nothing Then
@@ -203,14 +206,7 @@ Namespace Microsoft.CodeAnalysis.VisualBasic.Simplification
                 End If
             End If
 
-            ' safe to return an unescaped identifier
-            Return newIdentifier
-        End Function
-
-        Private Shared Function CreateNewIdentifierTokenFromToken(originalToken As SyntaxToken, escape As Boolean) As SyntaxToken
-            Return If(escape,
-                      originalToken.CopyAnnotationsTo(SyntaxFactory.BracketedIdentifier(originalToken.LeadingTrivia, originalToken.ValueText, originalToken.TrailingTrivia)),
-                      originalToken.CopyAnnotationsTo(SyntaxFactory.Identifier(originalToken.LeadingTrivia, originalToken.ValueText, originalToken.TrailingTrivia)))
+            Return VisualBasicSyntaxFacts.Instance.AddTokenSeparators(identifier, newIdentifier, SyntaxFactory.ElasticSpace).AsToken()
         End Function
 
         Private Shared Function IsPreserveInReDim(node As SimpleNameSyntax) As Boolean

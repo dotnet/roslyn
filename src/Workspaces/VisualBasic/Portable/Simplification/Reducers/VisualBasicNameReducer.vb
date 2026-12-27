@@ -5,9 +5,11 @@
 Imports System.Threading
 Imports Microsoft.CodeAnalysis
 Imports Microsoft.CodeAnalysis.Formatting
+Imports Microsoft.CodeAnalysis.LanguageService
 Imports Microsoft.CodeAnalysis.PooledObjects
 Imports Microsoft.CodeAnalysis.Simplification
 Imports Microsoft.CodeAnalysis.Text
+Imports Microsoft.CodeAnalysis.VisualBasic.LanguageService
 Imports Microsoft.CodeAnalysis.VisualBasic.Simplification.Simplifiers
 Imports Microsoft.CodeAnalysis.VisualBasic.Syntax
 
@@ -33,7 +35,7 @@ Namespace Microsoft.CodeAnalysis.VisualBasic.Simplification
             semanticModel As SemanticModel,
             options As SimplifierOptions,
             cancellationToken As CancellationToken
-        ) As ExpressionSyntax
+        ) As SyntaxNode
 
             Dim replacementNode As ExpressionSyntax = Nothing
             Dim issueSpan As TextSpan
@@ -44,8 +46,9 @@ Namespace Microsoft.CodeAnalysis.VisualBasic.Simplification
                 Return node
             End If
 
-            node = node.CopyAnnotationsTo(replacementNode).WithAdditionalAnnotations(Formatter.Annotation)
-            Return node.WithoutAnnotations(Simplifier.Annotation)
+            Dim result = VisualBasicSyntaxFacts.Instance.AddTokenSeparators(
+                node, PreserveTrailingComment(replacementNode), SyntaxFactory.ElasticSpace)
+            Return node.CopyAnnotationsTo(result.AsNode()).WithAdditionalAnnotations(Formatter.Annotation).WithoutAnnotations(Simplifier.Annotation)
         End Function
     End Class
 End Namespace

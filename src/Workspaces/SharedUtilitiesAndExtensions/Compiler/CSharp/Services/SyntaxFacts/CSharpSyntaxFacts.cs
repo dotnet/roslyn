@@ -1109,6 +1109,9 @@ internal class CSharpSyntaxFacts : AbstractSyntaxFacts, ISyntaxFacts
             SyntaxKind.Utf8SingleLineRawStringLiteralToken or
             SyntaxKind.Utf8MultiLineRawStringLiteralToken;
 
+    public bool RequiresTokenSeparator(SyntaxToken left, SyntaxToken right)
+        => (this.IsWord(left) || IsNumericLiteral(left)) && (this.IsWord(right) || IsNumericLiteral(right));
+
     public bool IsNumericLiteral(SyntaxToken token)
         => token.Kind() == SyntaxKind.NumericLiteralToken;
 

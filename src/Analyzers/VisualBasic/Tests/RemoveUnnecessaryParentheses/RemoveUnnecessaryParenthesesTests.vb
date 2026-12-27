@@ -50,29 +50,31 @@ Namespace Microsoft.CodeAnalysis.Editor.VisualBasic.UnitTests.RemoveUnnecessaryP
             End If
         End Function
 
-        <Fact, WorkItem("https://github.com/dotnet/roslyn/pull/86960")>
-        Public Async Function TestKeepParenthesesBeforeAdjacentRemComment() As Task
+        <Theory, WorkItem("https://github.com/dotnet/roslyn/pull/86960")>
+        <InlineData("$$(a)REM note")>
+        <InlineData("$$(a)! key")>
+        Public Async Function TestKeepParenthesesWhenFormattingWouldMergeTokens(expression As String) As Task
             Await TestMissingAsync(
-"Class C
-    Function F(a As Integer) As Integer
-        Return $$(a)REM note
+$"Class C
+    Function F(a As Object) As Object
+        Return {expression}
     End Function
 End Class")
         End Function
 
-        <Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86956")>
-        Public Async Function TestSeparateIdentifierFromConcatenationOperator() As Task
-            Await TestAsync(
-"Class C
-    Function F(s As String) As String
-        Return $$(s)& s
+        <Theory, WorkItem("https://github.com/dotnet/roslyn/issues/86956")>
+        <InlineData("Return $$(s)& b", "Return s & b")>
+        <InlineData("Return s &$$(b)", "Return s & b")>
+        <InlineData("Return <x><%= $$(s)%></x>", "Return <x><%= s %></x>")>
+        <InlineData("Return$$(#1/1/2001#)", "Return #1/1/2001#")>
+        <InlineData("Return$$($""x"")", "Return $""x""")>
+        Public Async Function TestKeepAdjacentTokensSeparate(statement As String, expected As String) As Task
+            Dim source = Function(value As String) $"Class C
+    Function F(s As String, b As String) As Object
+        {value}
     End Function
-End Class",
-"Class C
-    Function F(s As String) As String
-        Return s & s
-    End Function
-End Class", offeredWhenRequireAllParenthesesForClarityIsEnabled:=True)
+End Class"
+            Await TestAsync(source(statement), source(expected), offeredWhenRequireAllParenthesesForClarityIsEnabled:=True)
         End Function
 
         <Fact>

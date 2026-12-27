@@ -9,7 +9,17 @@ Imports Microsoft.CodeAnalysis.VisualBasic.Syntax
 Namespace Microsoft.CodeAnalysis.VisualBasic.Extensions
     Friend Module CastExpressionSyntaxExtensions
         <Extension>
-        Public Function UncastAndParenthesize(cast As CastExpressionSyntax) As ParenthesizedExpressionSyntax
+        Public Function UncastAndParenthesize(node As ExpressionSyntax) As ParenthesizedExpressionSyntax
+            Dim predefined = TryCast(node, PredefinedCastExpressionSyntax)
+            If predefined IsNot Nothing Then
+                Return UncastAndParenthesize(node, predefined.OpenParenToken, predefined.Expression, predefined.CloseParenToken)
+            End If
+
+            Dim cast = TryCast(node, CastExpressionSyntax)
+            If cast Is Nothing Then
+                Throw ExceptionUtilities.UnexpectedValue(node)
+            End If
+
             Dim expression = cast.Expression
             Dim closeParen = cast.CloseParenToken
             Dim afterComma = cast.CommaToken.TrailingTrivia
@@ -19,11 +29,6 @@ Namespace Microsoft.CodeAnalysis.VisualBasic.Extensions
             End If
 
             Return UncastAndParenthesize(cast, cast.OpenParenToken, expression, closeParen)
-        End Function
-
-        <Extension>
-        Public Function UncastAndParenthesize(cast As PredefinedCastExpressionSyntax) As ParenthesizedExpressionSyntax
-            Return UncastAndParenthesize(cast, cast.OpenParenToken, cast.Expression, cast.CloseParenToken)
         End Function
 
         Private Function UncastAndParenthesize(

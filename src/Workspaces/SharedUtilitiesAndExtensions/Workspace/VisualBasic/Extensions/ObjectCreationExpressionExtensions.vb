@@ -14,24 +14,14 @@ Namespace Microsoft.CodeAnalysis.VisualBasic.Extensions
                 Return False
             End If
 
-            If objectCreationExpression.Initializer IsNot Nothing AndAlso
-               objectCreationExpression.ArgumentList.GetTrailingTrivia().Any(SyntaxKind.CommentTrivia) Then
-                Return False
+            If objectCreationExpression.Initializer IsNot Nothing Then
+                Return Not objectCreationExpression.ArgumentList.GetTrailingTrivia().Any(SyntaxKind.CommentTrivia)
             End If
 
-            Dim nextToken = objectCreationExpression.GetLastToken.GetNextToken()
-
-            If nextToken.IsKindOrHasMatchingText(SyntaxKind.OpenParenToken) Then
-                Return False
-            End If
-
-            If nextToken.IsKindOrHasMatchingText(SyntaxKind.DotToken) Then
-                If TypeOf objectCreationExpression.Type IsNot PredefinedTypeSyntax Then
-                    Return False
-                End If
-            End If
-
-            Return True
+            Dim nextToken = objectCreationExpression.GetLastToken().GetNextToken()
+            Return Not nextToken.IsKindOrHasMatchingText(SyntaxKind.OpenParenToken) AndAlso
+                Not nextToken.IsKind(SyntaxKind.QuestionToken) AndAlso
+                (Not nextToken.IsKindOrHasMatchingText(SyntaxKind.DotToken) OrElse TypeOf objectCreationExpression.Type Is PredefinedTypeSyntax)
         End Function
 
     End Module

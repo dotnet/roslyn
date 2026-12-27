@@ -26,26 +26,19 @@ Namespace Microsoft.CodeAnalysis.VisualBasic.Simplification
             cancellationToken As CancellationToken
         ) As SyntaxNode
 
-            If node.CanRemoveParentheses(semanticModel, cancellationToken) Then
-                ' TODO(DustinCa): We should not be skipping elastic trivia below.
-                ' However, the formatter seems to mess up trailing trivia in some
-                ' cases if elastic trivia is there -- and it's not clear why.
-                ' Specifically removing the elastic trivia formatting rule doesn't
-                ' have any effect.
-                Dim resultNode = VisualBasicSyntaxFacts.Instance.Unparenthesize(node, SyntaxFactory.ElasticSpace)
-                Dim trailingTrivia = resultNode.GetTrailingTrivia()
-                Dim preservedTrivia = trailingTrivia.PreserveTrailingComment()
-                If preservedTrivia <> trailingTrivia Then
-                    resultNode = resultNode.WithTrailingTrivia(preservedTrivia)
-                End If
-
-                resultNode = SimplificationHelpers.CopyAnnotations(node, resultNode)
-
-                Return resultNode
+            If Not node.CanRemoveParentheses(semanticModel, cancellationToken) Then
+                Return node
             End If
 
-            ' We don't know how to simplify this.
-            Return node
+            ' ReduceAsync can emit text without formatting. A zero-width marker would let adjacent tokens merge.
+            Dim operand = VisualBasicSyntaxFacts.Instance.Unparenthesize(node, SyntaxFactory.ElasticSpace)
+            Return SimplificationHelpers.CopyAnnotations(node, PreserveTrailingComment(operand))
+        End Function
+
+        Protected Shared Function PreserveTrailingComment(node As SyntaxNode) As SyntaxNode
+            Dim trailing = node.GetTrailingTrivia()
+            Dim preserved = trailing.PreserveTrailingComment()
+            Return If(preserved = trailing, node, node.WithTrailingTrivia(preserved))
         End Function
 
         Public NotOverridable Overrides Function IsApplicable(options As SimplifierOptions) As Boolean

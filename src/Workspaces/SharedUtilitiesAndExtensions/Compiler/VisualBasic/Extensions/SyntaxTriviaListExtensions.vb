@@ -22,12 +22,8 @@ Namespace Microsoft.CodeAnalysis.VisualBasic.Extensions
 
         <Extension>
         Public Function PreserveTrailingComment(list As SyntaxTriviaList) As SyntaxTriviaList
-            If Not list.Any(SyntaxKind.CommentTrivia) Then
-                Return list
-            End If
-
             ' An elastic marker can move an inline comment to a new line and break implicit continuation.
-            If list(0).Span.IsEmpty Then
+            If list.Any() AndAlso list(0).Span.IsEmpty AndAlso list.Any(SyntaxKind.CommentTrivia) Then
                 list = list.SkipWhile(Function(t) t.Span.IsEmpty).ToSyntaxTriviaList()
             End If
 

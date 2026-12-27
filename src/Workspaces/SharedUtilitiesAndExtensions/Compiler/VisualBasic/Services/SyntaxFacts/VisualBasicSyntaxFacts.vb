@@ -1153,6 +1153,20 @@ Namespace Microsoft.CodeAnalysis.VisualBasic.LanguageService
             Return (TryCast(interpolatedString, InterpolatedStringExpressionSyntax)?.Contents).Value
         End Function
 
+        Public Function RequiresTokenSeparator(left As SyntaxToken, right As SyntaxToken) As Boolean Implements ISyntaxFacts.RequiresTokenSeparator
+            ' & can start a number. &, #, $, % and ! can also be type characters on the preceding word.
+            ' The scanner treats ! as dictionary access only when a name immediately follows it.
+            If left.IsKind(SyntaxKind.AmpersandToken) Then
+                Return right.IsWord() OrElse right.IsNumericLiteral()
+            End If
+
+            Return (left.IsWord() OrElse left.IsNumericLiteral()) AndAlso
+                (right.IsWord() OrElse right.IsNumericLiteral() OrElse
+                 right.IsKind(SyntaxKind.DollarSignDoubleQuoteToken, SyntaxKind.PercentGreaterThanToken) OrElse
+                 right.IsKind(SyntaxKind.AmpersandToken, SyntaxKind.AmpersandEqualsToken) OrElse
+                 (right.IsKind(SyntaxKind.ExclamationToken) AndAlso Not right.TrailingTrivia.FullSpan.IsEmpty))
+        End Function
+
         Public Function IsNumericLiteral(token As SyntaxToken) As Boolean Implements ISyntaxFacts.IsNumericLiteral
             Return token.Kind = SyntaxKind.DecimalLiteralToken OrElse
                    token.Kind = SyntaxKind.FloatingLiteralToken OrElse

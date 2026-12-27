@@ -5,6 +5,7 @@
 Imports System.Threading
 Imports Microsoft.CodeAnalysis.PooledObjects
 Imports Microsoft.CodeAnalysis.Simplification
+Imports Microsoft.CodeAnalysis.VisualBasic.LanguageService
 Imports Microsoft.CodeAnalysis.VisualBasic.Syntax
 
 Namespace Microsoft.CodeAnalysis.VisualBasic.Simplification
@@ -40,11 +41,9 @@ Namespace Microsoft.CodeAnalysis.VisualBasic.Simplification
         End Function
 
         Private Shared Function GetTrailingTriviaAfterRemovingArgumentList(argumentList As ArgumentListSyntax) As SyntaxTriviaList
-            ' Keep the following word or type character from becoming part of the name.
             Dim nextToken = argumentList.CloseParenToken.GetNextToken()
             If argumentList.Span.End = nextToken.SpanStart AndAlso
-               (nextToken.IsWord() OrElse nextToken.IsKind(SyntaxKind.AmpersandToken)) AndAlso
-               argumentList.OpenParenToken.GetPreviousToken().IsWord() Then
+               VisualBasicSyntaxFacts.Instance.RequiresTokenSeparator(argumentList.OpenParenToken.GetPreviousToken(), nextToken) Then
                 Return SyntaxFactory.TriviaList(SyntaxFactory.ElasticSpace)
             End If
 
@@ -60,18 +59,13 @@ Namespace Microsoft.CodeAnalysis.VisualBasic.Simplification
             cancellationToken As CancellationToken
         ) As InvocationExpressionSyntax
 
-            If invocationExpression.CanRemoveEmptyArgumentList(semanticModel) Then
-                Dim resultNode = invocationExpression _
-                    .WithArgumentList(Nothing) _
-                    .WithTrailingTrivia(GetTrailingTriviaAfterRemovingArgumentList(invocationExpression.ArgumentList))
-
-                resultNode = SimplificationHelpers.CopyAnnotations(invocationExpression, resultNode)
-
-                Return resultNode
+            If Not invocationExpression.CanRemoveEmptyArgumentList(semanticModel) Then
+                Return invocationExpression
             End If
 
-            ' We don't know how to simplify this.
-            Return invocationExpression
+            Dim trailing = GetTrailingTriviaAfterRemovingArgumentList(invocationExpression.ArgumentList)
+            Dim result = invocationExpression.WithArgumentList(Nothing).WithTrailingTrivia(trailing)
+            Return SimplificationHelpers.CopyAnnotations(invocationExpression, result)
         End Function
 
         Private Shared ReadOnly s_simplifyObjectCreationExpression As Func(Of ObjectCreationExpressionSyntax, SemanticModel, SimplifierOptions, CancellationToken, SyntaxNode) = AddressOf SimplifyObjectCreationExpression
@@ -83,19 +77,15 @@ Namespace Microsoft.CodeAnalysis.VisualBasic.Simplification
             cancellationToken As CancellationToken
         ) As ObjectCreationExpressionSyntax
 
-            If objectCreationExpression.CanRemoveEmptyArgumentList() Then
-                ' The trivia after () belongs before any With or From initializer.
-                Dim trailingTrivia = GetTrailingTriviaAfterRemovingArgumentList(objectCreationExpression.ArgumentList)
-                Dim type = objectCreationExpression.Type.WithTrailingTrivia(trailingTrivia)
-                Dim resultNode = objectCreationExpression.WithType(type).WithArgumentList(Nothing)
-
-                resultNode = SimplificationHelpers.CopyAnnotations(objectCreationExpression, resultNode)
-
-                Return resultNode
+            If Not objectCreationExpression.CanRemoveEmptyArgumentList() Then
+                Return objectCreationExpression
             End If
 
-            ' We don't know how to simplify this.
-            Return objectCreationExpression
+            ' The trivia after () belongs before any With or From initializer.
+            Dim trailing = GetTrailingTriviaAfterRemovingArgumentList(objectCreationExpression.ArgumentList)
+            Dim type = objectCreationExpression.Type.WithTrailingTrivia(trailing)
+            Dim result = objectCreationExpression.WithType(type).WithArgumentList(Nothing)
+            Return SimplificationHelpers.CopyAnnotations(objectCreationExpression, result)
         End Function
     End Class
 End Namespace

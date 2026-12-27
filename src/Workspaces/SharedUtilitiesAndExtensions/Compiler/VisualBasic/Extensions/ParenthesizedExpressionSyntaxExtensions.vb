@@ -5,6 +5,8 @@
 Imports System.Runtime.CompilerServices
 Imports System.Threading
 Imports Microsoft.CodeAnalysis.LanguageService
+Imports Microsoft.CodeAnalysis.Operations
+Imports Microsoft.CodeAnalysis.Shared.Extensions
 Imports Microsoft.CodeAnalysis.VisualBasic.Syntax
 
 Namespace Microsoft.CodeAnalysis.VisualBasic.Extensions
@@ -19,11 +21,34 @@ Namespace Microsoft.CodeAnalysis.VisualBasic.Extensions
                 closeParen.LeadingTrivia.Any(SyntaxKind.CommentTrivia)
         End Function
 
-        Private Function IsLateBoundArgument(node As ParenthesizedExpressionSyntax, semanticModel As SemanticModel, cancellationToken As CancellationToken) As Boolean
-            ' A late-bound call can pass a variable ByRef even when no parameter is known at compile time.
-            Dim argumentList = TryCast(node.Parent.Parent, ArgumentListSyntax)
-            Return argumentList IsNot Nothing AndAlso
-                semanticModel.GetSymbolInfo(argumentList.Parent, cancellationToken).CandidateReason = CandidateReason.LateBound
+        Private Function CanPassByRef(
+            node As ParenthesizedExpressionSyntax, semanticModel As SemanticModel, cancellationToken As CancellationToken
+        ) As Boolean
+            If node.IsParentKind(SyntaxKind.SimpleMemberAccessExpression) Then
+                ' The receiver of an extension method can be passed ByRef.
+                Return node.IsWrittenTo(semanticModel, cancellationToken)
+            End If
+
+            If node.IsParentKind(SyntaxKind.SimpleArgument) Then
+                ' Avoid building the operation tree for ordinary calls.
+                Dim arguments = TryCast(node.Parent.Parent, ArgumentListSyntax)
+                If TypeOf arguments?.Parent Is ExpressionSyntax Then
+                    Return node.IsInRefContext(semanticModel, cancellationToken) OrElse
+                        semanticModel.GetSymbolInfo(arguments.Parent, cancellationToken).CandidateReason = CandidateReason.LateBound
+                End If
+            ElseIf Not node.IsParentKind(SyntaxKind.CollectionInitializer) Then
+                Return False
+            End If
+
+            ' RaiseEvent and implicit Add calls have no invocation expression.
+            Dim parent = semanticModel.GetOperation(node, cancellationToken)?.Parent
+            While TypeOf parent Is IConversionOperation
+                parent = parent.Parent
+            End While
+
+            Dim parameter = TryCast(parent, IArgumentOperation)?.Parameter
+            Return TypeOf parent Is IDynamicInvocationOperation OrElse
+                (parameter IsNot Nothing AndAlso parameter.RefKind <> RefKind.None)
         End Function
 
         Private Function EndsQuery(token As SyntaxToken, semanticModel As SemanticModel, cancellationToken As CancellationToken) As Boolean
@@ -57,7 +82,7 @@ Namespace Microsoft.CodeAnalysis.VisualBasic.Extensions
         Public Function CanRemoveParentheses(
             node As ParenthesizedExpressionSyntax,
             semanticModel As SemanticModel,
-            Optional cancellationToken As CancellationToken = Nothing
+            cancellationToken As CancellationToken
         ) As Boolean
 
             If node.OpenParenToken.IsMissing OrElse node.CloseParenToken.IsMissing Then
@@ -68,134 +93,57 @@ Namespace Microsoft.CodeAnalysis.VisualBasic.Extensions
 
             Dim expression = node.Expression
 
-            ' A comment at either edge can end the statement without the enclosing parentheses.
-            If HasCommentInsideParentheses(node.OpenParenToken, expression, node.CloseParenToken) Then
+            ' Removing the parentheses can end the statement at a comment or an implicit line break.
+            If node.OpenParenToken.TrailingTrivia.Any(SyntaxKind.EndOfLineTrivia) OrElse
+               expression.GetTrailingTrivia().Any(SyntaxKind.EndOfLineTrivia) OrElse
+               HasCommentInsideParentheses(node.OpenParenToken, expression, node.CloseParenToken) Then
                 Return False
             End If
 
-            ' Cases:
-            '   ((Goo))
-            If expression.IsKind(SyntaxKind.ParenthesizedExpression) Then
-                Return True
+            ' Formatting only the replacement can turn (a)! key into a! key, where ! is a type character.
+            If node.IsParentKind(SyntaxKind.DictionaryAccessExpression) AndAlso
+               DirectCast(node.Parent, MemberAccessExpressionSyntax).OperatorToken.HasTrailingTrivia Then
+                Return False
             End If
 
-            '   ((Goo, Bar))
-            If expression.IsKind(SyntaxKind.TupleExpression) Then
-                Return True
-            End If
-
-            ' Cases:
-            '   ("x"c)
-            '   (#1/1/2001#)
-            '   (False)
-            '   (Nothing)
-            '   (1)
-            '   ("")
-            '   (True)
-            If expression.IsKind(SyntaxKind.CharacterLiteralExpression) OrElse
-               expression.IsKind(SyntaxKind.DateLiteralExpression) OrElse
-               expression.IsKind(SyntaxKind.FalseLiteralExpression) OrElse
-               expression.IsKind(SyntaxKind.NothingLiteralExpression) OrElse
-               expression.IsKind(SyntaxKind.NumericLiteralExpression) OrElse
-               expression.IsKind(SyntaxKind.StringLiteralExpression) OrElse
-               expression.IsKind(SyntaxKind.TrueLiteralExpression) Then
-
-                Return True
-            End If
-
-            ' Case:
-            '   ($"")
-            If expression.IsKind(SyntaxKind.InterpolatedStringExpression) Then
-                Return True
-            End If
-
-            ' Cases:
-            '   (Me)
-            '   (MyBase)
-            '   (MyClass)
-            If expression.IsKind(SyntaxKind.MeExpression) OrElse
-               expression.IsKind(SyntaxKind.MyBaseExpression) OrElse
-               expression.IsKind(SyntaxKind.MyClassExpression) Then
-
-                Return True
-            End If
-
-            ' Cases:
-            '   (DirectCast(Goo))
-            '   (TryCast(Goo))
-            '   (CType(Goo, Bar))
-            '   (CInt(Goo))
-            If expression.IsKind(SyntaxKind.DirectCastExpression) OrElse
-               expression.IsKind(SyntaxKind.TryCastExpression) OrElse
-               expression.IsKind(SyntaxKind.CTypeExpression) OrElse
+            ' These expressions already delimit their operands or have no operands to regroup.
+            If expression.IsKind(SyntaxKind.ParenthesizedExpression, SyntaxKind.TupleExpression) OrElse
+               expression.IsAnyLiteralExpression() OrElse
+               TypeOf expression Is InterpolatedStringExpressionSyntax OrElse
+               TypeOf expression Is InstanceExpressionSyntax OrElse
+               TypeOf expression Is CastExpressionSyntax OrElse
                TypeOf expression Is PredefinedCastExpressionSyntax Then
-
                 Return True
             End If
 
-            ' Cases:
-            '   (AddressOf Goo)
-            '   (New With {.Goo = ""})
-            '   (If(True, 1, 2))
-            '   (If(Nothing, 1))
-            '   (NameOf(Goo))
-            If expression.IsKind(SyntaxKind.AddressOfExpression) OrElse
-               expression.IsKind(SyntaxKind.AnonymousObjectCreationExpression) OrElse
-               expression.IsKind(SyntaxKind.TernaryConditionalExpression) OrElse
-               expression.IsKind(SyntaxKind.BinaryConditionalExpression) OrElse
-               expression.IsKind(SyntaxKind.NameOfExpression) Then
-
-                Return True
-            End If
-
-            ' Cases:
-            '   List(Of Integer()) From {({1})} -to- {({1})}
-            '   List(Of Integer()) From {{({1})}} -to- {{{1}}}
-            '   $"{ ({1}) } - to- $"{ {1} }"
-            '   {({1})} -to- {({1})}
-            '   ({1}) -to- {1}
-            If expression.IsKind(SyntaxKind.CollectionInitializer) Then
-
-                If node.IsParentKind(SyntaxKind.Interpolation) Then
-                    Dim interpolation = DirectCast(node.Parent, InterpolationSyntax)
-
-                    If interpolation.OpenBraceToken.Span.End = node.OpenParenToken.Span.Start AndAlso
-                       node.OpenParenToken.Span.End = expression.Span.Start Then
-
-                        ' In an interpolation, we need to be careful not to remove a parenthesis if it touches a curly brace
-                        ' on the left and the right. Otherwise, code will parse differently.
-
-                        Return False
-                    End If
-                End If
-
-                If Not node.IsParentKind(SyntaxKind.CollectionInitializer) Then
-                    ' Standalone parenthesized array literal.
-                    ' Parentheses are insignificant.
-                    ' Ex. x = ({1})
+            Select Case expression.Kind
+                Case SyntaxKind.AddressOfExpression,
+                     SyntaxKind.AnonymousObjectCreationExpression,
+                     SyntaxKind.TernaryConditionalExpression,
+                     SyntaxKind.BinaryConditionalExpression,
+                     SyntaxKind.NameOfExpression,
+                     SyntaxKind.GetTypeExpression
                     Return True
-                End If
+            End Select
 
-                If node.Parent.IsParentKind(SyntaxKind.ObjectCollectionInitializer) AndAlso
-                   DirectCast(node.Parent.Parent, ObjectCollectionInitializerSyntax).Initializer Is node.Parent Then
-                    ' This is a parenthesized array literal as a collection item within ObjectCollectionInitializer.
-                    ' Parentheses are significant in this case and should not be removed.
-                    ' Ex. List(Of Integer()) From {({1})}
+            If expression.IsKind(SyntaxKind.CollectionInitializer) Then
+                ' Adjacent opening braces in an interpolated string would escape the interpolation.
+                Dim interpolation = TryCast(node.Parent, InterpolationSyntax)
+                If interpolation IsNot Nothing AndAlso
+                   interpolation.OpenBraceToken.Span.End = node.OpenParenToken.SpanStart AndAlso
+                   node.OpenParenToken.Span.End = expression.SpanStart Then
                     Return False
                 End If
 
-                If node.Parent.IsParentKind(SyntaxKind.CollectionInitializer) AndAlso
-                   node.Parent.Parent.IsParentKind(SyntaxKind.ObjectCollectionInitializer) AndAlso
-                   DirectCast(node.Parent.Parent.Parent, ObjectCollectionInitializerSyntax).Initializer Is node.Parent.Parent Then
-                    ' This is a parenthesized array literal within first level sub-collection initializer within ObjectCollectionInitializer.
-                    ' Parentheses are insignificant in this case.
-                    ' Ex. List(Of Integer()) From {{({1})}}
-                    Return True
+                If node.IsParentKind(SyntaxKind.CollectionInitializer) Then
+                    ' From {({1})} passes one array to Add. Only a nested argument list such as
+                    ' From {{({1})}} can lose the parentheses without changing the initializer.
+                    Return node.Parent.IsParentKind(SyntaxKind.CollectionInitializer) AndAlso
+                        node.Parent.Parent.IsParentKind(SyntaxKind.ObjectCollectionInitializer)
                 End If
 
-                ' This is a parenthesized array literal as an item expression within another array literal.
-                ' Parentheses are significant in this case and should not be removed.
-                Return False
+                ' The parser does not consume binary operators after a bare array literal.
+                Return Not SyntaxFacts.IsBinaryExpressionOperatorToken(node.CloseParenToken.GetNextToken().Kind)
             End If
 
             Dim firstToken = expression.GetFirstToken()
@@ -208,6 +156,16 @@ Namespace Microsoft.CodeAnalysis.VisualBasic.Extensions
                previousToken.IsKind(SyntaxKind.LessThanToken, SyntaxKind.GreaterThanToken) Then
 
                 Return False
+            End If
+
+            ' Removing parentheses around a variable can enable ByRef copy-back.
+            If (TypeOf expression Is SimpleNameSyntax OrElse TypeOf expression Is MemberAccessExpressionSyntax OrElse
+                expression.IsKind(SyntaxKind.InvocationExpression, SyntaxKind.XmlAttributeAccessExpression)) AndAlso
+               CanPassByRef(node, semanticModel, cancellationToken) Then
+                Dim method = TryCast(semanticModel.GetSymbolInfo(expression, cancellationToken).Symbol, IMethodSymbol)
+                If method Is Nothing OrElse method.ReturnsByRef Then
+                    Return False
+                End If
             End If
 
             ' Cases:
@@ -242,37 +200,15 @@ Namespace Microsoft.CodeAnalysis.VisualBasic.Extensions
             If expression.IsKind(SyntaxKind.ObjectCreationExpression) Then
                 Dim objectCreation = DirectCast(expression, ObjectCreationExpressionSyntax)
 
-                If nextToken.IsKindOrHasMatchingText(SyntaxKind.DotToken) Then
-                    If objectCreation.ArgumentList Is Nothing Then
-                        ' Note we can remove the parentheses when the next token is dot only
-                        ' if the type of the ObjectCreationExpression is a predefined type.
-                        ' So, we can remove parentheses in this case...
-                        '
-                        '     Call (New Integer).ToString
-                        '
-                        ' But not this one...
-                        '
-                        '     Call (New Int32).ToString
-
-                        Return TypeOf objectCreation.Type Is PredefinedTypeSyntax
+                If objectCreation.ArgumentList Is Nothing AndAlso objectCreation.Initializer Is Nothing Then
+                    ' Without (), '?' becomes a nullable suffix and '.Member' can extend the type name.
+                    If nextToken.IsKind(SyntaxKind.QuestionToken) OrElse
+                       (nextToken.IsKindOrHasMatchingText(SyntaxKind.DotToken) AndAlso TypeOf objectCreation.Type IsNot PredefinedTypeSyntax) Then
+                        Return False
                     End If
                 End If
 
-                If nextToken.IsKindOrHasMatchingText(SyntaxKind.OpenParenToken) Then
-                    Return False
-                End If
-
-                Return True
-            End If
-
-            ' Parentheses prevent copy-back for ByRef arguments, including extension method receivers.
-            If node.IsParentKind(SyntaxKind.SimpleArgument, SyntaxKind.SimpleMemberAccessExpression) AndAlso
-               expression.IsKind(SyntaxKind.IdentifierName, SyntaxKind.GenericName, SyntaxKind.SimpleMemberAccessExpression, SyntaxKind.InvocationExpression) AndAlso
-               (node.IsWrittenTo(semanticModel, cancellationToken) OrElse IsLateBoundArgument(node, semanticModel, cancellationToken)) Then
-                Dim method = TryCast(semanticModel.GetSymbolInfo(expression, cancellationToken).Symbol, IMethodSymbol)
-                If method Is Nothing OrElse method.ReturnsByRef Then
-                    Return False
-                End If
+                Return Not nextToken.IsKindOrHasMatchingText(SyntaxKind.OpenParenToken)
             End If
 
             ' Cases:
@@ -306,21 +242,12 @@ Namespace Microsoft.CodeAnalysis.VisualBasic.Extensions
             If expression.IsKind(SyntaxKind.IdentifierName) OrElse
                expression.IsKind(SyntaxKind.SimpleMemberAccessExpression) Then
 
-                ' If the next token is an open paren, we need to be careful to ensure
-                ' that it is the opening of the argument list of a parenting invocation
-                ' for which this is the expression.
                 If nextToken.IsKindOrHasMatchingText(SyntaxKind.OpenParenToken) Then
-                    If node.IsParentKind(SyntaxKind.InvocationExpression) Then
-                        Dim parentInvocation = DirectCast(node.Parent, InvocationExpressionSyntax)
-                        If parentInvocation.Expression Is node AndAlso
-                           parentInvocation.ArgumentList IsNot Nothing AndAlso
-                           parentInvocation.ArgumentList.OpenParenToken = nextToken Then
-
-                            Return True
-                        End If
-                    End If
-
-                    Return False
+                    ' (Factory)(i) invokes the return value. Factory(i) can select a different overload.
+                    Dim invocation = TryCast(node.Parent, InvocationExpressionSyntax)
+                    Return invocation?.Expression Is node AndAlso invocation.ArgumentList IsNot Nothing AndAlso
+                        invocation.ArgumentList.OpenParenToken = nextToken AndAlso
+                        semanticModel.GetSymbolInfo(expression, cancellationToken).Symbol.MatchesKind(SymbolKind.Local, SymbolKind.Parameter, SymbolKind.Field)
                 End If
 
                 Return True
@@ -329,9 +256,7 @@ Namespace Microsoft.CodeAnalysis.VisualBasic.Extensions
             ' Case:
             '   (Goo(Of Bar))
             If expression.IsKind(SyntaxKind.GenericName) Then
-                If Not nextToken.IsKindOrHasMatchingText(SyntaxKind.OpenParenToken) Then
-                    Return True
-                End If
+                Return Not nextToken.IsKindOrHasMatchingText(SyntaxKind.OpenParenToken)
             End If
 
             Dim isNodeCloseParenLastTokenOfStatement = node.CloseParenToken.IsLastTokenOfStatement(checkColonTrivia:=True)
@@ -348,83 +273,32 @@ Namespace Microsoft.CodeAnalysis.VisualBasic.Extensions
                 Return False
             End If
 
-            ' (Await Task.Run(Function() i)) <EOL>
-            ' (Await Task.Run(Function() i)),
-            If node.Expression.IsKind(SyntaxKind.AwaitExpression) AndAlso
-                (isNodeCloseParenLastTokenOfStatement OrElse
-                nextToken.Kind = SyntaxKind.CommaToken) Then
-                Return True
-            End If
-
-            ' Cases:
-            '   (1 + 1) * 8
-            '   (1 + 1).ToString
-            '   (1 + 1)?.ToString
-            '   (1 + 1)()
-            If TypeOf expression Is BinaryExpressionSyntax OrElse
-               TypeOf expression Is UnaryExpressionSyntax Then
-
-                Dim parentExpression = TryCast(node.Parent, ExpressionSyntax)
-                If parentExpression IsNot Nothing Then
-                    If TypeOf parentExpression Is MemberAccessExpressionSyntax OrElse
-                       parentExpression.IsKind(SyntaxKind.ConditionalAccessExpression) OrElse
-                       parentExpression.IsKind(SyntaxKind.InvocationExpression) Then
-                        Return False
-                    End If
-
-                    Dim precedence = expression.GetOperatorPrecedence()
-                    ' TypeOf parses its operand up to the relational Is or IsNot operator.
-                    Dim parentPrecedence = If(TypeOf parentExpression Is TypeOfExpressionSyntax,
-                                              OperatorPrecedence.PrecedenceRelational,
-                                              parentExpression.GetOperatorPrecedence())
-
-                    ' Only remove if the expression's precedence is higher than its parent.
-                    If parentPrecedence <> OperatorPrecedence.PrecedenceNone AndAlso
-                       precedence < parentPrecedence Then
-
-                        Return False
-                    End If
-
-                    ' If the expression's precedence is the same as its parent, and both are binary expressions,
-                    ' check for associativity and commutability.
-                    If precedence <> OperatorPrecedence.PrecedenceNone AndAlso precedence = parentPrecedence Then
-                        Dim binaryExpression = TryCast(expression, BinaryExpressionSyntax)
-                        Dim parentBinaryExpression = TryCast(parentExpression, BinaryExpressionSyntax)
-
-                        If binaryExpression IsNot Nothing AndAlso parentBinaryExpression IsNot Nothing Then
-                            ' All binary expressions are left associative, so if the expression
-                            ' is on the left side of a binary expression the parentheses can be removed.
-                            If parentBinaryExpression.Left Is node Then
-                                Return True
-                            End If
-
-                            ' If both the expression and its parent are binary expressions and their kinds
-                            ' are the same, and the parenthesized expression is on the right and the 
-                            ' operation is associative, it can sometimes be safe to remove these parens.
-                            '
-                            ' i.e. if you have "a AndAlso (b AndAlso c)" it can be converted to "a AndAlso b AndAlso c" 
-                            ' as that New interpretation "(a AndAlso b) AndAlso c" operates the exact same way at 
-                            ' runtime.
-                            '
-                            ' Specifically: 
-                            '  1) the operands are still executed in the same order a, b, then c.
-                            '     So even if they have side effects, it will Not matter.
-                            '  2) the same shortcircuiting happens.
-                            '  3) the result will always be the same (for logical operators, there are 
-                            '     additional conditions that are checked for non-logical operators).
-                            If IsAssociative(parentBinaryExpression.Kind) AndAlso
-                               expression.Kind = parentExpression.Kind Then
-
-                                Return VisualBasicSemanticFacts.Instance.IsSafeToChangeAssociativity(
-                                    binaryExpression, parentBinaryExpression, semanticModel)
-                            End If
-                        End If
-
-                        Return False
-                    End If
+            Dim lastOperand = expression
+            Dim isOperator = TypeOf expression Is BinaryExpressionSyntax OrElse TypeOf expression Is UnaryExpressionSyntax
+            If isOperator OrElse TypeOf expression Is AwaitExpressionSyntax Then
+                If isOperator AndAlso Not CanRemoveParenthesesFromOperator(node, semanticModel, cancellationToken) Then
+                    Return False
                 End If
 
-                Return True
+                ' In (a * Not b) + c the + would bind inside Not, even though * binds more tightly.
+                Dim nextPrecedence = GetOperatorPrecedence(SyntaxFacts.GetBinaryExpression(nextToken.Kind))
+                While TypeOf lastOperand Is BinaryExpressionSyntax OrElse TypeOf lastOperand Is UnaryExpressionSyntax
+                    Dim unary = TryCast(lastOperand, UnaryExpressionSyntax)
+                    If unary IsNot Nothing AndAlso unary.GetOperatorPrecedence() < nextPrecedence Then
+                        Return False
+                    End If
+
+                    lastOperand = If(unary?.Operand, DirectCast(lastOperand, BinaryExpressionSyntax).Right)
+                End While
+
+                ' A trailing lambda or query can absorb another operator or a comma, even after Await.
+                While TypeOf lastOperand Is AwaitExpressionSyntax
+                    lastOperand = DirectCast(lastOperand, AwaitExpressionSyntax).Expression
+                End While
+
+                If TypeOf lastOperand IsNot SingleLineLambdaExpressionSyntax AndAlso TypeOf lastOperand IsNot QueryExpressionSyntax Then
+                    Return isOperator OrElse isNodeCloseParenLastTokenOfStatement OrElse nextToken.Kind = SyntaxKind.CommaToken
+                End If
             End If
 
             ' Cases:
@@ -433,7 +307,7 @@ Namespace Microsoft.CodeAnalysis.VisualBasic.Extensions
             '   Dim y = (Function() Console.ReadLine)()
             '   Call (Sub() Exit Sub)
             '   Dim x = <x <%= (Sub() If True Then Else) %>/>
-            If TypeOf expression Is SingleLineLambdaExpressionSyntax Then
+            If TypeOf lastOperand Is SingleLineLambdaExpressionSyntax Then
                 If node.CloseParenToken.IsLastTokenOfStatementWithEndOfLine() AndAlso
                     lastToken.Kind = SyntaxKind.ThenKeyword Then
                     Return False
@@ -563,12 +437,6 @@ Namespace Microsoft.CodeAnalysis.VisualBasic.Extensions
             End If
 
             ' case:
-            ' (GetType(String)) => GetType(String)
-            If expression.IsKind(SyntaxKind.GetTypeExpression) Then
-                Return True
-            End If
-
-            ' case:
             ' 1. (!b) => !b
             If expression.Kind = SyntaxKind.DictionaryAccessExpression AndAlso
                 node.CloseParenToken.IsLastTokenOfStatement() Then
@@ -578,8 +446,38 @@ Namespace Microsoft.CodeAnalysis.VisualBasic.Extensions
             Return False
         End Function
 
-        Private Function IsAssociative(kind As SyntaxKind) As Boolean
-            Select Case kind
+        Private Function CanRemoveParenthesesFromOperator(
+            node As ParenthesizedExpressionSyntax, semanticModel As SemanticModel, cancellationToken As CancellationToken
+        ) As Boolean
+            Dim parent = node.Parent
+            If TypeOf parent Is MemberAccessExpressionSyntax OrElse
+               TypeOf parent Is XmlMemberAccessExpressionSyntax OrElse
+               parent.IsKind(SyntaxKind.ConditionalAccessExpression, SyntaxKind.InvocationExpression, SyntaxKind.AwaitExpression) Then
+                Return False
+            End If
+
+            Dim expression = node.Expression
+            Dim precedence = expression.GetOperatorPrecedence()
+
+            ' The parser reads TypeOf operands and both Join keys up to relational precedence.
+            Dim parentPrecedence = If(TypeOf parent Is TypeOfExpressionSyntax OrElse TypeOf parent Is JoinConditionSyntax,
+                                      OperatorPrecedence.PrecedenceRelational,
+                                      GetOperatorPrecedence(parent.Kind))
+            If precedence <> parentPrecedence Then
+                Return precedence > parentPrecedence
+            End If
+
+            ' Binary operators associate to the left. Regrouping a right operand must also be safe at run time.
+            Dim binary = TryCast(expression, BinaryExpressionSyntax)
+            Dim outer = TryCast(parent, BinaryExpressionSyntax)
+            Return binary IsNot Nothing AndAlso outer IsNot Nothing AndAlso
+                (outer.Left Is node OrElse
+                 (binary.Kind = outer.Kind AndAlso IsAssociative(binary, semanticModel, cancellationToken) AndAlso
+                  VisualBasicSemanticFacts.Instance.IsSafeToChangeAssociativity(binary, outer, semanticModel)))
+        End Function
+
+        Private Function IsAssociative(binary As BinaryExpressionSyntax, semanticModel As SemanticModel, cancellationToken As CancellationToken) As Boolean
+            Select Case binary.Kind
                 Case SyntaxKind.AddExpression,
                      SyntaxKind.MultiplyExpression,
                      SyntaxKind.AndExpression,
@@ -587,6 +485,13 @@ Namespace Microsoft.CodeAnalysis.VisualBasic.Extensions
                      SyntaxKind.OrExpression,
                      SyntaxKind.ExclusiveOrExpression,
                      SyntaxKind.OrElseExpression
+                    ' Object operators can bind at run time. Decimal and floating-point operations can
+                    ' overflow even when integer overflow checks are disabled, including lifted operators.
+                    Select Case semanticModel.GetTypeInfo(binary, cancellationToken).Type.RemoveNullableIfPresent()?.SpecialType
+                        Case SpecialType.System_Object, SpecialType.System_Decimal, SpecialType.System_Single, SpecialType.System_Double
+                            Return False
+                    End Select
+
                     Return True
             End Select
 

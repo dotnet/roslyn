@@ -14,7 +14,7 @@ Namespace Microsoft.CodeAnalysis.VisualBasic.Simplification
         Private Shared ReadOnly s_pool As ObjectPool(Of IReductionRewriter) =
             New ObjectPool(Of IReductionRewriter)(Function() New Rewriter(s_pool))
 
-        Private Shared ReadOnly s_simplifyCast As Func(Of CastExpressionSyntax, SemanticModel, SimplifierOptions, CancellationToken, SyntaxNode) = AddressOf SimplifyCast
+        Private Shared ReadOnly s_simplifyCast As Func(Of ExpressionSyntax, SemanticModel, SimplifierOptions, CancellationToken, SyntaxNode) = AddressOf SimplifyCast
 
         Public Sub New()
             MyBase.New(s_pool)
@@ -24,24 +24,8 @@ Namespace Microsoft.CodeAnalysis.VisualBasic.Simplification
             Return True
         End Function
 
-        Private Overloads Shared Function SimplifyCast(
-            node As CastExpressionSyntax,
-            semanticModel As SemanticModel,
-            options As SimplifierOptions,
-            cancellationToken As CancellationToken
-        ) As ExpressionSyntax
-
-            If Not node.IsUnnecessaryCast(semanticModel, cancellationToken) Then
-                Return node
-            End If
-
-            Return node.UncastAndParenthesize()
-        End Function
-
-        Private Shared ReadOnly s_simplifyPredefinedCast As Func(Of PredefinedCastExpressionSyntax, SemanticModel, SimplifierOptions, CancellationToken, SyntaxNode) = AddressOf SimplifyPredefinedCast
-
-        Private Overloads Shared Function SimplifyPredefinedCast(
-            node As PredefinedCastExpressionSyntax,
+        Private Shared Function SimplifyCast(
+            node As ExpressionSyntax,
             semanticModel As SemanticModel,
             options As SimplifierOptions,
             cancellationToken As CancellationToken

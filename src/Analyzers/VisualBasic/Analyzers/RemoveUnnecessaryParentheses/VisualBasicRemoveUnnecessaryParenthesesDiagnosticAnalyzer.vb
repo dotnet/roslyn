@@ -30,16 +30,16 @@ Namespace Microsoft.CodeAnalysis.VisualBasic.RemoveUnnecessaryParentheses
                 ByRef precedence As PrecedenceKind, ByRef clarifiesPrecedence As Boolean, ByRef innerExpressionHasPrimaryPrecedence As Boolean) As Boolean
 
             Return CanRemoveParenthesesHelper(
-                parenthesizedExpression, semanticModel,
+                parenthesizedExpression, semanticModel, cancellationToken,
                 precedence, clarifiesPrecedence, innerExpressionHasPrimaryPrecedence)
         End Function
 
         Public Shared Function CanRemoveParenthesesHelper(
-                parenthesizedExpression As ParenthesizedExpressionSyntax, semanticModel As SemanticModel,
+                parenthesizedExpression As ParenthesizedExpressionSyntax, semanticModel As SemanticModel, cancellationToken As CancellationToken,
                 ByRef precedence As PrecedenceKind, ByRef clarifiesPrecedence As Boolean, ByRef innerExpressionHasPrimaryPrecedence As Boolean) As Boolean
             ' The code fix removes the parentheses without inserting a separator before REM.
             If parenthesizedExpression.GetTrailingTrivia().StartsWithRemComment() OrElse
-               Not parenthesizedExpression.CanRemoveParentheses(semanticModel) Then
+               Not parenthesizedExpression.CanRemoveParentheses(semanticModel, cancellationToken) Then
                 precedence = Nothing
                 clarifiesPrecedence = False
                 innerExpressionHasPrimaryPrecedence = False

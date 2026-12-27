@@ -166,6 +166,9 @@ internal interface ISyntaxFacts
     bool IsLiteral(SyntaxToken token);
     bool IsStringLiteralOrInterpolatedStringLiteral(SyntaxToken token);
 
+    /// <summary>Whether adjacent words, literals or type characters could be lexed as a single token.</summary>
+    bool RequiresTokenSeparator(SyntaxToken left, SyntaxToken right);
+
     bool IsNumericLiteral(SyntaxToken token);
     bool IsVerbatimStringLiteral(SyntaxToken token);
     bool IsRawStringLiteral(SyntaxToken token);
