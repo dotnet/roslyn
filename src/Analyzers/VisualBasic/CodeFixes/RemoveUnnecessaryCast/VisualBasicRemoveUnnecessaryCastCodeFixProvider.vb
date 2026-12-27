@@ -34,20 +34,6 @@ Namespace Microsoft.CodeAnalysis.VisualBasic.RemoveUnnecessaryCast
             Return Task.CompletedTask
         End Function
 
-        Private Shared Function IsUnnecessaryCast(node As ExpressionSyntax, model As SemanticModel, cancellationToken As CancellationToken) As Boolean
-            Dim castExpression = TryCast(node, CastExpressionSyntax)
-            If castExpression IsNot Nothing Then
-                Return castExpression.IsUnnecessaryCast(model, assumeCallKeyword:=True, cancellationToken:=cancellationToken)
-            End If
-
-            Dim predefinedCastExpression = TryCast(node, PredefinedCastExpressionSyntax)
-            If predefinedCastExpression IsNot Nothing Then
-                Return predefinedCastExpression.IsUnnecessaryCast(model, assumeCallKeyword:=True, cancellationToken:=cancellationToken)
-            End If
-
-            Return False
-        End Function
-
         Protected Overrides Async Function FixAllAsync(
             document As Document,
             diagnostics As ImmutableArray(Of Diagnostic),
@@ -101,9 +87,9 @@ Namespace Microsoft.CodeAnalysis.VisualBasic.RemoveUnnecessaryCast
             Dim innerEditor = New SyntaxEditor(root, document.Project.Solution.Services)
             Await innerEditor.ApplyExpressionLevelSemanticEditsAsync(
                 document, currentCastNodes.ToImmutableArray(),
-                Function(semanticModel, castExpression) IsUnnecessaryCast(castExpression, semanticModel, cancellationToken),
+                Function(semanticModel, castExpression) castExpression.IsUnnecessaryCast(semanticModel, cancellationToken, assumeCallKeyword:=True),
                 Function(unused, currentRoot, castExpression)
-                    Dim newCastExpression = Uncast(castExpression).WithAdditionalAnnotations(Formatter.Annotation)
+                    Dim newCastExpression = castExpression.UncastAndParenthesize().WithAdditionalAnnotations(Formatter.Annotation)
                     Return currentRoot.ReplaceNode(castExpression, newCastExpression)
                 End Function,
                 cancellationToken).ConfigureAwait(False)
@@ -140,22 +126,6 @@ Namespace Microsoft.CodeAnalysis.VisualBasic.RemoveUnnecessaryCast
             Next
 
             Return editor.GetChangedRoot()
-        End Function
-
-        Private Shared Function Uncast(old As ExpressionSyntax) As ExpressionSyntax
-            ' parenthesize the uncasted value to help ensure any proper parsing. The excess
-            ' parens will be removed if unnecessary. 
-            Dim castExpression = TryCast(old, CastExpressionSyntax)
-            If castExpression IsNot Nothing Then
-                Return castExpression.Uncast().Parenthesize()
-            End If
-
-            Dim predefinedCastExpression = TryCast(old, PredefinedCastExpressionSyntax)
-            If predefinedCastExpression IsNot Nothing Then
-                Return predefinedCastExpression.Uncast().Parenthesize()
-            End If
-
-            Throw ExceptionUtilities.UnexpectedValue(old)
         End Function
     End Class
 End Namespace

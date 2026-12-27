@@ -30,7 +30,8 @@ Namespace Microsoft.CodeAnalysis.VisualBasic.Simplification.Simplifiers
 
             Dim memberAccessExpression = TryCast(expression, MemberAccessExpressionSyntax)
             If memberAccessExpression?.Expression?.Kind() = SyntaxKind.MeExpression Then
-                If Not MemberAccessExpressionSimplifier.Instance.ShouldSimplifyThisMemberAccessExpression(
+                If Not CanRemoveQualifier(memberAccessExpression) OrElse
+                   Not MemberAccessExpressionSimplifier.Instance.ShouldSimplifyThisMemberAccessExpression(
                     memberAccessExpression, semanticModel, options, thisExpression:=Nothing, notificationOption:=Nothing, cancellationToken) Then
                     Return False
                 End If
@@ -40,11 +41,19 @@ Namespace Microsoft.CodeAnalysis.VisualBasic.Simplification.Simplifiers
                 Return True
             End If
 
-            If TryReduceExplicitName(expression, semanticModel, replacementNode, issueSpan, options, cancellationToken) Then
-                Return True
+            If TryReduceExplicitName(expression, semanticModel, replacementNode, issueSpan, options, cancellationToken) OrElse
+               TrySimplify(expression, semanticModel, replacementNode, issueSpan) Then
+                ' A shortened name may discard comments between its tokens.
+                Return Not expression.DescendantTrivia(expression.Span).Any(Function(t) t.IsRegularOrDocComment())
             End If
 
-            Return TrySimplify(expression, semanticModel, replacementNode, issueSpan)
+            Return False
+        End Function
+
+        Private Shared Function CanRemoveQualifier(memberAccess As MemberAccessExpressionSyntax) As Boolean
+            ' Moving the line break after the dot in "Return Me.<newline>P" would end the statement.
+            Dim trailing = memberAccess.OperatorToken.TrailingTrivia
+            Return Not trailing.Any(SyntaxKind.EndOfLineTrivia) OrElse trailing.Any(SyntaxKind.LineContinuationTrivia)
         End Function
 
         Private Shared Function TryReduceExplicitName(
@@ -157,7 +166,8 @@ Namespace Microsoft.CodeAnalysis.VisualBasic.Simplification.Simplifiers
             replacementNode = memberAccess.GetNameWithTriviaMoved()
             issueSpan = memberAccess.Expression.Span
 
-            If CanReplaceWithReducedName(memberAccess, replacementNode, semanticModel, symbol, cancellationToken) Then
+            If CanRemoveQualifier(memberAccess) AndAlso
+               CanReplaceWithReducedName(memberAccess, replacementNode, semanticModel, symbol, cancellationToken) Then
                 Return True
             End If
 

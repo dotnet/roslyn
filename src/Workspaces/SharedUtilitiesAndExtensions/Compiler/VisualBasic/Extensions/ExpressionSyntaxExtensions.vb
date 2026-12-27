@@ -183,42 +183,46 @@ Namespace Microsoft.CodeAnalysis.VisualBasic.Extensions
             Return semanticModel.Compilation.CreateArrayTypeSymbol(type, rank)
         End Function
 
-        Private Function IsUnnecessaryCast(
-            castNode As ExpressionSyntax,
-            castExpressionNode As ExpressionSyntax,
-            semanticModel As SemanticModel,
-            assumeCallKeyword As Boolean,
-            cancellationToken As CancellationToken
-        ) As Boolean
-
-            Return CastAnalyzer.IsUnnecessary(castNode, castExpressionNode, semanticModel, assumeCallKeyword, cancellationToken)
-        End Function
-
         <Extension>
         Public Function IsUnnecessaryCast(
-            node As CastExpressionSyntax,
+            node As ExpressionSyntax,
             semanticModel As SemanticModel,
             cancellationToken As CancellationToken,
             Optional assumeCallKeyword As Boolean = False
         ) As Boolean
 
-            Return IsUnnecessaryCast(node, node.Expression, semanticModel, assumeCallKeyword, cancellationToken)
-        End Function
+            Dim cast = TryCast(node, CastExpressionSyntax)
+            If cast Is Nothing Then
+                Dim predefined = TryCast(node, PredefinedCastExpressionSyntax)
+                Return predefined IsNot Nothing AndAlso
+                    Not predefined.Keyword.TrailingTrivia.Any(SyntaxKind.CommentTrivia) AndAlso
+                    CastAnalyzer.IsUnnecessary(node, predefined.Expression, semanticModel, assumeCallKeyword, cancellationToken)
+            End If
 
-        <Extension>
-        Public Function IsUnnecessaryCast(
-            node As PredefinedCastExpressionSyntax,
-            semanticModel As SemanticModel,
-            cancellationToken As CancellationToken,
-            Optional assumeCallKeyword As Boolean = False
-        ) As Boolean
+            ' Keep comments on the removed keyword or type with the syntax they describe.
+            If cast.Keyword.TrailingTrivia.Any(SyntaxKind.CommentTrivia) OrElse
+               cast.CommaToken.LeadingTrivia.Any(SyntaxKind.CommentTrivia) OrElse
+               cast.Type.DescendantTrivia().Any(Function(t) t.IsRegularOrDocComment()) Then
+                Return False
+            End If
 
-            Return IsUnnecessaryCast(node, node.Expression, semanticModel, assumeCallKeyword, cancellationToken)
+            ' Moving a comment after the comma would overwrite another comment.
+            If cast.CommaToken.TrailingTrivia.Any(SyntaxKind.CommentTrivia) AndAlso
+               (cast.Expression.GetTrailingTrivia().Any(SyntaxKind.CommentTrivia) OrElse
+                cast.CloseParenToken.LeadingTrivia.Any(SyntaxKind.CommentTrivia)) Then
+                Return False
+            End If
+
+            Return CastAnalyzer.IsUnnecessary(node, cast.Expression, semanticModel, assumeCallKeyword, cancellationToken)
         End Function
 
         <Extension>
         Public Function GetOperatorPrecedence(expression As ExpressionSyntax) As OperatorPrecedence
-            Select Case expression.Kind
+            Return GetOperatorPrecedence(expression.Kind)
+        End Function
+
+        Public Function GetOperatorPrecedence(kind As SyntaxKind) As OperatorPrecedence
+            Select Case kind
                 Case SyntaxKind.ExponentiateExpression
                     Return OperatorPrecedence.PrecedenceExponentiate
                 Case SyntaxKind.UnaryMinusExpression,

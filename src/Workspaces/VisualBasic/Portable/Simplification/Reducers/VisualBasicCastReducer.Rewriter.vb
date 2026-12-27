@@ -39,7 +39,7 @@ Namespace Microsoft.CodeAnalysis.VisualBasic.Simplification
                 Return SimplifyExpression(
                     node,
                     newNode:=MyBase.VisitPredefinedCastExpression(node),
-                    simplifier:=s_simplifyPredefinedCast)
+                    simplifier:=s_simplifyCast)
             End Function
         End Class
     End Class

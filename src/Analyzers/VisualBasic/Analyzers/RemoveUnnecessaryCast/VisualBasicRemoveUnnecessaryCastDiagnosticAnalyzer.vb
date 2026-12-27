@@ -22,14 +22,7 @@ Namespace Microsoft.CodeAnalysis.VisualBasic.RemoveUnnecessaryCast
                                   SyntaxKind.PredefinedCastExpression)
 
         Protected Overrides Function IsUnnecessaryCast(model As SemanticModel, node As ExpressionSyntax, cancellationToken As CancellationToken) As Boolean
-            Select Case node.Kind
-                Case SyntaxKind.CTypeExpression, SyntaxKind.DirectCastExpression, SyntaxKind.TryCastExpression
-                    Return DirectCast(node, CastExpressionSyntax).IsUnnecessaryCast(model, assumeCallKeyword:=True, cancellationToken:=cancellationToken)
-                Case SyntaxKind.PredefinedCastExpression
-                    Return DirectCast(node, PredefinedCastExpressionSyntax).IsUnnecessaryCast(model, assumeCallKeyword:=True, cancellationToken:=cancellationToken)
-                Case Else
-                    Throw ExceptionUtilities.UnexpectedValue(node.Kind)
-            End Select
+            Return node.IsUnnecessaryCast(model, cancellationToken, assumeCallKeyword:=True)
         End Function
 
         Protected Overrides Function GetFadeSpan(node As ExpressionSyntax) As TextSpan

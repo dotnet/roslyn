@@ -758,16 +758,6 @@ Namespace Microsoft.CodeAnalysis.VisualBasic.Simplification
                                     DirectCast(left, NameSyntax),
                                     DirectCast(rewrittenNode, SimpleNameSyntax)))
 
-                        Case SyntaxKind.SimpleMemberAccessExpression
-                            Dim memberAccessParent = DirectCast(parent, MemberAccessExpressionSyntax)
-
-                            result = rewrittenNode.CopyAnnotationsTo(
-                                SyntaxFactory.MemberAccessExpression(
-                                    SyntaxKind.SimpleMemberAccessExpression,
-                                    left,
-                                    memberAccessParent.OperatorToken,
-                                    DirectCast(rewrittenNode, SimpleNameSyntax)))
-
                         Case Else
                             Debug.Assert(TypeOf (rewrittenNode) Is SimpleNameSyntax)
 

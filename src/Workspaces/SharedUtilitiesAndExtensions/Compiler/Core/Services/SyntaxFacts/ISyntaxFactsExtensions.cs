@@ -318,7 +318,7 @@ internal static class ISyntaxFactsExtensions
     }
 
     public static SyntaxNode Unparenthesize(
-        this ISyntaxFacts syntaxFacts, SyntaxNode node)
+        this ISyntaxFacts syntaxFacts, SyntaxNode node, SyntaxTrivia? separator = null)
     {
         SyntaxToken openParenToken;
         SyntaxNode operand;
@@ -349,36 +349,36 @@ internal static class ISyntaxFactsExtensions
             .WithLeadingTrivia(leadingTrivia)
             .WithTrailingTrivia(trailingTrivia);
 
-        // If there's no trivia between the original node and the tokens around it, then add
-        // elastic markers so the formatting engine will spaces if necessary to keep things
-        // parseable.
-        if (resultNode.GetLeadingTrivia().Count == 0)
-        {
-            var previousToken = node.GetFirstToken().GetPreviousToken();
-            if (previousToken.TrailingTrivia.Count == 0 &&
-                syntaxFacts.IsWordOrNumber(previousToken) &&
-                syntaxFacts.IsWordOrNumber(resultNode.GetFirstToken()))
-            {
-                resultNode = resultNode.WithPrependedLeadingTrivia(syntaxFacts.ElasticMarker);
-            }
-        }
-
-        if (resultNode.GetTrailingTrivia().Count == 0)
-        {
-            var nextToken = node.GetLastToken().GetNextToken();
-            if (nextToken.LeadingTrivia.Count == 0 &&
-                syntaxFacts.IsWordOrNumber(nextToken) &&
-                syntaxFacts.IsWordOrNumber(resultNode.GetLastToken()))
-            {
-                resultNode = resultNode.WithAppendedTrailingTrivia(syntaxFacts.ElasticMarker);
-            }
-        }
-
-        return resultNode;
+        return syntaxFacts.AddTokenSeparators(node, resultNode, separator).AsNode()!;
     }
 
-    private static bool IsWordOrNumber(this ISyntaxFacts syntaxFacts, SyntaxToken token)
-        => syntaxFacts.IsWord(token) || syntaxFacts.IsNumericLiteral(token);
+    // Callers that emit text before formatting can supply a space. By default, an elastic
+    // marker leaves spacing to the formatter.
+    public static SyntaxNodeOrToken AddTokenSeparators(
+        this ISyntaxFacts syntaxFacts, SyntaxNodeOrToken original, SyntaxNodeOrToken replacement, SyntaxTrivia? separator)
+    {
+        var first = replacement.AsNode()?.GetFirstToken(includeZeroWidth: true) ?? replacement.AsToken();
+        var last = replacement.AsNode()?.GetLastToken(includeZeroWidth: true) ?? replacement.AsToken();
+        if (IsEmpty(first.LeadingTrivia))
+        {
+            var previous = (original.AsNode()?.GetFirstToken() ?? original.AsToken()).GetPreviousToken();
+            if (IsEmpty(previous.TrailingTrivia) && syntaxFacts.RequiresTokenSeparator(previous, first))
+                replacement = replacement.WithLeadingTrivia(first.LeadingTrivia.Insert(0, separator ?? syntaxFacts.ElasticMarker));
+        }
+
+        if (IsEmpty(last.TrailingTrivia))
+        {
+            var next = (original.AsNode()?.GetLastToken() ?? original.AsToken()).GetNextToken();
+            if (IsEmpty(next.LeadingTrivia) && syntaxFacts.RequiresTokenSeparator(last, next))
+                replacement = replacement.WithTrailingTrivia(last.TrailingTrivia.Add(separator ?? syntaxFacts.ElasticMarker));
+        }
+
+        return replacement;
+
+        // A zero-width elastic marker separates tokens only after formatting.
+        bool IsEmpty(SyntaxTriviaList trivia)
+            => separator is null ? trivia.Count == 0 : trivia.FullSpan.IsEmpty;
+    }
 
     public static bool SpansPreprocessorDirective(this ISyntaxFacts service, SyntaxNode node)
         => service.SpansPreprocessorDirective([node]);
