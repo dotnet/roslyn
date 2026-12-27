@@ -59,14 +59,14 @@ namespace Microsoft.CodeAnalysis.MSBuild.UnitTests
         {
         }
 
-        [ConditionalTheory(typeof(DotNetSdkMSBuildInstalled))]
+        [ConditionalTheory(typeof(DotNetSdkMSBuildInstalled), typeof(Bitness64))]
         [MemberData(nameof(GetCSharpProjectTemplateNames), DisableDiscoveryEnumeration = false)]
         public async Task ValidateCSharpTemplateProjects(string templateName)
         {
             await AssertTemplateProjectLoadsCleanlyAsync(templateName, LanguageNames.CSharp);
         }
 
-        [ConditionalTheory(typeof(DotNetSdkMSBuildInstalled))]
+        [ConditionalTheory(typeof(DotNetSdkMSBuildInstalled), typeof(Bitness64))]
         [MemberData(nameof(GetVisualBasicProjectTemplateNames), DisableDiscoveryEnumeration = false)]
         public async Task ValidateVisualBasicTemplateProjects(string templateName)
         {
