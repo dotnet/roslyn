@@ -29,6 +29,7 @@ internal class FSharpNavigableItemsService([Import(AllowDefault = true)] IFSharp
 
     public Task<ImmutableArray<INavigableItem>> GetNavigableItemsAsync(Document document, int position, bool forSymbolType, CancellationToken cancellationToken)
     {
-        throw new NotImplementedException();
+        // F# finds the definition of the symbol itself. A caller asking for the type keeps only the items that are types.
+        return GetNavigableItemsAsync(document, position, cancellationToken);
     }
 }
