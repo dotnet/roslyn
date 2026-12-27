@@ -669,14 +669,14 @@ internal static partial class ISymbolExtensions
                 if (containingType.TypeKind == TypeKind.Interface)
                 {
                     foreach (var baseInterface in containingType.AllInterfaces)
-                        AddHiddenBaseMethods(baseInterface, hidingMethod, compilation.IsCaseSensitive, overriddenSymbols);
+                        AddHiddenBaseMethods(baseInterface, hidingMethod, compilation, overriddenSymbols);
 
-                    AddHiddenBaseMethods(compilation.GetSpecialType(SpecialType.System_Object), hidingMethod, compilation.IsCaseSensitive, overriddenSymbols);
+                    AddHiddenBaseMethods(compilation.GetSpecialType(SpecialType.System_Object), hidingMethod, compilation, overriddenSymbols);
                 }
                 else
                 {
                     for (var baseType = containingType.BaseType; baseType != null; baseType = baseType.BaseType)
-                        AddHiddenBaseMethods(baseType, hidingMethod, compilation.IsCaseSensitive, overriddenSymbols);
+                        AddHiddenBaseMethods(baseType, hidingMethod, compilation, overriddenSymbols);
                 }
             }
         }
@@ -701,18 +701,53 @@ internal static partial class ISymbolExtensions
         static void AddHiddenBaseMethods(
             INamedTypeSymbol baseType,
             IMethodSymbol hidingMethod,
-            bool isCaseSensitive,
+            Compilation compilation,
             MetadataUnifyingSymbolHashSet hiddenSymbols)
         {
+            var isCaseSensitive = compilation.IsCaseSensitive;
+            var isCSharp = compilation.Language == LanguageNames.CSharp;
+
             foreach (var member in baseType.GetMembers(hidingMethod.Name))
             {
                 if (member is IMethodSymbol baseMethod &&
-                    SignatureComparer.Instance.HaveSameSignature(hidingMethod, baseMethod, isCaseSensitive))
+                    HaveSameHidingSignature(hidingMethod, baseMethod, isCaseSensitive, isCSharp))
                 {
                     hiddenSymbols.Add(baseMethod);
                 }
             }
         }
+
+        static bool HaveSameHidingSignature(
+            IMethodSymbol hidingMethod,
+            IMethodSymbol baseMethod,
+            bool isCaseSensitive,
+            bool isCSharp)
+        {
+            if (hidingMethod.IsVararg != baseMethod.IsVararg ||
+                !SignatureComparer.Instance.HaveSameSignature(hidingMethod, baseMethod, isCaseSensitive))
+            {
+                return false;
+            }
+
+            if (!isCSharp)
+                return true;
+
+            // SignatureComparer treats all non-None ref kinds as equivalent, whereas C# treats
+            // ref/out/in as distinct overload signatures while allowing in and ref readonly to hide each other.
+            var hidingParameters = hidingMethod.Parameters;
+            var baseParameters = baseMethod.Parameters;
+            for (var i = 0; i < hidingParameters.Length; i++)
+            {
+                if (!HaveCompatibleCSharpRefKinds(hidingParameters[i].RefKind, baseParameters[i].RefKind))
+                    return false;
+            }
+
+            return true;
+        }
+
+        static bool HaveCompatibleCSharpRefKinds(RefKind refKind1, RefKind refKind2)
+            => refKind1 == refKind2 ||
+               (refKind1, refKind2) is (RefKind.In, RefKind.RefReadOnlyParameter) or (RefKind.RefReadOnlyParameter, RefKind.In);
     }
 
     public static ImmutableArray<T> FilterToVisibleAndBrowsableSymbolsAndNotUnsafeSymbols<T>(

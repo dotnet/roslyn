@@ -5853,6 +5853,160 @@ expectedDescriptionOrNull: null, sourceCodeKind: SourceCodeKind.Script);
             referencedLanguage: LanguageNames.CSharp);
     }
 
+    [Theory, WorkItem("https://github.com/dotnet/roslyn/issues/4434")]
+    [InlineData("", "__arglist")]
+    [InlineData("__arglist", "")]
+    public async Task EditorBrowsable_Method_BrowsableStateNever_KeepsBaseOverloadWithDifferentVararg(string baseParameters, string derivedParameters)
+    {
+        var markup = """
+            class Program
+            {
+                void M()
+                {
+                    new Derived().$$
+                }
+            }
+            """;
+
+        var referencedCode = $$"""
+            public class Base
+            {
+                public void Goo({{baseParameters}}) { }
+            }
+
+            public class Derived : Base
+            {
+                [System.ComponentModel.EditorBrowsableAttribute(System.ComponentModel.EditorBrowsableState.Never)]
+                public void Goo({{derivedParameters}}) { }
+            }
+            """;
+
+        await VerifyItemInEditorBrowsableContextsAsync(
+            markup: markup,
+            referencedCode: referencedCode,
+            item: "Goo",
+            expectedSymbolsSameSolution: 2,
+            expectedSymbolsMetadataReference: 1,
+            sourceLanguage: LanguageNames.CSharp,
+            referencedLanguage: LanguageNames.CSharp);
+    }
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/4434")]
+    public async Task EditorBrowsable_Method_BrowsableStateNever_HidesBaseVarargMethod()
+    {
+        var markup = """
+            class Program
+            {
+                void M()
+                {
+                    new Derived().$$
+                }
+            }
+            """;
+
+        var referencedCode = """
+            public class Base
+            {
+                public void Goo(__arglist) { }
+            }
+
+            public class Derived : Base
+            {
+                [System.ComponentModel.EditorBrowsableAttribute(System.ComponentModel.EditorBrowsableState.Never)]
+                public new void Goo(__arglist) { }
+            }
+            """;
+
+        await VerifyItemInEditorBrowsableContextsAsync(
+            markup: markup,
+            referencedCode: referencedCode,
+            item: "Goo",
+            expectedSymbolsSameSolution: 2,
+            expectedSymbolsMetadataReference: 0,
+            sourceLanguage: LanguageNames.CSharp,
+            referencedLanguage: LanguageNames.CSharp);
+    }
+
+    [Theory, WorkItem("https://github.com/dotnet/roslyn/issues/4434")]
+    [InlineData("in", "ref")]
+    [InlineData("ref", "out")]
+    [InlineData("ref readonly", "ref")]
+    [InlineData("ref", "ref readonly")]
+    [InlineData("out", "in")]
+    public async Task EditorBrowsable_Method_BrowsableStateNever_KeepsBaseOverloadWithDifferentRefKind(string baseModifier, string derivedModifier)
+    {
+        var markup = """
+            class Program
+            {
+                void M()
+                {
+                    new Derived().$$
+                }
+            }
+            """;
+
+        var referencedCode = $$"""
+            public class Base
+            {
+                public void Goo({{baseModifier}} int x) => throw new System.NotImplementedException();
+            }
+
+            public class Derived : Base
+            {
+                [System.ComponentModel.EditorBrowsableAttribute(System.ComponentModel.EditorBrowsableState.Never)]
+                public void Goo({{derivedModifier}} int x) => throw new System.NotImplementedException();
+            }
+            """;
+
+        await VerifyItemInEditorBrowsableContextsAsync(
+            markup: markup,
+            referencedCode: referencedCode,
+            item: "Goo",
+            expectedSymbolsSameSolution: 2,
+            expectedSymbolsMetadataReference: 1,
+            sourceLanguage: LanguageNames.CSharp,
+            referencedLanguage: LanguageNames.CSharp);
+    }
+
+    [Theory, WorkItem("https://github.com/dotnet/roslyn/issues/4434")]
+    [InlineData("in", "ref readonly")]
+    [InlineData("ref readonly", "in")]
+    [InlineData("ref", "ref")]
+    public async Task EditorBrowsable_Method_BrowsableStateNever_HidesBaseMethodWithCompatibleRefKind(string baseModifier, string derivedModifier)
+    {
+        var markup = """
+            class Program
+            {
+                void M()
+                {
+                    new Derived().$$
+                }
+            }
+            """;
+
+        var referencedCode = $$"""
+            public class Base
+            {
+                public void Goo({{baseModifier}} int x) => throw new System.NotImplementedException();
+            }
+
+            public class Derived : Base
+            {
+                [System.ComponentModel.EditorBrowsableAttribute(System.ComponentModel.EditorBrowsableState.Never)]
+                public new void Goo({{derivedModifier}} int x) => throw new System.NotImplementedException();
+            }
+            """;
+
+        await VerifyItemInEditorBrowsableContextsAsync(
+            markup: markup,
+            referencedCode: referencedCode,
+            item: "Goo",
+            expectedSymbolsSameSolution: 2,
+            expectedSymbolsMetadataReference: 0,
+            sourceLanguage: LanguageNames.CSharp,
+            referencedLanguage: LanguageNames.CSharp);
+    }
+
     [Fact, WorkItem(7336, "DevDiv_Projects/Roslyn")]
     public async Task EditorBrowsable_ExtensionMethod_BrowsableAlways()
     {
