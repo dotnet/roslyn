@@ -610,7 +610,7 @@ internal sealed class SpacingFormattingRule : BaseFormattingRule
         => token.Parent is (kind: SyntaxKind.ArrayRankSpecifier or SyntaxKind.BracketedArgumentList or SyntaxKind.BracketedParameterList or SyntaxKind.ImplicitArrayCreationExpression or SyntaxKind.ListPattern or SyntaxKind.CollectionExpression);
 
     private static bool IsFunctionLikeKeywordExpressionKind(SyntaxKind syntaxKind)
-        => (syntaxKind is SyntaxKind.TypeOfExpression or SyntaxKind.DefaultExpression or SyntaxKind.SizeOfExpression);
+        => (syntaxKind is SyntaxKind.TypeOfExpression or SyntaxKind.DefaultExpression or SyntaxKind.SizeOfExpression or SyntaxKind.CheckedExpression or SyntaxKind.UncheckedExpression or SyntaxKind.UnsafeExpression);
 
     private static bool IsControlFlowLikeKeywordStatementKind(SyntaxKind syntaxKind)
     {
