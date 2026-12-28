@@ -46,7 +46,8 @@ Namespace Microsoft.CodeAnalysis.VisualBasic.Diagnostics.Analyzers
                 cancellationToken As CancellationToken,
                 ByRef containingExpression As SyntaxNode) As ITypeSymbol
 
-            Dim expression = DirectCast(tupleLiteral, ExpressionSyntax).WalkUpParentheses()
+            Dim branch = DirectCast(tupleLiteral, ExpressionSyntax).WalkUpParentheses()
+            Dim expression = branch
 
             ' A branch of a conditional expression is converted to the type that the conditional expression is converted to.
             Do
@@ -61,18 +62,27 @@ Namespace Microsoft.CodeAnalysis.VisualBasic.Diagnostics.Analyzers
                 End If
             Loop
 
+            Dim targetType As ITypeSymbol
             Dim argument = TryCast(expression.Parent, SimpleArgumentSyntax)
             Dim containingTuple = TryCast(argument?.Parent, TupleExpressionSyntax)
             If containingTuple IsNot Nothing Then
                 Dim index = containingTuple.Arguments.IndexOf(argument)
                 Dim containingTupleType = GetTupleType(GetTupleLiteralTargetType(containingTuple, semanticModel, cancellationToken, containingExpression))
-                Return If(containingTupleType IsNot Nothing AndAlso index < containingTupleType.TupleElements.Length,
-                          containingTupleType.TupleElements(index).Type,
-                          Nothing)
+                targetType = If(containingTupleType IsNot Nothing AndAlso index < containingTupleType.TupleElements.Length,
+                                containingTupleType.TupleElements(index).Type,
+                                Nothing)
+            Else
+                containingExpression = expression
+                targetType = expression.GetTargetType(semanticModel, cancellationToken)
             End If
 
-            containingExpression = expression
-            Return expression.GetTargetType(semanticModel, cancellationToken)
+            ' If the containing expression has no target type, its type, and therefore the type that the branch is converted
+            ' to, is determined by the other operands, such as the first operand of a binary conditional expression.
+            If targetType Is Nothing AndAlso expression IsNot branch Then
+                targetType = branch.GetTargetType(semanticModel, cancellationToken)
+            End If
+
+            Return targetType
         End Function
 
         Protected Overrides Function IsTupleElementNameConstrained(

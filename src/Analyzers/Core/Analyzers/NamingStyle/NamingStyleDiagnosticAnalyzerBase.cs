@@ -55,7 +55,9 @@ internal abstract class NamingStyleDiagnosticAnalyzerBase<TLanguageKindEnum>
 
     /// <summary>
     /// Returns the type that the value of <paramref name="tupleLiteral"/> is converted to by its context, or
-    /// <see langword="null"/> if the context does not determine a type.
+    /// <see langword="null"/> if the context does not determine a type. If the literal is a branch of an expression
+    /// whose type is inferred, such as a null-coalescing expression in an implicitly typed variable initializer, the
+    /// returned type is the type determined by the other operands of that expression.
     /// </summary>
     /// <param name="containingExpression">
     /// The outermost expression containing <paramref name="tupleLiteral"/> whose value is converted to the returned

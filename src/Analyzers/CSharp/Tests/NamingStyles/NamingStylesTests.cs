@@ -242,6 +242,31 @@ public sealed class NamingStylesTests(ITestOutputHelper logger)
             new(options: s_options.TupleElementNamesArePascalCase));
 
     /// <summary>
+    /// Tuple literal element names that come from the tuple type of another operand of a null-coalescing, conditional,
+    /// or switch expression whose type is inferred are reported only at the declaration of that type, including when
+    /// the expression is an element of a tuple literal.
+    /// </summary>
+    [Theory]
+    [InlineData("nullable ?? (foo: 1, bar: 2)")]
+    [InlineData("condition ? local : (foo: 1, bar: 2)")]
+    [InlineData("condition switch { true => local, false => (foo: 1, bar: 2) }")]
+    [InlineData("(Outer: 1, Inner: nullable ?? (foo: 1, bar: 2))")]
+    public Task TestTupleLiteralElementNamesFromOperandTypeAreNotReported(string initializer)
+        => TestDiagnosticMissingAsync(
+            $$"""
+            using Pair = (int foo, int bar);
+
+            class C
+            {
+                void M(Pair local, Pair? nullable, bool condition)
+                {
+                    var value = [|{{initializer}}|];
+                }
+            }
+            """,
+            new(options: s_options.TupleElementNamesArePascalCase));
+
+    /// <summary>
     /// Element names declared in a tuple literal without a target tuple type are reported.
     /// </summary>
     [Fact]

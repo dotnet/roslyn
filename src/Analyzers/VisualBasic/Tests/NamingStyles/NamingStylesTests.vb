@@ -124,6 +124,25 @@ end class",
         End Function
 
         ''' <summary>
+        ''' Tuple literal element names that come from the tuple type of another operand of a conditional expression whose
+        ''' type is inferred are reported only at the declaration of that type, including when the expression is an
+        ''' element of a tuple literal.
+        ''' </summary>
+        <Theory>
+        <InlineData("If(nullable, (foo:=1, bar:=2))")>
+        <InlineData("If(condition, local, (foo:=1, bar:=2))")>
+        <InlineData("(Outer:=1, Inner:=If(nullable, (foo:=1, bar:=2)))")>
+        Public Async Function TestTupleLiteralElementNamesFromOperandTypeAreNotReported(initializer As String) As Task
+            Await TestDiagnosticMissingAsync(
+"class C
+    sub M(local as (foo as integer, bar as integer), nullable as (foo as integer, bar as integer)?, condition as boolean)
+        dim value = [|" & initializer & "|]
+    end sub
+end class",
+                New TestParameters(options:=s_options.TupleElementNamesArePascalCase))
+        End Function
+
+        ''' <summary>
         ''' Element names declared in the tuple literal branches of a conditional expression whose type is inferred from
         ''' its branches are reported in each branch.
         ''' </summary>

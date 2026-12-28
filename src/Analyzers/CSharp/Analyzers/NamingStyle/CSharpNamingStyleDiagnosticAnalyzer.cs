@@ -48,7 +48,8 @@ internal sealed class CSharpNamingStyleDiagnosticAnalyzer : NamingStyleDiagnosti
     protected override ITypeSymbol? GetTupleLiteralTargetType(
         SyntaxNode tupleLiteral, SemanticModel semanticModel, CancellationToken cancellationToken, out SyntaxNode containingExpression)
     {
-        var expression = ((ExpressionSyntax)tupleLiteral).WalkUpParentheses();
+        var branch = ((ExpressionSyntax)tupleLiteral).WalkUpParentheses();
+        var expression = branch;
 
         // A branch of a conditional, switch, or null-coalescing expression is converted to the type that the containing
         // expression is converted to.
@@ -63,17 +64,27 @@ internal sealed class CSharpNamingStyleDiagnosticAnalyzer : NamingStyleDiagnosti
             expression = containingBranchingExpression.WalkUpParentheses();
         }
 
+        ITypeSymbol? targetType;
         if (expression.Parent is ArgumentSyntax { Parent: TupleExpressionSyntax containingTuple } argument)
         {
             var index = containingTuple.Arguments.IndexOf(argument);
-            return GetTupleType(GetTupleLiteralTargetType(containingTuple, semanticModel, cancellationToken, out containingExpression)) is { } containingTupleType &&
+            targetType = GetTupleType(GetTupleLiteralTargetType(containingTuple, semanticModel, cancellationToken, out containingExpression)) is { } containingTupleType &&
                 index < containingTupleType.TupleElements.Length
                 ? containingTupleType.TupleElements[index].Type
                 : null;
         }
+        else
+        {
+            containingExpression = expression;
+            targetType = expression.GetTargetType(semanticModel, cancellationToken);
+        }
 
-        containingExpression = expression;
-        return expression.GetTargetType(semanticModel, cancellationToken);
+        // If the containing expression has no target type, its type, and therefore the type that the branch is converted
+        // to, is determined by the other operands, such as the left operand of a null-coalescing expression.
+        if (targetType is null && expression != branch)
+            targetType = branch.GetTargetType(semanticModel, cancellationToken);
+
+        return targetType;
     }
 
     protected override bool IsTupleElementNameConstrained(
