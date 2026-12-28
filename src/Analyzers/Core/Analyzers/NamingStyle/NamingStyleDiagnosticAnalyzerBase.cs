@@ -5,7 +5,6 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Immutable;
-using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Threading;
 using Microsoft.CodeAnalysis.CodeStyle;
@@ -76,13 +75,6 @@ internal abstract class NamingStyleDiagnosticAnalyzerBase<TLanguageKindEnum>
     /// </summary>
     protected abstract bool IsTupleElementNameConstrained(
         SyntaxNode declaration, SemanticModel semanticModel, CancellationToken cancellationToken);
-
-    /// <summary>
-    /// Returns <see langword="true"/> if <paramref name="member"/> overrides or implements another member, which
-    /// requires its signature to use the tuple element names of that member.
-    /// </summary>
-    protected static bool IsOverrideOrInterfaceImplementation([NotNullWhen(true)] ISymbol? member)
-        => member is not null && (member.IsOverride || !member.ExplicitOrImplicitInterfaceImplementations().IsEmpty);
 
     protected override void InitializeWorker(AnalysisContext context)
         => context.RegisterCompilationStartAction(CompilationStartAction);

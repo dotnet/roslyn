@@ -88,7 +88,7 @@ internal sealed class CSharpNamingStyleDiagnosticAnalyzer : NamingStyleDiagnosti
         if (current is ParameterSyntax { Parent: ParameterListSyntax { Parent: RecordDeclarationSyntax } } recordParameter)
         {
             return semanticModel.GetDeclaredSymbol(recordParameter, cancellationToken) is { } parameter &&
-                parameter.ContainingType.GetMembers(parameter.Name).Any(member => member is IPropertySymbol && IsOverrideOrInterfaceImplementation(member));
+                parameter.ContainingType.GetMembers(parameter.Name).Any(member => member is IPropertySymbol && member.IsOverrideOrInterfaceImplementation());
         }
 
         if (current is ParameterSyntax { Parent: BaseParameterListSyntax { Parent: { } parameterListOwner } })
@@ -97,9 +97,9 @@ internal sealed class CSharpNamingStyleDiagnosticAnalyzer : NamingStyleDiagnosti
         return current switch
         {
             BaseMethodDeclarationSyntax or BasePropertyDeclarationSyntax
-                => IsOverrideOrInterfaceImplementation(semanticModel.GetDeclaredSymbol(current, cancellationToken)),
+                => semanticModel.GetDeclaredSymbol(current, cancellationToken).IsOverrideOrInterfaceImplementation(),
             VariableDeclarationSyntax { Parent: EventFieldDeclarationSyntax } eventVariables
-                => eventVariables.Variables.Any(variable => IsOverrideOrInterfaceImplementation(semanticModel.GetDeclaredSymbol(variable, cancellationToken))),
+                => eventVariables.Variables.Any(variable => semanticModel.GetDeclaredSymbol(variable, cancellationToken).IsOverrideOrInterfaceImplementation()),
             _ => false,
         };
     }

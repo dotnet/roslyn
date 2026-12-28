@@ -98,7 +98,7 @@ Namespace Microsoft.CodeAnalysis.VisualBasic.Diagnostics.Analyzers
             If TypeOf current Is MethodStatementSyntax OrElse
                TypeOf current Is PropertyStatementSyntax OrElse
                TypeOf current Is EventStatementSyntax Then
-                Return IsOverrideOrInterfaceImplementation(semanticModel.GetDeclaredSymbol(current, cancellationToken))
+                Return semanticModel.GetDeclaredSymbol(current, cancellationToken).IsOverrideOrInterfaceImplementation()
             End If
 
             Return False

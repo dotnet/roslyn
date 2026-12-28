@@ -175,6 +175,13 @@ internal static partial class ISymbolExtensions
     public static ImmutableArray<ISymbol> ImplicitInterfaceImplementations(this ISymbol symbol)
         => [.. symbol.ExplicitOrImplicitInterfaceImplementations().Except(symbol.ExplicitInterfaceImplementations())];
 
+    /// <summary>
+    /// Returns <see langword="true"/> if <paramref name="symbol"/> overrides a base member or explicitly or implicitly
+    /// implements an interface member.
+    /// </summary>
+    public static bool IsOverrideOrInterfaceImplementation([NotNullWhen(true)] this ISymbol? symbol)
+        => symbol is not null && (symbol.IsOverride || !symbol.ExplicitOrImplicitInterfaceImplementations().IsEmpty);
+
     public static bool IsOverridable([NotNullWhen(true)] this ISymbol? symbol)
     {
         // Members can only have overrides if they are virtual, abstract or override and is not sealed.
