@@ -133,7 +133,7 @@ internal sealed class SpacingFormattingRule : BaseFormattingRule
             return AdjustSpacesOperationZeroOrOne(_options.Spacing.HasFlag(SpacePlacement.WithinMethodCallParentheses));
         }
 
-        // For spacing around: typeof, default, and sizeof; treat like a Method Call
+        // For spacing around: typeof, default, sizeof, checked, unchecked, and unsafe; treat like a Method Call
         if (currentKind == SyntaxKind.OpenParenToken && IsFunctionLikeKeywordExpressionKind(currentParentKind))
         {
             return AdjustSpacesOperationZeroOrOne(_options.Spacing.HasFlag(SpacePlacement.AfterMethodCallName));
