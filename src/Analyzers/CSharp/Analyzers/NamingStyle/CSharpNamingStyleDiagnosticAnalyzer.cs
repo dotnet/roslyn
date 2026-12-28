@@ -5,6 +5,7 @@
 using System.Collections.Immutable;
 using System.Linq;
 using System.Threading;
+using Microsoft.CodeAnalysis.CSharp.Extensions;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Diagnostics.Analyzers.NamingStyles;
@@ -42,6 +43,37 @@ internal sealed class CSharpNamingStyleDiagnosticAnalyzer : NamingStyleDiagnosti
 
         elementIndex = -1;
         return null;
+    }
+
+    protected override ITypeSymbol? GetTupleLiteralTargetType(
+        SyntaxNode tupleLiteral, SemanticModel semanticModel, CancellationToken cancellationToken, out SyntaxNode containingExpression)
+    {
+        var expression = ((ExpressionSyntax)tupleLiteral).WalkUpParentheses();
+
+        // A branch of a conditional, switch, or null-coalescing expression is converted to the type that the containing
+        // expression is converted to.
+        while (expression.Parent switch
+        {
+            ConditionalExpressionSyntax conditional when conditional.Condition != expression => conditional,
+            SwitchExpressionArmSyntax { Parent: SwitchExpressionSyntax switchExpression } arm when arm.Expression == expression => switchExpression,
+            BinaryExpressionSyntax(SyntaxKind.CoalesceExpression) coalesce when coalesce.Right == expression => coalesce,
+            _ => (ExpressionSyntax?)null,
+        } is { } containingBranchingExpression)
+        {
+            expression = containingBranchingExpression.WalkUpParentheses();
+        }
+
+        if (expression.Parent is ArgumentSyntax { Parent: TupleExpressionSyntax containingTuple } argument)
+        {
+            var index = containingTuple.Arguments.IndexOf(argument);
+            return GetTupleType(GetTupleLiteralTargetType(containingTuple, semanticModel, cancellationToken, out containingExpression)) is { } containingTupleType &&
+                index < containingTupleType.TupleElements.Length
+                ? containingTupleType.TupleElements[index].Type
+                : null;
+        }
+
+        containingExpression = expression;
+        return expression.GetTargetType(semanticModel, cancellationToken);
     }
 
     protected override bool IsTupleElementNameConstrained(

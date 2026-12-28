@@ -4000,6 +4000,41 @@ public sealed class UseCollectionExpressionForArrayTests
             LanguageVersion = LanguageVersion.CSharp12,
         }.RunAsync();
 
+    /// <summary>
+    /// An array creation in a <c>yield return</c> statement is target typed by the element type of the iterator's
+    /// sequence, so it can be replaced with a collection expression.
+    /// </summary>
+    [Fact]
+    public Task TestInYieldReturn()
+        => new VerifyCS.Test
+        {
+            TestCode =
+                """
+                using System.Collections.Generic;
+
+                class C
+                {
+                    IEnumerable<int[]> M()
+                    {
+                        yield return [|[|new|] int[]|] { 1, 2, 3 };
+                    }
+                }
+                """,
+            FixedCode =
+                """
+                using System.Collections.Generic;
+
+                class C
+                {
+                    IEnumerable<int[]> M()
+                    {
+                        yield return [1, 2, 3];
+                    }
+                }
+                """,
+            LanguageVersion = LanguageVersion.CSharp12,
+        }.RunAsync();
+
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/71012")]
     public Task TestNotInLambda1()
         => new VerifyCS.Test

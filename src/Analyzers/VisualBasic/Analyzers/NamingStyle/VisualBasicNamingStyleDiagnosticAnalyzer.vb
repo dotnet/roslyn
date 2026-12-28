@@ -6,6 +6,7 @@ Imports System.Collections.Immutable
 Imports System.Threading
 Imports Microsoft.CodeAnalysis.Diagnostics
 Imports Microsoft.CodeAnalysis.Diagnostics.Analyzers.NamingStyles
+Imports Microsoft.CodeAnalysis.VisualBasic.Extensions
 Imports Microsoft.CodeAnalysis.VisualBasic.Syntax
 
 Namespace Microsoft.CodeAnalysis.VisualBasic.Diagnostics.Analyzers
@@ -37,6 +38,41 @@ Namespace Microsoft.CodeAnalysis.VisualBasic.Diagnostics.Analyzers
 
             elementIndex = -1
             Return Nothing
+        End Function
+
+        Protected Overrides Function GetTupleLiteralTargetType(
+                tupleLiteral As SyntaxNode,
+                semanticModel As SemanticModel,
+                cancellationToken As CancellationToken,
+                ByRef containingExpression As SyntaxNode) As ITypeSymbol
+
+            Dim expression = DirectCast(tupleLiteral, ExpressionSyntax).WalkUpParentheses()
+
+            ' A branch of a conditional expression is converted to the type that the conditional expression is converted to.
+            Do
+                Dim ternaryConditional = TryCast(expression.Parent, TernaryConditionalExpressionSyntax)
+                Dim binaryConditional = TryCast(expression.Parent, BinaryConditionalExpressionSyntax)
+                If ternaryConditional IsNot Nothing AndAlso ternaryConditional.Condition IsNot expression Then
+                    expression = ternaryConditional.WalkUpParentheses()
+                ElseIf binaryConditional IsNot Nothing AndAlso binaryConditional.SecondExpression Is expression Then
+                    expression = binaryConditional.WalkUpParentheses()
+                Else
+                    Exit Do
+                End If
+            Loop
+
+            Dim argument = TryCast(expression.Parent, SimpleArgumentSyntax)
+            Dim containingTuple = TryCast(argument?.Parent, TupleExpressionSyntax)
+            If containingTuple IsNot Nothing Then
+                Dim index = containingTuple.Arguments.IndexOf(argument)
+                Dim containingTupleType = GetTupleType(GetTupleLiteralTargetType(containingTuple, semanticModel, cancellationToken, containingExpression))
+                Return If(containingTupleType IsNot Nothing AndAlso index < containingTupleType.TupleElements.Length,
+                          containingTupleType.TupleElements(index).Type,
+                          Nothing)
+            End If
+
+            containingExpression = expression
+            Return expression.GetTargetType(semanticModel, cancellationToken)
         End Function
 
         Protected Overrides Function IsTupleElementNameConstrained(

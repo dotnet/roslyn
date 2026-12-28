@@ -201,9 +201,10 @@ public sealed class NamingStylesTests(ITestOutputHelper logger)
 
     /// <summary>
     /// Tuple literal element names that come from a target tuple type declared elsewhere, such as the type of a
-    /// local, nullable local, field, parameter, async method return, or iterator element, are reported only at the
-    /// declaration of that type, including when the literal is a branch of a conditional, switch, or null-coalescing
-    /// expression. A using alias keeps the declarations of the target types outside the selected span.
+    /// local, nullable local, field, parameter, async method return, lambda or async lambda return, or iterator
+    /// element, are reported only at the declaration of that type, including when the literal is a branch of a
+    /// conditional, switch, or null-coalescing expression. A using alias keeps the declarations of the target types
+    /// outside the selected span.
     /// </summary>
     [Fact]
     public Task TestTupleLiteralElementNamesFromTargetTypeAreNotReported()
@@ -226,6 +227,8 @@ public sealed class NamingStylesTests(ITestOutputHelper logger)
                     _field = condition switch { true => (foo: 1, bar: 2), false => (foo: 3, bar: 4) };
                     _field = nullable ?? (foo: 1, bar: 2);
                     await M((foo: 1, bar: 2), condition);
+                    System.Func<Pair> lambda = () => (foo: 1, bar: 2);
+                    System.Func<Task<Pair>> asyncLambda = async () => (foo: 1, bar: 2);
 
                     IEnumerable<Pair> GetSequence()
                     {
@@ -271,6 +274,24 @@ public sealed class NamingStylesTests(ITestOutputHelper logger)
                 void M(bool condition)
                 {
                     var value = condition ? {{branches}};
+                }
+            }
+            """,
+            s_options.TupleElementNamesArePascalCase);
+
+    /// <summary>
+    /// Element names declared in the tuple literal body of a lambda whose delegate type is inferred from the lambda
+    /// are reported.
+    /// </summary>
+    [Fact]
+    public Task TestTupleLiteralElementNamesInLambdaWithoutTargetTypeAreReported()
+        => TestTupleElementNameReportedWithoutFixAsync(
+            """
+            class C
+            {
+                void M()
+                {
+                    var lambda = () => ([|foo|]: 1, Bar: 2);
                 }
             }
             """,

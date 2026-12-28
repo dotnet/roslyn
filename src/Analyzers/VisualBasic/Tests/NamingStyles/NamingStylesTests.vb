@@ -83,6 +83,63 @@ end class",
         End Function
 
         ''' <summary>
+        ''' Tuple literal element names that come from a target tuple type declared elsewhere, such as the type of an
+        ''' iterator element, an async function result, or a lambda return, are reported only at the declaration of that
+        ''' type, including when the literal is the second operand of a binary conditional expression.
+        ''' </summary>
+        <Theory>
+        <InlineData("iterator function GetSequence() as IEnumerable(of (foo as integer, bar as integer))
+        [|yield (foo:=1, bar:=2)|]
+    end function")>
+        <InlineData("async function GetAsync() as Task(of (foo as integer, bar as integer))
+        await Task.Yield()
+        [|return (foo:=1, bar:=2)|]
+    end function")>
+        <InlineData("sub M()
+        dim lambda as Func(of (foo as integer, bar as integer)) = [|function() (foo:=1, bar:=2)|]
+    end sub")>
+        <InlineData("sub M()
+        dim lambda as Func(of Task(of (foo as integer, bar as integer))) = [|async function() (foo:=1, bar:=2)|]
+    end sub")>
+        <InlineData("sub M()
+        dim lambda as Func(of (foo as integer, bar as integer)) =
+            function()
+                [|return (foo:=1, bar:=2)|]
+            end function
+    end sub")>
+        <InlineData("async function GetAsync(nullable as (foo as integer, bar as integer)?) as Task(of (foo as integer, bar as integer))
+        await Task.Yield()
+        [|return If(nullable, (foo:=1, bar:=2))|]
+    end function")>
+        Public Async Function TestTupleLiteralElementNamesFromReturnedTargetTypeAreNotReported(member As String) As Task
+            Await TestDiagnosticMissingAsync(
+"imports System
+imports System.Collections.Generic
+imports System.Threading.Tasks
+
+class C
+    " & member & "
+end class",
+                New TestParameters(options:=s_options.TupleElementNamesArePascalCase))
+        End Function
+
+        ''' <summary>
+        ''' Element names declared in the tuple literal branches of a conditional expression whose type is inferred from
+        ''' its branches are reported in each branch.
+        ''' </summary>
+        <Theory>
+        <InlineData("([|foo|]:=1, Bar:=2), (foo:=3, Bar:=4)")>
+        <InlineData("(foo:=1, Bar:=2), ([|foo|]:=3, Bar:=4)")>
+        Public Async Function TestTupleLiteralElementNamesInConditionalWithoutTargetTypeAreReported(branches As String) As Task
+            Dim markup = "module C
+    sub M(condition as boolean)
+        dim value = If(condition, " & branches & ")
+    end sub
+end module"
+            Await TestDiagnosticInfoAsync(markup, parseOptions:=Nothing, compilationOptions:=Nothing, s_options.TupleElementNamesArePascalCase, IDEDiagnosticIds.NamingRuleId, DiagnosticSeverity.Error)
+        End Function
+
+        ''' <summary>
         ''' Tuple element names required by the signature of an overridden or implemented member are not reported.
         ''' </summary>
         <Fact>

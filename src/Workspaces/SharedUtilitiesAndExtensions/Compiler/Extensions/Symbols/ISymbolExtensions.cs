@@ -348,6 +348,21 @@ internal static partial class ISymbolExtensions
             _ => null,
         };
 
+    /// <summary>
+    /// Returns the type of a value returned from the body of <paramref name="symbol"/> (a method, accessor, lambda,
+    /// local function or expression-bodied property) by a return statement or, if <paramref name="isYield"/> is
+    /// <see langword="true"/>, by a yield statement. That is the element type of an iterator's generic sequence, the
+    /// result type of an async method's generic task-like type, or the member type otherwise. Returns
+    /// <see langword="null"/> if the type cannot be determined.
+    /// </summary>
+    public static ITypeSymbol? GetReturnedValueType(this ISymbol? symbol, bool isYield)
+    {
+        var type = symbol.GetMemberType();
+        return isYield || symbol is IMethodSymbol { IsAsync: true }
+            ? type is INamedTypeSymbol { TypeArguments: [var elementOrResultType] } ? elementOrResultType : null
+            : type;
+    }
+
     public static int GetArity(this ISymbol symbol)
         => symbol.Kind switch
         {
