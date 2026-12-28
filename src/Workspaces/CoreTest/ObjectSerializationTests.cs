@@ -640,11 +640,6 @@ namespace Microsoft.CodeAnalysis.UnitTests
             TestRoundTripString(new String((char)code, 1));
         }
 
-        private static void TestRoundTripArray<T>(T[] values)
-        {
-            TestRoundTripValue(values);
-        }
-
         public static IEnumerable<object[]> GetEncodingTestCases()
             => EncodingTestHelpers.GetEncodingTestCases();
 
