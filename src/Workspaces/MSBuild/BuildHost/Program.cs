@@ -40,7 +40,7 @@ internal static class Program
 
         logger.LogInformation($"BuildHost Runtime Version: {System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription}");
 
-        var pipeServer = NamedPipeUtil.CreateServer(pipeName, PipeDirection.InOut);
+        using var pipeServer = NamedPipeUtil.CreateServer(pipeName, PipeDirection.InOut);
         await pipeServer.WaitForConnectionAsync().ConfigureAwait(false);
 
         RpcServer server;
