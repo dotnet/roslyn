@@ -8330,6 +8330,44 @@ public sealed class FormattingTests : CSharpFormattingTestBase
             }
             """, parseOptions: CSharpParseOptions.Default.WithLanguageVersion(LanguageVersion.Preview));
 
+    [Theory, WorkItem("https://github.com/dotnet/roslyn/issues/86984")]
+    [InlineData("checked")]
+    [InlineData("unchecked")]
+    [InlineData("unsafe")]
+    public Task FunctionLikeKeywordExpressionSpacing(string keyword)
+        => AssertFormatAsync($$"""
+            class C
+            {
+                static int M(int value) => {{keyword}}(value);
+            }
+            """, $$"""
+            class C
+            {
+                static int M(int value) => {{keyword}} ( value );
+            }
+            """, parseOptions: CSharpParseOptions.Default.WithLanguageVersion(LanguageVersion.Preview));
+
+    [Theory, WorkItem("https://github.com/dotnet/roslyn/issues/86984")]
+    [InlineData("checked")]
+    [InlineData("unchecked")]
+    [InlineData("unsafe")]
+    public Task FunctionLikeKeywordExpressionSpacingAfterMethodCallName(string keyword)
+        => AssertFormatAsync($$"""
+            class C
+            {
+                static int M(int value) => {{keyword}} ( value );
+            }
+            """, $$"""
+            class C
+            {
+                static int M(int value) => {{keyword}}(value);
+            }
+            """, changedOptionSet: new OptionsCollection(LanguageNames.CSharp)
+            {
+                { CSharpFormattingOptions2.SpaceAfterMethodCallName, true },
+                { CSharpFormattingOptions2.SpaceWithinMethodCallParentheses, true },
+            }, parseOptions: CSharpParseOptions.Default.WithLanguageVersion(LanguageVersion.Preview));
+
     [Fact, WorkItem("http://vstfdevdiv:8080/DevDiv2/DevDiv/_workitems/edit/962416")]
     public async Task TestCheckedAndUncheckedStatement()
     {
