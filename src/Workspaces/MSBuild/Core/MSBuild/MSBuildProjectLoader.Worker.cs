@@ -37,11 +37,6 @@ namespace Microsoft.CodeAnalysis.MSBuild
             private readonly ImmutableArray<string> _requestedProjectPaths;
 
             /// <summary>
-            /// Global MSBuild properties to set when loading projects.
-            /// </summary>
-            private readonly ImmutableDictionary<string, string> _globalProperties;
-
-            /// <summary>
             /// Map of <see cref="ProjectId"/>s, project paths, and output file paths.
             /// </summary>
             private readonly ProjectMap _projectMap;
@@ -92,7 +87,7 @@ namespace Microsoft.CodeAnalysis.MSBuild
                 _buildHostProcessManager = buildHostProcessManager;
                 _baseDirectory = baseDirectory;
                 _requestedProjectPaths = requestedProjectPaths;
-                _globalProperties = globalProperties;
+                _ = globalProperties;
                 _projectMap = projectMap ?? ProjectMap.Create();
                 _progress = progress;
                 _requestedProjectOptions = requestedProjectOptions;
