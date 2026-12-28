@@ -96,7 +96,9 @@ internal abstract partial class VisualStudioWorkspaceImpl : VisualStudioWorkspac
     /// </summary>
     private readonly Dictionary<string, UIContext?> _languageToProjectExistsUIContext = [];
 
+#pragma warning disable IDE0052 // Keep the shell event sink alive for the workspace lifetime.
     private VirtualMemoryNotificationListener? _memoryListener;
+#pragma warning restore IDE0052
 
     private OpenFileTracker? _openFileTracker;
     internal IFileChangeWatcher FileChangeWatcher { get; }

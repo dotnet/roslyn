@@ -180,9 +180,9 @@
     <GeneratePerformanceSensitiveAttribute>false</GeneratePerformanceSensitiveAttribute>
   </PropertyGroup>
 
-  <PropertyGroup>
-    <!-- Keep newly reported SDK style diagnostics as warnings during toolset updates. -->
-    <WarningsNotAsErrors>$(WarningsNotAsErrors);IDE0040;IDE0051;IDE0052;IDE0055</WarningsNotAsErrors>
+  <PropertyGroup Condition="'$(RoslynEnforceCodeStyle)' != 'true'">
+    <!-- Don't treat FormattingAnalyzer as an error, even when TreatWarningsAsErrors is specified. -->
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);IDE0055</WarningsNotAsErrors>
   </PropertyGroup>
 
   <!--

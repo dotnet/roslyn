@@ -13,6 +13,7 @@ using System.Text.Json.Serialization;
 using Microsoft.CodeAnalysis.LanguageServer;
 
 namespace Roslyn.LanguageServer.Protocol;
+
 internal class SumConverter : JsonConverterFactory
 {
     public override bool CanConvert(Type typeToConvert)

@@ -230,6 +230,7 @@ namespace Microsoft.CodeAnalysis.MSBuild.UnitTests
                     TestOutput.WriteLine($"System.ReadOnlySpan: {spanAssembly.FullName} ({spanAssembly.Location})");
                     var asSpan = typeof(ImmutableArray<int>).GetMethod("AsSpan", Type.EmptyTypes);
                     TestOutput.WriteLine($"ImmutableArray<T>.AsSpan() return type: {asSpan?.ReturnType.AssemblyQualifiedName ?? "<missing>"}");
+                    LogRazorAssemblyBindings();
                 }
 
                 AssertEx.Empty(generatorDiagnostics, $"The following source generator diagnostics are being reported for the template.");
@@ -253,6 +254,22 @@ namespace Microsoft.CodeAnalysis.MSBuild.UnitTests
                     .Where(diagnostic => !ignoredDiagnostics.Contains(diagnostic.Id));
 
                 AssertEx.Empty(filteredDiagnostics, $"The following compiler diagnostics are being reported for the template.");
+            }
+        }
+
+        private void LogRazorAssemblyBindings()
+        {
+            foreach (var assembly in AppDomain.CurrentDomain.GetAssemblies())
+            {
+                try
+                {
+                    if (assembly.GetName().Name is "System.Memory" or "System.Collections.Immutable")
+                        TestOutput.WriteLine($"Loaded dependency: {assembly.FullName} ({assembly.Location})");
+                }
+                catch (Exception ex)
+                {
+                    TestOutput.WriteLine($"Loaded dependency location unavailable: {assembly.FullName}: {ex.Message}");
+                }
             }
         }
 

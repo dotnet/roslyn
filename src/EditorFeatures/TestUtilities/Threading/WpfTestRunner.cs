@@ -29,8 +29,6 @@ namespace Roslyn.Test.Utilities
     /// </summary>
     public sealed class WpfTestRunner : XunitTestRunner
     {
-        private static string s_wpfFactRequirementReason;
-
         public WpfTestSharedData SharedData { get; }
 
         public WpfTestRunner(
@@ -64,9 +62,6 @@ namespace Roslyn.Test.Utilities
                     {
                         Debug.Assert(SynchronizationContext.Current is DispatcherSynchronizationContext);
 
-                        // Reset our flag ensuring that part of this test actually needs WpfFact
-                        s_wpfFactRequirementReason = null;
-
                         // Just call back into the normal xUnit dispatch process now that we are on an STA Thread with no synchronization context.
                         var invoker = new XunitTestInvoker(Test, MessageBus, TestClass, ConstructorArguments, TestMethod, TestMethodArguments, BeforeAfterAttributes, aggregator, CancellationTokenSource);
                         return invoker.RunAsync().JoinUsingDispatcher(CancellationTokenSource.Token);
@@ -92,8 +87,6 @@ namespace Roslyn.Test.Utilities
             {
                 throw new InvalidOperationException($"This test requires {nameof(WpfFactAttribute)} because '{reason}' but is missing {nameof(WpfFactAttribute)}. Either the attribute should be changed, or the reason it needs an STA thread audited.");
             }
-
-            s_wpfFactRequirementReason = reason;
         }
     }
 }
