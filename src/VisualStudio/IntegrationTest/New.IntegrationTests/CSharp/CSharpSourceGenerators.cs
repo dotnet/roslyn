@@ -20,7 +20,7 @@ using Xunit;
 namespace Roslyn.VisualStudio.NewIntegrationTests.CSharp;
 
 [Trait(Traits.Feature, Traits.Features.SourceGenerators)]
-public sealed class CSharpSourceGenerators
+public sealed class CSharpSourceGenerators()
     : AbstractEditorTest(nameof(CSharpSourceGenerators), WellKnownProjectTemplates.ConsoleApplication)
 {
     protected override string LanguageName => LanguageNames.CSharp;
