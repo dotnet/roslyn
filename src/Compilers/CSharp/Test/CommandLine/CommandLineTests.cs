@@ -6671,7 +6671,7 @@ class myClass
         }
 
         [ConditionalFact(typeof(WindowsOnly))]
-        private void SourceFileQuoting()
+        public void SourceFileQuoting()
         {
             string[] responseFile = new string[] {
                 @"d:\\""abc def""\baz.cs ab""c d""e.cs",
@@ -10039,7 +10039,7 @@ public class Program
                 var outWriter = new StringWriter(CultureInfo.InvariantCulture);
                 int exitCode = compiler.Run(outWriter);
                 return (exitCode, outWriter.ToString());
-            };
+            }
         }
 
         // See also NullableContextTests.NullableAnalysisFlags_01().
@@ -10081,7 +10081,7 @@ public class Program
                 var outWriter = new StringWriter(CultureInfo.InvariantCulture);
                 int exitCode = compiler.Run(outWriter);
                 return outWriter.ToString().Split(new[] { '\n', '\r' }, StringSplitOptions.RemoveEmptyEntries);
-            };
+            }
         }
 
         [Fact]
@@ -12073,6 +12073,7 @@ System.NotImplementedException: 28
         }
 #endif
 
+#if NET472
         private static ImmutableArray<byte> CreateCSharpAnalyzerNetStandard13(string analyzerAssemblyName)
         {
             var minSystemCollectionsImmutableSource = @"
@@ -12231,6 +12232,7 @@ public class TestAnalyzer : DiagnosticAnalyzer
 
             return analyzerImage;
         }
+#endif
 
         [WorkItem(406649, "https://devdiv.visualstudio.com/DevDiv/_workitems?id=484417")]
         [ConditionalFact(typeof(WindowsDesktopOnly), typeof(IsEnglishLocal), Reason = "https://github.com/dotnet/roslyn/issues/30321")]
