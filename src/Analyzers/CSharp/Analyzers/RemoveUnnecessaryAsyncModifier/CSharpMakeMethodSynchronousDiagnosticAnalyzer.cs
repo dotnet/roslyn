@@ -32,9 +32,6 @@ internal abstract class AbstractRemoveUnnecessaryAsyncModifierDiagnosticAnalyzer
     protected override void InitializeWorker(AnalysisContext context)
         => context.RegisterSemanticModelAction(AnalyzeSemanticModel);
 
-    protected static bool IsInterfaceImplementationOrOverride(IMethodSymbol methodSymbol)
-        => methodSymbol.IsOverride || methodSymbol.ExplicitOrImplicitInterfaceImplementations().Length > 0;
-
     private void AnalyzeSemanticModel(SemanticModelAnalysisContext context)
     {
         if (ShouldSkipAnalysis(context, notification: null))
@@ -157,7 +154,7 @@ internal sealed class CSharpRemoveUnnecessaryAsyncModifierDiagnosticAnalyzer() :
         {
             // For methods, check if it's an interface/override, and analyze it according to which analyzer we are.
             var methodSymbol = semanticModel.GetRequiredDeclaredSymbol(methodDeclaration, cancellationToken);
-            return !IsInterfaceImplementationOrOverride(methodSymbol);
+            return !methodSymbol.IsOverrideOrInterfaceImplementation();
         }
         else
         {
@@ -181,7 +178,7 @@ internal sealed class CSharpRemoveUnnecessaryAsyncModifierInterfaceImplementatio
         {
             // For methods, check if it's an interface/override, and analyze it according to which analyzer we are.
             var methodSymbol = semanticModel.GetRequiredDeclaredSymbol(methodDeclaration, cancellationToken);
-            return IsInterfaceImplementationOrOverride(methodSymbol);
+            return methodSymbol.IsOverrideOrInterfaceImplementation();
         }
         else
         {

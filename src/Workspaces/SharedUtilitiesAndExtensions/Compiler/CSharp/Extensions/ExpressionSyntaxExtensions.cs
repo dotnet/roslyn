@@ -926,7 +926,8 @@ internal static partial class ExpressionSyntaxExtensions
             LambdaExpressionSyntax lambda => GetTargetTypeForLambdaExpression(lambda, topExpression),
             ArgumentSyntax argument => GetTargetTypeForArgument(argument),
             AttributeArgumentSyntax attributeArgument => GetTargetTypeForAttributeArgument(attributeArgument),
-            ReturnStatementSyntax returnStatement => GetTargetTypeForReturnStatement(returnStatement),
+            ReturnStatementSyntax returnStatement => GetTargetTypeForReturnOrYieldStatement(returnStatement, isYield: false),
+            YieldStatementSyntax yieldStatement => GetTargetTypeForReturnOrYieldStatement(yieldStatement, isYield: true),
             ArrowExpressionClauseSyntax arrowExpression => GetTargetTypeForArrowExpression(arrowExpression),
             _ => null,
         };
@@ -965,17 +966,17 @@ internal static partial class ExpressionSyntaxExtensions
         {
             var parent = arrowExpression.GetRequiredParent();
             var symbol = semanticModel.GetSymbolInfo(parent, cancellationToken).Symbol ?? semanticModel.GetDeclaredSymbol(parent, cancellationToken);
-            return symbol.GetMemberType();
+            return symbol.GetReturnedValueType(isYield: false);
         }
 
-        ITypeSymbol? GetTargetTypeForReturnStatement(ReturnStatementSyntax returnStatement)
+        ITypeSymbol? GetTargetTypeForReturnOrYieldStatement(StatementSyntax statement, bool isYield)
         {
-            for (SyntaxNode? current = returnStatement; current != null; current = current.Parent)
+            for (SyntaxNode? current = statement; current != null; current = current.Parent)
             {
                 if (current.IsReturnableConstruct())
                 {
                     var symbol = semanticModel.GetSymbolInfo(current, cancellationToken).Symbol ?? semanticModel.GetDeclaredSymbol(current, cancellationToken);
-                    return symbol.GetMemberType();
+                    return symbol.GetReturnedValueType(isYield);
                 }
             }
 
@@ -1006,8 +1007,18 @@ internal static partial class ExpressionSyntaxExtensions
         }
 
         ITypeSymbol? GetTargetTypeForLambdaExpression(LambdaExpressionSyntax lambda, ExpressionSyntax expression)
-            => lambda.ExpressionBody == expression &&
-               lambda.GetTargetType(semanticModel, cancellationToken) is INamedTypeSymbol { DelegateInvokeMethod.ReturnType: var returnType } ? returnType : null;
+        {
+            if (lambda.ExpressionBody != expression ||
+                lambda.GetTargetType(semanticModel, cancellationToken) is not INamedTypeSymbol { DelegateInvokeMethod.ReturnType: var returnType })
+            {
+                return null;
+            }
+
+            // The body of an async lambda is the result of the task-like type returned by the delegate.
+            return lambda.AsyncKeyword.IsKind(SyntaxKind.AsyncKeyword)
+                ? returnType is INamedTypeSymbol { TypeArguments: [var resultType] } ? resultType : null
+                : returnType;
+        }
 
         ITypeSymbol? GetTargetTypeForSwitchExpressionArm(SwitchExpressionArmSyntax switchExpressionArm)
         {

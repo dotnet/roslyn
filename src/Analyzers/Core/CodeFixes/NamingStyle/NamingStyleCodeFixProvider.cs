@@ -83,6 +83,11 @@ internal sealed class NamingStyleCodeFixProvider() : CodeFixProvider
             return;
         }
 
+        // Renaming a tuple element would also rename the same-named element of every tuple with the same shape,
+        // including tuples whose types are declared independently of this element.
+        if (symbol.IsTupleField())
+            return;
+
         var fixedNames = style.MakeCompliant(symbol.Name);
         foreach (var fixedName in fixedNames)
         {

@@ -6,6 +6,7 @@ Imports System.Runtime.CompilerServices
 Imports System.Runtime.InteropServices
 Imports System.Threading
 Imports Microsoft.CodeAnalysis
+Imports Microsoft.CodeAnalysis.Shared.Extensions
 Imports Microsoft.CodeAnalysis.VisualBasic.Syntax
 
 Namespace Microsoft.CodeAnalysis.VisualBasic.Extensions
@@ -599,6 +600,149 @@ Namespace Microsoft.CodeAnalysis.VisualBasic.Extensions
             End If
 
             Return False
+        End Function
+
+        ''' <summary>
+        ''' Returns the type that the value of <paramref name="expression"/> is converted to by its context, or
+        ''' Nothing if the context does not determine a type.
+        ''' </summary>
+        <Extension()>
+        Public Function GetTargetType(expression As ExpressionSyntax, semanticModel As SemanticModel, cancellationToken As CancellationToken) As ITypeSymbol
+            Dim topExpression = expression.WalkUpParentheses()
+            Dim parent = topExpression.Parent
+            If parent Is Nothing Then
+                Return Nothing
+            End If
+
+            If TypeOf parent Is EqualsValueSyntax Then
+                Return GetTargetTypeForEqualsValue(DirectCast(parent, EqualsValueSyntax), semanticModel, cancellationToken)
+            End If
+
+            If TypeOf parent Is CastExpressionSyntax Then
+                Return semanticModel.GetTypeInfo(DirectCast(parent, CastExpressionSyntax).Type, cancellationToken).Type
+            End If
+
+            If parent.IsKind(SyntaxKind.SimpleAssignmentStatement) Then
+                Dim assignment = DirectCast(parent, AssignmentStatementSyntax)
+                Return If(assignment.Right Is topExpression, semanticModel.GetTypeInfo(assignment.Left, cancellationToken).Type, Nothing)
+            End If
+
+            If TypeOf parent Is SimpleArgumentSyntax Then
+                Return GetTargetTypeForArgument(DirectCast(parent, SimpleArgumentSyntax), semanticModel, cancellationToken)
+            End If
+
+            If TypeOf parent Is ReturnStatementSyntax Then
+                Return GetTargetTypeForReturnOrYieldStatement(DirectCast(parent, StatementSyntax), isYield:=False, semanticModel, cancellationToken)
+            End If
+
+            If TypeOf parent Is YieldStatementSyntax Then
+                Return GetTargetTypeForReturnOrYieldStatement(DirectCast(parent, StatementSyntax), isYield:=True, semanticModel, cancellationToken)
+            End If
+
+            If TypeOf parent Is TernaryConditionalExpressionSyntax Then
+                Return GetTargetTypeForTernaryConditionalExpression(DirectCast(parent, TernaryConditionalExpressionSyntax), topExpression, semanticModel, cancellationToken)
+            End If
+
+            If TypeOf parent Is BinaryConditionalExpressionSyntax Then
+                ' If(x, [expression]) is converted to the type of x.
+                Dim binaryConditional = DirectCast(parent, BinaryConditionalExpressionSyntax)
+                Return If(binaryConditional.SecondExpression Is topExpression, semanticModel.GetTypeInfo(binaryConditional.FirstExpression, cancellationToken).Type, Nothing)
+            End If
+
+            If parent.IsKind(SyntaxKind.SingleLineFunctionLambdaExpression) Then
+                Return GetTargetTypeForLambdaBody(DirectCast(parent, SingleLineLambdaExpressionSyntax), topExpression, semanticModel, cancellationToken)
+            End If
+
+            Return Nothing
+        End Function
+
+        Private Function GetTargetTypeForEqualsValue(equalsValue As EqualsValueSyntax, semanticModel As SemanticModel, cancellationToken As CancellationToken) As ITypeSymbol
+            Dim declarator = TryCast(equalsValue.Parent, VariableDeclaratorSyntax)
+            If declarator IsNot Nothing Then
+                ' The type of a variable declared without an As clause is inferred from its initializer.
+                If declarator.AsClause Is Nothing OrElse declarator.Names.Count <> 1 Then
+                    Return Nothing
+                End If
+
+                Return semanticModel.GetDeclaredSymbol(declarator.Names(0), cancellationToken).GetMemberType()
+            End If
+
+            If TypeOf equalsValue.Parent Is ParameterSyntax OrElse TypeOf equalsValue.Parent Is PropertyStatementSyntax Then
+                Return semanticModel.GetDeclaredSymbol(equalsValue.Parent, cancellationToken).GetMemberType()
+            End If
+
+            Return Nothing
+        End Function
+
+        Private Function GetTargetTypeForArgument(argument As SimpleArgumentSyntax, semanticModel As SemanticModel, cancellationToken As CancellationToken) As ITypeSymbol
+            Dim tupleExpression = TryCast(argument.Parent, TupleExpressionSyntax)
+            If tupleExpression Is Nothing Then
+                Return argument.DetermineParameter(semanticModel, allowUncertainCandidates:=False, allowParamArray:=True, cancellationToken)?.Type
+            End If
+
+            Dim tupleType = TryCast(tupleExpression.GetTargetType(semanticModel, cancellationToken), INamedTypeSymbol)
+            Dim index = tupleExpression.Arguments.IndexOf(argument)
+            If tupleType Is Nothing OrElse Not tupleType.IsTupleType OrElse index >= tupleType.TupleElements.Length Then
+                Return Nothing
+            End If
+
+            Return tupleType.TupleElements(index).Type
+        End Function
+
+        Private Function GetTargetTypeForReturnOrYieldStatement(statement As StatementSyntax, isYield As Boolean, semanticModel As SemanticModel, cancellationToken As CancellationToken) As ITypeSymbol
+            For Each ancestor In statement.Ancestors()
+                If TypeOf ancestor Is LambdaExpressionSyntax Then
+                    Return semanticModel.GetSymbolInfo(ancestor, cancellationToken).Symbol.GetReturnedValueType(isYield)
+                End If
+
+                Dim methodBlock = TryCast(ancestor, MethodBlockBaseSyntax)
+                If methodBlock IsNot Nothing Then
+                    Return semanticModel.GetDeclaredSymbol(methodBlock.BlockStatement, cancellationToken).GetReturnedValueType(isYield)
+                End If
+            Next
+
+            Return Nothing
+        End Function
+
+        Private Function GetTargetTypeForTernaryConditionalExpression(
+                conditional As TernaryConditionalExpressionSyntax,
+                expression As ExpressionSyntax,
+                semanticModel As SemanticModel,
+                cancellationToken As CancellationToken) As ITypeSymbol
+
+            ' A branch is converted to the type of the other branch, if it has one, or otherwise to the target type of
+            ' the conditional expression.
+            Dim otherBranch As ExpressionSyntax
+            If conditional.WhenTrue Is expression Then
+                otherBranch = conditional.WhenFalse
+            ElseIf conditional.WhenFalse Is expression Then
+                otherBranch = conditional.WhenTrue
+            Else
+                Return Nothing
+            End If
+
+            Return If(semanticModel.GetTypeInfo(otherBranch, cancellationToken).Type, conditional.GetTargetType(semanticModel, cancellationToken))
+        End Function
+
+        Private Function GetTargetTypeForLambdaBody(
+                lambda As SingleLineLambdaExpressionSyntax,
+                body As ExpressionSyntax,
+                semanticModel As SemanticModel,
+                cancellationToken As CancellationToken) As ITypeSymbol
+
+            If lambda.Body IsNot body Then
+                Return Nothing
+            End If
+
+            Dim delegateType = TryCast(lambda.GetTargetType(semanticModel, cancellationToken), INamedTypeSymbol)
+            Dim returnType = delegateType?.DelegateInvokeMethod?.ReturnType
+            If returnType Is Nothing OrElse Not lambda.SubOrFunctionHeader.Modifiers.Any(SyntaxKind.AsyncKeyword) Then
+                Return returnType
+            End If
+
+            ' The body of an async lambda is the result of the task-like type returned by the delegate.
+            Dim taskType = TryCast(returnType, INamedTypeSymbol)
+            Return If(taskType IsNot Nothing AndAlso taskType.TypeArguments.Length = 1, taskType.TypeArguments(0), Nothing)
         End Function
     End Module
 End Namespace
