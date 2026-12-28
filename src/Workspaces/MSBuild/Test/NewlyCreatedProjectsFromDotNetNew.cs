@@ -222,17 +222,6 @@ namespace Microsoft.CodeAnalysis.MSBuild.UnitTests
 
                 var compilation = await project.GetRequiredCompilationAsync(CancellationToken.None);
                 var generatorDiagnostics = await project.GetSourceGeneratorDiagnosticsAsync(CancellationToken.None);
-                if (!generatorDiagnostics.IsEmpty)
-                {
-                    var immutableAssembly = typeof(ImmutableArray<>).Assembly;
-                    var spanAssembly = typeof(ReadOnlySpan<>).Assembly;
-                    TestOutput.WriteLine($"System.Collections.Immutable: {immutableAssembly.FullName} ({immutableAssembly.Location})");
-                    TestOutput.WriteLine($"System.ReadOnlySpan: {spanAssembly.FullName} ({spanAssembly.Location})");
-                    var asSpan = typeof(ImmutableArray<int>).GetMethod("AsSpan", Type.EmptyTypes);
-                    TestOutput.WriteLine($"ImmutableArray<T>.AsSpan() return type: {asSpan?.ReturnType.AssemblyQualifiedName ?? "<missing>"}");
-                    LogRazorAssemblyBindings();
-                }
-
                 AssertEx.Empty(generatorDiagnostics, $"The following source generator diagnostics are being reported for the template.");
                 AssertEx.Empty(analyzerLoadDiagnostics.Select(static d => $"{d.ErrorCode}: {d.Message}"));
 
@@ -254,22 +243,6 @@ namespace Microsoft.CodeAnalysis.MSBuild.UnitTests
                     .Where(diagnostic => !ignoredDiagnostics.Contains(diagnostic.Id));
 
                 AssertEx.Empty(filteredDiagnostics, $"The following compiler diagnostics are being reported for the template.");
-            }
-        }
-
-        private void LogRazorAssemblyBindings()
-        {
-            foreach (var assembly in AppDomain.CurrentDomain.GetAssemblies())
-            {
-                try
-                {
-                    if (assembly.GetName().Name is "System.Memory" or "System.Collections.Immutable")
-                        TestOutput.WriteLine($"Loaded dependency: {assembly.FullName} ({assembly.Location})");
-                }
-                catch (Exception ex)
-                {
-                    TestOutput.WriteLine($"Loaded dependency location unavailable: {assembly.FullName}: {ex.Message}");
-                }
             }
         }
 
