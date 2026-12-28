@@ -221,7 +221,18 @@ namespace Microsoft.CodeAnalysis.MSBuild.UnitTests
                 AssertEx.Empty(workspace.Diagnostics, $"The following workspace diagnostics are being reported for the template.");
 
                 var compilation = await project.GetRequiredCompilationAsync(CancellationToken.None);
-                AssertEx.Empty(await project.GetSourceGeneratorDiagnosticsAsync(CancellationToken.None), $"The following source generator diagnostics are being reported for the template.");
+                var generatorDiagnostics = await project.GetSourceGeneratorDiagnosticsAsync(CancellationToken.None);
+                if (!generatorDiagnostics.IsEmpty)
+                {
+                    var immutableAssembly = typeof(ImmutableArray<>).Assembly;
+                    var spanAssembly = typeof(ReadOnlySpan<>).Assembly;
+                    TestOutput.WriteLine($"System.Collections.Immutable: {immutableAssembly.FullName} ({immutableAssembly.Location})");
+                    TestOutput.WriteLine($"System.ReadOnlySpan: {spanAssembly.FullName} ({spanAssembly.Location})");
+                    var asSpan = typeof(ImmutableArray<int>).GetMethod("AsSpan", Type.EmptyTypes);
+                    TestOutput.WriteLine($"ImmutableArray<T>.AsSpan() return type: {asSpan?.ReturnType.AssemblyQualifiedName ?? "<missing>"}");
+                }
+
+                AssertEx.Empty(generatorDiagnostics, $"The following source generator diagnostics are being reported for the template.");
                 AssertEx.Empty(analyzerLoadDiagnostics.Select(static d => $"{d.ErrorCode}: {d.Message}"));
 
                 // Unnecessary using directives are reported with a severity of Hidden
