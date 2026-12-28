@@ -6,8 +6,7 @@
       '$(TargetOS)' != 'haiku' and
       '$(TargetOS)' != 'illumos' and
       '$(TargetOS)' != 'netbsd' and
-      '$(TargetOS)' != 'solaris' and
-      '$(TargetOS)' != 'openharmony'
+      '$(TargetOS)' != 'solaris'
     ">true</_NativeAotSupportedOS>
 
     <!-- Reject unsupported architectures via RID suffix match -->
