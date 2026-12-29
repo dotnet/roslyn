@@ -41,7 +41,15 @@ internal static class Program
         logger.LogInformation($"BuildHost Runtime Version: {System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription}");
 
         var pipeServer = NamedPipeUtil.CreateServer(pipeName, PipeDirection.InOut);
-        await pipeServer.WaitForConnectionAsync().ConfigureAwait(false);
+        var connected = await BuildHostConnection.WaitForConnectionAsync(
+            pipeServer.WaitForConnectionAsync(),
+            BuildHostConnection.ConnectionTimeout).ConfigureAwait(false);
+        if (!connected)
+        {
+            logger.LogCritical("Timed out waiting for the parent process to connect.");
+            pipeServer.Dispose();
+            return -1;
+        }
 
         RpcServer server;
         AbstractBuildHost buildHost;
