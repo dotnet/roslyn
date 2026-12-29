@@ -2517,6 +2517,10 @@ namespace Microsoft.CodeAnalysis.CSharp
 
         WRN_UninitializedNonNullableEvent = 9404,
 
+        ERR_UnionCaseOptionalOrDefaultValueAttributes = 9405,
+        ERR_UnionCaseForbiddenAttribute = 9406,
+        ERR_RecordPrintMembersRefStructProperty = 9407,
+
         // Note: you will need to do the following after adding errors:
         //  1) Update ErrorFacts.IsBuildOnlyDiagnostic (src/Compilers/CSharp/Portable/Errors/ErrorFacts.cs)
         //  2) Add message to CSharpResources.resx

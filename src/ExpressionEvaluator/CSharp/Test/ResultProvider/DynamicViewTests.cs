@@ -18,6 +18,7 @@ namespace Microsoft.CodeAnalysis.CSharp.ExpressionEvaluator.UnitTests
 {
     public class DynamicViewTests : CSharpResultProviderTestBase
     {
+        [WorkItem("https://devdiv.visualstudio.com/DevDiv/_workitems/edit/3085012")]
         [Fact]
         public void MultipleMembers()
         {
@@ -36,10 +37,14 @@ namespace Microsoft.CodeAnalysis.CSharp.ExpressionEvaluator.UnitTests
             var dynamicView = GetChildren(result).Last();
             Verify(dynamicView,
                 EvalResult(Resources.DynamicView, Resources.DynamicViewValueWarning, "", "o, dynamic", DkmEvaluationResultFlags.Expandable | DkmEvaluationResultFlags.ReadOnly));
-            Verify(GetChildren(dynamicView),
+            Assert.Equal(DkmEvaluationResultGroupKind.None, result.GroupKind);
+            Assert.Equal(DkmEvaluationResultGroupKind.DynamicView, dynamicView.GroupKind);
+            var dynamicMembers = GetChildren(dynamicView);
+            Verify(dynamicMembers,
                 EvalResult("NumForks", "2", "System.Int32", "new Microsoft.CSharp.RuntimeBinder.DynamicMetaObjectProviderDebugView(o).Items[0]", DkmEvaluationResultFlags.ReadOnly),
                 EvalResult("Philosophers", "{object[3]}", "System.Object[]", "new Microsoft.CSharp.RuntimeBinder.DynamicMetaObjectProviderDebugView(o).Items[1]", DkmEvaluationResultFlags.ReadOnly),
                 EvalResult("WhatsForDinner", "\"Crab Cakes\"", "System.String", "new Microsoft.CSharp.RuntimeBinder.DynamicMetaObjectProviderDebugView(o).Items[2]", DkmEvaluationResultFlags.ReadOnly));
+            Assert.All(dynamicMembers, member => Assert.Equal(DkmEvaluationResultGroupKind.None, member.GroupKind));
         }
 
         [Fact]
@@ -274,6 +279,7 @@ namespace Microsoft.CodeAnalysis.CSharp.ExpressionEvaluator.UnitTests
                 EvalResult("HResult", "-2147467263", "int", "((System.Exception)new Microsoft.CSharp.RuntimeBinder.DynamicMetaObjectProviderDebugView(o).Items).HResult", category: DkmEvaluationResultCategory.Property, access: DkmEvaluationResultAccessType.Public));
         }
 
+        [WorkItem("https://devdiv.visualstudio.com/DevDiv/_workitems/edit/3085012")]
         [Fact]
         public void DynamicFormatSpecifier()
         {
@@ -288,10 +294,14 @@ namespace Microsoft.CodeAnalysis.CSharp.ExpressionEvaluator.UnitTests
             var result = FormatResult(expression, fullName, value, inspectionContext: CreateDkmInspectionContext(DkmEvaluationFlags.DynamicView));
             Verify(result,
                 EvalResult(expression, Resources.DynamicViewValueWarning, "", fullName, DkmEvaluationResultFlags.Expandable | DkmEvaluationResultFlags.ReadOnly));
-            Verify(GetChildren(result),
+            Assert.Equal(DkmEvaluationResultGroupKind.None, result.GroupKind);
+            var children = GetChildren(result);
+            Verify(children,
                 EvalResult("Answer", "42", "System.Int32", "new Microsoft.CSharp.RuntimeBinder.DynamicMetaObjectProviderDebugView(o).Items[0]", DkmEvaluationResultFlags.ReadOnly));
+            Assert.All(children, child => Assert.Equal(DkmEvaluationResultGroupKind.None, child.GroupKind));
         }
 
+        [WorkItem("https://devdiv.visualstudio.com/DevDiv/_workitems/edit/3085012")]
         [Fact]
         public void DynamicFormatSpecifierError()
         {
@@ -304,6 +314,7 @@ namespace Microsoft.CodeAnalysis.CSharp.ExpressionEvaluator.UnitTests
             var result = FormatResult(expression, expression + ",dynamic", value, inspectionContext: CreateDkmInspectionContext(DkmEvaluationFlags.DynamicView));
             Verify(result,
                 EvalFailedResult(expression, Resources.DynamicViewNotDynamic));
+            Assert.Equal(DkmEvaluationResultGroupKind.None, result.GroupKind);
         }
     }
 }

@@ -2820,14 +2820,14 @@ public sealed class SolutionTests : TestBase
         await ValidateSolutionAndCompilationsAsync(solution);
     }
 
-    [Fact]
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/71384")]
     public async Task AddTwoDocumentsForTwoProjects()
     {
         var projectId1 = ProjectId.CreateNewId();
         var projectId2 = ProjectId.CreateNewId();
 
-        var documentInfo1 = DocumentInfo.Create(DocumentId.CreateNewId(projectId1), "file1.cs");
-        var documentInfo2 = DocumentInfo.Create(DocumentId.CreateNewId(projectId2), "file2.cs");
+        var documentInfo1 = DocumentInfo.Create(DocumentId.CreateNewId(projectId1), "file1.cs", filePath: "file1.cs");
+        var documentInfo2 = DocumentInfo.Create(DocumentId.CreateNewId(projectId2), "file2.cs", filePath: "file2.cs");
 
         using var workspace = CreateWorkspace();
         var solution = workspace.CurrentSolution
@@ -2843,6 +2843,9 @@ public sealed class SolutionTests : TestBase
 
         Assert.NotSame(document1, document2);
         Assert.NotSame(document1.Project, document2.Project);
+
+        AssertEx.Equal([documentInfo1.Id], solution.GetDocumentIdsWithFilePath(documentInfo1.FilePath));
+        AssertEx.Equal([documentInfo2.Id], solution.GetDocumentIdsWithFilePath(documentInfo2.FilePath));
 
         await ValidateSolutionAndCompilationsAsync(solution);
     }
@@ -2998,26 +3001,31 @@ public sealed class SolutionTests : TestBase
         }
     }
 
-    [Fact]
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/71384")]
     public void RemoveTwoDocumentsFromDifferentProjects()
     {
         var projectId1 = ProjectId.CreateNewId();
         var projectId2 = ProjectId.CreateNewId();
 
-        var documentInfo1 = DocumentInfo.Create(DocumentId.CreateNewId(projectId1), "file1.cs");
-        var documentInfo2 = DocumentInfo.Create(DocumentId.CreateNewId(projectId2), "file2.cs");
+        var documentInfo1 = DocumentInfo.Create(DocumentId.CreateNewId(projectId1), "file1.cs", filePath: "file1.cs");
+        var documentInfo2 = DocumentInfo.Create(DocumentId.CreateNewId(projectId2), "file2.cs", filePath: "file2.cs");
 
         using var workspace = CreateWorkspace();
         var solution = workspace.CurrentSolution
                         .AddProject(projectId1, "project1", "project1.dll", LanguageNames.CSharp)
                         .AddProject(projectId2, "project2", "project2.dll", LanguageNames.CSharp)
-                        .AddDocuments(ImmutableArray.Create(documentInfo1, documentInfo2));
+                        .AddDocument(documentInfo1)
+                        .AddDocument(documentInfo2);
 
         Assert.All(solution.Projects, p => Assert.Single(p.Documents));
+        AssertEx.Equal([documentInfo1.Id], solution.GetDocumentIdsWithFilePath(documentInfo1.FilePath));
+        AssertEx.Equal([documentInfo2.Id], solution.GetDocumentIdsWithFilePath(documentInfo2.FilePath));
 
         solution = solution.RemoveDocuments(ImmutableArray.Create(documentInfo1.Id, documentInfo2.Id));
 
         Assert.All(solution.Projects, p => Assert.Empty(p.Documents));
+        Assert.Empty(solution.GetDocumentIdsWithFilePath(documentInfo1.FilePath));
+        Assert.Empty(solution.GetDocumentIdsWithFilePath(documentInfo2.FilePath));
     }
 
     [Fact]

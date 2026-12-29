@@ -80,6 +80,11 @@ namespace Microsoft.CodeAnalysis.CodeGen
         // Used when emitting an update to a method body during EnC.
         private readonly VariableSlotAllocator? _slotAllocator;
 
+        /// <summary>
+        /// If set, <see cref="FreeSlot"/> adds slots to this builder instead of making them available for reuse.
+        /// </summary>
+        internal ArrayBuilder<LocalDefinition>? DeferredFreeSlots;
+
         public LocalSlotManager(VariableSlotAllocator? slotAllocator)
         {
             _slotAllocator = slotAllocator;
@@ -256,7 +261,14 @@ namespace Microsoft.CodeAnalysis.CodeGen
 
             if (_nonReusableLocals?.Remove(slot) != true)
             {
-                FreeSlots.Push(new LocalSignature(slot.Type, slot.Constraints), slot);
+                if (DeferredFreeSlots != null)
+                {
+                    DeferredFreeSlots.Add(slot);
+                }
+                else
+                {
+                    FreeSlots.Push(new LocalSignature(slot.Type, slot.Constraints), slot);
+                }
             }
         }
 

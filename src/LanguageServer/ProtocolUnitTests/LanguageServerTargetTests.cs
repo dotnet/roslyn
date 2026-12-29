@@ -14,7 +14,6 @@ using Roslyn.LanguageServer.Protocol;
 using Roslyn.Test.Utilities;
 using StreamJsonRpc;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace Microsoft.CodeAnalysis.LanguageServer.UnitTests;
 
@@ -74,19 +73,6 @@ public sealed class LanguageServerTargetTests : AbstractLanguageServerProtocolTe
         server.GetServerAccessor().GetServerRpc().Dispose();
         await server.AssertServerShuttingDownAsync().ConfigureAwait(false);
         Assert.True(server.GetServerAccessor().GetServerRpc().IsDisposed);
-    }
-
-    [Theory, CombinatorialData]
-    public async Task LanguageServerDisposeAwaitsJsonRpcCompletion(bool mutatingLspWorkspace)
-    {
-        var server = await CreateTestLspServerAsync("", mutatingLspWorkspace);
-        var serverCompletion = server.GetServerAccessor().GetServerRpc().Completion;
-        var clientCompletion = server.GetClientRpcCompletionTask();
-
-        await server.DisposeAsync();
-
-        Assert.True(serverCompletion.IsCompleted);
-        Assert.True(clientCompletion.IsCompleted);
     }
 
     [Theory, CombinatorialData]

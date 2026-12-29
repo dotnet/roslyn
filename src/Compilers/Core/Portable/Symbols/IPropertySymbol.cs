@@ -129,6 +129,15 @@ namespace Microsoft.CodeAnalysis
         bool IsPartialDefinition { get; }
 
         /// <summary>
+        /// The primary constructor parameter that caused this property to be generated.  Otherwise returns null.
+        /// </summary>
+        /// <remarks>
+        /// The set of possible associated symbols might be expanded in the future to reflect changes in the languages.
+        /// The association is not stored in metadata, so a property loaded from metadata returns null.
+        /// </remarks>
+        ISymbol? AssociatedSymbol { get; }
+
+        /// <summary>
         /// If this is an extension property that can be applied to a receiver of the given type,
         /// returns the property symbol in the substituted extension for that receiver type. Otherwise, returns null.
         /// </summary>

@@ -9,6 +9,7 @@ using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -5024,7 +5025,11 @@ namespace Microsoft.CodeAnalysis.CSharp
                 writeValue(CompilationOptionNames.Define, string.Join(",", preprocessorSymbols));
             }
 
-            // https://github.com/dotnet/roslyn/issues/82546: serialize MemorySafetyRulesVersion here when it's no longer experimental
+            var memorySafetyRulesVersion = SourceModule.MemorySafetyRulesVersion;
+            if (memorySafetyRulesVersion != MemorySafetyRulesVersion.Version1)
+            {
+                writeValue(CompilationOptionNames.MemorySafetyRulesVersion, ((int)memorySafetyRulesVersion).ToString(CultureInfo.InvariantCulture));
+            }
 
             void writeValue(string key, string value)
             {

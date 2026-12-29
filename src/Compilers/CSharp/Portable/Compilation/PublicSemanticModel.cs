@@ -2,6 +2,7 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for more information.
 
+using System.Diagnostics;
 using Microsoft.CodeAnalysis.CSharp.Symbols;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
@@ -33,19 +34,44 @@ namespace Microsoft.CodeAnalysis.CSharp
 
             Symbol? getAttributeTarget(SyntaxNode? targetSyntax)
             {
-                return targetSyntax switch
+                switch (targetSyntax)
                 {
-                    BaseMethodDeclarationSyntax or
-                        LocalFunctionStatementSyntax or
-                        ParameterSyntax or
-                        TypeParameterSyntax or
-                        IndexerDeclarationSyntax or
-                        AccessorDeclarationSyntax or
-                        DelegateDeclarationSyntax => GetDeclaredSymbolForNode(targetSyntax).GetSymbol(),
-                    AnonymousFunctionExpressionSyntax anonymousFunction => GetSymbolInfo(anonymousFunction).Symbol.GetSymbol(),
-                    _ => null
-                };
+                    case BaseMethodDeclarationSyntax:
+                    case LocalFunctionStatementSyntax:
+                    case TypeParameterSyntax:
+                    case IndexerDeclarationSyntax:
+                    case AccessorDeclarationSyntax:
+                    case DelegateDeclarationSyntax:
+                        return GetDeclaredSymbolForNode(targetSyntax).GetSymbol();
+                    case ParameterSyntax parameterSyntax:
+                        return GetDeclaredSymbolForNode(parameterSyntax).GetSymbol() ?? TryGetCorrespondingSynthesizedUnionCtorParameter(this, parameterSyntax);
+                    case AnonymousFunctionExpressionSyntax anonymousFunction:
+                        return GetSymbolInfo(anonymousFunction).Symbol.GetSymbol();
+                    default:
+                        return null;
+                }
             }
+        }
+
+        protected static Symbol? TryGetCorrespondingSynthesizedUnionCtorParameter(PublicSemanticModel model, ParameterSyntax parameterSyntax)
+        {
+            if (parameterSyntax.Parent is ParameterListSyntax parameterList &&
+                parameterList.Parent is UnionDeclarationSyntax unionDeclaration &&
+                unionDeclaration.ParameterList == parameterList &&
+                model.GetDeclaredSymbolForNode(unionDeclaration).GetSymbol() is NamedTypeSymbol { IsUnionType: true } unionType)
+            {
+                foreach (var ctor in unionType.InstanceConstructors)
+                {
+                    if (ctor is SynthesizedUnionCtor synthesized &&
+                        synthesized.SyntaxNode == parameterSyntax)
+                    {
+                        Debug.Assert(synthesized.Parameters.Length == 1);
+                        return synthesized.Parameters[0];
+                    }
+                }
+            }
+
+            return null;
         }
 
         internal sealed override SemanticModel ContainingPublicModelOrSelf => this;

@@ -323,6 +323,7 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
 #nullable enable
         internal virtual PropertySymbol? PartialImplementationPart => null;
         internal virtual PropertySymbol? PartialDefinitionPart => null;
+        internal abstract Symbol? AssociatedSymbol { get; }
 
         IPropertySymbolInternal? IPropertySymbolInternal.PartialImplementationPart => PartialImplementationPart;
         IPropertySymbolInternal? IPropertySymbolInternal.PartialDefinitionPart => PartialDefinitionPart;

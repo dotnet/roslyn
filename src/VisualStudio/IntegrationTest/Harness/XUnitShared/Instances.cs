@@ -12,7 +12,6 @@ namespace Xunit
         /// This test method is manually injected into the discovery results to support easy launching and/or debugging
         /// of Visual Studio instances.
         /// </summary>
-        /// <seealso cref="IdeInstanceTestCase"/>
         [Fact]
         public void VisualStudio()
         {

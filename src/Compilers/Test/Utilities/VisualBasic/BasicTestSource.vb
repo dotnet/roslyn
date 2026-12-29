@@ -2,6 +2,7 @@
 ' The .NET Foundation licenses this file to you under the MIT license.
 ' See the LICENSE file in the project root for more information.
 
+Imports System.Diagnostics.CodeAnalysis
 Imports System.Text
 Imports Microsoft.CodeAnalysis.Text
 
@@ -13,7 +14,7 @@ Public Structure BasicTestSource
         Me.Value = value
     End Sub
 
-    Public Shared Function Parse(text As String,
+    Public Shared Function Parse(<StringSyntax(LanguageNames.VisualBasic)> text As String,
                                  Optional path As String = "",
                                  Optional options As VisualBasicParseOptions = Nothing,
                                  Optional encoding As Encoding = Nothing,

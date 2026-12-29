@@ -6,6 +6,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Linq;
 using System.Reflection.PortableExecutable;
@@ -239,7 +240,7 @@ namespace Microsoft.CodeAnalysis.Test.Utilities
         #region Compilation Creation Helpers
 
         protected CSharp.CSharpCompilation CreateCSharpCompilation(
-            XCData code,
+            [StringSyntax(LanguageNames.CSharp)] XCData code,
             CSharp.CSharpParseOptions? parseOptions = null,
             CSharp.CSharpCompilationOptions? compilationOptions = null,
             string? assemblyName = null,
@@ -250,7 +251,7 @@ namespace Microsoft.CodeAnalysis.Test.Utilities
 
         protected CSharp.CSharpCompilation CreateCSharpCompilation(
             string? assemblyName,
-            XCData code,
+            [StringSyntax(LanguageNames.CSharp)] XCData code,
             CSharp.CSharpParseOptions? parseOptions = null,
             CSharp.CSharpCompilationOptions? compilationOptions = null,
             IEnumerable<MetadataReference>? referencedAssemblies = null,
@@ -266,7 +267,7 @@ namespace Microsoft.CodeAnalysis.Test.Utilities
         }
 
         protected VisualBasic.VisualBasicCompilation CreateVisualBasicCompilation(
-            XCData code,
+            [StringSyntax(LanguageNames.VisualBasic)] XCData code,
             VisualBasic.VisualBasicParseOptions? parseOptions = null,
             VisualBasic.VisualBasicCompilationOptions? compilationOptions = null,
             string? assemblyName = null,
@@ -277,7 +278,7 @@ namespace Microsoft.CodeAnalysis.Test.Utilities
 
         protected VisualBasic.VisualBasicCompilation CreateVisualBasicCompilation(
             string? assemblyName,
-            XCData code,
+            [StringSyntax(LanguageNames.VisualBasic)] XCData code,
             VisualBasic.VisualBasicParseOptions? parseOptions = null,
             VisualBasic.VisualBasicCompilationOptions? compilationOptions = null,
             IEnumerable<MetadataReference>? referencedAssemblies = null,
@@ -293,7 +294,7 @@ namespace Microsoft.CodeAnalysis.Test.Utilities
         }
 
         protected CSharp.CSharpCompilation CreateCSharpCompilation(
-            string code,
+            [StringSyntax(LanguageNames.CSharp)] string code,
             CSharp.CSharpParseOptions? parseOptions = null,
             CSharp.CSharpCompilationOptions? compilationOptions = null,
             string? assemblyName = null,
@@ -304,7 +305,7 @@ namespace Microsoft.CodeAnalysis.Test.Utilities
 
         protected CSharp.CSharpCompilation CreateCSharpCompilation(
             string? assemblyName,
-            string code,
+            [StringSyntax(LanguageNames.CSharp)] string code,
             CSharp.CSharpParseOptions? parseOptions = null,
             CSharp.CSharpCompilationOptions? compilationOptions = null,
             IEnumerable<MetadataReference>? referencedAssemblies = null,
@@ -315,7 +316,7 @@ namespace Microsoft.CodeAnalysis.Test.Utilities
 
         protected CSharp.CSharpCompilation CreateCSharpCompilation(
             AssemblyIdentity assemblyIdentity,
-            string code,
+            [StringSyntax(LanguageNames.CSharp)] string code,
             CSharp.CSharpParseOptions? parseOptions = null,
             CSharp.CSharpCompilationOptions? compilationOptions = null,
             IEnumerable<MetadataReference>? referencedAssemblies = null,
@@ -327,7 +328,7 @@ namespace Microsoft.CodeAnalysis.Test.Utilities
         private CSharp.CSharpCompilation CreateCSharpCompilation(
             string? assemblyName,
             AssemblyIdentity? assemblyIdentity,
-            string code,
+            [StringSyntax(LanguageNames.CSharp)] string code,
             CSharp.CSharpParseOptions? parseOptions,
             CSharp.CSharpCompilationOptions? compilationOptions,
             IEnumerable<MetadataReference>? referencedAssemblies,
@@ -379,7 +380,7 @@ namespace Microsoft.CodeAnalysis.Test.Utilities
         }
 
         protected VisualBasic.VisualBasicCompilation CreateVisualBasicCompilation(
-            string code,
+            [StringSyntax(LanguageNames.VisualBasic)] string code,
             VisualBasic.VisualBasicParseOptions? parseOptions = null,
             VisualBasic.VisualBasicCompilationOptions? compilationOptions = null,
             string? assemblyName = null,
@@ -389,7 +390,7 @@ namespace Microsoft.CodeAnalysis.Test.Utilities
         }
 
         protected VisualBasic.VisualBasicCompilation CreateVisualBasicCompilation(
-            string[] files,
+            [StringSyntax(LanguageNames.VisualBasic)] string[] files,
             VisualBasic.VisualBasicParseOptions? parseOptions = null,
             VisualBasic.VisualBasicCompilationOptions? compilationOptions = null,
             string? assemblyName = null,
@@ -400,7 +401,7 @@ namespace Microsoft.CodeAnalysis.Test.Utilities
 
         protected VisualBasic.VisualBasicCompilation CreateVisualBasicCompilation(
             string? assemblyName,
-            string code,
+            [StringSyntax(LanguageNames.VisualBasic)] string code,
             VisualBasic.VisualBasicParseOptions? parseOptions = null,
             VisualBasic.VisualBasicCompilationOptions? compilationOptions = null,
             IEnumerable<MetadataReference>? referencedAssemblies = null,
@@ -411,7 +412,7 @@ namespace Microsoft.CodeAnalysis.Test.Utilities
 
         protected VisualBasic.VisualBasicCompilation CreateVisualBasicCompilation(
             string? assemblyName,
-            string[] files,
+            [StringSyntax(LanguageNames.VisualBasic)] string[] files,
             VisualBasic.VisualBasicParseOptions? parseOptions = null,
             VisualBasic.VisualBasicCompilationOptions? compilationOptions = null,
             IEnumerable<MetadataReference>? referencedAssemblies = null,

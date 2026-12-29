@@ -5977,7 +5977,9 @@ parse_member_name:;
 
         private bool IsPossibleEnumMemberDeclaration()
         {
-            return this.CurrentToken.Kind == SyntaxKind.OpenBracketToken || this.IsTrueIdentifier();
+            // Only claim `[` if it can actually start an attribute list.  Otherwise (e.g. `[0]`), ParseEnumMemberDeclaration
+            // would consume nothing and the member list would fail to make progress.
+            return this.IsPossibleAttributeDeclaration() || this.IsTrueIdentifier();
         }
 
         private bool IsDotOrColonColon()

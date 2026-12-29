@@ -4808,7 +4808,8 @@ namespace Microsoft.CodeAnalysis.CSharp
 
                 Debug.Assert(GetTypeOrReturnTypeWithAnnotations(symbol).HasType);
 
-                var type = ApplyLValueAnnotations(GetTypeOrReturnTypeWithAnnotations(symbol), GetObjectInitializerMemberLValueAnnotations(symbol));
+                var leftAnnotations = GetObjectInitializerMemberLValueAnnotations(symbol);
+                var type = ApplyLValueAnnotations(GetTypeOrReturnTypeWithAnnotations(symbol), leftAnnotations);
 
                 (TypeWithState resultType, conversionCompletion) =
                     conversionCompletion is not null ?
@@ -4823,6 +4824,8 @@ namespace Microsoft.CodeAnalysis.CSharp
                 }
 
                 Debug.Assert(conversionCompletion is null);
+
+                CheckDisallowedNullAssignment(resultType, leftAnnotations, node.Right.Syntax);
 
                 int slot = getOrCreateSlot(containingSlot, symbol);
                 TrackNullableStateForAssignment(node.Right, type, slot, resultType, MakeSlot(node.Right));
@@ -8818,7 +8821,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                 definition,
                 arguments.Length,
                 argsToParamsOpt,
-                refKinds,
+                new ArgumentsInfo<RefKind>(refKinds),
                 isMethodGroupConversion: false,
                 // https://github.com/dotnet/roslyn/issues/27961 `allowRefOmittedArguments` should be
                 // false for constructors and several other cases (see Binder use). Should we

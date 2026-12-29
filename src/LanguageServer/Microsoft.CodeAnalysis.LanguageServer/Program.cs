@@ -220,7 +220,9 @@ static async Task<int> RunAsync(ServerConfiguration serverConfiguration, Cancell
         }
 
         logger.LogInformation("Language server initialized");
-        RoslynLog.Logger.Log(RoslynLog.FunctionId.VSCode_LanguageServer_Started, logLevel: RoslynLog.LogLevel.Information);
+        RoslynLog.Logger.Log(
+            RoslynLog.FunctionId.VSCode_LanguageServer_Started,
+            RoslynLog.KeyValueLogMessage.Create(static m => m["RuntimeVersion"] = RuntimeInformation.FrameworkDescription));
 
         try
         {

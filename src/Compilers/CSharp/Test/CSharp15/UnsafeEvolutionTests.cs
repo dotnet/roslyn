@@ -5596,7 +5596,7 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
     }
 
     [Fact]
-    public void UnsafeExpression_MethodGroupInvocation()
+    public void UnsafeExpression_MethodGroupInvocation_01()
     {
         var source = """
             class C
@@ -5611,7 +5611,62 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
     }
 
     [Fact]
-    public void UnsafeExpression_MethodGroupInvocation_UnsafeMember()
+    [WorkItem("https://github.com/dotnet/roslyn/issues/86920")]
+    public void UnsafeExpression_MethodGroupInvocation_02()
+    {
+        var source = @"
+namespace N
+{
+    static class Extensions
+    {
+        public static void Ext(this C c)
+        {
+            System.Console.WriteLine(""Ext"");
+        }
+    }
+
+    class C
+    {
+        void M()
+        {
+            unsafe(this.Ext)();
+        }
+
+        static void Main()
+        {
+            new C().M();
+        }
+    }
+}
+";
+        var comp = CreateCompilation(source, options: TestOptions.UnsafeReleaseExe);
+        CompileAndVerify(comp, expectedOutput: "Ext").VerifyDiagnostics();
+    }
+
+    [Fact]
+    [WorkItem("https://github.com/dotnet/roslyn/issues/86920")]
+    public void UnsafeExpression_MethodGroupInvocation_03()
+    {
+        var source = @"
+class C
+{
+    int M() => 0;
+    void Test()
+    {
+        _ = unsafe(M)(1);
+    }
+}
+";
+        var comp = CreateCompilation(source, options: TestOptions.UnsafeReleaseDll);
+        comp.VerifyDiagnostics(
+            // (7,13): error CS1501: No overload for method 'M' takes 1 arguments
+            //         _ = unsafe(M)(1);
+            Diagnostic(ErrorCode.ERR_BadArgCount, "unsafe(M)").WithArguments("M", "1").WithLocation(7, 13)
+            );
+    }
+
+    [Fact]
+    public void UnsafeExpression_MethodGroupInvocation_04_UnsafeMember()
     {
         var source = """
             class C

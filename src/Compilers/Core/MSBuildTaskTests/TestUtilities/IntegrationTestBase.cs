@@ -14,7 +14,6 @@ using Microsoft.CodeAnalysis.Test.Utilities;
 using Roslyn.Test.Utilities;
 using Roslyn.Utilities;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace Microsoft.CodeAnalysis.BuildTasks.UnitTests;
 
@@ -237,6 +236,7 @@ public abstract class IntegrationTestBase : TestBase
         }
 
         var sharedCompilationId = Guid.NewGuid().ToString();
+        var compilerServerLogPath = Path.Combine(_tempDirectory.Path, "compiler-server.log");
         ProcessResult? result;
 
         try
@@ -259,7 +259,8 @@ public abstract class IntegrationTestBase : TestBase
                             </PropertyGroup>
                         </Project>
                         """ },
-                });
+                },
+                [new("RoslynCommandLineLogFile", compilerServerLogPath)]);
         }
         finally
         {
@@ -280,6 +281,15 @@ public abstract class IntegrationTestBase : TestBase
 
         Assert.Equal(0, result.ExitCode);
         Assert.Contains(useSharedCompilation ? "server processed compilation" : "using command line tool by design", result.Output);
+        if (useSharedCompilation)
+        {
+            var compilerServerLog = File.ReadAllText(compilerServerLogPath);
+            Assert.Contains("CommandLine = '", compilerServerLog);
+            Assert.Contains("BuildResponseFile = '", compilerServerLog);
+            Assert.DoesNotContain("CommandLine = '", result.Output);
+            Assert.DoesNotContain("BuildResponseFile = '", result.Output);
+        }
+
         Assert.Equal(ManagedToolTask.IsBuiltinToolRunningOnCoreClr, result.Output.Contains("Setting DOTNET_ROOT to"));
 
         if (useAppHost)
@@ -315,6 +325,7 @@ public abstract class IntegrationTestBase : TestBase
         }
 
         var sharedCompilationId = Guid.NewGuid().ToString();
+        var compilerServerLogPath = Path.Combine(_tempDirectory.Path, "compiler-server.log");
         ProcessResult? result;
 
         try
@@ -341,7 +352,8 @@ public abstract class IntegrationTestBase : TestBase
                             </PropertyGroup>
                         </Project>
                         """ },
-                });
+                },
+                [new("RoslynCommandLineLogFile", compilerServerLogPath)]);
         }
         finally
         {
@@ -362,6 +374,15 @@ public abstract class IntegrationTestBase : TestBase
 
         Assert.Equal(0, result.ExitCode);
         Assert.Contains(useSharedCompilation ? "server processed compilation" : "using command line tool by design", result.Output);
+        if (useSharedCompilation)
+        {
+            var compilerServerLog = File.ReadAllText(compilerServerLogPath);
+            Assert.Contains("CommandLine = '", compilerServerLog);
+            Assert.Contains("BuildResponseFile = '", compilerServerLog);
+            Assert.DoesNotContain("CommandLine = '", result.Output);
+            Assert.DoesNotContain("BuildResponseFile = '", result.Output);
+        }
+
         Assert.Equal(ManagedToolTask.IsBuiltinToolRunningOnCoreClr, result.Output.Contains("Setting DOTNET_ROOT to"));
 
         if (useAppHost)
@@ -379,7 +400,7 @@ public abstract class IntegrationTestBase : TestBase
     [Theory, CombinatorialData, WorkItem("https://github.com/dotnet/roslyn/issues/79907")]
     public async Task StdLib_Csc(bool useSharedCompilation, bool disableSdkPath, bool noConfig)
     {
-        if (_msbuildExecutable == null) return;
+        Assert.SkipWhen(_msbuildExecutable == null, "Could not locate MSBuild.");
 
         var sharedCompilationId = Guid.NewGuid().ToString();
         var result = RunCommandLineCompiler(
@@ -438,7 +459,7 @@ public abstract class IntegrationTestBase : TestBase
     [Theory, CombinatorialData, WorkItem("https://github.com/dotnet/roslyn/issues/79907")]
     public async Task StdLib_Vbc(bool useSharedCompilation, bool disableSdkPath, bool noConfig)
     {
-        if (_msbuildExecutable == null) return;
+        Assert.SkipWhen(_msbuildExecutable == null, "Could not locate MSBuild.");
 
         var sharedCompilationId = Guid.NewGuid().ToString();
         var result = RunCommandLineCompiler(
@@ -500,7 +521,7 @@ public abstract class IntegrationTestBase : TestBase
     [Theory, CombinatorialData]
     public async Task CustomRsp_Csc(bool includeCustomRsp, bool useSharedCompilation, bool noConfig)
     {
-        if (_msbuildExecutable == null) return;
+        Assert.SkipWhen(_msbuildExecutable == null, "Could not locate MSBuild.");
 
         var sharedCompilationId = Guid.NewGuid().ToString();
         var result = RunCommandLineCompiler(
@@ -550,7 +571,7 @@ public abstract class IntegrationTestBase : TestBase
     [Theory, CombinatorialData]
     public async Task CustomRsp_Vbc(bool includeCustomRsp, bool useSharedCompilation, bool noConfig)
     {
-        if (_msbuildExecutable == null) return;
+        Assert.SkipWhen(_msbuildExecutable == null, "Could not locate MSBuild.");
 
         var sharedCompilationId = Guid.NewGuid().ToString();
         var result = RunCommandLineCompiler(

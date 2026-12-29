@@ -712,13 +712,11 @@ Namespace Microsoft.CodeAnalysis.VisualBasic
         ''' </summary>
         FinallyBlock = 188                        ' FinallyBlockSyntax
         ''' <summary>
-        ''' Represents the Try part of a Try...Catch...Finally...End Try. This
-        ''' statement is always the Begin of a TryPart.
+        ''' Represents the Try statement that opens a TryBlock.
         ''' </summary>
         TryStatement = 189                       ' TryStatementSyntax : StatementSyntax
         ''' <summary>
-        ''' Represents the Catch part of a Try...Catch...Finally...End Try. This
-        ''' statement is always the Begin of a CatchPart.
+        ''' Represents the Catch statement that opens a CatchBlock.
         ''' </summary>
         CatchStatement = 190                     ' CatchStatementSyntax : StatementSyntax
         ''' <summary>
@@ -726,8 +724,7 @@ Namespace Microsoft.CodeAnalysis.VisualBasic
         ''' </summary>
         CatchFilterClause = 191                  ' CatchFilterClauseSyntax
         ''' <summary>
-        ''' Represents the Finally part of a Try...Catch...Finally...End Try. This
-        ''' statement is always the Begin of a FinallyPart.
+        ''' Represents the Finally statement that opens a FinallyBlock.
         ''' </summary>
         FinallyStatement = 194                   ' FinallyStatementSyntax : StatementSyntax
         ''' <summary>

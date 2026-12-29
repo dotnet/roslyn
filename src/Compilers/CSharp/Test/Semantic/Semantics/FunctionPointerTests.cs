@@ -4120,6 +4120,26 @@ public class C
             );
         }
 
+        [Fact]
+        public void FunctionPointerCalledWithNamedOutVariable()
+        {
+            var comp = CreateCompilationWithFunctionPointers("""
+class C
+{
+    unsafe void M(delegate*<out int, void> ptr)
+    {
+        ptr(value: out var x);
+        x.DoesNotExist();
+    }
+}
+""");
+            comp.VerifyEmitDiagnostics(
+                // (5,13): error CS8905: A function pointer cannot be called with named arguments.
+                //         ptr(value: out var x);
+                Diagnostic(ErrorCode.ERR_FunctionPointersCannotBeCalledWithNamedArguments, "value").WithLocation(5, 13)
+            );
+        }
+
         [Fact, WorkItem(53973, "https://github.com/dotnet/roslyn/issues/53973")]
         public void FunctionPointerNullable()
         {

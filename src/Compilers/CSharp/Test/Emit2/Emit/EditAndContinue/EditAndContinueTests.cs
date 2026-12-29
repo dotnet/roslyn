@@ -18691,6 +18691,132 @@ class C
                 .Verify();
         }
 
+        /// <summary>
+        /// Deletes two methods that each contain a lambda in a single generation.
+        /// </summary>
+        [ConditionalFact(typeof(IsEnglishLocal))]
+        [WorkItem("https://github.com/dotnet/roslyn/issues/77224")]
+        public void Method_Delete_MultipleWithLambdas()
+        {
+            using var _ = new EditAndContinueTest()
+                .AddBaseline(
+                    source: """
+                        using System;
+
+                        class C
+                        {
+                            public string Describe() => $"{B()} {D()}";
+                            private static int Call(Func<int> f) => f();
+                            private int B() => Call(() => 2);
+                            private int D() => Call(() => 3);
+                        }
+                        """)
+                .AddGeneration(
+                    // 1
+                    source: """
+                        using System;
+
+                        class C
+                        {
+                            public string Describe() => "none";
+                            private static int Call(Func<int> f) => f();
+                        }
+                        """,
+                    edits:
+                    [
+                        Edit(SemanticEditKind.Update, c => c.GetMember("C.Describe")),
+                        Edit(SemanticEditKind.Delete, symbolProvider: c => c.GetMember("C.B"), newSymbolProvider: c => c.GetMember("C")),
+                        Edit(SemanticEditKind.Delete, symbolProvider: c => c.GetMember("C.D"), newSymbolProvider: c => c.GetMember("C")),
+                    ],
+                    validator: g =>
+                    {
+                        g.VerifyMethodDefNames("Describe", "B", "D", "<B>b__2_0", "<D>b__3_0", ".ctor");
+
+                        g.VerifyEncLogDefinitions(
+                        [
+                            Row(1, TableIndex.StandAloneSig, EditAndContinueOperation.Default),
+                            Row(4, TableIndex.TypeDef, EditAndContinueOperation.Default),
+                            Row(4, TableIndex.TypeDef, EditAndContinueOperation.AddField),
+                            Row(4, TableIndex.Field, EditAndContinueOperation.Default),
+                            Row(4, TableIndex.TypeDef, EditAndContinueOperation.AddField),
+                            Row(5, TableIndex.Field, EditAndContinueOperation.Default),
+                            Row(1, TableIndex.MethodDef, EditAndContinueOperation.Default),
+                            Row(3, TableIndex.MethodDef, EditAndContinueOperation.Default),
+                            Row(4, TableIndex.MethodDef, EditAndContinueOperation.Default),
+                            Row(8, TableIndex.MethodDef, EditAndContinueOperation.Default),
+                            Row(9, TableIndex.MethodDef, EditAndContinueOperation.Default),
+                            Row(4, TableIndex.TypeDef, EditAndContinueOperation.AddMethod),
+                            Row(10, TableIndex.MethodDef, EditAndContinueOperation.Default),
+                            Row(5, TableIndex.CustomAttribute, EditAndContinueOperation.Default)
+                        ]);
+
+                        g.VerifyEncMapDefinitions(
+                        [
+                            Handle(4, TableIndex.TypeDef),
+                            Handle(4, TableIndex.Field),
+                            Handle(5, TableIndex.Field),
+                            Handle(1, TableIndex.MethodDef),
+                            Handle(3, TableIndex.MethodDef),
+                            Handle(4, TableIndex.MethodDef),
+                            Handle(8, TableIndex.MethodDef),
+                            Handle(9, TableIndex.MethodDef),
+                            Handle(10, TableIndex.MethodDef),
+                            Handle(5, TableIndex.CustomAttribute),
+                            Handle(1, TableIndex.StandAloneSig)
+                        ]);
+
+                        g.VerifyIL("""
+                            Describe
+                            {
+                              // Code size        6 (0x6)
+                              .maxstack  8
+                              IL_0000:  ldstr      0x70000015
+                              IL_0005:  ret
+                            }
+                            B, D
+                            {
+                              // Code size       13 (0xd)
+                              .maxstack  8
+                              IL_0000:  ldstr      0x7000001F
+                              IL_0005:  ldc.i4.s   -2
+                              IL_0007:  newobj     0x0600000A
+                              IL_000c:  throw
+                            }
+                            <B>b__2_0, <D>b__3_0
+                            {
+                              // Code size       12 (0xc)
+                              .maxstack  8
+                              IL_0000:  ldstr      0x70000168
+                              IL_0005:  ldc.i4.m1
+                              IL_0006:  newobj     0x0600000A
+                              IL_000b:  throw
+                            }
+                            .ctor
+                            {
+                              // Code size       33 (0x21)
+                              .maxstack  2
+                              IL_0000:  ldarg.0
+                              IL_0001:  ldarg.1
+                              IL_0002:  call       0x0A00000A
+                              IL_0007:  nop
+                              IL_0008:  ldarg.0
+                              IL_0009:  ldarg.2
+                              IL_000a:  stfld      0x04000004
+                              IL_000f:  ldsfld     0x04000005
+                              IL_0014:  dup
+                              IL_0015:  stloc.0
+                              IL_0016:  brfalse.s  IL_0020
+                              IL_0018:  ldloc.0
+                              IL_0019:  ldarg.0
+                              IL_001a:  callvirt   0x0A00000B
+                              IL_001f:  nop
+                              IL_0020:  ret
+                            }
+                            """);
+                    })
+                .Verify();
+        }
+
         [ConditionalFact(typeof(IsEnglishLocal))]
         public void Method_Delete_WithLambda()
         {

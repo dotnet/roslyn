@@ -138,7 +138,7 @@ End Program</a>.Value
         End Function
 
         <Fact, WorkItem("https://github.com/dotnet/roslyn/issues/24612")>
-        Public Async Function TestObjectInitializerOfGenericTypeСonstraint1() As Task
+        Public Async Function TestObjectInitializerOfGenericTypeConstraint1() As Task
             Dim text = <a>Class C
     Public Function testSub(Of T As {IExample, New})()
         Return New T With { .$$
@@ -155,7 +155,7 @@ End Interface</a>.Value
         End Function
 
         <Fact, WorkItem("https://github.com/dotnet/roslyn/issues/24612")>
-        Public Async Function TestObjectInitializerOfGenericTypeСonstraint2() As Task
+        Public Async Function TestObjectInitializerOfGenericTypeConstraint2() As Task
             Dim text = <a>Class C
     Public Function testSub(Of T As {New})()
         Return New T With { .$$
@@ -167,7 +167,7 @@ End Class
         End Function
 
         <Fact, WorkItem("https://github.com/dotnet/roslyn/issues/24612")>
-        Public Async Function TestObjectInitializerOfGenericTypeСonstraint3() As Task
+        Public Async Function TestObjectInitializerOfGenericTypeConstraint3() As Task
             Dim text = <a>Class C
     Public Function testSub(Of T As {Structure})()
         Return New T With {.$$

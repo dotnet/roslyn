@@ -5,7 +5,6 @@
 using System.IO;
 using Microsoft.CodeAnalysis.CommandLine;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace Microsoft.CodeAnalysis.BuildTasks.Sdk.UnitTests;
 

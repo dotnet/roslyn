@@ -1442,5 +1442,109 @@ End Module
 
         End Sub
 
+        <Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86658")>
+        Public Sub UsingTempNotReusedInExceptionFilter()
+            Dim source =
+<compilation>
+    <file name="a.vb">
+Imports System
+
+Module Program
+    Sub Main()
+        Try
+            Check()
+        Catch e As FormatException
+        End Try
+    End Sub
+
+    Sub Check()
+        Try
+            Using D.Create("a")
+                Throw New FormatException()
+            End Using
+        Catch e As Exception When Pass(Nothing)
+        End Try
+    End Sub
+
+    Function Pass(ByRef value As D) As Boolean
+        Return value IsNot Nothing
+    End Function
+End Module
+
+Class D
+    Implements IDisposable
+
+    Private ReadOnly _name As String
+
+    Private Sub New(name As String)
+        _name = name
+    End Sub
+
+    Public Shared Function Create(name As String) As D
+        Return New D(name)
+    End Function
+
+    Public Sub Dispose() Implements IDisposable.Dispose
+        Console.Write("Dispose " &amp; _name)
+    End Sub
+End Class
+    </file>
+</compilation>
+
+            CompileAndVerify(source, options:=TestOptions.ReleaseExe, expectedOutput:="Dispose a").VerifyDiagnostics().VerifyIL("Program.Check", <![CDATA[
+{
+  // Code size       69 (0x45)
+  .maxstack  2
+  .locals init (D V_0,
+                System.Exception V_1, //e
+                D V_2)
+  .try
+  {
+    IL_0000:  ldstr      "a"
+    IL_0005:  call       "Function D.Create(String) As D"
+    IL_000a:  stloc.0
+    .try
+    {
+      IL_000b:  newobj     "Sub System.FormatException..ctor()"
+      IL_0010:  throw
+    }
+    finally
+    {
+      IL_0011:  ldloc.0
+      IL_0012:  brfalse.s  IL_001a
+      IL_0014:  ldloc.0
+      IL_0015:  callvirt   "Sub System.IDisposable.Dispose()"
+      IL_001a:  endfinally
+    }
+  }
+  filter
+  {
+    IL_001b:  isinst     "System.Exception"
+    IL_0020:  dup
+    IL_0021:  brtrue.s   IL_0027
+    IL_0023:  pop
+    IL_0024:  ldc.i4.0
+    IL_0025:  br.s       IL_003a
+    IL_0027:  dup
+    IL_0028:  call       "Sub Microsoft.VisualBasic.CompilerServices.ProjectData.SetProjectError(System.Exception)"
+    IL_002d:  stloc.1
+    IL_002e:  ldnull
+    IL_002f:  stloc.2
+    IL_0030:  ldloca.s   V_2
+    IL_0032:  call       "Function Program.Pass(ByRef D) As Boolean"
+    IL_0037:  ldc.i4.0
+    IL_0038:  cgt.un
+    IL_003a:  endfilter
+  }  // end filter
+  {  // handler
+    IL_003c:  pop
+    IL_003d:  call       "Sub Microsoft.VisualBasic.CompilerServices.ProjectData.ClearProjectError()"
+    IL_0042:  leave.s    IL_0044
+  }
+  IL_0044:  ret
+}
+]]>)
+        End Sub
+
     End Class
 End Namespace

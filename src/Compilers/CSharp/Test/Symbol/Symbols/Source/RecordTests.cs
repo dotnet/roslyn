@@ -4,6 +4,7 @@
 
 using System.Linq;
 using Microsoft.CodeAnalysis.CSharp.Symbols;
+using Microsoft.CodeAnalysis.CSharp.Symbols.Retargeting;
 using Microsoft.CodeAnalysis.CSharp.Test.Utilities;
 using Microsoft.CodeAnalysis.Test.Utilities;
 using Roslyn.Test.Utilities;
@@ -1770,6 +1771,243 @@ class Test
 ";
             CompileAndVerify(src1 + src2 + src3, expectedOutput: "C { Y = 22, X = 11, U = 44, Z = 33 }").VerifyDiagnostics();
             CompileAndVerify(new[] { src1, src2, src3 }, expectedOutput: "C { Y = 22, X = 11, U = 44, Z = 33 }").VerifyDiagnostics();
+        }
+
+        [Fact]
+        public void AssociatedSymbol_01()
+        {
+            var src = @"
+record C(int X, int Y)
+{
+    public int Y { get; init; } = Y;
+    public int Z { get; init; }
+}
+";
+            var comp = CreateCompilation(src);
+            comp.VerifyDiagnostics();
+
+            var c = comp.GetMember<NamedTypeSymbol>("C");
+            var parameter = c.InstanceConstructors.OfType<SynthesizedPrimaryConstructor>().Single().Parameters[0];
+
+            var x = c.GetMember<PropertySymbol>("X");
+            Assert.Same(parameter, x.AssociatedSymbol);
+            Assert.Same(parameter.GetPublicSymbol(), x.GetPublicSymbol().AssociatedSymbol);
+
+            Assert.Null(c.GetMember<PropertySymbol>("Y").GetPublicSymbol().AssociatedSymbol);
+            Assert.Null(c.GetMember<PropertySymbol>("Z").GetPublicSymbol().AssociatedSymbol);
+            Assert.Null(c.GetMember<PropertySymbol>("EqualityContract").GetPublicSymbol().AssociatedSymbol);
+        }
+
+        [Fact]
+        public void AssociatedSymbol_02()
+        {
+            var src = @"
+record struct S(int X, int Y)
+{
+    public int Y { get; set; } = Y;
+}
+";
+            var comp = CSharpTestBase.CreateCompilation(src, parseOptions: TestOptions.Regular10);
+            comp.VerifyDiagnostics();
+
+            var s = comp.GetMember<NamedTypeSymbol>("S");
+            var parameter = s.InstanceConstructors.OfType<SynthesizedPrimaryConstructor>().Single().Parameters[0];
+
+            Assert.Same(parameter.GetPublicSymbol(), s.GetMember<PropertySymbol>("X").GetPublicSymbol().AssociatedSymbol);
+            Assert.Null(s.GetMember<PropertySymbol>("Y").GetPublicSymbol().AssociatedSymbol);
+        }
+
+        [Fact]
+        public void AssociatedSymbol_03()
+        {
+            var comp = CreateCompilation("record C<T>(T X);");
+            comp.VerifyDiagnostics();
+
+            var c = comp.GetMember<NamedTypeSymbol>("C").Construct(comp.GetSpecialType(SpecialType.System_Int32));
+            var x = c.GetMember<PropertySymbol>("X");
+            Assert.IsType<SubstitutedPropertySymbol>(x);
+
+            var parameter = (ParameterSymbol)x.AssociatedSymbol!;
+            Assert.Equal(c, parameter.ContainingType);
+            Assert.Equal(SpecialType.System_Int32, parameter.Type.SpecialType);
+            Assert.Equal(parameter.GetPublicSymbol(), x.GetPublicSymbol().AssociatedSymbol);
+        }
+
+        [Fact]
+        public void AssociatedSymbol_04()
+        {
+            var lib = CreateCompilation("public record C(int X);");
+            var comp = CreateCompilation("", references: new[] { lib.EmitToImageReference() });
+
+            Assert.Null(comp.GetMember<PropertySymbol>("C.X").GetPublicSymbol().AssociatedSymbol);
+
+            comp = CreateCompilation("", references: new[] { lib.ToMetadataReference() });
+
+            var x = comp.GetMember<PropertySymbol>("C.X");
+            Assert.Same(lib.GetMember<NamedTypeSymbol>("C").InstanceConstructors.OfType<SynthesizedPrimaryConstructor>().Single().Parameters[0], x.AssociatedSymbol);
+        }
+
+        [Fact]
+        public void AssociatedSymbol_05()
+        {
+            var comp = CreateCompilation("public record C(int X);");
+            var sourceAssembly = (SourceAssemblySymbol)comp.Assembly;
+
+            var retargetingAssembly = new RetargetingAssemblySymbol(sourceAssembly, isLinked: false);
+            retargetingAssembly.SetCorLibrary(sourceAssembly.CorLibrary);
+
+            var c = retargetingAssembly.GlobalNamespace.GetTypeMember("C");
+            var x = c.GetMember<PropertySymbol>("X");
+            Assert.IsType<RetargetingPropertySymbol>(x);
+
+            var parameter = (ParameterSymbol)x.AssociatedSymbol!;
+            Assert.Same(c, parameter.ContainingType);
+            Assert.Same(c.InstanceConstructors.OfType<RetargetingMethodSymbol>().Single(m => m.UnderlyingMethod is SynthesizedPrimaryConstructor).Parameters[0], parameter);
+        }
+
+        [Fact]
+        public void AssociatedSymbol_06()
+        {
+            var src1 = @"
+partial record C(int X);
+";
+            var src2 = @"
+partial record C
+{
+    public int Y { get; init; }
+}
+";
+            var comp = CreateCompilation(new[] { src1, src2 });
+            comp.VerifyDiagnostics();
+
+            var c = comp.GetMember<NamedTypeSymbol>("C");
+            var parameter = c.InstanceConstructors.OfType<SynthesizedPrimaryConstructor>().Single().Parameters[0];
+
+            Assert.Same(parameter, c.GetMember<PropertySymbol>("X").AssociatedSymbol);
+            Assert.Null(c.GetMember<PropertySymbol>("Y").AssociatedSymbol);
+        }
+
+        [Fact]
+        public void AssociatedSymbol_07()
+        {
+            var src = @"
+record B(int X);
+record D(int X, int Y) : B(X);
+";
+            var comp = CreateCompilation(src);
+            comp.VerifyDiagnostics();
+
+            var b = comp.GetMember<NamedTypeSymbol>("B");
+            var d = comp.GetMember<NamedTypeSymbol>("D");
+            var dParameters = d.InstanceConstructors.OfType<SynthesizedPrimaryConstructor>().Single().Parameters;
+
+            Assert.Empty(d.GetMembers("X"));
+            Assert.Same(b.InstanceConstructors.OfType<SynthesizedPrimaryConstructor>().Single().Parameters[0], b.GetMember<PropertySymbol>("X").AssociatedSymbol);
+            Assert.Same(dParameters[1], d.GetMember<PropertySymbol>("Y").AssociatedSymbol);
+        }
+
+        [Fact]
+        public void AssociatedSymbol_08()
+        {
+            var src = @"
+class Outer<T>
+{
+    public record C(T X);
+}
+";
+            var comp = CreateCompilation(src);
+            comp.VerifyDiagnostics();
+
+            var c = comp.GetMember<NamedTypeSymbol>("Outer").Construct(comp.GetSpecialType(SpecialType.System_String)).GetTypeMember("C");
+            var x = c.GetMember<PropertySymbol>("X");
+            Assert.IsType<SubstitutedPropertySymbol>(x);
+
+            var parameter = (ParameterSymbol)x.AssociatedSymbol!;
+            Assert.Equal(c, parameter.ContainingType);
+            Assert.Equal(SpecialType.System_String, parameter.Type.SpecialType);
+        }
+
+        [Fact]
+        public void AssociatedSymbol_09()
+        {
+            var src = @"
+class C(int X)
+{
+    public int X { get; } = X;
+}
+";
+            var comp = CSharpTestBase.CreateCompilation(src, parseOptions: TestOptions.Regular12);
+            comp.VerifyDiagnostics();
+
+            Assert.Null(comp.GetMember<PropertySymbol>("C.X").GetPublicSymbol().AssociatedSymbol);
+        }
+
+        [Fact]
+        public void AssociatedSymbol_10()
+        {
+            var src = @"
+record C(int X, int X);
+";
+            var comp = CreateCompilation(src);
+            comp.VerifyDiagnostics(
+                // (2,21): error CS0100: The parameter name 'X' is a duplicate
+                // record C(int X, int X);
+                Diagnostic(ErrorCode.ERR_DuplicateParamName, "X").WithArguments("X").WithLocation(2, 21),
+                // (2,21): error CS0102: The type 'C' already contains a definition for 'X'
+                // record C(int X, int X);
+                Diagnostic(ErrorCode.ERR_DuplicateNameInClass, "X").WithArguments("C", "X").WithLocation(2, 21));
+
+            var c = comp.GetMember<NamedTypeSymbol>("C");
+            var parameters = c.InstanceConstructors.OfType<SynthesizedPrimaryConstructor>().Single().Parameters;
+
+            var properties = c.GetMembers("X").OfType<PropertySymbol>().ToArray();
+            Assert.Equal(2, properties.Length);
+            Assert.Same(parameters[0], properties[0].AssociatedSymbol);
+            Assert.Same(parameters[1], properties[1].AssociatedSymbol);
+        }
+
+        [Fact]
+        public void AssociatedSymbol_11()
+        {
+            var src = @"
+record C(int X)
+{
+    public int X = X;
+}
+";
+            var comp = CSharpTestBase.CreateCompilation(src, parseOptions: TestOptions.Regular10);
+            comp.VerifyDiagnostics();
+
+            Assert.Empty(comp.GetMember<NamedTypeSymbol>("C").GetMembers("X").OfType<PropertySymbol>());
+            Assert.Null(comp.GetMember<FieldSymbol>("C.X").AssociatedSymbol);
+        }
+
+        [Fact]
+        public void AssociatedSymbol_12()
+        {
+            var comp = CreateVisualBasicCompilation(@"
+Class C
+    Public Property X As Integer
+End Class
+");
+            comp.VerifyDiagnostics();
+
+            var x = (IPropertySymbol)comp.GetTypeByMetadataName("C")!.GetMembers("X").Single();
+            Assert.Null(x.AssociatedSymbol);
+        }
+
+        [Fact]
+        public void AssociatedSymbol_13()
+        {
+            var comp = CreateCompilation(@"
+class C
+{
+    public int X { get; set; }
+}
+");
+            comp.VerifyDiagnostics();
+
+            Assert.Null(comp.GetMember<PropertySymbol>("C.X").GetPublicSymbol().AssociatedSymbol);
         }
     }
 }

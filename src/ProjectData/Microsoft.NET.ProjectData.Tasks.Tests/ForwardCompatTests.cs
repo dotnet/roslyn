@@ -23,7 +23,7 @@ namespace Microsoft.NET.ProjectData.Tasks.Tests;
 public class ForwardCompatTests
 {
 	private const int CurrentMajor = 2;
-	private const string CurrentVersion = "version=2.5";
+	private const string CurrentVersion = "version=2.6";
 	private static readonly string NewerVersion = GetNextMinorVersion(CurrentVersion);
 
 	private static string GetNextMinorVersion(string version)
@@ -1043,8 +1043,8 @@ public class ForwardCompatTests
 		// If this fails because you intentionally changed the emittable set: bump the minor in the
 		// cache schema (which flows to CacheFormat.VersionHeader) and update ExpectedMinor +
 		// ExpectedEmittableHash below to the values printed in the failure message.
-		const int ExpectedMinor = 5;
-		const string ExpectedEmittableHash = "F6F0A6DC86DC4D4F6167E46DBFCB00FD15222E9B2CA902D6F80D302532DC9608";
+		const int ExpectedMinor = 6;
+		const string ExpectedEmittableHash = "36A44E06597520FDE3552E302F28A0692D59C020FC82822F92C9412AFA0AD197";
 
 		// Metadata is hashed AS item-type:key pairs (not a flattened union) so that reusing an
 		// existing metadata NAME on a different item type — which leaves ProjectItems.AllMetadata

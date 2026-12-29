@@ -648,6 +648,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                 or ErrorCode.ERR_EncReferenceToAddedMember
                 or ErrorCode.ERR_EncUpdateRequiresEmittingExplicitInterfaceImplementationNotSupportedByTheRuntime
                 or ErrorCode.ERR_AbstractBaseRecordImplementation
+                or ErrorCode.ERR_RecordPrintMembersRefStructProperty
                 or ErrorCode.ERR_WrongArityAsyncReturn
                 or ErrorCode.ERR_BadAsyncMethodBuilderTaskProperty
                     // Update src\Features\CSharp\Portable\Diagnostics\LanguageServer\CSharpLspBuildOnlyDiagnostics.cs
@@ -2609,6 +2610,8 @@ namespace Microsoft.CodeAnalysis.CSharp
                 or ErrorCode.ERR_BadCompilationOptionValueAccepted
                 or ErrorCode.ERR_IllegalUnsafeModifier
                 or ErrorCode.WRN_DeprecatedFeatureFlag
+                or ErrorCode.ERR_UnionCaseOptionalOrDefaultValueAttributes
+                or ErrorCode.ERR_UnionCaseForbiddenAttribute
                     => false,
             };
 #pragma warning restore CS8524 // The switch expression does not handle some values of its input type (it is not exhaustive) involving an unnamed enum value.

@@ -129,32 +129,10 @@ namespace Microsoft.CodeAnalysis
             return new SectionNameMatcher(regex, numberRangePairs.ToImmutableAndFree());
         }
 
-        internal static string UnescapeSectionName(string sectionName)
-        {
-            var pooledStrbuilder = PooledStringBuilder.GetInstance();
-            StringBuilder sb = pooledStrbuilder.Builder;
-            SectionNameLexer lexer = new SectionNameLexer(sectionName);
-            while (!lexer.IsDone)
-            {
-                var tokenKind = lexer.Lex();
-                if (tokenKind == TokenKind.SimpleCharacter)
-                {
-                    sb.Append(lexer.EatCurrentCharacter());
-                }
-                else
-                {
-                    // We only call this on strings that were already passed through IsAbsoluteEditorConfigPath, so
-                    // we shouldn't have any other token kinds here.
-                    throw ExceptionUtilities.UnexpectedValue(tokenKind);
-                }
-            }
-            return pooledStrbuilder.ToStringAndFree();
-        }
-
         /// <summary>
-        /// Test if a section name is an absolute path with no special chars
+        /// Unescapes a global config section name and resolves it against the config directory when relative.
         /// </summary>
-        internal static bool IsAbsoluteEditorConfigPath(string sectionName)
+        internal static string? TryResolveGlobalConfigSectionName(string sectionName, string baseDirectory)
         {
             // NOTE: editorconfig paths must use '/' as a directory separator character on all OS.
 
@@ -179,16 +157,22 @@ namespace Microsoft.CodeAnalysis
             // not possible to target the wrong file. It's just possible that the user won't
             // receive a warning that this section is ignored on windows in this edge case.
 
-            SectionNameLexer nameLexer = new SectionNameLexer(sectionName);
+            var pooledStrbuilder = PooledStringBuilder.GetInstance();
+            StringBuilder sb = pooledStrbuilder.Builder;
+            var lexer = new SectionNameLexer(sectionName);
             bool sawStartChar = false;
+            bool couldBeDriveRooted = Path.DirectorySeparatorChar == '\\';
             int logicalIndex = 0;
-            while (!nameLexer.IsDone)
+            while (!lexer.IsDone)
             {
-                if (nameLexer.Lex() != TokenKind.SimpleCharacter)
+                if (lexer.Lex() != TokenKind.SimpleCharacter)
                 {
-                    return false;
+                    pooledStrbuilder.Free();
+                    return null;
                 }
-                var simpleChar = nameLexer.EatCurrentCharacter();
+
+                var simpleChar = lexer.EatCurrentCharacter();
+                sb.Append(simpleChar);
 
                 // check the path starts with '/'
                 if (logicalIndex == 0)
@@ -197,33 +181,38 @@ namespace Microsoft.CodeAnalysis
                     {
                         sawStartChar = true;
                     }
-                    else if (Path.DirectorySeparatorChar == '/')
-                    {
-                        return false;
-                    }
                 }
                 // on windows we get a second chance to find the start char
                 else if (!sawStartChar && Path.DirectorySeparatorChar == '\\')
                 {
                     if (logicalIndex == 1 && simpleChar != ':')
                     {
-                        return false;
+                        couldBeDriveRooted = false;
                     }
                     else if (logicalIndex == 2)
                     {
-                        if (simpleChar != '/')
-                        {
-                            return false;
-                        }
-                        else
-                        {
-                            sawStartChar = true;
-                        }
+                        sawStartChar = couldBeDriveRooted && simpleChar == '/';
                     }
                 }
+
                 logicalIndex++;
             }
-            return sawStartChar;
+
+            var unescapedSectionName = pooledStrbuilder.ToStringAndFree();
+            if (sawStartChar)
+            {
+                return unescapedSectionName;
+            }
+
+            var path = PathUtilities.CombinePossiblyRelativeAndRelativePaths(baseDirectory, unescapedSectionName);
+            if (path is null)
+            {
+                return null;
+            }
+
+            path = PathUtilities.CollapseWithForwardSlash(path.AsSpan());
+            path = PathUtilities.ExpandAbsolutePathWithRelativeParts(path);
+            return PathUtilities.NormalizeDriveLetter(path);
         }
 
         /// <summary>

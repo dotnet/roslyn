@@ -245,8 +245,8 @@ namespace Microsoft.CodeAnalysis
                         foreach (var section in config.NamedSections)
                         {
                             cancellationToken.ThrowIfCancellationRequested();
-                            var absolutePath = config.IsGlobal && AnalyzerConfig.IsAbsoluteEditorConfigPath(section.Name)
-                                ? AnalyzerConfig.UnescapeSectionName(section.Name)
+                            var absolutePath = config.IsGlobal
+                                ? AnalyzerConfig.TryResolveGlobalConfigSectionName(section.Name, config.NormalizedDirectory)
                                 : null;
                             var generatedFileName = absolutePath is not null && generatedPrefix is not null &&
                                 absolutePath.StartsWith(generatedPrefix, StringComparison.Ordinal)
@@ -549,12 +549,10 @@ namespace Microsoft.CodeAnalysis
                     foreach (var section in config.NamedSections)
                     {
                         cancellationToken.ThrowIfCancellationRequested();
-                        if (!AnalyzerConfig.IsAbsoluteEditorConfigPath(section.Name))
-                        {
+                        var path = AnalyzerConfig.TryResolveGlobalConfigSectionName(section.Name, config.NormalizedDirectory);
+                        if (path is null)
                             continue;
-                        }
 
-                        var path = AnalyzerConfig.UnescapeSectionName(section.Name);
                         if (!globalSections.TryGetValue(path, out var sections))
                         {
                             sections = ArrayBuilder<AnalyzerConfig.Section>.GetInstance();

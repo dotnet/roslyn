@@ -7,6 +7,7 @@ extern alias ProjectDataAssembly;
 using System.Collections.Immutable;
 using Microsoft.Build.Framework;
 using Moq;
+using Roslyn.Test.Utilities;
 using Roslyn.Utilities;
 using Xunit;
 using ProductDataFromProjectDataAssembly = ProjectDataAssembly::Microsoft.NET.ProjectData;
@@ -197,6 +198,122 @@ public class LsCacheRoundTripEquivalenceTests
 		Assert.Equal(["Other.Analyzer.dll"], net10.AnalyzerReferences.Select(Path.GetFileName));
 	}
 
+	[Fact]
+	public async Task FullRoundTrip_MultiTarget_HoistedSdkAnalyzerSections_MatchSingleSliceReads()
+	{
+		string root = Path.Combine(Path.GetTempPath(), "lscache-roundtrip-sdk-" + Guid.NewGuid().ToString("N"));
+		try
+		{
+			string nugetRoot = Path.Combine(root, "nuget");
+			string sdkPath = Path.Combine(root, "dotnet", "sdk", "11.0.100");
+			string targetsDir = Path.Combine(sdkPath, "Sdks", "Microsoft.NET.Sdk", "targets");
+			string analyzerConfigDir = Path.Combine(sdkPath, "Sdks", "Microsoft.NET.Sdk", "analyzers", "build", "config");
+			string codeStyleConfigDir = Path.Combine(sdkPath, "Sdks", "Microsoft.NET.Sdk", "codestyle", "cs", "build", "config");
+			Directory.CreateDirectory(targetsDir);
+			Directory.CreateDirectory(analyzerConfigDir);
+			Directory.CreateDirectory(codeStyleConfigDir);
+
+			File.WriteAllText(
+				Path.Combine(sdkPath, "Microsoft.NETCoreSdk.BundledVersions.props"),
+				"""
+				<Project>
+				  <ItemGroup>
+				    <KnownILLinkPack Include="Microsoft.NET.ILLink.Tasks" TargetFramework="net11.0" ILLinkPackVersion="11.0.2" />
+				    <KnownILLinkPack Include="Microsoft.NET.ILLink.Tasks" TargetFramework="net8.0" ILLinkPackVersion="8.0.15" />
+				  </ItemGroup>
+				</Project>
+				""");
+			File.WriteAllText(
+				Path.Combine(targetsDir, "Microsoft.NET.Sdk.Analyzers.targets"),
+				"""
+				<Project>
+				  <PropertyGroup>
+				    <_NoneAnalysisLevel>4.0</_NoneAnalysisLevel>
+				    <_LatestAnalysisLevel>11.0</_LatestAnalysisLevel>
+				    <_PreviewAnalysisLevel>12.0</_PreviewAnalysisLevel>
+				  </PropertyGroup>
+				</Project>
+				""");
+			File.WriteAllText(Path.Combine(analyzerConfigDir, "analysislevel_8_default.globalconfig"), string.Empty);
+			File.WriteAllText(Path.Combine(analyzerConfigDir, "analysislevel_11_default.globalconfig"), string.Empty);
+			File.WriteAllText(Path.Combine(codeStyleConfigDir, "analysislevelstyle_default.globalconfig"), string.Empty);
+
+			string illink11Dir = Path.Combine(nugetRoot, "microsoft.net.illink.tasks", "11.0.2", "analyzers", "dotnet", "cs");
+			string illink8Dir = Path.Combine(nugetRoot, "microsoft.net.illink.tasks", "8.0.15", "analyzers", "dotnet", "cs");
+			Directory.CreateDirectory(illink11Dir);
+			Directory.CreateDirectory(illink8Dir);
+			File.WriteAllText(Path.Combine(illink11Dir, "ILLink11.dll"), string.Empty);
+			File.WriteAllText(Path.Combine(illink8Dir, "ILLink8.dll"), string.Empty);
+
+			string slice11Content = string.Join("\n",
+				"[project]", "project=App.csproj", "language=C#",
+				"[sliceDimensions]", "TargetFramework=net11.0",
+				"[properties]", "TargetFramework=net11.0",
+				"[sdkAnalyzerPacks]", "Microsoft.NET.ILLink.Tasks",
+				"[sdkAnalyzerConfigPolicy]", "Microsoft.NET.Sdk/analyzers", "Microsoft.NET.Sdk/codestyle/cs",
+				"");
+			string slice8Content = string.Join("\n",
+				"[project]", "project=App.csproj", "language=C#",
+				"[sliceDimensions]", "TargetFramework=net8.0",
+				"[properties]", "TargetFramework=net8.0",
+				"[sdkAnalyzerPacks]", "Microsoft.NET.ILLink.Tasks",
+				"[sdkAnalyzerConfigPolicy]", "Microsoft.NET.Sdk/analyzers", "Microsoft.NET.Sdk/codestyle/cs",
+				"");
+
+			List<ProjectDataMerger.SliceData> parsedSlices =
+			[
+				ProjectDataMerger.ParseSlice(slice11Content),
+				ProjectDataMerger.ParseSlice(slice8Content),
+			];
+			using StringWriter mergedWriter = new();
+			ProjectDataMerger.WriteMergedContent(mergedWriter, parsedSlices, targetFrameworks: "net11.0;net8.0");
+			string mergedContent = mergedWriter.ToString();
+
+			// Merger hoists identical SDK analyzer sections into the shared block.
+			int firstSep = mergedContent.IndexOf(CacheFormat.SliceSeparator, StringComparison.Ordinal);
+			Assert.True(firstSep > 0);
+			string sharedPart = mergedContent.Substring(0, firstSep);
+			Assert.Contains("[sdkAnalyzerPacks]", sharedPart);
+			Assert.Contains("[sdkAnalyzerConfigPolicy]", sharedPart);
+
+			string projectFile = Path.Combine(root, "App.csproj");
+			ProductDataFromProjectDataAssembly.CachePathResolver resolver = new(
+				sdkVersion: "11.0.100", sdkPath: sdkPath, dotnetRoots: [], nugetFolders: [nugetRoot], netFxRefRoot: null);
+
+			async Task<ImmutableArray<ProductDataFromProjectDataAssembly.CachedSliceData>> ReadContentAsync(string text)
+			{
+				using StringReader reader = new(text);
+				return await ProductDataFromProjectDataAssembly.CacheFileReader.ReadFromAsync(
+					reader, resolver, root, projectFile, expectedProjectFilePath: null,
+					stringPool: null, cancellationToken: TestContext.Current.CancellationToken);
+			}
+
+			var mergedSlices = await ReadContentAsync(mergedContent);
+			var single11 = Assert.Single(await ReadContentAsync("version=2.4\n\n" + slice11Content));
+			var single8 = Assert.Single(await ReadContentAsync("version=2.4\n\n" + slice8Content));
+
+			var shared = Assert.Single(mergedSlices, s => s.SliceDimensions.IsEmpty);
+			Assert.Empty(shared.AnalyzerReferences);
+			Assert.Empty(shared.AnalyzerConfigFiles);
+
+			var merged11 = Assert.Single(mergedSlices, s => s.SliceDimensions.GetValueOrDefault("TargetFramework") == "net11.0");
+			Assert.Equal<string>(single11.AnalyzerReferences, merged11.AnalyzerReferences);
+			Assert.Equal<string>(single11.AnalyzerConfigFiles, merged11.AnalyzerConfigFiles);
+			Assert.Equal(["ILLink11.dll"], merged11.AnalyzerReferences.Select(Path.GetFileName));
+			Assert.Equal(2, merged11.AnalyzerConfigFiles.Length);
+
+			var merged8 = Assert.Single(mergedSlices, s => s.SliceDimensions.GetValueOrDefault("TargetFramework") == "net8.0");
+			Assert.Equal<string>(single8.AnalyzerReferences, merged8.AnalyzerReferences);
+			Assert.Equal<string>(single8.AnalyzerConfigFiles, merged8.AnalyzerConfigFiles);
+			Assert.Equal(["ILLink8.dll"], merged8.AnalyzerReferences.Select(Path.GetFileName));
+			Assert.Single(merged8.AnalyzerConfigFiles);
+		}
+		finally
+		{
+			try { Directory.Delete(root, recursive: true); } catch { }
+		}
+	}
+
 	private static string SingleSliceCache(string version, string commandLine, string? frameworkAnalyzerReferences)
 		=> string.Join("\n",
 			version,
@@ -300,6 +417,190 @@ public class LsCacheRoundTripEquivalenceTests
 			stringPool: null, cancellationToken: TestContext.Current.CancellationToken);
 
 		Assert.Equal(value, Assert.Single(slices).Properties[name]);
+	}
+
+	[Theory, WorkItem("https://github.com/microsoft/vscode-dotnettools/issues/3979")]
+	[InlineData(null)]
+	[InlineData("dotnet")]
+	[InlineData("dotnet.exe")]
+	public async Task FullRoundTrip_RelocatesDotNetExecEntryAssembly(string? absoluteHostFileName)
+	{
+		string writtenDirectory = Path.GetFullPath("original-project");
+		string relocatedDirectory = Path.GetFullPath("relocated-project");
+		string command = absoluteHostFileName is null ? "dotnet" : Path.Combine(Path.GetFullPath("dotnet-host"), absoluteHostFileName);
+		string outputPath = Path.Combine("bin", "app output", "App.dll");
+		string workingDirectory = "run directory";
+		string targetPath = Path.Combine(writtenDirectory, outputPath);
+		const string suffix = """ --option="two words" --path="C:\literal\argument" """;
+
+		string content = ProjectDataWriter.BuildContent(
+			Path.Combine(writtenDirectory, "App.csproj"), writeHeader: true, isPrimary: true, lastDtbSucceeded: true,
+			sliceDimensions: null,
+			properties:
+			[
+				MakeKvp("TargetPath", targetPath),
+				MakeKvp("RunCommand", command),
+				MakeKvp("RunArguments", $"exec \"{targetPath}\"{suffix}"),
+				MakeKvp("RunWorkingDirectory", Path.Combine(writtenDirectory, workingDirectory)),
+			],
+			commandLineArguments: null, sourceFiles: null, metadataReferences: null,
+			analyzerReferences: null, analyzerConfigFiles: null, additionalFiles: null, projectReferences: null);
+
+		Assert.StartsWith("version=2.6\n", content);
+		Assert.DoesNotContain("original-project", content);
+		var properties = await ReadPropertiesAsync(content, relocatedDirectory);
+		Assert.Equal(command, properties["RunCommand"]);
+		Assert.Equal($"exec \"{Path.Combine(relocatedDirectory, outputPath)}\"{suffix}", properties["RunArguments"]);
+		Assert.Equal(Path.Combine(relocatedDirectory, workingDirectory), properties["RunWorkingDirectory"]);
+	}
+
+	[Fact, WorkItem("https://github.com/microsoft/vscode-dotnettools/issues/4013")]
+	public async Task FullRoundTrip_PreservesResponseFileArgumentsInOrderAndRelocatesThem()
+	{
+		string writtenDirectory = Path.GetFullPath("original-project");
+		string relocatedDirectory = Path.GetFullPath("relocated-project");
+
+		string content = ProjectDataWriter.BuildContent(
+			Path.Combine(writtenDirectory, "App.csproj"), writeHeader: true, isPrimary: true, lastDtbSucceeded: true,
+			sliceDimensions: null, properties: null,
+			commandLineArguments:
+			[
+				"/nullable:disable",
+				"@" + Path.Combine(writtenDirectory, "csc.rsp"),
+				"@\"" + Path.Combine(writtenDirectory, "build files", "extra.rsp") + "\"",
+				"@" + Path.Combine("shared", "relative.rsp"),
+				"/warnaserror+",
+			],
+			sourceFiles: null, metadataReferences: null,
+			analyzerReferences: null, analyzerConfigFiles: null, additionalFiles: null, projectReferences: null);
+
+		Assert.Contains(
+			"[commandLineArguments]\n/nullable:disable\n@<PATH>csc.rsp\n@<PATH>build files/extra.rsp\n@<PATH>shared/relative.rsp\n/warnaserror+\n",
+			content);
+		Assert.DoesNotContain("original-project", content);
+
+		using StringReader reader = new(content);
+		var slices = await ProductDataFromProjectDataAssembly.CacheFileReader.ReadFromAsync(
+			reader, new ProductDataFromProjectDataAssembly.CachePathResolver(),
+			relocatedDirectory, Path.Combine(relocatedDirectory, "App.csproj"), expectedProjectFilePath: null,
+			stringPool: null, cancellationToken: TestContext.Current.CancellationToken);
+
+		Assert.Equal(
+			[
+				"/nullable:disable",
+				"@" + Path.Combine(relocatedDirectory, "csc.rsp"),
+				"@" + Path.Combine(relocatedDirectory, "build files", "extra.rsp"),
+				"@" + Path.Combine(relocatedDirectory, "shared", "relative.rsp"),
+				"/warnaserror+",
+			],
+			Assert.Single(slices).CommandLineArguments);
+	}
+
+	[Fact, WorkItem("https://github.com/microsoft/vscode-dotnettools/issues/4013")]
+	public async Task FullRoundTrip_MultiTarget_PreservesCommandLineArgumentOrderPerTarget()
+	{
+		// The response file follows a per-target /nullable switch, so it must still follow it after
+		// merging: the compiler expands it in place and the last /nullable wins.
+		string[] net8Arguments = ["/noconfig", "/nullable:disable", "@<PATH>csc.rsp", "/unsafe-"];
+		string[] net9Arguments = ["/noconfig", "/nullable:annotations", "@<PATH>csc.rsp", "/unsafe-"];
+
+		static string Slice(string targetFramework, string[] arguments)
+			=> string.Join("\n",
+				"[project]", "project=App.csproj", "language=C#",
+				"[sliceDimensions]", "TargetFramework=" + targetFramework,
+				"[commandLineArguments]", string.Join("\n", arguments),
+				"");
+
+		using StringWriter mergedWriter = new();
+		ProjectDataMerger.WriteMergedContent(
+			mergedWriter,
+			[ProjectDataMerger.ParseSlice(Slice("net8.0", net8Arguments)), ProjectDataMerger.ParseSlice(Slice("net9.0", net9Arguments))],
+			targetFrameworks: "net8.0;net9.0");
+		string mergedContent = mergedWriter.ToString().Replace("\r\n", "\n");
+
+		string sharedPart = mergedContent.Substring(0, mergedContent.IndexOf(CacheFormat.SliceSeparator, StringComparison.Ordinal));
+		Assert.DoesNotContain("[commandLineArguments]", sharedPart);
+
+		string projectDirectory = Path.GetFullPath("multi-target-project");
+		using StringReader reader = new(mergedContent);
+		var slices = await ProductDataFromProjectDataAssembly.CacheFileReader.ReadFromAsync(
+			reader, new ProductDataFromProjectDataAssembly.CachePathResolver(),
+			projectDirectory, Path.Combine(projectDirectory, "App.csproj"), expectedProjectFilePath: null,
+			stringPool: null, cancellationToken: TestContext.Current.CancellationToken);
+		var snapshots = ProductDataFromProjectDataAssembly.ProjectDataSnapshotFactory.CreateSnapshots(slices);
+
+		string responseFile = "@" + Path.Combine(projectDirectory, "csc.rsp");
+		Assert.Equal(
+			net8Arguments.Select(arg => arg == "@<PATH>csc.rsp" ? responseFile : arg),
+			GetCommandLineArguments(snapshots, "net8.0"));
+		Assert.Equal(
+			net9Arguments.Select(arg => arg == "@<PATH>csc.rsp" ? responseFile : arg),
+			GetCommandLineArguments(snapshots, "net9.0"));
+
+		static IEnumerable<string> GetCommandLineArguments(ImmutableArray<ProductDataFromProjectDataAssembly.ProjectDataSnapshot> snapshots, string targetFramework)
+			=> Assert.Single(snapshots, s => s.Dimensions.GetValueOrDefault("TargetFramework") == targetFramework)
+				.ItemsByType[ProjectItems.CommandLineArgument]
+				.Select(item => item.ItemSpec);
+	}
+
+	[Fact, WorkItem("https://github.com/microsoft/vscode-dotnettools/issues/3979")]
+	public async Task FullRoundTrip_DoesNotRebaseExecArgumentsForCustomLauncher()
+	{
+		string writtenDirectory = Path.GetFullPath("original-project");
+		string command = Path.Combine(Path.GetFullPath("tools"), "launcher");
+		string targetPath = Path.Combine(writtenDirectory, "bin", "App.dll");
+		string arguments = $"exec \"{targetPath}\"";
+
+		string content = ProjectDataWriter.BuildContent(
+			Path.Combine(writtenDirectory, "App.csproj"), writeHeader: true, isPrimary: true, lastDtbSucceeded: true,
+			sliceDimensions: null,
+			properties:
+			[
+				MakeKvp("TargetPath", targetPath),
+				MakeKvp("RunCommand", command),
+				MakeKvp("RunArguments", arguments),
+			],
+			commandLineArguments: null, sourceFiles: null, metadataReferences: null,
+			analyzerReferences: null, analyzerConfigFiles: null, additionalFiles: null, projectReferences: null);
+
+		var properties = await ReadPropertiesAsync(content, Path.GetFullPath("relocated-project"));
+		Assert.Equal(arguments, properties["RunArguments"]);
+	}
+
+	[Theory, WorkItem("https://github.com/microsoft/vscode-dotnettools/issues/3979")]
+	[InlineData("custom-launcher")]
+	[InlineData("./tools/launcher")]
+	public async Task FullRoundTrip_PreservesOpaqueLaunchValues(string command)
+	{
+		string projectDirectory = Path.GetFullPath("project");
+		string relativeDirectory = Path.Combine("run", "here");
+		const string arguments = "exec \"<PATH>literal\" --value=\"one\\two\" --text=%0A\r\n--flag=yes";
+		string content = ProjectDataWriter.BuildContent(
+			Path.Combine(projectDirectory, "App.csproj"), writeHeader: true, isPrimary: true, lastDtbSucceeded: true,
+			sliceDimensions: null,
+			properties:
+			[
+				MakeKvp("RunCommand", command),
+				MakeKvp("RunArguments", arguments),
+				MakeKvp("RunWorkingDirectory", relativeDirectory),
+			],
+			commandLineArguments: null, sourceFiles: null, metadataReferences: null,
+			analyzerReferences: null, analyzerConfigFiles: null, additionalFiles: null, projectReferences: null);
+
+		var properties = await ReadPropertiesAsync(content, projectDirectory);
+		Assert.Equal(command, properties["RunCommand"]);
+		Assert.Equal(arguments, properties["RunArguments"]);
+		Assert.Equal(relativeDirectory, properties["RunWorkingDirectory"]);
+	}
+
+	private static async Task<ProductDataFromProjectDataAssembly.KeyValueCollection> ReadPropertiesAsync(string content, string projectDirectory)
+	{
+		using StringReader reader = new(content);
+		var slices = await ProductDataFromProjectDataAssembly.CacheFileReader.ReadFromAsync(
+			reader, new ProductDataFromProjectDataAssembly.CachePathResolver(),
+			projectDirectory, Path.Combine(projectDirectory, "App.csproj"), expectedProjectFilePath: null,
+			stringPool: null, cancellationToken: TestContext.Current.CancellationToken);
+		return Assert.Single(ProductDataFromProjectDataAssembly.ProjectDataSnapshotFactory.CreateSnapshots(slices)).Properties;
 	}
 
 	[Fact]
