@@ -853,16 +853,27 @@ namespace Microsoft.CodeAnalysis.Diagnostics
             CancellationToken cancellationToken)
         {
             AnalyzerDriver analyzerDriver = compilation.CreateAnalyzerDriver(analyzers, analyzerManager, severityFilter);
-            newCompilation = compilation
-                .WithSemanticModelProvider(CachingSemanticModelProvider.Instance)
-                .WithEventQueue(new AsyncQueue<CompilationEvent>());
+            var eventQueue = new AsyncQueue<CompilationEvent>();
+            newCompilation = compilation.WithSemanticModelProvider(CachingSemanticModelProvider.Instance);
+
+            // Suppressors only process diagnostics that are passed to ApplyProgrammaticSuppressions, so if there are no other analyzers,
+            // avoid the cost of raising and processing compilation events. This is common, because suppressors also run if analyzers are skipped.
+            var needsCompilationEvents = !analyzers.All(static a => a is DiagnosticSuppressor);
+            if (needsCompilationEvents)
+            {
+                newCompilation = newCompilation.WithEventQueue(eventQueue);
+            }
+            else
+            {
+                eventQueue.TryComplete();
+            }
 
             var categorizeDiagnostics = false;
             var analysisOptions = new CompilationWithAnalyzersOptions(options, onAnalyzerException, analyzerExceptionFilter: analyzerExceptionFilter, concurrentAnalysis: true, logAnalyzerExecutionTime: reportAnalyzer, reportSuppressedDiagnostics: false);
             var analysisScope = AnalysisScope.CreateForBatchCompile(newCompilation, options.GetAdditionalFiles(), analyzers);
             analyzerDriver.Initialize(newCompilation, analysisOptions, new CompilationData(newCompilation), analysisScope, categorizeDiagnostics, trackSuppressedDiagnosticIds, cancellationToken);
 
-            analyzerDriver.AttachQueueAndStartProcessingEvents(newCompilation.EventQueue!, analysisScope, usingPrePopulatedEventQueue: false, cancellationToken);
+            analyzerDriver.AttachQueueAndStartProcessingEvents(eventQueue, analysisScope, usingPrePopulatedEventQueue: !needsCompilationEvents, cancellationToken);
             return analyzerDriver;
         }
 

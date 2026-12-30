@@ -1968,7 +1968,15 @@ namespace Microsoft.CodeAnalysis.CSharp
                     if (reportNullableDiagnostics)
                     {
                         Debug.Assert(diagnostics.DiagnosticBag != null);
-                        if (compilation.IsNullableAnalysisEnabledIn(method))
+
+                        // The rewritten body and the snapshots are only used by the semantic model that is stored on the compilation event.
+                        var needsSemanticModel = compilation.EventQueue != null;
+#if DEBUG
+                        // Always create them in debug builds, to verify them in more scenarios.
+                        needsSemanticModel = true;
+#endif
+
+                        if (needsSemanticModel && compilation.IsNullableAnalysisEnabledIn(method))
                         {
                             var isSufficientLangVersion = compilation.LanguageVersion >= MessageID.IDS_FeatureNullableReferenceTypes.RequiredVersion();
 
