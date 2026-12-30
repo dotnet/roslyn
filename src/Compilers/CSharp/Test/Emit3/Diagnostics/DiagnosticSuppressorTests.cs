@@ -725,5 +725,98 @@ class C { }";
             diagnostics2.Verify(
                 Diagnostic(analyzer2.Descriptor.Id, source, isSuppressed: true).WithLocation(1, 1));
         }
+
+        /// <summary>
+        /// Suppresses CS8602 on parameters, based on the nullability information of the semantic model.
+        /// </summary>
+        private sealed class ParameterDereferenceSuppressor : DiagnosticSuppressor
+        {
+            private static readonly SuppressionDescriptor s_descriptor = new SuppressionDescriptor("SPR0001", "CS8602", "Suppress CS8602 on parameters");
+
+            public override ImmutableArray<SuppressionDescriptor> SupportedSuppressions => ImmutableArray.Create(s_descriptor);
+
+            public override void ReportSuppressions(SuppressionAnalysisContext context)
+            {
+                foreach (var diagnostic in context.ReportedDiagnostics)
+                {
+                    var tree = diagnostic.Location.SourceTree;
+                    var node = tree.GetRoot(context.CancellationToken).FindNode(diagnostic.Location.SourceSpan);
+                    var model = context.GetSemanticModel(tree);
+
+                    Assert.Equal(CodeAnalysis.NullableFlowState.MaybeNull, model.GetTypeInfo(node).Nullability.FlowState);
+                    if (model.GetSymbolInfo(node).Symbol is IParameterSymbol)
+                    {
+                        context.ReportSuppression(Suppression.Create(s_descriptor, diagnostic));
+                    }
+                }
+            }
+        }
+
+        [Theory, CombinatorialData]
+        public async Task CompilationEventsAreOnlyRaisedForAnalyzers(bool withAnalyzer, bool concurrent)
+        {
+            var source = """
+                class C
+                {
+                    string? _field;
+                    void M(string? parameter)
+                    {
+                        _ = parameter.Length;
+                        _ = _field.Length;
+                    }
+                }
+                """;
+
+            var analyzers = withAnalyzer
+                ? ImmutableArray.Create<DiagnosticAnalyzer>(new SemanticModelAnalyzerWithId("ID0001"), new ParameterDereferenceSuppressor())
+                : ImmutableArray.Create<DiagnosticAnalyzer>(new ParameterDereferenceSuppressor());
+
+            // Same steps as in a command line build with /errorlog.
+            var driver = AnalyzerDriver.CreateAndAttachToCompilation(
+                CreateCompilation(source, options: TestOptions.DebugDll.WithConcurrentBuild(concurrent).WithNullableContextOptions(NullableContextOptions.Enable)),
+                analyzers,
+                AnalyzerOptions.Empty,
+                new AnalyzerManager(analyzers),
+                addExceptionDiagnostic: static d => Assert.Fail(d.ToString()),
+                reportAnalyzer: true,
+                SeverityFilter.Hidden,
+                trackSuppressedDiagnosticIds: true,
+                out var compilation,
+                CancellationToken.None);
+
+            Assert.Equal(withAnalyzer, compilation.EventQueue is not null);
+
+            using var stream = new System.IO.MemoryStream();
+            var emitResult = compilation.Emit(stream);
+            Assert.True(emitResult.Success);
+
+            var diagnostics = DiagnosticBag.GetInstance();
+            diagnostics.AddRange(emitResult.Diagnostics);
+            diagnostics.AddRange(await driver.GetDiagnosticsAsync(compilation, CancellationToken.None));
+            driver.ApplyProgrammaticSuppressions(diagnostics, compilation, CancellationToken.None);
+
+            var expected = new List<DiagnosticDescription>
+            {
+                // (3,13): warning CS0649: Field 'C._field' is never assigned to, and will always have its default value null
+                //     string? _field;
+                Diagnostic(ErrorCode.WRN_UnassignedInternalField, "_field").WithArguments("C._field", "null").WithLocation(3, 13),
+                // (6,13): warning CS8602: Dereference of a possibly null reference.
+                //         _ = parameter.Length;
+                Diagnostic("CS8602", "parameter", isSuppressed: true).WithLocation(6, 13),
+                // (7,13): warning CS8602: Dereference of a possibly null reference.
+                //         _ = _field.Length;
+                Diagnostic(ErrorCode.WRN_NullReferenceReceiver, "_field").WithLocation(7, 13),
+            };
+
+            if (withAnalyzer)
+            {
+                expected.Add(Diagnostic("ID0001", source).WithLocation(1, 1));
+            }
+
+            diagnostics.ToReadOnlyAndFree().Verify(expected.ToArray());
+
+            // Requires that the driver is initialized.
+            Assert.Equal(withAnalyzer ? 1 : 0, driver.GetAllDiagnosticDescriptorsWithInfo(CancellationToken.None, out _).Length);
+        }
     }
 }
