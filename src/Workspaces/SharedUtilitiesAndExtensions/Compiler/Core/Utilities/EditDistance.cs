@@ -86,7 +86,7 @@ internal readonly struct EditDistance(string text) : IDisposable
         if (_sourceLowerCaseCharacters == null)
             throw new ObjectDisposedException(nameof(EditDistance));
 
-        var targetLowerCaseCharacters = target.Length < 512
+        Span<char> targetLowerCaseCharacters = target.Length < 512
             ? stackalloc char[target.Length]
             : new char[target.Length];
 

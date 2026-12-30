@@ -60,6 +60,9 @@ internal static partial class ExtensionMethodImportCompletionHelper
         private static IImportCompletionCacheService<ExtensionMethodImportCompletionCacheEntry, object> GetCacheService(Project project)
             => project.Solution.Services.GetRequiredService<IImportCompletionCacheService<ExtensionMethodImportCompletionCacheEntry, object>>();
 
+        private static string? GetPEReferenceCacheKey(PortableExecutableReference peReference)
+            => peReference.FilePath ?? peReference.Display;
+
         /// <summary>
         /// Force create/update all relevant indices
         /// </summary>

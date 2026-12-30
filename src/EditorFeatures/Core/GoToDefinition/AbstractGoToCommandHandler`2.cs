@@ -28,29 +28,21 @@ using Microsoft.VisualStudio.Utilities;
 
 namespace Microsoft.CodeAnalysis.GoToDefinition;
 
-internal abstract class AbstractGoToCommandHandler<TLanguageService, TCommandArgs> : ICommandHandler<TCommandArgs>
+internal abstract class AbstractGoToCommandHandler<TLanguageService, TCommandArgs>(
+    IThreadingContext threadingContext,
+    IStreamingFindUsagesPresenter streamingPresenter,
+    IUIThreadOperationExecutor uiThreadOperationExecutor,
+    IAsynchronousOperationListener listener,
+    IGlobalOptionService globalOptions) : ICommandHandler<TCommandArgs>
     where TLanguageService : class, ILanguageService
     where TCommandArgs : EditorCommandArgs
 {
-    private readonly IThreadingContext _threadingContext;
-    private readonly IStreamingFindUsagesPresenter _streamingPresenter;
-    private readonly IAsynchronousOperationListener _listener;
+    private readonly IThreadingContext _threadingContext = threadingContext;
+    private readonly IStreamingFindUsagesPresenter _streamingPresenter = streamingPresenter;
+    private readonly IUIThreadOperationExecutor _uiThreadOperationExecutor = uiThreadOperationExecutor;
+    private readonly IAsynchronousOperationListener _listener = listener;
 
-    public readonly OptionsProvider<ClassificationOptions> ClassificationOptionsProvider;
-
-    public AbstractGoToCommandHandler(
-        IThreadingContext threadingContext,
-        IStreamingFindUsagesPresenter streamingPresenter,
-        IUIThreadOperationExecutor uiThreadOperationExecutor,
-        IAsynchronousOperationListener listener,
-        IGlobalOptionService globalOptions)
-    {
-        _threadingContext = threadingContext;
-        _streamingPresenter = streamingPresenter;
-        _ = uiThreadOperationExecutor;
-        _listener = listener;
-        ClassificationOptionsProvider = globalOptions.GetClassificationOptionsProvider();
-    }
+    public readonly OptionsProvider<ClassificationOptions> ClassificationOptionsProvider = globalOptions.GetClassificationOptionsProvider();
 
     /// <summary>
     /// The current go-to command that is in progress.  Tracked so that if we issue multiple find-impl commands that

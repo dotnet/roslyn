@@ -26,7 +26,9 @@ namespace Microsoft.CodeAnalysis.Editor.Implementation.InlineRename
         private const int DefaultMinWidth = 200;
 
         private readonly RenameFlyoutViewModel _viewModel;
+        private readonly IEditorFormatMap _editorFormatMap;
         private readonly IWpfTextView _textView;
+        private readonly IWpfThemeService? _wpfThemeService;
         private readonly IAsyncQuickInfoBroker _asyncQuickInfoBroker;
         private readonly IAsynchronousOperationListener _listener;
         private readonly IThreadingContext _threadingContext;
@@ -48,7 +50,7 @@ namespace Microsoft.CodeAnalysis.Editor.Implementation.InlineRename
             _textView.ViewportWidthChanged += TextView_ViewPortChanged;
             _listener = listenerProvider.GetListener(FeatureAttribute.InlineRenameFlyout);
             _threadingContext = threadingContext;
-            _ = themeService;
+            _wpfThemeService = themeService;
 
             RenameUserInput = _viewModel.SmartRenameViewModel is null ? new RenameUserInputTextBox(_viewModel) : new SmartRenameUserInputComboBox(_viewModel);
 
@@ -77,7 +79,7 @@ namespace Microsoft.CodeAnalysis.Editor.Implementation.InlineRename
                 MainPanel.Children.Insert(index + 1, smartRenameControl);
             }
 
-            _ = editorFormatMapService.GetEditorFormatMap("text");
+            _editorFormatMap = editorFormatMapService.GetEditorFormatMap("text");
 
             // Dismiss any current tooltips. Note that this does not disable tooltips
             // from showing up again, so if a user has the mouse unmoved another

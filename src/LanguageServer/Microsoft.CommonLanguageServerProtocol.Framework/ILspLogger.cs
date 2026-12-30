@@ -8,7 +8,6 @@
 using System;
 
 namespace Microsoft.CommonLanguageServerProtocol.Framework;
-
 internal interface ILspLogger
 {
     IDisposable? CreateContext(string context);

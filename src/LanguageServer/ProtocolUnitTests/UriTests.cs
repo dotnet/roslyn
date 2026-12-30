@@ -19,7 +19,6 @@ using Xunit.Abstractions;
 using LSP = Roslyn.LanguageServer.Protocol;
 
 namespace Microsoft.CodeAnalysis.LanguageServer.UnitTests;
-
 public class UriTests : AbstractLanguageServerProtocolTests
 {
     public UriTests(ITestOutputHelper? testOutputHelper) : base(testOutputHelper)

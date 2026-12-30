@@ -32,6 +32,7 @@ namespace Microsoft.CodeAnalysis.Editor.Implementation.Suggestions
             private readonly ISuggestedActionCategoryRegistryService _suggestedActionCategoryRegistry;
 
             private readonly ReferenceCountedDisposable<State> _state;
+            private readonly IAsynchronousOperationListener _listener;
 
             public event EventHandler<EventArgs>? SuggestedActionsChanged { add { } remove { } }
 
@@ -54,7 +55,7 @@ namespace Microsoft.CodeAnalysis.Editor.Implementation.Suggestions
                 _state = new ReferenceCountedDisposable<State>(new State(this, owner, textView, textBuffer));
 
                 _state.Target.TextView.Closed += OnTextViewClosed;
-                _ = listener;
+                _listener = listener;
             }
 
             public void Dispose()

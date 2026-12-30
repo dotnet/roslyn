@@ -21,6 +21,7 @@ namespace Microsoft.CodeAnalysis.Editor.NavigableSymbols
     {
         private static readonly object s_key = new();
 
+        private readonly IUIThreadOperationExecutor _uiThreadOperationExecutor;
         private readonly IThreadingContext _threadingContext;
         private readonly IAsynchronousOperationListener _listener;
 
@@ -31,6 +32,7 @@ namespace Microsoft.CodeAnalysis.Editor.NavigableSymbols
             IThreadingContext threadingContext,
             IAsynchronousOperationListenerProvider listenerProvider)
         {
+            _uiThreadOperationExecutor = uiThreadOperationExecutor;
             _threadingContext = threadingContext;
             _listener = listenerProvider.GetListener(FeatureAttribute.NavigableSymbols);
         }

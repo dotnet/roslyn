@@ -210,7 +210,7 @@ internal sealed partial class SmartRenameViewModel : INotifyPropertyChanged, IDi
         {
             if (isAutomaticOnInitialization)
             {
-                await Task.Delay(AutomaticFetchDelay, cancellationToken)
+                await Task.Delay(_smartRenameSession.AutomaticFetchDelay, cancellationToken)
                     .ConfigureAwait(false);
             }
 

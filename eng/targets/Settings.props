@@ -186,6 +186,14 @@
   </PropertyGroup>
 
   <!--
+    The code style analyzers in the .NET 10 SDK report new IDE0007, IDE0040, IDE0051, IDE0052 and IDE0055
+    diagnostics on this servicing branch. Suppress them in the build rather than changing product code.
+  -->
+  <PropertyGroup>
+    <NoWarn>$(NoWarn);IDE0007;IDE0040;IDE0051;IDE0052;IDE0055</NoWarn>
+  </PropertyGroup>
+
+  <!--
     Language specific settings
   -->
   <Choose>

@@ -13,7 +13,7 @@ namespace Microsoft.CodeAnalysis.LanguageServerIndexFormat.Generator.Graph
 
     internal interface ISerializableId
     {
-        int NumericId { get; }
+        public int NumericId { get; }
     }
 
     internal static class IdExtensions
