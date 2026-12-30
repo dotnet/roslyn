@@ -6,5 +6,10 @@
 
   <Import Project="$(_BootstrapBuildDir)build\Microsoft.Net.Compilers.Toolset.props" />
 
-  <UsingTask TaskName="Microsoft.CodeAnalysis.BuildTasks.ValidateBootstrap" AssemblyFile="$(RoslynTasksAssembly)" />
+  <PropertyGroup>
+    <_BootstrapTasksAssembly Condition="'$(MSBuildRuntimeType)' == 'Core'">$(_BootstrapBuildDir)tasks\netcore\Microsoft.Build.Tasks.CodeAnalysis.dll</_BootstrapTasksAssembly>
+    <_BootstrapTasksAssembly Condition="'$(MSBuildRuntimeType)' != 'Core'">$(_BootstrapBuildDir)tasks\net472\Microsoft.Build.Tasks.CodeAnalysis.dll</_BootstrapTasksAssembly>
+  </PropertyGroup>
+
+  <UsingTask TaskName="Microsoft.CodeAnalysis.BuildTasks.ValidateBootstrap" AssemblyFile="$(_BootstrapTasksAssembly)" />
 </Project>
