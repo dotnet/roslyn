@@ -21,7 +21,7 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
     internal abstract partial class NamespaceSymbol : NamespaceOrTypeSymbol, INamespaceSymbolInternal
     {
         // PERF: initialization of the following fields will allocate, so we make them lazy
-        private ImmutableArray<NamedTypeSymbol> _lazyTypesMightContainExtensions;
+        private ExtensionContainerIndex _lazyExtensionContainerIndex;
         private string _lazyQualifiedName;
 
         // !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
@@ -314,22 +314,15 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
             return null;
         }
 
-        private ImmutableArray<NamedTypeSymbol> TypesMightContainExtensions
+#nullable enable
+        private ExtensionContainerIndex GetExtensionContainerIndex()
         {
-            get
-            {
-                var typesWithExtensionMethods = this._lazyTypesMightContainExtensions;
-                if (typesWithExtensionMethods.IsDefault)
-                {
-                    this._lazyTypesMightContainExtensions = this.GetTypeMembersUnordered().WhereAsArray(t => t.MightContainExtensions);
-                    typesWithExtensionMethods = this._lazyTypesMightContainExtensions;
-                }
-
-                return typesWithExtensionMethods;
-            }
+            return _lazyExtensionContainerIndex
+                ?? InterlockedOperations.Initialize(
+                    ref _lazyExtensionContainerIndex,
+                    ExtensionContainerIndex.Create(this.GetTypeMembersUnordered().WhereAsArray(static t => t.MightContainExtensions)));
         }
 
-#nullable enable
         /// <summary>
         /// Add all extension members and methods in this namespace to the given list. If name or arity
         /// or both are provided, only those extension methods that match are included.
@@ -348,9 +341,7 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
                 return;
             }
 
-            var typesWithExtensionMethods = this.TypesMightContainExtensions;
-
-            foreach (var type in typesWithExtensionMethods)
+            foreach (var type in GetExtensionContainerIndex().GetContainers(name, alternativeName))
             {
                 type.GetAllExtensionMembers(members, name, alternativeName, arity, options, fieldsBeingBound);
             }

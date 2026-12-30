@@ -25,9 +25,15 @@ public partial class ExtensionsBenchmarks
 {
     private const int TypeCount1 = 100;
     private const int TypeCount2 = 1000;
+    private const int CallCount2 = 1000;
 
     private CSharpCompilationReference _library1;
     private string _consumerSource1;
+
+    private CSharpCompilationReference _library2;
+    private string _consumerSource2;
+    private CSharpCompilation _typingCompilation2;
+    private SyntaxTree _typingTree2;
 
     [GlobalSetup]
     public void Setup()
@@ -101,7 +107,7 @@ static class Test
         {
             var sourceM = $$$"""
 public class C{{{i}}} { }
-public static class X{{{i}}} { extension(C{{{i}}} c) { public void M() { } } }
+public static class X{{{i}}} { extension(C{{{i}}} c) { public void M{{{i}}}() { } } }
 """;
             source21 += sourceM;
         }
@@ -119,12 +125,54 @@ public static class X{{{i}}} { extension(C{{{i}}} c) { public void M() { } } }
         {
             throw new Exception("Compilation failed: " + string.Join(Environment.NewLine, diagnostics));
         }
+
+        _library2 = new CSharpCompilationReference(compilation);
+        _consumerSource2 = createConsumerSource2(CallCount2);
+
+        _typingTree2 = CSharpSyntaxTree.ParseText(SourceText.From(createConsumerSource2(1)));
+        _typingCompilation2 = compilation.AddSyntaxTrees(_typingTree2);
+
+        static string createConsumerSource2(int callCount) => $$$"""
+#nullable disable
+
+static class Test
+{
+    static void A(C0 c)
+    {
+{{{string.Concat(Enumerable.Repeat("        c.M0();\n", callCount))}}}
+    }
+}
+""";
     }
 
     [Benchmark]
     public void CompileScenario1()
     {
         Compile(_consumerSource1, _library1);
+    }
+
+    /// <summary>
+    /// Many calls to an extension in a namespace with many unrelated extensions.
+    /// </summary>
+    [Benchmark]
+    public void CompileScenario2()
+    {
+        Compile(_consumerSource2, _library2);
+    }
+
+    /// <summary>
+    /// Binding of one small file with a single call after a change, in a project with many unrelated extensions.
+    /// All symbols are created again, so that the cost of anything that is cached in them is included.
+    /// </summary>
+    [Benchmark]
+    public void BindOneCallScenario2()
+    {
+        var compilation = _typingCompilation2.Clone();
+        var diagnostics = compilation.GetSemanticModel(_typingTree2).GetMethodBodyDiagnostics();
+        if (!diagnostics.IsEmpty)
+        {
+            throw new Exception("Compilation failed: " + string.Join(Environment.NewLine, diagnostics));
+        }
     }
 
     private static void Compile(string consumerSource, CSharpCompilationReference library)
