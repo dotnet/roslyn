@@ -461,7 +461,7 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
 
             PooledHashSet<MethodSymbol>? implementationsToShadow = null;
 
-            if (this.IsClassType() && IsStatic && !IsGenericType)
+            if (CanContainExtensionDeclarations)
             {
                 doGetExtensionMembers(members, name, alternativeName, arity, options, ref implementationsToShadow, fieldsBeingBound);
             }
@@ -556,6 +556,36 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
                 }
 
                 return true;
+            }
+        }
+
+        private bool CanContainExtensionDeclarations => this.IsClassType() && IsStatic && !IsGenericType;
+
+        /// <summary>
+        /// Adds the names of all members that <see cref="GetAllExtensionMembers"/> can return, and possibly others.
+        /// </summary>
+        /// <remarks>
+        /// This is used to find out which types are worth searching. It doesn't bind signatures,
+        /// and doesn't create symbols for members unless this type contains extension declarations.
+        /// </remarks>
+        internal void AddPossibleExtensionMemberNames(HashSet<string> names)
+        {
+            // Extension methods, and the implementation methods of extension members
+            names.UnionWith(this.MemberNames);
+
+            if (CanContainExtensionDeclarations)
+            {
+                foreach (NamedTypeSymbol nestedType in GetTypeMembers(name: ""))
+                {
+                    if (nestedType.IsExtension)
+                    {
+                        // MemberNames can't be used here: for an indexer from metadata, it contains the metadata name.
+                        foreach (var member in nestedType.GetMembersUnordered())
+                        {
+                            names.Add(member.Name);
+                        }
+                    }
+                }
             }
         }
 

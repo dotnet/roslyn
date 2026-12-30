@@ -6,6 +6,7 @@
 
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.CSharp.Test.Utilities;
+using Microsoft.CodeAnalysis.Test.Utilities;
 using Roslyn.Test.Utilities;
 using System.Collections.Immutable;
 using System.Linq;
@@ -1010,6 +1011,35 @@ class C
                 // (9,13): warning CS0168: The variable 'tmp2' is declared but never used
                 //         int tmp2; // unused
                 Diagnostic(ErrorCode.WRN_UnreferencedVar, "tmp2").WithArguments("tmp2").WithLocation(9, 13));
+        }
+
+        [ConditionalTheory(typeof(IsRelease))]
+        [InlineData(false)]
+        [InlineData(true)]
+        [WorkItem("https://github.com/dotnet/roslyn/issues/69050")]
+        public void ExtensionLookup_ManyUnrelatedClasses(bool fromMetadata)
+        {
+            const int classes = 10_000;
+            const int calls = 20_000;
+
+            var libraryBuilder = new StringBuilder();
+            for (int i = 0; i < classes; i++)
+            {
+                libraryBuilder.AppendLine($"public static class E{i} {{ public static void M{i}(this object o) {{ }} }}");
+            }
+
+            var builder = new StringBuilder();
+            builder.AppendLine("class Program { static void Main() { object o = null;");
+            for (int i = 0; i < calls; i++)
+            {
+                builder.AppendLine("o.M0();");
+            }
+            builder.AppendLine("} }");
+
+            var comp = fromMetadata
+                ? CreateCompilation(builder.ToString(), references: [CreateCompilation(libraryBuilder.ToString()).EmitToImageReference()])
+                : CreateCompilation([builder.ToString(), libraryBuilder.ToString()]);
+            comp.VerifyDiagnostics();
         }
 
         [ConditionalFact(typeof(IsRelease))]
