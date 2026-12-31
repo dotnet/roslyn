@@ -248,3 +248,27 @@ ref struct View { }
 ```
 
 To fix this, declare `PrintMembers` explicitly, override `ToString` in the ref struct, or make the property non-public.
+
+## `long` and `ulong` indices and lengths of multi-dimensional arrays are checked for overflow
+
+***Introduced in Visual Studio 2026 version 18.16***
+
+Accessing or creating a multi-dimensional array with a `long` or `ulong` index or length that doesn't fit in `int` now throws `OverflowException`.
+Previously, the upper 32 bits of the value were silently dropped in 64-bit processes, so the wrong element could be accessed or an array of the wrong size could be created.
+For example:
+
+```cs
+int[,] a = new int[42, 42];
+long x = 0x1_0000_0001L;
+a[x, 1] = 42; // Previously: assigned a[1, 1] in 64-bit processes; now: throws OverflowException
+```
+
+Single-dimensional arrays are not affected.
+
+If the truncation is intended, make it explicit with an unchecked conversion to `int`:
+
+```cs
+a[unchecked((int)x), 1] = 42;
+```
+
+See also https://github.com/dotnet/roslyn/issues/30648.

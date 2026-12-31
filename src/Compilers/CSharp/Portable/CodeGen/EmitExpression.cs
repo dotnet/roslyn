@@ -1043,7 +1043,7 @@ namespace Microsoft.CodeAnalysis.CSharp.CodeGen
         private void EmitArrayElementLoad(BoundArrayAccess arrayAccess, bool used)
         {
             EmitExpression(arrayAccess.Expression, used: true);
-            EmitArrayIndices(arrayAccess.Indices);
+            EmitArrayIndices(arrayAccess.Indices, ((ArrayTypeSymbol)arrayAccess.Expression.Type).IsSZArray);
 
             if (((ArrayTypeSymbol)arrayAccess.Expression.Type).IsSZArray)
             {
@@ -2534,7 +2534,7 @@ namespace Microsoft.CodeAnalysis.CSharp.CodeGen
         {
             var arrayType = (ArrayTypeSymbol)expression.Type;
 
-            EmitArrayIndices(expression.Bounds);
+            EmitArrayIndices(expression.Bounds, arrayType.IsSZArray);
 
             if (arrayType.IsSZArray)
             {
@@ -3035,7 +3035,7 @@ namespace Microsoft.CodeAnalysis.CSharp.CodeGen
                     {
                         var left = (BoundArrayAccess)assignmentTarget;
                         EmitExpression(left.Expression, used: true);
-                        EmitArrayIndices(left.Indices);
+                        EmitArrayIndices(left.Indices, ((ArrayTypeSymbol)left.Expression.Type).IsSZArray);
                         lhsUsesStack = true;
                     }
                     break;

@@ -3451,6 +3451,126 @@ public class D
 ");
         }
 
+        [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/30648")]
+        public void MultiDimensionalArray_LongIndices_IL()
+        {
+            var source = """
+                public class C
+                {
+                    public static int Load(int[,] a, long x, ulong y) => a[x, y];
+                    public static void Store(int[,] a, long x, ulong y) => a[x, y] = 42;
+                    public static ref int Address(int[,] a, long x, ulong y) => ref a[x, y];
+                    public static int[,] Create(long x, ulong y) => new int[x, y];
+                    public static int Vector(int[] a, long x) => a[x];
+                }
+                """;
+            var verifier = CompileAndVerify(source);
+            verifier.VerifyDiagnostics();
+
+            verifier.VerifyIL("C.Load", """
+                {
+                  // Code size       11 (0xb)
+                  .maxstack  3
+                  IL_0000:  ldarg.0
+                  IL_0001:  ldarg.1
+                  IL_0002:  conv.ovf.i4
+                  IL_0003:  ldarg.2
+                  IL_0004:  conv.ovf.i4.un
+                  IL_0005:  call       "int[*,*].Get"
+                  IL_000a:  ret
+                }
+                """);
+            verifier.VerifyIL("C.Store", """
+                {
+                  // Code size       13 (0xd)
+                  .maxstack  4
+                  IL_0000:  ldarg.0
+                  IL_0001:  ldarg.1
+                  IL_0002:  conv.ovf.i4
+                  IL_0003:  ldarg.2
+                  IL_0004:  conv.ovf.i4.un
+                  IL_0005:  ldc.i4.s   42
+                  IL_0007:  call       "int[*,*].Set"
+                  IL_000c:  ret
+                }
+                """);
+            verifier.VerifyIL("C.Address", """
+                {
+                  // Code size       11 (0xb)
+                  .maxstack  3
+                  IL_0000:  ldarg.0
+                  IL_0001:  ldarg.1
+                  IL_0002:  conv.ovf.i4
+                  IL_0003:  ldarg.2
+                  IL_0004:  conv.ovf.i4.un
+                  IL_0005:  call       "int[*,*].Address"
+                  IL_000a:  ret
+                }
+                """);
+            verifier.VerifyIL("C.Create", """
+                {
+                  // Code size       10 (0xa)
+                  .maxstack  2
+                  IL_0000:  ldarg.0
+                  IL_0001:  conv.ovf.i4
+                  IL_0002:  ldarg.1
+                  IL_0003:  conv.ovf.i4.un
+                  IL_0004:  newobj     "int[*,*]..ctor"
+                  IL_0009:  ret
+                }
+                """);
+
+            // Single-dimensional arrays accept native int indices and are unaffected.
+            verifier.VerifyIL("C.Vector", """
+                {
+                  // Code size        5 (0x5)
+                  .maxstack  2
+                  IL_0000:  ldarg.0
+                  IL_0001:  ldarg.1
+                  IL_0002:  conv.ovf.i
+                  IL_0003:  ldelem.i4
+                  IL_0004:  ret
+                }
+                """);
+        }
+
+        [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/30648")]
+        public void MultiDimensionalArray_LongIndices_Overflow()
+        {
+            var source = """
+                using System;
+
+                class C
+                {
+                    static void Main()
+                    {
+                        long big = 0x1_0000_0001L; // truncates to 1
+                        ulong ubig = 0x1_0000_0001UL;
+                        long one = 1;
+                        var a = new int[2L, 2UL];
+                        a[one, 1UL] = 5;
+                        Console.Write(a[1, 1]);
+
+                        Test(() => a[big, one] = 42);
+                        Test(() => a[one, ubig] = 42);
+                        Test(() => Console.Write(a[big, one]));
+                        Test(() => { ref int r = ref a[big, one]; r = 42; });
+                        Test(() => a = new int[big, one]);
+                        Test(() => a[-1L, one] = 42);
+                        Console.Write(a[1, 1]);
+                    }
+
+                    static void Test(Action action)
+                    {
+                        try { action(); Console.Write(" none "); }
+                        catch (OverflowException) { Console.Write(" overflow "); }
+                        catch (IndexOutOfRangeException) { Console.Write(" range "); }
+                    }
+                }
+                """;
+            CompileAndVerify(source, expectedOutput: "5 overflow  overflow  overflow  overflow  overflow  range 5").VerifyDiagnostics();
+        }
+
         [Fact]
         public void ArrayStructFieldAccess()
         {
