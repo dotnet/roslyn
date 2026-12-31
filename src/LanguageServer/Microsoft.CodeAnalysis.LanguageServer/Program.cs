@@ -22,8 +22,8 @@ using RoslynLog = Microsoft.CodeAnalysis.Internal.Log;
 
 WindowsErrorReporting.SetErrorModeOnWindows();
 
-// Child processes receive their own redirected standard handles. Do not also let them inherit the server's standard
-// handles, since a long-lived descendant could keep the thin client's pipes open after the server exits.
+// Do not let child processes inherit the server's standard handles, since a long-lived descendant could keep the thin
+// client's pipes open after the server exits.
 StandardHandleInheritance.SetStandardHandlesInheritable(false);
 
 var command = LanguageServerCommandLine.CreateCommand(RunAsync);
@@ -52,6 +52,10 @@ static async Task<int> RunAsync(ServerConfiguration serverConfiguration, Cancell
     {
         Contract.ThrowIfNull(serverConfiguration.ServerPipeName, "Server must be started with either --stdio or --pipe option.");
     }
+
+    // Some libraries start processes that redirect their output but not their input. This must be done before anything
+    // can start a process, and the stdio connection must use the returned stream.
+    var standardInput = ServerStandardInput.OpenAndDetachFromChildProcesses();
 
     if (serverConfiguration.UseStdIo)
     {
@@ -190,7 +194,7 @@ static async Task<int> RunAsync(ServerConfiguration serverConfiguration, Cancell
         else if (serverConfiguration.UseStdIo)
         {
             connectionSource = new SingleLanguageServerConnectionSource(
-                new LanguageServerConnection(Console.OpenStandardInput(), Console.OpenStandardOutput()));
+                new LanguageServerConnection(standardInput, Console.OpenStandardOutput()));
         }
         else
         {
