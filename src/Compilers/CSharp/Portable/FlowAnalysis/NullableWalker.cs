@@ -9048,7 +9048,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                     // The literal keeps its natural type, now with the nullability from flow analysis.
                     var naturalType = tupleType.WithElementTypes(elementTypesBuilder.ToImmutableAndFree());
 
-                    return new BoundTupleLiteral(tuple.Syntax, elementsBuilder.ToImmutableAndFree(), tuple.ArgumentNamesOpt, tuple.InferredNamesOpt, naturalType)
+                    return new BoundTupleLiteral(tuple.Syntax, isInUnsafeRegion: tuple.IsInUnsafeRegion, elementsBuilder.ToImmutableAndFree(), tuple.ArgumentNamesOpt, tuple.InferredNamesOpt, naturalType)
                     {
                         WasCompilerGenerated = true
                     };
