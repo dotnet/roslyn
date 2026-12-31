@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Dependencies>
-  <Source Uri="https://github.com/dotnet/dotnet" Mapping="roslyn" Sha="d324006c6154fc45dc2df6a75c24cad958da0c3d" BarId="347264" />
+  <Source Uri="https://github.com/dotnet/dotnet" Mapping="roslyn" Sha="1895cd457072775c77c3f40023195bb465ffcc01" BarId="347370" />
   <ProductDependencies>
     <!-- RoslynAnalyzers reference older builds of Roslyn and this is necessary for SourceBuild. -->
     <Dependency Name="Microsoft.CodeAnalysis" Version="3.11.0">
@@ -9,7 +9,7 @@
     </Dependency>
     <Dependency Name="System.CommandLine" Version="2.0.18">
       <Uri>https://github.com/dotnet/dotnet</Uri>
-      <Sha>d324006c6154fc45dc2df6a75c24cad958da0c3d</Sha>
+      <Sha>1895cd457072775c77c3f40023195bb465ffcc01</Sha>
     </Dependency>
     <!-- Necessary for source-build. This allows the live version of the package to be used by source-build. -->
     <Dependency Name="Microsoft.Bcl.AsyncInterfaces" Version="9.0.0">
