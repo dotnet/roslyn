@@ -25,6 +25,11 @@
 
   <Import Project="..\LanguageServerPublish.props" />
 
+  <PropertyGroup>
+    <!-- There's nothing to pack for targets that the tool doesn't support, e.g. win-x86. -->
+    <IsPackable Condition="'$(RuntimeIdentifiers)' == ''">false</IsPackable>
+  </PropertyGroup>
+
   <ItemGroup>
     <None Include="README.md" Pack="true" PackagePath="" />
   </ItemGroup>
@@ -49,6 +54,16 @@
     <Compile Include="..\..\Compilers\Shared\StandardBuildEnvironment.cs" LinkBase="Shared" />
     <Compile Include="..\..\Workspaces\Core\Portable\Utilities\StandardHandleInheritance.cs" LinkBase="Shared" />
   </ItemGroup>
+
+  <!-- The SDK creates a package for each of the ToolPackageRuntimeIdentifiers. When building for a specific target,
+       create only its package, next to the RID-agnostic one. -->
+  <Target Name="PackTargetRidOnly"
+          BeforeTargets="ComputeToolPackageRuntimeIdentifiersToPack"
+          Condition="'$(TargetRid)' != ''">
+    <ItemGroup>
+      <ToolPackageRuntimeIdentifiersToPack Include="$(TargetRid)" />
+    </ItemGroup>
+  </Target>
 
   <!--
     Bundle the language server's full published output (apphost, *.dll, *.deps.json, *.runtimeconfig.json,

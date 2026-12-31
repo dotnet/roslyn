@@ -4,8 +4,13 @@
     <SelfContained>false</SelfContained>
     <PublishDir Condition="'$(RuntimeIdentifier)' != ''">$(ArtifactsDir)/LanguageServer/$(Configuration)/$(TargetFramework)/$(RuntimeIdentifier)</PublishDir>
 
-    <!-- List of runtime identifiers that we want to publish executables for. -->
-    <RuntimeIdentifiers>win-x64;win-arm64;linux-x64;linux-arm64;linux-musl-x64;linux-musl-arm64;osx-x64;osx-arm64</RuntimeIdentifiers>
+    <!-- List of runtime identifiers that the tool supports. The RID-agnostic tool package lists all of them. -->
+    <ToolPackageRuntimeIdentifiers>win-x64;win-arm64;linux-x64;linux-arm64;linux-musl-x64;linux-musl-arm64;osx-x64;osx-arm64</ToolPackageRuntimeIdentifiers>
+
+    <!-- List of runtime identifiers that we want to publish executables for. When building for a specific target, as the
+         verticals in dotnet/dotnet do, that's only the target itself, or nothing if the tool doesn't support it. -->
+    <RuntimeIdentifiers Condition="'$(TargetRid)' == ''">$(ToolPackageRuntimeIdentifiers)</RuntimeIdentifiers>
+    <RuntimeIdentifiers Condition="'$(TargetRid)' != '' and $([System.String]::Copy(';$(ToolPackageRuntimeIdentifiers);').Contains(';$(TargetRid);'))">$(TargetRid)</RuntimeIdentifiers>
 
     <!-- Publish ready-to-run executables when publishing platform-specific Release builds. -->
     <PublishReadyToRun Condition="'$(Configuration)' == 'Release' AND '$(DotNetBuildUseMonoRuntime)' != 'true'">true</PublishReadyToRun>
