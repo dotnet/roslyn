@@ -80,6 +80,16 @@ internal abstract class SyntaxGeneratorInternal : ILanguageService
     /// </summary>
     public abstract bool RequiresLocalDeclarationType();
 
+    /// <summary>
+    /// Creates an object creation expression for a local declaration of the given type,
+    /// respecting the user's preferences in <paramref name="options"/>.  For example, in C#
+    /// this may produce a target-typed <c>new()</c> instead of <c>new Type()</c> when the
+    /// user prefers implicit object creation and does not prefer <c>var</c>.
+    /// </summary>
+    public virtual SyntaxNode ObjectCreationExpression(
+        SyntaxGenerator generator, SimplifierOptions options, ParseOptions? parseOptions, INamedTypeSymbol type)
+        => generator.ObjectCreationExpression(type);
+
     public abstract SyntaxToken InterpolatedStringTextToken(string content, string value);
     public abstract SyntaxNode InterpolatedStringText(SyntaxToken textToken);
     public abstract SyntaxNode Interpolation(SyntaxNode syntaxNode);

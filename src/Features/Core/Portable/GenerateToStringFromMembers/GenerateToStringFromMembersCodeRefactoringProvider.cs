@@ -33,7 +33,7 @@ using static GenerateFromMembersHelpers;
 [method: SuppressMessage("RoslynDiagnosticsReliability", "RS0033:Importing constructor should be [Obsolete]", Justification = "Used in test code: https://github.com/dotnet/roslyn/issues/42814")]
 internal sealed partial class GenerateToStringFromMembersCodeRefactoringProvider() : CodeRefactoringProvider
 {
-    private const string ToStringName = nameof(object.ToString);
+    private const string ToStringName = nameof(ToString);
     private const string PrintMembersName = WellKnownMemberNames.PrintMembersMethodName;
 
     public override async Task ComputeRefactoringsAsync(CodeRefactoringContext context)

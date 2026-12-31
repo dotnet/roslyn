@@ -44,6 +44,7 @@ internal sealed partial class GenerateToStringFromMembersCodeRefactoringProvider
             var compilation = await document.Project.GetRequiredCompilationAsync(cancellationToken).ConfigureAwait(false);
             var generator = document.GetRequiredLanguageService<SyntaxGenerator>();
             var generatorInternal = document.GetRequiredLanguageService<SyntaxGeneratorInternal>();
+            var simplifierOptions = await document.GetSimplifierOptionsAsync(cancellationToken).ConfigureAwait(false);
 
             // The synthesized ToString is readonly exactly when the synthesized
             // PrintMembers is readonly (for example, in record structs), so mirror
@@ -53,7 +54,7 @@ internal sealed partial class GenerateToStringFromMembersCodeRefactoringProvider
             using var _ = ArrayBuilder<IMethodSymbol>.GetInstance(out var methods);
 
             methods.Add(WithIsReadOnly(
-                CreateToStringMethod(generator, generatorInternal, compilation, containingType, selectedMembers, delegateToPrintMembers),
+                CreateToStringMethod(generator, generatorInternal, simplifierOptions, document.Project.ParseOptions, compilation, containingType, selectedMembers, delegateToPrintMembers),
                 isReadOnly));
 
             if (generatePrintMembers)
@@ -126,6 +127,8 @@ internal sealed partial class GenerateToStringFromMembersCodeRefactoringProvider
         private static IMethodSymbol CreateToStringMethod(
             SyntaxGenerator generator,
             SyntaxGeneratorInternal generatorInternal,
+            SimplifierOptions simplifierOptions,
+            ParseOptions? parseOptions,
             Compilation compilation,
             INamedTypeSymbol containingType,
             ImmutableArray<ISymbol> members,
@@ -135,7 +138,7 @@ internal sealed partial class GenerateToStringFromMembersCodeRefactoringProvider
 
             var builderName = generator.IdentifierName(BuilderName);
 
-            statements.Add(CreateBuilderDeclarationStatement(generator, generatorInternal, compilation));
+            statements.Add(CreateBuilderDeclarationStatement(generator, generatorInternal, simplifierOptions, parseOptions, compilation));
 
             // builder.Append(nameof(Program));
             statements.Add(CreateAppendCall(generator, builderName,
@@ -371,17 +374,19 @@ internal sealed partial class GenerateToStringFromMembersCodeRefactoringProvider
         }
 
         private static SyntaxNode CreateBuilderDeclarationStatement(
-            SyntaxGenerator generator, SyntaxGeneratorInternal generatorInternal, Compilation compilation)
+            SyntaxGenerator generator, SyntaxGeneratorInternal generatorInternal,
+            SimplifierOptions simplifierOptions, ParseOptions? parseOptions, Compilation compilation)
         {
             var stringBuilderType = GetStringBuilderType(compilation);
 
             // StringBuilder builder = new StringBuilder();
             //
-            // Annotated for simplification so the user's var / target-typed-new
-            // preferences are applied to the generated declaration.
+            // The object creation respects the user's target-typed-new preference,
+            // and the declaration is annotated for simplification so the user's var
+            // preference is applied as well.
             return SimpleLocalDeclarationStatement(
                     generator, generatorInternal, stringBuilderType, BuilderName,
-                    generator.ObjectCreationExpression(stringBuilderType))
+                    generatorInternal.ObjectCreationExpression(generator, simplifierOptions, parseOptions, stringBuilderType))
                 .WithAdditionalAnnotations(Simplifier.Annotation);
         }
 
