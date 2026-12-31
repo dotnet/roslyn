@@ -1,4 +1,4 @@
-﻿// Licensed to the .NET Foundation under one or more agreements.
+// Licensed to the .NET Foundation under one or more agreements.
 // The .NET Foundation licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for more information.
 
@@ -11138,6 +11138,45 @@ class C(string p)
             var i2Syntax = localFunctionSyntaxes[1];
             IMethodSymbol i2Symbol = semanticModel.GetDeclaredSymbol(i2Syntax);
             Assert.False(i2Symbol.IsIterator);
+        }
+
+        [Fact]
+        [WorkItem("https://github.com/dotnet/roslyn/issues/77632")]
+        public void ConstUsedByLocalFunctionAfterReturn_NoUnreachableCodeWarning()
+        {
+            var source = """
+                class C
+                {
+                    static void M()
+                    {
+                        f();
+                        return;
+
+                        const string s = "a";
+                        const int a = 1, b = 2;
+
+                        void f()
+                        {
+                            System.Console.Write(s);
+                            System.Console.Write(a + b);
+                        }
+                    }
+
+                    static void M2()
+                    {
+                        return;
+
+                        const string s = "a";
+                        System.Console.Write(s);
+                    }
+                }
+                """;
+
+            var comp = CreateCompilation(source);
+            comp.VerifyDiagnostics(
+                // (23,9): warning CS0162: Unreachable code detected
+                //         System.Console.Write(s);
+                Diagnostic(ErrorCode.WRN_UnreachableCode, "System").WithLocation(23, 9));
         }
     }
 }

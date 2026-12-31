@@ -1,4 +1,4 @@
-﻿// Licensed to the .NET Foundation under one or more agreements.
+// Licensed to the .NET Foundation under one or more agreements.
 // The .NET Foundation licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for more information.
 
@@ -250,6 +250,8 @@ namespace Microsoft.CodeAnalysis.CSharp
                 case BoundKind.ThrowStatement:
                 case BoundKind.LabeledStatement:
                 case BoundKind.LocalFunctionStatement:
+                case BoundKind.LocalDeclaration when ((BoundLocalDeclaration)statement).LocalSymbol.IsConst:
+                case BoundKind.MultipleLocalDeclarations when ((BoundMultipleLocalDeclarations)statement).LocalDeclarations[0].LocalSymbol.IsConst:
                     base.VisitStatement(statement);
                     break;
                 case BoundKind.StatementList:
