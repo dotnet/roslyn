@@ -19,27 +19,46 @@ internal sealed partial class RemoteExtensionMessageHandlerService(
             => new RemoteExtensionMessageHandlerService(arguments);
     }
 
-    private IExtensionMessageHandlerService GetExtensionService()
-        => this.GetWorkspaceServices().GetRequiredService<IExtensionMessageHandlerService>();
+    private async ValueTask<IExtensionMessageHandlerService> GetExtensionServiceAsync(CancellationToken cancellationToken)
+    {
+        var services = await GetWorkspaceServicesAsync(cancellationToken).ConfigureAwait(false);
+        return services.GetRequiredService<IExtensionMessageHandlerService>();
+    }
 
     public ValueTask RegisterExtensionAsync(string assemblyFilePath, CancellationToken cancellationToken)
         => RunServiceAsync(
-            cancellationToken => GetExtensionService().RegisterExtensionAsync(assemblyFilePath, cancellationToken),
+            async cancellationToken =>
+            {
+                var service = await GetExtensionServiceAsync(cancellationToken).ConfigureAwait(false);
+                await service.RegisterExtensionAsync(assemblyFilePath, cancellationToken).ConfigureAwait(false);
+            },
             cancellationToken);
 
     public ValueTask UnregisterExtensionAsync(string assemblyFilePath, CancellationToken cancellationToken)
         => RunServiceAsync(
-            cancellationToken => GetExtensionService().UnregisterExtensionAsync(assemblyFilePath, cancellationToken),
+            async cancellationToken =>
+            {
+                var service = await GetExtensionServiceAsync(cancellationToken).ConfigureAwait(false);
+                await service.UnregisterExtensionAsync(assemblyFilePath, cancellationToken).ConfigureAwait(false);
+            },
             cancellationToken);
 
     public ValueTask ResetAsync(CancellationToken cancellationToken)
         => RunServiceAsync(
-            cancellationToken => GetExtensionService().ResetAsync(cancellationToken),
+            async cancellationToken =>
+            {
+                var service = await GetExtensionServiceAsync(cancellationToken).ConfigureAwait(false);
+                await service.ResetAsync(cancellationToken).ConfigureAwait(false);
+            },
             cancellationToken);
 
     public ValueTask<ExtensionMessageNames> GetExtensionMessageNamesAsync(string assemblyFilePath, CancellationToken cancellationToken)
         => RunServiceAsync(
-            cancellationToken => GetExtensionService().GetExtensionMessageNamesAsync(assemblyFilePath, cancellationToken),
+            async cancellationToken =>
+            {
+                var service = await GetExtensionServiceAsync(cancellationToken).ConfigureAwait(false);
+                return await service.GetExtensionMessageNamesAsync(assemblyFilePath, cancellationToken).ConfigureAwait(false);
+            },
             cancellationToken);
 
     public ValueTask<ExtensionMessageResult> HandleExtensionDocumentMessageAsync(
@@ -49,7 +68,8 @@ internal sealed partial class RemoteExtensionMessageHandlerService(
             async solution =>
             {
                 var document = await solution.GetRequiredTextDocumentAsync(documentId, cancellationToken).ConfigureAwait(false);
-                return await GetExtensionService().HandleExtensionDocumentMessageAsync(document, messageName, jsonMessage, cancellationToken).ConfigureAwait(false);
+                var service = await GetExtensionServiceAsync(cancellationToken).ConfigureAwait(false);
+                return await service.HandleExtensionDocumentMessageAsync(document, messageName, jsonMessage, cancellationToken).ConfigureAwait(false);
             },
             cancellationToken);
 
@@ -57,6 +77,10 @@ internal sealed partial class RemoteExtensionMessageHandlerService(
         Checksum solutionChecksum, string messageName, string jsonMessage, CancellationToken cancellationToken)
         => RunServiceAsync(
             solutionChecksum,
-            solution => GetExtensionService().HandleExtensionWorkspaceMessageAsync(solution, messageName, jsonMessage, cancellationToken),
+            async solution =>
+            {
+                var service = await GetExtensionServiceAsync(cancellationToken).ConfigureAwait(false);
+                return await service.HandleExtensionWorkspaceMessageAsync(solution, messageName, jsonMessage, cancellationToken).ConfigureAwait(false);
+            },
             cancellationToken);
 }

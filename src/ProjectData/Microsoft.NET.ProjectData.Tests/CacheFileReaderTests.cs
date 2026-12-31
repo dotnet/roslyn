@@ -5,6 +5,8 @@
 using System.Collections.Immutable;
 using System.Diagnostics;
 using System.Text;
+using Roslyn.Test.Utilities;
+using Roslyn.Utilities;
 
 namespace Microsoft.NET.ProjectData.Tests;
 
@@ -18,7 +20,7 @@ public sealed class DotnetRootEnvCollection
 public class CacheFileReaderTests : IDisposable
 {
 	private static readonly CachePathResolver Resolver = new();
-	private static readonly string TestProjectDirectory = Path.Combine(Path.GetTempPath(), "projectdata-cache-tests", "TestProject");
+	private static readonly string TestProjectDirectory = Path.Combine(TempPathUtilities.GetTempPath(), "projectdata-cache-tests", "TestProject");
 	private static readonly string TestProjectFilePath = Path.Combine(TestProjectDirectory, "TestProject.csproj");
 	private readonly CapturingTraceListener listener = new();
 
@@ -29,6 +31,60 @@ public class CacheFileReaderTests : IDisposable
 		=> Trace.Listeners.Remove(this.listener);
 
 	#region Header and Structure
+
+	[Fact, WorkItem("https://github.com/microsoft/vscode-dotnettools/issues/3979")]
+	public async Task LegacyCache_WithoutLaunchProperties_StillProvidesTargetPath()
+	{
+		string content = """
+			version=2.5
+
+			[project]
+			language=C#
+
+			[properties]
+			TargetPath=<PATH>bin/App.dll
+			""";
+
+		ImmutableArray<CachedSliceData> slices = await ParseAsync(content);
+		var properties = Assert.Single(ProjectDataSnapshotFactory.CreateSnapshots(slices)).Typed();
+
+		Assert.Equal(Path.Combine(TestProjectDirectory, "bin", "App.dll"), properties.TargetPath);
+		Assert.Null(properties.RunCommand);
+		Assert.Null(properties.RunArguments);
+		Assert.Null(properties.RunWorkingDirectory);
+	}
+
+	[Theory]
+	[InlineData("2.3", null)]
+	[InlineData("2.3", "")]
+	[InlineData("2.3", "CSharp")]
+	[InlineData("2.5", null)]
+	[InlineData("2.5", "")]
+	[InlineData("2.5", "CSharp")]
+	public async Task EmbeddedResource_PreservesGenerationOwnershipInSnapshots(string version, string? language)
+	{
+		string content = $"""
+			version={version}
+
+			[project]
+			language=C#
+
+			[embeddedResources]
+			Assets/Resources.resx
+			  @Generator=ResXFileCodeGenerator
+			  @LastGenOutput=Assets/Resources.Designer.cs
+			""";
+		if (language is not null)
+			content += "\n  @StronglyTypedLanguage=" + language;
+
+		ImmutableArray<CachedSliceData> slices = await ParseAsync(content);
+		ProjectDataSnapshot snapshot = Assert.Single(ProjectDataSnapshotFactory.CreateSnapshots(slices));
+		ProjectDataItem resource = Assert.Single(snapshot.ItemsByType["EmbeddedResource"]);
+
+		Assert.Equal(language is not null, resource.Metadata.TryGetValue("StronglyTypedLanguage", out string? actualLanguage));
+		Assert.Equal(language, actualLanguage);
+		Assert.Equal("Assets/Resources.Designer.cs", resource.Metadata["LastGenOutput"]);
+	}
 
 	[Fact]
 	public async Task Empty_File_Returns_Empty()
@@ -1091,7 +1147,7 @@ public class CacheFileReaderTests : IDisposable
 	[Fact]
 	public async Task UserFolder_Valid_Project_Header_Accepted()
 	{
-		string projectDirectory = Path.Combine(Path.GetTempPath(), "projectdata-cache-tests", "dev");
+		string projectDirectory = Path.Combine(TempPathUtilities.GetTempPath(), "projectdata-cache-tests", "dev");
 		string projectFilePath = Path.Combine(projectDirectory, "MyProject.csproj");
 		string content = $"version=2\nproject={projectFilePath.Replace('\\', '/')}\n\n[project]\nlanguage=C#\n";
 
@@ -1105,7 +1161,7 @@ public class CacheFileReaderTests : IDisposable
 	[Fact]
 	public async Task Project_Header_Path_Sentinel_Resolves_From_Project_Directory()
 	{
-		string projectDirectory = Path.Combine(Path.GetTempPath(), "projectdata-cache-tests", "dev");
+		string projectDirectory = Path.Combine(TempPathUtilities.GetTempPath(), "projectdata-cache-tests", "dev");
 		string fallbackProjectFilePath = Path.Combine(projectDirectory, "Fallback.csproj");
 		string expectedProjectFilePath = Path.Combine(projectDirectory, "Subdir", "MyProject.csproj");
 		string content = """
@@ -1152,7 +1208,7 @@ public class CacheFileReaderTests : IDisposable
 	[Fact]
 	public async Task Project_Field_Inside_Project_Block_Overrides_Project_Path()
 	{
-		string projectDirectory = Path.Combine(Path.GetTempPath(), "projectdata-cache-tests", "dev");
+		string projectDirectory = Path.Combine(TempPathUtilities.GetTempPath(), "projectdata-cache-tests", "dev");
 		string fallbackProjectFilePath = Path.Combine(projectDirectory, "Fallback.csproj");
 		string expectedProjectFilePath = Path.Combine(projectDirectory, "Subdir", "MyProject.csproj");
 		string content = "version=2\n\n[project]\nproject=Subdir/MyProject.csproj\nlanguage=C#\n";
@@ -3199,6 +3255,46 @@ public class CacheFileReaderTests : IDisposable
 	}
 
 	[Fact]
+	public async Task AnalyzerReferences_NoSdkBinding_SkipsEntireCompressedSdkTrees()
+	{
+		string content = """
+			version=2
+
+			[project]
+			language=C#
+
+			[analyzerReferences]
+			local/
+			 Before.dll
+			<NETSDK>/Sdks/Microsoft.NET.Sdk/
+			 analyzers/
+			  Microsoft.CodeAnalysis.CSharp.NetAnalyzers.dll
+			  Microsoft.CodeAnalysis.NetAnalyzers.dll
+			 codestyle/cs/
+			  Microsoft.CodeAnalysis.CodeStyle.dll
+			  Microsoft.CodeAnalysis.CodeStyle.Fixes.dll
+			local/
+			 nested/
+			  After.dll
+			<NETSDK>/Other/
+			 Nested/
+			  Other.dll
+			<NETSDK>/Standalone.dll
+			Last.dll
+			""";
+
+		CachedSliceData slice = Assert.Single(await ParseAsync(content));
+
+		Assert.Collection(
+			slice.AnalyzerReferences,
+			path => Assert.Equal(Path.Combine(TestProjectDirectory, "local", "Before.dll"), path),
+			path => Assert.Equal(Path.Combine(TestProjectDirectory, "local", "nested", "After.dll"), path),
+			path => Assert.Equal(Path.Combine(TestProjectDirectory, "Last.dll"), path));
+		string warning = Assert.Single(this.listener.Warnings.Split('\n', StringSplitOptions.RemoveEmptyEntries));
+		Assert.Contains("Skipping <NETSDK> path(s)", warning);
+	}
+
+	[Fact]
 	public async Task SdkAnalyzerConfigPolicy_NoSdkBinding_IsTolerated()
 	{
 		string content = """
@@ -3216,6 +3312,218 @@ public class CacheFileReaderTests : IDisposable
 
 		Assert.Single(slices);
 		Assert.Empty(slices[0].AnalyzerConfigFiles);
+	}
+
+	[Fact]
+	public async Task SdkAnalyzerConfigPolicy_SharedInMultiTarget_ResolvesPerTargetFramework()
+	{
+		const string content = """
+			version=2.4
+
+			[project]
+			language=C#
+
+			[sdkAnalyzerConfigPolicy]
+			Microsoft.NET.Sdk/analyzers
+			Microsoft.NET.Sdk/codestyle/cs
+
+			---
+
+			[project]
+			primary
+
+			[sliceDimensions]
+			TargetFramework=net11.0
+
+			---
+
+			[project]
+
+			[sliceDimensions]
+			TargetFramework=net8.0
+			""";
+
+		using TempSdkAnalyzerConfigFiles sdk11 = TempSdkAnalyzerConfigFiles.Create(latestAnalysisLevel: "11.0");
+		ImmutableArray<CachedSliceData> slices = await ParseWithNuGetRoot(content, sdk11.NuGetRoot, sdk11.SdkPath);
+
+		CachedSliceData shared = Assert.Single(slices, s => s.SliceDimensions.IsEmpty);
+		Assert.Empty(shared.AnalyzerConfigFiles);
+
+		CachedSliceData net11 = Assert.Single(slices, s => s.SliceDimensions.GetValueOrDefault("TargetFramework") == "net11.0");
+		Assert.Equal(2, net11.AnalyzerConfigFiles.Length);
+		Assert.Contains(net11.AnalyzerConfigFiles, path => path.EndsWith(Path.Combine("config", "analysislevel_11_default.globalconfig"), StringComparison.OrdinalIgnoreCase));
+		Assert.Contains(net11.AnalyzerConfigFiles, path => path.EndsWith(Path.Combine("config", "analysislevelstyle_default.globalconfig"), StringComparison.OrdinalIgnoreCase));
+
+		CachedSliceData net8 = Assert.Single(slices, s => s.SliceDimensions.GetValueOrDefault("TargetFramework") == "net8.0");
+		Assert.Single(net8.AnalyzerConfigFiles);
+		Assert.Contains(net8.AnalyzerConfigFiles, path => path.EndsWith(Path.Combine("config", "analysislevel_8_default.globalconfig"), StringComparison.OrdinalIgnoreCase));
+	}
+
+	[Fact]
+	public async Task SdkAnalyzerPacks_SharedInMultiTarget_ResolvesPerTargetFramework()
+	{
+		using TempSdkAnalyzerPack pack = TempSdkAnalyzerPack.Create(
+			knownPacks:
+			[
+				("Microsoft.NET.ILLink.Tasks", "net11.0", "11.0.2"),
+				("Microsoft.NET.ILLink.Tasks", "net8.0", "8.0.15"),
+				("Extra.Sdk.AnalyzerPack", "net11.0", "11.0.1"),
+			],
+			installedVersions:
+			[
+				("Microsoft.NET.ILLink.Tasks", "11.0.2", "ILLink11.dll"),
+				("Microsoft.NET.ILLink.Tasks", "11.0.9", "WrongHighest.dll"),
+				("Microsoft.NET.ILLink.Tasks", "8.0.15", "ILLink8.dll"),
+				("Extra.Sdk.AnalyzerPack", "11.0.1", "Extra11.dll"),
+			]);
+
+		const string content = """
+			version=2.4
+
+			[project]
+			language=C#
+
+			[sdkAnalyzerPacks]
+			Microsoft.NET.ILLink.Tasks
+
+			---
+
+			[project]
+			primary
+
+			[sliceDimensions]
+			TargetFramework=net11.0
+
+			[sdkAnalyzerPacks]
+			Microsoft.NET.ILLink.Tasks
+			Extra.Sdk.AnalyzerPack
+
+			---
+
+			[project]
+
+			[sliceDimensions]
+			TargetFramework=net8.0
+			""";
+
+		ImmutableArray<CachedSliceData> slices = await ParseWithNuGetRoot(content, pack.NuGetRoot, pack.SdkPath);
+
+		CachedSliceData shared = Assert.Single(slices, s => s.SliceDimensions.IsEmpty);
+		Assert.Empty(shared.AnalyzerReferences);
+
+		CachedSliceData net11 = Assert.Single(slices, s => s.SliceDimensions.GetValueOrDefault("TargetFramework") == "net11.0");
+		Assert.Equal(["Extra11.dll", "ILLink11.dll"], net11.AnalyzerReferences.Select(Path.GetFileName).Order(StringComparer.OrdinalIgnoreCase));
+
+		CachedSliceData net8 = Assert.Single(slices, s => s.SliceDimensions.GetValueOrDefault("TargetFramework") == "net8.0");
+		Assert.Equal(["ILLink8.dll"], net8.AnalyzerReferences.Select(Path.GetFileName));
+	}
+
+	[Fact]
+	public async Task SdkAnalyzerPacks_SharedInMultiTarget_SharedExplicitAnalyzerWinsConflict()
+	{
+		using TempSdkAnalyzerPack pack = TempSdkAnalyzerPack.Create(
+			knownPacks: [("Microsoft.NET.ILLink.Tasks", "net10.0", "10.0.7")],
+			installedVersions:
+			[
+				("Microsoft.NET.ILLink.Tasks", "10.0.7", "SharedOverride.dll"),
+				("Microsoft.NET.ILLink.Tasks", "10.0.7", "PackOnly.dll"),
+			]);
+
+		const string content = """
+			version=2.4
+
+			[project]
+			language=C#
+
+			[analyzerReferences]
+			nuget/
+			 SharedOverride.dll
+
+			[sdkAnalyzerPacks]
+			Microsoft.NET.ILLink.Tasks
+
+			---
+
+			[project]
+			primary
+
+			[sliceDimensions]
+			TargetFramework=net10.0
+			""";
+
+		ImmutableArray<CachedSliceData> slices = await ParseWithNuGetRoot(content, pack.NuGetRoot, pack.SdkPath);
+
+		CachedSliceData shared = Assert.Single(slices, s => s.SliceDimensions.IsEmpty);
+		Assert.Equal(["SharedOverride.dll"], shared.AnalyzerReferences.Select(Path.GetFileName));
+
+		CachedSliceData net10 = Assert.Single(slices, s => s.SliceDimensions.GetValueOrDefault("TargetFramework") == "net10.0");
+		Assert.Equal(["PackOnly.dll"], net10.AnalyzerReferences.Select(Path.GetFileName));
+	}
+
+	[Fact]
+	public async Task SharedTargetFrameworkSections_NonTfmSliceDimensions_InheritSharedTargetFramework()
+	{
+		using TempSdkAnalyzerConfigFiles sdk = TempSdkAnalyzerConfigFiles.Create(latestAnalysisLevel: "11.0");
+		File.WriteAllText(
+			Path.Combine(sdk.SdkPath, "Microsoft.NETCoreSdk.BundledVersions.props"),
+			"""
+			<Project>
+			  <ItemGroup>
+			    <KnownILLinkPack Include="Microsoft.NET.ILLink.Tasks" TargetFramework="net10.0" ILLinkPackVersion="10.0.7" />
+			  </ItemGroup>
+			</Project>
+			""");
+		string exactDir = Path.Combine(sdk.NuGetRoot, "microsoft.net.illink.tasks", "10.0.7", "analyzers", "dotnet", "cs");
+		string higherDir = Path.Combine(sdk.NuGetRoot, "microsoft.net.illink.tasks", "11.0.1", "analyzers", "dotnet", "cs");
+		Directory.CreateDirectory(exactDir);
+		Directory.CreateDirectory(higherDir);
+		File.WriteAllText(Path.Combine(exactDir, "ILLink10.dll"), string.Empty);
+		File.WriteAllText(Path.Combine(higherDir, "ILLink11.dll"), string.Empty);
+
+		const string content = """
+			version=2.4
+
+			[project]
+			language=C#
+
+			[properties]
+			TargetFramework=net10.0
+
+			[sdkAnalyzerPacks]
+			Microsoft.NET.ILLink.Tasks
+
+			[sdkAnalyzerConfigPolicy]
+			Microsoft.NET.Sdk/analyzers
+
+			---
+
+			[project]
+			primary
+
+			[sliceDimensions]
+			Configuration=Debug
+
+			---
+
+			[project]
+
+			[sliceDimensions]
+			Configuration=Release
+			""";
+
+		ImmutableArray<CachedSliceData> slices = await ParseWithNuGetRoot(content, sdk.NuGetRoot, sdk.SdkPath);
+
+		CachedSliceData shared = Assert.Single(slices, s => s.SliceDimensions.IsEmpty);
+		Assert.Empty(shared.AnalyzerReferences);
+		Assert.Empty(shared.AnalyzerConfigFiles);
+
+		foreach (string config in new[] { "Debug", "Release" })
+		{
+			CachedSliceData slice = Assert.Single(slices, s => s.SliceDimensions.GetValueOrDefault("Configuration") == config);
+			Assert.Equal(["ILLink10.dll"], slice.AnalyzerReferences.Select(Path.GetFileName));
+			Assert.Single(slice.AnalyzerConfigFiles);
+			Assert.Contains(slice.AnalyzerConfigFiles, path => path.EndsWith(Path.Combine("config", "analysislevel_10_default.globalconfig"), StringComparison.OrdinalIgnoreCase));
+		}
 	}
 
 	private static async Task<ImmutableArray<CachedSliceData>> ParseWithDotNetRoot(string content, string dotnetRoot)
@@ -3246,7 +3554,7 @@ public class CacheFileReaderTests : IDisposable
 
 	private static string CreateTempRoot()
 	{
-		string path = Path.Combine(Path.GetTempPath(), "projectdata-cache-donor-tests-" + Guid.NewGuid().ToString("N"));
+		string path = Path.Combine(TempPathUtilities.GetTempPath(), "projectdata-cache-donor-tests-" + Guid.NewGuid().ToString("N"));
 		Directory.CreateDirectory(path);
 		return path;
 	}
@@ -3374,7 +3682,7 @@ public class CacheFileReaderTests : IDisposable
 
 		public static TempPack Create(string packName, string packVersion, IEnumerable<string> managed, IEnumerable<string> analyzers, string targetFramework = "net10.0")
 		{
-			string root = Path.Combine(Path.GetTempPath(), "lscache-pack-" + Guid.NewGuid().ToString("N"));
+			string root = Path.Combine(TempPathUtilities.GetTempPath(), "lscache-pack-" + Guid.NewGuid().ToString("N"));
 			string dotnetRoot = Path.Combine(root, "dotnet");
 			string packDir = Path.Combine(dotnetRoot, "packs", packName, packVersion);
 			string dataDir = Path.Combine(packDir, "data");
@@ -3427,7 +3735,7 @@ public class CacheFileReaderTests : IDisposable
 			IEnumerable<(string Version, string ManagedAssembly)> installedVersions,
 			string targetFramework)
 		{
-			string root = Path.Combine(Path.GetTempPath(), "lscache-nuget-pack-" + Guid.NewGuid().ToString("N"));
+			string root = Path.Combine(TempPathUtilities.GetTempPath(), "lscache-nuget-pack-" + Guid.NewGuid().ToString("N"));
 			string nugetRoot = Path.Combine(root, "nuget");
 			string sdkPath = Path.Combine(root, "dotnet", "sdk", "10.0.100");
 			Directory.CreateDirectory(sdkPath);
@@ -3478,7 +3786,7 @@ public class CacheFileReaderTests : IDisposable
 
 		public static TempNetFrameworkReferenceAssemblies Create(string version, IEnumerable<string> assemblies)
 		{
-			string root = Path.Combine(Path.GetTempPath(), "lscache-netfx-refs-" + Guid.NewGuid().ToString("N"));
+			string root = Path.Combine(TempPathUtilities.GetTempPath(), "lscache-netfx-refs-" + Guid.NewGuid().ToString("N"));
 			string nugetRoot = Path.Combine(root, "nuget");
 			string sdkPath = Path.Combine(root, "dotnet", "sdk", "10.0.100");
 			Directory.CreateDirectory(sdkPath);
@@ -3519,22 +3827,32 @@ public class CacheFileReaderTests : IDisposable
 			string sdkKnownVersion,
 			IEnumerable<(string Version, string AnalyzerAssembly)> installedVersions,
 			string targetFramework)
+			=> Create(
+				[(packageId, targetFramework, sdkKnownVersion)],
+				installedVersions.Select(v => (packageId, v.Version, v.AnalyzerAssembly)));
+
+		public static TempSdkAnalyzerPack Create(
+			IEnumerable<(string PackageId, string TargetFramework, string SdkKnownVersion)> knownPacks,
+			IEnumerable<(string PackageId, string Version, string AnalyzerAssembly)> installedVersions)
 		{
-			string root = Path.Combine(Path.GetTempPath(), "lscache-sdk-analyzer-pack-" + Guid.NewGuid().ToString("N"));
+			string root = Path.Combine(TempPathUtilities.GetTempPath(), "lscache-sdk-analyzer-pack-" + Guid.NewGuid().ToString("N"));
 			string nugetRoot = Path.Combine(root, "nuget");
 			string sdkPath = Path.Combine(root, "dotnet", "sdk", "10.0.100");
 			Directory.CreateDirectory(sdkPath);
+			string knownItems = string.Join(
+				Environment.NewLine,
+				knownPacks.Select(p => $"""    <KnownILLinkPack Include="{p.PackageId}" TargetFramework="{p.TargetFramework}" ILLinkPackVersion="{p.SdkKnownVersion}" />"""));
 			File.WriteAllText(
 				Path.Combine(sdkPath, "Microsoft.NETCoreSdk.BundledVersions.props"),
 				$"""
 				<Project>
 				  <ItemGroup>
-				    <KnownILLinkPack Include="{packageId}" TargetFramework="{targetFramework}" ILLinkPackVersion="{sdkKnownVersion}" />
+				{knownItems}
 				  </ItemGroup>
 				</Project>
 				""");
 
-			foreach ((string version, string analyzerAssembly) in installedVersions)
+			foreach ((string packageId, string version, string analyzerAssembly) in installedVersions)
 			{
 				string analyzerDir = Path.Combine(nugetRoot, packageId.ToLowerInvariant(), version, "analyzers", "dotnet", "cs");
 				Directory.CreateDirectory(analyzerDir);
@@ -3565,7 +3883,7 @@ public class CacheFileReaderTests : IDisposable
 
 		public static TempSdkAnalyzerConfigFiles Create(string latestAnalysisLevel = "10.0")
 		{
-			string root = Path.Combine(Path.GetTempPath(), "lscache-sdk-analyzer-config-" + Guid.NewGuid().ToString("N"));
+			string root = Path.Combine(TempPathUtilities.GetTempPath(), "lscache-sdk-analyzer-config-" + Guid.NewGuid().ToString("N"));
 			string nugetRoot = Path.Combine(root, "nuget");
 			string sdkPath = Path.Combine(root, "dotnet", "sdk", "10.0.100");
 			string targetsDir = Path.Combine(sdkPath, "Sdks", "Microsoft.NET.Sdk", "targets");
@@ -3583,6 +3901,7 @@ public class CacheFileReaderTests : IDisposable
 				  </PropertyGroup>
 				</Project>
 				""");
+			File.WriteAllText(Path.Combine(analyzerConfigDir, "analysislevel_8_default.globalconfig"), string.Empty);
 			File.WriteAllText(Path.Combine(analyzerConfigDir, "analysislevel_10_default.globalconfig"), string.Empty);
 			File.WriteAllText(Path.Combine(analyzerConfigDir, "analysislevel_11_default.globalconfig"), string.Empty);
 			File.WriteAllText(Path.Combine(codeStyleConfigDir, "analysislevelstyle_default.globalconfig"), string.Empty);

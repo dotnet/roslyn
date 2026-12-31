@@ -94,6 +94,13 @@ public partial class CohostDocumentCompletionEndpointTest
             },
             expectedItemLabels: ["style", "dir", "FormName", "OnValidSubmit", "@..."],
             itemToResolve: "FormName",
+            expected: """
+                This is a Razor document.
+
+                <EditForm FormName="$0"></EditForm>
+
+                The end.
+                """,
             expectedResolvedItemDescription: "string Microsoft.AspNetCore.Components.Forms.EditForm.FormName");
     }
 

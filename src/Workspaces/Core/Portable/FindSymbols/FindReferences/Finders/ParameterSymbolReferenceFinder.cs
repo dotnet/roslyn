@@ -64,8 +64,7 @@ internal sealed class ParameterSymbolReferenceFinder : AbstractReferenceFinder<I
         await CascadeBetweenAnonymousFunctionParametersAsync(solution, parameter, symbols, cancellationToken).ConfigureAwait(false);
         CascadeBetweenPropertyAndAccessorParameters(parameter, symbols);
         CascadeBetweenDelegateMethodParameters(parameter, symbols);
-        CascadeBetweenPartialMethodParameters(parameter, symbols);
-        CascadeBetweenPrimaryConstructorParameterAndProperties(parameter, symbols, cancellationToken);
+        CascadeBetweenPrimaryConstructorParameterAndProperties(parameter, symbols);
         CascadeBetweenAnonymousDelegateParameters(parameter, symbols);
 
         return symbols.ToImmutableAndClear();
@@ -81,9 +80,9 @@ internal sealed class ParameterSymbolReferenceFinder : AbstractReferenceFinder<I
     }
 
     private static void CascadeBetweenPrimaryConstructorParameterAndProperties(
-        IParameterSymbol parameter, ArrayBuilder<ISymbol> symbols, CancellationToken cancellationToken)
+        IParameterSymbol parameter, ArrayBuilder<ISymbol> symbols)
     {
-        symbols.AddIfNotNull(parameter.GetAssociatedSynthesizedRecordProperty(cancellationToken));
+        symbols.AddIfNotNull(parameter.GetAssociatedSynthesizedRecordProperty());
     }
 
     private static async ValueTask CascadeBetweenAnonymousFunctionParametersAsync(
@@ -235,21 +234,5 @@ internal sealed class ParameterSymbolReferenceFinder : AbstractReferenceFinder<I
     {
         if (parameters != null && ordinal < parameters.Value.Length)
             results.Add(parameters.Value[ordinal]);
-    }
-
-    private static void CascadeBetweenPartialMethodParameters(
-        IParameterSymbol parameter,
-        ArrayBuilder<ISymbol> results)
-    {
-        // https://github.com/dotnet/roslyn/issues/73772: also cascade partial indexer parameters
-        if (parameter.ContainingSymbol is IMethodSymbol method)
-        {
-            var ordinal = parameter.Ordinal;
-            if (ordinal < method.PartialDefinitionPart?.Parameters.Length)
-                results.Add(method.PartialDefinitionPart.Parameters[ordinal]);
-
-            if (ordinal < method.PartialImplementationPart?.Parameters.Length)
-                results.Add(method.PartialImplementationPart.Parameters[ordinal]);
-        }
     }
 }

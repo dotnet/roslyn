@@ -133,7 +133,7 @@ internal sealed class RemoteServiceInvoker(
 
     private static async Task<RazorRemoteHostClient> GetMessagePackClientAsync(IWorkspaceProvider workspaceProvider, CancellationToken cancellationToken)
     {
-        var workspace = workspaceProvider.GetWorkspace();
+        var workspace = await workspaceProvider.GetWorkspaceAsync(cancellationToken).ConfigureAwait(false);
 
         var remoteClient = await RazorRemoteHostClient
             .TryGetClientAsync(
@@ -148,7 +148,7 @@ internal sealed class RemoteServiceInvoker(
 
     private static async Task<RazorRemoteHostClient> GetJsonClientAsync(IWorkspaceProvider workspaceProvider, CancellationToken cancellationToken)
     {
-        var workspace = workspaceProvider.GetWorkspace();
+        var workspace = await workspaceProvider.GetWorkspaceAsync(cancellationToken).ConfigureAwait(false);
 
         var remoteClient = await RazorRemoteHostClient
             .TryGetClientAsync(

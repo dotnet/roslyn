@@ -1407,11 +1407,7 @@ public struct S
         }
     }
 }",
-comp => comp.VerifyDiagnostics(
-                // (7,45): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('S')
-                //             System.Console.WriteLine(sizeof(S*));
-                Diagnostic(ErrorCode.WRN_ManagedAddr, "S*").WithArguments("S").WithLocation(7, 45)
-                ));
+comp => comp.VerifyDiagnostics());
         }
 
         [Fact]

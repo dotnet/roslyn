@@ -3,6 +3,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Razor.Language;
@@ -22,13 +23,13 @@ using Microsoft.CodeAnalysis.Razor.Workspaces.Settings;
 using Microsoft.CodeAnalysis.Text;
 using Roslyn.Test.Utilities;
 using Xunit;
-using Xunit.Abstractions;
 using Microsoft.CodeAnalysis.Remote.Razor.Formatting;
 
 namespace Microsoft.VisualStudio.Razor.LanguageClient.Cohost.Formatting;
 
 public abstract class DocumentFormattingTestBase(ITestOutputHelper testOutputHelper) : CohostEndpointTestBase(testOutputHelper)
 {
+    [SuppressMessage("Style", "IDE0060:Remove unused parameter", Justification = "The shared tests also pass the CLI-only expected output.")]
     private protected async Task RunFormattingTestAsync(
         TestCode input,
         string htmlFormatted,
@@ -37,13 +38,15 @@ public abstract class DocumentFormattingTestBase(ITestOutputHelper testOutputHel
         bool inGlobalNamespace = false,
         bool codeBlockBraceOnNextLine = false,
         AttributeIndentStyle attributeIndentStyle = AttributeIndentStyle.AlignWithFirst,
+        bool ignoreIndentationInScriptOrStyleBlocksWithComplexRazor = true,
         bool insertSpaces = true,
         int tabSize = 4,
         bool allowDiagnostics = false,
         bool debugAssertsEnabled = true,
         bool validateHtmlFormattedMatchesWebTools = true,
         (string fileName, string contents)[]? additionalFiles = null,
-        string? documentFilePath = null)
+        string? documentFilePath = null,
+        string? dotNetFormatExpected = null)
     {
         var document = CreateProjectAndRazorDocument(
             input.Text,
@@ -85,8 +88,13 @@ public abstract class DocumentFormattingTestBase(ITestOutputHelper testOutputHel
         {
 #if NETFRAMEWORK
             using var htmlFormattingService = new HtmlFormattingService();
+            // The endpoint gives the Html formatter Razor's indent size, which can come from .editorconfig, as its tab size
+            var htmlTabSize = document.GetRazorFormattingOptions(
+                ClientSettingsManager.GetClientSettings(),
+                new FormattingOptions() { TabSize = tabSize, InsertSpaces = insertSpaces },
+                DisposalToken).IndentSize;
             // Lets make sure everything is working as we expect in our tests
-            var htmlEditsResult = await htmlFormattingService.GetDocumentFormattingEditsAsync(LoggerFactory, uri, generatedHtml, insertSpaces, tabSize);
+            var htmlEditsResult = await htmlFormattingService.GetDocumentFormattingEditsAsync(LoggerFactory, uri, generatedHtml, insertSpaces, htmlTabSize);
             var htmlChangesResult = htmlEditsResult.Select(source.GetTextChange);
 
             var htmlEdited = source.WithChanges(htmlChanges);
@@ -101,7 +109,16 @@ public abstract class DocumentFormattingTestBase(ITestOutputHelper testOutputHel
             ? spans.First()
             : default;
 
-        var edits = await GetFormattingEditsAsync(document, htmlEdits, span, codeBlockBraceOnNextLine, attributeIndentStyle, insertSpaces, tabSize);
+        var edits = await GetFormattingEditsAsync(
+            document,
+            htmlEdits,
+            span,
+            codeBlockBraceOnNextLine,
+            attributeIndentStyle,
+            insertSpaces,
+            tabSize,
+            csharpSyntaxFormattingOptions: null,
+            ignoreIndentationInScriptOrStyleBlocksWithComplexRazor);
 
         if (edits is null)
         {
@@ -124,7 +141,8 @@ public abstract class DocumentFormattingTestBase(ITestOutputHelper testOutputHel
         AttributeIndentStyle attributeIndentStyle,
         bool insertSpaces,
         int tabSize,
-        CSharpSyntaxFormattingOptions? csharpSyntaxFormattingOptions = null)
+        CSharpSyntaxFormattingOptions? csharpSyntaxFormattingOptions,
+        bool ignoreIndentationInScriptOrStyleBlocksWithComplexRazor)
     {
         var requestInvoker = new TestHtmlRequestInvoker([(Methods.TextDocumentFormattingName, htmlEdits)]);
 
@@ -132,6 +150,7 @@ public abstract class DocumentFormattingTestBase(ITestOutputHelper testOutputHel
         {
             CodeBlockBraceOnNextLine = codeBlockBraceOnNextLine,
             AttributeIndentStyle = attributeIndentStyle,
+            IgnoreIndentationInScriptOrStyleBlocksWithComplexRazor = ignoreIndentationInScriptOrStyleBlocksWithComplexRazor,
         });
 
         var edits = await GetFormattingEditsInternalAsync(span, insertSpaces, tabSize, document, requestInvoker, ClientSettingsManager, csharpSyntaxFormattingOptions);

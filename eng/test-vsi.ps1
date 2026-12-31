@@ -18,6 +18,9 @@ param (
   [switch]$lspEditor = $false,
   [string][Alias('testArch')][ValidateSet('x86', 'x64')]$testPlatform = "x64",
   [string]$testFilter = "",
+  [string]$testResultsDirectory = "",
+  [ValidateSet('xunit', 'trx')]
+  [string]$testResultsFormat = "xunit",
   [switch]$help,
 
   [parameter(ValueFromRemainingArguments=$true)][string[]]$properties)
@@ -38,6 +41,8 @@ function Print-Usage() {
   Write-Host "  -lspEditor                Use LSP editor (default: false)"
   Write-Host "  -testPlatform             Test host architecture: x86 or x64 (default: x64; independent of -oop64bit)"
   Write-Host "  -testFilter               Filter tests to run (maps to --filter parameter of xunit)"
+  Write-Host "  -testResultsDirectory     Directory where test result files are written"
+  Write-Host "  -testResultsFormat        Test result format: xunit or trx (default: xunit)"
   Write-Host "  -help                     Print help and exit"
 }
 
@@ -200,7 +205,7 @@ function Deploy-VsixViaTool() {
       reg add hkcu\Software\Microsoft\VisualStudio\RemoteSettings /f /t REG_DWORD /v TurnOffSwitch /d 1
     }
   } finally {
-    $vsixInstallerLogs = Join-Path $TempDir $logFileName
+    $vsixInstallerLogs = Join-Path $env:TEMP $logFileName
     CopyToArtifactLogs $vsixInstallerLogs
   }
 }
@@ -225,7 +230,7 @@ function Initialize-IntegrationTestDotNet() {
 
   if ($testPlatform -eq "x86") {
     $x86Dotnet = Join-Path $dotnet "x86"
-    $sdkVersion = $GlobalJson.tools.dotnet
+    $sdkVersion = GetDotNetSdkVersion
     if (-not (Test-Path (Join-Path $x86Dotnet "sdk\$sdkVersion"))) {
       InstallDotNetSdk $x86Dotnet $sdkVersion -architecture "x86"
     }
@@ -264,12 +269,15 @@ function TestUsingRunTests() {
   $args += " --logs `"$LogDir`""
   $args += " --testConfiguration $configuration"
   $args += " --testPlatform $testPlatform"
+  $args += " --testResultsFormat $testResultsFormat"
+  if ($testResultsDirectory -ne "") {
+    $args += " --out `"$testResultsDirectory`""
+  }
   $testFilters = @()
 
   $args += " --testFramework:core --testFramework:desktop"
   $args += " --sequential"
   $args += " --include '\.IntegrationTests'"
-  $args += " --include 'Microsoft.CodeAnalysis.Workspaces.MSBuild.UnitTests'"
 
   if ($lspEditor) {
     $testFilters += "Editor=LanguageServerProtocol"
@@ -299,6 +307,14 @@ function TestUsingRunTests() {
   try {
     Write-Host "$runTests $args"
     Exec-Command $dotnetExe "$runTests $args"
+  } catch {
+    try {
+      New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
+      Capture-Screenshot (Join-Path $LogDir "TestFailure.png")
+    } catch {
+      Write-LogIssue -Type "warning" -Message "Unable to capture test failure screenshot: $_"
+    }
+    throw
   } finally {
     Get-Process "xunit*" -ErrorAction SilentlyContinue | Stop-Process
     if ($ci) {

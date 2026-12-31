@@ -16,6 +16,7 @@ namespace Microsoft.CodeAnalysis.CSharp.ExpressionEvaluator.UnitTests
 {
     public class DebuggerTypeProxyAttributeTests : CSharpResultProviderTestBase
     {
+        [WorkItem("https://devdiv.visualstudio.com/DevDiv/_workitems/edit/3085012")]
         [Fact]
         public void Proxy()
         {
@@ -76,11 +77,15 @@ class P
                 EvalResult("P3", "4", "object {int}", "new P(new C(2)).P3", DkmEvaluationResultFlags.ReadOnly),
                 EvalResult("P4", "5", "object {int}", "new P(new C(2)).P4", DkmEvaluationResultFlags.ReadOnly),
                 EvalResult("Raw View", null, "", "new C(2), raw", DkmEvaluationResultFlags.Expandable | DkmEvaluationResultFlags.ReadOnly, DkmEvaluationResultCategory.Data));
+            Assert.Equal(DkmEvaluationResultGroupKind.None, evalResult.GroupKind);
+            Assert.All(children.Take(children.Length - 1), child => Assert.Equal(DkmEvaluationResultGroupKind.None, child.GroupKind));
+            Assert.Equal(DkmEvaluationResultGroupKind.RawView, children.Last().GroupKind);
 
             // "Raw View".
             children = GetChildren(children[children.Length - 1]);
             Verify(children,
                 EvalResult("F", "2", "int", "(new C(2)).F"));
+            Assert.Equal(DkmEvaluationResultGroupKind.None, children.Single().GroupKind);
         }
 
         /// <summary>

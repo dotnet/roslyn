@@ -2,6 +2,8 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for more information.
 
+using Roslyn.Test.Utilities;
+using Roslyn.Utilities;
 using Xunit;
 
 namespace Microsoft.NET.ProjectData.Tasks.Tests;
@@ -22,7 +24,7 @@ public class CachePathResolverTests
 
 	private static string TempPath(params string[] parts)
 	{
-		string path = Path.GetTempPath();
+		string path = TempPathUtilities.GetTempPath();
 		foreach (string part in parts)
 			path = Path.Combine(path, part);
 		return path;
@@ -31,7 +33,7 @@ public class CachePathResolverTests
 	[Fact]
 	public void ToPortable_NuGetPath_Substitutes()
 	{
-		string nuget = CachePathResolver.NormalizeFolderPath(Path.Combine(Path.GetTempPath(), "packages"));
+		string nuget = CachePathResolver.NormalizeFolderPath(Path.Combine(TempPathUtilities.GetTempPath(), "packages"));
 		CachePathResolver resolver = Make(@"C:\project", nugetFolders: [nuget]);
 
 		string result = resolver.ToPortable(Path.Combine(nuget, "Newtonsoft.Json", "13.0.3", "lib", "netstandard2.0", "Newtonsoft.Json.dll").TrimEnd(Path.DirectorySeparatorChar));
@@ -39,6 +41,19 @@ public class CachePathResolverTests
 		Assert.StartsWith("<NUGET>/", result);
 		Assert.Contains("Newtonsoft.Json", result);
 		Assert.DoesNotContain("\\", result);
+	}
+
+	[Fact]
+	public void ToPortable_ResolvesRelativeNuGetPackagesFromTaskEnvironment()
+	{
+		string projectDirectory = TempPath("project-data-task-environment", Guid.NewGuid().ToString("N"));
+		ProjectDataEnvironment environment = new(
+			name => name == "NUGET_PACKAGES" ? "packages" : null,
+			path => Path.GetFullPath(Path.IsPathRooted(path) ? path : Path.Combine(projectDirectory, path)));
+		CachePathResolver resolver = new(Path.Combine(projectDirectory, "App.csproj"), environment);
+		string packagePath = Path.Combine(projectDirectory, "packages", "Example", "1.0.0", "lib", "Example.dll");
+
+		Assert.Equal("<NUGET>/Example/1.0.0/lib/Example.dll", resolver.ToPortable(packagePath));
 	}
 
 	[Fact]
@@ -212,10 +227,59 @@ public class CachePathResolverTests
 		Assert.Equal("../Shared.cs", result);
 	}
 
+	[Theory]
+	[InlineData(@"D:\Projects\App", @"C:\Program Files\Unity\Foo.dll", "C:/Program Files/Unity/Foo.dll")]
+	[InlineData(@"D:\Projects\App", @"\\server\share\Foo.dll", "//server/share/Foo.dll")]
+	[InlineData(@"\\server\share\App", @"\\server\other\Foo.dll", "//server/other/Foo.dll")]
+	[InlineData(@"\\server\share\App", @"C:\Foo.dll", "C:/Foo.dll")]
+	[InlineData(@"D:\Projects\App", @"\\?\C:\Program Files\Foo.dll", "C:/Program Files/Foo.dll")]
+	public void MakeRelative_DifferentRoot_ReturnsAbsolute(string basePath, string fullPath, string expected)
+	{
+		Assert.Equal(expected, CachePathResolver.MakeRelative(basePath, fullPath));
+	}
+
+	[Theory]
+	[InlineData(@"\\server\share\App", @"\\server\share\Lib\Foo.dll", "../Lib/Foo.dll")]
+	[InlineData(@"C:\project", @"\\?\C:\project\src\Program.cs", "src/Program.cs")]
+	[InlineData(@"\\?\C:\project", @"C:\Shared\Foo.dll", "../Shared/Foo.dll")]
+	public void MakeRelative_SameRoot_ReturnsRelative(string basePath, string fullPath, string expected)
+	{
+		Assert.Equal(expected, CachePathResolver.MakeRelative(basePath, fullPath));
+	}
+
+	[ConditionalFact(typeof(WindowsOnly))]
+	public void ToPortable_DifferentDrive_ReturnsAbsolute()
+	{
+		CachePathResolver resolver = Make(@"D:\Projects\App");
+
+		string result = resolver.ToPortable(@"C:\Program Files\Unity\Hub\Editor\2022.3.62f1\Data\NetStandard\ref\2.1.0\netstandard.dll");
+
+		Assert.Equal("C:/Program Files/Unity/Hub/Editor/2022.3.62f1/Data/NetStandard/ref/2.1.0/netstandard.dll", result);
+	}
+
+	[ConditionalFact(typeof(WindowsOnly))]
+	public void ToPortable_DifferentDriveNuGetPreprocessorLikePath_IsNotRewritten()
+	{
+		CachePathResolver resolver = Make(@"D:\Projects\App");
+		string path = @"C:\Other\obj\Debug\net8.0\NuGet\0123456789ABCDEF\Pkg\1.0.0\content\File.cs";
+
+		Assert.Equal(path.Replace('\\', '/'), resolver.ToPortable(path));
+	}
+
+	[Fact]
+	public void MakePortable_DifferentDrivePath_EmitsAbsolutePathWithoutPathSentinel()
+	{
+		CachePathResolver resolver = Make(@"D:\Projects\App");
+
+		string result = resolver.MakePortable(@"/analyzer:C:\Program Files\Unity\Analyzers\Foo.dll");
+
+		Assert.Equal("/analyzer:C:/Program Files/Unity/Analyzers/Foo.dll", result);
+	}
+
 	[Fact]
 	public void ToPortable_DotnetSdkPath_RewritesToNetSdk()
 	{
-		string dotnet = CachePathResolver.NormalizeFolderPath(Path.Combine(Path.GetTempPath(), "dotnet"));
+		string dotnet = CachePathResolver.NormalizeFolderPath(Path.Combine(TempPathUtilities.GetTempPath(), "dotnet"));
 		CachePathResolver resolver = Make(@"C:\project", dotnetRoots: [dotnet]);
 
 		string analyzer = Path.Combine(dotnet, "sdk", "10.0.202", "Sdks", "Microsoft.NET.Sdk", "analyzers", "Microsoft.CodeAnalysis.NetAnalyzers.dll").TrimEnd(Path.DirectorySeparatorChar);
@@ -231,7 +295,7 @@ public class CachePathResolverTests
 	{
 		// <DOTNET>/packs/... and <DOTNET>/host/... must NOT be rewritten — they aren't
 		// the per-version SDK content the rewrite is targeting.
-		string dotnet = CachePathResolver.NormalizeFolderPath(Path.Combine(Path.GetTempPath(), "dotnet"));
+		string dotnet = CachePathResolver.NormalizeFolderPath(Path.Combine(TempPathUtilities.GetTempPath(), "dotnet"));
 		CachePathResolver resolver = Make(@"C:\project", dotnetRoots: [dotnet]);
 
 		string pack = Path.Combine(dotnet, "packs", "Microsoft.NETCore.App.Ref", "10.0.7", "ref", "net10.0", "System.Runtime.dll").TrimEnd(Path.DirectorySeparatorChar);
@@ -247,7 +311,7 @@ public class CachePathResolverTests
 		// Property values and command-line args may embed an absolute SDK path
 		// (e.g. /globalconfig:<DOTNET>/sdk/10.0.202/...). The embedded form
 		// must be rewritten the same way as standalone paths.
-		string dotnet = CachePathResolver.NormalizeFolderPath(Path.Combine(Path.GetTempPath(), "dotnet"));
+		string dotnet = CachePathResolver.NormalizeFolderPath(Path.Combine(TempPathUtilities.GetTempPath(), "dotnet"));
 		CachePathResolver resolver = Make(@"C:\project", dotnetRoots: [dotnet]);
 
 		string analyzerCfg = Path.Combine(dotnet, "sdk", "10.0.202", "Sdks", "Microsoft.NET.Sdk", "analyzers", "build", "config", "analysislevel_10_default.globalconfig");

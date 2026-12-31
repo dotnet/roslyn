@@ -5,6 +5,7 @@
 #nullable disable
 
 using System.Collections.Immutable;
+using System.Diagnostics;
 using System.Threading;
 using Roslyn.Utilities;
 
@@ -64,6 +65,21 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
         public override ImmutableArray<CSharpAttributeData> GetAttributes()
         {
             return OriginalDefinition.GetAttributes();
+        }
+
+        internal override Symbol AssociatedSymbol
+        {
+            get
+            {
+                var associatedSymbol = OriginalDefinition.AssociatedSymbol;
+                if (associatedSymbol is ParameterSymbol { ContainingSymbol: MethodSymbol constructor } parameter)
+                {
+                    return constructor.AsMember(_containingType).Parameters[parameter.Ordinal];
+                }
+
+                Debug.Assert(associatedSymbol is null);
+                return null;
+            }
         }
 
         public override ImmutableArray<CustomModifier> RefCustomModifiers
@@ -145,7 +161,7 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
             }
         }
 
-        internal override CallerUnsafeMode GetCallerUnsafeMode(ConsList<FieldSymbol> fieldsBeingBound) => _underlyingProperty.GetCallerUnsafeMode(fieldsBeingBound);
+        internal override RequiresUnsafeMode GetRequiresUnsafeMode(ConsList<FieldSymbol> fieldsBeingBound) => _underlyingProperty.GetRequiresUnsafeMode(fieldsBeingBound);
 
         private ImmutableArray<ParameterSymbol> SubstituteParameters()
         {

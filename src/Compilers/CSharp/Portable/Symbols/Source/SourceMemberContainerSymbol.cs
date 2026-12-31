@@ -40,7 +40,7 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
             // v = NullableContext. 3 bits.
             // s = DeclaredRequiredMembers. 2 bits
             // p = HasPrimaryConstructor. 1 bit.
-            private int _flags;
+            private volatile int _flags;
 
             private const int SpecialTypeOffset = 0;
             private const int SpecialTypeSize = 6;
@@ -127,12 +127,16 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
 
             public void SetFieldDefinitionsNoted()
             {
+#pragma warning disable CS0420 // A reference to a volatile field will not be treated as volatile
                 ThreadSafeFlagOperations.Set(ref _flags, FieldDefinitionsNotedBit);
+#pragma warning restore CS0420 // A reference to a volatile field will not be treated as volatile
             }
 
             public void SetFlattenedMembersIsSorted()
             {
+#pragma warning disable CS0420 // A reference to a volatile field will not be treated as volatile
                 ThreadSafeFlagOperations.Set(ref _flags, (FlattenedMembersIsSortedBit));
+#pragma warning restore CS0420 // A reference to a volatile field will not be treated as volatile
             }
 
             private static bool BitsAreUnsetOrSame(int bits, int mask)
@@ -144,7 +148,9 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
             {
                 int bitsToSet = ((int)managedKind & ManagedKindMask) << ManagedKindOffset;
                 Debug.Assert(BitsAreUnsetOrSame(_flags, bitsToSet));
+#pragma warning disable CS0420 // A reference to a volatile field will not be treated as volatile
                 ThreadSafeFlagOperations.Set(ref _flags, bitsToSet);
+#pragma warning restore CS0420 // A reference to a volatile field will not be treated as volatile
             }
 
             public bool TryGetNullableContext(out byte? value)
@@ -154,7 +160,9 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
 
             public bool SetNullableContext(byte? value)
             {
+#pragma warning disable CS0420 // A reference to a volatile field will not be treated as volatile
                 return ThreadSafeFlagOperations.Set(ref _flags, (((int)value.ToNullableContextFlags() & NullableContextMask) << NullableContextOffset));
+#pragma warning restore CS0420 // A reference to a volatile field will not be treated as volatile
             }
 
             public bool TryGetHasDeclaredRequiredMembers(out bool value)
@@ -173,7 +181,9 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
 
             public bool SetHasDeclaredRequiredMembers(bool value)
             {
+#pragma warning disable CS0420 // A reference to a volatile field will not be treated as volatile
                 return ThreadSafeFlagOperations.Set(ref _flags, HasDeclaredMembersBitSet | (value ? HasDeclaredMembersBit : 0));
+#pragma warning restore CS0420 // A reference to a volatile field will not be treated as volatile
             }
 
             public readonly bool HasPrimaryConstructor => (_flags & HasPrimaryConstructorBit) != 0;
@@ -2373,7 +2383,8 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
             // we've already produced a diagnostic for the missing return type and we suppress the
             // diagnostic about duplicate signature.
             if (method1.OriginalDefinition is SourceMemberMethodSymbol { MethodKind: MethodKind.Constructor } constructor &&
-                ((ConstructorDeclarationSyntax)constructor.SyntaxRef.GetSyntax()).Identifier.ValueText != method1.ContainingType.Name)
+                constructor.SyntaxRef.GetSyntax() is ConstructorDeclarationSyntax { Identifier.ValueText: var typeName } &&
+                typeName != method1.ContainingType.Name)
             {
                 return;
             }
@@ -4993,13 +5004,7 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
                 if (declaredMembersAndInitializers.DeclarationWithParameters?.ParameterList is { } parameterList)
                 {
                     // Synthesize Union type constructors
-
-                    var binderFactory = compilation.GetBinderFactory(declaredMembersAndInitializers.DeclarationWithParameters.SyntaxTree);
-                    var signatureBinder = binderFactory.GetBinder(parameterList, declaredMembersAndInitializers.DeclarationWithParameters, this);
-
-                    // Constraints are checked in AfterAddingTypeMembersChecks.
-                    signatureBinder = signatureBinder.WithAdditionalFlagsAndContainingMemberOrLambda(BinderFlags.SuppressConstraintChecks, this);
-                    var typesBuilder = ArrayBuilder<TypeSyntax>.GetInstance(parameterList.Parameters.Count);
+                    var parametersBuilder = ArrayBuilder<ParameterSyntax>.GetInstance(parameterList.Parameters.Count);
 
                     foreach (var parameterSyntax in parameterList.Parameters)
                     {
@@ -5014,9 +5019,23 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
 
                         TypeSyntax? typeSyntax = parameterSyntax.Type;
                         Debug.Assert(typeSyntax != null);
-                        typesBuilder.Add(typeSyntax);
+                        parametersBuilder.Add(parameterSyntax);
 
-                        SyntaxToken syntaxToken = parameterSyntax.GetFirstToken();
+                        SyntaxToken syntaxToken;
+                        if (parameterSyntax.AttributeLists.Count != 0)
+                        {
+                            MessageID.IDS_FeatureUnionCaseAttributes.CheckFeatureAvailability(
+                                diagnostics,
+                                compilation,
+                                parameterSyntax.AttributeLists.First().GetLocation());
+
+                            syntaxToken = parameterSyntax.AttributeLists.Last().GetLastToken().GetNextToken();
+                        }
+                        else
+                        {
+                            syntaxToken = parameterSyntax.GetFirstToken();
+                        }
+
                         if (syntaxToken != typeSyntax.GetFirstToken())
                         {
                             diagnostics.Add(ErrorCode.ERR_UnexpectedToken, syntaxToken.GetLocation(), syntaxToken.Text);
@@ -5030,29 +5049,16 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
                         }
                     }
 
-                    int memberOffset = members.Count + typesBuilder.Count; // In order to keep the same relative order between constructors during emit we assign offset in decreasing order
-                    foreach (var typeSyntax in typesBuilder)
+                    int memberOffset = members.Count + parametersBuilder.Count; // In order to keep the same relative order between constructors during emit we assign offset in decreasing order
+                    foreach (var parameterSyntax in parametersBuilder)
                     {
-                        var parameterType = signatureBinder.BindType(typeSyntax, diagnostics, suppressUseSiteDiagnostics: false);
-
-                        // Check that conversion to object is possible
-
-                        var useSiteInfo = signatureBinder.GetNewCompoundUseSiteInfo(diagnostics);
-                        Conversion c = compilation.Conversions.ClassifyImplicitConversionFromType(parameterType.Type, compilation.GetSpecialType(SpecialType.System_Object), ref useSiteInfo);
-                        diagnostics.Add(typeSyntax, useSiteInfo);
-
-                        if (!SynthesizedUnionCtor.IsValidParameterTypeConversion(c) && !parameterType.Type.IsErrorType())
-                        {
-                            diagnostics.Add(ErrorCode.ERR_NoImplicitConversionToObject, typeSyntax, parameterType.Type);
-                        }
-
-                        var ctor = new SynthesizedUnionCtor(this, typeSyntax.Location, parameterType, memberOffset: --memberOffset);
+                        var ctor = new SynthesizedUnionCtor(this, parameterSyntax, memberOffset: --memberOffset);
                         members.Add(ctor);
                     }
 
-                    Debug.Assert(memberOffset == members.Count - typesBuilder.Count);
+                    Debug.Assert(memberOffset == members.Count - parametersBuilder.Count);
 
-                    typesBuilder.Free();
+                    parametersBuilder.Free();
                 }
 
                 if (report_ERR_UnionDeclarationNeedsCaseTypes)

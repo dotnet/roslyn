@@ -348,6 +348,47 @@ public class CSharpCodeWriterTest
     }
 
     [Fact]
+    public void WriteLineNumberDirective_EncodesLineBreakInFilePath()
+    {
+        // U+2028 is valid in a Windows file name, but ends a C# directive.
+        const string filePath = "C:\\repo\\Main\u2028Layout.razor";
+        var span = new SourceSpan(filePath, 10, 4, 3, 9);
+        using var writer = new CodeWriter();
+
+        writer.WriteLineNumberDirective(span, ensurePathBackslashes: false);
+
+        Assert.Equal($"#line 5 \"C:\\repo\\Main%E2%80%A8Layout.razor\"{writer.NewLine}", writer.GetText().ToString());
+        Assert.Empty(CSharpSyntaxTree.ParseText(writer.GetText()).GetDiagnostics());
+    }
+
+    [Fact]
+    public void WriteLineNumberDirective_EncodesFilePath_WithBackslashes()
+    {
+        // Quotes and newlines are valid in Linux file names.
+        const string filePath = "/repo/Team\"Site/Main\nLayout.razor";
+        var span = new SourceSpan(filePath, 10, 4, 3, 9);
+        using var writer = new CodeWriter();
+
+        writer.WriteLineNumberDirective(span, ensurePathBackslashes: true);
+
+        Assert.Equal($"#line 5 \"\\repo\\Team%22Site\\Main%0ALayout.razor\"{writer.NewLine}", writer.GetText().ToString());
+        Assert.Empty(CSharpSyntaxTree.ParseText(writer.GetText()).GetDiagnostics());
+    }
+
+    [Fact]
+    public void WriteEnhancedLineNumberDirective_EncodesLineBreakInFilePath()
+    {
+        const string filePath = "/repo/Main\u2029Layout.razor";
+        var span = new SourceSpan(filePath, 10, 4, 3, 9, lineCount: 0, endCharacterIndex: 12);
+        using var writer = new CodeWriter();
+
+        writer.WriteEnhancedLineNumberDirective(span, characterOffset: 0, ensurePathBackslashes: false);
+
+        Assert.Equal($"#line (5,4)-(5,13) \"/repo/Main%E2%80%A9Layout.razor\"{writer.NewLine}", writer.GetText().ToString());
+        Assert.Empty(CSharpSyntaxTree.ParseText(writer.GetText()).GetDiagnostics());
+    }
+
+    [Fact]
     public void WriteField_WritesFieldDeclaration()
     {
         // Arrange

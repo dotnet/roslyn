@@ -4,6 +4,7 @@
 
 #if !NETFRAMEWORK
 
+using System;
 using System.IO;
 using System.Linq;
 using Microsoft.Build.Locator;
@@ -35,7 +36,10 @@ internal sealed class NetCoreBuildHost : AbstractBuildHost
 
         if (instance != null)
         {
-            return new(instance.MSBuildPath, instance.Version.ToString());
+            return new(instance.MSBuildPath, instance.Version.ToString())
+            {
+                BuildHostProcessPath = Environment.ProcessPath,
+            };
         }
 
         Logger.LogCritical("No compatible MSBuild instance could be found.");

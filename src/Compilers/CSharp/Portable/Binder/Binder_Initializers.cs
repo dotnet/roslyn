@@ -129,8 +129,9 @@ namespace Microsoft.CodeAnalysis.CSharp
                                     firstDebugImports = binderFactory.GetBinder(parameterSyntax).ImportChain;
                                 }
 
-                                boundInitializers.Add(new BoundFieldEqualsValue(parameterSyntax, fieldSymbol, ImmutableArray<LocalSymbol>.Empty,
+                                boundInitializers.Add(new BoundFieldEqualsValue(parameterSyntax, isInUnsafeRegion: false, fieldSymbol, ImmutableArray<LocalSymbol>.Empty,
                                                                                 new BoundParameter(parameterSyntax,
+                                                                                                   isInUnsafeRegion: false,
                                                                                                    ((SynthesizedRecordPropertySymbol)fieldSymbol.AssociatedSymbol).BackingParameter).MakeCompilerGenerated()));
                                 break;
 
@@ -280,7 +281,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                 }
             }
 
-            return new BoundGlobalStatementInitializer(statementNode, statement);
+            return new BoundGlobalStatementInitializer(statementNode, isInUnsafeRegion: binder.InUnsafeRegion, statement);
         }
 
         private static BoundFieldEqualsValue BindFieldInitializer(Binder binder, FieldSymbol fieldSymbol, EqualsValueClauseSyntax equalsValueClauseNode,

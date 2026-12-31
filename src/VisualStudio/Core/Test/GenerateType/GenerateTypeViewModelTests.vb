@@ -15,6 +15,7 @@ Imports Microsoft.CodeAnalysis.Shared.Extensions
 Imports Microsoft.CodeAnalysis.Test.Utilities
 Imports Microsoft.VisualStudio.LanguageServices.Implementation.GenerateType
 Imports Roslyn.Test.Utilities
+Imports Roslyn.Utilities
 
 Namespace Microsoft.VisualStudio.LanguageServices.UnitTests.GenerateType
     <[UseExportProvider]>
@@ -749,7 +750,7 @@ namespace A
         <Fact, WorkItem("http://vstfdevdiv:8080/DevDiv2/DevDiv/_workitems/edit/898563")>
         Public Async Function TestGenerateType_DoNotGenerateIntoExistingFile() As Task
             ' Get a Temp Folder Path
-            Dim projectRootFolder = Path.GetTempPath()
+            Dim projectRootFolder = TempPathUtilities.GetTempPath()
 
             ' Get a random filename
             Dim randomFileName = Path.GetRandomFileName()

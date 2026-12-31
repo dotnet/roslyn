@@ -8,7 +8,6 @@ using Microsoft.CodeAnalysis.CSharp.Test.Utilities;
 using Microsoft.CodeAnalysis.Test.Utilities;
 using Roslyn.Test.Utilities;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace Microsoft.CodeAnalysis.CSharp.UnitTests;
 
@@ -606,7 +605,7 @@ public sealed class FileModifierParsingTests : ParsingTests
             }
             """;
         UsingNode(src,
-            options: TestOptions.Regular14,
+            options: TestOptions.Regular15,
             expectedBindingDiagnostics: new[]
             {
                 // (3,10): error CS0214: Pointers and fixed size buffers may only be used in an unsafe context

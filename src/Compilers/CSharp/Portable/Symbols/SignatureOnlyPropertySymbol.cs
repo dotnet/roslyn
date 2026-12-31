@@ -69,6 +69,8 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
 
         internal override bool HasSpecialName { get { throw ExceptionUtilities.Unreachable(); } }
 
+        internal override Symbol AssociatedSymbol { get { throw ExceptionUtilities.Unreachable(); } }
+
         internal override Cci.CallingConvention CallingConvention { get { throw ExceptionUtilities.Unreachable(); } }
 
         public override ImmutableArray<Location> Locations { get { throw ExceptionUtilities.Unreachable(); } }
@@ -105,7 +107,7 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
 
         internal override int TryGetOverloadResolutionPriority() => throw ExceptionUtilities.Unreachable();
 
-        internal override CallerUnsafeMode GetCallerUnsafeMode(ConsList<FieldSymbol> fieldsBeingBound) => throw ExceptionUtilities.Unreachable();
+        internal override RequiresUnsafeMode GetRequiresUnsafeMode(ConsList<FieldSymbol> fieldsBeingBound) => throw ExceptionUtilities.Unreachable();
 
         #endregion Not used by PropertySignatureComparer
     }

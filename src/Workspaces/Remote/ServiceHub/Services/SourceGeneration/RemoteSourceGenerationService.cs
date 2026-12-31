@@ -100,8 +100,9 @@ internal sealed partial class RemoteSourceGenerationService(in BrokeredServiceBa
         // that we don't need (like document contents).  All we need to do is synchronize over the analyzer-references
         // (which are actually quite small as they are represented as file-paths), and then answer the question based on
         // them directly.  We can then cache that result for future requests.
-        var workspace = GetWorkspace();
-        var assetProvider = workspace.CreateAssetProvider(solutionChecksum, WorkspaceManager.SolutionAssetCache, SolutionAssetSource);
+        var workspaceManager = await GetWorkspaceManagerAsync(cancellationToken).ConfigureAwait(false);
+        var workspace = workspaceManager.GetWorkspace();
+        var assetProvider = workspace.CreateAssetProvider(solutionChecksum, workspaceManager.SolutionAssetCache, SolutionAssetSource);
 
         // Fetch the analyzer references specified by the host.  Note: this will only serialize this information over
         // the first time needed. After that, it will be cached in the WorkspaceManager.SolutionAssetCache on the remote
@@ -179,9 +180,10 @@ internal sealed partial class RemoteSourceGenerationService(in BrokeredServiceBa
         }, cancellationToken);
     }
 
-    public async ValueTask<ImmutableArray<ImmutableDictionary<string, object?>>> FetchAndClearTelemetryKeyValuePairsAsync(CancellationToken _)
+    public async ValueTask<ImmutableArray<ImmutableDictionary<string, object?>>> FetchAndClearTelemetryKeyValuePairsAsync(CancellationToken cancellationToken)
     {
-        var workspaceService = GetWorkspaceServices().GetRequiredService<ISourceGeneratorTelemetryCollectorWorkspaceService>();
+        var services = await GetWorkspaceServicesAsync(cancellationToken).ConfigureAwait(false);
+        var workspaceService = services.GetRequiredService<ISourceGeneratorTelemetryCollectorWorkspaceService>();
         return workspaceService.FetchKeysAndAndClear();
     }
 }

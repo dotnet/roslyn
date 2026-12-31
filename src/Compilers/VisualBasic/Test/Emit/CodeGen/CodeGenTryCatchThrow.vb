@@ -645,6 +645,93 @@ End Module
 
         End Sub
 
+        <Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86658")>
+        Public Sub UserDefinedLocalNotReusedInExceptionFilter()
+            Dim source =
+<compilation>
+    <file name="a.vb">
+Imports System
+
+Module Program
+    Sub Main()
+        Try
+            Check(True)
+        Catch e As FormatException
+        End Try
+    End Sub
+
+    Sub Check(value As Boolean)
+        Try
+            Dim local As Boolean = value
+            Try
+                Throw New FormatException()
+            Finally
+                Console.Write(local)
+            End Try
+        Catch e As Exception When Pass(False)
+        End Try
+    End Sub
+
+    Function Pass(ByRef value As Boolean) As Boolean
+        Return value
+    End Function
+End Module
+    </file>
+</compilation>
+
+            CompileAndVerify(source, options:=TestOptions.DebugExe, expectedOutput:="True").VerifyDiagnostics()
+            CompileAndVerify(source, options:=TestOptions.ReleaseExe, expectedOutput:="True").VerifyDiagnostics().VerifyIL("Program.Check", <![CDATA[
+{
+  // Code size       57 (0x39)
+  .maxstack  2
+  .locals init (Boolean V_0, //local
+                System.Exception V_1, //e
+                Boolean V_2)
+  .try
+  {
+    IL_0000:  ldarg.0
+    IL_0001:  stloc.0
+    .try
+    {
+      IL_0002:  newobj     "Sub System.FormatException..ctor()"
+      IL_0007:  throw
+    }
+    finally
+    {
+      IL_0008:  ldloc.0
+      IL_0009:  call       "Sub System.Console.Write(Boolean)"
+      IL_000e:  endfinally
+    }
+  }
+  filter
+  {
+    IL_000f:  isinst     "System.Exception"
+    IL_0014:  dup
+    IL_0015:  brtrue.s   IL_001b
+    IL_0017:  pop
+    IL_0018:  ldc.i4.0
+    IL_0019:  br.s       IL_002e
+    IL_001b:  dup
+    IL_001c:  call       "Sub Microsoft.VisualBasic.CompilerServices.ProjectData.SetProjectError(System.Exception)"
+    IL_0021:  stloc.1
+    IL_0022:  ldc.i4.0
+    IL_0023:  stloc.2
+    IL_0024:  ldloca.s   V_2
+    IL_0026:  call       "Function Program.Pass(ByRef Boolean) As Boolean"
+    IL_002b:  ldc.i4.0
+    IL_002c:  cgt.un
+    IL_002e:  endfilter
+  }  // end filter
+  {  // handler
+    IL_0030:  pop
+    IL_0031:  call       "Sub Microsoft.VisualBasic.CompilerServices.ProjectData.ClearProjectError()"
+    IL_0036:  leave.s    IL_0038
+  }
+  IL_0038:  ret
+}
+]]>)
+        End Sub
+
         <Fact>
         Public Sub LiftedExceptionVariableInGenericIterator()
             Dim source =

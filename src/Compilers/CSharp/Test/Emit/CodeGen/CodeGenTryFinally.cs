@@ -2550,6 +2550,88 @@ class C
 ");
         }
 
+        [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86658")]
+        public void UserDefinedLocalNotReusedInExceptionFilter()
+        {
+            var source = """
+                using System;
+
+                try { Check(true); } catch (FormatException) { }
+
+                static void Check(bool value)
+                {
+                    try
+                    {
+                        bool local = value;
+                        try
+                        {
+                            throw new FormatException();
+                        }
+                        finally
+                        {
+                            Console.Write(local);
+                        }
+                    }
+                    catch (Exception e) when (e switch { ArgumentException => true, _ => false }) { }
+                }
+                """;
+            CompileAndVerify(source, options: TestOptions.DebugExe, expectedOutput: "True").VerifyDiagnostics();
+            CompileAndVerify(source, options: TestOptions.ReleaseExe, expectedOutput: "True")
+                .VerifyDiagnostics()
+                .VerifyIL("Program.<<Main>$>g__Check|0_0(bool)", """
+                {
+                  // Code size       52 (0x34)
+                  .maxstack  2
+                  .locals init (bool V_0, //local
+                                System.Exception V_1, //e
+                                bool V_2)
+                  .try
+                  {
+                    IL_0000:  ldarg.0
+                    IL_0001:  stloc.0
+                    .try
+                    {
+                      IL_0002:  newobj     "System.FormatException..ctor()"
+                      IL_0007:  throw
+                    }
+                    finally
+                    {
+                      IL_0008:  ldloc.0
+                      IL_0009:  call       "void System.Console.Write(bool)"
+                      IL_000e:  endfinally
+                    }
+                  }
+                  filter
+                  {
+                    IL_000f:  isinst     "System.Exception"
+                    IL_0014:  dup
+                    IL_0015:  brtrue.s   IL_001b
+                    IL_0017:  pop
+                    IL_0018:  ldc.i4.0
+                    IL_0019:  br.s       IL_002e
+                    IL_001b:  stloc.1
+                    IL_001c:  ldloc.1
+                    IL_001d:  isinst     "System.ArgumentException"
+                    IL_0022:  brfalse.s  IL_0028
+                    IL_0024:  ldc.i4.1
+                    IL_0025:  stloc.2
+                    IL_0026:  br.s       IL_002a
+                    IL_0028:  ldc.i4.0
+                    IL_0029:  stloc.2
+                    IL_002a:  ldloc.2
+                    IL_002b:  ldc.i4.0
+                    IL_002c:  cgt.un
+                    IL_002e:  endfilter
+                  }  // end filter
+                  {  // handler
+                    IL_0030:  pop
+                    IL_0031:  leave.s    IL_0033
+                  }
+                  IL_0033:  ret
+                }
+                """);
+        }
+
         [WorkItem(18678, "https://github.com/dotnet/roslyn/issues/18678")]
         [Fact]
         public void TryCatchConstantFalseFilter1()

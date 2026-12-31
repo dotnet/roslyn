@@ -35,18 +35,11 @@ internal sealed class PropertySymbolReferenceFinder : AbstractMethodOrPropertyOr
     {
         using var _ = ArrayBuilder<ISymbol>.GetInstance(out var result);
 
-        CascadeToOtherPartOfPartial(symbol, result);
         CascadeToBackingFields(symbol, result);
         CascadeToAccessors(symbol, result);
-        CascadeToPrimaryConstructorParameters(symbol, result, cancellationToken);
+        CascadeToPrimaryConstructorParameters(symbol, result);
 
         return result.ToImmutable();
-    }
-
-    private static void CascadeToOtherPartOfPartial(IPropertySymbol symbol, ArrayBuilder<ISymbol> result)
-    {
-        result.AddIfNotNull(symbol.PartialDefinitionPart);
-        result.AddIfNotNull(symbol.PartialImplementationPart);
     }
 
     private static void CascadeToBackingFields(IPropertySymbol symbol, ArrayBuilder<ISymbol> result)
@@ -67,42 +60,8 @@ internal sealed class PropertySymbolReferenceFinder : AbstractMethodOrPropertyOr
         result.AddIfNotNull(symbol.SetMethod);
     }
 
-    private static void CascadeToPrimaryConstructorParameters(IPropertySymbol property, ArrayBuilder<ISymbol> result, CancellationToken cancellationToken)
-    {
-        if (property is
-            {
-                IsStatic: false,
-                DeclaringSyntaxReferences.Length: > 0,
-                ContainingType:
-                {
-                    IsRecord: true,
-                    DeclaringSyntaxReferences.Length: > 0,
-                } containingType,
-            })
-        {
-            // OK, we have a property in a record.  See if we can find a primary constructor that has a parameter that synthesized this
-            var containingTypeSyntaxes = containingType.DeclaringSyntaxReferences.SelectAsArray(r => r.GetSyntax(cancellationToken));
-            foreach (var constructor in containingType.Constructors)
-            {
-                if (constructor.DeclaringSyntaxReferences.Length > 0)
-                {
-                    var constructorSyntax = constructor.DeclaringSyntaxReferences[0].GetSyntax(cancellationToken);
-                    if (containingTypeSyntaxes.Contains(constructorSyntax))
-                    {
-                        // OK found the primary construct.  Try to find a parameter that corresponds to this property.
-                        foreach (var parameter in constructor.Parameters)
-                        {
-                            if (property.Name.Equals(parameter.Name) &&
-                                property.Equals(parameter.GetAssociatedSynthesizedRecordProperty(cancellationToken)))
-                            {
-                                result.Add(parameter);
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
+    private static void CascadeToPrimaryConstructorParameters(IPropertySymbol property, ArrayBuilder<ISymbol> result)
+        => result.AddIfNotNull(property.AssociatedSymbol as IParameterSymbol);
 
     protected sealed override async Task DetermineDocumentsToSearchAsync<TData>(
         IPropertySymbol symbol,

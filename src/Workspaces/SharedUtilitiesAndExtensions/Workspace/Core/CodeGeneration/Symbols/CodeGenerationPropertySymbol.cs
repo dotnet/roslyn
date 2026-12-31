@@ -87,6 +87,10 @@ internal sealed class CodeGenerationPropertySymbol(
 
     public bool IsPartialDefinition => false;
 
+#if !OLDER_ROSLYN
+    public ISymbol AssociatedSymbol => null;
+#endif
+
     public IPropertySymbol ReduceExtensionMember(ITypeSymbol receiverType)
         => throw new System.NotImplementedException();
 }

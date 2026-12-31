@@ -346,6 +346,8 @@
                 case ErrorCode.WRN_UnscopedRefAttributeOldRules:
                 case ErrorCode.WRN_InterceptsLocationAttributeUnsupportedSignature:
                 case ErrorCode.WRN_RedundantPattern:
+                case ErrorCode.WRN_DeprecatedFeatureFlag:
+                case ErrorCode.WRN_UninitializedNonNullableEvent:
                     return true;
                 default:
                     return false;

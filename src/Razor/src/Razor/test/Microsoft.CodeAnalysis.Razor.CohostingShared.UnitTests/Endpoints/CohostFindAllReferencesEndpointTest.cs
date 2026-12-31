@@ -13,7 +13,6 @@ using Microsoft.CodeAnalysis.Razor.Utilities;
 using Microsoft.CodeAnalysis.Text;
 using Roslyn.Text.Adornments;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace Microsoft.VisualStudio.Razor.LanguageClient.Cohost;
 
@@ -112,6 +111,31 @@ public class CohostFindAllReferencesEndpointTest(ITestOutputHelper testOutputHel
 
         await VerifyFindAllReferencesAsync(input,
             (FilePath("SurveyPrompt.razor"), surveyPrompt));
+    }
+
+    [Fact]
+    public async Task GenericComponentTypeArgument()
+    {
+        // Each component parameter generates another C# reference to the same type argument.
+        TestCode input = """
+            @typeparam [|TItem|]
+
+            <GenericComponent TItem="[|$$TItem|]" Value="default" Title="First" />
+            <GenericComponent TItem="[|TItem|]" Value="default" Title="Second" />
+            """;
+
+        TestCode component = """
+            @typeparam TItem
+
+            @code
+            {
+                [Parameter] public TItem Value { get; set; }
+                [Parameter] public string Title { get; set; }
+            }
+            """;
+
+        await VerifyFindAllReferencesAsync(input,
+            (FilePath("GenericComponent.razor"), component));
     }
 
     [Fact]
@@ -396,7 +420,7 @@ public class CohostFindAllReferencesEndpointTest(ITestOutputHelper testOutputHel
 
         var results = await endpoint.GetTestAccessor().HandleRequestAsync(document, position, DisposalToken);
 
-        Assumes.NotNull(results);
+        Contract.ThrowIfNull(results);
         return results;
     }
 

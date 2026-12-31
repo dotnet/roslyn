@@ -12,8 +12,12 @@ namespace Microsoft.NET.ProjectData.Tasks;
 /// inputs as properties, calls the writer, and swallows any exception so a writer
 /// fault never fails the build.
 /// </summary>
-public sealed class WriteProjectDataSliceTask : Microsoft.Build.Utilities.Task
+[MSBuildMultiThreadableTask]
+public sealed class WriteProjectDataSliceTask : Microsoft.Build.Utilities.Task, IMultiThreadableTask
 {
+	/// <inheritdoc/>
+	public TaskEnvironment TaskEnvironment { get; set; } = TaskEnvironment.Fallback;
+
 	[Required]
 	public string ProjectFilePath { get; set; } = string.Empty;
 
@@ -24,9 +28,11 @@ public sealed class WriteProjectDataSliceTask : Microsoft.Build.Utilities.Task
 	public string OutputPath { get; set; } = string.Empty;
 
 	/// <summary>
-	/// Project intermediate output directory (<c>$(IntermediateOutputPath)</c>). Transient
-	/// <c>.tmp</c> side-files for the atomic write are placed here (when on the same volume as the
-	/// output) so they never appear next to committed source. Optional; falls back to the output
+	/// Project intermediate output directory (<c>$(IntermediateOutputPath)</c>). Supplied only when
+	/// writing a project-folder <c>.lscache</c> file so transient <c>.tmp</c> side-files for the
+	/// atomic write are placed under <c>obj/</c> (when on the same volume) instead of next to
+	/// committed source. Omitted for <c>obj/</c> slice writes and user-folder cache writes, which
+	/// already live outside the source tree and stage <c>.tmp</c> files directly in the output
 	/// directory.
 	/// </summary>
 	public string IntermediateOutputPath { get; set; } = string.Empty;
@@ -82,19 +88,26 @@ public sealed class WriteProjectDataSliceTask : Microsoft.Build.Utilities.Task
 	[Output]
 	public string ResolvedOutputPath { get; set; } = string.Empty;
 
+	// Absolute forms of the path inputs and the project's environment, resolved once in Execute.
+	private string projectFilePath = string.Empty;
+	private ProjectDataEnvironment environment = ProjectDataEnvironment.Process;
+
 	public override bool Execute()
 	{
 		try
 		{
 			this.Succeeded = false;
+			this.projectFilePath = this.TaskEnvironment.GetFullPath(this.ProjectFilePath);
+			this.environment = this.TaskEnvironment.ToProjectDataEnvironment(this.Log);
 			this.ResolvedOutputPath = this.ResolveOutputPath();
 
 			if (!ProjectDataWriter.TryValidateNetFrameworkReferences(
-				this.ProjectFilePath,
+				this.projectFilePath,
 				this.SliceDimensions,
 				this.Properties,
 				this.MetadataReferences,
-				out string unsupportedReason))
+				out string unsupportedReason,
+				this.environment))
 			{
 				if (this.ShouldDeleteOutputOnValidationFailure())
 				{
@@ -103,7 +116,7 @@ public sealed class WriteProjectDataSliceTask : Microsoft.Build.Utilities.Task
 
 				if (this.IsPrimary)
 				{
-					UnsupportedProjectDataMarker.Write(this.ProjectFilePath, unsupportedReason);
+					UnsupportedProjectDataMarker.Write(this.projectFilePath, unsupportedReason, this.environment);
 				}
 
 				this.Log.LogMessage(MessageImportance.Low,
@@ -135,7 +148,7 @@ public sealed class WriteProjectDataSliceTask : Microsoft.Build.Utilities.Task
 
 				if (this.IsPrimary)
 				{
-					UnsupportedProjectDataMarker.Write(this.ProjectFilePath, "CompilerCommandLineArgumentsEmpty");
+					UnsupportedProjectDataMarker.Write(this.projectFilePath, "CompilerCommandLineArgumentsEmpty", this.environment);
 				}
 
 				this.Log.LogMessage(MessageImportance.Low,
@@ -148,7 +161,7 @@ public sealed class WriteProjectDataSliceTask : Microsoft.Build.Utilities.Task
 				this.ResolvedOutputPath,
 				writer => ProjectDataWriter.WriteContent(
 					writer,
-					this.ProjectFilePath,
+					this.projectFilePath,
 					this.WriteHeader,
 					this.IsPrimary,
 					this.LastDtbSucceeded,
@@ -165,10 +178,11 @@ public sealed class WriteProjectDataSliceTask : Microsoft.Build.Utilities.Task
 					this.Capabilities,
 					this.SdkKnownAnalyzerPacks,
 					this.SdkAnalyzerConfigPolicy,
-					this.ReportDuplicateItem),
-				this.IntermediateOutputPath);
+					this.ReportDuplicateItem,
+					this.environment),
+				this.TaskEnvironment.TryGetFullPath(this.IntermediateOutputPath));
 			this.Succeeded = true;
-			UnsupportedProjectDataMarker.Delete(this.ProjectFilePath);
+			UnsupportedProjectDataMarker.Delete(this.projectFilePath, this.environment);
 			this.RecordDonorIndexEntryIfFinalCache();
 
 			this.Log.LogMessage(MessageImportance.Low,
@@ -185,17 +199,18 @@ public sealed class WriteProjectDataSliceTask : Microsoft.Build.Utilities.Task
 			// ``KeyNotFoundException`` from a missing slice property) to fail the
 			// build instead of degrading to a stale-cache warning.
 			this.Log.LogWarning(
-				"ProjectData: failed to write project-data file for {0}: {1}",
+				"ProjectData: failed to write project-data file '{0}' for '{1}': {2}",
+				this.ResolvedOutputPath,
 				this.ProjectFilePath,
-				ex.Message);
+				ex);
 		}
 		return true;
 	}
 
 	private string ResolveOutputPath()
 		=> string.IsNullOrEmpty(this.OutputPath)
-			? UserFolderCachePath.Compute(this.ProjectFilePath)
-			: this.OutputPath;
+			? UserFolderCachePath.Compute(this.projectFilePath, this.environment)
+			: this.TaskEnvironment.GetFullPath(this.OutputPath);
 
 	private void RecordDonorIndexEntryIfFinalCache()
 	{
@@ -209,13 +224,13 @@ public sealed class WriteProjectDataSliceTask : Microsoft.Build.Utilities.Task
 
 	private void RecordDonorIndexEntry()
 	{
-		ProjectDataDonorWriteOptions options = new()
+		ProjectDataDonorWriteOptions options = new(this.environment)
 		{
-			IndexPath = string.IsNullOrEmpty(this.DonorCacheIndexPath) ? null : this.DonorCacheIndexPath,
-			WorkspaceRoot = string.IsNullOrEmpty(this.DonorCacheWorkspaceRoot) ? null : this.DonorCacheWorkspaceRoot,
+			IndexPath = this.TaskEnvironment.TryGetFullPath(this.DonorCacheIndexPath),
+			WorkspaceRoot = this.TaskEnvironment.TryGetFullPath(this.DonorCacheWorkspaceRoot),
 		};
 
-		bool recorded = ProjectDataDonorIndex.TryRecordWrite(this.ProjectFilePath, this.ResolvedOutputPath, options, out string? message);
+		bool recorded = ProjectDataDonorIndex.TryRecordWrite(this.projectFilePath, this.ResolvedOutputPath, options, out string? message);
 		if (recorded && !string.IsNullOrEmpty(message))
 		{
 			this.Log.LogMessage(MessageImportance.Low, "ProjectData: {0}", message);
@@ -248,15 +263,9 @@ public sealed class WriteProjectDataSliceTask : Microsoft.Build.Utilities.Task
 			return true;
 		}
 
-		string projectFolderOutputPath = Path.GetFullPath(this.ProjectFilePath) + ".lscache";
-		return !PathsEqual(this.ResolvedOutputPath, projectFolderOutputPath);
+		string projectFolderOutputPath = this.projectFilePath + ".lscache";
+		return !string.Equals(this.ResolvedOutputPath, projectFolderOutputPath, StringComparisons.Paths);
 	}
-
-	private static bool PathsEqual(string left, string right)
-		=> string.Equals(
-			Path.GetFullPath(left),
-			Path.GetFullPath(right),
-			StringComparisons.Paths);
 
 	private void DeleteFileIfExists(string path)
 	{
@@ -267,7 +276,11 @@ public sealed class WriteProjectDataSliceTask : Microsoft.Build.Utilities.Task
 
 		try
 		{
-			File.Delete(path);
+			File.Delete(this.TaskEnvironment.GetAbsolutePath(path));
+		}
+		catch (DirectoryNotFoundException)
+		{
+			this.Log.LogMessage(MessageImportance.Low, "ProjectData: no stale output to delete at {0}; its directory does not exist.", path);
 		}
 		catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
 		{

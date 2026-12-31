@@ -37,7 +37,7 @@ internal sealed class FileEventSink : IEventSink
 
     public FileEventSink(IGlobalOptionService optionService, IThreadingContext threadingContext)
     {
-        _logFilePath = Path.Combine(Path.GetTempPath(), "Roslyn", "Telemetry", GetLogFileName());
+        _logFilePath = Path.Combine(TempPathUtilities.GetTempPath(), "Roslyn", "Telemetry", GetLogFileName());
         _workQueue = new(
             DelayTimeSpan.Short,
             ProcessWorkQueueAsync,

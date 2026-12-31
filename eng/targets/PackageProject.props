@@ -5,13 +5,20 @@
   -->
 
   <PropertyGroup>
-    <ProduceReferenceAssembly>false</ProduceReferenceAssembly>
-    <GenerateDocumentationFile>false</GenerateDocumentationFile>
-    <SkipCopyBuildProduct>true</SkipCopyBuildProduct>
-
     <!-- Remove once https://github.com/NuGet/Home/issues/8583 is fixed -->
     <NoWarn>$(NoWarn);NU5128</NoWarn>
 
-    <IsShippingAssembly>false</IsShippingAssembly>
+    <!-- These projects do not compile; omit framework entries that would otherwise trigger unresolved-reference warnings. -->
+    <DisableLockFileFrameworks>true</DisableLockFileFrameworks>
+
+    <!-- This hook runs after project properties, so it can select cross-targeting targets only for outer builds. -->
+    <CustomBeforeNoTargets>$(RepositoryEngineeringDir)targets\PackageProject.BeforeNoTargets.targets</CustomBeforeNoTargets>
   </PropertyGroup>
+
+  <ItemDefinitionGroup>
+    <ProjectReference>
+      <ReferenceOutputAssembly>true</ReferenceOutputAssembly>
+      <SkipGetTargetFrameworkProperties>false</SkipGetTargetFrameworkProperties>
+    </ProjectReference>
+  </ItemDefinitionGroup>
 </Project>

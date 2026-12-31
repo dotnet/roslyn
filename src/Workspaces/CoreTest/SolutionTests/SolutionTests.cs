@@ -2820,14 +2820,14 @@ public sealed class SolutionTests : TestBase
         await ValidateSolutionAndCompilationsAsync(solution);
     }
 
-    [Fact]
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/71384")]
     public async Task AddTwoDocumentsForTwoProjects()
     {
         var projectId1 = ProjectId.CreateNewId();
         var projectId2 = ProjectId.CreateNewId();
 
-        var documentInfo1 = DocumentInfo.Create(DocumentId.CreateNewId(projectId1), "file1.cs");
-        var documentInfo2 = DocumentInfo.Create(DocumentId.CreateNewId(projectId2), "file2.cs");
+        var documentInfo1 = DocumentInfo.Create(DocumentId.CreateNewId(projectId1), "file1.cs", filePath: "file1.cs");
+        var documentInfo2 = DocumentInfo.Create(DocumentId.CreateNewId(projectId2), "file2.cs", filePath: "file2.cs");
 
         using var workspace = CreateWorkspace();
         var solution = workspace.CurrentSolution
@@ -2843,6 +2843,9 @@ public sealed class SolutionTests : TestBase
 
         Assert.NotSame(document1, document2);
         Assert.NotSame(document1.Project, document2.Project);
+
+        AssertEx.Equal([documentInfo1.Id], solution.GetDocumentIdsWithFilePath(documentInfo1.FilePath));
+        AssertEx.Equal([documentInfo2.Id], solution.GetDocumentIdsWithFilePath(documentInfo2.FilePath));
 
         await ValidateSolutionAndCompilationsAsync(solution);
     }
@@ -2894,25 +2897,135 @@ public sealed class SolutionTests : TestBase
     }
 
     [Fact]
+    [WorkItem("https://github.com/dotnet/roslyn/issues/86236")]
+    public async Task CompilationDoesNotLoadChangedTextForRemovedDocument()
+    {
+        // Build a compilation so later changes use the incremental update path.
+        using var workspace = CreateWorkspace();
+        var project = workspace.CurrentSolution.AddProject("Project", "Project", LanguageNames.CSharp);
+        var removedDocument = project.AddDocument("Removed.cs", "class Removed { }");
+        var keptDocument = removedDocument.Project.AddDocument("Kept.cs", "class Kept { }");
+        project = keptDocument.Project;
+        await project.GetCompilationAsync();
+        var keptTree = await keptDocument.GetSyntaxTreeAsync();
+
+        // Queue a text update and removal without requesting a compilation between them.
+        var loader = new CountingTextLoader("class Changed { }");
+        var solution = project.Solution
+            .WithDocumentTextLoader(removedDocument.Id, loader, PreservationMode.PreserveValue)
+            .RemoveDocument(removedDocument.Id);
+
+        // Keep the unchanged tree without loading the removed document's replacement text.
+        var compilation = await solution.GetRequiredProject(project.Id).GetCompilationAsync();
+        Assert.NotNull(compilation);
+        Assert.Same(keptTree, Assert.Single(compilation.SyntaxTrees));
+        Assert.Equal(0, loader.LoadCount);
+    }
+
+    [Fact]
+    [WorkItem("https://github.com/dotnet/roslyn/issues/86236")]
+    public async Task CompilationSkipsIntermediateTextForInterleavedDocumentChanges()
+    {
+        // Build a compilation so later changes use the incremental update path.
+        using var workspace = CreateWorkspace();
+        var project = workspace.CurrentSolution.AddProject("Project", "Project", LanguageNames.CSharp);
+        project = project.AddDocument("A.cs", "class A { }").Project;
+        project = project.AddDocument("B.cs", "class B { }").Project;
+        project = project.AddDocument("Kept.cs", "class Kept { }").Project;
+        await project.GetCompilationAsync();
+
+        // Queue overlapping updates without requesting a compilation.
+        var aId = project.DocumentIds[0];
+        var bId = project.DocumentIds[1];
+        var keptId = project.DocumentIds[2];
+        var firstALoader = new CountingTextLoader("class FirstA { }");
+        var secondALoader = new CountingTextLoader("class LastA { }");
+        var bLoader = new CountingTextLoader("class UpdatedB { }");
+        var intermediateKeptLoader = new CountingTextLoader("class IntermediateKept { }");
+        var solution = project.Solution
+            .WithDocumentTextLoader(aId, firstALoader, PreservationMode.PreserveValue)
+            .WithDocumentTextLoader(keptId, intermediateKeptLoader, PreservationMode.PreserveValue)
+            .WithDocumentTextLoader(bId, bLoader, PreservationMode.PreserveValue)
+            .WithDocumentTextLoader(aId, secondALoader, PreservationMode.PreserveValue);
+
+        // Remove A and B in separate updates, with the final Kept update between them.
+        solution = solution.RemoveDocument(aId)
+            .WithDocumentTextLoader(keptId, new TestTextLoader("class FinalKept { }"), PreservationMode.PreserveValue)
+            .RemoveDocument(bId);
+
+        // Use Kept's final tree without loading any obsolete text.
+        var compilation = await solution.GetRequiredProject(project.Id).GetCompilationAsync();
+        Assert.NotNull(compilation);
+        Assert.Same(await solution.GetRequiredDocument(keptId).GetSyntaxTreeAsync(), Assert.Single(compilation.SyntaxTrees));
+        Assert.All(new[] { firstALoader, secondALoader, bLoader, intermediateKeptLoader }, loader => Assert.Equal(0, loader.LoadCount));
+    }
+
+    [Theory, CombinatorialData]
+    [WorkItem("https://github.com/dotnet/roslyn/issues/86236")]
+    public async Task CompilationDoesNotMergeDocumentChangesAcrossAdditionsOrParseOptionChanges(bool addDocument)
+    {
+        // Build a compilation so later changes use the incremental update path.
+        using var workspace = CreateWorkspace();
+        var project = workspace.CurrentSolution.AddProject("Project", "Project", LanguageNames.CSharp);
+        project = project.AddDocument("A.cs", "class A { }").Project;
+        project = project.AddDocument("Kept.cs", "class Kept { }").Project;
+        await project.GetCompilationAsync();
+
+        // Queue a text change whose document will be removed after another kind of project update.
+        var aId = project.DocumentIds[0];
+        var loader = new CountingTextLoader("class ChangedA { }");
+        var solution = project.Solution.WithDocumentTextLoader(aId, loader, PreservationMode.PreserveValue);
+
+        // An addition or parse-option change separates the text update from removal and must prevent their merging.
+        solution = addDocument
+            ? solution.AddDocument(DocumentId.CreateNewId(project.Id), "Added.cs", SourceText.From("class Added { }"))
+            : solution.WithProjectParseOptions(project.Id, new CSharpParseOptions(preprocessorSymbols: ["DEFINED"]));
+        solution = solution.RemoveDocument(aId);
+
+        // The intervening action prevents merging, so the changed text loads before removal.
+        var finalProject = solution.GetRequiredProject(project.Id);
+        var compilation = await finalProject.GetCompilationAsync();
+        Assert.NotNull(compilation);
+        AssertEx.SetEqual(await Task.WhenAll(finalProject.Documents.Select(document => document.GetSyntaxTreeAsync())), compilation.SyntaxTrees);
+        Assert.Equal(1, loader.LoadCount);
+    }
+
+    private sealed class CountingTextLoader(string text) : TextLoader
+    {
+        public int LoadCount { get; private set; }
+
+        public override Task<TextAndVersion> LoadTextAndVersionAsync(LoadTextOptions options, CancellationToken cancellationToken)
+        {
+            LoadCount++;
+            return Task.FromResult(TextAndVersion.Create(SourceText.From(text, encoding: null, options.ChecksumAlgorithm), VersionStamp.Create()));
+        }
+    }
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/71384")]
     public void RemoveTwoDocumentsFromDifferentProjects()
     {
         var projectId1 = ProjectId.CreateNewId();
         var projectId2 = ProjectId.CreateNewId();
 
-        var documentInfo1 = DocumentInfo.Create(DocumentId.CreateNewId(projectId1), "file1.cs");
-        var documentInfo2 = DocumentInfo.Create(DocumentId.CreateNewId(projectId2), "file2.cs");
+        var documentInfo1 = DocumentInfo.Create(DocumentId.CreateNewId(projectId1), "file1.cs", filePath: "file1.cs");
+        var documentInfo2 = DocumentInfo.Create(DocumentId.CreateNewId(projectId2), "file2.cs", filePath: "file2.cs");
 
         using var workspace = CreateWorkspace();
         var solution = workspace.CurrentSolution
                         .AddProject(projectId1, "project1", "project1.dll", LanguageNames.CSharp)
                         .AddProject(projectId2, "project2", "project2.dll", LanguageNames.CSharp)
-                        .AddDocuments(ImmutableArray.Create(documentInfo1, documentInfo2));
+                        .AddDocument(documentInfo1)
+                        .AddDocument(documentInfo2);
 
         Assert.All(solution.Projects, p => Assert.Single(p.Documents));
+        AssertEx.Equal([documentInfo1.Id], solution.GetDocumentIdsWithFilePath(documentInfo1.FilePath));
+        AssertEx.Equal([documentInfo2.Id], solution.GetDocumentIdsWithFilePath(documentInfo2.FilePath));
 
         solution = solution.RemoveDocuments(ImmutableArray.Create(documentInfo1.Id, documentInfo2.Id));
 
         Assert.All(solution.Projects, p => Assert.Empty(p.Documents));
+        Assert.Empty(solution.GetDocumentIdsWithFilePath(documentInfo1.FilePath));
+        Assert.Empty(solution.GetDocumentIdsWithFilePath(documentInfo2.FilePath));
     }
 
     [Fact]
@@ -5744,6 +5857,78 @@ public sealed class SolutionTests : TestBase
         var projectOptions = document.Project.GetAnalyzerConfigOptions();
         Assert.Equal(appliedToEntireProject, projectOptions?.ConfigOptionsWithoutFallback.TryGetValue("indent_style", out value) == true && value == "tab");
         Assert.Equal(appliedToEntireProject, projectOptions?.ConfigOptionsWithFallback.TryGetValue("indent_style", out value) == true && value == "tab");
+    }
+
+    [Fact]
+    public void ConfigRelativePathsUseAnalyzerConfigFilePath()
+    {
+        using var workspace = CreateWorkspace();
+        var projectId = ProjectId.CreateNewId();
+        var firstProjectFilePath = Path.Combine(TempRoot.Root, "first", "TestProject.csproj");
+        var secondProjectFilePath = Path.Combine(TempRoot.Root, "second", "TestProject.csproj");
+        var configFilePath = Path.Combine(TempRoot.Root, "config", ".globalconfig");
+        var movedConfigFilePath = Path.Combine(TempRoot.Root, "moved-config", ".globalconfig");
+        var configDocumentId = DocumentId.CreateNewId(projectId);
+        var analyzerConfigText = """
+            is_global = true
+            config_relative_path.build_property.ProjectDir = ./
+            config_relative_path.build_property.MSBuildProjectDirectory = .
+            config_relative_path.build_property.IntermediateOutputPath = obj/Debug/
+            config_relative_path.build_property.OutDir = bin/Debug/
+            config_relative_path.build_property.ApplicationManifest = obj/app.manifest
+            """;
+        var solution = workspace.CurrentSolution
+            .AddProject(ProjectInfo.Create(
+                projectId,
+                VersionStamp.Default,
+                "TestProject",
+                "TestProject",
+                LanguageNames.CSharp,
+                filePath: firstProjectFilePath))
+            .AddAnalyzerConfigDocument(
+                configDocumentId,
+                ".globalconfig",
+                SourceText.From(analyzerConfigText),
+                filePath: configFilePath);
+
+        AssertConfigRelativePaths(
+            solution.GetRequiredProject(projectId),
+            configFilePath);
+
+        var updatedSolution = solution.WithProjectFilePath(projectId, secondProjectFilePath);
+        AssertConfigRelativePaths(
+            updatedSolution.GetRequiredProject(projectId),
+            configFilePath);
+
+        var movedConfigSolution = solution
+            .RemoveAnalyzerConfigDocuments([configDocumentId])
+            .AddAnalyzerConfigDocument(
+                configDocumentId,
+                ".globalconfig",
+                SourceText.From(analyzerConfigText),
+                filePath: movedConfigFilePath);
+        AssertConfigRelativePaths(
+            movedConfigSolution.GetRequiredProject(projectId),
+            movedConfigFilePath);
+
+        static void AssertConfigRelativePaths(Project project, string configFilePath)
+        {
+            var configDirectory = PathUtilities.GetDirectoryName(configFilePath);
+            Assert.NotNull(configDirectory);
+            var options = project.GetAnalyzerConfigOptions()!.Value.ConfigOptionsWithoutFallback;
+
+            Assert.Empty(options.Keys.Where(key => key.StartsWith("config_relative_path", StringComparison.Ordinal)));
+            Assert.True(options.TryGetValue("build_property.ProjectDir", out var projectDir));
+            Assert.Equal(PathUtilities.EnsureTrailingSeparator(configDirectory), projectDir);
+            Assert.True(options.TryGetValue("build_property.MSBuildProjectDirectory", out var msbuildProjectDirectory));
+            Assert.Equal(PathUtilities.TrimTrailingSeparators(configDirectory), msbuildProjectDirectory);
+            Assert.True(options.TryGetValue("build_property.IntermediateOutputPath", out var intermediateOutputPath));
+            Assert.Equal(PathUtilities.EnsureTrailingSeparator(Path.Combine(configDirectory, "obj", "Debug")), intermediateOutputPath);
+            Assert.True(options.TryGetValue("build_property.OutDir", out var outDir));
+            Assert.Equal(PathUtilities.EnsureTrailingSeparator(Path.Combine(configDirectory, "bin", "Debug")), outDir);
+            Assert.True(options.TryGetValue("build_property.ApplicationManifest", out var applicationManifest));
+            Assert.Equal(Path.Combine(configDirectory, "obj", "app.manifest"), applicationManifest);
+        }
     }
 
     [Fact]

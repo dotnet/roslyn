@@ -17,7 +17,6 @@ using Microsoft.CodeAnalysis.Test.Utilities;
 using Roslyn.Test.Utilities;
 using Roslyn.Utilities;
 using Xunit;
-using Xunit.Abstractions;
 using Microsoft.CodeAnalysis.VisualBasic;
 using Microsoft.CodeAnalysis.Text;
 using Basic.Reference.Assemblies;
@@ -295,7 +294,7 @@ namespace Microsoft.CodeAnalysis.UnitTests
         {
             Run(kind, static (AnalyzerAssemblyLoader loader, AssemblyLoadTestFixture testFixture) =>
             {
-                var path = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName() + ".dll");
+                var path = Path.Combine(TempPathUtilities.GetTempPath(), Path.GetRandomFileName() + ".dll");
                 Assert.ThrowsAny<Exception>(() => loader.LoadFromPath(path));
             });
         }

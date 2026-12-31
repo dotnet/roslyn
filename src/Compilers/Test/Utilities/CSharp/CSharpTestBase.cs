@@ -6,6 +6,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -40,6 +41,7 @@ namespace Microsoft.CodeAnalysis.CSharp.Test.Utilities
         protected static readonly string IUnionSource = @"
 namespace System.Runtime.CompilerServices
 {
+#line 99900
     public interface IUnion
     {
 #nullable enable
@@ -1382,7 +1384,7 @@ class ExpressionPrinter : System.Linq.Expressions.ExpressionVisitor
         }
 
         internal CompilationVerifier CompileAndVerifyWithMscorlib40(
-            CSharpTestSource source,
+            [StringSyntax(LanguageNames.CSharp)] CSharpTestSource source,
             IEnumerable<MetadataReference>? references = null,
             IEnumerable<ResourceDescription>? manifestResources = null,
             IEnumerable<ModuleData>? dependencies = null,
@@ -1418,7 +1420,7 @@ class ExpressionPrinter : System.Linq.Expressions.ExpressionVisitor
                 verify);
 
         internal CompilationVerifier CompileAndVerifyWithMscorlib46(
-            CSharpTestSource source,
+            [StringSyntax(LanguageNames.CSharp)] CSharpTestSource source,
             IEnumerable<MetadataReference>? references = null,
             IEnumerable<ResourceDescription>? manifestResources = null,
             IEnumerable<ModuleData>? dependencies = null,
@@ -1454,7 +1456,7 @@ class ExpressionPrinter : System.Linq.Expressions.ExpressionVisitor
                 verify);
 
         internal CompilationVerifier CompileAndVerifyExperimental(
-            CSharpTestSource source,
+            [StringSyntax(LanguageNames.CSharp)] CSharpTestSource source,
             MessageID feature,
             IEnumerable<MetadataReference>? references = null,
             IEnumerable<ResourceDescription>? manifestResources = null,
@@ -1496,7 +1498,7 @@ class ExpressionPrinter : System.Linq.Expressions.ExpressionVisitor
         }
 
         internal CompilationVerifier CompileAndVerifyWithWinRt(
-            CSharpTestSource source,
+            [StringSyntax(LanguageNames.CSharp)] CSharpTestSource source,
             IEnumerable<MetadataReference>? references = null,
             IEnumerable<ResourceDescription>? manifestResources = null,
             IEnumerable<ModuleData>? dependencies = null,
@@ -1532,7 +1534,7 @@ class ExpressionPrinter : System.Linq.Expressions.ExpressionVisitor
                 verify);
 
         internal CompilationVerifier CompileAndVerifyWithCSharp(
-            CSharpTestSource source,
+            [StringSyntax(LanguageNames.CSharp)] CSharpTestSource source,
             IEnumerable<MetadataReference>? references = null,
             IEnumerable<ResourceDescription>? manifestResources = null,
             IEnumerable<ModuleData>? dependencies = null,
@@ -1568,7 +1570,7 @@ class ExpressionPrinter : System.Linq.Expressions.ExpressionVisitor
                 verify);
 
         internal CompilationVerifier CompileAndVerify(
-            CSharpTestSource source,
+            [StringSyntax(LanguageNames.CSharp)] CSharpTestSource source,
             IEnumerable<MetadataReference>? references = null,
             IEnumerable<ResourceDescription>? manifestResources = null,
             IEnumerable<ModuleData>? dependencies = null,
@@ -1647,7 +1649,7 @@ class ExpressionPrinter : System.Linq.Expressions.ExpressionVisitor
                 verify);
         }
 
-        internal CompilationVerifier CompileAndVerifyFieldMarshal(CSharpTestSource source, Dictionary<string, byte[]> expectedBlobs, bool isField = true) =>
+        internal CompilationVerifier CompileAndVerifyFieldMarshal([StringSyntax(LanguageNames.CSharp)] CSharpTestSource source, Dictionary<string, byte[]> expectedBlobs, bool isField = true) =>
             CompileAndVerifyFieldMarshal(
                 source,
                 (s, _) =>
@@ -1657,7 +1659,7 @@ class ExpressionPrinter : System.Linq.Expressions.ExpressionVisitor
                 },
                 isField);
 
-        internal CompilationVerifier CompileAndVerifyFieldMarshal(CSharpTestSource source, Func<string, PEAssembly, byte[]> getExpectedBlob, bool isField = true) =>
+        internal CompilationVerifier CompileAndVerifyFieldMarshal([StringSyntax(LanguageNames.CSharp)] CSharpTestSource source, Func<string, PEAssembly, byte[]> getExpectedBlob, bool isField = true) =>
             CompileAndVerifyFieldMarshalCommon(
                 CreateCompilationWithMscorlib40(source, parseOptions: TestOptions.RegularPreview.WithNoRefSafetyRulesAttribute()),
                 getExpectedBlob,
@@ -1665,10 +1667,10 @@ class ExpressionPrinter : System.Linq.Expressions.ExpressionVisitor
 
         #region SyntaxTree Factories
 
-        public static SyntaxTree Parse(string text, string filename = "", CSharpParseOptions? options = null, Encoding? encoding = null, SourceHashAlgorithm checksumAlgorithm = SourceHashAlgorithm.Sha1)
+        public static SyntaxTree Parse([StringSyntax(LanguageNames.CSharp)] string text, string filename = "", CSharpParseOptions? options = null, Encoding? encoding = null, SourceHashAlgorithm checksumAlgorithm = SourceHashAlgorithm.Sha1)
             => CSharpTestSource.Parse(text, filename, options, encoding, checksumAlgorithm);
 
-        public static SyntaxTree[] Parse(IEnumerable<string> sources, CSharpParseOptions? options = null)
+        public static SyntaxTree[] Parse([StringSyntax(LanguageNames.CSharp)] IEnumerable<string> sources, CSharpParseOptions? options = null)
         {
             if (sources == null || !sources.Any())
             {
@@ -1678,7 +1680,7 @@ class ExpressionPrinter : System.Linq.Expressions.ExpressionVisitor
             return Parse(options, sources.ToArray());
         }
 
-        public static SyntaxTree[] Parse(CSharpParseOptions? options = null, params string[] sources)
+        public static SyntaxTree[] Parse(CSharpParseOptions? options = null, [StringSyntax(LanguageNames.CSharp)] params string[] sources)
         {
             if (sources == null || (sources.Length == 1 && null == sources[0]))
             {
@@ -1688,7 +1690,7 @@ class ExpressionPrinter : System.Linq.Expressions.ExpressionVisitor
             return sources.Select((src, index) => Parse(src, filename: $"{index}.cs", options: options)).ToArray();
         }
 
-        public static SyntaxTree ParseWithRoundTripCheck(string text, CSharpParseOptions? options = null)
+        public static SyntaxTree ParseWithRoundTripCheck([StringSyntax(LanguageNames.CSharp)] string text, CSharpParseOptions? options = null)
         {
             var tree = Parse(text, options: options ?? TestOptions.RegularPreview);
             var parsedText = tree.GetRoot();
@@ -1702,30 +1704,32 @@ class ExpressionPrinter : System.Linq.Expressions.ExpressionVisitor
         #region Compilation Factories
 
         public static CSharpCompilation CreateCompilationWithIL(
-            CSharpTestSource source,
+            [StringSyntax(LanguageNames.CSharp)] CSharpTestSource source,
             string ilSource,
             TargetFramework targetFramework = TargetFramework.Standard,
             IEnumerable<MetadataReference>? references = null,
             CSharpCompilationOptions? options = null,
             CSharpParseOptions? parseOptions = null,
-            bool appendDefaultHeader = true) => CreateCompilationWithILAndMscorlib40(source, ilSource, targetFramework, references, options, parseOptions, appendDefaultHeader);
+            bool appendDefaultHeader = true,
+            string expectedILErrors = "") => CreateCompilationWithILAndMscorlib40(source, ilSource, targetFramework, references, options, parseOptions, appendDefaultHeader, expectedILErrors);
 
         public static CSharpCompilation CreateCompilationWithILAndMscorlib40(
-            CSharpTestSource source,
+            [StringSyntax(LanguageNames.CSharp)] CSharpTestSource source,
             string ilSource,
             TargetFramework targetFramework = TargetFramework.Mscorlib40,
             IEnumerable<MetadataReference>? references = null,
             CSharpCompilationOptions? options = null,
             CSharpParseOptions? parseOptions = null,
-            bool appendDefaultHeader = true)
+            bool appendDefaultHeader = true,
+            string expectedILErrors = "")
         {
-            MetadataReference ilReference = CompileIL(ilSource, appendDefaultHeader);
+            MetadataReference ilReference = CompileIL(ilSource, appendDefaultHeader, expectedILErrors: expectedILErrors);
             var allReferences = TargetFrameworkUtil.GetReferences(targetFramework, references).Add(ilReference);
             return CreateEmptyCompilation(source, allReferences, options, parseOptions);
         }
 
         public static CSharpCompilation CreateCompilationWithMscorlib40(
-            CSharpTestSource source,
+            [StringSyntax(LanguageNames.CSharp)] CSharpTestSource source,
             IEnumerable<MetadataReference>? references = null,
             CSharpCompilationOptions? options = null,
             CSharpParseOptions? parseOptions = null,
@@ -1733,7 +1737,7 @@ class ExpressionPrinter : System.Linq.Expressions.ExpressionVisitor
             string sourceFileName = "") => CreateCompilation(source, references, options, parseOptions, TargetFramework.Mscorlib40, assemblyName, sourceFileName);
 
         public static CSharpCompilation CreateCompilationWithMscorlib461(
-            CSharpTestSource source,
+            [StringSyntax(LanguageNames.CSharp)] CSharpTestSource source,
             IEnumerable<MetadataReference>? references = null,
             CSharpCompilationOptions? options = null,
             CSharpParseOptions? parseOptions = null,
@@ -1742,7 +1746,7 @@ class ExpressionPrinter : System.Linq.Expressions.ExpressionVisitor
             bool skipUsesIsNullable = false) => CreateCompilation(source, references, options, parseOptions, TargetFramework.Mscorlib461, assemblyName, sourceFileName, skipUsesIsNullable);
 
         public static CSharpCompilation CreateCompilationWithMscorlib461(
-            string[] source,
+            [StringSyntax(LanguageNames.CSharp)] string[] source,
             IEnumerable<MetadataReference>? references = null,
             CSharpCompilationOptions? options = null,
             CSharpParseOptions? parseOptions = null,
@@ -1751,7 +1755,7 @@ class ExpressionPrinter : System.Linq.Expressions.ExpressionVisitor
             bool skipUsesIsNullable = false) => CreateCompilation(source, references, options, parseOptions, TargetFramework.Mscorlib461, assemblyName, sourceFileName, skipUsesIsNullable);
 
         public static CSharpCompilation CreateCompilationWithMscorlib46(
-            CSharpTestSource source,
+            [StringSyntax(LanguageNames.CSharp)] CSharpTestSource source,
             IEnumerable<MetadataReference>? references = null,
             CSharpCompilationOptions? options = null,
             CSharpParseOptions? parseOptions = null,
@@ -1759,7 +1763,7 @@ class ExpressionPrinter : System.Linq.Expressions.ExpressionVisitor
             string sourceFileName = "") => CreateCompilation(source, references, options, parseOptions, TargetFramework.Mscorlib46, assemblyName, sourceFileName);
 
         internal static CSharpCompilation CreateExperimentalCompilationWithMscorlib461(
-            CSharpTestSource source,
+            [StringSyntax(LanguageNames.CSharp)] CSharpTestSource source,
             MessageID feature,
             IEnumerable<MetadataReference>? references = null,
             CSharpCompilationOptions? options = null,
@@ -1769,7 +1773,7 @@ class ExpressionPrinter : System.Linq.Expressions.ExpressionVisitor
             bool skipUsesIsNullable = false) => CreateCompilationCore(source, TargetFrameworkUtil.GetReferences(TargetFramework.Mscorlib461, references), options, parseOptions, assemblyName, sourceFileName, skipUsesIsNullable, experimentalFeature: feature);
 
         public static CSharpCompilation CreateCompilationWithWinRT(
-            CSharpTestSource source,
+            [StringSyntax(LanguageNames.CSharp)] CSharpTestSource source,
             IEnumerable<MetadataReference>? references = null,
             CSharpCompilationOptions? options = null,
             CSharpParseOptions? parseOptions = null,
@@ -1777,7 +1781,7 @@ class ExpressionPrinter : System.Linq.Expressions.ExpressionVisitor
             string sourceFileName = "") => CreateCompilation(source, references, options, parseOptions, TargetFramework.WinRT, assemblyName, sourceFileName);
 
         public static CSharpCompilation CreateCompilationWithMscorlib461AndCSharp(
-            CSharpTestSource source,
+            [StringSyntax(LanguageNames.CSharp)] CSharpTestSource source,
             IEnumerable<MetadataReference>? references = null,
             CSharpCompilationOptions? options = null,
             CSharpParseOptions? parseOptions = null,
@@ -1785,7 +1789,7 @@ class ExpressionPrinter : System.Linq.Expressions.ExpressionVisitor
             string sourceFileName = "") => CreateCompilation(source, references, options, parseOptions, TargetFramework.Mscorlib461AndCSharp, assemblyName, sourceFileName);
 
         public static CSharpCompilation CreateCompilationWithMscorlib40AndSystemCore(
-            CSharpTestSource source,
+            [StringSyntax(LanguageNames.CSharp)] CSharpTestSource source,
             IEnumerable<MetadataReference>? references = null,
             CSharpCompilationOptions? options = null,
             CSharpParseOptions? parseOptions = null,
@@ -1793,7 +1797,7 @@ class ExpressionPrinter : System.Linq.Expressions.ExpressionVisitor
             string sourceFileName = "") => CreateCompilation(source, references, options, parseOptions, TargetFramework.Mscorlib40AndSystemCore, assemblyName, sourceFileName);
 
         public static CSharpCompilation CreateCompilationWithMscorlib40AndSystemCore(
-            string[] source,
+            [StringSyntax(LanguageNames.CSharp)] string[] source,
             IEnumerable<MetadataReference>? references = null,
             CSharpCompilationOptions? options = null,
             CSharpParseOptions? parseOptions = null,
@@ -1801,7 +1805,7 @@ class ExpressionPrinter : System.Linq.Expressions.ExpressionVisitor
             string sourceFileName = "") => CreateCompilation(source, references, options, parseOptions, TargetFramework.Mscorlib40AndSystemCore, assemblyName, sourceFileName);
 
         public static CSharpCompilation CreateCompilationWithCSharp(
-            CSharpTestSource source,
+            [StringSyntax(LanguageNames.CSharp)] CSharpTestSource source,
             IEnumerable<MetadataReference>? references = null,
             CSharpCompilationOptions? options = null,
             CSharpParseOptions? parseOptions = null,
@@ -1809,7 +1813,7 @@ class ExpressionPrinter : System.Linq.Expressions.ExpressionVisitor
             string sourceFileName = "") => CreateCompilation(source, references, options, parseOptions, TargetFramework.StandardAndCSharp, assemblyName, sourceFileName);
 
         public static CSharpCompilation CreateCompilationWithMscorlib40AndDocumentationComments(
-            CSharpTestSource source,
+            [StringSyntax(LanguageNames.CSharp)] CSharpTestSource source,
             IEnumerable<MetadataReference>? references = null,
             CSharpCompilationOptions? options = null,
             CSharpParseOptions? parseOptions = null,
@@ -1822,7 +1826,7 @@ class ExpressionPrinter : System.Linq.Expressions.ExpressionVisitor
         }
 
         public static CSharpCompilation CreateCompilationWithTasksExtensions(
-                CSharpTestSource source,
+                [StringSyntax(LanguageNames.CSharp)] CSharpTestSource source,
                 IEnumerable<MetadataReference>? references = null,
                 CSharpCompilationOptions? options = null,
                 CSharpParseOptions? parseOptions = null,
@@ -1849,7 +1853,7 @@ class ExpressionPrinter : System.Linq.Expressions.ExpressionVisitor
         }
 
         public static CSharpCompilation CreateCompilation(
-            CSharpTestSource source,
+            [StringSyntax(LanguageNames.CSharp)] CSharpTestSource source,
             IEnumerable<MetadataReference>? references = null,
             CSharpCompilationOptions? options = null,
             CSharpParseOptions? parseOptions = null,
@@ -1862,7 +1866,7 @@ class ExpressionPrinter : System.Linq.Expressions.ExpressionVisitor
         }
 
         public static CSharpCompilation CreateEmptyCompilation(
-            CSharpTestSource source,
+            [StringSyntax(LanguageNames.CSharp)] CSharpTestSource source,
             IEnumerable<MetadataReference>? references = null,
             CSharpCompilationOptions? options = null,
             CSharpParseOptions? parseOptions = null,
@@ -1872,7 +1876,7 @@ class ExpressionPrinter : System.Linq.Expressions.ExpressionVisitor
             bool skipExtraValidation = false) => CreateCompilationCore(source, references, options, parseOptions, assemblyName, sourceFileName, skipUsesIsNullable, experimentalFeature: null, skipExtraValidation: skipExtraValidation);
 
         private static CSharpCompilation CreateCompilationCore(
-            CSharpTestSource source,
+            [StringSyntax(LanguageNames.CSharp)] CSharpTestSource source,
             IEnumerable<MetadataReference>? references,
             CSharpCompilationOptions? options,
             CSharpParseOptions? parseOptions,
@@ -2021,7 +2025,7 @@ class ExpressionPrinter : System.Linq.Expressions.ExpressionVisitor
 
         public static CSharpCompilation CreateCompilation(
             AssemblyIdentity identity,
-            CSharpTestSource? source,
+            [StringSyntax(LanguageNames.CSharp)] CSharpTestSource? source,
             IEnumerable<MetadataReference> references,
             CSharpCompilationOptions? options = null,
             CSharpParseOptions? parseOptions = null)
@@ -2038,7 +2042,7 @@ class ExpressionPrinter : System.Linq.Expressions.ExpressionVisitor
         }
 
         public static CSharpCompilation CreateSubmissionWithExactReferences(
-           string source,
+           [StringSyntax(LanguageNames.CSharp)] string source,
            IEnumerable<MetadataReference>? references = null,
            CSharpCompilationOptions? options = null,
            CSharpParseOptions? parseOptions = null,
@@ -2061,7 +2065,7 @@ class ExpressionPrinter : System.Linq.Expressions.ExpressionVisitor
         private static readonly ImmutableArray<MetadataReference> s_scriptRefs = ImmutableArray.Create(MscorlibRef_v4_0_30316_17626);
 
         public static CSharpCompilation CreateSubmission(
-           string code,
+           [StringSyntax(LanguageNames.CSharp)] string code,
            IEnumerable<MetadataReference>? references = null,
            CSharpCompilationOptions? options = null,
            CSharpParseOptions? parseOptions = null,
@@ -2081,7 +2085,7 @@ class ExpressionPrinter : System.Linq.Expressions.ExpressionVisitor
             return createCompilationLambda();
         }
 
-        public CompilationVerifier CompileWithCustomILSource(string cSharpSource, string ilSource, Action<CSharpCompilation>? compilationVerifier = null, bool importInternals = true, string? expectedOutput = null, TargetFramework targetFramework = TargetFramework.Standard)
+        public CompilationVerifier CompileWithCustomILSource([StringSyntax(LanguageNames.CSharp)] string cSharpSource, string ilSource, Action<CSharpCompilation>? compilationVerifier = null, bool importInternals = true, string? expectedOutput = null, TargetFramework targetFramework = TargetFramework.Standard)
         {
             var compilationOptions = (expectedOutput != null) ? TestOptions.ReleaseExe : TestOptions.ReleaseDll;
 
@@ -2106,10 +2110,8 @@ class ExpressionPrinter : System.Linq.Expressions.ExpressionVisitor
 
         public static MetadataReference CreateMetadataReferenceFromIlSource(string ilSource, bool prependDefaultHeader = true)
         {
-            using (var tempAssembly = IlasmUtilities.CreateTempAssembly(ilSource, prependDefaultHeader))
-            {
-                return MetadataReference.CreateFromImage(ReadFromFile(tempAssembly.Path));
-            }
+            EmitILToArray(ilSource, prependDefaultHeader, includePdb: false, out var assemblyBytes, out _);
+            return MetadataReference.CreateFromImage(assemblyBytes);
         }
 
         /// <summary>
@@ -2118,7 +2120,7 @@ class ExpressionPrinter : System.Linq.Expressions.ExpressionVisitor
         /// <typeparam name="T">Expected type of the exception.</typeparam>
         /// <param name="source">Program to compile and execute.</param>
         /// <param name="expectedMessage">Ignored if null.</param>
-        internal CompilationVerifier CompileAndVerifyException<T>(string source, string? expectedMessage = null, bool allowUnsafe = false, Verification verify = default) where T : Exception
+        internal CompilationVerifier CompileAndVerifyException<T>([StringSyntax(LanguageNames.CSharp)] string source, string? expectedMessage = null, bool allowUnsafe = false, Verification verify = default) where T : Exception
         {
             var comp = CreateCompilation(source, options: TestOptions.ReleaseExe.WithAllowUnsafe(allowUnsafe));
             return CompileAndVerifyException<T>(comp, expectedMessage, verify);
@@ -2679,7 +2681,7 @@ class ExpressionPrinter : System.Linq.Expressions.ExpressionVisitor
         }
 
         protected static string? GetOperationTreeForTest<TSyntaxNode>(
-            CSharpTestSource testSrc,
+            [StringSyntax(LanguageNames.CSharp)] CSharpTestSource testSrc,
             CSharpCompilationOptions? compilationOptions = null,
             CSharpParseOptions? parseOptions = null,
             bool useLatestFrameworkReferences = false)
@@ -2730,7 +2732,7 @@ class ExpressionPrinter : System.Linq.Expressions.ExpressionVisitor
         }
 
         protected static void VerifyOperationTreeForTest<TSyntaxNode>(
-            CSharpTestSource testSrc,
+            [StringSyntax(LanguageNames.CSharp)] CSharpTestSource testSrc,
             string expectedOperationTree,
             CSharpCompilationOptions? compilationOptions = null,
             CSharpParseOptions? parseOptions = null,
@@ -2765,7 +2767,7 @@ class ExpressionPrinter : System.Linq.Expressions.ExpressionVisitor
         }
 
         protected static void VerifyOperationTreeAndDiagnosticsForTest<TSyntaxNode>(
-            CSharpTestSource testSrc,
+            [StringSyntax(LanguageNames.CSharp)] CSharpTestSource testSrc,
             string expectedOperationTree,
             DiagnosticDescription[] expectedDiagnostics,
             CSharpCompilationOptions? compilationOptions = null,
@@ -2785,7 +2787,7 @@ class ExpressionPrinter : System.Linq.Expressions.ExpressionVisitor
                 additionalOperationTreeVerifier);
 
         protected static void VerifyOperationTreeAndDiagnosticsForTest<TSyntaxNode>(
-            CSharpTestSource testSrc,
+            [StringSyntax(LanguageNames.CSharp)] CSharpTestSource testSrc,
             string expectedOperationTree,
             TargetFramework targetFramework,
             DiagnosticDescription[] expectedDiagnostics,
@@ -2823,7 +2825,7 @@ class ExpressionPrinter : System.Linq.Expressions.ExpressionVisitor
         }
 
         protected static void VerifyFlowGraphAndDiagnosticsForTest<TSyntaxNode>(
-            CSharpTestSource testSrc,
+            [StringSyntax(LanguageNames.CSharp)] CSharpTestSource testSrc,
             string expectedFlowGraph,
             DiagnosticDescription[] expectedDiagnostics,
             CSharpCompilationOptions? compilationOptions = null,
@@ -2843,7 +2845,7 @@ class ExpressionPrinter : System.Linq.Expressions.ExpressionVisitor
         }
 
         protected static void VerifyFlowGraphAndDiagnosticsForTest<TSyntaxNode>(
-            CSharpTestSource testSrc,
+            [StringSyntax(LanguageNames.CSharp)] CSharpTestSource testSrc,
             string expectedFlowGraph,
             DiagnosticDescription[] expectedDiagnostics,
             TargetFramework targetFramework,
@@ -2861,7 +2863,7 @@ class ExpressionPrinter : System.Linq.Expressions.ExpressionVisitor
             VerifyFlowGraphAndDiagnosticsForTest<TSyntaxNode>(compilation, expectedFlowGraph, expectedDiagnostics);
         }
 
-        protected static MetadataReference VerifyOperationTreeAndDiagnosticsForTestWithIL<TSyntaxNode>(string testSrc,
+        protected static MetadataReference VerifyOperationTreeAndDiagnosticsForTestWithIL<TSyntaxNode>([StringSyntax(LanguageNames.CSharp)] string testSrc,
             string ilSource,
             string expectedOperationTree,
             DiagnosticDescription[] expectedDiagnostics,
@@ -2881,7 +2883,7 @@ class ExpressionPrinter : System.Linq.Expressions.ExpressionVisitor
 
         #region Span
 
-        protected static CSharpCompilation CreateCompilationWithSpan(CSharpTestSource tree, CSharpCompilationOptions? options = null, CSharpParseOptions? parseOptions = null)
+        protected static CSharpCompilation CreateCompilationWithSpan([StringSyntax(LanguageNames.CSharp)] CSharpTestSource tree, CSharpCompilationOptions? options = null, CSharpParseOptions? parseOptions = null)
         {
             var reference = CreateCompilation(
                 TestSources.Span,
@@ -2898,7 +2900,7 @@ class ExpressionPrinter : System.Linq.Expressions.ExpressionVisitor
             return comp;
         }
 
-        protected static CSharpCompilation CreateCompilationWithMscorlibAndSpan(CSharpTestSource text, CSharpCompilationOptions? options = null, CSharpParseOptions? parseOptions = null)
+        protected static CSharpCompilation CreateCompilationWithMscorlibAndSpan([StringSyntax(LanguageNames.CSharp)] CSharpTestSource text, CSharpCompilationOptions? options = null, CSharpParseOptions? parseOptions = null)
         {
             var reference = CreateEmptyCompilation(
                 TestSources.Span,
@@ -2916,7 +2918,7 @@ class ExpressionPrinter : System.Linq.Expressions.ExpressionVisitor
             return comp;
         }
 
-        protected static CSharpCompilation CreateCompilationWithMscorlibAndSpanSrc(string text, CSharpCompilationOptions? options = null, CSharpParseOptions? parseOptions = null)
+        protected static CSharpCompilation CreateCompilationWithMscorlibAndSpanSrc([StringSyntax(LanguageNames.CSharp)] string text, CSharpCompilationOptions? options = null, CSharpParseOptions? parseOptions = null)
         {
             var textWitSpan = new string[] { text, TestSources.Span };
             var comp = CreateEmptyCompilation(
@@ -2930,7 +2932,7 @@ class ExpressionPrinter : System.Linq.Expressions.ExpressionVisitor
         #endregion
 
         #region Index and Range
-        protected static CSharpCompilation CreateCompilationWithIndex(CSharpTestSource text, CSharpCompilationOptions? options = null, CSharpParseOptions? parseOptions = null)
+        protected static CSharpCompilation CreateCompilationWithIndex([StringSyntax(LanguageNames.CSharp)] CSharpTestSource text, CSharpCompilationOptions? options = null, CSharpParseOptions? parseOptions = null)
         {
             var reference = CreateCompilation(TestSources.Index).VerifyDiagnostics();
 
@@ -2941,7 +2943,7 @@ class ExpressionPrinter : System.Linq.Expressions.ExpressionVisitor
                 parseOptions: parseOptions);
         }
 
-        protected static CSharpCompilation CreateCompilationWithIndexAndRange(CSharpTestSource text, CSharpCompilationOptions? options = null, CSharpParseOptions? parseOptions = null)
+        protected static CSharpCompilation CreateCompilationWithIndexAndRange([StringSyntax(LanguageNames.CSharp)] CSharpTestSource text, CSharpCompilationOptions? options = null, CSharpParseOptions? parseOptions = null)
         {
             var reference = CreateCompilation(new[] { TestSources.Index, TestSources.Range }).VerifyDiagnostics();
 
@@ -2952,7 +2954,7 @@ class ExpressionPrinter : System.Linq.Expressions.ExpressionVisitor
                 parseOptions: parseOptions);
         }
 
-        protected static CSharpCompilation CreateCompilationWithIndexAndRangeAndSpan(CSharpTestSource text, CSharpCompilationOptions? options = null, CSharpParseOptions? parseOptions = null)
+        protected static CSharpCompilation CreateCompilationWithIndexAndRangeAndSpan([StringSyntax(LanguageNames.CSharp)] CSharpTestSource text, CSharpCompilationOptions? options = null, CSharpParseOptions? parseOptions = null)
         {
             var reference = CreateCompilation(new[] { TestSources.Index, TestSources.Range, TestSources.Span }, options: TestOptions.UnsafeReleaseDll).VerifyDiagnostics();
 
@@ -2963,7 +2965,7 @@ class ExpressionPrinter : System.Linq.Expressions.ExpressionVisitor
                 parseOptions: parseOptions);
         }
 
-        protected static CSharpCompilation CreateCompilationWithSpanAndMemoryExtensions(CSharpTestSource text, CSharpCompilationOptions? options = null, CSharpParseOptions? parseOptions = null, TargetFramework targetFramework = TargetFramework.NetCoreApp)
+        protected static CSharpCompilation CreateCompilationWithSpanAndMemoryExtensions([StringSyntax(LanguageNames.CSharp)] CSharpTestSource text, CSharpCompilationOptions? options = null, CSharpParseOptions? parseOptions = null, TargetFramework targetFramework = TargetFramework.NetCoreApp)
         {
             if (ExecutionConditionUtil.IsCoreClr)
             {
@@ -2981,7 +2983,7 @@ class ExpressionPrinter : System.Linq.Expressions.ExpressionVisitor
             }
         }
 
-        protected static CSharpCompilation CreateCompilationWithIndexAndRangeAndSpanAndMemoryExtensions(CSharpTestSource text, CSharpCompilationOptions? options = null, CSharpParseOptions? parseOptions = null, TargetFramework targetFramework = TargetFramework.NetCoreApp)
+        protected static CSharpCompilation CreateCompilationWithIndexAndRangeAndSpanAndMemoryExtensions([StringSyntax(LanguageNames.CSharp)] CSharpTestSource text, CSharpCompilationOptions? options = null, CSharpParseOptions? parseOptions = null, TargetFramework targetFramework = TargetFramework.NetCoreApp)
         {
             if (ExecutionConditionUtil.IsCoreClr)
             {
@@ -3260,7 +3262,7 @@ namespace System.Runtime.CompilerServices
 
         internal static CSharpParseOptions WithRuntimeAsync(CSharpParseOptions options) => options.WithFeature(Feature.RuntimeAsync, "on");
 
-        internal static CSharpCompilation CreateRuntimeAsyncCompilation(CSharpTestSource source, CSharpCompilationOptions? options = null, CSharpParseOptions? parseOptions = null, bool includeSuppression = true)
+        internal static CSharpCompilation CreateRuntimeAsyncCompilation([StringSyntax(LanguageNames.CSharp)] CSharpTestSource source, CSharpCompilationOptions? options = null, CSharpParseOptions? parseOptions = null, bool includeSuppression = true)
         {
             parseOptions ??= WithRuntimeAsync(TestOptions.RegularPreview);
             var syntaxTrees = source.GetSyntaxTrees(parseOptions, sourceFileName: "");

@@ -21,7 +21,7 @@ public sealed class RemoteExportProviderBuilderTests
     public async Task MefCompositionBuildsAndIsCached()
     {
         using var tempRoot = new TempRoot();
-        var localSettingsDirectory = tempRoot.CreateDirectory().Path;
+        var cacheDirectory = tempRoot.CreateDirectory().Path;
         var missingAssemblyNames = RemoteExportProviderBuilder.AdditionalRemoteHostAssemblyNames
             .Where(name => MefHostServicesHelpers.TryFindNearbyAssemblyLocation(name) is null);
         Assert.Empty(missingAssemblyNames);
@@ -29,14 +29,14 @@ public sealed class RemoteExportProviderBuilderTests
         var traceSource = new TraceSource(nameof(RemoteExportProviderBuilderTests));
         try
         {
-            var errors = await RemoteExportProviderBuilder.InitializeAsync(localSettingsDirectory, traceSource, CancellationToken.None);
+            var (_, errors) = await RemoteExportProviderBuilder.CreateAsync(cacheDirectory, traceSource, CancellationToken.None);
             Assert.Null(errors);
 
             var cacheWriteTask = RemoteExportProviderBuilder.TestAccessor.GetCacheWriteTask();
             Assert.NotNull(cacheWriteTask);
             await cacheWriteTask;
 
-            Assert.Single(Directory.EnumerateFiles(localSettingsDirectory, "*.mef-composition", SearchOption.AllDirectories));
+            Assert.Single(Directory.EnumerateFiles(cacheDirectory, "*.mef-composition", SearchOption.AllDirectories));
         }
         finally
         {

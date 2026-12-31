@@ -6,6 +6,7 @@
 
 using Roslyn.Utilities;
 using System;
+using System.Buffers;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
@@ -76,7 +77,6 @@ namespace Microsoft.CodeAnalysis.CommandLine
         public static BuildRequest Create(RequestLanguage language,
                                           IList<string> args,
                                           string workingDirectory,
-                                          string? tempDirectory,
                                           string compilerHash,
                                           string? requestId = null,
                                           string? keepAlive = null,
@@ -88,7 +88,6 @@ namespace Microsoft.CodeAnalysis.CommandLine
             var requestArgs = new List<Argument>(requestLength);
 
             requestArgs.Add(new Argument(ArgumentId.CurrentDirectory, 0, workingDirectory));
-            requestArgs.Add(new Argument(ArgumentId.TempDirectory, 0, tempDirectory));
 
             if (keepAlive != null)
             {
@@ -134,24 +133,34 @@ namespace Microsoft.CodeAnalysis.CommandLine
                 throw new ArgumentException($"Request is over {MaximumRequestSize >> 20}MB in length");
             }
 
-            // Parse the request into the Request data structure.
-            using var reader = new BinaryReader(inStream, Encoding.Unicode, leaveOpen: true);
-            var requestId = reader.ReadString();
-            var language = (RequestLanguage)reader.ReadUInt32();
-            var compilerHash = reader.ReadString();
-            uint argumentCount = reader.ReadUInt32();
-            var argumentsBuilder = new List<Argument>((int)argumentCount);
-
-            for (int i = 0; i < argumentCount; i++)
+            // Buffer the request asynchronously before parsing to avoid sync-over-async reads from inStream.
+            var requestBuffer = ArrayPool<byte>.Shared.Rent(length);
+            try
             {
-                cancellationToken.ThrowIfCancellationRequested();
-                argumentsBuilder.Add(BuildRequest.Argument.ReadFromBinaryReader(reader));
-            }
+                await ReadAllAsync(inStream, requestBuffer, length, cancellationToken).ConfigureAwait(false);
 
-            return new BuildRequest(language,
-                                    compilerHash,
-                                    argumentsBuilder,
-                                    requestId);
+                using var reader = new BinaryReader(new MemoryStream(requestBuffer, 0, length, writable: false), Encoding.Unicode);
+                var requestId = reader.ReadString();
+                var language = (RequestLanguage)reader.ReadUInt32();
+                var compilerHash = reader.ReadString();
+                uint argumentCount = reader.ReadUInt32();
+                var argumentsBuilder = new List<Argument>((int)argumentCount);
+
+                for (int i = 0; i < argumentCount; i++)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    argumentsBuilder.Add(BuildRequest.Argument.ReadFromBinaryReader(reader));
+                }
+
+                return new BuildRequest(language,
+                                        compilerHash,
+                                        argumentsBuilder,
+                                        requestId);
+            }
+            finally
+            {
+                ArrayPool<byte>.Shared.Return(requestBuffer);
+            }
         }
 
         /// <summary>
@@ -324,7 +333,7 @@ namespace Microsoft.CodeAnalysis.CommandLine
             await ReadAllAsync(stream, lengthBuffer, 4, cancellationToken).ConfigureAwait(false);
             var length = BitConverter.ToUInt32(lengthBuffer, 0);
 
-            // Read the response
+            // Buffer the response asynchronously before parsing to avoid sync-over-async reads from stream.
             var responseBuffer = new byte[length];
             await ReadAllAsync(stream,
                                responseBuffer,
@@ -615,9 +624,6 @@ namespace Microsoft.CodeAnalysis.CommandLine
 
             // Request a server shutdown from the client
             Shutdown,
-
-            // The directory to use for temporary operations.
-            TempDirectory,
         }
 
         /// <summary>

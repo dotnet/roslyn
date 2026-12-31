@@ -5,6 +5,7 @@
 using System;
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Linq;
 using System.Runtime;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -23,8 +24,6 @@ namespace Microsoft.CodeAnalysis.Remote;
 internal abstract partial class BrokeredServiceBase : IDisposable
 {
     protected readonly TraceSource TraceLogger;
-    protected RemoteWorkspaceManager WorkspaceManager
-        => TestData?.WorkspaceManager ?? RemoteWorkspaceManager.Default;
 
     protected readonly SolutionAssetSource SolutionAssetSource;
     protected readonly ServiceBrokerClient ServiceBrokerClient;
@@ -72,14 +71,28 @@ internal abstract partial class BrokeredServiceBase : IDisposable
     public virtual void Dispose()
         => ServiceBrokerClient.Dispose();
 
-    public RemoteWorkspace GetWorkspace()
-        => WorkspaceManager.GetWorkspace();
+    protected ValueTask<RemoteWorkspaceManager> GetWorkspaceManagerAsync(CancellationToken cancellationToken)
+        => TestData is { } testData
+            ? new(testData.WorkspaceManager)
+            : RemoteWorkspaceManager.GetDefaultAsync(ServiceBrokerClient, TraceLogger, cancellationToken);
 
-    public SolutionServices GetWorkspaceServices()
-        => GetWorkspace().Services.SolutionServices;
+    public async ValueTask<RemoteWorkspace> GetWorkspaceAsync(CancellationToken cancellationToken)
+    {
+        var workspaceManager = await GetWorkspaceManagerAsync(cancellationToken).ConfigureAwait(false);
+        return workspaceManager.GetWorkspace();
+    }
 
-    public static TService GetRequiredService<TService>()
-        => RemoteExportProviderBuilder.ExportProvider.GetExportedValue<TService>();
+    public async ValueTask<SolutionServices> GetWorkspaceServicesAsync(CancellationToken cancellationToken)
+    {
+        var workspace = await GetWorkspaceAsync(cancellationToken).ConfigureAwait(false);
+        return workspace.Services.SolutionServices;
+    }
+
+    public async ValueTask<TService> GetRequiredServiceAsync<TService>(CancellationToken cancellationToken)
+    {
+        var services = await GetWorkspaceServicesAsync(cancellationToken).ConfigureAwait(false);
+        return services.ExportProvider.GetExports<TService>().Single().Value;
+    }
 
     protected void Log(TraceEventType errorType, string message)
         => TraceLogger.TraceEvent(errorType, 0, $"{GetType()}: {message}");
@@ -89,8 +102,9 @@ internal abstract partial class BrokeredServiceBase : IDisposable
         Func<Solution, ValueTask<T>> implementation,
         CancellationToken cancellationToken)
     {
-        var workspace = GetWorkspace();
-        var assetProvider = workspace.CreateAssetProvider(solutionChecksum, WorkspaceManager.SolutionAssetCache, SolutionAssetSource);
+        var workspaceManager = await GetWorkspaceManagerAsync(cancellationToken).ConfigureAwait(false);
+        var workspace = workspaceManager.GetWorkspace();
+        var assetProvider = workspace.CreateAssetProvider(solutionChecksum, workspaceManager.SolutionAssetCache, SolutionAssetSource);
         var (_, result) = await workspace.RunWithSolutionAsync(
             assetProvider,
             solutionChecksum,

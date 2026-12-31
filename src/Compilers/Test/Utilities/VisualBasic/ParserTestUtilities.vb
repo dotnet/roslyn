@@ -3,6 +3,7 @@
 ' See the LICENSE file in the project root for more information.
 
 Imports System.Collections.Immutable
+Imports System.Diagnostics.CodeAnalysis
 Imports System.Runtime.CompilerServices
 Imports System.Text
 Imports System.Threading
@@ -17,17 +18,17 @@ Friend Module ParserTestUtilities
     Friend ReadOnly Property PooledStringBuilderPool As ObjectPool(Of PooledStringBuilder) = PooledStringBuilder.CreatePool(64)
 
     ' TODO (tomat): only checks error codes; we should also check error span and arguments
-    Public Function ParseAndVerify(code As XCData, Optional expectedErrors As XElement = Nothing) As SyntaxTree
+    Public Function ParseAndVerify(<StringSyntax(LanguageNames.VisualBasic)> code As XCData, Optional expectedErrors As XElement = Nothing) As SyntaxTree
         Return ParseAndVerify(code.Value, expectedErrors)
     End Function
 
     ' TODO (tomat): only checks error codes; we should also check error span and arguments
-    Public Function ParseAndVerify(code As XCData, options As VisualBasicParseOptions, Optional expectedErrors As XElement = Nothing) As SyntaxTree
+    Public Function ParseAndVerify(<StringSyntax(LanguageNames.VisualBasic)> code As XCData, options As VisualBasicParseOptions, Optional expectedErrors As XElement = Nothing) As SyntaxTree
         Return ParseAndVerify(code.Value, options, expectedErrors)
     End Function
 
     ' TODO (tomat): only checks error codes; we should also check error span and arguments
-    Public Function ParseAndVerify(source As String, options As VisualBasicParseOptions, Optional expectedErrors As XElement = Nothing) As SyntaxTree
+    Public Function ParseAndVerify(<StringSyntax(LanguageNames.VisualBasic)> source As String, options As VisualBasicParseOptions, Optional expectedErrors As XElement = Nothing) As SyntaxTree
         Dim expectedDiagnostics() As DiagnosticDescription = Nothing
         If expectedErrors IsNot Nothing Then
             Dim expectedXml = expectedErrors.<error>
@@ -44,31 +45,31 @@ Friend Module ParserTestUtilities
     End Function
 
     ' TODO (tomat): only checks error codes; we should also check error span and arguments
-    Public Function ParseAndVerify(source As String, Optional expectedErrors As XElement = Nothing) As SyntaxTree
+    Public Function ParseAndVerify(<StringSyntax(LanguageNames.VisualBasic)> source As String, Optional expectedErrors As XElement = Nothing) As SyntaxTree
         Return ParseAndVerify(source, VisualBasicParseOptions.Default, expectedErrors)
     End Function
 
-    Public Function ParseAndVerify(code As XCData, ParamArray expectedDiagnostics() As DiagnosticDescription) As SyntaxTree
+    Public Function ParseAndVerify(<StringSyntax(LanguageNames.VisualBasic)> code As XCData, ParamArray expectedDiagnostics() As DiagnosticDescription) As SyntaxTree
         Return ParseAndVerify(TestHelpers.NormalizeNewLines(code), VisualBasicParseOptions.Default, expectedDiagnostics, errorCodesOnly:=False)
     End Function
 
-    Public Function ParseAndVerify(code As XCData, options As VisualBasicParseOptions, ParamArray expectedDiagnostics() As DiagnosticDescription) As SyntaxTree
+    Public Function ParseAndVerify(<StringSyntax(LanguageNames.VisualBasic)> code As XCData, options As VisualBasicParseOptions, ParamArray expectedDiagnostics() As DiagnosticDescription) As SyntaxTree
         Return ParseAndVerify(TestHelpers.NormalizeNewLines(code), options, expectedDiagnostics, errorCodesOnly:=False)
     End Function
 
-    Public Function ParseAndVerify(source As String, ParamArray expectedDiagnostics() As DiagnosticDescription) As SyntaxTree
+    Public Function ParseAndVerify(<StringSyntax(LanguageNames.VisualBasic)> source As String, ParamArray expectedDiagnostics() As DiagnosticDescription) As SyntaxTree
         Return ParseAndVerify(source, VisualBasicParseOptions.Default, expectedDiagnostics, errorCodesOnly:=False)
     End Function
 
-    Public Function ParseAndVerify(source As String, options As VisualBasicParseOptions, ParamArray expectedDiagnostics() As DiagnosticDescription) As SyntaxTree
+    Public Function ParseAndVerify(<StringSyntax(LanguageNames.VisualBasic)> source As String, options As VisualBasicParseOptions, ParamArray expectedDiagnostics() As DiagnosticDescription) As SyntaxTree
         Return ParseAndVerify(source, options, expectedDiagnostics, errorCodesOnly:=False)
     End Function
 
-    Public Function ParseAndVerify(source As String, languageVersion As LanguageVersion, ParamArray expectedDiagnostics() As DiagnosticDescription) As SyntaxTree
+    Public Function ParseAndVerify(<StringSyntax(LanguageNames.VisualBasic)> source As String, languageVersion As LanguageVersion, ParamArray expectedDiagnostics() As DiagnosticDescription) As SyntaxTree
         Return ParseAndVerify(source, VisualBasicParseOptions.Default.WithLanguageVersion(languageVersion), expectedDiagnostics, errorCodesOnly:=False)
     End Function
 
-    Public Function ParseAndVerify(source As String, languageVersion As LanguageVersion, errorCodesOnly As Boolean, ParamArray expectedDiagnostics() As DiagnosticDescription) As SyntaxTree
+    Public Function ParseAndVerify(<StringSyntax(LanguageNames.VisualBasic)> source As String, languageVersion As LanguageVersion, errorCodesOnly As Boolean, ParamArray expectedDiagnostics() As DiagnosticDescription) As SyntaxTree
         Return ParseAndVerify(source, VisualBasicParseOptions.Default.WithLanguageVersion(languageVersion), expectedDiagnostics, errorCodesOnly:=errorCodesOnly)
     End Function
 
@@ -94,15 +95,15 @@ Friend Module ParserTestUtilities
         Return tree
     End Function
 
-    Public Function Parse(code As XCData, Optional options As VisualBasicParseOptions = Nothing) As SyntaxTree
+    Public Function Parse(<StringSyntax(LanguageNames.VisualBasic)> code As XCData, Optional options As VisualBasicParseOptions = Nothing) As SyntaxTree
         Return Parse(code.Value, fileName:="", options:=options)
     End Function
 
-    Public Function Parse(code As String, Optional options As VisualBasicParseOptions = Nothing) As SyntaxTree
+    Public Function Parse(<StringSyntax(LanguageNames.VisualBasic)> code As String, Optional options As VisualBasicParseOptions = Nothing) As SyntaxTree
         Return Parse(code, fileName:="", options:=options)
     End Function
 
-    Public Function Parse(source As String, fileName As String, Optional options As VisualBasicParseOptions = Nothing, Optional encoding As Encoding = Nothing) As SyntaxTree
+    Public Function Parse(<StringSyntax(LanguageNames.VisualBasic)> source As String, fileName As String, Optional options As VisualBasicParseOptions = Nothing, Optional encoding As Encoding = Nothing) As SyntaxTree
         If encoding Is Nothing Then
             encoding = Encoding.UTF8
         End If

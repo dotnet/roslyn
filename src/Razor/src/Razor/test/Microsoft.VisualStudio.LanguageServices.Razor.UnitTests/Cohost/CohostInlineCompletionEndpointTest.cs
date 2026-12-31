@@ -13,12 +13,13 @@ using Microsoft.AspNetCore.Razor.Test.Common;
 using Microsoft.AspNetCore.Razor.Test.Common.Mef;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Host.Mef;
+using Microsoft.CodeAnalysis.Razor.Formatting;
 using Microsoft.CodeAnalysis.Text;
 using Microsoft.VisualStudio.Razor.Snippets;
 using Roslyn.Test.Utilities;
 using Xunit;
-using Xunit.Abstractions;
 using RoslynSnippets = Microsoft.CodeAnalysis.Snippets;
+using WorkItem = Roslyn.Test.Utilities.WorkItemAttribute;
 
 namespace Microsoft.VisualStudio.Razor.LanguageClient.Cohost;
 
@@ -163,6 +164,80 @@ public class CohostInlineCompletionEndpointTest(ITestOutputHelper testOutputHelp
                 """,
             fileKind: RazorFileKind.Legacy);
 
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/85444")]
+    public Task ForLoopAtEndOfFile()
+        => VerifyInlineCompletionAsync(
+            input: """
+                @code
+                {
+                }
+
+                @for$$
+                """,
+            output: """
+                @code
+                {
+                }
+
+                @for (int ${1:i} = 0; ${1:i} < ${2:length}; ${1:i}++)
+                {
+                    $0
+                }
+                """);
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/85444")]
+    public Task ForLoopAtEndOfFile_Legacy()
+        => VerifyInlineCompletionAsync(
+            input: """
+                @functions
+                {
+                }
+
+                @for$$
+                """,
+            output: """
+                @functions
+                {
+                }
+
+                @for (int ${1:i} = 0; ${1:i} < ${2:length}; ${1:i}++)
+                {
+                    $0
+                }
+                """,
+            fileKind: RazorFileKind.Legacy);
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/85444")]
+    public Task ForLoopBeforeTrailingNewline()
+        => VerifyInlineCompletionAsync(
+            input: """
+                @code
+                {
+                }
+
+                @for$$
+
+                """,
+            output: """
+                @code
+                {
+                }
+
+                @for (int ${1:i} = 0; ${1:i} < ${2:length}; ${1:i}++)
+                {
+                    $0
+                }
+
+                """);
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/85444")]
+    public Task InHtmlAtEndOfFile_DoesNothing()
+        => VerifyInlineCompletionAsync(
+            input: """
+                <div></div>
+                for$$
+                """);
+
     [Fact]
     public Task InHtml_DoesNothing()
         => VerifyInlineCompletionAsync(
@@ -179,7 +254,9 @@ public class CohostInlineCompletionEndpointTest(ITestOutputHelper testOutputHelp
         ClientSettingsManager.Update(ClientSettingsManager.GetClientSettings().ClientSpaceSettings with { IndentSize = tabSize });
         var endpoint = new CohostInlineCompletionEndpoint(IncompatibleProjectService, RemoteServiceInvoker, ClientSettingsManager);
 
-        var list = await endpoint.GetTestAccessor().HandleRequestAsync(document, position, ClientSettingsManager.GetClientSettings().ToRazorFormattingOptions().ToLspFormattingOptions(), DisposalToken);
+        var clientSettings = ClientSettingsManager.GetClientSettings();
+        var formattingOptions = document.GetRazorFormattingOptions(clientSettings, DisposalToken).ToLspFormattingOptions();
+        var list = await endpoint.GetTestAccessor().HandleRequestAsync(document, position, formattingOptions, DisposalToken);
 
         if (output is null)
         {

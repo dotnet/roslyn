@@ -7,7 +7,7 @@ using System.Collections.Immutable;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.CodeAnalysis.LanguageServer.UnitTests;
-using Xunit.Abstractions;
+using Xunit;
 
 namespace IdeCoreBenchmarks;
 
@@ -20,6 +20,9 @@ internal sealed class LanguageServerBenchmarkHost : AbstractLanguageServerMefHos
 
     internal Task WarmCompositionCacheAsync()
         => WarmCompositionCacheCoreAsync();
+
+    internal async Task<TestServer> CreateServerAsync()
+        => Wrap(await CreateLanguageServerAsync(serverConfiguration: ServerConfigurationWithoutDevKit));
 
     internal async Task<BenchmarkTestDaemon> CreateDaemonAsync()
     {
@@ -84,6 +87,16 @@ internal sealed class LanguageServerBenchmarkHost : AbstractLanguageServerMefHos
     private sealed class NullTestOutputHelper : ITestOutputHelper
     {
         public static NullTestOutputHelper Instance { get; } = new();
+
+        public string Output => "";
+
+        public void Write(string message)
+        {
+        }
+
+        public void Write(string format, params object[] args)
+        {
+        }
 
         public void WriteLine(string message)
         {

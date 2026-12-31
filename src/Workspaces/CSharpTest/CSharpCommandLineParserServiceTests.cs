@@ -5,13 +5,14 @@
 #nullable disable
 
 using System.IO;
+using Roslyn.Utilities;
 using Xunit;
 
 namespace Microsoft.CodeAnalysis.CSharp.UnitTests;
 
 public sealed class CSharpCommandLineParserServiceTests
 {
-    private static readonly string s_directory = Path.GetTempPath();
+    private static readonly string s_directory = TempPathUtilities.GetTempPath();
     private readonly CSharpCommandLineParserService _parser = new();
 
     private CSharpCommandLineArguments GetArguments(params string[] args)

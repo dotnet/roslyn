@@ -82,5 +82,48 @@ End Class",
 
             RoundTripUtil.VerifyRoundTrip(original, new EmitOptions(debugInformationFormat: DebugInformationFormat.PortablePdb, pdbFilePath: "test.pdb"));
         }
+
+        [Fact]
+        public void MemorySafetyRulesVersion_Version1_RoundTrip()
+        {
+            var original = CreateCompilation(
+                "public class C { public unsafe static void M() { } }",
+                parseOptions: TestOptions.RegularPreview,
+                options: TestOptions.UnsafeDebugDll.WithDeterministic(true),
+                sourceFileName: "test.cs");
+
+            Assert.Equal(MemorySafetyRulesVersion.Version1, original.SourceModule.MemorySafetyRulesVersion);
+            RoundTripUtil.VerifyRoundTrip(original);
+        }
+
+        [Theory]
+        [CombinatorialData]
+        public void MemorySafetyRulesVersion_Version2_RoundTrip(bool useFeatureFlag)
+        {
+            var parseOptions = TestOptions.RegularPreview;
+            var options = TestOptions.UnsafeDebugDll.WithDeterministic(true);
+            DiagnosticDescription[] expectedDiagnostics = [];
+            if (useFeatureFlag)
+            {
+                parseOptions = parseOptions.WithFeature(Feature.UpdatedMemorySafetyRules);
+                expectedDiagnostics =
+                [
+                    // warning CS9402: Feature flag 'updated-memory-safety-rules' is deprecated and will be removed in a future version. Use MSBuild property 'MemorySafetyRulesVersion=2' or compiler option '/memorysafetyrulesversion:2' instead.
+                    Diagnostic(ErrorCode.WRN_DeprecatedFeatureFlag).WithArguments(Feature.UpdatedMemorySafetyRules, "MemorySafetyRulesVersion=2", "/memorysafetyrulesversion:2").WithLocation(1, 1)
+                ];
+            }
+            else
+            {
+                options = options.WithMemorySafetyRulesVersion(MemorySafetyRulesVersion.Version2);
+            }
+
+            var original = CreateCompilation(
+                "public class C { public unsafe static void M() { } }",
+                parseOptions: parseOptions,
+                options: options,
+                sourceFileName: "test.cs");
+            Assert.Equal(MemorySafetyRulesVersion.Version2, original.SourceModule.MemorySafetyRulesVersion);
+            RoundTripUtil.VerifyRoundTrip(original, expectedDiagnostics: expectedDiagnostics);
+        }
     }
 }

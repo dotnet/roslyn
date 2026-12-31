@@ -9,10 +9,14 @@ using Microsoft.NET.ProjectData;
 namespace Microsoft.NET.ProjectData.Tasks;
 
 /// <summary>
-/// Writes the user-cache marker that records a project as intentionally unsupported by ProjectData.
+/// Removes stale user-cache data and writes the marker that records a project as intentionally unsupported by ProjectData.
 /// </summary>
-public sealed class WriteUnsupportedProjectDataMarkerTask : Microsoft.Build.Utilities.Task
+[MSBuildMultiThreadableTask]
+public sealed class WriteUnsupportedProjectDataMarkerTask : Microsoft.Build.Utilities.Task, IMultiThreadableTask
 {
+	/// <inheritdoc/>
+	public TaskEnvironment TaskEnvironment { get; set; } = TaskEnvironment.Fallback;
+
 	[Required]
 	public string ProjectFilePath { get; set; } = string.Empty;
 
@@ -25,10 +29,17 @@ public sealed class WriteUnsupportedProjectDataMarkerTask : Microsoft.Build.Util
 	{
 		try
 		{
-			this.MarkerPath = UnsupportedProjectDataMarker.Write(this.ProjectFilePath, this.Reason);
+			string projectFilePath = this.TaskEnvironment.GetFullPath(this.ProjectFilePath);
+			ProjectDataEnvironment environment = this.TaskEnvironment.ToProjectDataEnvironment(this.Log);
+			string cachePath = this.TaskEnvironment.GetAbsolutePath(UserFolderCachePath.Compute(projectFilePath, environment));
+			if (File.Exists(cachePath))
+			{
+				File.Delete(cachePath);
+			}
+			this.MarkerPath = UnsupportedProjectDataMarker.Write(projectFilePath, this.Reason, environment);
 			this.Log.LogMessage(
 				MessageImportance.Low,
-				"ProjectData: wrote unsupported marker for {0}: {1} ({2})",
+				"ProjectData: recorded unsupported marker for {0}: {1} ({2})",
 				this.ProjectFilePath,
 				this.MarkerPath,
 				this.Reason);

@@ -45,6 +45,8 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
 
         protected override SourcePropertySymbolBase? BoundAttributesSource => null;
 
+        internal override Symbol? AssociatedSymbol => null;
+
         public override IAttributeTargetSymbol AttributesOwner => this;
 
         protected override Location TypeLocation
@@ -76,6 +78,6 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
                     ImmutableArray<ParameterSymbol>.Empty);
         }
 
-        internal override CallerUnsafeMode GetCallerUnsafeMode(ConsList<FieldSymbol> fieldsBeingBound) => CallerUnsafeMode.None;
+        internal override RequiresUnsafeMode GetRequiresUnsafeMode(ConsList<FieldSymbol> fieldsBeingBound) => RequiresUnsafeMode.None;
     }
 }

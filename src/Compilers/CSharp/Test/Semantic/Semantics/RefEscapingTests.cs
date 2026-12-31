@@ -11745,6 +11745,266 @@ public struct Vec4
 
         [Theory, CombinatorialData]
         [WorkItem("https://github.com/dotnet/roslyn/issues/85694")]
+        public void LocalReceiver_EmbeddedStatement_RefAssignment(
+            [CombinatorialValues(
+                "if (condition) BODY",
+                "if (condition) { } else BODY",
+                "if (condition) { } else if (condition) BODY",
+                "while (condition) BODY",
+                "do BODY while (condition);",
+                "for (; condition;) BODY",
+                "foreach (var item in new int[1]) BODY",
+                "using (s) BODY",
+                "lock (new object()) BODY",
+                "fixed (int* p = new int[1]) BODY")] string statement,
+            bool readOnly,
+            bool useBlock)
+        {
+            var body = useBlock ? "{ c = ref s.Self; }" : "c = ref s.Self;";
+            var unsafeRegion = statement.StartsWith("fixed", StringComparison.Ordinal);
+            var source = $$"""
+                using System;
+                using System.Diagnostics.CodeAnalysis;
+
+                struct S : IDisposable
+                {
+                    [UnscopedRef] public ref S Self => ref this;
+                    public void Dispose() { }
+                }
+
+                class C
+                {
+                    static {{(unsafeRegion ? "unsafe " : "")}}void M(bool condition)
+                    {
+                        foreach (ref {{(readOnly ? "readonly " : "")}}var s in new Span<S>(new S[1]))
+                        {
+                            ref var c = ref s.Self;
+                            {{statement.Replace("BODY", body)}}
+                            c = ref s.Self;
+                        }
+                    }
+                }
+                """;
+            var comp = CreateCompilation(source, options: TestOptions.UnsafeDebugDll, targetFramework: TargetFramework.Net70);
+            if (readOnly)
+            {
+                comp.VerifyDiagnostics(
+                    // error CS8374: Cannot ref-assign 's.Self' to 'c' because 's.Self' has a narrower escape scope than 'c'.
+                    // c = ref s.Self;
+                    Diagnostic(unsafeRegion ? ErrorCode.WRN_RefAssignNarrower : ErrorCode.ERR_RefAssignNarrower, "c = ref s.Self")
+                        .WithArguments("c", "s.Self")
+                        .WithLocation(17, 13 + statement.IndexOf("BODY", StringComparison.Ordinal) + (useBlock ? 2 : 0)));
+            }
+            else
+            {
+                comp.VerifyEmitDiagnostics();
+            }
+        }
+
+        [Theory, CombinatorialData]
+        [WorkItem("https://github.com/dotnet/roslyn/issues/85694")]
+        public void LocalReceiver_EmbeddedStatement_HeaderScope(
+            [CombinatorialValues(
+                "while (Capture(ref s.Self, out var r)) BODY",
+                "for (; Capture(ref s.Self, out var r);) BODY",
+                "using (GetDisposable(ref s.Self, out var r)) BODY",
+                "fixed (int* p = GetArray(ref s.Self, out var r)) BODY")] string statement,
+            bool useBlock)
+        {
+            var body = useBlock ? "{ r.Value = ref s.Self; }" : "r.Value = ref s.Self;";
+            var unsafeRegion = statement.StartsWith("fixed", StringComparison.Ordinal);
+            var source = $$"""
+                using System;
+                using System.Diagnostics.CodeAnalysis;
+
+                struct S : IDisposable
+                {
+                    [UnscopedRef] public ref S Self => ref this;
+                    public void Dispose() { }
+                }
+
+                ref struct R
+                {
+                    public ref S Value;
+                }
+
+                class C
+                {
+                    static {{(unsafeRegion ? "unsafe " : "")}}void M(in S s)
+                    {
+                        {{statement.Replace("BODY", body)}}
+                    }
+
+                    static bool Capture(ref S value, out R result)
+                    {
+                        result = new R { Value = ref value };
+                        return true;
+                    }
+
+                    static S GetDisposable(ref S value, out R result)
+                    {
+                        Capture(ref value, out result);
+                        return default;
+                    }
+
+                    static int[] GetArray(ref S value, out R result)
+                    {
+                        Capture(ref value, out result);
+                        return new int[1];
+                    }
+                }
+                """;
+            CreateCompilation(source, options: TestOptions.UnsafeDebugDll, targetFramework: TargetFramework.Net70).VerifyDiagnostics(
+                // error CS8374: Cannot ref-assign 's.Self' to 'Value' because 's.Self' has a narrower escape scope than 'Value'.
+                // r.Value = ref s.Self;
+                Diagnostic(unsafeRegion ? ErrorCode.WRN_RefAssignNarrower : ErrorCode.ERR_RefAssignNarrower, "r.Value = ref s.Self")
+                    .WithArguments("Value", "s.Self")
+                    .WithLocation(19, 9 + statement.IndexOf("BODY", StringComparison.Ordinal) + (useBlock ? 2 : 0)));
+        }
+
+        [Theory, CombinatorialData]
+        [WorkItem("https://github.com/dotnet/roslyn/issues/85694")]
+        public void LocalReceiver_ElseIfCondition_RefAssignment(bool useBlock)
+        {
+            var source = $$"""
+                using System.Diagnostics.CodeAnalysis;
+
+                struct S
+                {
+                    [UnscopedRef] public ref S Self => ref this;
+                }
+
+                class C
+                {
+                    static void M(in S s, bool condition)
+                    {
+                        ref var c = ref s.Self;
+                        if ((c = ref s.Self).Equals(default(S))) { }
+                        if (condition) { }
+                        else {{(useBlock ? "{" : "")}}
+                            if ((c = ref s.Self).Equals(default(S))) { }
+                        {{(useBlock ? "}" : "")}}
+                        c = ref s.Self;
+                    }
+                }
+                """;
+            CreateCompilation(source, targetFramework: TargetFramework.Net70).VerifyDiagnostics(
+                // (16,18): error CS8374: Cannot ref-assign 's.Self' to 'c' because 's.Self' has a narrower escape scope than 'c'.
+                //             if ((c = ref s.Self).Equals(default(S))) { }
+                Diagnostic(ErrorCode.ERR_RefAssignNarrower, "c = ref s.Self").WithArguments("c", "s.Self").WithLocation(16, 18));
+        }
+
+        [Theory, CombinatorialData]
+        [WorkItem("https://github.com/dotnet/roslyn/issues/85694")]
+        public void LocalReceiver_ElseIfCondition_ExpressionVariables(
+            [CombinatorialValues("Capture(out var result, ref s.Self)", "Capture(ref s.Self) is var result")] string condition,
+            bool useBlock)
+        {
+            var source = $$"""
+                using System.Diagnostics.CodeAnalysis;
+
+                struct S
+                {
+                    [UnscopedRef] public ref S Self => ref this;
+                }
+
+                ref struct R
+                {
+                    public ref S Value;
+                }
+
+                class C
+                {
+                    static void M(in S s, bool condition)
+                    {
+                        ref var c = ref s.Self;
+                        if (condition) { }
+                        else {{(useBlock ? "{" : "")}}
+                            if ({{condition}} && (result.Value = ref s.Self).Equals(default(S)))
+                            {
+                                result.Value = ref s.Self;
+                            }
+                        {{(useBlock ? "}" : "")}}
+                        c = ref s.Self;
+                    }
+
+                    static bool Capture(out R result, ref S value)
+                    {
+                        result = Capture(ref value);
+                        return true;
+                    }
+
+                    static R Capture(ref S value) => new R { Value = ref value };
+                }
+                """;
+            CreateCompilation(source, targetFramework: TargetFramework.Net70).VerifyDiagnostics(
+                // (22,17): error CS8374: Cannot ref-assign 's.Self' to 'Value' because 's.Self' has a narrower escape scope than 'Value'.
+                //                 result.Value = ref s.Self;
+                Diagnostic(ErrorCode.ERR_RefAssignNarrower, "result.Value = ref s.Self").WithArguments("Value", "s.Self").WithLocation(22, 17));
+        }
+
+        [Theory, CombinatorialData]
+        [WorkItem("https://github.com/dotnet/roslyn/issues/85694")]
+        public void LocalReceiver_EmbeddedStatement_ExpressionVariables(bool useBlock)
+        {
+            var body = "Capture(out var result, ref s.GetValue(GetInt(out var value)));";
+            var source = $$"""
+                using System.Diagnostics.CodeAnalysis;
+
+                struct S
+                {
+                    int _value;
+                    [UnscopedRef] public ref int GetValue(int value) => ref _value;
+                }
+
+                ref struct R
+                {
+                    public ref int Value;
+                }
+
+                class C
+                {
+                    static void M(in S s, bool condition)
+                    {
+                        if (condition)
+                            {{(useBlock ? $"{{ {body} }}" : body)}}
+                    }
+
+                    static void Capture(out R result, ref int value) => result = new R { Value = ref value };
+                    static int GetInt(out int value) => value = 0;
+                }
+                """;
+            CreateCompilation(source, targetFramework: TargetFramework.Net70).VerifyEmitDiagnostics();
+        }
+
+        [ConditionalFact(typeof(NoIOperationValidation), Reason = "IOperation validation has a timeout that can fail for this stress test")]
+        [WorkItem("https://github.com/dotnet/roslyn/issues/85694")]
+        public void LocalReceiver_EmbeddedStatement_LongElseIfChain()
+        {
+            var statements = string.Concat(Enumerable.Repeat("if (condition) c = ref s.Self; else ", 2000)) + "{ }";
+            var source = $$"""
+                using System.Diagnostics.CodeAnalysis;
+
+                struct S
+                {
+                    [UnscopedRef] public ref S Self => ref this;
+                }
+
+                class C
+                {
+                    static void M(ref S s, bool condition)
+                    {
+                        ref var c = ref s.Self;
+                        {{statements}}
+                        c = ref s.Self;
+                    }
+                }
+                """;
+            CreateCompilation(source, targetFramework: TargetFramework.Net70).VerifyEmitDiagnostics();
+        }
+
+        [Theory, CombinatorialData]
+        [WorkItem("https://github.com/dotnet/roslyn/issues/85694")]
         public void LocalReceiver_Using_RefAssignment(
             [CombinatorialValues(".Self", ".GetSelf()", "[0]")] string access,
             bool throughField,
@@ -11800,6 +12060,9 @@ public struct Vec4
             if (throughField)
             {
                 comp.VerifyDiagnostics(
+                    // (26,28): error CS8374: Cannot ref-assign 'b.Field.Self' to 'c' because 'b.Field.Self' has a narrower escape scope than 'c'.
+                    //             if (condition) c = ref b.Field.Self;
+                    Diagnostic(ErrorCode.ERR_RefAssignNarrower, $"c = ref b.Field{access}").WithArguments("c", $"b.Field{access}").WithLocation(26, 28),
                     // (29,17): error CS8374: Cannot ref-assign 'b.Field.Self' to 'c' because 'b.Field.Self' has a narrower escape scope than 'c'.
                     //                 c = ref b.Field.Self;
                     Diagnostic(ErrorCode.ERR_RefAssignNarrower, $"c = ref b.Field{access}").WithArguments("c", $"b.Field{access}").WithLocation(29, 17),
@@ -13755,6 +14018,675 @@ public struct Vec4
                 // (25,20): error CS8352: Cannot use variable 'y' in this context because it may expose referenced variables outside of their declaration scope
                 //             return y;
                 Diagnostic(ErrorCode.ERR_EscapeVariable, "y").WithArguments("y").WithLocation(25, 20));
+        }
+
+        [Theory, CombinatorialData, WorkItem("https://github.com/dotnet/roslyn/issues/86691")]
+        public void ForEach_GetEnumerator_UnscopedReceiver(bool? extensionMember)
+        {
+            var getEnumeratorSource = extensionMember switch
+            {
+                true => """
+                    static class E
+                    {
+                        extension(in S s)
+                        {
+                            public Enumerator GetEnumerator() => new Enumerator { P = ref s.F };
+                        }
+                    }
+                    """,
+                false => """
+                    static class E
+                    {
+                        public static Enumerator GetEnumerator(this in S s) => new Enumerator { P = ref s.F };
+                    }
+                    """,
+                null => """
+                    using System.Diagnostics.CodeAnalysis;
+                    partial struct S
+                    {
+                        [UnscopedRef] public Enumerator GetEnumerator() => new Enumerator { P = ref F };
+                    }
+                    """,
+            };
+            var source = """
+                class C
+                {
+                    static ref readonly int Local()
+                    {
+                        S s = default;
+                        foreach (ref readonly int x in s)
+                            return ref x; // 1
+                        throw null;
+                    }
+
+                    static ref readonly int RefParameter(ref S s)
+                    {
+                        foreach (ref readonly int x in s)
+                            return ref x;
+                        throw null;
+                    }
+
+                    static ref readonly int RValue()
+                    {
+                        foreach (ref readonly int x in GetS())
+                            return ref x; // 2
+                        throw null;
+                    }
+
+                    static ref readonly int Explicit()
+                    {
+                        S s = default;
+                        var e = s.GetEnumerator();
+                        e.MoveNext();
+                        return ref e.Current; // 3
+                    }
+
+                    static S GetS() => default;
+                }
+
+                partial struct S
+                {
+                    public int F;
+                }
+
+                ref struct Enumerator
+                {
+                    public ref readonly int P;
+                    bool _done;
+                    public ref readonly int Current => ref P;
+                    public bool MoveNext() => !_done && (_done = true);
+                }
+                """;
+            CreateCompilation([source, getEnumeratorSource], targetFramework: TargetFramework.Net70).VerifyDiagnostics(
+                // (7,24): error CS8157: Cannot return 'x' by reference because it was initialized to a value that cannot be returned by reference
+                //             return ref x; // 1
+                Diagnostic(ErrorCode.ERR_RefReturnNonreturnableLocal, "x").WithArguments("x").WithLocation(7, 24),
+                // (21,24): error CS8157: Cannot return 'x' by reference because it was initialized to a value that cannot be returned by reference
+                //             return ref x; // 2
+                Diagnostic(ErrorCode.ERR_RefReturnNonreturnableLocal, "x").WithArguments("x").WithLocation(21, 24),
+                // (30,20): error CS8352: Cannot use variable 'e' in this context because it may expose referenced variables outside of their declaration scope
+                //         return ref e.Current; // 3
+                Diagnostic(ErrorCode.ERR_EscapeVariable, "e").WithArguments("e").WithLocation(30, 20));
+        }
+
+        [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86691")]
+        public void ForEach_GetEnumerator_UnscopedReceiver_Copies()
+        {
+            var source = """
+                using System;
+                using System.Diagnostics.CodeAnalysis;
+
+                class C
+                {
+                    readonly S _s = default;
+                    S _t = default;
+
+                    static void Outer(ref ReadOnlySpan<int> outer)
+                    {
+                        S s = default;
+                        foreach (var x in s)
+                            outer = x; // 1
+                    }
+
+                    static ReadOnlySpan<int> Nullable(S? s)
+                    {
+                        foreach (var x in s)
+                            return x; // 2
+                        return default;
+                    }
+
+                    void ReadOnlyField(ref ReadOnlySpan<int> outer)
+                    {
+                        foreach (var x in _s)
+                            outer = x; // 3
+                    }
+
+                    void Field(ref ReadOnlySpan<int> outer)
+                    {
+                        foreach (var x in _t)
+                            outer = x;
+                    }
+                }
+
+                struct S
+                {
+                    public int F;
+                    [UnscopedRef] public Enumerator GetEnumerator() => new Enumerator { P = ref F };
+                }
+
+                ref struct Enumerator
+                {
+                    public ref int P;
+                    bool _done;
+                    public ReadOnlySpan<int> Current => new ReadOnlySpan<int>(in P);
+                    public bool MoveNext() => !_done && (_done = true);
+                }
+                """;
+            CreateCompilation(source, targetFramework: TargetFramework.Net70).VerifyDiagnostics(
+                // (13,21): error CS8352: Cannot use variable 'x' in this context because it may expose referenced variables outside of their declaration scope
+                //             outer = x; // 1
+                Diagnostic(ErrorCode.ERR_EscapeVariable, "x").WithArguments("x").WithLocation(13, 21),
+                // (19,20): error CS8352: Cannot use variable 'x' in this context because it may expose referenced variables outside of their declaration scope
+                //             return x; // 2
+                Diagnostic(ErrorCode.ERR_EscapeVariable, "x").WithArguments("x").WithLocation(19, 20),
+                // (26,21): error CS8352: Cannot use variable 'x' in this context because it may expose referenced variables outside of their declaration scope
+                //             outer = x; // 3
+                Diagnostic(ErrorCode.ERR_EscapeVariable, "x").WithArguments("x").WithLocation(26, 21));
+        }
+
+        [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/74325")]
+        public void ForEach_Current_UnscopedReceiver_ByRef()
+        {
+            var source = """
+                using System.Diagnostics.CodeAnalysis;
+
+                struct Collection
+                {
+                    public Enumerator GetEnumerator() => default;
+                }
+
+                struct Enumerator
+                {
+                    int _value;
+                    [UnscopedRef] public ref int Current => ref _value;
+                    public bool MoveNext() => false;
+                }
+
+                class C
+                {
+                    static ref int M()
+                    {
+                        foreach (ref int item in new Collection())
+                            return ref item;
+                        throw null;
+                    }
+
+                    static ref int Explicit()
+                    {
+                        var e = new Collection().GetEnumerator();
+                        e.MoveNext();
+                        return ref e.Current;
+                    }
+                }
+                """;
+            CreateCompilation(source, targetFramework: TargetFramework.Net100).VerifyDiagnostics(
+                // (20,24): error CS8157: Cannot return 'item' by reference because it was initialized to a value that cannot be returned by reference
+                //             return ref item;
+                Diagnostic(ErrorCode.ERR_RefReturnNonreturnableLocal, "item").WithArguments("item").WithLocation(20, 24),
+                // (28,20): error CS8168: Cannot return local 'e' by reference because it is not a ref local
+                //         return ref e.Current;
+                Diagnostic(ErrorCode.ERR_RefReturnLocal, "e").WithArguments("e").WithLocation(28, 20));
+        }
+
+        [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/74325")]
+        public void ForEach_Current_UnscopedReceiver_ByValue()
+        {
+            var source = """
+                using System;
+                using System.Diagnostics.CodeAnalysis;
+
+                struct Collection
+                {
+                    public Enumerator GetEnumerator() => default;
+                }
+
+                struct Enumerator
+                {
+                    int _value;
+                    [UnscopedRef] public Span<int> Current => new Span<int>(ref _value);
+                    public bool MoveNext() => false;
+                }
+
+                class C
+                {
+                    static Span<int> M()
+                    {
+                        foreach (var item in new Collection())
+                            return item;
+                        throw null;
+                    }
+
+                    static Span<int> Explicit()
+                    {
+                        var e = new Collection().GetEnumerator();
+                        e.MoveNext();
+                        return e.Current;
+                    }
+                }
+                """;
+            CreateCompilation(source, targetFramework: TargetFramework.Net100).VerifyDiagnostics(
+                // (21,20): error CS8352: Cannot use variable 'item' in this context because it may expose referenced variables outside of their declaration scope
+                //             return item;
+                Diagnostic(ErrorCode.ERR_EscapeVariable, "item").WithArguments("item").WithLocation(21, 20),
+                // (29,16): error CS8168: Cannot return local 'e' by reference because it is not a ref local
+                //         return e.Current;
+                Diagnostic(ErrorCode.ERR_RefReturnLocal, "e").WithArguments("e").WithLocation(29, 16));
+        }
+
+        [Fact]
+        public void ForEach_ScopedRefIteration_ValidatesValueEscape()
+        {
+            var source = """
+                using System;
+                using System.Diagnostics.CodeAnalysis;
+
+                ref struct Collection
+                {
+                    Span<int> _span;
+                    public Collection(Span<int> span) => _span = span;
+                    public Enumerator GetEnumerator() => new Enumerator(_span);
+                }
+
+                ref struct Enumerator
+                {
+                    Span<int> _span;
+                    public Enumerator(Span<int> span) => _span = span;
+                    [UnscopedRef] public ref Span<int> Current => ref _span;
+                    public bool MoveNext() => false;
+                }
+
+                class C
+                {
+                    static Span<int> PlainValue()
+                    {
+                        Span<int> span = stackalloc int[1];
+                        Collection collection = new(span);
+                        foreach (Span<int> item in collection)
+                            return item; // 1: PlainValue
+                        return default;
+                    }
+
+                    static Span<int> PlainValue_Explicit()
+                    {
+                        Span<int> span = stackalloc int[1];
+                        Collection collection = new(span);
+                        var e = collection.GetEnumerator();
+                        if (e.MoveNext())
+                        {
+                            Span<int> item = e.Current;
+                            return item; // 2: PlainValue_Explicit
+                        }
+                        return default;
+                    }
+
+                    static Span<int> ScopedValue()
+                    {
+                        Span<int> span = stackalloc int[1];
+                        Collection collection = new(span);
+                        foreach (scoped Span<int> item in collection)
+                            return item; // 3: ScopedValue
+                        return default;
+                    }
+
+                    static Span<int> ScopedValue_Explicit()
+                    {
+                        Span<int> span = stackalloc int[1];
+                        Collection collection = new(span);
+                        var e = collection.GetEnumerator();
+                        if (e.MoveNext())
+                        {
+                            scoped Span<int> item = e.Current;
+                            return item; // 4: ScopedValue_Explicit
+                        }
+                        return default;
+                    }
+
+                    static Span<int> PlainRef()
+                    {
+                        Span<int> span = stackalloc int[1];
+                        Collection collection = new(span);
+                        foreach (ref Span<int> item in collection)
+                            return item; // 5: PlainRef
+                        return default;
+                    }
+
+                    static Span<int> PlainRef_Explicit()
+                    {
+                        Span<int> span = stackalloc int[1];
+                        Collection collection = new(span);
+                        var e = collection.GetEnumerator();
+                        if (e.MoveNext())
+                        {
+                            ref Span<int> item = ref e.Current;
+                            return item; // 6: PlainRef_Explicit
+                        }
+                        return default;
+                    }
+
+                    static Span<int> ScopedRef()
+                    {
+                        Span<int> span = stackalloc int[1];
+                        Collection collection = new(span);
+                        foreach (scoped ref Span<int> item in collection) // 7: ScopedRef
+                            return item;
+                        return default;
+                    }
+
+                    static Span<int> ScopedRef_Explicit()
+                    {
+                        Span<int> span = stackalloc int[1];
+                        Collection collection = new(span);
+                        var e = collection.GetEnumerator();
+                        if (e.MoveNext())
+                        {
+                            scoped ref Span<int> item = ref e.Current; // 8: ScopedRef_Explicit
+                            return item;
+                        }
+                        return default;
+                    }
+
+                    static Span<int> ScopedRefReadonly()
+                    {
+                        Span<int> span = stackalloc int[1];
+                        Collection collection = new(span);
+                        foreach (scoped ref readonly Span<int> item in collection) // 9: ScopedRefReadonly
+                            return item;
+                        return default;
+                    }
+                }
+                """;
+            CreateCompilation(source, targetFramework: TargetFramework.Net100).VerifyDiagnostics(
+                // (26,20): error CS8352: Cannot use variable 'item' in this context because it may expose referenced variables outside of their declaration scope
+                //             return item; // 1: PlainValue
+                Diagnostic(ErrorCode.ERR_EscapeVariable, "item").WithArguments("item").WithLocation(26, 20),
+                // (38,20): error CS8352: Cannot use variable 'item' in this context because it may expose referenced variables outside of their declaration scope
+                //             return item; // 2: PlainValue_Explicit
+                Diagnostic(ErrorCode.ERR_EscapeVariable, "item").WithArguments("item").WithLocation(38, 20),
+                // (48,20): error CS8352: Cannot use variable 'item' in this context because it may expose referenced variables outside of their declaration scope
+                //             return item; // 3: ScopedValue
+                Diagnostic(ErrorCode.ERR_EscapeVariable, "item").WithArguments("item").WithLocation(48, 20),
+                // (60,20): error CS8352: Cannot use variable 'item' in this context because it may expose referenced variables outside of their declaration scope
+                //             return item; // 4: ScopedValue_Explicit
+                Diagnostic(ErrorCode.ERR_EscapeVariable, "item").WithArguments("item").WithLocation(60, 20),
+                // (70,20): error CS8352: Cannot use variable 'item' in this context because it may expose referenced variables outside of their declaration scope
+                //             return item; // 5: PlainRef
+                Diagnostic(ErrorCode.ERR_EscapeVariable, "item").WithArguments("item").WithLocation(70, 20),
+                // (82,20): error CS8352: Cannot use variable 'item' in this context because it may expose referenced variables outside of their declaration scope
+                //             return item; // 6: PlainRef_Explicit
+                Diagnostic(ErrorCode.ERR_EscapeVariable, "item").WithArguments("item").WithLocation(82, 20),
+                // (91,39): error CS8352: Cannot use variable 'item' in this context because it may expose referenced variables outside of their declaration scope
+                //         foreach (scoped ref Span<int> item in collection) // 7: ScopedRef
+                Diagnostic(ErrorCode.ERR_EscapeVariable, "item").WithArguments("item").WithLocation(91, 39),
+                // (103,45): error CS8352: Cannot use variable 'e' in this context because it may expose referenced variables outside of their declaration scope
+                //             scoped ref Span<int> item = ref e.Current; // 8: ScopedRef_Explicit
+                Diagnostic(ErrorCode.ERR_EscapeVariable, "e").WithArguments("e").WithLocation(103, 45),
+                // (113,48): error CS8352: Cannot use variable 'item' in this context because it may expose referenced variables outside of their declaration scope
+                //         foreach (scoped ref readonly Span<int> item in collection) // 9: ScopedRefReadonly
+                Diagnostic(ErrorCode.ERR_EscapeVariable, "item").WithArguments("item").WithLocation(113, 48));
+        }
+
+        [Fact]
+        public void ForEach_InConversion_TreatsCurrentAsValue()
+        {
+            var source = """
+                using System.Diagnostics.CodeAnalysis;
+
+                class C
+                {
+                    public static int Value;
+
+                    struct Collection
+                    {
+                        public Enumerator GetEnumerator() => default;
+                    }
+
+                    struct Enumerator
+                    {
+                        public bool MoveNext() => false;
+                        public ref int Current => ref Value;
+                    }
+
+                    ref struct LocalCollection
+                    {
+                        private int _value;
+                        public LocalCollection(int value) => _value = value;
+                        [UnscopedRef] public LocalEnumerator GetEnumerator() => new(ref _value);
+                    }
+
+                    ref struct LocalEnumerator
+                    {
+                        private ref int _value;
+                        public LocalEnumerator(ref int value) => _value = ref value;
+                        public bool MoveNext() => false;
+                        public ref int Current => ref _value;
+                    }
+
+                    ref struct Result
+                    {
+                        public static implicit operator Result(in int value) => default;
+                    }
+
+                    static Result ForEach(Collection source)
+                    {
+                        foreach (Result item in source)
+                            return item; // 1: ForEach
+                        return default;
+                    }
+
+                    static Result Explicit(Collection source)
+                    {
+                        var e = source.GetEnumerator();
+                        if (e.MoveNext())
+                        {
+                            Result item = (Result)(int)e.Current;
+                            return item; // 2: Explicit
+                        }
+                        return default;
+                    }
+
+                    static Result Local()
+                    {
+                        LocalCollection source = new(0);
+                        foreach (Result item in source)
+                            return item; // 3: Local
+                        return default;
+                    }
+                }
+                """;
+            // The foreach expansion uses (V)(T)e.Current per the language spec,
+            // hence the `in` parameter of the user-defined conversion doesn't make a difference.
+            CreateCompilation(source, targetFramework: TargetFramework.Net100).VerifyDiagnostics(
+                // (41,20): error CS8352: Cannot use variable 'item' in this context because it may expose referenced variables outside of their declaration scope
+                //             return item; // 1: ForEach
+                Diagnostic(ErrorCode.ERR_EscapeVariable, "item").WithArguments("item").WithLocation(41, 20),
+                // (51,20): error CS8352: Cannot use variable 'item' in this context because it may expose referenced variables outside of their declaration scope
+                //             return item; // 2: Explicit
+                Diagnostic(ErrorCode.ERR_EscapeVariable, "item").WithArguments("item").WithLocation(51, 20),
+                // (60,20): error CS8352: Cannot use variable 'item' in this context because it may expose referenced variables outside of their declaration scope
+                //             return item; // 3: Local
+                Diagnostic(ErrorCode.ERR_EscapeVariable, "item").WithArguments("item").WithLocation(60, 20));
+        }
+
+        [Fact]
+        public void ForEach_Current_IndependentOfScopedCollection()
+        {
+            var source = """
+                using System;
+
+                ref struct Collection
+                {
+                    public Enumerator GetEnumerator() => new Enumerator();
+                }
+
+                class Enumerator
+                {
+                    public Span<int> Current => default;
+                    public bool MoveNext() => false;
+                }
+
+                class C
+                {
+                    static ReadOnlySpan<int> M(scoped Collection collection)
+                    {
+                        foreach (ReadOnlySpan<int> item in collection)
+                            return item;
+                        return default;
+                    }
+                }
+                """;
+            CreateCompilation(source, targetFramework: TargetFramework.Net100).VerifyDiagnostics();
+        }
+
+        [Fact]
+        public void CollectionExpression_Spread_GetEnumerator_UnscopedReceiver()
+        {
+            var source = """
+                using System;
+                using System.Collections;
+                using System.Collections.Generic;
+                using System.Diagnostics.CodeAnalysis;
+
+                struct Source
+                {
+                    int _value;
+                    [UnscopedRef] public Enumerator GetEnumerator() => new Enumerator { Value = ref _value };
+                }
+
+                ref struct Enumerator
+                {
+                    public ref int Value;
+                    public Span<int> Current => new Span<int>(ref Value);
+                    public bool MoveNext() => false;
+                }
+
+                ref struct Destination : IEnumerable<Span<int>>
+                {
+                    Span<int> _item;
+                    public void Add(Span<int> item) => _item = item;
+                    public IEnumerator<Span<int>> GetEnumerator() => throw null;
+                    IEnumerator IEnumerable.GetEnumerator() => throw null;
+                }
+
+                class C
+                {
+                    static Destination M() => [..new Source()];
+                }
+                """;
+            CreateCompilation(source, targetFramework: TargetFramework.Net100).VerifyDiagnostics(
+                // (29,31): error CS9203: A collection expression of type 'Destination' cannot be used in this context because it may be exposed outside of the current scope.
+                //     static Destination M() => [..new Source()];
+                Diagnostic(ErrorCode.ERR_CollectionExpressionEscape, "[..new Source()]").WithArguments("Destination").WithLocation(29, 31),
+                // (29,32): error CS8352: Cannot use variable '..new Source()' in this context because it may expose referenced variables outside of their declaration scope
+                //     static Destination M() => [..new Source()];
+                Diagnostic(ErrorCode.ERR_EscapeVariable, "..new Source()").WithArguments("..new Source()").WithLocation(29, 32),
+                // (29,32): error CS8350: This combination of arguments to 'Destination.Add(Span<int>)' is disallowed because it may expose variables referenced by parameter 'item' outside of their declaration scope
+                //     static Destination M() => [..new Source()];
+                Diagnostic(ErrorCode.ERR_CallArgMixing, "..new Source()").WithArguments("Destination.Add(System.Span<int>)", "item").WithLocation(29, 32));
+        }
+
+        [Fact]
+        public void CollectionExpression_Spread_Current_UnscopedReceiver()
+        {
+            var source = """
+                using System;
+                using System.Collections;
+                using System.Collections.Generic;
+                using System.Diagnostics.CodeAnalysis;
+
+                struct Source
+                {
+                    public Enumerator GetEnumerator() => default;
+                }
+
+                struct Enumerator
+                {
+                    int _value;
+                    [UnscopedRef] public Span<int> Current => new Span<int>(ref _value);
+                    public bool MoveNext() => false;
+                }
+
+                ref struct Destination : IEnumerable<Span<int>>
+                {
+                    Span<int> _item;
+                    public void Add(Span<int> item) => _item = item;
+                    public IEnumerator<Span<int>> GetEnumerator() => throw null;
+                    IEnumerator IEnumerable.GetEnumerator() => throw null;
+                }
+
+                class C
+                {
+                    static Destination M() => [..new Source()];
+                }
+                """;
+            CreateCompilation(source, targetFramework: TargetFramework.Net100).VerifyDiagnostics(
+                // (28,31): error CS9203: A collection expression of type 'Destination' cannot be used in this context because it may be exposed outside of the current scope.
+                //     static Destination M() => [..new Source()];
+                Diagnostic(ErrorCode.ERR_CollectionExpressionEscape, "[..new Source()]").WithArguments("Destination").WithLocation(28, 31),
+                // (28,32): error CS8352: Cannot use variable '..new Source()' in this context because it may expose referenced variables outside of their declaration scope
+                //     static Destination M() => [..new Source()];
+                Diagnostic(ErrorCode.ERR_EscapeVariable, "..new Source()").WithArguments("..new Source()").WithLocation(28, 32),
+                // (28,32): error CS8350: This combination of arguments to 'Destination.Add(Span<int>)' is disallowed because it may expose variables referenced by parameter 'item' outside of their declaration scope
+                //     static Destination M() => [..new Source()];
+                Diagnostic(ErrorCode.ERR_CallArgMixing, "..new Source()").WithArguments("Destination.Add(System.Span<int>)", "item").WithLocation(28, 32));
+        }
+
+        [Fact]
+        public void CollectionExpression_Spread_Current_DoesNotEscapeEnumerator()
+        {
+            var source = """
+                using System;
+                using System.Collections;
+                using System.Collections.Generic;
+                using System.Diagnostics.CodeAnalysis;
+
+                struct Source
+                {
+                    public Enumerator GetEnumerator() => default;
+                }
+
+                ref struct Enumerator
+                {
+                    int _value;
+                    public bool MoveNext() => false;
+                    [UnscopedRef] public Span<int> Current => new Span<int>(ref _value);
+                }
+
+                ref struct Destination : IEnumerable<Span<int>>
+                {
+                    Span<int> _item;
+                    public Destination(Span<int> seed) => _item = seed;
+                    public void Add(Span<int> item) => _item = item;
+                    public IEnumerator<Span<int>> GetEnumerator() => throw null;
+                    IEnumerator IEnumerable.GetEnumerator() => throw null;
+                }
+
+                class C
+                {
+                    static void M()
+                    {
+                        Span<int> seed = stackalloc int[1];
+                        Destination d = [with(seed), ..new Source()];
+                    }
+
+                    static void Explicit()
+                    {
+                        Span<int> seed = stackalloc int[1];
+                        Destination d = new Destination(seed);
+                        {
+                            Source source = new Source();
+                            Enumerator e = source.GetEnumerator();
+                            while (e.MoveNext())
+                            {
+                                Span<int> item = e.Current;
+                                d.Add(item);
+                            }
+                        }
+                    }
+                }
+                """;
+            CreateCompilation(source, targetFramework: TargetFramework.Net100).VerifyDiagnostics(
+                // (32,38): error CS8352: Cannot use variable '..new Source()' in this context because it may expose referenced variables outside of their declaration scope
+                //                 Destination d = [with(seed), ..new Source()];
+                Diagnostic(ErrorCode.ERR_EscapeVariable, "..new Source()").WithArguments("..new Source()").WithLocation(32, 38),
+                // (32,38): error CS8350: This combination of arguments to 'Destination.Add(Span<int>)' is disallowed because it may expose variables referenced by parameter 'item' outside of their declaration scope
+                //                 Destination d = [with(seed), ..new Source()];
+                Diagnostic(ErrorCode.ERR_CallArgMixing, "..new Source()").WithArguments("Destination.Add(System.Span<int>)", "item").WithLocation(32, 38),
+                // (45,23): error CS8352: Cannot use variable 'item' in this context because it may expose referenced variables outside of their declaration scope
+                //                         d.Add(item);
+                Diagnostic(ErrorCode.ERR_EscapeVariable, "item").WithArguments("item").WithLocation(45, 23),
+                // (45,17): error CS8350: This combination of arguments to 'Destination.Add(Span<int>)' is disallowed because it may expose variables referenced by parameter 'item' outside of their declaration scope
+                //                         d.Add(item);
+                Diagnostic(ErrorCode.ERR_CallArgMixing, "d.Add(item)").WithArguments("Destination.Add(System.Span<int>)", "item").WithLocation(45, 17));
         }
 
         [Theory, CombinatorialData, WorkItem("https://github.com/dotnet/roslyn/issues/65353")]

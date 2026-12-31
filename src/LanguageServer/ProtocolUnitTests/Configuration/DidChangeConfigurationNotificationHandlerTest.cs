@@ -16,7 +16,6 @@ using Roslyn.Test.Utilities;
 using Roslyn.Utilities;
 using StreamJsonRpc;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace Microsoft.CodeAnalysis.LanguageServer.UnitTests.Configuration;
 
@@ -55,6 +54,43 @@ public sealed class DidChangeConfigurationNotificationHandlerTest : AbstractLang
             """
             public class B { }
             """, mutatingLspWorkspace, initializationOptions);
+        Assert.False(clientCallbackTarget.ReceivedWorkspaceConfigurationRequest);
+    }
+
+    [Theory, CombinatorialData]
+    public async Task VerifyNoConfigurationTrafficForVisualStudio(bool mutatingLspWorkspace, bool supportsWorkspaceConfiguration)
+    {
+        // Arrange
+        var clientCapabilities = new VSInternalClientCapabilities()
+        {
+            SupportsVisualStudioExtensions = true,
+            Workspace = new WorkspaceClientCapabilities()
+            {
+                DidChangeConfiguration = new DidChangeConfigurationClientCapabilities() { DynamicRegistration = true },
+                Configuration = supportsWorkspaceConfiguration
+            }
+        };
+
+        var clientCallbackTarget = new ClientCallbackTarget();
+        clientCallbackTarget.SetClientSideOptionValues(setToDefaultValue: false);
+        var initializationOptions = new InitializationOptions()
+        {
+            CallInitialized = true,
+            ClientCapabilities = clientCapabilities,
+            ServerKind = WellKnownLspServerKinds.CSharpVisualBasicLspServer,
+            ClientTarget = clientCallbackTarget,
+        };
+
+        // Act
+        var server = await CreateTestLspServerAsync(
+            """
+            public class B { }
+            """, mutatingLspWorkspace, initializationOptions);
+        await server.ExecuteRequestAsync<DidChangeConfigurationParams, object>(
+            Methods.WorkspaceDidChangeConfigurationName, new DidChangeConfigurationParams(), CancellationToken.None).ConfigureAwait(false);
+
+        // Assert
+        Assert.False(clientCallbackTarget.WorkspaceDidChangeConfigurationRegistered);
         Assert.False(clientCallbackTarget.ReceivedWorkspaceConfigurationRequest);
     }
 
@@ -149,6 +185,7 @@ public sealed class DidChangeConfigurationNotificationHandlerTest : AbstractLang
             "auto_insert.dotnet_enable_auto_insert",
             "projects.dotnet_binary_log_path",
             "projects.dotnet_enable_automatic_restore",
+            "projects.dotnet_load_on_demand",
             "projects.dotnet_enable_file_based_programs",
             "projects.dotnet_enable_file_based_programs_when_ambiguous",
             "navigation.dotnet_navigate_to_source_link_and_embedded_sources",

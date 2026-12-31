@@ -10,6 +10,7 @@ using System.Linq;
 using System.Threading;
 using Microsoft.CodeAnalysis.Host.Mef;
 using Newtonsoft.Json.Linq;
+using Roslyn.Utilities;
 
 namespace Microsoft.VisualStudio.LanguageServices.Feedback;
 
@@ -45,7 +46,7 @@ internal sealed class VisualStudioFeedbackFileWatcherService : IVisualStudioFeed
 
         VisualStudioProcessId = vsProcess.Id;
         _vsProcessStartTime = vsProcess.StartTime;
-        TempDirectory = Path.GetTempPath();
+        TempDirectory = TempPathUtilities.GetTempPath();
 
         var vsFeedbackTempDir = Path.Combine(TempDirectory, VSFeedbackSemaphoreDir);
         _vsFeedbackSemaphoreFullPath = Path.Combine(vsFeedbackTempDir, VSFeedbackSemaphoreFileName);

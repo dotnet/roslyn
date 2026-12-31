@@ -21,7 +21,6 @@ using System.Threading;
 using System.IO.Pipes;
 using System.Security.AccessControl;
 using System.Security.Principal;
-using Xunit.Abstractions;
 
 namespace Microsoft.CodeAnalysis.CompilerServer.UnitTests
 {
@@ -37,8 +36,7 @@ namespace Microsoft.CodeAnalysis.CompilerServer.UnitTests
             public ServerTests(ITestOutputHelper testOutputHelper)
             {
                 _buildPaths = ServerUtil.CreateBuildPaths(
-                    workingDir: Temp.CreateDirectory().Path,
-                    tempDir: Temp.CreateDirectory().Path);
+                    workingDir: Temp.CreateDirectory().Path);
                 _logger = new XunitCompilerServerLogger(testOutputHelper);
             }
 

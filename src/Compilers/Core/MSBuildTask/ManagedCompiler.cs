@@ -526,9 +526,7 @@ namespace Microsoft.CodeAnalysis.BuildTasks
             try
             {
                 var requestId = getRequestId();
-                logger.Log($"Compilation request {requestId}, PathToTool={pathToTool}");
-
-                string? tempDirectory = TaskEnvironment.GetTempPath();
+                logger.LogOperational($"Compilation request {requestId}, PathToTool={pathToTool}");
 
                 if (!UseSharedCompilation ||
                     !UsingBuiltinTool ||
@@ -539,13 +537,13 @@ namespace Microsoft.CodeAnalysis.BuildTasks
                 }
 
                 _sharedCompileCts = new CancellationTokenSource();
-                logger.Log($"CommandLine = '{commandLineCommands}'");
-                logger.Log($"BuildResponseFile = '{responseFileCommands}'");
+                logger.LogTrace("CommandLine = '{0}'", commandLineCommands);
+                logger.LogTrace("BuildResponseFile = '{0}'", responseFileCommands);
 
                 var clientDirectory = Path.GetDirectoryName(PathToBuiltInTool);
-                if (clientDirectory is null || tempDirectory is null)
+                if (clientDirectory is null)
                 {
-                    LogCompilationMessage(logger, requestId, CompilationKind.Tool, $"using command line tool because we could not find client or temp directory '{PathToBuiltInTool}'");
+                    LogCompilationMessage(logger, requestId, CompilationKind.Tool, $"using command line tool because we could not find client directory '{PathToBuiltInTool}'");
                     return base.ExecuteTool(pathToTool, responseFileCommands, commandLineCommands);
                 }
 
@@ -556,13 +554,12 @@ namespace Microsoft.CodeAnalysis.BuildTasks
                 CompilerOptionParseUtilities.PrependFeatureFlagFromEnvironment(
                     buildRequestArguments,
                     TaskEnvironment.GetEnvironmentVariable,
-                    logger.Log);
+                    message => logger.LogOperational(message));
                 var buildRequest = BuildServerConnection.CreateBuildRequest(
                     requestId,
                     Language,
                     buildRequestArguments,
                     workingDirectory: TaskEnvironment.ProjectDirectory,
-                    tempDirectory: tempDirectory,
                     keepAlive: null,
                     libDirectory: LibDirectoryToUse());
 
@@ -736,7 +733,7 @@ namespace Microsoft.CodeAnalysis.BuildTasks
                 }
                 catch (Exception ex)
                 {
-                    logger.LogException(ex, $"Failed to log telemetry event '{telemetryEvent.EventName}'");
+                    logger.LogOperationalException(ex, $"Failed to log telemetry event '{telemetryEvent.EventName}'");
                 }
             }
         }
@@ -831,12 +828,12 @@ namespace Microsoft.CodeAnalysis.BuildTasks
             var message = $"CompilerServer: {category} - {diagnostic} - {requestId}";
             if (kind == CompilationKind.FatalError)
             {
-                logger.LogError(message);
+                logger.LogTraceError(message);
                 Log.LogError(message);
             }
             else
             {
-                logger.Log(message);
+                logger.LogOperational(message);
             }
         }
 

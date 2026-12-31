@@ -12,13 +12,26 @@ namespace Microsoft.CodeAnalysis.CSharp.RemoveUnnecessaryUnsafeModifier;
 
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 internal sealed partial class CSharpRemoveUnnecessaryUnsafeModifierDiagnosticAnalyzer()
-    : AbstractBuiltInUnnecessaryCodeStyleDiagnosticAnalyzer(
+    : AbstractBuiltInUnnecessaryCodeStyleDiagnosticAnalyzer([s_descriptor, s_memorySafetyRulesV2Descriptor])
+{
+    private static readonly LocalizableResourceString s_title = new(nameof(AnalyzersResources.Remove_unnecessary_unsafe_modifier), AnalyzersResources.ResourceManager, typeof(AnalyzersResources));
+
+    private static readonly DiagnosticDescriptor s_descriptor = CreateDescriptorWithId(
         IDEDiagnosticIds.RemoveUnnecessaryUnsafeModifier,
         EnforceOnBuildValues.RemoveUnnecessaryUnsafeModifier,
-        option: null,
-        new LocalizableResourceString(nameof(AnalyzersResources.Remove_unnecessary_unsafe_modifier), AnalyzersResources.ResourceManager, typeof(AnalyzersResources)),
-        new LocalizableResourceString(nameof(AnalyzersResources.unsafe_modifier_is_unnecessary), AnalyzersResources.ResourceManager, typeof(CompilerExtensionsResources)))
-{
+        hasAnyCodeStyleOption: false,
+        s_title,
+        new LocalizableResourceString(nameof(AnalyzersResources.unsafe_modifier_is_unnecessary), AnalyzersResources.ResourceManager, typeof(CompilerExtensionsResources)),
+        isUnnecessary: true);
+
+    private static readonly DiagnosticDescriptor s_memorySafetyRulesV2Descriptor = CreateDescriptorWithId(
+        IDEDiagnosticIds.RemoveUnnecessaryUnsafeModifier,
+        EnforceOnBuildValues.RemoveUnnecessaryUnsafeModifier,
+        hasAnyCodeStyleOption: false,
+        s_title,
+        new LocalizableResourceString(nameof(AnalyzersResources.unsafe_modifier_is_unnecessary_add_safety_documentation_to_keep_it), AnalyzersResources.ResourceManager, typeof(AnalyzersResources)),
+        isUnnecessary: true);
+
     public override DiagnosticAnalyzerCategory GetAnalyzerCategory()
         => DiagnosticAnalyzerCategory.SemanticDocumentAnalysis;
 
@@ -48,7 +61,7 @@ internal sealed partial class CSharpRemoveUnnecessaryUnsafeModifierDiagnosticAna
                 continue;
 
             context.ReportDiagnostic(Diagnostic.Create(
-                Descriptor,
+                checkForSafetyComment ? s_memorySafetyRulesV2Descriptor : s_descriptor,
                 UnnecessaryUnsafeModifierUtilities.GetUnsafeModifier(declaration).GetLocation(),
                 [declaration.GetLocation()]));
         }

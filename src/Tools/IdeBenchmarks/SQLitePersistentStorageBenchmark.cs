@@ -15,6 +15,7 @@ using Microsoft.CodeAnalysis.Shared.TestHooks;
 using Microsoft.CodeAnalysis.SQLite.v2;
 using Microsoft.CodeAnalysis.Storage;
 using Microsoft.CodeAnalysis.Test.Utilities;
+using Roslyn.Utilities;
 
 namespace IdeBenchmarks
 {
@@ -44,7 +45,7 @@ namespace IdeBenchmarks
         [GlobalSetup]
         public void GlobalSetup()
         {
-            _useExportProviderAttribute.Before(null);
+            _useExportProviderAttribute.Before(null, null!);
 
             if (_workspace != null)
             {
@@ -86,7 +87,7 @@ namespace IdeBenchmarks
             _workspace.Dispose();
             _workspace = null!;
 
-            _useExportProviderAttribute.After(null);
+            _useExportProviderAttribute.After(null, null!);
         }
 
         private static readonly byte[] s_bytes = new byte[1000];
@@ -130,7 +131,7 @@ namespace IdeBenchmarks
             public string TryGetStorageLocation(SolutionKey _)
             {
                 // Store the db in a different random temp dir.
-                var tempDir = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
+                var tempDir = Path.Combine(TempPathUtilities.GetTempPath(), Path.GetRandomFileName());
                 Console.WriteLine("Creating: " + tempDir);
                 Directory.CreateDirectory(tempDir);
                 return tempDir;

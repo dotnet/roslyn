@@ -27,6 +27,9 @@
     <PackageReference Include="Mono.Options" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="..\..\Compilers\Core\Portable\FileSystem\TempPathUtilities.cs" Link="Utilities\TempPathUtilities.cs" />
+  </ItemGroup>
+  <ItemGroup>
     <None Include="App.config" />
     <None Include="README.md" />
   </ItemGroup>

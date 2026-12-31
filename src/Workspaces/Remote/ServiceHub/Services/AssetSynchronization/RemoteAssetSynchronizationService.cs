@@ -37,8 +37,9 @@ internal sealed class RemoteAssetSynchronizationService(in BrokeredServiceBase.S
         {
             using (RoslynLogger.LogBlock(FunctionId.RemoteHostService_SynchronizePrimaryWorkspaceAsync, Checksum.GetChecksumLogInfo, solutionChecksum, cancellationToken))
             {
-                var workspace = GetWorkspace();
-                var assetProvider = workspace.CreateAssetProvider(solutionChecksum, WorkspaceManager.SolutionAssetCache, SolutionAssetSource);
+                var workspaceManager = await GetWorkspaceManagerAsync(cancellationToken).ConfigureAwait(false);
+                var workspace = workspaceManager.GetWorkspace();
+                var assetProvider = workspace.CreateAssetProvider(solutionChecksum, workspaceManager.SolutionAssetCache, SolutionAssetSource);
                 await workspace.UpdatePrimaryBranchSolutionAsync(assetProvider, solutionChecksum, cancellationToken).ConfigureAwait(false);
             }
         }, cancellationToken);
@@ -46,7 +47,8 @@ internal sealed class RemoteAssetSynchronizationService(in BrokeredServiceBase.S
 
     public async ValueTask SynchronizeActiveDocumentAsync(DocumentId? documentId, CancellationToken cancellationToken)
     {
-        var documentTrackingService = GetWorkspace().Services.GetRequiredService<IDocumentTrackingService>() as RemoteDocumentTrackingService;
+        var workspace = await GetWorkspaceAsync(cancellationToken).ConfigureAwait(false);
+        var documentTrackingService = workspace.Services.GetRequiredService<IDocumentTrackingService>() as RemoteDocumentTrackingService;
         documentTrackingService?.SetActiveDocument(documentId);
     }
 
@@ -68,12 +70,13 @@ internal sealed class RemoteAssetSynchronizationService(in BrokeredServiceBase.S
 
             async Task<bool> SynchronizeTextChangesHelperAsync()
             {
-                var workspace = GetWorkspace();
+                var workspaceManager = await GetWorkspaceManagerAsync(cancellationToken).ConfigureAwait(false);
+                var workspace = workspaceManager.GetWorkspace();
 
                 using (RoslynLogger.LogBlock(FunctionId.RemoteHostService_SynchronizeTextAsync, cancellationToken))
                 {
                     // Try to get the text associated with baseTextChecksum
-                    var text = await TryGetSourceTextAsync(WorkspaceManager, workspace, documentId, baseTextChecksum, cancellationToken).ConfigureAwait(false);
+                    var text = await TryGetSourceTextAsync(workspaceManager, workspace, documentId, baseTextChecksum, cancellationToken).ConfigureAwait(false);
                     if (text == null)
                     {
                         // it won't bring in base text if it is not there already.
@@ -87,7 +90,7 @@ internal sealed class RemoteAssetSynchronizationService(in BrokeredServiceBase.S
                     var newText = text.WithChanges(textChanges);
                     var newSerializableText = new SerializableSourceText(newText, newTextChecksum);
 
-                    WorkspaceManager.SolutionAssetCache.GetOrAdd(newSerializableText.ContentChecksum, newSerializableText);
+                    workspaceManager.SolutionAssetCache.GetOrAdd(newSerializableText.ContentChecksum, newSerializableText);
                 }
 
                 return true;

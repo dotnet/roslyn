@@ -8,6 +8,7 @@ using System.IO;
 using Microsoft.CodeAnalysis.Host;
 using Microsoft.CodeAnalysis.Host.Mef;
 using Microsoft.CodeAnalysis.Storage;
+using Roslyn.Utilities;
 
 namespace AnalyzerRunner
 {
@@ -25,7 +26,7 @@ namespace AnalyzerRunner
 
         public string? TryGetStorageLocation(SolutionKey _)
         {
-            var location = Path.Combine(Path.GetTempPath(), "RoslynTests", "AnalyzerRunner", "temp-db");
+            var location = Path.Combine(TempPathUtilities.GetTempPath(), "RoslynTests", "AnalyzerRunner", "temp-db");
             Directory.CreateDirectory(location);
             return location;
         }

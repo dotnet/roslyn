@@ -12,7 +12,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace RunTests
+namespace TestRunner.RunTests
 {
     internal record struct WorkItemInfo(ImmutableSortedDictionary<AssemblyInfo, ImmutableArray<TestMethodInfo>> Filters, int PartitionIndex)
     {
@@ -48,15 +48,15 @@ namespace RunTests
     internal sealed class TestRunner
     {
         private readonly ProcessTestExecutor _testExecutor;
-        private readonly Options _options;
+        private readonly RunTestOptions _options;
 
-        internal TestRunner(Options options, ProcessTestExecutor testExecutor)
+        internal TestRunner(RunTestOptions options, ProcessTestExecutor testExecutor)
         {
             _testExecutor = testExecutor;
             _options = options;
         }
 
-        private static ImmutableArray<WorkItemInfo> CreateWorkItemsForFullAssemblies(ImmutableArray<AssemblyInfo> assemblies)
+        internal static ImmutableArray<WorkItemInfo> CreateWorkItemsForFullAssemblies(ImmutableArray<AssemblyInfo> assemblies)
         {
             var workItems = new List<WorkItemInfo>();
             var partitionIndex = 0;
@@ -81,7 +81,13 @@ namespace RunTests
 
             do
             {
-                cancellationToken.ThrowIfCancellationRequested();
+                if (cancellationToken.IsCancellationRequested)
+                {
+                    // Executors collect diagnostics before killing their owned process trees.
+                    // Do not leave those operations running when the global deadline exits the runner.
+                    await Task.WhenAll(running).ConfigureAwait(false);
+                    cancellationToken.ThrowIfCancellationRequested();
+                }
 
                 var i = 0;
                 while (i < running.Count)
@@ -192,7 +198,7 @@ namespace RunTests
             }
         }
 
-        private void PrintFailedTestResult(TestResult testResult)
+        internal void PrintFailedTestResult(TestResult testResult)
         {
             // Save out the error output for easy artifact inspecting
             var outputLogPath = Path.Combine(_options.LogFilesDirectory, $"xUnitFailure-{testResult.DisplayName}.log");
@@ -204,6 +210,7 @@ namespace RunTests
             ConsoleUtil.WriteLine($"Command: {testResult.CommandLine}");
             ConsoleUtil.WriteLine($"xUnit output log: {outputLogPath}");
 
+            Directory.CreateDirectory(_options.LogFilesDirectory);
             File.WriteAllText(outputLogPath, testResult.StandardOutput ?? "");
 
             if (!string.IsNullOrEmpty(testResult.ErrorOutput))

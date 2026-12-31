@@ -51,6 +51,16 @@ namespace Microsoft.CodeAnalysis.CSharp
             return CreateConversion(syntax, source, conversion, isCast: isCast, conversionGroupOpt, inConversionGroupFlags, source.WasCompilerGenerated, destination, diagnostics);
         }
 
+        /// <remarks>
+        /// See <see cref="BoundExpression.IsInUnsafeRegion"/> for the general unsafe-context rules.
+        /// <para>
+        /// The binder supplies the context of the conversion and its constituent operations, following the
+        /// <see href="https://github.com/dotnet/csharplang/blob/5f34b502b421cc5e1a5a95af01024f5aa45362e2/proposals/unsafe-evolution.md#conversions">unsafe-expression conversion rules</see>.
+        /// </para>
+        /// <para>
+        /// An elided identity conversion returns the operand without changing its context.
+        /// </para>
+        /// </remarks>
         protected BoundExpression CreateConversion(
             SyntaxNode syntax,
             BoundExpression source,
@@ -63,7 +73,6 @@ namespace Microsoft.CodeAnalysis.CSharp
             BindingDiagnosticBag diagnostics,
             bool hasErrors = false)
         {
-
             var result = createConversion(syntax, source, conversion, isCast, conversionGroupOpt, inConversionGroupFlags, wasCompilerGenerated, destination, diagnostics, hasErrors);
 
             Debug.Assert(result is BoundConversion || (conversion.IsIdentity && ((object)result == source) || source.NeedsToBeConverted()) || hasErrors);
@@ -76,7 +85,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             }
             else if (source.Type is not null && filterConversion(conversion, result))
             {
-                var placeholder2 = new BoundValuePlaceholder(source.Syntax, source.Type);
+                var placeholder2 = new BoundValuePlaceholder(source.Syntax, isInUnsafeRegion: false, source.Type);
                 var result2 = createConversion(syntax, placeholder2, conversion, isCast, conversionGroupOpt: new ConversionGroup(conversion), InConversionGroupFlags.Unspecified, wasCompilerGenerated, destination, BindingDiagnosticBag.Discarded, hasErrors);
                 Debug.Assert(BoundNode.GetConversion(result2, placeholder2) == conversion);
             }
@@ -202,6 +211,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                     var convertedSwitch = ConvertSwitchExpression((BoundUnconvertedSwitchExpression)source, destination, conversionIfTargetTyped: conversion, diagnostics);
                     return new BoundConversion(
                         syntax,
+                        InUnsafeRegion,
                         convertedSwitch,
                         conversion,
                         CheckOverflowAtRuntime,
@@ -218,6 +228,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                     var convertedConditional = ConvertConditionalExpression((BoundUnconvertedConditionalOperator)source, destination, conversionIfTargetTyped: conversion, diagnostics);
                     return new BoundConversion(
                         syntax,
+                        InUnsafeRegion,
                         convertedConditional,
                         conversion,
                         CheckOverflowAtRuntime,
@@ -240,6 +251,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                 {
                     return new BoundConversion(
                         syntax,
+                        InUnsafeRegion,
                         BindUnconvertedInterpolatedExpressionToHandlerType(source, (NamedTypeSymbol)destination, diagnostics),
                         conversion,
                         @checked: CheckOverflowAtRuntime,
@@ -260,7 +272,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                         hasErrors = true;
                     }
 
-                    source = ConvertSwitchExpression((BoundUnconvertedSwitchExpression)source, type, conversionIfTargetTyped: null, diagnostics, hasErrors);
+                    source = WithUnsafeRegion(source.IsInUnsafeRegion).ConvertSwitchExpression((BoundUnconvertedSwitchExpression)source, type, conversionIfTargetTyped: null, diagnostics, hasErrors);
                     if (destination.Equals(type, TypeCompareKind.ConsiderEverything) && wasCompilerGenerated)
                     {
                         return source;
@@ -285,6 +297,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                         diagnostics);
                     return new BoundConversion(
                         syntax,
+                        InUnsafeRegion,
                         collectionExpression,
                         conversion,
                         @checked: CheckOverflowAtRuntime,
@@ -322,7 +335,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                 ConstantValue? constantValue = this.FoldConstantConversion(syntax, source, conversion, destination, diagnostics);
                 if (conversion.Kind == ConversionKind.DefaultLiteral)
                 {
-                    source = new BoundDefaultExpression(source.Syntax, targetType: null, constantValue, type: destination)
+                    source = new BoundDefaultExpression(source.Syntax, isInUnsafeRegion: InUnsafeRegion, targetType: null, constantValue, type: destination)
                         .WithSuppression(source.IsSuppressed);
                 }
 
@@ -346,6 +359,7 @@ namespace Microsoft.CodeAnalysis.CSharp
 
                 return new BoundConversion(
                     syntax,
+                    InUnsafeRegion,
                     BindToNaturalType(source, diagnostics),
                     conversion,
                     @checked: CheckOverflowAtRuntime,
@@ -364,7 +378,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                     ReportDiagnosticsIfObsolete(diagnostics, conversion, syntax, hasBaseReceiver: false);
                     if (conversion.Method is not null)
                     {
-                        ReportDiagnosticsIfUnsafeMemberAccess(diagnostics, conversion.Method, syntax);
+                        ReportDiagnosticsIfUnsafeMemberAccess(diagnostics, conversion.Method, syntax, InUnsafeRegion);
                         ReportUseSite(conversion.Method, diagnostics, syntax.Location);
                     }
 
@@ -385,7 +399,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                             case true:
                                 _ = CreateConversion(
                                         syntax,
-                                        new BoundValuePlaceholder(source.Syntax, source.Type.GetNullableUnderlyingType()),
+                                        new BoundValuePlaceholder(source.Syntax, isInUnsafeRegion: false, source.Type.GetNullableUnderlyingType()),
                                         conversion.UnderlyingConversions[0],
                                         isCast: false,
                                         conversionGroupOpt: null,
@@ -416,7 +430,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                     {
                         _ = CreateConversion(
                                 syntax,
-                                new BoundValuePlaceholder(source.Syntax, source.Type.GetNullableUnderlyingType()),
+                                new BoundValuePlaceholder(source.Syntax, isInUnsafeRegion: false, source.Type.GetNullableUnderlyingType()),
                                 conversion.UnderlyingConversions[0],
                                 isCast: false,
                                 conversionGroupOpt: null,
@@ -445,7 +459,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                         {
                             _ = CreateConversion(
                                     syntax,
-                                    new BoundValuePlaceholder(source.Syntax, sourceTypes[i].Type),
+                                    new BoundValuePlaceholder(source.Syntax, isInUnsafeRegion: false, sourceTypes[i].Type),
                                     elementConversions[i],
                                     isCast: false,
                                     conversionGroupOpt: null,
@@ -793,6 +807,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             {
                 return new BoundInterpolatedString(
                     unconvertedSource.Syntax,
+                    isInUnsafeRegion: InUnsafeRegion,
                     interpolationData: null,
                     BindInterpolatedStringParts(unconvertedSource, diagnostics),
                     unconvertedSource.ConstantValueOpt,
@@ -815,11 +830,11 @@ namespace Microsoft.CodeAnalysis.CSharp
             }
         }
 
-        private static BoundExpression ConvertObjectCreationExpression(
+        private BoundExpression ConvertObjectCreationExpression(
             SyntaxNode syntax, BoundUnconvertedObjectCreationExpression node, Conversion conversion, bool isCast, TypeSymbol destination,
             ConversionGroup? conversionGroupOpt, InConversionGroupFlags inConversionGroupFlags, bool wasCompilerGenerated, BindingDiagnosticBag diagnostics)
         {
-            var arguments = AnalyzedArguments.GetInstance(node.Arguments, node.ArgumentRefKindsOpt, node.ArgumentNamesOpt);
+            var arguments = AnalyzedArguments.GetInstanceAndFreeze(node.Arguments, node.ArgumentRefKindsOpt, node.ArgumentNamesOpt);
             BoundExpression expr = bindObjectCreationExpression(node.Syntax, node.InitializerOpt, node.Binder, destination.StrippedType(), arguments, diagnostics);
             arguments.Free();
 
@@ -837,6 +852,7 @@ namespace Microsoft.CodeAnalysis.CSharp
 
             expr = new BoundConversion(
                                   syntax,
+                                  InUnsafeRegion,
                                   expr,
                                   expr is BoundBadExpression ? Conversion.NoConversion : conversion,
                                   node.Binder.CheckOverflowAtRuntime,
@@ -917,6 +933,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             {
                 return new BoundCollectionExpression(
                     _node.Syntax,
+                    isInUnsafeRegion: _binder.InUnsafeRegion,
                     collectionTypeKind,
                     placeholder,
                     collectionCreation,
@@ -1041,7 +1058,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                     return null;
                 }
 
-                var implicitReceiver = new BoundObjectOrCollectionValuePlaceholder(syntax, isNewInstance: true, _targetType) { WasCompilerGenerated = true };
+                var implicitReceiver = new BoundObjectOrCollectionValuePlaceholder(syntax, isInUnsafeRegion: _binder.InUnsafeRegion, isNewInstance: true, _targetType) { WasCompilerGenerated = true };
 
                 var collectionCreation = bindCollectionConstructorConstruction(in this, _node.WithElement?.Syntax ?? _node.Syntax, constructor);
                 Debug.Assert(collectionCreation is BoundObjectCreationExpressionBase or BoundBadExpression);
@@ -1098,8 +1115,8 @@ namespace Microsoft.CodeAnalysis.CSharp
 
                     var withElement = @this._node.WithElement;
                     var analyzedArguments = withElement is null
-                        ? AnalyzedArguments.GetInstance()
-                        : AnalyzedArguments.GetInstance(withElement.Arguments, withElement.ArgumentRefKindsOpt, withElement.ArgumentNamesOpt);
+                        ? AnalyzedArguments.GetInstanceAndFreeze()
+                        : AnalyzedArguments.GetInstanceAndFreeze(withElement.Arguments, withElement.ArgumentRefKindsOpt, withElement.ArgumentNamesOpt);
 
                     BoundExpression collectionCreation;
                     if (@this._targetType is NamedTypeSymbol namedType)
@@ -1192,7 +1209,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                     Debug.Assert(enumeratorInfo.ElementType is { }); // ElementType is set always, even for IEnumerable.
 
                     var expressionSyntax = element.Expression.Syntax;
-                    var elementPlaceholder = new BoundValuePlaceholder(expressionSyntax, enumeratorInfo.ElementType) { WasCompilerGenerated = true };
+                    var elementPlaceholder = new BoundValuePlaceholder(expressionSyntax, isInUnsafeRegion: @this._binder.InUnsafeRegion, enumeratorInfo.ElementType) { WasCompilerGenerated = true };
                     elementPlaceholder = (BoundValuePlaceholder)elementPlaceholder.WithSuppression(element.Expression.IsSuppressed);
                     var convertElement = @this._binder.CreateConversion(
                         expressionSyntax,
@@ -1305,7 +1322,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                     candidateConstructorsBuilder.AddIfNotNull(list_T__ctorInt32?.AsMember(constructedListType));
                     var candidateConstructors = candidateConstructorsBuilder.ToImmutableAndFree();
 
-                    var analyzedArguments = AnalyzedArguments.GetInstance(
+                    var analyzedArguments = AnalyzedArguments.GetInstanceAndFreeze(
                         withElement.Arguments, withElement.ArgumentRefKindsOpt, withElement.ArgumentNamesOpt);
 
                     // Now perform overload resolution given only those two constructors and no others.
@@ -1374,8 +1391,8 @@ namespace Microsoft.CodeAnalysis.CSharp
                     }
 
                     var analyzedArguments = @this._node.WithElement is null
-                        ? AnalyzedArguments.GetInstance()
-                        : AnalyzedArguments.GetInstance(@this._node.WithElement.Arguments, @this._node.WithElement.ArgumentRefKindsOpt, @this._node.WithElement.ArgumentNamesOpt);
+                        ? AnalyzedArguments.GetInstanceAndFreeze()
+                        : AnalyzedArguments.GetInstanceAndFreeze(@this._node.WithElement.Arguments, @this._node.WithElement.ArgumentRefKindsOpt, @this._node.WithElement.ArgumentNamesOpt);
 
                     var useSiteInfo = @this._binder.GetNewCompoundUseSiteInfo(@this._diagnostics);
                     var overloadResolutionResult = OverloadResolutionResult<MethodSymbol>.GetInstance();
@@ -1388,6 +1405,7 @@ namespace Microsoft.CodeAnalysis.CSharp
 
                     var methodGroup = new BoundMethodGroup(
                         syntax,
+                        isInUnsafeRegion: @this._binder.InUnsafeRegion,
                         // Intentionally no type arguments here.  Projection methods are guaranteed to not be generic so we
                         // do not want any sort of generic shenanigans to occur here.
                         typeArgumentsOpt: default,
@@ -1401,8 +1419,8 @@ namespace Microsoft.CodeAnalysis.CSharp
                         resultKind: LookupResultKind.Viable).MakeCompilerGenerated();
 
                     var projectionInvocationExpression = @this._binder.BindInvocationExpression(
-                        syntax, syntax, methodName, methodGroup,
-                        analyzedArguments, @this._diagnostics, acceptOnlyMethods: true);
+                        syntax, syntax, methodGroup,
+                        analyzedArguments, @this._diagnostics, acceptOnlyMethodsFromExtensions: true);
 
                     if (projectionInvocationExpression is not BoundCall
                         {
@@ -1433,7 +1451,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                     // CollectionBuilder.Create<T1, T2, ..>(a, b, c, <placeholder for [x, y, z]>).
 
                     var readonlySpanParameter = collectionBuilderMethod.Parameters.Last();
-                    var collectionBuilderElementsPlaceholder = new BoundCollectionBuilderElementsPlaceholder(syntax, readonlySpanParameter.Type) { WasCompilerGenerated = true };
+                    var collectionBuilderElementsPlaceholder = new BoundCollectionBuilderElementsPlaceholder(syntax, isInUnsafeRegion: @this._binder.InUnsafeRegion, readonlySpanParameter.Type) { WasCompilerGenerated = true };
 
                     var arguments = projectionCall.Arguments;
                     var argumentNames = projectionCall.ArgumentNamesOpt;
@@ -1452,6 +1470,7 @@ namespace Microsoft.CodeAnalysis.CSharp
 
                     var builderCall = new BoundCall(
                         syntax,
+                        isInUnsafeRegion: @this._binder.InUnsafeRegion,
                         receiverOpt: null,
                         // No receiver.  So no concern about cloning.
                         initialBindingReceiverIsSubjectToCloning: ThreeState.False,
@@ -1643,7 +1662,7 @@ namespace Microsoft.CodeAnalysis.CSharp
 
             ReportDiagnosticsIfObsolete(diagnostics, collectionBuilderMethod.ContainingType, syntax, hasBaseReceiver: false);
             ReportDiagnosticsIfObsolete(diagnostics, collectionBuilderMethod, syntax, hasBaseReceiver: false);
-            ReportDiagnosticsIfUnsafeMemberAccess(diagnostics, collectionBuilderMethod, syntax);
+            ReportDiagnosticsIfUnsafeMemberAccess(diagnostics, collectionBuilderMethod, syntax, InUnsafeRegion);
             ReportDiagnosticsIfUnmanagedCallersOnly(diagnostics, collectionBuilderMethod, syntax, isDelegateConversion: false);
 
             Debug.Assert(!collectionBuilderMethod.IsExtensionBlockMember());
@@ -1720,8 +1739,8 @@ namespace Microsoft.CodeAnalysis.CSharp
 
                 // This is the 'a' case, and the error recovery path for the 'b' case as well.
                 var analyzedArguments = withElement is null
-                    ? AnalyzedArguments.GetInstance()
-                    : AnalyzedArguments.GetInstance(withElement.Arguments, withElement.ArgumentRefKindsOpt, withElement.ArgumentNamesOpt);
+                    ? AnalyzedArguments.GetInstanceAndFreeze()
+                    : AnalyzedArguments.GetInstanceAndFreeze(withElement.Arguments, withElement.ArgumentRefKindsOpt, withElement.ArgumentNamesOpt);
 
                 var binder = new ParamsCollectionTypeInProgressBinder(
                     namedType, this, bindingCollectionExpressionWithArguments: hasWithElement);
@@ -1775,9 +1794,10 @@ namespace Microsoft.CodeAnalysis.CSharp
                 ReportConstructorUseSiteDiagnostics(node.Location, diagnostics, suppressUnsupportedRequiredMembersError: false, in overloadResolutionUseSiteInfo);
 
                 var method = memberResolutionResult.Member;
+                Debug.Assert(method is not null);
 
                 binder.ReportDiagnosticsIfObsolete(diagnostics, method, node, hasBaseReceiver: false);
-                binder.ReportDiagnosticsIfUnsafeMemberAccess(diagnostics, method, node);
+                binder.ReportDiagnosticsIfUnsafeMemberAccess(diagnostics, method, node, binder.InUnsafeRegion);
                 // NOTE: Use-site diagnostics were reported during overload resolution.
 
                 ImmutableSegmentedDictionary<string, Symbol> requiredMembers = GetMembersRequiringInitialization(method);
@@ -1843,12 +1863,12 @@ namespace Microsoft.CodeAnalysis.CSharp
                 return true;
             }
 
-            var implicitReceiver = new BoundObjectOrCollectionValuePlaceholder(syntax, isNewInstance: true, targetType) { WasCompilerGenerated = true };
+            var implicitReceiver = new BoundObjectOrCollectionValuePlaceholder(syntax, isInUnsafeRegion: InUnsafeRegion, isNewInstance: true, targetType) { WasCompilerGenerated = true };
 
             // For the element, we create a dynamic argument and will be forcing overload resolution to convert it to any type.
             // This way we are going to do most of the work in terms of determining applicability of 'Add' method candidates
             // in overload resolution.
-            var elementPlaceholder = new BoundValuePlaceholder(syntax, Compilation.DynamicType) { WasCompilerGenerated = true };
+            var elementPlaceholder = new BoundValuePlaceholder(syntax, isInUnsafeRegion: InUnsafeRegion, Compilation.DynamicType) { WasCompilerGenerated = true };
 
             var addMethodBinder = WithAdditionalFlags(BinderFlags.CollectionInitializerAddMethod | BinderFlags.CollectionExpressionConversionValidation);
 
@@ -1917,7 +1937,8 @@ namespace Microsoft.CodeAnalysis.CSharp
                 }
 
                 var analyzedArguments = AnalyzedArguments.GetInstance();
-                analyzedArguments.Arguments.AddRange(arg);
+                analyzedArguments.Add(name: null, RefKind.None, arg);
+                analyzedArguments.Freeze();
 
                 bool result = bindInvocationExpression(
                     addMethodBinder, node, node, (BoundMethodGroup)boundExpression, analyzedArguments, diagnostics, out addMethods);
@@ -1957,10 +1978,10 @@ namespace Microsoft.CodeAnalysis.CSharp
                 bool result;
                 CompoundUseSiteInfo<AssemblySymbol> useSiteInfo = addMethodBinder.GetNewCompoundUseSiteInfo(diagnostics);
                 var resolution = addMethodBinder.ResolveMethodGroup(
-                    methodGroup, expression, WellKnownMemberNames.CollectionInitializerAddMethodName, analyzedArguments,
+                    methodGroup, expression, analyzedArguments,
                     useSiteInfo: ref useSiteInfo,
                     options: OverloadResolution.Options.DynamicResolution | OverloadResolution.Options.DynamicConvertsToAnything,
-                    acceptOnlyMethods: true);
+                    acceptOnlyMethodsFromExtensions: true);
 
                 diagnostics.Add(expression, useSiteInfo);
 
@@ -2027,7 +2048,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                                 else if (addMethods.Length == 1)
                                 {
                                     addMethodBinder.ReportDiagnosticsIfObsolete(diagnostics, addMethods[0], syntax, hasBaseReceiver: false);
-                                    addMethodBinder.ReportDiagnosticsIfUnsafeMemberAccess(diagnostics, addMethods[0], syntax);
+                                    addMethodBinder.ReportDiagnosticsIfUnsafeMemberAccess(diagnostics, addMethods[0], syntax, addMethodBinder.InUnsafeRegion);
                                     ReportDiagnosticsIfUnmanagedCallersOnly(diagnostics, addMethods[0], syntax, isDelegateConversion: false);
                                     Debug.Assert(!IsDisallowedExtensionInOlderLangVer(addMethods[0]));
                                 }
@@ -2065,6 +2086,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                 {
                     // If the method is generic, skip it if the type arguments cannot be inferred.
                     var member = candidate.Member;
+                    Debug.Assert(member is not null);
 
                     // For new extension methods, we'll use the extension implementation method to determine inferrability
                     if (member.IsExtensionBlockMember())
@@ -2115,9 +2137,9 @@ namespace Microsoft.CodeAnalysis.CSharp
                                     argToParamMap: default,
                                     argumentRefKinds: analyzedArguments.RefKinds,
                                     isMethodGroupConversion: false,
-                                    allowRefOmittedArguments: methodGroup.ReceiverOpt.IsExpressionOfComImportType(),
+                                    allowRefOmittedArguments: methodGroup.ReceiverOpt.IsExpressionOfComImportType(), // https://github.com/dotnet/roslyn/issues/86509
                                     binder: addMethodBinder,
-                                    expanded: candidate.Result.Kind == MemberResolutionKind.ApplicableInExpandedForm,
+                                    expanded: candidate.Result.Kind == MemberResolutionKind.ApplicableInExpandedForm, // https://github.com/dotnet/roslyn/issues/86509
                                     parameterTypes: out ImmutableArray<TypeWithAnnotations> parameterTypes,
                                     parameterRefKinds: out ImmutableArray<RefKind> parameterRefKinds);
 
@@ -2133,7 +2155,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                                     member.ContainingType,
                                     parameterTypes,
                                     parameterRefKinds,
-                                    ImmutableArray.Create<BoundExpression>(methodGroup.ReceiverOpt, new BoundValuePlaceholder(syntax, secondArgumentType) { WasCompilerGenerated = true }),
+                                    ImmutableArray.Create<BoundExpression>(methodGroup.ReceiverOpt, new BoundValuePlaceholder(syntax, isInUnsafeRegion: false, secondArgumentType) { WasCompilerGenerated = true }),
                                     ref useSiteInfo);
 
                                 if (!inferenceResult.Success)
@@ -2158,10 +2180,36 @@ namespace Microsoft.CodeAnalysis.CSharp
                                 }
                             }
                         }
-                        else if (typeParameters.Any((typeParameter, parameter) => !parameter.Type.ContainsTypeParameter(typeParameter), member.Parameters[0]))
+                        else
                         {
-                            // A type parameter does not appear in the parameter type.
-                            continue;
+                            // Let's attempt inference with type for the first parameter
+                            // We are going to use the first parameter's type for that
+                            OverloadResolution.GetEffectiveParameterTypes(
+                                member,
+                                argumentCount: 1,
+                                argToParamMap: default,
+                                argumentRefKinds: analyzedArguments.RefKinds,
+                                isMethodGroupConversion: false,
+                                allowRefOmittedArguments: methodGroup.ReceiverOpt.IsExpressionOfComImportType(), // https://github.com/dotnet/roslyn/issues/86509
+                                binder: addMethodBinder,
+                                expanded: candidate.Result.Kind == MemberResolutionKind.ApplicableInExpandedForm, // https://github.com/dotnet/roslyn/issues/86509
+                                parameterTypes: out ImmutableArray<TypeWithAnnotations> parameterTypes,
+                                parameterRefKinds: out ImmutableArray<RefKind> parameterRefKinds);
+
+                            MethodTypeInferenceResult inferenceResult = MethodTypeInferrer.Infer(
+                                addMethodBinder,
+                                addMethodBinder.Conversions,
+                                member.TypeParameters,
+                                member.ContainingType,
+                                parameterTypes,
+                                parameterRefKinds,
+                                ImmutableArray.Create<BoundExpression>(new BoundValuePlaceholder(syntax, isInUnsafeRegion: false, member.Parameters[0].Type) { WasCompilerGenerated = true }),
+                                ref useSiteInfo);
+
+                            if (!inferenceResult.Success)
+                            {
+                                continue;
+                            }
                         }
                     }
 
@@ -2286,7 +2334,7 @@ namespace Microsoft.CodeAnalysis.CSharp
 
         internal bool TryGetCollectionIterationType(SyntaxNode syntax, TypeSymbol collectionType, out TypeWithAnnotations iterationType)
         {
-            BoundExpression collectionExpr = new BoundValuePlaceholder(syntax, collectionType);
+            BoundExpression collectionExpr = new BoundValuePlaceholder(syntax, isInUnsafeRegion: InUnsafeRegion, collectionType);
             bool result = GetEnumeratorInfoAndInferCollectionElementType(
                 syntax,
                 syntax,
@@ -2320,7 +2368,7 @@ namespace Microsoft.CodeAnalysis.CSharp
 
             var naturalWithArguments = withArgumentsBuilder.ToImmutableAndFree();
             var collectionCreation = naturalWithArguments.Length > 0
-                ? new BoundBadExpression(node.WithElement!.Syntax, LookupResultKind.Empty, symbols: [], naturalWithArguments, CreateErrorType())
+                ? new BoundBadExpression(node.WithElement!.Syntax, isInUnsafeRegion: InUnsafeRegion, LookupResultKind.Empty, symbols: [], naturalWithArguments, CreateErrorType())
                 : null;
 
             var elementsBuilder = ArrayBuilder<BoundNode>.GetInstance(node.Elements.Length);
@@ -2334,6 +2382,7 @@ namespace Microsoft.CodeAnalysis.CSharp
 
             return new BoundCollectionExpression(
                 node.Syntax,
+                isInUnsafeRegion: InUnsafeRegion,
                 collectionTypeKind: CollectionExpressionTypeKind.None,
                 placeholder: null,
                 collectionCreation,
@@ -2481,7 +2530,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                     new CSharpRequiredLanguageVersion(MessageID.IDS_FeatureTargetTypedConditional.RequiredVersion()));
             }
 
-            return new BoundConditionalOperator(source.Syntax, isRef: false, condition, trueExpr, falseExpr, constantValue, source.Type, wasTargetTyped: targetTyped, destination, hasErrors)
+            return new BoundConditionalOperator(source.Syntax, isInUnsafeRegion: InUnsafeRegion, isRef: false, condition, trueExpr, falseExpr, constantValue, source.Type, wasTargetTyped: targetTyped, destination, hasErrors)
                 .WithSuppression(source.IsSuppressed);
         }
 
@@ -2511,7 +2560,7 @@ namespace Microsoft.CodeAnalysis.CSharp
 
             var newSwitchArms = builder.ToImmutableAndFree();
             return new BoundConvertedSwitchExpression(
-                source.Syntax, source.Type, targetTyped, source.Expression, newSwitchArms, source.ReachabilityDecisionDag,
+                source.Syntax, isInUnsafeRegion: InUnsafeRegion, source.Type, targetTyped, source.Expression, newSwitchArms, source.ReachabilityDecisionDag,
                 source.DefaultLabel, source.ReportedNotExhaustive, destination, hasErrors || source.HasErrors).WithSuppression(source.IsSuppressed);
         }
 
@@ -2537,6 +2586,7 @@ namespace Microsoft.CodeAnalysis.CSharp
 
                 return new BoundConversion(
                     syntax,
+                    InUnsafeRegion,
                     BindToNaturalType(source, diagnostics),
                     conversion,
                     CheckOverflowAtRuntime,
@@ -2627,6 +2677,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                 // NB: not calling CreateConversion here because this is the recursive base case.
                 userDefinedConversion = new BoundConversion(
                     syntax,
+                    InUnsafeRegion,
                     convertedOperand,
                     conversion,
                     @checked: CheckOverflowAtRuntime,
@@ -2673,6 +2724,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                 // NB: not calling CreateConversion here because this is the recursive base case.
                 userDefinedConversion = new BoundConversion(
                     syntax,
+                    InUnsafeRegion,
                     convertedOperand,
                     conversion,
                     @checked: CheckOverflowAtRuntime,
@@ -2728,6 +2780,7 @@ namespace Microsoft.CodeAnalysis.CSharp
 
                 return new BoundConversion(
                     syntax,
+                    InUnsafeRegion,
                     BindToNaturalType(source, diagnostics),
                     conversion,
                     CheckOverflowAtRuntime,
@@ -2766,7 +2819,7 @@ namespace Microsoft.CodeAnalysis.CSharp
 
             if (analysis.Operator.MethodKind == MethodKind.Constructor)
             {
-                var analyzedArguments = AnalyzedArguments.GetInstance([convertedOperand], argumentNamesOpt: default, argumentRefKindsOpt: default);
+                var analyzedArguments = AnalyzedArguments.GetInstanceAndFreeze([convertedOperand], argumentNamesOpt: default, argumentRefKindsOpt: default);
                 var instantiatedType = analysis.Operator.ContainingType;
 
                 if (instantiatedType.IsAbstract)
@@ -2805,6 +2858,7 @@ namespace Microsoft.CodeAnalysis.CSharp
 
             var unionConversion = new BoundConversion(
                     syntax,
+                    InUnsafeRegion,
                     convertedOperand,
                     conversion,
                     @checked: CheckOverflowAtRuntime,
@@ -2867,7 +2921,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             {
                 GenerateImplicitConversionError(diagnostics, syntax, conversion, source, delegateType);
                 expr = new BoundConversion(
-                    syntax, source, conversion, @checked: false, explicitCastInCode: isCast,
+                    syntax, InUnsafeRegion, source, conversion, @checked: false, explicitCastInCode: isCast,
                     conversionGroup, inConversionGroupFlags | InConversionGroupFlags.FunctionTypeDelegate,
                     constantValueOpt: ConstantValue.NotAvailable, type: delegateType, hasErrors: true)
                 { WasCompilerGenerated = source.WasCompilerGenerated };
@@ -2915,6 +2969,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             CheckLambdaConversion((LambdaSymbol)boundLambda.Symbol, destination, diagnostics);
             return new BoundConversion(
                 syntax,
+                InUnsafeRegion,
                 boundLambda,
                 conversion,
                 @checked: false,
@@ -2948,7 +3003,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             Debug.Assert(conversion.UnderlyingConversions.IsDefault);
             conversion.MarkUnderlyingConversionsChecked();
 
-            return new BoundConversion(syntax, group, conversion, @checked: false, explicitCastInCode: isCast, conversionGroup, inConversionGroupFlags, constantValueOpt: ConstantValue.NotAvailable, type: destination, hasErrors: hasErrors) { WasCompilerGenerated = group.WasCompilerGenerated };
+            return new BoundConversion(syntax, InUnsafeRegion, group, conversion, @checked: false, explicitCastInCode: isCast, conversionGroup, inConversionGroupFlags, constantValueOpt: ConstantValue.NotAvailable, type: destination, hasErrors: hasErrors) { WasCompilerGenerated = group.WasCompilerGenerated };
         }
 
         private static void CheckParameterModifierMismatchMethodConversion(SyntaxNode syntax, MethodSymbol lambdaOrMethod, TypeSymbol targetType, bool invokedAsExtensionMethod, BindingDiagnosticBag diagnostics)
@@ -3101,12 +3156,10 @@ namespace Microsoft.CodeAnalysis.CSharp
             switch (conversion.Kind)
             {
                 case ConversionKind.StackAllocToPointerType:
-                    ReportUnsafeIfNotAllowed(syntax.Location, diagnostics, disallowedUnder: MemorySafetyRulesVersion.Version1);
+                    ReportUnsafeIfNotAllowed(syntax, diagnostics, InUnsafeRegion, disallowedUnder: MemorySafetyRulesVersion.Version1);
                     stackAllocType = new PointerTypeSymbol(TypeWithAnnotations.Create(elementType));
                     break;
                 case ConversionKind.StackAllocToSpanType:
-                    ReportUnsafeForUninitializedSpanStackAllocIfRequired(syntax, diagnostics, hasInitializer: boundStackAlloc.InitializerOpt is not null);
-
                     CheckFeatureAvailability(syntax, MessageID.IDS_FeatureRefStructs, diagnostics);
                     stackAllocType = Compilation.GetWellKnownType(WellKnownType.System_Span_T).Construct(elementType);
                     break;
@@ -3114,7 +3167,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                     throw ExceptionUtilities.UnexpectedValue(conversion.Kind);
             }
 
-            var convertedNode = new BoundConvertedStackAllocExpression(syntax, elementType, boundStackAlloc.Count, boundStackAlloc.InitializerOpt, stackAllocType, boundStackAlloc.HasErrors);
+            var convertedNode = new BoundConvertedStackAllocExpression(syntax, isInUnsafeRegion: InUnsafeRegion, elementType, boundStackAlloc.Count, boundStackAlloc.InitializerOpt, stackAllocType, boundStackAlloc.HasErrors);
 
             var underlyingConversion = conversion.UnderlyingConversions.Single();
             return CreateConversion(syntax, convertedNode, underlyingConversion, isCast: isCast, conversionGroup, inConversionGroupFlags, destination, diagnostics);
@@ -3195,12 +3248,14 @@ namespace Microsoft.CodeAnalysis.CSharp
 
             BoundExpression result = new BoundConvertedTupleLiteral(
                 sourceTuple.Syntax,
+                isInUnsafeRegion: InUnsafeRegion,
                 sourceTuple,
                 wasTargetTyped: true,
                 convertedArguments.ToImmutableAndFree(),
                 sourceTuple.ArgumentNamesOpt,
                 sourceTuple.InferredNamesOpt,
-                targetType).WithSuppression(sourceTuple.IsSuppressed);
+                targetType)
+                .WithSuppression(sourceTuple.IsSuppressed);
 
             Debug.Assert((inConversionGroupFlags & InConversionGroupFlags.TupleLiteral) == 0);
             if (!TypeSymbol.Equals(sourceTuple.Type, destination, TypeCompareKind.ConsiderEverything2))
@@ -3208,6 +3263,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                 // literal cast is applied to the literal 
                 result = new BoundConversion(
                     sourceTuple.Syntax,
+                    InUnsafeRegion,
                     result,
                     conversion,
                     @checked: false,
@@ -3225,6 +3281,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             {
                 result = new BoundConversion(
                     syntax,
+                    InUnsafeRegion,
                     result,
                     Conversion.Identity,
                     @checked: false,
@@ -3736,7 +3793,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             }
 
             if ((selectedMethod.HasParameterContainingPointerType() || selectedMethod.ReturnType.ContainsPointerOrFunctionPointer())
-                && ReportUnsafeIfNotAllowed(syntax, diagnostics, disallowedUnder: MemorySafetyRulesVersion.Version1))
+                && ReportUnsafeIfNotAllowed(syntax, diagnostics, InUnsafeRegion, disallowedUnder: MemorySafetyRulesVersion.Version1))
             {
                 return true;
             }
@@ -3748,7 +3805,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             }
             ReportDiagnosticsIfObsolete(diagnostics, selectedMethod, syntax, hasBaseReceiver: false);
             ReportDisallowedExtensionBlockMethod(selectedMethod, syntax, diagnostics);
-            ReportDiagnosticsIfUnsafeMemberAccess(diagnostics, selectedMethod, syntax);
+            ReportDiagnosticsIfUnsafeMemberAccess(diagnostics, selectedMethod, syntax, InUnsafeRegion);
 
             // No use site errors, but there could be use site warnings.
             // If there are use site warnings, they were reported during the overload resolution process

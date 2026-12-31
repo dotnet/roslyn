@@ -11,7 +11,6 @@ using Microsoft.CodeAnalysis.Editor.CSharp.UnitTests.Diagnostics;
 using Microsoft.CodeAnalysis.Test.Utilities;
 using Roslyn.Test.Utilities;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace Microsoft.CodeAnalysis.Editor.CSharp.UnitTests.UsePatternMatching;
 
@@ -2100,6 +2099,61 @@ public sealed partial class CSharpAsAndNullCheckTests(ITestOutputHelper logger)
                     {
                         Console.WriteLine(v1);
                     }
+                }
+            }
+            """);
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/29512")]
+    public Task TestMissingWhenLocalFunctionWritesOperand()
+        => TestMissingInRegularAndScriptAsync("""
+            class C
+            {
+                object field;
+
+                void M()
+                {
+                    [|var|] s = field as string;
+                    WriteField();
+                    if (s != null)
+                    {
+                    }
+
+                    void WriteField() => field = null;
+                }
+            }
+            """);
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/29512")]
+    public Task TestLocalFunctionThatDoesNotWriteOperand()
+        => TestInRegularAndScriptAsync("""
+            class C
+            {
+                object field;
+
+                void M()
+                {
+                    [|var|] s = field as string;
+                    ReadField();
+                    if (s != null)
+                    {
+                    }
+
+                    void ReadField() => System.Console.WriteLine(field);
+                }
+            }
+            """, """
+            class C
+            {
+                object field;
+
+                void M()
+                {
+                    ReadField();
+                    if (field is string s)
+                    {
+                    }
+
+                    void ReadField() => System.Console.WriteLine(field);
                 }
             }
             """);

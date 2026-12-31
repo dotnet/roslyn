@@ -38,7 +38,7 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
         DiagnosticDescription[] expectedDiagnostics,
         ReadOnlySpan<string> additionalSources = default,
         Verification verify = default,
-        CallerUnsafeMode expectedUnsafeMode = CallerUnsafeMode.Explicit,
+        RequiresUnsafeMode expectedUnsafeMode = RequiresUnsafeMode.Explicit,
         object[]? skipSymbolsInSource = null,
         CSharpParseOptions? parseOptions = null,
         CSharpCompilationOptions? optionsDll = null,
@@ -76,7 +76,7 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
         {
             CreateCompilation([lib, caller, .. additionalSources],
                 targetFramework: targetFramework,
-                parseOptions: TestOptions.Regular14,
+                parseOptions: TestOptions.Regular15,
                 options: optionsExe)
                 .VerifyDiagnostics(expectedDiagnosticsWithOldLangVersion);
         }
@@ -322,7 +322,7 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
         ReadOnlySpan<object> expectedUnsafeSymbols,
         ReadOnlySpan<object> expectedSafeSymbols,
         AttributeDefinition expectedDefinition,
-        CallerUnsafeMode expectedUnsafeMode = CallerUnsafeMode.Explicit)
+        RequiresUnsafeMode expectedUnsafeMode = RequiresUnsafeMode.Explicit)
     {
         const string Name = "RequiresUnsafeAttribute";
         const string FullName = $"System.Diagnostics.CodeAnalysis.{Name}";
@@ -372,11 +372,11 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
         {
             var symbol = getSymbol(symbolGetter);
 
-            var symbolExpectedUnsafeMode = shouldBeUnsafe ? expectedUnsafeMode : CallerUnsafeMode.None;
-            Assert.True(symbolExpectedUnsafeMode == symbol.GetCallerUnsafeMode(ConsList<FieldSymbol>.Empty), $"Expected {symbol.GetType().Name} '{symbol.ToTestDisplayString()}' to have {nameof(CallerUnsafeMode)}.{symbolExpectedUnsafeMode} (got {symbol.GetCallerUnsafeMode(ConsList<FieldSymbol>.Empty)}).");
+            var symbolExpectedUnsafeMode = shouldBeUnsafe ? expectedUnsafeMode : RequiresUnsafeMode.None;
+            Assert.True(symbolExpectedUnsafeMode == symbol.GetRequiresUnsafeMode(ConsList<FieldSymbol>.Empty), $"Expected {symbol.GetType().Name} '{symbol.ToTestDisplayString()}' to have {nameof(RequiresUnsafeMode)}.{symbolExpectedUnsafeMode} (got {symbol.GetRequiresUnsafeMode(ConsList<FieldSymbol>.Empty)}).");
 
             var publicSymbol = symbol.GetPublicSymbol();
-            Assert.Equal(symbolExpectedUnsafeMode != CallerUnsafeMode.None, publicSymbol.RequiresUnsafeContext);
+            Assert.Equal(symbolExpectedUnsafeMode != RequiresUnsafeMode.None, publicSymbol.RequiresUnsafeContext);
 
             var hasAttributeInGetAttributes = symbol.GetAttributes().Any(a => a.AttributeClass?.Name == Name);
             Assert.False(hasAttributeInGetAttributes,
@@ -389,9 +389,9 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             // For PE symbols, the attribute should be present in raw metadata when expected.
             if (module is PEModuleSymbol peModule)
             {
-                verifyAttributeInMetadata(symbol, shouldBeUnsafe && expectedUnsafeMode == CallerUnsafeMode.Explicit);
+                verifyAttributeInMetadata(symbol, shouldBeUnsafe && expectedUnsafeMode == RequiresUnsafeMode.Explicit);
                 if (symbol is PEMethodSymbol { AssociatedSymbol: Symbol associatedSymbol })
-                    verifyAttributeInMetadata(associatedSymbol, associatedSymbol.GetCallerUnsafeMode(ConsList<FieldSymbol>.Empty) == CallerUnsafeMode.Explicit);
+                    verifyAttributeInMetadata(associatedSymbol, associatedSymbol.GetRequiresUnsafeMode(ConsList<FieldSymbol>.Empty) == RequiresUnsafeMode.Explicit);
 
                 void verifyAttributeInMetadata(Symbol s, bool shouldHave)
                 {
@@ -430,7 +430,7 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
     }
 
     [Fact]
-    public void RulesOption_Valid()
+    public void RulesOption_Valid_Version1()
     {
         var verifier = CompileAndVerify("",
             options: TestOptions.ReleaseDll.WithMemorySafetyRulesVersion(MemorySafetyRulesVersion.Version1),
@@ -440,10 +440,34 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
                 expectedUpdatedRules: false))
             .VerifyDiagnostics();
 
-        Assert.Equal(MemorySafetyRulesVersion.Version1, ((CSharpCompilationOptions)verifier.Compilation.Options).MemorySafetyRulesVersion);
-        Assert.False(((CSharpCompilationOptions)verifier.Compilation.Options).UseUpdatedMemorySafetyRules);
+        verify(verifier.Compilation);
 
-        verifier = CompileAndVerify("",
+        verify(CreateCompilation("",
+            parseOptions: TestOptions.Regular15,
+            options: TestOptions.ReleaseDll.WithMemorySafetyRulesVersion(MemorySafetyRulesVersion.Version1))
+            .VerifyEmitDiagnostics());
+        verify(CreateCompilation("",
+            parseOptions: TestOptions.RegularNext,
+            options: TestOptions.ReleaseDll.WithMemorySafetyRulesVersion(MemorySafetyRulesVersion.Version1))
+            .VerifyEmitDiagnostics());
+        verify(CreateCompilation("",
+            parseOptions: TestOptions.RegularPreview,
+            options: TestOptions.ReleaseDll.WithMemorySafetyRulesVersion(MemorySafetyRulesVersion.Version1))
+            .VerifyEmitDiagnostics());
+
+        static void verify(Compilation comp)
+        {
+            var csharpComp = (CSharpCompilation)comp;
+            Assert.Equal(MemorySafetyRulesVersion.Version1, csharpComp.Options.MemorySafetyRulesVersion);
+            Assert.Equal(MemorySafetyRulesVersion.Version1, csharpComp.SourceModule.GetPublicSymbol().MemorySafetyRulesVersion);
+            Assert.False(csharpComp.Options.UseUpdatedMemorySafetyRules);
+        }
+    }
+
+    [Fact]
+    public void RulesOption_Valid_Version2()
+    {
+        var verifier = CompileAndVerify("",
             options: TestOptions.ReleaseDll.WithUpdatedMemorySafetyRules(),
             symbolValidator: module => VerifyMemorySafetyRulesAttribute(
                 module,
@@ -451,8 +475,147 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
                 expectedUpdatedRules: true))
             .VerifyDiagnostics();
 
-        Assert.Equal(MemorySafetyRulesVersion.Version2, ((CSharpCompilationOptions)verifier.Compilation.Options).MemorySafetyRulesVersion);
-        Assert.True(((CSharpCompilationOptions)verifier.Compilation.Options).UseUpdatedMemorySafetyRules);
+        verify(verifier.Compilation);
+
+        verify(CreateCompilation("",
+            parseOptions: TestOptions.Regular15,
+            options: TestOptions.ReleaseDll.WithMemorySafetyRulesVersion(MemorySafetyRulesVersion.Version2))
+            .VerifyDiagnostics(
+            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 15.0. Please use language version 'preview' or greater.
+            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "15.0", "preview").WithLocation(1, 1)));
+        verify(CreateCompilation("",
+            parseOptions: TestOptions.RegularNext,
+            options: TestOptions.ReleaseDll.WithMemorySafetyRulesVersion(MemorySafetyRulesVersion.Version2))
+            .VerifyEmitDiagnostics());
+        verify(CreateCompilation("",
+            parseOptions: TestOptions.RegularPreview,
+            options: TestOptions.ReleaseDll.WithMemorySafetyRulesVersion(MemorySafetyRulesVersion.Version2))
+            .VerifyEmitDiagnostics());
+
+        static void verify(Compilation comp)
+        {
+            var csharpComp = (CSharpCompilation)comp;
+            Assert.Equal(MemorySafetyRulesVersion.Version2, csharpComp.Options.MemorySafetyRulesVersion);
+            Assert.Equal(MemorySafetyRulesVersion.Version2, csharpComp.SourceModule.GetPublicSymbol().MemorySafetyRulesVersion);
+            Assert.True(csharpComp.Options.UseUpdatedMemorySafetyRules);
+        }
+    }
+
+    [Fact]
+    public void RulesOption_FeatureFlag_Deprecated()
+    {
+        CreateCompilation(["", ""],
+            parseOptions: TestOptions.RegularPreview.WithFeature(Feature.UpdatedMemorySafetyRules),
+            options: TestOptions.ReleaseDll)
+            .VerifyDiagnostics(
+                // warning CS9402: Feature flag 'updated-memory-safety-rules' is deprecated and will be removed in a future version. Use MSBuild property 'MemorySafetyRulesVersion=2' or compiler option '/memorysafetyrulesversion:2' instead.
+                Diagnostic(ErrorCode.WRN_DeprecatedFeatureFlag).WithArguments("updated-memory-safety-rules", "MemorySafetyRulesVersion=2", "/memorysafetyrulesversion:2").WithLocation(1, 1));
+    }
+
+    [Theory, CombinatorialData]
+    public void RulesOption_FeatureFlag(
+        [CombinatorialValues(LanguageVersionFacts.CSharpNext, LanguageVersion.Preview)] LanguageVersion langVersion,
+        bool? updatedRules)
+    {
+        var verifier = CompileAndVerify("",
+            parseOptions: TestOptions.Regular.WithLanguageVersion(langVersion).WithFeature(Feature.UpdatedMemorySafetyRules),
+            options: updatedRules is not { } updatedRulesValue ? null : TestOptions.ReleaseDll.WithUpdatedMemorySafetyRules(updatedRulesValue),
+            symbolValidator: module => VerifyMemorySafetyRulesAttribute(
+                module,
+                expectedDefinition: AttributeDefinition.Synthesized,
+                expectedUpdatedRules: true))
+            .VerifyDiagnostics(
+                // warning CS9402: Feature flag 'updated-memory-safety-rules' is deprecated and will be removed in a future version. Use MSBuild property 'MemorySafetyRulesVersion=2' or compiler option '/memorysafetyrulesversion:2' instead.
+                Diagnostic(ErrorCode.WRN_DeprecatedFeatureFlag).WithArguments("updated-memory-safety-rules", "MemorySafetyRulesVersion=2", "/memorysafetyrulesversion:2").WithLocation(1, 1));
+
+        var comp = (CSharpCompilation)verifier.Compilation;
+        var expectedOptionVersion = updatedRules == true ? MemorySafetyRulesVersion.Version2 : MemorySafetyRulesVersion.Version1;
+        Assert.Equal(expectedOptionVersion, comp.Options.MemorySafetyRulesVersion);
+        Assert.Equal(MemorySafetyRulesVersion.Version2, comp.SourceModule.GetPublicSymbol().MemorySafetyRulesVersion);
+        Assert.Equal(updatedRules == true, comp.Options.UseUpdatedMemorySafetyRules);
+    }
+
+    [Theory, CombinatorialData]
+    public void RulesOption_FeatureFlag_LangVersion(bool? updatedRules)
+    {
+        var comp = CreateCompilation("",
+            parseOptions: TestOptions.Regular15.WithFeature(Feature.UpdatedMemorySafetyRules),
+            options: updatedRules is not { } updatedRulesValue ? null : TestOptions.ReleaseDll.WithUpdatedMemorySafetyRules(updatedRulesValue))
+            .VerifyDiagnostics(
+            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 15.0. Please use language version 'preview' or greater.
+            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "15.0", "preview").WithLocation(1, 1),
+            // warning CS9402: Feature flag 'updated-memory-safety-rules' is deprecated and will be removed in a future version. Use MSBuild property 'MemorySafetyRulesVersion=2' or compiler option '/memorysafetyrulesversion:2' instead.
+            Diagnostic(ErrorCode.WRN_DeprecatedFeatureFlag).WithArguments("updated-memory-safety-rules", "MemorySafetyRulesVersion=2", "/memorysafetyrulesversion:2").WithLocation(1, 1));
+
+        var expectedOptionVersion = updatedRules == true ? MemorySafetyRulesVersion.Version2 : MemorySafetyRulesVersion.Version1;
+        Assert.Equal(expectedOptionVersion, comp.Options.MemorySafetyRulesVersion);
+        Assert.Equal(MemorySafetyRulesVersion.Version2, comp.SourceModule.GetPublicSymbol().MemorySafetyRulesVersion);
+        Assert.Equal(updatedRules == true, comp.Options.UseUpdatedMemorySafetyRules);
+    }
+
+    [Theory, CombinatorialData]
+    public void RulesOption_FeatureFlag_SyntaxTreeUpdates(
+        bool updatedRules,
+        [CombinatorialValues(LanguageVersion.CSharp15, LanguageVersion.Preview)] LanguageVersion langVersion)
+    {
+        var options = TestOptions.ReleaseDll.WithUpdatedMemorySafetyRules(updatedRules);
+        var parseOptions = TestOptions.Regular.WithLanguageVersion(langVersion);
+        var comp = CreateCompilation("",
+            parseOptions: parseOptions.WithFeature(Feature.UpdatedMemorySafetyRules),
+            options: options);
+        var flaggedTree = comp.SyntaxTrees.Single();
+        var unflaggedTree = CSharpSyntaxTree.ParseText("", parseOptions);
+
+        var removed = comp.RemoveAllSyntaxTrees();
+        verify(removed, updatedRules);
+        verify(comp.RemoveSyntaxTrees(flaggedTree), updatedRules);
+        verify(comp.ReplaceSyntaxTree(flaggedTree, unflaggedTree), updatedRules);
+        verify(removed.AddSyntaxTrees(unflaggedTree), updatedRules);
+        verify(removed.AddSyntaxTrees(flaggedTree), expectedUpdatedRules: true);
+        verify(comp.WithOptions(options), expectedUpdatedRules: true);
+        verify(comp.Clone(), expectedUpdatedRules: true);
+        verify(comp, expectedUpdatedRules: true);
+
+        void verify(CSharpCompilation compilation, bool expectedUpdatedRules)
+        {
+            var expectedVersion = expectedUpdatedRules ? MemorySafetyRulesVersion.Version2 : MemorySafetyRulesVersion.Version1;
+            Assert.Equal(expectedVersion, compilation.SourceModule.GetPublicSymbol().MemorySafetyRulesVersion);
+            Assert.Same(options, compilation.Options);
+
+            var expectedDiagnostics = new List<DiagnosticDescription>();
+            if (expectedUpdatedRules && compilation.LanguageVersion != LanguageVersion.Preview)
+            {
+                expectedDiagnostics.Add(
+                    // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 15.0. Please use language version 'preview' or greater.
+                    Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", compilation.LanguageVersion.ToDisplayString(), "preview").WithLocation(1, 1));
+            }
+
+            if (compilation.HasFeature(Feature.UpdatedMemorySafetyRules))
+            {
+                expectedDiagnostics.Add(
+                    // warning CS9402: Feature flag 'updated-memory-safety-rules' is deprecated and will be removed in a future version. Use MSBuild property 'MemorySafetyRulesVersion=2' or compiler option '/memorysafetyrulesversion:2' instead.
+                    Diagnostic(ErrorCode.WRN_DeprecatedFeatureFlag).WithArguments("updated-memory-safety-rules", "MemorySafetyRulesVersion=2", "/memorysafetyrulesversion:2").WithLocation(1, 1));
+            }
+
+            compilation.VerifyDiagnostics([.. expectedDiagnostics]);
+        }
+    }
+
+    [Fact]
+    public void RulesOption_FeatureFlag_InvalidVersion()
+    {
+        var comp = CreateCompilation("",
+            parseOptions: TestOptions.RegularPreview.WithFeature(Feature.UpdatedMemorySafetyRules),
+            options: TestOptions.ReleaseDll.WithMemorySafetyRulesVersion((MemorySafetyRulesVersion)999))
+            .VerifyDiagnostics(
+            // error CS9400: Invalid 'MemorySafetyRulesVersion' value: '999'. Accepted values are: 1, 2
+            Diagnostic(ErrorCode.ERR_BadCompilationOptionValueAccepted).WithArguments("MemorySafetyRulesVersion", "999", "1, 2").WithLocation(1, 1),
+            // warning CS9402: Feature flag 'updated-memory-safety-rules' is deprecated and will be removed in a future version. Use MSBuild property 'MemorySafetyRulesVersion=2' or compiler option '/memorysafetyrulesversion:2' instead.
+            Diagnostic(ErrorCode.WRN_DeprecatedFeatureFlag).WithArguments("updated-memory-safety-rules", "MemorySafetyRulesVersion=2", "/memorysafetyrulesversion:2").WithLocation(1, 1));
+
+        Assert.Equal((MemorySafetyRulesVersion)999, comp.Options.MemorySafetyRulesVersion);
+        Assert.Equal(MemorySafetyRulesVersion.Version1, comp.SourceModule.GetPublicSymbol().MemorySafetyRulesVersion);
+        Assert.False(comp.Options.UseUpdatedMemorySafetyRules);
     }
 
     [Theory]
@@ -462,13 +625,30 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
     [InlineData(20)]
     public void RulesOption_Invalid(int value)
     {
-        var comp = CreateCompilation("",
-            options: TestOptions.ReleaseDll.WithMemorySafetyRulesVersion((MemorySafetyRulesVersion)value))
-            .VerifyDiagnostics(
-            Diagnostic(ErrorCode.ERR_BadCompilationOptionValueAccepted).WithArguments("MemorySafetyRulesVersion", value, $"{(int)MemorySafetyRulesVersion.Version1}, {(int)MemorySafetyRulesVersion.Version2}").WithLocation(1, 1));
+        var expectedDiagnostics = new[]
+        {
+            // error CS9400: Invalid 'MemorySafetyRulesVersion' value: '0'. Accepted values are: 1, 2
+            Diagnostic(ErrorCode.ERR_BadCompilationOptionValueAccepted).WithArguments("MemorySafetyRulesVersion", value, $"{(int)MemorySafetyRulesVersion.Version1}, {(int)MemorySafetyRulesVersion.Version2}").WithLocation(1, 1),
+        };
 
-        Assert.Equal((MemorySafetyRulesVersion)value, comp.Options.MemorySafetyRulesVersion);
-        Assert.False(comp.Options.UseUpdatedMemorySafetyRules);
+        verify(CreateCompilation("",
+            parseOptions: TestOptions.Regular15,
+            options: TestOptions.ReleaseDll.WithMemorySafetyRulesVersion((MemorySafetyRulesVersion)value))
+            .VerifyDiagnostics(expectedDiagnostics));
+        verify(CreateCompilation("",
+            parseOptions: TestOptions.RegularNext,
+            options: TestOptions.ReleaseDll.WithMemorySafetyRulesVersion((MemorySafetyRulesVersion)value))
+            .VerifyDiagnostics(expectedDiagnostics));
+        verify(CreateCompilation("",
+            parseOptions: TestOptions.RegularPreview,
+            options: TestOptions.ReleaseDll.WithMemorySafetyRulesVersion((MemorySafetyRulesVersion)value))
+            .VerifyDiagnostics(expectedDiagnostics));
+
+        void verify(Compilation comp)
+        {
+            Assert.Equal((MemorySafetyRulesVersion)value, ((CSharpCompilation)comp).Options.MemorySafetyRulesVersion);
+            Assert.False(((CSharpCompilation)comp).Options.UseUpdatedMemorySafetyRules);
+        }
     }
 
     [Fact]
@@ -1193,7 +1373,7 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
         CreateCompilation(source, options: TestOptions.ReleaseExe.WithAllowUnsafe(allowUnsafe)).VerifyEmitDiagnostics();
 
         CreateCompilation(source,
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.ReleaseExe.WithAllowUnsafe(allowUnsafe)).VerifyDiagnostics(expectedDiagnostics);
 
         CreateCompilation(source,
@@ -1207,11 +1387,11 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             options: TestOptions.ReleaseExe.WithAllowUnsafe(allowUnsafe).WithUpdatedMemorySafetyRules()).VerifyEmitDiagnostics();
 
         CreateCompilation(source,
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.ReleaseExe.WithAllowUnsafe(allowUnsafe).WithUpdatedMemorySafetyRules())
             .VerifyDiagnostics(
-            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 14.0. Please use language version 'preview' or greater.
-            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "14.0", "preview").WithLocation(1, 1),
+            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 15.0. Please use language version 'preview' or greater.
+            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "15.0", "preview").WithLocation(1, 1),
             // (1,1): error CS8652: The feature 'updated memory safety rules' is currently in Preview and *unsupported*. To use Preview features, use the 'preview' language version.
             // int* x = null;
             Diagnostic(ErrorCode.ERR_FeatureInPreview, "int*").WithArguments("updated memory safety rules").WithLocation(1, 1));
@@ -1232,11 +1412,11 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             options: TestOptions.ReleaseExe.WithUpdatedMemorySafetyRules()).VerifyEmitDiagnostics();
 
         CreateCompilation(source,
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.ReleaseExe.WithUpdatedMemorySafetyRules())
             .VerifyDiagnostics(
-            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 14.0. Please use language version 'preview' or greater.
-            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "14.0", "preview").WithLocation(1, 1),
+            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 15.0. Please use language version 'preview' or greater.
+            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "15.0", "preview").WithLocation(1, 1),
             // (1,9): error CS8652: The feature 'updated memory safety rules' is currently in Preview and *unsupported*. To use Preview features, use the 'preview' language version.
             // var x = GetPointer();
             Diagnostic(ErrorCode.ERR_FeatureInPreview, "GetPointer()").WithArguments("updated memory safety rules").WithLocation(1, 9),
@@ -1261,7 +1441,7 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             """;
 
         CreateCompilation(source,
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.UnsafeReleaseExe).VerifyDiagnostics(
             // (6,9): error CS0214: Pointers and fixed size buffers may only be used in an unsafe context
             //         int* p = null;
@@ -1280,11 +1460,11 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             options: TestOptions.UnsafeReleaseExe.WithUpdatedMemorySafetyRules()).VerifyEmitDiagnostics();
 
         CreateCompilation(source,
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.UnsafeReleaseExe.WithUpdatedMemorySafetyRules())
             .VerifyDiagnostics(
-            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 14.0. Please use language version 'preview' or greater.
-            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "14.0", "preview").WithLocation(1, 1),
+            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 15.0. Please use language version 'preview' or greater.
+            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "15.0", "preview").WithLocation(1, 1),
             // (6,9): error CS8652: The feature 'updated memory safety rules' is currently in Preview and *unsupported*. To use Preview features, use the 'preview' language version.
             //         int* p = null;
             Diagnostic(ErrorCode.ERR_FeatureInPreview, "int*").WithArguments("updated memory safety rules").WithLocation(6, 9));
@@ -1340,10 +1520,10 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             options: TestOptions.UnsafeReleaseExe.WithUpdatedMemorySafetyRules()).VerifyEmitDiagnostics();
 
         CreateCompilation(source,
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.UnsafeReleaseExe.WithUpdatedMemorySafetyRules()).VerifyEmitDiagnostics(
-            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 14.0. Please use language version 'preview' or greater.
-            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "14.0", "preview").WithLocation(1, 1));
+            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 15.0. Please use language version 'preview' or greater.
+            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "15.0", "preview").WithLocation(1, 1));
     }
 
     [Fact]
@@ -1371,7 +1551,7 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             options: TestOptions.ReleaseExe).VerifyEmitDiagnostics();
 
         CreateCompilation(source,
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.ReleaseExe).VerifyDiagnostics(expectedDiagnostics);
 
         CreateCompilation(source, options: TestOptions.ReleaseExe.WithUpdatedMemorySafetyRules()).VerifyEmitDiagnostics();
@@ -1381,11 +1561,11 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             options: TestOptions.ReleaseExe.WithUpdatedMemorySafetyRules()).VerifyEmitDiagnostics();
 
         CreateCompilation(source,
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.ReleaseExe.WithUpdatedMemorySafetyRules())
             .VerifyDiagnostics(
-            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 14.0. Please use language version 'preview' or greater.
-            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "14.0", "preview").WithLocation(1, 1),
+            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 15.0. Please use language version 'preview' or greater.
+            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "15.0", "preview").WithLocation(1, 1),
             // (1,11): error CS8652: The feature 'updated memory safety rules' is currently in Preview and *unsupported*. To use Preview features, use the 'preview' language version.
             // using X = int*;
             Diagnostic(ErrorCode.ERR_FeatureInPreview, "int*").WithArguments("updated memory safety rules").WithLocation(1, 11),
@@ -1426,10 +1606,822 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             options: TestOptions.UnsafeReleaseExe.WithUpdatedMemorySafetyRules()).VerifyEmitDiagnostics();
 
         CreateCompilation(source,
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.UnsafeReleaseExe.WithUpdatedMemorySafetyRules()).VerifyEmitDiagnostics(
-            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 14.0. Please use language version 'preview' or greater.
-            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "14.0", "preview").WithLocation(1, 1));
+            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 15.0. Please use language version 'preview' or greater.
+            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "15.0", "preview").WithLocation(1, 1));
+    }
+
+    [Theory, CombinatorialData]
+    public void Pointer_AddressOf_UnassignedLocal(bool updatedRules, bool allowUnsafe)
+    {
+        var source = """
+            int x;
+            _ = &x; // 1
+            x++;
+            _ = &x;
+            """;
+
+        var expectedDiagnostics = new[]
+        {
+            // (2,5): error CS9403: The operand of an address-of expression is not definitely assigned. Ensure the operand is assigned or use an unsafe context.
+            // _ = &x; // 1
+            Diagnostic(ErrorCode.ERR_UnsafeUnassignedAddressOf, "&x").WithLocation(2, 5),
+        };
+
+        var options = TestOptions.ReleaseExe.WithAllowUnsafe(allowUnsafe).WithUpdatedMemorySafetyRules(updatedRules);
+
+        CreateCompilation(source, options: options).VerifyDiagnostics(expectedDiagnostics);
+
+        CreateCompilation(source, parseOptions: TestOptions.RegularNext, options: options).VerifyDiagnostics(expectedDiagnostics);
+
+        CreateCompilation(source, parseOptions: TestOptions.Regular15, options: options)
+            .VerifyDiagnostics(updatedRules ?
+            [
+                // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 15.0. Please use language version 'preview' or greater.
+                Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "15.0", "preview").WithLocation(1, 1),
+                // (2,1): error CS8652: The feature 'updated memory safety rules' is currently in Preview and *unsupported*. To use Preview features, use the 'preview' language version.
+                // _ = &x; // 1
+                Diagnostic(ErrorCode.ERR_FeatureInPreview, "_ = &x").WithArguments("updated memory safety rules").WithLocation(2, 1),
+                // (2,5): error CS8652: The feature 'updated memory safety rules' is currently in Preview and *unsupported*. To use Preview features, use the 'preview' language version.
+                // _ = &x; // 1
+                Diagnostic(ErrorCode.ERR_FeatureInPreview, "&x").WithArguments("updated memory safety rules").WithLocation(2, 5),
+                // (4,1): error CS8652: The feature 'updated memory safety rules' is currently in Preview and *unsupported*. To use Preview features, use the 'preview' language version.
+                // _ = &x;
+                Diagnostic(ErrorCode.ERR_FeatureInPreview, "_ = &x").WithArguments("updated memory safety rules").WithLocation(4, 1),
+                // (4,5): error CS8652: The feature 'updated memory safety rules' is currently in Preview and *unsupported*. To use Preview features, use the 'preview' language version.
+                // _ = &x;
+                Diagnostic(ErrorCode.ERR_FeatureInPreview, "&x").WithArguments("updated memory safety rules").WithLocation(4, 5),
+            ] : [
+                // (2,1): error CS0214: Pointers and fixed size buffers may only be used in an unsafe context
+                // _ = &x; // 1
+                Diagnostic(ErrorCode.ERR_UnsafeNeeded, "_ = &x").WithLocation(2, 1),
+                // (2,5): error CS0214: Pointers and fixed size buffers may only be used in an unsafe context
+                // _ = &x; // 1
+                Diagnostic(ErrorCode.ERR_UnsafeNeeded, "&x").WithLocation(2, 5),
+                // (4,1): error CS0214: Pointers and fixed size buffers may only be used in an unsafe context
+                // _ = &x;
+                Diagnostic(ErrorCode.ERR_UnsafeNeeded, "_ = &x").WithLocation(4, 1),
+                // (4,5): error CS0214: Pointers and fixed size buffers may only be used in an unsafe context
+                // _ = &x;
+                Diagnostic(ErrorCode.ERR_UnsafeNeeded, "&x").WithLocation(4, 5),
+            ]);
+    }
+
+    [Theory, CombinatorialData]
+    public void Pointer_AddressOf_UnassignedLocal_UnsafeContext(bool updatedRules, bool allowUnsafe)
+    {
+        var source = """
+            unsafe
+            {
+                int x;
+                _ = &x;
+                x++;
+                _ = &x;
+            }
+            """;
+
+        var options = TestOptions.ReleaseExe.WithAllowUnsafe(allowUnsafe).WithUpdatedMemorySafetyRules(updatedRules);
+        DiagnosticDescription[] expectedDiagnostics = allowUnsafe ? [] :
+        [
+            // (1,1): error CS0227: Unsafe code may only appear if compiling with /unsafe
+            // unsafe
+            Diagnostic(ErrorCode.ERR_IllegalUnsafe, "unsafe").WithLocation(1, 1),
+        ];
+
+        CreateCompilation(source, options: options).VerifyEmitDiagnostics(expectedDiagnostics);
+        CreateCompilation(source, parseOptions: TestOptions.RegularNext, options: options).VerifyEmitDiagnostics(expectedDiagnostics);
+        CreateCompilation(source, parseOptions: TestOptions.Regular15, options: options).VerifyEmitDiagnostics(updatedRules ?
+        [
+            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 15.0. Please use language version 'preview' or greater.
+            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "15.0", "preview").WithLocation(1, 1),
+            .. expectedDiagnostics,
+        ] : expectedDiagnostics);
+    }
+
+    [Theory, CombinatorialData]
+    public void Pointer_AddressOf_AssignedLocal(bool updatedRules, bool allowUnsafe)
+    {
+        var source = """
+            int x = 1;
+            _ = &x;
+            x++;
+            """;
+
+        var options = TestOptions.ReleaseExe.WithAllowUnsafe(allowUnsafe).WithUpdatedMemorySafetyRules(updatedRules);
+        CreateCompilation(source, options: options).VerifyEmitDiagnostics();
+        CreateCompilation(source, parseOptions: TestOptions.RegularNext, options: options).VerifyEmitDiagnostics();
+        CreateCompilation(source, parseOptions: TestOptions.Regular15, options: options).VerifyDiagnostics(updatedRules ?
+        [
+            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 15.0. Please use language version 'preview' or greater.
+            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "15.0", "preview").WithLocation(1, 1),
+            // (2,1): error CS8652: The feature 'updated memory safety rules' is currently in Preview and *unsupported*. To use Preview features, use the 'preview' language version.
+            // _ = &x;
+            Diagnostic(ErrorCode.ERR_FeatureInPreview, "_ = &x").WithArguments("updated memory safety rules").WithLocation(2, 1),
+            // (2,5): error CS8652: The feature 'updated memory safety rules' is currently in Preview and *unsupported*. To use Preview features, use the 'preview' language version.
+            // _ = &x;
+            Diagnostic(ErrorCode.ERR_FeatureInPreview, "&x").WithArguments("updated memory safety rules").WithLocation(2, 5),
+        ] :
+        [
+            // (2,1): error CS0214: Pointers and fixed size buffers may only be used in an unsafe context
+            // _ = &x;
+            Diagnostic(ErrorCode.ERR_UnsafeNeeded, "_ = &x").WithLocation(2, 1),
+            // (2,5): error CS0214: Pointers and fixed size buffers may only be used in an unsafe context
+            // _ = &x;
+            Diagnostic(ErrorCode.ERR_UnsafeNeeded, "&x").WithLocation(2, 5),
+        ]);
+    }
+
+    [Theory, CombinatorialData]
+    public void Pointer_AddressOf_AssignedLocal_UnsafeContext(bool updatedRules, bool allowUnsafe)
+    {
+        var source = """
+            unsafe
+            {
+                int x = 1;
+                _ = &x;
+                x++;
+            }
+            """;
+
+        var options = TestOptions.ReleaseExe.WithAllowUnsafe(allowUnsafe).WithUpdatedMemorySafetyRules(updatedRules);
+        DiagnosticDescription[] expectedDiagnostics = allowUnsafe ? [] :
+        [
+            // (1,1): error CS0227: Unsafe code may only appear if compiling with /unsafe
+            // unsafe
+            Diagnostic(ErrorCode.ERR_IllegalUnsafe, "unsafe").WithLocation(1, 1),
+        ];
+
+        CreateCompilation(source, options: options).VerifyEmitDiagnostics(expectedDiagnostics);
+        CreateCompilation(source, parseOptions: TestOptions.RegularNext, options: options).VerifyEmitDiagnostics(expectedDiagnostics);
+        CreateCompilation(source, parseOptions: TestOptions.Regular15, options: options).VerifyEmitDiagnostics(updatedRules ?
+        [
+            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 15.0. Please use language version 'preview' or greater.
+            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "15.0", "preview").WithLocation(1, 1),
+            .. expectedDiagnostics,
+        ] : expectedDiagnostics);
+    }
+
+    [Theory, CombinatorialData]
+    public void Pointer_AddressOf_UnassignedStruct(bool updatedRules)
+    {
+        var source = """
+            S s;
+            s.X = 1;
+            _ = &s.X;
+            _ = &s.Y;
+            _ = &s;
+            S t;
+            _ = &t;
+            Empty empty;
+            _ = &empty;
+            Empty copy = empty;
+            _ = &copy;
+            S u;
+            unsafe
+            {
+                _ = &u.X;
+                _ = &u.Y;
+                _ = &u;
+            }
+            _ = &u;
+
+            struct S
+            {
+                public int X;
+                public int Y;
+            }
+            struct Empty;
+            """;
+
+        CreateCompilation(source,
+            options: TestOptions.UnsafeReleaseExe.WithUpdatedMemorySafetyRules(updatedRules))
+            .VerifyDiagnostics(
+            // (4,5): error CS9403: The operand of an address-of expression is not definitely assigned. Ensure the operand is assigned or use an unsafe context.
+            // _ = &s.Y;
+            Diagnostic(ErrorCode.ERR_UnsafeUnassignedAddressOf, "&s.Y").WithLocation(4, 5),
+            // (7,5): error CS9403: The operand of an address-of expression is not definitely assigned. Ensure the operand is assigned or use an unsafe context.
+            // _ = &t;
+            Diagnostic(ErrorCode.ERR_UnsafeUnassignedAddressOf, "&t").WithLocation(7, 5));
+    }
+
+    [Theory, CombinatorialData]
+    public void Pointer_AddressOf_UnassignedField_DiagnosticLocation(bool updatedRules)
+    {
+        var source = """
+            S Y;
+            _ = &Y.Y;
+
+            struct S
+            {
+                public int Y;
+            }
+            """;
+
+        CreateCompilation(source,
+            options: TestOptions.ReleaseExe.WithUpdatedMemorySafetyRules(updatedRules))
+            .VerifyDiagnostics(
+            // (2,5): error CS9403: The operand of an address-of expression is not definitely assigned. Ensure the operand is assigned or use an unsafe context.
+            // _ = &Y.Y;
+            Diagnostic(ErrorCode.ERR_UnsafeUnassignedAddressOf, "&Y.Y").WithLocation(2, 5));
+    }
+
+    [Theory, CombinatorialData]
+    public void Pointer_AddressOf_UnassignedImportedStruct(bool updatedRules, bool useCompilationReference)
+    {
+        var libSource = """
+            #pragma warning disable CS0169 // unreferenced field
+            public struct S
+            {
+                private string _field;
+            }
+            """;
+
+        var lib = CreateCompilation(libSource);
+        var libReference = useCompilationReference ? lib.ToMetadataReference() : lib.EmitToImageReference();
+
+        var source = """
+            #pragma warning disable CS8500 // address of managed type
+            S x;
+            _ = &x;
+            _ = &x;
+            S y = default;
+            _ = &y;
+            S z;
+            unsafe { _ = &z; }
+            _ = &z;
+            """;
+
+        CreateCompilation(source, references: [libReference],
+            options: TestOptions.UnsafeReleaseExe.WithUpdatedMemorySafetyRules(updatedRules))
+            .VerifyDiagnostics(
+            // (3,5): error CS9403: The operand of an address-of expression is not definitely assigned. Ensure the operand is assigned or use an unsafe context.
+            // _ = &x;
+            Diagnostic(ErrorCode.ERR_UnsafeUnassignedAddressOf, "&x").WithLocation(3, 5));
+
+        CreateCompilation(source, references: [libReference],
+            parseOptions: TestOptions.Regular15,
+            options: TestOptions.UnsafeReleaseExe)
+            .VerifyDiagnostics(
+            // (3,1): error CS0214: Pointers and fixed size buffers may only be used in an unsafe context
+            // _ = &x;
+            Diagnostic(ErrorCode.ERR_UnsafeNeeded, "_ = &x").WithLocation(3, 1),
+            // (3,5): error CS0214: Pointers and fixed size buffers may only be used in an unsafe context
+            // _ = &x;
+            Diagnostic(ErrorCode.ERR_UnsafeNeeded, "&x").WithLocation(3, 5),
+            // (4,1): error CS0214: Pointers and fixed size buffers may only be used in an unsafe context
+            // _ = &x;
+            Diagnostic(ErrorCode.ERR_UnsafeNeeded, "_ = &x").WithLocation(4, 1),
+            // (4,5): error CS0214: Pointers and fixed size buffers may only be used in an unsafe context
+            // _ = &x;
+            Diagnostic(ErrorCode.ERR_UnsafeNeeded, "&x").WithLocation(4, 5),
+            // (6,1): error CS0214: Pointers and fixed size buffers may only be used in an unsafe context
+            // _ = &y;
+            Diagnostic(ErrorCode.ERR_UnsafeNeeded, "_ = &y").WithLocation(6, 1),
+            // (6,5): error CS0214: Pointers and fixed size buffers may only be used in an unsafe context
+            // _ = &y;
+            Diagnostic(ErrorCode.ERR_UnsafeNeeded, "&y").WithLocation(6, 5),
+            // (9,1): error CS0214: Pointers and fixed size buffers may only be used in an unsafe context
+            // _ = &z;
+            Diagnostic(ErrorCode.ERR_UnsafeNeeded, "_ = &z").WithLocation(9, 1),
+            // (9,5): error CS0214: Pointers and fixed size buffers may only be used in an unsafe context
+            // _ = &z;
+            Diagnostic(ErrorCode.ERR_UnsafeNeeded, "&z").WithLocation(9, 5));
+    }
+
+    [Theory, CombinatorialData]
+    public void Pointer_AddressOf_ImportedEmptyStruct(bool updatedRules, bool useCompilationReference)
+    {
+        var lib = CreateCompilation("public struct S;");
+        var libReference = useCompilationReference ? lib.ToMetadataReference() : lib.EmitToImageReference();
+        var source = """
+            S x;
+            S copy = x;
+            _ = &copy;
+            S y;
+            unsafe { _ = &y; }
+            _ = &y;
+            class C
+            {
+                static void M(out S value)
+                {
+                    fixed (S* p = &value) { }
+                }
+            }
+            """;
+
+        CreateCompilation(source, references: [libReference],
+            options: TestOptions.UnsafeReleaseExe.WithUpdatedMemorySafetyRules(updatedRules))
+            .VerifyEmitDiagnostics();
+    }
+
+    [Theory, CombinatorialData]
+    public void Pointer_AddressOf_UnassignedImportedStruct_OldLanguageVersion(bool useCompilationReference)
+    {
+        var libSource = """
+            #pragma warning disable CS0169 // unreferenced field
+            public struct S
+            {
+                private string _field;
+            }
+            """;
+
+        var lib = CreateCompilation(libSource);
+        var libReference = useCompilationReference ? lib.ToMetadataReference() : lib.EmitToImageReference();
+
+        var source = """
+            #pragma warning disable CS8500 // address of managed type
+            S x;
+            _ = &x;
+            """;
+
+        CreateCompilation(source, references: [libReference],
+            parseOptions: TestOptions.Regular15,
+            options: TestOptions.ReleaseExe.WithUpdatedMemorySafetyRules())
+            .VerifyDiagnostics(
+            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 15.0. Please use language version 'preview' or greater.
+            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "15.0", "preview").WithLocation(1, 1),
+            // (3,1): error CS8652: The feature 'updated memory safety rules' is currently in Preview and *unsupported*. To use Preview features, use the 'preview' language version.
+            // _ = &x;
+            Diagnostic(ErrorCode.ERR_FeatureInPreview, "_ = &x").WithArguments("updated memory safety rules").WithLocation(3, 1),
+            // (3,5): error CS8652: The feature 'updated memory safety rules' is currently in Preview and *unsupported*. To use Preview features, use the 'preview' language version.
+            // _ = &x;
+            Diagnostic(ErrorCode.ERR_FeatureInPreview, "&x").WithArguments("updated memory safety rules").WithLocation(3, 5));
+    }
+
+    [Theory, CombinatorialData]
+    public void Pointer_AddressOf_UnassignedOutParameter(bool updatedRules)
+    {
+        var source = """
+            class C
+            {
+                static void M(out int value)
+                {
+                    fixed (int* p = &value) { }
+                    value++;
+                    fixed (int* p = &value) { }
+                }
+                static void SkipInit<T>(out T value) where T : unmanaged
+                {
+                    fixed (void* p = &value) { }
+                }
+            }
+            """;
+
+        CreateCompilation(source,
+            options: TestOptions.ReleaseDll.WithUpdatedMemorySafetyRules(updatedRules))
+            .VerifyDiagnostics(
+            // (5,25): error CS9403: The operand of an address-of expression is not definitely assigned. Ensure the operand is assigned or use an unsafe context.
+            //         fixed (int* p = &value) { }
+            Diagnostic(ErrorCode.ERR_UnsafeUnassignedAddressOf, "&value").WithLocation(5, 25),
+            // (11,26): error CS9403: The operand of an address-of expression is not definitely assigned. Ensure the operand is assigned or use an unsafe context.
+            //         fixed (void* p = &value) { }
+            Diagnostic(ErrorCode.ERR_UnsafeUnassignedAddressOf, "&value").WithLocation(11, 26));
+    }
+
+    [Theory, CombinatorialData]
+    public void Pointer_AddressOf_UnassignedOutParameter_UnsafeContext(bool updatedRules)
+    {
+        var source = """
+            class C
+            {
+                static void M(out int value)
+                {
+                    unsafe
+                    {
+                        fixed (int* p = &value) { }
+                    }
+                    value++;
+                    fixed (int* p = &value) { }
+                }
+                static void SkipInit<T>(out T value) where T : unmanaged
+                {
+                    unsafe
+                    {
+                        fixed (void* p = &value) { }
+                    }
+                }
+            }
+            """;
+
+        CreateCompilation(source,
+            options: TestOptions.UnsafeReleaseDll.WithUpdatedMemorySafetyRules(updatedRules))
+            .VerifyEmitDiagnostics();
+    }
+
+    [Theory, CombinatorialData]
+    public void Pointer_AddressOf_ControlFlow(bool updatedRules)
+    {
+        var source = """
+            class C
+            {
+                static void M(bool b)
+                {
+                    int x;
+                    if (b)
+                        x = 1;
+                    else
+                        x = 2;
+                    _ = &x;
+                    int y;
+                    if (b)
+                        y = 1;
+                    _ = &y;
+                    y++;
+                    int w;
+                    if (b)
+                        w = 1;
+                    unsafe { _ = &w; }
+                    w++;
+                    return;
+            #pragma warning disable CS0162 // unreachable code
+                    int z;
+                    _ = &z;
+                }
+            }
+            """;
+
+        CreateCompilation(source,
+            options: TestOptions.UnsafeReleaseDll.WithUpdatedMemorySafetyRules(updatedRules))
+            .VerifyDiagnostics(
+            // (14,13): error CS9403: The operand of an address-of expression is not definitely assigned. Ensure the operand is assigned or use an unsafe context.
+            //         _ = &y;
+            Diagnostic(ErrorCode.ERR_UnsafeUnassignedAddressOf, "&y").WithLocation(14, 13));
+    }
+
+    [Theory, CombinatorialData]
+    public void Pointer_AddressOf_InlineArrayOperandEvaluation(bool updatedRules)
+    {
+        var source = """
+            class C
+            {
+                static void M()
+                {
+                    Buffer b;
+                    _ = &b[0];
+                    Buffer c;
+                    _ = &c[Initialize(out c)];
+                    _ = &c[0];
+                    unsafe
+                    {
+                        Buffer d;
+                        _ = &d[0];
+                        Buffer e;
+                        _ = &e[Initialize(out e)];
+                        _ = &e[0];
+                    }
+                }
+                static int Initialize(out Buffer b)
+                {
+                    b = default;
+                    return 0;
+                }
+            }
+            [System.Runtime.CompilerServices.InlineArray(2)]
+            struct Buffer
+            {
+                private int _element;
+            }
+            """;
+
+        CreateCompilation(source,
+            targetFramework: TargetFramework.Net100,
+            options: TestOptions.UnsafeReleaseDll.WithUpdatedMemorySafetyRules(updatedRules))
+            .VerifyDiagnostics(
+            // (6,13): error CS9403: The operand of an address-of expression is not definitely assigned. Ensure the operand is assigned or use an unsafe context.
+            //         _ = &b[0];
+            Diagnostic(ErrorCode.ERR_UnsafeUnassignedAddressOf, "&b[0]").WithLocation(6, 13));
+    }
+
+    [Theory, CombinatorialData]
+    public void Pointer_AddressOf_UnassignedManagedLocal(bool updatedRules)
+    {
+        var source = """
+            string s;
+            _ = &s;
+            """;
+
+        CreateCompilation(source,
+            options: TestOptions.ReleaseExe.WithUpdatedMemorySafetyRules(updatedRules))
+            .VerifyDiagnostics(
+            // (2,5): error CS9403: The operand of an address-of expression is not definitely assigned. Ensure the operand is assigned or use an unsafe context.
+            // _ = &s;
+            Diagnostic(ErrorCode.ERR_UnsafeUnassignedAddressOf, "&s").WithLocation(2, 5));
+    }
+
+    [Theory, CombinatorialData]
+    public void Pointer_AddressOf_UnsafeModifier(bool updatedRules)
+    {
+        var source = """
+            class C
+            {
+                unsafe static void M()
+                {
+                    int x;
+                    _ = &x;
+                    x++;
+                }
+            }
+            """;
+
+        var comp = CreateCompilation(source,
+            options: TestOptions.UnsafeReleaseDll.WithUpdatedMemorySafetyRules(updatedRules));
+
+        if (updatedRules)
+        {
+            comp.VerifyDiagnostics(
+                // (6,13): error CS9403: The operand of an address-of expression is not definitely assigned. Ensure the operand is assigned or use an unsafe context.
+                //         _ = &x;
+                Diagnostic(ErrorCode.ERR_UnsafeUnassignedAddressOf, "&x").WithLocation(6, 13));
+        }
+        else
+        {
+            comp.VerifyEmitDiagnostics();
+        }
+    }
+
+    [Theory, CombinatorialData]
+    public void Pointer_AddressOf_Unassigned_UnsafeContext(bool updatedRules)
+    {
+        var source = """
+            class C
+            {
+                static void M(out int value)
+                {
+                    int x;
+                    unsafe
+                    {
+                        _ = &x;
+                        fixed (int* p = &value) { }
+                    }
+                    x++;
+                    value++;
+                    _ = &x;
+                    fixed (int* p = &value) { }
+                }
+            }
+            """;
+
+        var options = TestOptions.UnsafeReleaseDll.WithUpdatedMemorySafetyRules(updatedRules);
+
+        CreateCompilation(source, options: options).VerifyEmitDiagnostics();
+
+        CreateCompilation(source, parseOptions: TestOptions.RegularNext, options: options).VerifyEmitDiagnostics();
+
+        CreateCompilation(source, parseOptions: TestOptions.Regular15, options: options)
+            .VerifyDiagnostics(updatedRules ?
+            [
+                // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 15.0. Please use language version 'preview' or greater.
+                Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "15.0", "preview").WithLocation(1, 1),
+                // (13,9): error CS8652: The feature 'updated memory safety rules' is currently in Preview and *unsupported*. To use Preview features, use the 'preview' language version.
+                //         _ = &x;
+                Diagnostic(ErrorCode.ERR_FeatureInPreview, "_ = &x").WithArguments("updated memory safety rules").WithLocation(13, 9),
+                // (13,13): error CS8652: The feature 'updated memory safety rules' is currently in Preview and *unsupported*. To use Preview features, use the 'preview' language version.
+                //         _ = &x;
+                Diagnostic(ErrorCode.ERR_FeatureInPreview, "&x").WithArguments("updated memory safety rules").WithLocation(13, 13),
+                // (14,9): error CS8652: The feature 'updated memory safety rules' is currently in Preview and *unsupported*. To use Preview features, use the 'preview' language version.
+                //         fixed (int* p = &value) { }
+                Diagnostic(ErrorCode.ERR_FeatureInPreview, "fixed (int* p = &value) { }").WithArguments("updated memory safety rules").WithLocation(14, 9),
+                // (14,16): error CS8652: The feature 'updated memory safety rules' is currently in Preview and *unsupported*. To use Preview features, use the 'preview' language version.
+                //         fixed (int* p = &value) { }
+                Diagnostic(ErrorCode.ERR_FeatureInPreview, "int*").WithArguments("updated memory safety rules").WithLocation(14, 16),
+                // (14,25): error CS8652: The feature 'updated memory safety rules' is currently in Preview and *unsupported*. To use Preview features, use the 'preview' language version.
+                //         fixed (int* p = &value) { }
+                Diagnostic(ErrorCode.ERR_FeatureInPreview, "&value").WithArguments("updated memory safety rules").WithLocation(14, 25),
+            ] : [
+                // (13,9): error CS0214: Pointers and fixed size buffers may only be used in an unsafe context
+                //         _ = &x;
+                Diagnostic(ErrorCode.ERR_UnsafeNeeded, "_ = &x").WithLocation(13, 9),
+                // (13,13): error CS0214: Pointers and fixed size buffers may only be used in an unsafe context
+                //         _ = &x;
+                Diagnostic(ErrorCode.ERR_UnsafeNeeded, "&x").WithLocation(13, 13),
+                // (14,9): error CS0214: Pointers and fixed size buffers may only be used in an unsafe context
+                //         fixed (int* p = &value) { }
+                Diagnostic(ErrorCode.ERR_UnsafeNeeded, "fixed (int* p = &value) { }").WithLocation(14, 9),
+                // (14,16): error CS0214: Pointers and fixed size buffers may only be used in an unsafe context
+                //         fixed (int* p = &value) { }
+                Diagnostic(ErrorCode.ERR_UnsafeNeeded, "int*").WithLocation(14, 16),
+                // (14,25): error CS0214: Pointers and fixed size buffers may only be used in an unsafe context
+                //         fixed (int* p = &value) { }
+                Diagnostic(ErrorCode.ERR_UnsafeNeeded, "&value").WithLocation(14, 25),
+            ]);
+    }
+
+    [Theory, CombinatorialData]
+    public void Pointer_AddressOf_DataFlow(bool updatedRules, bool assigned, bool unsafeContext)
+    {
+        var source = $$"""
+            class C
+            {
+                static void M()
+                {
+                    int x{{(assigned ? " = 1" : "")}};
+                    {{(unsafeContext ? "unsafe { _ = &x; }" : "_ = &x;")}}
+                    x++;
+                }
+            }
+            """;
+
+        var comp = CreateCompilation(source,
+            options: TestOptions.UnsafeReleaseDll.WithUpdatedMemorySafetyRules(updatedRules));
+        if (assigned || unsafeContext)
+        {
+            comp.VerifyEmitDiagnostics();
+        }
+        else
+        {
+            comp.VerifyDiagnostics(
+                // (6,13): error CS9403: The operand of an address-of expression is not definitely assigned. Ensure the operand is assigned or use an unsafe context.
+                //         _ = &x;
+                Diagnostic(ErrorCode.ERR_UnsafeUnassignedAddressOf, "&x").WithLocation(6, 13));
+        }
+
+        var tree = comp.SyntaxTrees.Single();
+        var addressOf = tree.GetRoot().DescendantNodes().OfType<PrefixUnaryExpressionSyntax>().Single();
+        var flow = comp.GetSemanticModel(tree).AnalyzeDataFlow(addressOf)!;
+        Assert.True(flow.Succeeded);
+        AssertEx.Equal(assigned ? ["x"] : [], flow.DataFlowsIn.Select(s => s.Name));
+        AssertEx.Equal(assigned ? ["x"] : [], flow.ReadInside.Select(s => s.Name));
+        AssertEx.Equal(assigned ? ["x"] : [], flow.DefinitelyAssignedOnEntry.Select(s => s.Name));
+        AssertEx.Equal(["x"], flow.DefinitelyAssignedOnExit.Select(s => s.Name));
+        AssertEx.Equal(["x"], flow.AlwaysAssigned.Select(s => s.Name));
+        AssertEx.Equal(["x"], flow.WrittenInside.Select(s => s.Name));
+        AssertEx.Equal(["x"], flow.UnsafeAddressTaken.Select(s => s.Name));
+    }
+
+    [Theory, CombinatorialData, WorkItem("https://github.com/dotnet/roslyn/issues/86179")]
+    public void Pointer_AddressOf_CapturedInlineArray_Assigned(bool updatedRules)
+    {
+        var source = """
+            class C
+            {
+                static void M()
+                {
+                    Buffer b = default;
+                    void F() { _ = &b[0]; }
+                    F();
+                }
+            }
+            [System.Runtime.CompilerServices.InlineArray(2)]
+            struct Buffer
+            {
+                private int _element;
+            }
+            """;
+
+        CreateCompilation(source,
+            targetFramework: TargetFramework.Net100,
+            options: TestOptions.ReleaseDll.WithUpdatedMemorySafetyRules(updatedRules))
+            .VerifyEmitDiagnostics(
+            // (6,24): error CS1686: Local 'b' or its members cannot have their address taken and be used inside an anonymous method or lambda expression
+            //         void F() { _ = &b[0]; }
+            Diagnostic(ErrorCode.ERR_LocalCantBeFixedAndHoisted, "&b[0]").WithArguments("b").WithLocation(6, 24),
+            // (6,24): error CS9403: The operand of an address-of expression is not definitely assigned. Ensure the operand is assigned or use an unsafe context.
+            //         void F() { _ = &b[0]; }
+            Diagnostic(ErrorCode.ERR_UnsafeUnassignedAddressOf, "&b[0]").WithLocation(6, 24));
+    }
+
+    [Theory, CombinatorialData]
+    public void Pointer_AddressOf_IndependentSuppression(bool updatedRules)
+    {
+        var source = """
+            class C
+            {
+                static void M(bool b)
+                {
+                    int x;
+                    _ = x;
+                    if (b) _ = &x;
+                    _ = &x;
+                    int y;
+                    if (b) _ = &y;
+                    _ = y;
+                    _ = &y;
+                }
+            }
+            """;
+
+        CreateCompilation(source,
+            options: TestOptions.ReleaseDll.WithUpdatedMemorySafetyRules(updatedRules))
+            .VerifyEmitDiagnostics(
+            // (6,13): error CS0165: Use of unassigned local variable 'x'
+            //         _ = x;
+            Diagnostic(ErrorCode.ERR_UseDefViolation, "x").WithArguments("x").WithLocation(6, 13),
+            // (7,20): error CS9403: The operand of an address-of expression is not definitely assigned. Ensure the operand is assigned or use an unsafe context.
+            //         if (b) _ = &x;
+            Diagnostic(ErrorCode.ERR_UnsafeUnassignedAddressOf, "&x").WithLocation(7, 20),
+            // (10,20): error CS9403: The operand of an address-of expression is not definitely assigned. Ensure the operand is assigned or use an unsafe context.
+            //         if (b) _ = &y;
+            Diagnostic(ErrorCode.ERR_UnsafeUnassignedAddressOf, "&y").WithLocation(10, 20),
+            // (11,13): error CS0165: Use of unassigned local variable 'y'
+            //         _ = y;
+            Diagnostic(ErrorCode.ERR_UseDefViolation, "y").WithArguments("y").WithLocation(11, 13));
+    }
+
+    [Theory, CombinatorialData]
+    public void Pointer_AddressOf_LocalInlineArrayInLocalFunction(bool updatedRules)
+    {
+        var source = """
+            class C
+            {
+                static void M()
+                {
+                    void F()
+                    {
+                        Buffer b;
+                        _ = &b[0];
+                    }
+                    F();
+                }
+            }
+            [System.Runtime.CompilerServices.InlineArray(2)]
+            struct Buffer
+            {
+                private int _element;
+            }
+            """;
+
+        CreateCompilation(source,
+            targetFramework: TargetFramework.Net100,
+            options: TestOptions.ReleaseDll.WithUpdatedMemorySafetyRules(updatedRules))
+            .VerifyDiagnostics(
+            // (8,17): error CS9403: The operand of an address-of expression is not definitely assigned. Ensure the operand is assigned or use an unsafe context.
+            //             _ = &b[0];
+            Diagnostic(ErrorCode.ERR_UnsafeUnassignedAddressOf, "&b[0]").WithLocation(8, 17));
+    }
+
+    [Theory, CombinatorialData]
+    public void Pointer_AddressOf_AfterAwait(bool updatedRules, bool release)
+    {
+        var source = """
+            class C
+            {
+                static async System.Threading.Tasks.Task<int> M()
+                {
+                    int x = 1;
+                    await System.Threading.Tasks.Task.Yield();
+                    _ = &x;
+                    return x;
+                }
+            }
+            """;
+
+        CreateCompilation(source,
+            options: (release ? TestOptions.ReleaseDll : TestOptions.DebugDll).WithUpdatedMemorySafetyRules(updatedRules))
+            .VerifyEmitDiagnostics(
+            // (7,14): warning CS9123: The '&' operator should not be used on parameters or local variables in async methods.
+            //         _ = &x;
+            Diagnostic(ErrorCode.WRN_AddressOfInAsync, "x").WithLocation(7, 14));
+    }
+
+    [Theory, CombinatorialData]
+    public void Pointer_AddressOf_UnsafeExpression(bool updatedRules)
+    {
+        var source = """
+            int x;
+            _ = unsafe(&x);
+            x++;
+            _ = &x;
+            S s;
+            _ = unsafe(&s.X);
+            _ = &s.X;
+
+            struct S
+            {
+                public int X;
+            }
+            """;
+
+        CreateCompilation(source,
+            options: TestOptions.UnsafeReleaseExe.WithUpdatedMemorySafetyRules(updatedRules))
+            .VerifyEmitDiagnostics();
+    }
+
+    [Fact]
+    public void Pointer_AddressOf_LegacyUnsafeContext()
+    {
+        var source = """
+            unsafe class C
+            {
+                static void M(out int value)
+                {
+                    int x;
+                    _ = &x;
+                    x++;
+                    fixed (int* p = &value) { }
+                    value++;
+                }
+            }
+            """;
+
+        CreateCompilation(source, parseOptions: TestOptions.Regular15, options: TestOptions.UnsafeReleaseDll)
+            .VerifyEmitDiagnostics();
+
+        CreateCompilation(source, parseOptions: TestOptions.RegularNext, options: TestOptions.UnsafeReleaseDll)
+            .VerifyEmitDiagnostics();
+
+        CreateCompilation(source, options: TestOptions.UnsafeReleaseDll)
+            .VerifyEmitDiagnostics();
     }
 
     [Theory, CombinatorialData]
@@ -1441,7 +2433,7 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             """;
 
         CreateCompilation(source,
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.ReleaseExe.WithAllowUnsafe(allowUnsafe))
             .VerifyDiagnostics(
             // (1,1): error CS0214: Pointers and fixed size buffers may only be used in an unsafe context
@@ -1476,11 +2468,11 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             .VerifyDiagnostics(expectedDiagnostics);
 
         CreateCompilation(source,
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.ReleaseExe.WithAllowUnsafe(allowUnsafe).WithUpdatedMemorySafetyRules())
             .VerifyDiagnostics(
-            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 14.0. Please use language version 'preview' or greater.
-            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "14.0", "preview").WithLocation(1, 1),
+            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 15.0. Please use language version 'preview' or greater.
+            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "15.0", "preview").WithLocation(1, 1),
             // (1,1): error CS8652: The feature 'updated memory safety rules' is currently in Preview and *unsupported*. To use Preview features, use the 'preview' language version.
             // int* x = null;
             Diagnostic(ErrorCode.ERR_FeatureInPreview, "int*").WithArguments("updated memory safety rules").WithLocation(1, 1),
@@ -1509,7 +2501,7 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             """;
 
         CreateCompilation(source,
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.UnsafeReleaseExe)
             .VerifyDiagnostics(
             // (6,9): error CS0214: Pointers and fixed size buffers may only be used in an unsafe context
@@ -1543,11 +2535,11 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             .VerifyDiagnostics(expectedDiagnostics);
 
         CreateCompilation(source,
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.UnsafeReleaseExe.WithUpdatedMemorySafetyRules())
             .VerifyDiagnostics(
-            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 14.0. Please use language version 'preview' or greater.
-            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "14.0", "preview").WithLocation(1, 1),
+            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 15.0. Please use language version 'preview' or greater.
+            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "15.0", "preview").WithLocation(1, 1),
             // (6,9): error CS8652: The feature 'updated memory safety rules' is currently in Preview and *unsupported*. To use Preview features, use the 'preview' language version.
             //         int* p = null;
             Diagnostic(ErrorCode.ERR_FeatureInPreview, "int*").WithArguments("updated memory safety rules").WithLocation(6, 9),
@@ -1608,11 +2600,11 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             .VerifyDiagnostics(expectedDiagnostics);
 
         CreateCompilation(source,
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.ReleaseExe.WithUpdatedMemorySafetyRules())
             .VerifyDiagnostics([
-                // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 14.0. Please use language version 'preview' or greater.
-                Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "14.0", "preview").WithLocation(1, 1),
+                // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 15.0. Please use language version 'preview' or greater.
+                Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "15.0", "preview").WithLocation(1, 1),
                 .. expectedDiagnostics,
             ]);
     }
@@ -1632,11 +2624,11 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             options: TestOptions.UnsafeReleaseExe.WithUpdatedMemorySafetyRules()).VerifyEmitDiagnostics();
 
         CreateCompilation(source,
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.UnsafeReleaseExe.WithUpdatedMemorySafetyRules())
             .VerifyDiagnostics(
-            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 14.0. Please use language version 'preview' or greater.
-            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "14.0", "preview").WithLocation(1, 1),
+            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 15.0. Please use language version 'preview' or greater.
+            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "15.0", "preview").WithLocation(1, 1),
             // (1,1): error CS8652: The feature 'updated memory safety rules' is currently in Preview and *unsupported*. To use Preview features, use the 'preview' language version.
             // int* x = null;
             Diagnostic(ErrorCode.ERR_FeatureInPreview, "int*").WithArguments("updated memory safety rules").WithLocation(1, 1));
@@ -1651,7 +2643,7 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             """;
 
         CreateCompilation(source,
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.ReleaseExe)
             .VerifyDiagnostics(
             // (1,1): error CS0214: Pointers and fixed size buffers may only be used in an unsafe context
@@ -1685,11 +2677,11 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             .VerifyDiagnostics(expectedDiagnostics);
 
         CreateCompilation(source,
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.ReleaseExe.WithUpdatedMemorySafetyRules())
             .VerifyDiagnostics(
-            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 14.0. Please use language version 'preview' or greater.
-            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "14.0", "preview").WithLocation(1, 1),
+            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 15.0. Please use language version 'preview' or greater.
+            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "15.0", "preview").WithLocation(1, 1),
             // (1,1): error CS8652: The feature 'updated memory safety rules' is currently in Preview and *unsupported*. To use Preview features, use the 'preview' language version.
             // int* x = null;
             Diagnostic(ErrorCode.ERR_FeatureInPreview, "int*").WithArguments("updated memory safety rules").WithLocation(1, 1),
@@ -1726,11 +2718,11 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             .VerifyDiagnostics(expectedDiagnostics);
 
         CreateCompilation(source,
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.ReleaseExe.WithUpdatedMemorySafetyRules())
             .VerifyDiagnostics([
-                // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 14.0. Please use language version 'preview' or greater.
-                Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "14.0", "preview").WithLocation(1, 1),
+                // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 15.0. Please use language version 'preview' or greater.
+                Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "15.0", "preview").WithLocation(1, 1),
                 .. expectedDiagnostics,
             ]);
     }
@@ -1750,11 +2742,11 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             options: TestOptions.UnsafeReleaseExe.WithUpdatedMemorySafetyRules()).VerifyEmitDiagnostics();
 
         CreateCompilation(source,
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.UnsafeReleaseExe.WithUpdatedMemorySafetyRules())
             .VerifyDiagnostics(
-            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 14.0. Please use language version 'preview' or greater.
-            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "14.0", "preview").WithLocation(1, 1),
+            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 15.0. Please use language version 'preview' or greater.
+            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "15.0", "preview").WithLocation(1, 1),
             // (1,1): error CS8652: The feature 'updated memory safety rules' is currently in Preview and *unsupported*. To use Preview features, use the 'preview' language version.
             // int* x = null;
             Diagnostic(ErrorCode.ERR_FeatureInPreview, "int*").WithArguments("updated memory safety rules").WithLocation(1, 1));
@@ -1769,7 +2761,7 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             """;
 
         CreateCompilation(source,
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.ReleaseExe)
             .VerifyDiagnostics(
             // (1,1): error CS0214: Pointers and fixed size buffers may only be used in an unsafe context
@@ -1803,11 +2795,11 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             .VerifyDiagnostics(expectedDiagnostics);
 
         CreateCompilation(source,
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.UnsafeReleaseExe.WithUpdatedMemorySafetyRules())
             .VerifyDiagnostics(
-            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 14.0. Please use language version 'preview' or greater.
-            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "14.0", "preview").WithLocation(1, 1),
+            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 15.0. Please use language version 'preview' or greater.
+            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "15.0", "preview").WithLocation(1, 1),
             // (1,1): error CS8652: The feature 'updated memory safety rules' is currently in Preview and *unsupported*. To use Preview features, use the 'preview' language version.
             // int* x = null;
             Diagnostic(ErrorCode.ERR_FeatureInPreview, "int*").WithArguments("updated memory safety rules").WithLocation(1, 1),
@@ -1834,11 +2826,11 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             options: TestOptions.UnsafeReleaseExe.WithUpdatedMemorySafetyRules()).VerifyEmitDiagnostics();
 
         CreateCompilation(source,
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.UnsafeReleaseExe.WithUpdatedMemorySafetyRules())
             .VerifyDiagnostics(
-            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 14.0. Please use language version 'preview' or greater.
-            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "14.0", "preview").WithLocation(1, 1),
+            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 15.0. Please use language version 'preview' or greater.
+            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "15.0", "preview").WithLocation(1, 1),
             // (1,1): error CS8652: The feature 'updated memory safety rules' is currently in Preview and *unsupported*. To use Preview features, use the 'preview' language version.
             // int* x = null;
             Diagnostic(ErrorCode.ERR_FeatureInPreview, "int*").WithArguments("updated memory safety rules").WithLocation(1, 1));
@@ -1854,7 +2846,7 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             """;
 
         CreateCompilation(source,
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.ReleaseExe)
             .VerifyDiagnostics(
             // (1,1): error CS0214: Pointers and fixed size buffers may only be used in an unsafe context
@@ -1894,11 +2886,11 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             .VerifyDiagnostics(expectedDiagnostics);
 
         CreateCompilation(source,
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.UnsafeReleaseExe.WithUpdatedMemorySafetyRules())
             .VerifyDiagnostics(
-            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 14.0. Please use language version 'preview' or greater.
-            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "14.0", "preview").WithLocation(1, 1),
+            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 15.0. Please use language version 'preview' or greater.
+            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "15.0", "preview").WithLocation(1, 1),
             // (1,1): error CS8652: The feature 'updated memory safety rules' is currently in Preview and *unsupported*. To use Preview features, use the 'preview' language version.
             // int* x = null;
             Diagnostic(ErrorCode.ERR_FeatureInPreview, "int*").WithArguments("updated memory safety rules").WithLocation(1, 1),
@@ -1926,7 +2918,7 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             """;
 
         CreateCompilation(source,
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.ReleaseExe)
             .VerifyDiagnostics(
             // (1,1): error CS0214: Pointers and fixed size buffers may only be used in an unsafe context
@@ -1972,11 +2964,11 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             .VerifyDiagnostics(expectedDiagnostics);
 
         CreateCompilation(source,
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.UnsafeReleaseExe.WithUpdatedMemorySafetyRules())
             .VerifyDiagnostics(
-            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 14.0. Please use language version 'preview' or greater.
-            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "14.0", "preview").WithLocation(1, 1),
+            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 15.0. Please use language version 'preview' or greater.
+            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "15.0", "preview").WithLocation(1, 1),
             // (1,1): error CS8652: The feature 'updated memory safety rules' is currently in Preview and *unsupported*. To use Preview features, use the 'preview' language version.
             // int* x = null;
             Diagnostic(ErrorCode.ERR_FeatureInPreview, "int*").WithArguments("updated memory safety rules").WithLocation(1, 1),
@@ -2004,7 +2996,7 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             """;
 
         CreateCompilation(source,
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.ReleaseExe)
             .VerifyDiagnostics(
             // (1,1): error CS0214: Pointers and fixed size buffers may only be used in an unsafe context
@@ -2042,11 +3034,11 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             options: TestOptions.ReleaseExe.WithUpdatedMemorySafetyRules()).VerifyEmitDiagnostics();
 
         CreateCompilation(source,
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.UnsafeReleaseExe.WithUpdatedMemorySafetyRules())
             .VerifyDiagnostics(
-            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 14.0. Please use language version 'preview' or greater.
-            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "14.0", "preview").WithLocation(1, 1),
+            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 15.0. Please use language version 'preview' or greater.
+            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "15.0", "preview").WithLocation(1, 1),
             // (1,1): error CS8652: The feature 'updated memory safety rules' is currently in Preview and *unsupported*. To use Preview features, use the 'preview' language version.
             // int*[] x = [];
             Diagnostic(ErrorCode.ERR_FeatureInPreview, "int*").WithArguments("updated memory safety rules").WithLocation(1, 1),
@@ -2080,7 +3072,7 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             """;
 
         CreateCompilation(source,
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.ReleaseExe)
             .VerifyDiagnostics(
             // (1,1): error CS0214: Pointers and fixed size buffers may only be used in an unsafe context
@@ -2126,11 +3118,11 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             .VerifyDiagnostics(expectedDiagnostics);
 
         CreateCompilation(source,
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.UnsafeReleaseExe.WithUpdatedMemorySafetyRules())
             .VerifyDiagnostics(
-            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 14.0. Please use language version 'preview' or greater.
-            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "14.0", "preview").WithLocation(1, 1),
+            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 15.0. Please use language version 'preview' or greater.
+            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "15.0", "preview").WithLocation(1, 1),
             // (1,1): error CS8652: The feature 'updated memory safety rules' is currently in Preview and *unsupported*. To use Preview features, use the 'preview' language version.
             // delegate*<void> x = null;
             Diagnostic(ErrorCode.ERR_FeatureInPreview, "delegate*").WithArguments("updated memory safety rules").WithLocation(1, 1),
@@ -2167,11 +3159,11 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             options: TestOptions.UnsafeReleaseExe.WithUpdatedMemorySafetyRules()).VerifyEmitDiagnostics();
 
         CreateCompilation(source,
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.UnsafeReleaseExe.WithUpdatedMemorySafetyRules())
             .VerifyDiagnostics(
-            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 14.0. Please use language version 'preview' or greater.
-            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "14.0", "preview").WithLocation(1, 1),
+            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 15.0. Please use language version 'preview' or greater.
+            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "15.0", "preview").WithLocation(1, 1),
             // (1,1): error CS8652: The feature 'updated memory safety rules' is currently in Preview and *unsupported*. To use Preview features, use the 'preview' language version.
             // int* x = null;
             Diagnostic(ErrorCode.ERR_FeatureInPreview, "int*").WithArguments("updated memory safety rules").WithLocation(1, 1));
@@ -2194,7 +3186,7 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
         CreateCompilation(source, options: TestOptions.ReleaseExe).VerifyEmitDiagnostics();
 
         CreateCompilation(source,
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.ReleaseExe).VerifyDiagnostics(expectedDiagnostics);
 
         CreateCompilation(source, options: TestOptions.ReleaseExe.WithUpdatedMemorySafetyRules()).VerifyEmitDiagnostics();
@@ -2204,11 +3196,11 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             options: TestOptions.ReleaseExe.WithUpdatedMemorySafetyRules()).VerifyEmitDiagnostics();
 
         CreateCompilation(source,
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.ReleaseExe.WithUpdatedMemorySafetyRules())
             .VerifyDiagnostics(
-            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 14.0. Please use language version 'preview' or greater.
-            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "14.0", "preview").WithLocation(1, 1),
+            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 15.0. Please use language version 'preview' or greater.
+            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "15.0", "preview").WithLocation(1, 1),
             // (1,1): error CS8652: The feature 'updated memory safety rules' is currently in Preview and *unsupported*. To use Preview features, use the 'preview' language version.
             // delegate*<void> f = null;
             Diagnostic(ErrorCode.ERR_FeatureInPreview, "delegate*").WithArguments("updated memory safety rules").WithLocation(1, 1));
@@ -2242,10 +3234,10 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             options: TestOptions.UnsafeReleaseExe.WithUpdatedMemorySafetyRules()).VerifyEmitDiagnostics();
 
         CreateCompilation(source,
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.UnsafeReleaseExe.WithUpdatedMemorySafetyRules()).VerifyEmitDiagnostics(
-            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 14.0. Please use language version 'preview' or greater.
-            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "14.0", "preview").WithLocation(1, 1));
+            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 15.0. Please use language version 'preview' or greater.
+            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "15.0", "preview").WithLocation(1, 1));
     }
 
     [Fact]
@@ -2269,7 +3261,7 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
         CreateCompilation(source, options: TestOptions.ReleaseExe).VerifyDiagnostics();
 
         CreateCompilation(source,
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.ReleaseExe).VerifyDiagnostics(expectedDiagnostics);
 
         CreateCompilation(source,
@@ -2295,11 +3287,11 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             .VerifyEmitDiagnostics(expectedDiagnostics);
 
         CreateCompilation(source,
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.ReleaseExe.WithUpdatedMemorySafetyRules())
             .VerifyDiagnostics(
-            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 14.0. Please use language version 'preview' or greater.
-            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "14.0", "preview").WithLocation(1, 1),
+            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 15.0. Please use language version 'preview' or greater.
+            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "15.0", "preview").WithLocation(1, 1),
             // (1,11): error CS8652: The feature 'updated memory safety rules' is currently in Preview and *unsupported*. To use Preview features, use the 'preview' language version.
             // using X = delegate*<void>;
             Diagnostic(ErrorCode.ERR_FeatureInPreview, "delegate*").WithArguments("updated memory safety rules").WithLocation(1, 11),
@@ -2354,11 +3346,11 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             .VerifyEmitDiagnostics(expectedDiagnostics);
 
         CreateCompilation(source,
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.UnsafeReleaseExe.WithUpdatedMemorySafetyRules())
             .VerifyDiagnostics(
-            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 14.0. Please use language version 'preview' or greater.
-            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "14.0", "preview").WithLocation(1, 1));
+            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 15.0. Please use language version 'preview' or greater.
+            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "15.0", "preview").WithLocation(1, 1));
     }
 
     [Fact]
@@ -2370,7 +3362,7 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             """;
 
         CreateCompilation(source,
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.ReleaseExe)
             .VerifyDiagnostics(
             // (1,1): error CS0214: Pointers and fixed size buffers may only be used in an unsafe context
@@ -2404,11 +3396,11 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             .VerifyDiagnostics(expectedDiagnostics);
 
         CreateCompilation(source,
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.ReleaseExe.WithUpdatedMemorySafetyRules())
             .VerifyDiagnostics(
-            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 14.0. Please use language version 'preview' or greater.
-            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "14.0", "preview").WithLocation(1, 1),
+            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 15.0. Please use language version 'preview' or greater.
+            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "15.0", "preview").WithLocation(1, 1),
             // (1,1): error CS8652: The feature 'updated memory safety rules' is currently in Preview and *unsupported*. To use Preview features, use the 'preview' language version.
             // delegate*<string> x = null;
             Diagnostic(ErrorCode.ERR_FeatureInPreview, "delegate*").WithArguments("updated memory safety rules").WithLocation(1, 1),
@@ -2432,11 +3424,11 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             options: TestOptions.UnsafeReleaseExe.WithUpdatedMemorySafetyRules()).VerifyEmitDiagnostics();
 
         CreateCompilation(source,
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.UnsafeReleaseExe.WithUpdatedMemorySafetyRules())
             .VerifyDiagnostics(
-            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 14.0. Please use language version 'preview' or greater.
-            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "14.0", "preview").WithLocation(1, 1),
+            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 15.0. Please use language version 'preview' or greater.
+            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "15.0", "preview").WithLocation(1, 1),
             // (1,1): error CS8652: The feature 'updated memory safety rules' is currently in Preview and *unsupported*. To use Preview features, use the 'preview' language version.
             // delegate*<string> x = null;
             Diagnostic(ErrorCode.ERR_FeatureInPreview, "delegate*").WithArguments("updated memory safety rules").WithLocation(1, 1));
@@ -2452,7 +3444,7 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             """;
 
         CreateCompilation(source,
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.ReleaseExe)
             .VerifyDiagnostics(
             // (1,11): error CS0214: Pointers and fixed size buffers may only be used in an unsafe context
@@ -2489,11 +3481,11 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             .VerifyDiagnostics(expectedDiagnostics);
 
         CreateCompilation(source,
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.ReleaseExe.WithUpdatedMemorySafetyRules())
             .VerifyDiagnostics(
-            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 14.0. Please use language version 'preview' or greater.
-            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "14.0", "preview").WithLocation(1, 1),
+            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 15.0. Please use language version 'preview' or greater.
+            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "15.0", "preview").WithLocation(1, 1),
             // (1,11): error CS8652: The feature 'updated memory safety rules' is currently in Preview and *unsupported*. To use Preview features, use the 'preview' language version.
             // using X = delegate*<string>;
             Diagnostic(ErrorCode.ERR_FeatureInPreview, "delegate*").WithArguments("updated memory safety rules").WithLocation(1, 11),
@@ -2509,7 +3501,7 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
     public void Pointer_AddressOf_SafeContext()
     {
         var source = """
-            int x;
+            int x = 0;
             int* p = &x;
             """;
 
@@ -2526,7 +3518,7 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
         CreateCompilation(source, options: TestOptions.ReleaseExe).VerifyEmitDiagnostics();
 
         CreateCompilation(source,
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.ReleaseExe).VerifyDiagnostics(expectedDiagnostics);
 
         CreateCompilation(source,
@@ -2540,11 +3532,11 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             options: TestOptions.ReleaseExe.WithUpdatedMemorySafetyRules()).VerifyEmitDiagnostics();
 
         CreateCompilation(source,
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.ReleaseExe.WithUpdatedMemorySafetyRules())
             .VerifyDiagnostics(
-            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 14.0. Please use language version 'preview' or greater.
-            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "14.0", "preview").WithLocation(1, 1),
+            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 15.0. Please use language version 'preview' or greater.
+            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "15.0", "preview").WithLocation(1, 1),
             // (2,1): error CS8652: The feature 'updated memory safety rules' is currently in Preview and *unsupported*. To use Preview features, use the 'preview' language version.
             // int* p = &x;
             Diagnostic(ErrorCode.ERR_FeatureInPreview, "int*").WithArguments("updated memory safety rules").WithLocation(2, 1),
@@ -2562,7 +3554,7 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             """;
 
         CreateCompilation(source,
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.ReleaseExe)
             .VerifyDiagnostics(
             // (2,1): error CS0214: Pointers and fixed size buffers may only be used in an unsafe context
@@ -2596,11 +3588,11 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             .VerifyDiagnostics(expectedDiagnostics);
 
         CreateCompilation(source,
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.ReleaseExe.WithUpdatedMemorySafetyRules())
             .VerifyDiagnostics(
-            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 14.0. Please use language version 'preview' or greater.
-            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "14.0", "preview").WithLocation(1, 1),
+            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 15.0. Please use language version 'preview' or greater.
+            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "15.0", "preview").WithLocation(1, 1),
             // (2,1): error CS8652: The feature 'updated memory safety rules' is currently in Preview and *unsupported*. To use Preview features, use the 'preview' language version.
             // int* p = &x;
             Diagnostic(ErrorCode.ERR_FeatureInPreview, "int*").WithArguments("updated memory safety rules").WithLocation(2, 1),
@@ -2638,34 +3630,24 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             options: TestOptions.UnsafeReleaseExe.WithUpdatedMemorySafetyRules()).VerifyEmitDiagnostics();
 
         CreateCompilation(source,
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.UnsafeReleaseExe.WithUpdatedMemorySafetyRules()).VerifyEmitDiagnostics(
-            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 14.0. Please use language version 'preview' or greater.
-            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "14.0", "preview").WithLocation(1, 1));
+            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 15.0. Please use language version 'preview' or greater.
+            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "15.0", "preview").WithLocation(1, 1));
     }
 
     [Fact]
     public void Pointer_AddressOfManaged_SafeContext()
     {
         var source = """
-            string s;
+            string s = null;
             string* p = &s;
             """;
 
-        var expectedDiagnostics = new[]
-        {
-            // (2,1): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('string')
-            // string* p = &s;
-            Diagnostic(ErrorCode.WRN_ManagedAddr, "string*").WithArguments("string").WithLocation(2, 1),
-            // (2,13): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('string')
-            // string* p = &s;
-            Diagnostic(ErrorCode.WRN_ManagedAddr, "&s").WithArguments("string").WithLocation(2, 13),
-        };
-
-        CreateCompilation(source, options: TestOptions.ReleaseExe).VerifyEmitDiagnostics(expectedDiagnostics);
+        CreateCompilation(source, options: TestOptions.ReleaseExe).VerifyEmitDiagnostics();
 
         CreateCompilation(source,
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.ReleaseExe).VerifyDiagnostics(
             // (2,1): error CS0214: Pointers and fixed size buffers may only be used in an unsafe context
             // string* p = &s;
@@ -2682,20 +3664,20 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
 
         CreateCompilation(source,
             parseOptions: TestOptions.RegularNext,
-            options: TestOptions.ReleaseExe).VerifyEmitDiagnostics(expectedDiagnostics);
+            options: TestOptions.ReleaseExe).VerifyEmitDiagnostics();
 
-        CreateCompilation(source, options: TestOptions.ReleaseExe.WithUpdatedMemorySafetyRules()).VerifyEmitDiagnostics(expectedDiagnostics);
+        CreateCompilation(source, options: TestOptions.ReleaseExe.WithUpdatedMemorySafetyRules()).VerifyEmitDiagnostics();
 
         CreateCompilation(source,
             parseOptions: TestOptions.RegularNext,
-            options: TestOptions.ReleaseExe.WithUpdatedMemorySafetyRules()).VerifyEmitDiagnostics(expectedDiagnostics);
+            options: TestOptions.ReleaseExe.WithUpdatedMemorySafetyRules()).VerifyEmitDiagnostics();
 
         CreateCompilation(source,
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.ReleaseExe.WithUpdatedMemorySafetyRules())
             .VerifyDiagnostics(
-            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 14.0. Please use language version 'preview' or greater.
-            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "14.0", "preview").WithLocation(1, 1),
+            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 15.0. Please use language version 'preview' or greater.
+            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "15.0", "preview").WithLocation(1, 1),
             // (2,1): error CS8652: The feature 'updated memory safety rules' is currently in Preview and *unsupported*. To use Preview features, use the 'preview' language version.
             // string* p = &s;
             Diagnostic(ErrorCode.ERR_FeatureInPreview, "string*").WithArguments("updated memory safety rules").WithLocation(2, 1),
@@ -2718,47 +3700,31 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             unsafe { string* p = &s; }
             """;
 
-        var expectedWarnings = new[]
-        {
-            // (2,10): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('string')
-            // unsafe { string* p = &s; }
-            Diagnostic(ErrorCode.WRN_ManagedAddr, "string*").WithArguments("string").WithLocation(2, 10),
-            // (2,22): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('string')
-            // unsafe { string* p = &s; }
-            Diagnostic(ErrorCode.WRN_ManagedAddr, "&s").WithArguments("string").WithLocation(2, 22),
-        };
-
         var expectedDiagnostics = new[]
         {
             // (2,1): error CS0227: Unsafe code may only appear if compiling with /unsafe
             // unsafe { string* p = &s; }
             Diagnostic(ErrorCode.ERR_IllegalUnsafe, "unsafe").WithLocation(2, 1),
-            // (2,10): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('string')
-            // unsafe { string* p = &s; }
-            Diagnostic(ErrorCode.WRN_ManagedAddr, "string*").WithArguments("string").WithLocation(2, 10),
-            // (2,22): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('string')
-            // unsafe { string* p = &s; }
-            Diagnostic(ErrorCode.WRN_ManagedAddr, "&s").WithArguments("string").WithLocation(2, 22),
         };
 
         CreateCompilation(source).VerifyDiagnostics(expectedDiagnostics);
 
-        CreateCompilation(source, options: TestOptions.UnsafeReleaseExe).VerifyEmitDiagnostics(expectedWarnings);
+        CreateCompilation(source, options: TestOptions.UnsafeReleaseExe).VerifyEmitDiagnostics();
 
         CreateCompilation(source, options: TestOptions.ReleaseExe.WithUpdatedMemorySafetyRules())
             .VerifyDiagnostics(expectedDiagnostics);
 
-        CreateCompilation(source, options: TestOptions.UnsafeReleaseExe.WithUpdatedMemorySafetyRules()).VerifyEmitDiagnostics(expectedWarnings);
+        CreateCompilation(source, options: TestOptions.UnsafeReleaseExe.WithUpdatedMemorySafetyRules()).VerifyEmitDiagnostics();
 
         CreateCompilation(source,
             parseOptions: TestOptions.RegularNext,
-            options: TestOptions.UnsafeReleaseExe.WithUpdatedMemorySafetyRules()).VerifyEmitDiagnostics(expectedWarnings);
+            options: TestOptions.UnsafeReleaseExe.WithUpdatedMemorySafetyRules()).VerifyEmitDiagnostics();
 
         CreateCompilation(source,
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.UnsafeReleaseExe.WithUpdatedMemorySafetyRules()).VerifyEmitDiagnostics(
-            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 14.0. Please use language version 'preview' or greater.
-            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "14.0", "preview").WithLocation(1, 1),
+            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 15.0. Please use language version 'preview' or greater.
+            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "15.0", "preview").WithLocation(1, 1),
             // (2,10): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('string')
             // unsafe { string* p = &s; }
             Diagnostic(ErrorCode.WRN_ManagedAddr, "string*").WithArguments("string").WithLocation(2, 10),
@@ -2797,7 +3763,7 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
         CreateCompilation(source, options: TestOptions.ReleaseExe).VerifyEmitDiagnostics();
 
         CreateCompilation(source,
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.ReleaseExe).VerifyDiagnostics(expectedDiagnostics);
 
         CreateCompilation(source,
@@ -2811,11 +3777,11 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             options: TestOptions.ReleaseExe.WithUpdatedMemorySafetyRules()).VerifyEmitDiagnostics();
 
         CreateCompilation(source,
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.ReleaseExe.WithUpdatedMemorySafetyRules())
             .VerifyDiagnostics(
-            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 14.0. Please use language version 'preview' or greater.
-            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "14.0", "preview").WithLocation(1, 1),
+            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 15.0. Please use language version 'preview' or greater.
+            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "15.0", "preview").WithLocation(1, 1),
             // (6,9): error CS8652: The feature 'updated memory safety rules' is currently in Preview and *unsupported*. To use Preview features, use the 'preview' language version.
             //         fixed (int* p = &x) { }
             Diagnostic(ErrorCode.ERR_FeatureInPreview, "fixed (int* p = &x) { }").WithArguments("updated memory safety rules").WithLocation(6, 9),
@@ -2858,7 +3824,7 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
         CreateCompilation(source, options: TestOptions.ReleaseExe).VerifyEmitDiagnostics();
 
         CreateCompilation(source,
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.ReleaseExe).VerifyDiagnostics(expectedDiagnostics);
 
         CreateCompilation(source,
@@ -2872,11 +3838,11 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             options: TestOptions.ReleaseExe.WithUpdatedMemorySafetyRules()).VerifyEmitDiagnostics();
 
         CreateCompilation(source,
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.ReleaseExe.WithUpdatedMemorySafetyRules())
             .VerifyDiagnostics(
-            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 14.0. Please use language version 'preview' or greater.
-            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "14.0", "preview").WithLocation(1, 1),
+            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 15.0. Please use language version 'preview' or greater.
+            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "15.0", "preview").WithLocation(1, 1),
             // (5,9): error CS8652: The feature 'updated memory safety rules' is currently in Preview and *unsupported*. To use Preview features, use the 'preview' language version.
             //         fixed (int* p = new S()) { }
             Diagnostic(ErrorCode.ERR_FeatureInPreview, "fixed (int* p = new S()) { }").WithArguments("updated memory safety rules").WithLocation(5, 9),
@@ -2894,7 +3860,7 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             """;
 
         CreateCompilation(source,
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.ReleaseExe)
             .VerifyDiagnostics(
             // (2,1): error CS0214: Pointers and fixed size buffers may only be used in an unsafe context
@@ -2931,11 +3897,11 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             .VerifyDiagnostics(expectedDiagnostics);
 
         CreateCompilation(source,
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.ReleaseExe.WithUpdatedMemorySafetyRules())
             .VerifyDiagnostics(
-            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 14.0. Please use language version 'preview' or greater.
-            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "14.0", "preview").WithLocation(1, 1),
+            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 15.0. Please use language version 'preview' or greater.
+            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "15.0", "preview").WithLocation(1, 1),
             // (2,1): error CS8652: The feature 'updated memory safety rules' is currently in Preview and *unsupported*. To use Preview features, use the 'preview' language version.
             // fixed (int* p = &x) { }
             Diagnostic(ErrorCode.ERR_FeatureInPreview, "fixed (int* p = &x) { }").WithArguments("updated memory safety rules").WithLocation(2, 1),
@@ -2982,10 +3948,10 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             options: TestOptions.UnsafeReleaseExe.WithUpdatedMemorySafetyRules()).VerifyEmitDiagnostics();
 
         CreateCompilation(source,
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.UnsafeReleaseExe.WithUpdatedMemorySafetyRules()).VerifyEmitDiagnostics(
-            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 14.0. Please use language version 'preview' or greater.
-            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "14.0", "preview").WithLocation(1, 1));
+            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 15.0. Please use language version 'preview' or greater.
+            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "15.0", "preview").WithLocation(1, 1));
     }
 
     [Fact]
@@ -3004,7 +3970,7 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             """;
 
         CreateCompilationWithSpan(source,
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.UnsafeReleaseExe)
             .VerifyDiagnostics(
             // (6,9): error CS0214: Pointers and fixed size buffers may only be used in an unsafe context
@@ -3035,50 +4001,28 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             //         unsafe { fixed (string* p2 = &x) { } }
             Diagnostic(ErrorCode.WRN_ManagedAddr, "&x").WithArguments("string").WithLocation(7, 38));
 
-        var expectedDiagnostics = new[]
-        {
-             // (6,16): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('string')
-            //         fixed (string* p1 = &x) { }
-            Diagnostic(ErrorCode.WRN_ManagedAddr, "string*").WithArguments("string").WithLocation(6, 16),
-            // (6,29): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('string')
-            //         fixed (string* p1 = &x) { }
-            Diagnostic(ErrorCode.WRN_ManagedAddr, "&x").WithArguments("string").WithLocation(6, 29),
-            // (6,29): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('string')
-            //         fixed (string* p1 = &x) { }
-            Diagnostic(ErrorCode.WRN_ManagedAddr, "&x").WithArguments("string").WithLocation(6, 29),
-            // (7,25): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('string')
-            //         unsafe { fixed (string* p2 = &x) { } }
-            Diagnostic(ErrorCode.WRN_ManagedAddr, "string*").WithArguments("string").WithLocation(7, 25),
-            // (7,38): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('string')
-            //         unsafe { fixed (string* p2 = &x) { } }
-            Diagnostic(ErrorCode.WRN_ManagedAddr, "&x").WithArguments("string").WithLocation(7, 38),
-            // (7,38): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('string')
-            //         unsafe { fixed (string* p2 = &x) { } }
-            Diagnostic(ErrorCode.WRN_ManagedAddr, "&x").WithArguments("string").WithLocation(7, 38),
-        };
-
         CreateCompilationWithSpan(source, options: TestOptions.UnsafeReleaseExe)
-            .VerifyEmitDiagnostics(expectedDiagnostics);
+            .VerifyEmitDiagnostics();
 
         CreateCompilationWithSpan(source,
             parseOptions: TestOptions.RegularNext,
             options: TestOptions.UnsafeReleaseExe)
-            .VerifyEmitDiagnostics(expectedDiagnostics);
+            .VerifyEmitDiagnostics();
 
         CreateCompilationWithSpan(source, options: TestOptions.UnsafeReleaseExe.WithUpdatedMemorySafetyRules())
-            .VerifyEmitDiagnostics(expectedDiagnostics);
+            .VerifyEmitDiagnostics();
 
         CreateCompilationWithSpan(source,
             parseOptions: TestOptions.RegularNext,
             options: TestOptions.UnsafeReleaseExe.WithUpdatedMemorySafetyRules())
-            .VerifyEmitDiagnostics(expectedDiagnostics);
+            .VerifyEmitDiagnostics();
 
         CreateCompilationWithSpan(source,
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.UnsafeReleaseExe.WithUpdatedMemorySafetyRules())
             .VerifyDiagnostics(
-            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 14.0. Please use language version 'preview' or greater.
-            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "14.0", "preview").WithLocation(1, 1),
+            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 15.0. Please use language version 'preview' or greater.
+            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "15.0", "preview").WithLocation(1, 1),
             // (6,9): error CS8652: The feature 'updated memory safety rules' is currently in Preview and *unsupported*. To use Preview features, use the 'preview' language version.
             //         fixed (string* p1 = &x) { }
             Diagnostic(ErrorCode.ERR_FeatureInPreview, "fixed (string* p1 = &x) { }").WithArguments("updated memory safety rules").WithLocation(6, 9),
@@ -3156,7 +4100,7 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
         CreateCompilation(source, options: TestOptions.ReleaseExe).VerifyEmitDiagnostics();
 
         CreateCompilation(source,
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.ReleaseExe).VerifyDiagnostics(expectedDiagnostics);
 
         CreateCompilation(source,
@@ -3170,11 +4114,11 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             options: TestOptions.ReleaseExe.WithUpdatedMemorySafetyRules()).VerifyEmitDiagnostics();
 
         CreateCompilation(source,
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.ReleaseExe.WithUpdatedMemorySafetyRules())
             .VerifyDiagnostics(
-            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 14.0. Please use language version 'preview' or greater.
-            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "14.0", "preview").WithLocation(1, 1),
+            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 15.0. Please use language version 'preview' or greater.
+            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "15.0", "preview").WithLocation(1, 1),
             // (1,1): error CS8652: The feature 'updated memory safety rules' is currently in Preview and *unsupported*. To use Preview features, use the 'preview' language version.
             // int* p = null;
             Diagnostic(ErrorCode.ERR_FeatureInPreview, "int*").WithArguments("updated memory safety rules").WithLocation(1, 1),
@@ -3218,7 +4162,7 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             """;
 
         CreateCompilation(source,
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.ReleaseExe)
             .VerifyDiagnostics(
             // (2,5): error CS0233: 'nint' does not have a predefined size, therefore sizeof can only be used in an unsafe context
@@ -3241,11 +4185,11 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             options: TestOptions.ReleaseExe.WithUpdatedMemorySafetyRules()).VerifyEmitDiagnostics();
 
         CreateCompilation(source,
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.ReleaseExe.WithUpdatedMemorySafetyRules())
             .VerifyDiagnostics(
-            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 14.0. Please use language version 'preview' or greater.
-            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "14.0", "preview").WithLocation(1, 1),
+            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 15.0. Please use language version 'preview' or greater.
+            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "15.0", "preview").WithLocation(1, 1),
             // (2,5): error CS8652: The feature 'updated memory safety rules' is currently in Preview and *unsupported*. To use Preview features, use the 'preview' language version.
             // _ = sizeof(nint);
             Diagnostic(ErrorCode.ERR_FeatureInPreview, "sizeof(nint)").WithArguments("updated memory safety rules").WithLocation(2, 5),
@@ -3263,7 +4207,7 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             """;
 
         CreateCompilationWithSpan(source,
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.UnsafeReleaseExe)
             .VerifyDiagnostics(
             // (1,5): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('string')
@@ -3276,38 +4220,28 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             // unsafe { _ = sizeof(string); }
             Diagnostic(ErrorCode.WRN_ManagedAddr, "sizeof(string)").WithArguments("string").WithLocation(2, 14));
 
-        var expectedDiagnostics = new[]
-        {
-            // (1,5): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('string')
-            // _ = sizeof(string);
-            Diagnostic(ErrorCode.WRN_ManagedAddr, "sizeof(string)").WithArguments("string").WithLocation(1, 5),
-            // (2,14): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('string')
-            // unsafe { _ = sizeof(string); }
-            Diagnostic(ErrorCode.WRN_ManagedAddr, "sizeof(string)").WithArguments("string").WithLocation(2, 14),
-        };
-
         CreateCompilationWithSpan(source, options: TestOptions.UnsafeReleaseExe)
-            .VerifyEmitDiagnostics(expectedDiagnostics);
+            .VerifyEmitDiagnostics();
 
         CreateCompilationWithSpan(source,
             parseOptions: TestOptions.RegularNext,
             options: TestOptions.UnsafeReleaseExe)
-            .VerifyEmitDiagnostics(expectedDiagnostics);
+            .VerifyEmitDiagnostics();
 
         CreateCompilationWithSpan(source, options: TestOptions.UnsafeReleaseExe.WithUpdatedMemorySafetyRules())
-            .VerifyEmitDiagnostics(expectedDiagnostics);
+            .VerifyEmitDiagnostics();
 
         CreateCompilationWithSpan(source,
             parseOptions: TestOptions.RegularNext,
             options: TestOptions.UnsafeReleaseExe.WithUpdatedMemorySafetyRules())
-            .VerifyEmitDiagnostics(expectedDiagnostics);
+            .VerifyEmitDiagnostics();
 
         CreateCompilationWithSpan(source,
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.UnsafeReleaseExe.WithUpdatedMemorySafetyRules())
             .VerifyDiagnostics(
-            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 14.0. Please use language version 'preview' or greater.
-            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "14.0", "preview").WithLocation(1, 1),
+            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 15.0. Please use language version 'preview' or greater.
+            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "15.0", "preview").WithLocation(1, 1),
             // (1,5): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('string')
             // _ = sizeof(string);
             Diagnostic(ErrorCode.WRN_ManagedAddr, "sizeof(string)").WithArguments("string").WithLocation(1, 5),
@@ -3334,7 +4268,7 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             """;
 
         CreateCompilation(source,
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.ReleaseExe)
             .VerifyDiagnostics(
             // (2,1): error CS0214: Pointers and fixed size buffers may only be used in an unsafe context
@@ -3374,11 +4308,11 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             .VerifyDiagnostics(expectedDiagnostics);
 
         CreateCompilation(source,
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.ReleaseExe.WithUpdatedMemorySafetyRules())
             .VerifyDiagnostics(
-            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 14.0. Please use language version 'preview' or greater.
-            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "14.0", "preview").WithLocation(1, 1),
+            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 15.0. Please use language version 'preview' or greater.
+            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "15.0", "preview").WithLocation(1, 1),
             // (2,1): error CS8652: The feature 'updated memory safety rules' is currently in Preview and *unsupported*. To use Preview features, use the 'preview' language version.
             // int* p = s.y;
             Diagnostic(ErrorCode.ERR_FeatureInPreview, "int*").WithArguments("updated memory safety rules").WithLocation(2, 1),
@@ -3473,7 +4407,7 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             .VerifyEmitDiagnostics();
     }
 
-    [Fact]
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86293")]
     public void StackAlloc_SafeContext()
     {
         var source = """
@@ -3497,7 +4431,7 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             """;
 
         CreateCompilationWithSpan(source,
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.UnsafeReleaseExe)
             .VerifyDiagnostics(
             // (1,1): error CS0214: Pointers and fixed size buffers may only be used in an unsafe context
@@ -3510,7 +4444,7 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             //     System.Span<int> e = stackalloc int[3] { 1, 2 };
             Diagnostic(ErrorCode.ERR_ArrayInitializerIncorrectLength, "stackalloc int[3] { 1, 2 }").WithArguments("3").WithLocation(11, 26));
 
-        var expectedDiagnosticsWithoutOptIn = new[]
+        var expectedDiagnostics = new[]
         {
             // (11,26): error CS0847: An array initializer of length '3' is expected
             //     System.Span<int> e = stackalloc int[3] { 1, 2 };
@@ -3518,46 +4452,33 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
         };
 
         CreateCompilationWithSpan(source, options: TestOptions.UnsafeReleaseExe)
-            .VerifyDiagnostics(expectedDiagnosticsWithoutOptIn);
+            .VerifyDiagnostics(expectedDiagnostics);
 
         CreateCompilationWithSpan(source,
             parseOptions: TestOptions.RegularNext,
             options: TestOptions.UnsafeReleaseExe)
-            .VerifyDiagnostics(expectedDiagnosticsWithoutOptIn);
-
-        var expectedDiagnosticsWithOptIn = new[]
-        {
-            // (8,26): error CS9361: stackalloc expression without an initializer inside SkipLocalsInit may only be used in an unsafe context
-            //     System.Span<int> a = stackalloc int[5];
-            Diagnostic(ErrorCode.ERR_UnsafeUninitializedStackAlloc, "stackalloc int[5]").WithLocation(8, 26),
-            // (11,26): error CS0847: An array initializer of length '3' is expected
-            //     System.Span<int> e = stackalloc int[3] { 1, 2 };
-            Diagnostic(ErrorCode.ERR_ArrayInitializerIncorrectLength, "stackalloc int[3] { 1, 2 }").WithArguments("3").WithLocation(11, 26),
-        };
+            .VerifyDiagnostics(expectedDiagnostics);
 
         CreateCompilationWithSpan(source, options: TestOptions.UnsafeReleaseExe.WithUpdatedMemorySafetyRules())
-            .VerifyDiagnostics(expectedDiagnosticsWithOptIn);
+            .VerifyDiagnostics(expectedDiagnostics);
 
         CreateCompilationWithSpan(source,
             parseOptions: TestOptions.RegularNext,
             options: TestOptions.UnsafeReleaseExe.WithUpdatedMemorySafetyRules())
-            .VerifyDiagnostics(expectedDiagnosticsWithOptIn);
+            .VerifyDiagnostics(expectedDiagnostics);
 
         CreateCompilationWithSpan(source,
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.UnsafeReleaseExe.WithUpdatedMemorySafetyRules())
             .VerifyDiagnostics(
-            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 14.0. Please use language version 'preview' or greater.
-            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "14.0", "preview").WithLocation(1, 1),
+            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 15.0. Please use language version 'preview' or greater.
+            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "15.0", "preview").WithLocation(1, 1),
             // (1,1): error CS8652: The feature 'updated memory safety rules' is currently in Preview and *unsupported*. To use Preview features, use the 'preview' language version.
             // int* x = stackalloc int[3];
             Diagnostic(ErrorCode.ERR_FeatureInPreview, "int*").WithArguments("updated memory safety rules").WithLocation(1, 1),
             // (1,10): error CS8652: The feature 'updated memory safety rules' is currently in Preview and *unsupported*. To use Preview features, use the 'preview' language version.
             // int* x = stackalloc int[3];
             Diagnostic(ErrorCode.ERR_FeatureInPreview, "stackalloc int[3]").WithArguments("updated memory safety rules").WithLocation(1, 10),
-            // (8,26): error CS8652: The feature 'updated memory safety rules' is currently in Preview and *unsupported*. To use Preview features, use the 'preview' language version.
-            //     System.Span<int> a = stackalloc int[5];
-            Diagnostic(ErrorCode.ERR_FeatureInPreview, "stackalloc int[5]").WithArguments("updated memory safety rules").WithLocation(8, 26),
             // (11,26): error CS0847: An array initializer of length '3' is expected
             //     System.Span<int> e = stackalloc int[3] { 1, 2 };
             Diagnostic(ErrorCode.ERR_ArrayInitializerIncorrectLength, "stackalloc int[3] { 1, 2 }").WithArguments("3").WithLocation(11, 26));
@@ -3594,22 +4515,7 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             .VerifyDiagnostics();
 
         CreateCompilationWithSpan(source, options: TestOptions.UnsafeReleaseDll.WithUpdatedMemorySafetyRules())
-            .VerifyDiagnostics(
-            // (7,31): error CS9361: stackalloc expression without an initializer inside SkipLocalsInit may only be used in an unsafe context
-            //         System.Span<int> a = (stackalloc int[5]);
-            Diagnostic(ErrorCode.ERR_UnsafeUninitializedStackAlloc, "stackalloc int[5]").WithLocation(7, 31),
-            // (8,34): error CS9361: stackalloc expression without an initializer inside SkipLocalsInit may only be used in an unsafe context
-            //         System.Span<int> c = b ? stackalloc int[5] : default;
-            Diagnostic(ErrorCode.ERR_UnsafeUninitializedStackAlloc, "stackalloc int[5]").WithLocation(8, 34),
-            // (9,48): error CS9361: stackalloc expression without an initializer inside SkipLocalsInit may only be used in an unsafe context
-            //         System.Span<int> d = (System.Span<int>)stackalloc int[5];
-            Diagnostic(ErrorCode.ERR_UnsafeUninitializedStackAlloc, "stackalloc int[5]").WithLocation(9, 48),
-            // (10,17): error CS9361: stackalloc expression without an initializer inside SkipLocalsInit may only be used in an unsafe context
-            //         Consume(stackalloc int[5]);
-            Diagnostic(ErrorCode.ERR_UnsafeUninitializedStackAlloc, "stackalloc int[5]").WithLocation(10, 17),
-            // (11,19): error CS9361: stackalloc expression without an initializer inside SkipLocalsInit may only be used in an unsafe context
-            //         ConsumeRo(stackalloc int[5]);
-            Diagnostic(ErrorCode.ERR_UnsafeUninitializedStackAlloc, "stackalloc int[5]").WithLocation(11, 19));
+            .VerifyEmitDiagnostics();
     }
 
     [Fact]
@@ -3689,13 +4595,7 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             """;
 
         CreateCompilationWithSpan(sourceWithAttribute, options: TestOptions.UnsafeReleaseDll.WithUpdatedMemorySafetyRules())
-            .VerifyDiagnostics(
-            // (6,30): error CS9361: stackalloc expression without an initializer inside SkipLocalsInit may only be used in an unsafe context
-            //         System.Span<int> a = stackalloc int[5];
-            Diagnostic(ErrorCode.ERR_UnsafeUninitializedStackAlloc, "stackalloc int[5]").WithLocation(6, 30),
-            // (8,17): error CS9361: stackalloc expression without an initializer inside SkipLocalsInit may only be used in an unsafe context
-            //         Consume(stackalloc int[5]);
-            Diagnostic(ErrorCode.ERR_UnsafeUninitializedStackAlloc, "stackalloc int[5]").WithLocation(8, 17));
+            .VerifyEmitDiagnostics();
     }
 
     [Fact]
@@ -3737,12 +4637,12 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             .VerifyDiagnostics(expectedDiagnostics);
 
         CreateCompilationWithSpan(source,
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.UnsafeReleaseExe.WithUpdatedMemorySafetyRules())
             .VerifyDiagnostics(
             [
-                // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 14.0. Please use language version 'preview' or greater.
-                Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "14.0", "preview").WithLocation(1, 1),
+                // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 15.0. Please use language version 'preview' or greater.
+                Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "15.0", "preview").WithLocation(1, 1),
                 .. expectedDiagnostics,
             ]);
     }
@@ -3772,9 +4672,6 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             // (1,45): error CS0208: Cannot take the address of, get the size of, or declare a pointer to a managed type ('string')
             // unsafe { System.Span<string> x = stackalloc string[5]; }
             Diagnostic(ErrorCode.ERR_ManagedAddr, "string").WithArguments("string").WithLocation(1, 45),
-            // (2,10): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('string')
-            // unsafe { string* y = stackalloc[] { "a" }; }
-            Diagnostic(ErrorCode.WRN_ManagedAddr, "string*").WithArguments("string").WithLocation(2, 10),
             // (2,22): error CS0208: Cannot take the address of, get the size of, or declare a pointer to a managed type ('string')
             // unsafe { string* y = stackalloc[] { "a" }; }
             Diagnostic(ErrorCode.ERR_ManagedAddr, @"stackalloc[] { ""a"" }").WithArguments("string").WithLocation(2, 22),
@@ -3783,10 +4680,18 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             Diagnostic(ErrorCode.ERR_ManagedAddr, "string").WithArguments("string").WithLocation(8, 40),
         };
 
+        DiagnosticDescription[] expectedLegacyDiagnostics =
+        [
+            .. expectedDiagnostics,
+            // (2,10): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('string')
+            // unsafe { string* y = stackalloc[] { "a" }; }
+            Diagnostic(ErrorCode.WRN_ManagedAddr, "string*").WithArguments("string").WithLocation(2, 10),
+        ];
+
         CreateCompilationWithSpan(source,
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.UnsafeReleaseExe)
-            .VerifyEmitDiagnostics(expectedDiagnostics);
+            .VerifyEmitDiagnostics(expectedLegacyDiagnostics);
 
         CreateCompilationWithSpan(source, options: TestOptions.UnsafeReleaseExe)
             .VerifyEmitDiagnostics(expectedDiagnostics);
@@ -3805,13 +4710,13 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             .VerifyEmitDiagnostics(expectedDiagnostics);
 
         CreateCompilationWithSpan(source,
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.UnsafeReleaseExe.WithUpdatedMemorySafetyRules())
             .VerifyDiagnostics(
             [
-                // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 14.0. Please use language version 'preview' or greater.
-                Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "14.0", "preview").WithLocation(1, 1),
-                .. expectedDiagnostics,
+                // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 15.0. Please use language version 'preview' or greater.
+                Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "15.0", "preview").WithLocation(1, 1),
+                .. expectedLegacyDiagnostics,
             ]);
     }
 
@@ -3833,10 +4738,7 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             """;
 
         CreateCompilationWithSpan(source, options: TestOptions.UnsafeReleaseExe.WithUpdatedMemorySafetyRules())
-            .VerifyDiagnostics(
-            // (3,26): error CS9361: stackalloc expression without an initializer inside SkipLocalsInit may only be used in an unsafe context
-            //     System.Span<int> a = stackalloc int[5];
-            Diagnostic(ErrorCode.ERR_UnsafeUninitializedStackAlloc, "stackalloc int[5]").WithLocation(3, 26));
+            .VerifyEmitDiagnostics();
 
         CreateCompilationWithSpan(source, options: TestOptions.UnsafeReleaseExe)
             .VerifyEmitDiagnostics();
@@ -3850,7 +4752,7 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             """;
 
         CreateCompilation(source,
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.ReleaseExe)
             .VerifyDiagnostics(
             // (1,5): error CS0227: Unsafe code may only appear if compiling with /unsafe
@@ -3886,7 +4788,7 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             """;
 
         CreateCompilation(source,
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.UnsafeReleaseExe)
             .VerifyDiagnostics(
             // (1,5): error CS8652: The feature 'updated memory safety rules' is currently in Preview and *unsupported*. To use Preview features, use the 'preview' language version.
@@ -3947,6 +4849,192 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             Diagnostic(ErrorCode.ERR_UnsafeOperation, "*").WithLocation(7, 15));
     }
 
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86211")]
+    public void UnsafeExpression_PropertyAccess()
+    {
+        var source = """
+            class C
+            {
+                unsafe int P { get; set; }
+
+                void M()
+                {
+                    _ = unsafe(P);
+                    unsafe(P) = 1;
+                    _ = unsafe(P)++;
+                    unsafe(P) += 1;
+                }
+            }
+            """;
+
+        CreateCompilation(source, options: TestOptions.UnsafeReleaseDll.WithUpdatedMemorySafetyRules())
+            .VerifyEmitDiagnostics();
+    }
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86211")]
+    public void UnsafeExpression_IndexerAccess()
+    {
+        var source = """
+            class C
+            {
+                unsafe int this[int index] { get => 0; set { } }
+
+                void M()
+                {
+                    _ = unsafe(this[0]);
+                    unsafe(this[0]) = 1;
+                    _ = unsafe(this[0])++;
+                    unsafe(this[0]) += 1;
+                }
+            }
+            """;
+
+        CreateCompilation(source, options: TestOptions.UnsafeReleaseDll.WithUpdatedMemorySafetyRules())
+            .VerifyEmitDiagnostics();
+    }
+
+    [Theory]
+    [InlineData("(unsafe((P)))")]
+    [InlineData("checked(unsafe(P))")]
+    [InlineData("unchecked(unsafe(P))")]
+    [InlineData("unsafe(checked(P))")]
+    [InlineData("unsafe(unchecked(P))")]
+    [WorkItem("https://github.com/dotnet/roslyn/issues/86211")]
+    public void UnsafeExpression_PropertyAccess_Wrapped(string access)
+    {
+        var source = $$"""
+            class C
+            {
+                unsafe int P { get; set; }
+
+                void M()
+                {
+                    _ = {{access}};
+                    {{access}} = 1;
+                    _ = {{access}}++;
+                    {{access}} += 1;
+                }
+            }
+            """;
+
+        CreateCompilation(source, options: TestOptions.UnsafeReleaseDll.WithUpdatedMemorySafetyRules())
+            .VerifyEmitDiagnostics();
+    }
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86211")]
+    public void UnsafeExpression_RefPropertyAccess()
+    {
+        var source = """
+            class C
+            {
+                int _value;
+                unsafe ref int P => ref _value;
+
+                void M()
+                {
+                    _ = unsafe(P);
+                    unsafe(P) = 1;
+                    ref int local = ref unsafe(P);
+                    Consume(ref unsafe(P));
+                }
+
+                static void Consume(ref int value) { }
+            }
+            """;
+
+        CreateCompilation(source, options: TestOptions.UnsafeReleaseDll.WithUpdatedMemorySafetyRules())
+            .VerifyEmitDiagnostics();
+    }
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86211")]
+    public void UnsafeExpression_FieldLikeEventAccess()
+    {
+        var source = """
+            delegate void D();
+
+            class C
+            {
+                unsafe event D E;
+
+                void M()
+                {
+                    _ = unsafe(E);
+                    unsafe(E) = null;
+                    (unsafe(E))();
+                    Consume(ref unsafe(E));
+                }
+
+                static void Consume(ref D value) { }
+            }
+            """;
+
+        CreateCompilation(source, options: TestOptions.UnsafeReleaseDll.WithUpdatedMemorySafetyRules())
+            .VerifyEmitDiagnostics();
+    }
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86211")]
+    public void UnsafeExpression_SuppressedMemberAccess()
+    {
+        var source = """
+            delegate void D();
+
+            class C
+            {
+                int _value;
+                unsafe int P { get; set; }
+                unsafe int this[int index] => 0;
+                unsafe ref int R => ref _value;
+                unsafe event D E;
+
+                void M()
+                {
+                    _ = unsafe(P!);
+                    _ = unsafe(P)!;
+                    _ = unsafe(this[0]!);
+                    _ = unsafe(this[0])!;
+                    _ = unsafe(R!);
+                    _ = unsafe(R)!;
+                    _ = unsafe(E!);
+                    _ = unsafe(E)!;
+                }
+            }
+            """;
+
+        CreateCompilation(source, options: TestOptions.UnsafeReleaseDll.WithUpdatedMemorySafetyRules())
+            .VerifyEmitDiagnostics();
+    }
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86211")]
+    public void UnsafeExpression_MemberAccessContext()
+    {
+        var source = """
+            class C
+            {
+                unsafe int P { get; set; }
+                unsafe C Next => this;
+
+                void M()
+                {
+                    _ = unsafe(P) + P;
+                    unsafe(P) = P;
+                    _ = unsafe(Next).P;
+                }
+            }
+            """;
+
+        CreateCompilation(source, options: TestOptions.UnsafeReleaseDll.WithUpdatedMemorySafetyRules())
+            .VerifyDiagnostics(
+            // (8,25): error CS9362: 'C.P.get' must be used in an unsafe context because it is marked as 'unsafe'
+            //         _ = unsafe(P) + P;
+            Diagnostic(ErrorCode.ERR_UnsafeMemberOperation, "P").WithArguments("C.P.get").WithLocation(8, 25),
+            // (9,21): error CS9362: 'C.P.get' must be used in an unsafe context because it is marked as 'unsafe'
+            //         unsafe(P) = P;
+            Diagnostic(ErrorCode.ERR_UnsafeMemberOperation, "P").WithArguments("C.P.get").WithLocation(9, 21),
+            // (10,13): error CS9362: 'C.P.get' must be used in an unsafe context because it is marked as 'unsafe'
+            //         _ = unsafe(Next).P;
+            Diagnostic(ErrorCode.ERR_UnsafeMemberOperation, "unsafe(Next).P").WithArguments("C.P.get").WithLocation(10, 13));
+    }
+
     [Fact]
     public void UnsafeExpression_Lambda()
     {
@@ -3963,6 +5051,769 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
 
         CreateCompilation(source, options: TestOptions.UnsafeReleaseDll.WithUpdatedMemorySafetyRules())
             .VerifyDiagnostics();
+    }
+
+    [Fact]
+    public void UnsafeExpression_Lambda_UnsafeMember_SafeContext()
+    {
+        var source = """
+            class C
+            {
+                static unsafe int F() => 0;
+
+                static System.Func<int> M() => () => F();
+            }
+            """;
+
+        CreateCompilation(source, options: TestOptions.UnsafeReleaseDll.WithUpdatedMemorySafetyRules())
+            .VerifyDiagnostics(
+            // (5,42): error CS9362: 'C.F()' must be used in an unsafe context because it is marked as 'unsafe'
+            //     static System.Func<int> M() => () => F();
+            Diagnostic(ErrorCode.ERR_UnsafeMemberOperation, "F()").WithArguments("C.F()").WithLocation(5, 42));
+    }
+
+    [Fact]
+    public void UnsafeExpression_Lambda_UnsafeMember_UnsafeContext()
+    {
+        var source = """
+            class C
+            {
+                static unsafe int F() => 0;
+
+                static System.Func<int> M() => unsafe(() => F());
+            }
+            """;
+
+        CreateCompilation(source, options: TestOptions.UnsafeReleaseDll.WithUpdatedMemorySafetyRules())
+            .VerifyEmitDiagnostics();
+    }
+
+    [Fact]
+    public void UnsafeExpression_TargetTypedNew_SafeContext()
+    {
+        var source = """
+            class C
+            {
+                public unsafe C() { }
+
+                static C M() => new();
+            }
+            """;
+
+        CreateCompilation(source, options: TestOptions.UnsafeReleaseDll.WithUpdatedMemorySafetyRules())
+            .VerifyDiagnostics(
+            // (5,21): error CS9362: 'C.C()' must be used in an unsafe context because it is marked as 'unsafe'
+            //     static C M() => new();
+            Diagnostic(ErrorCode.ERR_UnsafeMemberOperation, "new()").WithArguments("C.C()").WithLocation(5, 21));
+    }
+
+    [Fact]
+    public void UnsafeExpression_TargetTypedNew_UnsafeContext()
+    {
+        var source = """
+            class C
+            {
+                public unsafe C() { }
+
+                static C M() => unsafe(new());
+            }
+            """;
+
+        CreateCompilation(source, options: TestOptions.UnsafeReleaseDll.WithUpdatedMemorySafetyRules())
+            .VerifyEmitDiagnostics();
+    }
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86211")]
+    public void UnsafeExpression_RefSafety()
+    {
+        var source = """
+            using System;
+
+            delegate void D(ref int reference);
+
+            class C
+            {
+                void M()
+                {
+                    Span<int> span = default;
+                    int outer = 0;
+                    ref int reference = ref outer;
+                    {
+                        Span<int> innerSpan = stackalloc int[1];
+                        int inner = 0;
+                        _ = unsafe(span = innerSpan);
+                        _ = unsafe(reference = ref inner);
+                        unsafe
+                        {
+                            span = innerSpan;
+                            reference = ref inner;
+                        }
+                    }
+                }
+
+                D LambdaExpression() => unsafe((ref int reference) =>
+                {
+                    int local = 0;
+                    reference = ref local;
+                });
+
+                D LambdaBlock()
+                {
+                    unsafe
+                    {
+                        return (ref int reference) =>
+                        {
+                            int local = 0;
+                            reference = ref local;
+                        };
+                    }
+                }
+            }
+            """;
+
+        CreateCompilationWithSpan(source, options: TestOptions.UnsafeReleaseDll.WithUpdatedMemorySafetyRules())
+            .VerifyEmitDiagnostics(
+            // (15,31): warning CS9080: Use of variable 'innerSpan' in this context may expose referenced variables outside of their declaration scope
+            //             _ = unsafe(span = innerSpan);
+            Diagnostic(ErrorCode.WRN_EscapeVariable, "innerSpan").WithArguments("innerSpan").WithLocation(15, 31),
+            // (16,24): warning CS9085: This ref-assigns 'inner' to 'reference' but 'inner' has a narrower escape scope than 'reference'.
+            //             _ = unsafe(reference = ref inner);
+            Diagnostic(ErrorCode.WRN_RefAssignNarrower, "reference = ref inner").WithArguments("reference", "inner").WithLocation(16, 24),
+            // (19,24): warning CS9080: Use of variable 'innerSpan' in this context may expose referenced variables outside of their declaration scope
+            //                 span = innerSpan;
+            Diagnostic(ErrorCode.WRN_EscapeVariable, "innerSpan").WithArguments("innerSpan").WithLocation(19, 24),
+            // (20,17): warning CS9085: This ref-assigns 'inner' to 'reference' but 'inner' has a narrower escape scope than 'reference'.
+            //                 reference = ref inner;
+            Diagnostic(ErrorCode.WRN_RefAssignNarrower, "reference = ref inner").WithArguments("reference", "inner").WithLocation(20, 17),
+            // (28,9): warning CS9085: This ref-assigns 'local' to 'reference' but 'local' has a narrower escape scope than 'reference'.
+            //         reference = ref local;
+            Diagnostic(ErrorCode.WRN_RefAssignNarrower, "reference = ref local").WithArguments("reference", "local").WithLocation(28, 9),
+            // (38,17): warning CS9085: This ref-assigns 'local' to 'reference' but 'local' has a narrower escape scope than 'reference'.
+            //                 reference = ref local;
+            Diagnostic(ErrorCode.WRN_RefAssignNarrower, "reference = ref local").WithArguments("reference", "local").WithLocation(38, 17));
+    }
+
+    [Fact]
+    public void UnsafeExpression_PropertyAssignmentRefSafety()
+    {
+        var source = """
+            using System;
+
+            class C
+            {
+                Span<int> P { get => default; set { } }
+
+                void M()
+                {
+                    Span<int> value = stackalloc int[1];
+                    unsafe(P) = value;
+                }
+            }
+            """;
+
+        CreateCompilationWithSpan(source, options: TestOptions.UnsafeReleaseDll.WithUpdatedMemorySafetyRules())
+            .VerifyEmitDiagnostics();
+    }
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86211")]
+    public void UnsafeExpression_RefSafety_Context()
+    {
+        var source = """
+            using System;
+
+            class C
+            {
+                void M()
+                {
+                    Span<int> span = default;
+                    int outer = 0;
+                    ref int reference = ref outer;
+                    {
+                        Span<int> innerSpan = stackalloc int[1];
+                        int inner = 0;
+                        span = unsafe(innerSpan);
+                        reference = ref unsafe(inner);
+                        span = innerSpan;
+                        reference = ref inner;
+                    }
+                }
+
+                ref int Return()
+                {
+                    int local = 0;
+                    return ref unsafe(local);
+                }
+            }
+            """;
+
+        CreateCompilationWithSpan(source, options: TestOptions.UnsafeReleaseDll.WithUpdatedMemorySafetyRules())
+            .VerifyDiagnostics(
+            // (13,27): error CS8352: Cannot use variable 'innerSpan' in this context because it may expose referenced variables outside of their declaration scope
+            //             span = unsafe(innerSpan);
+            Diagnostic(ErrorCode.ERR_EscapeVariable, "innerSpan").WithArguments("innerSpan").WithLocation(13, 27),
+            // (14,13): error CS8374: Cannot ref-assign 'inner' to 'reference' because 'inner' has a narrower escape scope than 'reference'.
+            //             reference = ref unsafe(inner);
+            Diagnostic(ErrorCode.ERR_RefAssignNarrower, "reference = ref unsafe(inner)").WithArguments("reference", "inner").WithLocation(14, 13),
+            // (15,20): error CS8352: Cannot use variable 'innerSpan' in this context because it may expose referenced variables outside of their declaration scope
+            //             span = innerSpan;
+            Diagnostic(ErrorCode.ERR_EscapeVariable, "innerSpan").WithArguments("innerSpan").WithLocation(15, 20),
+            // (16,13): error CS8374: Cannot ref-assign 'inner' to 'reference' because 'inner' has a narrower escape scope than 'reference'.
+            //             reference = ref inner;
+            Diagnostic(ErrorCode.ERR_RefAssignNarrower, "reference = ref inner").WithArguments("reference", "inner").WithLocation(16, 13),
+            // (23,27): error CS8168: Cannot return local 'local' by reference because it is not a ref local
+            //         return ref unsafe(local);
+            Diagnostic(ErrorCode.ERR_RefReturnLocal, "local").WithArguments("local").WithLocation(23, 27));
+    }
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86211")]
+    public void UnsafeExpression_RefSafety_Calls()
+    {
+        var source = """
+            using System;
+
+            class C
+            {
+                public C(ref Span<int> destination, Span<int> source) { }
+                static C Mix(ref Span<int> destination, Span<int> source) => null;
+                C Next() => this;
+                int End() => 0;
+
+                void M()
+                {
+                    Span<int> outer = default;
+                    {
+                        Span<int> inner = stackalloc int[1];
+                        _ = unsafe(Mix(ref outer, inner)).Next().End();
+                        _ = unsafe(Mix(ref outer, inner).Next().End());
+                        _ = Mix(ref outer, unsafe(inner)).Next().End();
+                        _ = unsafe(Mix(ref outer, inner).End() + 1) + 1;
+                        C c = unsafe(new(ref outer, inner));
+                        _ = unsafe(Mix(ref outer, inner).End)();
+                    }
+                }
+            }
+            """;
+
+        CreateCompilationWithSpan(source, options: TestOptions.UnsafeReleaseDll.WithUpdatedMemorySafetyRules())
+            .VerifyDiagnostics(
+            // (15,39): warning CS9080: Use of variable 'inner' in this context may expose referenced variables outside of their declaration scope
+            //             _ = unsafe(Mix(ref outer, inner)).Next().End();
+            Diagnostic(ErrorCode.WRN_EscapeVariable, "inner").WithArguments("inner").WithLocation(15, 39),
+            // (16,39): warning CS9080: Use of variable 'inner' in this context may expose referenced variables outside of their declaration scope
+            //             _ = unsafe(Mix(ref outer, inner).Next().End());
+            Diagnostic(ErrorCode.WRN_EscapeVariable, "inner").WithArguments("inner").WithLocation(16, 39),
+            // (17,17): error CS8350: This combination of arguments to 'C.Mix(ref Span<int>, Span<int>)' is disallowed because it may expose variables referenced by parameter 'source' outside of their declaration scope
+            //             _ = Mix(ref outer, unsafe(inner)).Next().End();
+            Diagnostic(ErrorCode.ERR_CallArgMixing, "Mix(ref outer, unsafe(inner))").WithArguments("C.Mix(ref System.Span<int>, System.Span<int>)", "source").WithLocation(17, 17),
+            // (17,39): error CS8352: Cannot use variable 'inner' in this context because it may expose referenced variables outside of their declaration scope
+            //             _ = Mix(ref outer, unsafe(inner)).Next().End();
+            Diagnostic(ErrorCode.ERR_EscapeVariable, "inner").WithArguments("inner").WithLocation(17, 39),
+            // (18,39): warning CS9080: Use of variable 'inner' in this context may expose referenced variables outside of their declaration scope
+            //             _ = unsafe(Mix(ref outer, inner).End() + 1) + 1;
+            Diagnostic(ErrorCode.WRN_EscapeVariable, "inner").WithArguments("inner").WithLocation(18, 39),
+            // (19,41): warning CS9080: Use of variable 'inner' in this context may expose referenced variables outside of their declaration scope
+            //             C c = unsafe(new(ref outer, inner));
+            Diagnostic(ErrorCode.WRN_EscapeVariable, "inner").WithArguments("inner").WithLocation(19, 41),
+            // (20,39): warning CS9080: Use of variable 'inner' in this context may expose referenced variables outside of their declaration scope
+            //             _ = unsafe(Mix(ref outer, inner).End)();
+            Diagnostic(ErrorCode.WRN_EscapeVariable, "inner").WithArguments("inner").WithLocation(20, 39));
+    }
+
+    [Fact]
+    public void UnsafeExpression_RefSafety_PartiallyWrappedCallChain()
+    {
+        var source = """
+            using System;
+
+            class C
+            {
+                static C Mix(ref Span<int> destination, Span<int> source) => null;
+                C Next() => this;
+                int End() => 0;
+
+                void M()
+                {
+                    Span<int> outer = default;
+                    {
+                        Span<int> inner = stackalloc int[1];
+                        _ = unsafe(Mix(ref outer, inner).Next()).End();
+                    }
+                }
+            }
+            """;
+
+        CreateCompilationWithSpan(source, options: TestOptions.UnsafeReleaseDll.WithUpdatedMemorySafetyRules())
+            .VerifyEmitDiagnostics(
+            // (14,39): warning CS9080: Use of variable 'inner' in this context may expose referenced variables outside of their declaration scope
+            //             _ = unsafe(Mix(ref outer, inner).Next()).End();
+            Diagnostic(ErrorCode.WRN_EscapeVariable, "inner").WithArguments("inner").WithLocation(14, 39));
+    }
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86211")]
+    public void UnsafeExpression_RefSafety_DelayedExpressions()
+    {
+        var source = """
+            using System;
+
+            class C
+            {
+                public C(ref Span<int> destination, Span<int> source) { }
+
+                void M(bool b)
+                {
+                    Span<int> outer = default;
+                    Span<int> inner = stackalloc int[1];
+                    C[] array = unsafe([new(ref outer, inner)]);
+                    (C, int) tuple = unsafe((new(ref outer, inner), 0));
+                    C conditional = unsafe(b ? new(ref outer, inner) : new(ref outer, inner));
+                    C switched = unsafe(b switch { true => new(ref outer, inner), false => new(ref outer, inner) });
+                    _ = tuple;
+                }
+            }
+            """;
+
+        CreateCompilation(source, targetFramework: TargetFramework.Net100, options: TestOptions.UnsafeReleaseDll.WithUpdatedMemorySafetyRules())
+            .VerifyEmitDiagnostics(
+            // (11,44): warning CS9080: Use of variable 'inner' in this context may expose referenced variables outside of their declaration scope
+            //         C[] array = unsafe([new(ref outer, inner)]);
+            Diagnostic(ErrorCode.WRN_EscapeVariable, "inner").WithArguments("inner").WithLocation(11, 44),
+            // (12,49): warning CS9080: Use of variable 'inner' in this context may expose referenced variables outside of their declaration scope
+            //         (C, int) tuple = unsafe((new(ref outer, inner), 0));
+            Diagnostic(ErrorCode.WRN_EscapeVariable, "inner").WithArguments("inner").WithLocation(12, 49),
+            // (13,51): warning CS9080: Use of variable 'inner' in this context may expose referenced variables outside of their declaration scope
+            //         C conditional = unsafe(b ? new(ref outer, inner) : new(ref outer, inner));
+            Diagnostic(ErrorCode.WRN_EscapeVariable, "inner").WithArguments("inner").WithLocation(13, 51),
+            // (13,75): warning CS9080: Use of variable 'inner' in this context may expose referenced variables outside of their declaration scope
+            //         C conditional = unsafe(b ? new(ref outer, inner) : new(ref outer, inner));
+            Diagnostic(ErrorCode.WRN_EscapeVariable, "inner").WithArguments("inner").WithLocation(13, 75),
+            // (14,63): warning CS9080: Use of variable 'inner' in this context may expose referenced variables outside of their declaration scope
+            //         C switched = unsafe(b switch { true => new(ref outer, inner), false => new(ref outer, inner) });
+            Diagnostic(ErrorCode.WRN_EscapeVariable, "inner").WithArguments("inner").WithLocation(14, 63),
+            // (14,95): warning CS9080: Use of variable 'inner' in this context may expose referenced variables outside of their declaration scope
+            //         C switched = unsafe(b switch { true => new(ref outer, inner), false => new(ref outer, inner) });
+            Diagnostic(ErrorCode.WRN_EscapeVariable, "inner").WithArguments("inner").WithLocation(14, 95));
+    }
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86211")]
+    public void UnsafeExpression_RefSafety_IteratorContext()
+    {
+        var source = """
+            class C
+            {
+                System.Func<int> M() => unsafe(() =>
+                {
+                    static System.Collections.Generic.IEnumerable<int> Iterator()
+                    {
+                        int outer = 0;
+                        ref int reference = ref outer;
+                        {
+                            int inner = 0;
+                            reference = ref inner;
+                            _ = unsafe(reference = ref inner);
+                        }
+                        yield return 0;
+                    }
+
+                    _ = Iterator();
+                    return 0;
+                });
+            }
+            """;
+
+        CreateCompilation(source, options: TestOptions.UnsafeReleaseDll.WithUpdatedMemorySafetyRules())
+            .VerifyDiagnostics(
+            // (11,17): error CS8374: Cannot ref-assign 'inner' to 'reference' because 'inner' has a narrower escape scope than 'reference'.
+            //                 reference = ref inner;
+            Diagnostic(ErrorCode.ERR_RefAssignNarrower, "reference = ref inner").WithArguments("reference", "inner").WithLocation(11, 17),
+            // (12,28): warning CS9085: This ref-assigns 'inner' to 'reference' but 'inner' has a narrower escape scope than 'reference'.
+            //                 _ = unsafe(reference = ref inner);
+            Diagnostic(ErrorCode.WRN_RefAssignNarrower, "reference = ref inner").WithArguments("reference", "inner").WithLocation(12, 28));
+    }
+
+    [Fact]
+    public void UnsafeExpression_TransparentClassification()
+    {
+        var source = """
+            using System;
+
+            class C
+            {
+                static int F() => 7;
+
+                static void Main()
+                {
+                    Func<int> methodGroup = unsafe(F);
+                    var lambda = unsafe((int x) => x + 1);
+                    C instance = unsafe(new());
+                    C cast = (C)unsafe(new());
+                    int value = unsafe(default);
+                    string text = unsafe(null);
+                    int? nullable = unsafe(default);
+                    int assigned;
+                    unsafe(assigned) = 1;
+                    unsafe(assigned) += 1;
+                    Console.Write($"{methodGroup()},{lambda(1)},{assigned},{value},{text is null},{nullable.HasValue},{instance is not null},{cast is not null}");
+                }
+            }
+            """;
+
+        CompileAndVerify(source, options: TestOptions.UnsafeReleaseExe.WithUpdatedMemorySafetyRules(),
+            expectedOutput: "7,2,2,0,True,False,True,True")
+            .VerifyDiagnostics();
+    }
+
+    [Fact]
+    public void UnsafeExpression_TypeInference()
+    {
+        var source = """
+            using System;
+
+            class C
+            {
+                static int F() => 7;
+                static T Invoke<T>(Func<T> factory) => factory();
+                static TResult Apply<T, TResult>(T value, Func<T, TResult> selector) => selector(value);
+                static int Pick(Func<int> factory) => factory();
+                static string Pick(Func<string> factory) => factory();
+
+                static void Main()
+                {
+                    Console.Write(Invoke(unsafe(() => 7)));
+                    Console.Write(Apply("text", unsafe(value => value.Length)));
+                    Console.Write(Pick(unsafe(() => 9)));
+                    Console.Write(Invoke(unsafe(F)));
+                }
+            }
+            """;
+
+        CompileAndVerify(source, options: TestOptions.UnsafeReleaseExe.WithUpdatedMemorySafetyRules(),
+            expectedOutput: "7497")
+            .VerifyDiagnostics();
+    }
+
+    [Fact]
+    public void UnsafeExpression_NullableFlow()
+    {
+        var source = """
+            #nullable enable
+            class C
+            {
+                static string? Maybe() => null;
+
+                static void M()
+                {
+                    string? text = null;
+                    _ = unsafe(text).Length;
+                    text = null;
+                    unsafe(text) = "value";
+                    _ = unsafe(text).Length;
+                    text = unsafe(Maybe());
+                    _ = text.Length;
+                    text = Maybe();
+                    if (unsafe(text is not null))
+                        _ = text.Length;
+                    text = null;
+                    _ = unsafe(text)!.Length;
+                    text = null;
+                    _ = unsafe(text!).Length;
+                }
+            }
+            """;
+
+        CreateCompilation(source, options: TestOptions.UnsafeReleaseDll.WithUpdatedMemorySafetyRules())
+            .VerifyEmitDiagnostics(
+            // (9,20): warning CS8602: Dereference of a possibly null reference.
+            //         _ = unsafe(text).Length;
+            Diagnostic(ErrorCode.WRN_NullReferenceReceiver, "text").WithLocation(9, 20),
+            // (14,13): warning CS8602: Dereference of a possibly null reference.
+            //         _ = text.Length;
+            Diagnostic(ErrorCode.WRN_NullReferenceReceiver, "text").WithLocation(14, 13));
+    }
+
+    [Fact]
+    public void UnsafeExpression_NullableSemanticModel()
+    {
+        var source = """
+            #nullable enable
+            class C
+            {
+                static string M(string? text) => unsafe(text)!;
+            }
+            """;
+
+        var compilation = CreateCompilation(source, options: TestOptions.UnsafeReleaseDll.WithUpdatedMemorySafetyRules());
+        compilation.VerifyEmitDiagnostics();
+
+        var tree = compilation.SyntaxTrees.Single();
+        var model = compilation.GetSemanticModel(tree);
+        var expression = tree.GetRoot().DescendantNodes().OfType<UnsafeExpressionSyntax>().Single();
+        Assert.Equal(Microsoft.CodeAnalysis.NullableFlowState.NotNull, model.GetTypeInfo(expression).Nullability.FlowState);
+        Assert.Equal(Microsoft.CodeAnalysis.NullableFlowState.NotNull, model.GetTypeInfo(expression.Expression).Nullability.FlowState);
+    }
+
+    [Fact]
+    public void UnsafeExpression_NullableArgument()
+    {
+        var source = """
+            #nullable enable
+            class C
+            {
+                static void F(string text) { }
+                static void M(string? text) => F(unsafe(text));
+            }
+            """;
+
+        CreateCompilation(source, options: TestOptions.UnsafeReleaseDll.WithUpdatedMemorySafetyRules())
+            .VerifyEmitDiagnostics(
+            // (5,45): warning CS8604: Possible null reference argument for parameter 'text' in 'void C.F(string text)'.
+            //     static void M(string? text) => F(unsafe(text));
+            Diagnostic(ErrorCode.WRN_NullReferenceArgument, "text").WithArguments("text", "void C.F(string text)").WithLocation(5, 45));
+    }
+
+    [Fact]
+    public void UnsafeExpression_MethodGroupSemanticModel()
+    {
+        var source = """
+            class C
+            {
+                static int F() => 7;
+                static System.Func<int> M() => unsafe(F);
+            }
+            """;
+
+        var compilation = CreateCompilation(source, options: TestOptions.UnsafeReleaseDll.WithUpdatedMemorySafetyRules());
+        compilation.VerifyEmitDiagnostics();
+
+        var tree = compilation.SyntaxTrees.Single();
+        var model = compilation.GetSemanticModel(tree);
+        var expression = tree.GetRoot().DescendantNodes().OfType<UnsafeExpressionSyntax>().Single();
+        Assert.Equal("System.Int32 C.F()", model.GetSymbolInfo(expression).Symbol.ToTestDisplayString());
+        Assert.Equal("System.Int32 C.F()", model.GetSymbolInfo(expression.Expression).Symbol.ToTestDisplayString());
+        Assert.Null(model.GetTypeInfo(expression).Type);
+        Assert.Equal("System.Func<System.Int32>", model.GetTypeInfo(expression).ConvertedType.ToTestDisplayString());
+        Assert.True(model.GetConversion(expression).IsMethodGroup);
+        Assert.True(model.GetConversion(expression.Expression).IsMethodGroup);
+    }
+
+    [Fact]
+    public void UnsafeExpression_MethodGroupInvocation_01()
+    {
+        var source = """
+            class C
+            {
+                static int F() => 7;
+                static int M() => unsafe(F)();
+            }
+            """;
+
+        CreateCompilation(source, options: TestOptions.UnsafeReleaseDll.WithUpdatedMemorySafetyRules())
+            .VerifyEmitDiagnostics();
+    }
+
+    [Fact]
+    [WorkItem("https://github.com/dotnet/roslyn/issues/86920")]
+    public void UnsafeExpression_MethodGroupInvocation_02()
+    {
+        var source = @"
+namespace N
+{
+    static class Extensions
+    {
+        public static void Ext(this C c)
+        {
+            System.Console.WriteLine(""Ext"");
+        }
+    }
+
+    class C
+    {
+        void M()
+        {
+            unsafe(this.Ext)();
+        }
+
+        static void Main()
+        {
+            new C().M();
+        }
+    }
+}
+";
+        var comp = CreateCompilation(source, options: TestOptions.UnsafeReleaseExe);
+        CompileAndVerify(comp, expectedOutput: "Ext").VerifyDiagnostics();
+    }
+
+    [Fact]
+    [WorkItem("https://github.com/dotnet/roslyn/issues/86920")]
+    public void UnsafeExpression_MethodGroupInvocation_03()
+    {
+        var source = @"
+class C
+{
+    int M() => 0;
+    void Test()
+    {
+        _ = unsafe(M)(1);
+    }
+}
+";
+        var comp = CreateCompilation(source, options: TestOptions.UnsafeReleaseDll);
+        comp.VerifyDiagnostics(
+            // (7,13): error CS1501: No overload for method 'M' takes 1 arguments
+            //         _ = unsafe(M)(1);
+            Diagnostic(ErrorCode.ERR_BadArgCount, "unsafe(M)").WithArguments("M", "1").WithLocation(7, 13)
+            );
+    }
+
+    [Fact]
+    public void UnsafeExpression_MethodGroupInvocation_04_UnsafeMember()
+    {
+        var source = """
+            class C
+            {
+                static unsafe int F() => 7;
+                static int M() => unsafe(F)();
+            }
+            """;
+
+        CreateCompilation(source, options: TestOptions.UnsafeReleaseDll.WithUpdatedMemorySafetyRules())
+            .VerifyDiagnostics(
+            // (4,23): error CS9362: 'C.F()' must be used in an unsafe context because it is marked as 'unsafe'
+            //     static int M() => unsafe(F)();
+            Diagnostic(ErrorCode.ERR_UnsafeMemberOperation, "unsafe(F)()").WithArguments("C.F()").WithLocation(4, 23));
+    }
+
+    [Fact]
+    public void UnsafeExpression_EventAssignmentContext()
+    {
+        var source = """
+            class C
+            {
+                unsafe event System.Action E { add { } remove { } }
+
+                void M()
+                {
+                    unsafe(E) += null;
+                    _ = unsafe(E += null);
+                }
+            }
+            """;
+
+        CreateCompilation(source, options: TestOptions.UnsafeReleaseDll.WithUpdatedMemorySafetyRules())
+            .VerifyDiagnostics(
+            // (7,19): error CS9362: 'C.E.add' must be used in an unsafe context because it is marked as 'unsafe'
+            //         unsafe(E) += null;
+            Diagnostic(ErrorCode.ERR_UnsafeMemberOperation, "+=").WithArguments("C.E.add").WithLocation(7, 19),
+            // (8,9): error CS8209: A value of type 'void' may not be assigned.
+            //         _ = unsafe(E += null);
+            Diagnostic(ErrorCode.ERR_VoidAssignment, "_").WithLocation(8, 9));
+    }
+
+    [Fact]
+    public void UnsafeExpression_ConversionContext()
+    {
+        var source = """
+            class C
+            {
+                public static unsafe implicit operator int(C value) => 0;
+                static int M(C value) => unsafe(value);
+                static int N(C value) => unsafe((int)value);
+            }
+            """;
+
+        CreateCompilation(source, options: TestOptions.UnsafeReleaseDll.WithUpdatedMemorySafetyRules())
+            .VerifyDiagnostics(
+            // (4,37): error CS9362: 'C.implicit operator int(C)' must be used in an unsafe context because it is marked as 'unsafe'
+            //     static int M(C value) => unsafe(value);
+            Diagnostic(ErrorCode.ERR_UnsafeMemberOperation, "value").WithArguments("C.implicit operator int(C)").WithLocation(4, 37));
+    }
+
+    [Fact]
+    public void UnsafeExpression_ExpressionTree()
+    {
+        var source = """
+            using System;
+            using System.Linq.Expressions;
+
+            class C
+            {
+                static unsafe int F(int value) => value + 1;
+
+                static void Main()
+                {
+                    Expression<Func<int, int>> outer = unsafe((int value) => F(value));
+                    Expression<Func<int, int>> inner = value => unsafe(F(value));
+                    Console.Write($"{outer.Compile()(1)},{inner.Compile()(2)}");
+                }
+            }
+            """;
+
+        CompileAndVerify(source, options: TestOptions.UnsafeReleaseExe.WithUpdatedMemorySafetyRules(),
+            expectedOutput: "2,3")
+            .VerifyDiagnostics();
+    }
+
+    [Fact]
+    public void UnsafeExpression_ErrorRecovery()
+    {
+        var sourceWithoutUnsafe = """
+            class C
+            {
+                static int F() => 0;
+
+                static void M()
+                {
+                    int lambda = (() => 0);
+                    int methodGroup = (F);
+                    var missingType = (default);
+                    int value = (null);
+                }
+            }
+            """;
+
+        var sourceWithUnsafe = """
+            class C
+            {
+                static int F() => 0;
+
+                static void M()
+                {
+                    int lambda = unsafe(() => 0);
+                    int methodGroup = unsafe(F);
+                    var missingType = unsafe(default);
+                    int value = unsafe(null);
+                }
+            }
+            """;
+
+        var options = TestOptions.UnsafeReleaseDll.WithUpdatedMemorySafetyRules();
+        CreateCompilation(sourceWithoutUnsafe, options: options).VerifyDiagnostics(
+            // (7,26): error CS1660: Cannot convert lambda expression to type 'int' because it is not a delegate type
+            //         int lambda = (() => 0);
+            Diagnostic(ErrorCode.ERR_AnonMethToNonDel, "=>").WithArguments("lambda expression", "int").WithLocation(7, 26),
+            // (8,28): error CS0428: Cannot convert method group 'F' to non-delegate type 'int'. Did you intend to invoke the method?
+            //         int methodGroup = (F);
+            Diagnostic(ErrorCode.ERR_MethGrpToNonDel, "F").WithArguments("F", "int").WithLocation(8, 28),
+            // (9,28): error CS8716: There is no target type for the default literal.
+            //         var missingType = (default);
+            Diagnostic(ErrorCode.ERR_DefaultLiteralNoTargetType, "default").WithLocation(9, 28),
+            // (10,22): error CS0037: Cannot convert null to 'int' because it is a non-nullable value type
+            //         int value = (null);
+            Diagnostic(ErrorCode.ERR_ValueCantBeNull, "null").WithArguments("int").WithLocation(10, 22));
+
+        CreateCompilation(sourceWithUnsafe, options: options).VerifyDiagnostics(
+            // (7,32): error CS1660: Cannot convert lambda expression to type 'int' because it is not a delegate type
+            //         int lambda = unsafe(() => 0);
+            Diagnostic(ErrorCode.ERR_AnonMethToNonDel, "=>").WithArguments("lambda expression", "int").WithLocation(7, 32),
+            // (8,34): error CS0428: Cannot convert method group 'F' to non-delegate type 'int'. Did you intend to invoke the method?
+            //         int methodGroup = unsafe(F);
+            Diagnostic(ErrorCode.ERR_MethGrpToNonDel, "F").WithArguments("F", "int").WithLocation(8, 34),
+            // (9,34): error CS8716: There is no target type for the default literal.
+            //         var missingType = unsafe(default);
+            Diagnostic(ErrorCode.ERR_DefaultLiteralNoTargetType, "default").WithLocation(9, 34),
+            // (10,28): error CS0037: Cannot convert null to 'int' because it is a non-nullable value type
+            //         int value = unsafe(null);
+            Diagnostic(ErrorCode.ERR_ValueCantBeNull, "null").WithArguments("int").WithLocation(10, 28));
     }
 
     [Fact]
@@ -4635,6 +6486,459 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
     }
 
     [Fact]
+    public void UnsafeExpression_Context_DelayedAccessors()
+    {
+        var source = """
+            using System;
+            class C
+            {
+                unsafe int P { get; set; }
+                unsafe int this[int i] { get => 0; set { } }
+                unsafe event Action E;
+                static void Handler() { }
+                void M(C c)
+                {
+                    _ = unsafe(c.P);
+                    unsafe(c.P) = 1;
+                    unsafe(c.P)++;
+                    _ = unsafe(c[0]);
+                    unsafe(c[0]) = 1;
+                    unsafe(c[0])++;
+                    _ = unsafe(c.E);
+                    unsafe
+                    {
+                        c.E += Handler;
+                        c.E -= Handler;
+                    }
+                }
+            }
+            """;
+
+        CreateCompilation(source, options: TestOptions.UnsafeReleaseDll.WithUpdatedMemorySafetyRules())
+            .VerifyEmitDiagnostics();
+    }
+
+    [Fact]
+    public void UnsafeExpression_Context_DoesNotEscape()
+    {
+        var source = """
+            class C
+            {
+                unsafe int P { get; set; }
+                unsafe int this[int i] { get => 0; set { } }
+                void M(C c)
+                {
+                    _ = unsafe(c).P;
+                    unsafe(c).P = 1;
+                    _ = unsafe(c)[0];
+                    c[unsafe(0)] = 1;
+                }
+            }
+            """;
+
+        CreateCompilation(source, options: TestOptions.UnsafeReleaseDll.WithUpdatedMemorySafetyRules())
+            .VerifyDiagnostics(
+            // (7,13): error CS9362: 'C.P.get' must be used in an unsafe context because it is marked as 'unsafe'
+            //         _ = unsafe(c).P;
+            Diagnostic(ErrorCode.ERR_UnsafeMemberOperation, "unsafe(c).P").WithArguments("C.P.get").WithLocation(7, 13),
+            // (8,9): error CS9362: 'C.P.set' must be used in an unsafe context because it is marked as 'unsafe'
+            //         unsafe(c).P = 1;
+            Diagnostic(ErrorCode.ERR_UnsafeMemberOperation, "unsafe(c).P").WithArguments("C.P.set").WithLocation(8, 9),
+            // (9,13): error CS9362: 'C.this[int].get' must be used in an unsafe context because it is marked as 'unsafe'
+            //         _ = unsafe(c)[0];
+            Diagnostic(ErrorCode.ERR_UnsafeMemberOperation, "unsafe(c)[0]").WithArguments("C.this[int].get").WithLocation(9, 13),
+            // (10,9): error CS9362: 'C.this[int].set' must be used in an unsafe context because it is marked as 'unsafe'
+            //         c[unsafe(0)] = 1;
+            Diagnostic(ErrorCode.ERR_UnsafeMemberOperation, "c[unsafe(0)]").WithArguments("C.this[int].set").WithLocation(10, 9));
+    }
+
+    [Fact]
+    public void UnsafeExpression_Context_DeferredConversions()
+    {
+        var source = """
+            using System;
+            class C
+            {
+                unsafe static void F() { }
+                unsafe public static implicit operator int(C c) => 0;
+                [System.Runtime.CompilerServices.SkipLocalsInit]
+                static void M(C c)
+                {
+                    Action action = unsafe((Action)F);
+                    action();
+                    int value = unsafe((int)c);
+                    _ = value;
+                    Span<int> span = unsafe(stackalloc int[1]);
+                    _ = span;
+                }
+            }
+            """;
+
+        CreateCompilation(source, targetFramework: TargetFramework.Net100, options: TestOptions.UnsafeReleaseDll.WithUpdatedMemorySafetyRules())
+            .VerifyEmitDiagnostics();
+    }
+
+    [Fact]
+    public void UnsafeExpression_Context_ExplicitConversion()
+    {
+        var source = """
+            class C
+            {
+                public unsafe static explicit operator long(C c) => 0;
+                static void M(C c)
+                {
+                    _ = unsafe((long)c);
+                    _ = (long)unsafe(c);
+                }
+            }
+            """;
+
+        CreateCompilation(source, options: TestOptions.UnsafeReleaseDll.WithUpdatedMemorySafetyRules())
+            .VerifyDiagnostics(
+            // (7,13): error CS9362: 'C.explicit operator long(C)' must be used in an unsafe context because it is marked as 'unsafe'
+            //         _ = (long)unsafe(c);
+            Diagnostic(ErrorCode.ERR_UnsafeMemberOperation, "(long)unsafe(c)").WithArguments("C.explicit operator long(C)").WithLocation(7, 13));
+    }
+
+    [Fact]
+    public void UnsafeExpression_Context_DeferredCollection()
+    {
+        var source = """
+            using System.Collections;
+            class C : IEnumerable
+            {
+                public unsafe C() { }
+                public unsafe void Add(int value) { }
+                public IEnumerator GetEnumerator() => null;
+                static C M() => unsafe([1]);
+                static C N() => unsafe(new());
+                static C O() => (C)unsafe([1]);
+                static C P() => unsafe((C)([1]));
+            }
+            """;
+
+        CreateCompilation(source, options: TestOptions.UnsafeReleaseDll.WithUpdatedMemorySafetyRules())
+            .VerifyDiagnostics(
+            // (7,28): error CS9362: 'C.C()' must be used in an unsafe context because it is marked as 'unsafe'
+            //     static C M() => unsafe([1]);
+            Diagnostic(ErrorCode.ERR_UnsafeMemberOperation, "[1]").WithArguments("C.C()").WithLocation(7, 28),
+            // (7,29): error CS9362: 'C.Add(int)' must be used in an unsafe context because it is marked as 'unsafe'
+            //     static C M() => unsafe([1]);
+            Diagnostic(ErrorCode.ERR_UnsafeMemberOperation, "1").WithArguments("C.Add(int)").WithLocation(7, 29),
+            // (9,31): error CS9362: 'C.C()' must be used in an unsafe context because it is marked as 'unsafe'
+            //     static C O() => (C)unsafe([1]);
+            Diagnostic(ErrorCode.ERR_UnsafeMemberOperation, "[1]").WithArguments("C.C()").WithLocation(9, 31),
+            // (9,32): error CS9362: 'C.Add(int)' must be used in an unsafe context because it is marked as 'unsafe'
+            //     static C O() => (C)unsafe([1]);
+            Diagnostic(ErrorCode.ERR_UnsafeMemberOperation, "1").WithArguments("C.Add(int)").WithLocation(9, 32));
+    }
+
+    [Fact]
+    public void UnsafeExpression_Context_ConditionalConversions()
+    {
+        var source = """
+            class A { public static unsafe implicit operator int(A value) => 0; }
+            class B { public static unsafe implicit operator int(B value) => 0; }
+            class C
+            {
+                static void M(bool condition, A a, B b)
+                {
+                    var natural = unsafe(condition ? a : 0);
+                    int targetTyped = unsafe(condition ? a : b);
+                    _ = natural;
+                    _ = targetTyped;
+                }
+            }
+            """;
+
+        CreateCompilation(source, options: TestOptions.UnsafeReleaseDll.WithUpdatedMemorySafetyRules())
+            .VerifyDiagnostics(
+            // (8,46): error CS9362: 'A.implicit operator int(A)' must be used in an unsafe context because it is marked as 'unsafe'
+            //         int targetTyped = unsafe(condition ? a : b);
+            Diagnostic(ErrorCode.ERR_UnsafeMemberOperation, "a").WithArguments("A.implicit operator int(A)").WithLocation(8, 46),
+            // (8,50): error CS9362: 'B.implicit operator int(B)' must be used in an unsafe context because it is marked as 'unsafe'
+            //         int targetTyped = unsafe(condition ? a : b);
+            Diagnostic(ErrorCode.ERR_UnsafeMemberOperation, "b").WithArguments("B.implicit operator int(B)").WithLocation(8, 50));
+    }
+
+    [Fact]
+    public void UnsafeExpression_Context_SwitchConversions()
+    {
+        var source = """
+            class A { public static unsafe implicit operator int(A value) => 0; }
+            class B { public static unsafe implicit operator int(B value) => 0; }
+            class C
+            {
+                static void M(bool condition, A a, B b)
+                {
+                    var natural = unsafe(condition switch { true => a, false => 0 });
+                    int targetTyped = unsafe(condition switch { true => a, false => b });
+                    long convertedNatural = unsafe(condition switch { true => a, false => 0 });
+                    long castNatural = (long)unsafe(condition switch { true => a, false => 0 });
+                    _ = natural;
+                    _ = targetTyped;
+                    _ = convertedNatural;
+                    _ = castNatural;
+                }
+            }
+            """;
+
+        CreateCompilation(source, options: TestOptions.UnsafeReleaseDll.WithUpdatedMemorySafetyRules())
+            .VerifyDiagnostics(
+            // (8,61): error CS9362: 'A.implicit operator int(A)' must be used in an unsafe context because it is marked as 'unsafe'
+            //         int targetTyped = unsafe(condition switch { true => a, false => b });
+            Diagnostic(ErrorCode.ERR_UnsafeMemberOperation, "a").WithArguments("A.implicit operator int(A)").WithLocation(8, 61),
+            // (8,73): error CS9362: 'B.implicit operator int(B)' must be used in an unsafe context because it is marked as 'unsafe'
+            //         int targetTyped = unsafe(condition switch { true => a, false => b });
+            Diagnostic(ErrorCode.ERR_UnsafeMemberOperation, "b").WithArguments("B.implicit operator int(B)").WithLocation(8, 73));
+    }
+
+    [Fact]
+    public void UnsafeExpression_Context_CollectionBuilder()
+    {
+        var source = """
+            using System;
+            using System.Collections.Generic;
+            using System.Runtime.CompilerServices;
+
+            [CollectionBuilder(typeof(Builder), "Create")]
+            class C
+            {
+                public IEnumerator<int> GetEnumerator() => null;
+                static C M() => unsafe([1]);
+                static C N() => [unsafe(1)];
+                static C O() => (C)unsafe([1]);
+                static C P() => unsafe((C)([1]));
+            }
+
+            static class Builder
+            {
+                public static unsafe C Create(ReadOnlySpan<int> values) => new C();
+            }
+            """;
+
+        CreateCompilation(source, targetFramework: TargetFramework.Net100, options: TestOptions.UnsafeReleaseDll.WithUpdatedMemorySafetyRules())
+            .VerifyDiagnostics(
+            // (9,28): error CS9362: 'Builder.Create(ReadOnlySpan<int>)' must be used in an unsafe context because it is marked as 'unsafe'
+            //     static C M() => unsafe([1]);
+            Diagnostic(ErrorCode.ERR_UnsafeMemberOperation, "[1]").WithArguments("Builder.Create(System.ReadOnlySpan<int>)").WithLocation(9, 28),
+            // (10,21): error CS9362: 'Builder.Create(ReadOnlySpan<int>)' must be used in an unsafe context because it is marked as 'unsafe'
+            //     static C N() => [unsafe(1)];
+            Diagnostic(ErrorCode.ERR_UnsafeMemberOperation, "[unsafe(1)]").WithArguments("Builder.Create(System.ReadOnlySpan<int>)").WithLocation(10, 21),
+            // (11,31): error CS9362: 'Builder.Create(ReadOnlySpan<int>)' must be used in an unsafe context because it is marked as 'unsafe'
+            //     static C O() => (C)unsafe([1]);
+            Diagnostic(ErrorCode.ERR_UnsafeMemberOperation, "[1]").WithArguments("Builder.Create(System.ReadOnlySpan<int>)").WithLocation(11, 31));
+    }
+
+    [Fact]
+    public void UnsafeExpression_Context_CollectionElementConversion()
+    {
+        var source = """
+            class C
+            {
+                public static unsafe implicit operator int(C value) => 0;
+                static int[] M(C value) => unsafe([value]);
+                static int[] N(C value) => [unsafe(value)];
+                static int[] O(C value) => (int[])unsafe([value]);
+                static int[] P(C value) => unsafe((int[])([value]));
+                static int[] Spread(C[] values) => unsafe([..values]);
+                static int[] CastSpread(C[] values) => unsafe((int[])([..values]));
+                static int[] FromCall() => unsafe([GetValue()]);
+                static unsafe C GetValue() => null;
+            }
+            """;
+
+        CreateCompilation(source, options: TestOptions.UnsafeReleaseDll.WithUpdatedMemorySafetyRules())
+            .VerifyDiagnostics(
+            // (4,40): error CS9362: 'C.implicit operator int(C)' must be used in an unsafe context because it is marked as 'unsafe'
+            //     static int[] M(C value) => unsafe([value]);
+            Diagnostic(ErrorCode.ERR_UnsafeMemberOperation, "value").WithArguments("C.implicit operator int(C)").WithLocation(4, 40),
+            // (5,40): error CS9362: 'C.implicit operator int(C)' must be used in an unsafe context because it is marked as 'unsafe'
+            //     static int[] N(C value) => [unsafe(value)];
+            Diagnostic(ErrorCode.ERR_UnsafeMemberOperation, "value").WithArguments("C.implicit operator int(C)").WithLocation(5, 40),
+            // (6,47): error CS9362: 'C.implicit operator int(C)' must be used in an unsafe context because it is marked as 'unsafe'
+            //     static int[] O(C value) => (int[])unsafe([value]);
+            Diagnostic(ErrorCode.ERR_UnsafeMemberOperation, "value").WithArguments("C.implicit operator int(C)").WithLocation(6, 47),
+            // (8,50): error CS9362: 'C.implicit operator int(C)' must be used in an unsafe context because it is marked as 'unsafe'
+            //     static int[] Spread(C[] values) => unsafe([..values]);
+            Diagnostic(ErrorCode.ERR_UnsafeMemberOperation, "values").WithArguments("C.implicit operator int(C)").WithLocation(8, 50),
+            // (10,40): error CS9362: 'C.implicit operator int(C)' must be used in an unsafe context because it is marked as 'unsafe'
+            //     static int[] FromCall() => unsafe([GetValue()]);
+            Diagnostic(ErrorCode.ERR_UnsafeMemberOperation, "GetValue()").WithArguments("C.implicit operator int(C)").WithLocation(10, 40));
+    }
+
+    [Fact]
+    public void UnsafeExpression_Context_NaturalInterpolatedString()
+    {
+        var source = """
+            class C
+            {
+                static void M()
+                {
+                    var single = unsafe($"{1}");
+                    var concatenated = unsafe($"{1}" + $"{2}");
+                    _ = single;
+                    _ = concatenated;
+                    _ = unsafe($"{1}") + unsafe($"{2}");
+                    _ = unsafe($"{1}" + $"{2}") + unsafe($"{3}");
+                }
+            }
+
+            namespace System.Runtime.CompilerServices
+            {
+                [InterpolatedStringHandler]
+                public struct DefaultInterpolatedStringHandler
+                {
+                    public unsafe DefaultInterpolatedStringHandler(int literalLength, int formattedCount) { }
+                    public unsafe void AppendFormatted<T>(T value) { }
+                    public unsafe void AppendLiteral(string value) { }
+                    public string ToStringAndClear() => "";
+                }
+            }
+            """;
+
+        CreateCompilation([source, InterpolatedStringHandlerAttribute], options: TestOptions.UnsafeReleaseDll.WithUpdatedMemorySafetyRules())
+            .VerifyEmitDiagnostics();
+    }
+
+    [Fact]
+    public void UnsafeExpression_Context_NaturalInterpolatedString_MixedConcatenation()
+    {
+        var source = """
+            class C
+            {
+                static string M(string text) => unsafe($"{1}") + $"{text}";
+                static string N(string text) => $"{text}" + unsafe($"{1}");
+                static string O(string text) => $"{1}" + unsafe($"{text}");
+                static string P(string text) => $"{text}" + unsafe($"{1}") + $"{text}";
+            }
+
+            namespace System.Runtime.CompilerServices
+            {
+                [InterpolatedStringHandler]
+                public struct DefaultInterpolatedStringHandler
+                {
+                    public DefaultInterpolatedStringHandler(int literalLength, int formattedCount) { }
+                    public unsafe void AppendFormatted(int value) { }
+                    public void AppendFormatted(string value) { }
+                    public void AppendLiteral(string value) { }
+                    public string ToStringAndClear() => "";
+                }
+            }
+            """;
+
+        CreateCompilation([source, InterpolatedStringHandlerAttribute], options: TestOptions.UnsafeReleaseDll.WithUpdatedMemorySafetyRules())
+            .VerifyDiagnostics(
+            // (5,39): error CS9362: 'DefaultInterpolatedStringHandler.AppendFormatted(int)' must be used in an unsafe context because it is marked as 'unsafe'
+            //     static string O(string text) => $"{1}" + unsafe($"{text}");
+            Diagnostic(ErrorCode.ERR_UnsafeMemberOperation, "{1}").WithArguments("System.Runtime.CompilerServices.DefaultInterpolatedStringHandler.AppendFormatted(int)").WithLocation(5, 39));
+    }
+
+    [Fact]
+    public void UnsafeExpression_Context_TargetTypedInterpolatedString()
+    {
+        var source = """
+            using System.Runtime.CompilerServices;
+
+            [InterpolatedStringHandler]
+            struct Handler
+            {
+                public unsafe Handler(int literalLength, int formattedCount) { }
+                public unsafe void AppendFormatted<T>(T value) { }
+            }
+
+            class C
+            {
+                static int Take(Handler value) => 0;
+                static int M() => Take(unsafe($"{1}"));
+                static int N() => unsafe(Take($"{1}"));
+                static int O() => Take(unsafe($"{1}" + $"{2}"));
+                static int P() => unsafe(Take($"{1}" + $"{2}"));
+            }
+            """;
+
+        CreateCompilation([source, InterpolatedStringHandlerAttribute], options: TestOptions.UnsafeReleaseDll.WithUpdatedMemorySafetyRules())
+            .VerifyDiagnostics(
+            // (13,37): error CS9362: 'Handler.AppendFormatted<int>(int)' must be used in an unsafe context because it is marked as 'unsafe'
+            //     static int M() => Take(unsafe($"{1}"));
+            Diagnostic(ErrorCode.ERR_UnsafeMemberOperation, "{1}").WithArguments("Handler.AppendFormatted<int>(int)").WithLocation(13, 37),
+            // (13,35): error CS9362: 'Handler.Handler(int, int)' must be used in an unsafe context because it is marked as 'unsafe'
+            //     static int M() => Take(unsafe($"{1}"));
+            Diagnostic(ErrorCode.ERR_UnsafeMemberOperation, "$\"{1}\"").WithArguments("Handler.Handler(int, int)").WithLocation(13, 35),
+            // (15,37): error CS9362: 'Handler.AppendFormatted<int>(int)' must be used in an unsafe context because it is marked as 'unsafe'
+            //     static int O() => Take(unsafe($"{1}" + $"{2}"));
+            Diagnostic(ErrorCode.ERR_UnsafeMemberOperation, "{1}").WithArguments("Handler.AppendFormatted<int>(int)").WithLocation(15, 37),
+            // (15,46): error CS9362: 'Handler.AppendFormatted<int>(int)' must be used in an unsafe context because it is marked as 'unsafe'
+            //     static int O() => Take(unsafe($"{1}" + $"{2}"));
+            Diagnostic(ErrorCode.ERR_UnsafeMemberOperation, "{2}").WithArguments("Handler.AppendFormatted<int>(int)").WithLocation(15, 46),
+            // (15,35): error CS9362: 'Handler.Handler(int, int)' must be used in an unsafe context because it is marked as 'unsafe'
+            //     static int O() => Take(unsafe($"{1}" + $"{2}"));
+            Diagnostic(ErrorCode.ERR_UnsafeMemberOperation, "$\"{1}\" + $\"{2}\"").WithArguments("Handler.Handler(int, int)").WithLocation(15, 35));
+    }
+
+    [Fact]
+    public void UnsafeExpression_Context_FieldAndPropertyInitializers()
+    {
+        var source = """
+            using System;
+
+            unsafe ref struct Unsafe
+            {
+                public Span<int> Field = stackalloc int[1];
+                public Span<int> Property { get; } = stackalloc int[1];
+                public Unsafe() { }
+            }
+
+            ref struct Safe
+            {
+                public Span<int> Field = unsafe(stackalloc int[1]);
+                public Span<int> Property { get; } = unsafe(stackalloc int[1]);
+                public Safe() { }
+            }
+            """;
+
+        CreateCompilationWithSpan(source, options: TestOptions.UnsafeReleaseDll)
+            .VerifyDiagnostics(
+            // (5,30): warning CS9081: A result of a stackalloc expression of type 'Span<int>' in this context may be exposed outside of the containing method
+            //     public Span<int> Field = stackalloc int[1];
+            Diagnostic(ErrorCode.WRN_EscapeStackAlloc, "stackalloc int[1]").WithArguments("System.Span<int>").WithLocation(5, 30),
+            // (6,42): warning CS9081: A result of a stackalloc expression of type 'Span<int>' in this context may be exposed outside of the containing method
+            //     public Span<int> Property { get; } = stackalloc int[1];
+            Diagnostic(ErrorCode.WRN_EscapeStackAlloc, "stackalloc int[1]").WithArguments("System.Span<int>").WithLocation(6, 42),
+            // (12,37): error CS8353: A result of a stackalloc expression of type 'Span<int>' cannot be used in this context because it may be exposed outside of the containing method
+            //     public Span<int> Field = unsafe(stackalloc int[1]);
+            Diagnostic(ErrorCode.ERR_EscapeStackAlloc, "stackalloc int[1]").WithArguments("System.Span<int>").WithLocation(12, 37),
+            // (13,49): error CS8353: A result of a stackalloc expression of type 'Span<int>' cannot be used in this context because it may be exposed outside of the containing method
+            //     public Span<int> Property { get; } = unsafe(stackalloc int[1]);
+            Diagnostic(ErrorCode.ERR_EscapeStackAlloc, "stackalloc int[1]").WithArguments("System.Span<int>").WithLocation(13, 49));
+    }
+
+    [Fact]
+    public void UnsafeExpression_Context_EventDoesNotEscape()
+    {
+        var source = """
+            class C
+            {
+                unsafe event System.Action E;
+                void M(C c, System.Action handler)
+                {
+                    _ = unsafe(c).E;
+                    unsafe(c).E += handler;
+                }
+            }
+            """;
+
+        CreateCompilation(source, options: TestOptions.UnsafeReleaseDll.WithUpdatedMemorySafetyRules())
+            .VerifyDiagnostics(
+            // (6,23): error CS9362: 'C.E' must be used in an unsafe context because it is marked as 'unsafe'
+            //         _ = unsafe(c).E;
+            Diagnostic(ErrorCode.ERR_UnsafeMemberOperation, "E").WithArguments("C.E").WithLocation(6, 23),
+            // (7,21): error CS9362: 'C.E.add' must be used in an unsafe context because it is marked as 'unsafe'
+            //         unsafe(c).E += handler;
+            Diagnostic(ErrorCode.ERR_UnsafeMemberOperation, "+=").WithArguments("C.E.add").WithLocation(7, 21));
+    }
+
+    [Fact]
     public void UnsafeExpression_AssignToPointer()
     {
         var source = """
@@ -4837,10 +7141,10 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             options: TestOptions.UnsafeReleaseExe.WithUpdatedMemorySafetyRules()).VerifyDiagnostics(expectedDiagnostics);
 
         CreateCompilation(sources,
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.UnsafeReleaseExe.WithUpdatedMemorySafetyRules()).VerifyDiagnostics(
-            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 14.0. Please use language version 'preview' or greater.
-            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "14.0", "preview").WithLocation(1, 1),
+            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 15.0. Please use language version 'preview' or greater.
+            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "15.0", "preview").WithLocation(1, 1),
             // (7,14): error CS9377: The 'unsafe' modifier does not have any effect here under the current memory safety rules.
             // unsafe class C;
             Diagnostic(ErrorCode.ERR_UnsafeMeaningless, "C").WithLocation(7, 14),
@@ -4859,18 +7163,9 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             // (12,22): error CS9377: The 'unsafe' modifier does not have any effect here under the current memory safety rules.
             // unsafe delegate void D();
             Diagnostic(ErrorCode.ERR_UnsafeMeaningless, "D").WithLocation(12, 22),
-            // (13,1): error CS8803: Top-level statements must precede namespace and type declarations.
+            // (13,14): error CS9377: The 'unsafe' modifier does not have any effect here under the current memory safety rules.
             // unsafe union N(int);
-            Diagnostic(ErrorCode.ERR_TopLevelStatementAfterNamespaceOrType, "unsafe union N(int);").WithLocation(13, 1),
-            // (13,8): error CS0246: The type or namespace name 'union' could not be found (are you missing a using directive or an assembly reference?)
-            // unsafe union N(int);
-            Diagnostic(ErrorCode.ERR_SingleTypeNameNotFound, "union").WithArguments("union").WithLocation(13, 8),
-            // (13,14): error CS8112: Local function 'N(int)' must declare a body because it is not marked 'static extern'.
-            // unsafe union N(int);
-            Diagnostic(ErrorCode.ERR_LocalFunctionMissingBody, "N").WithArguments("N(int)").WithLocation(13, 14),
-            // (13,19): error CS1001: Identifier expected
-            // unsafe union N(int);
-            Diagnostic(ErrorCode.ERR_IdentifierExpected, ")").WithLocation(13, 19),
+            Diagnostic(ErrorCode.ERR_UnsafeMeaningless, "N").WithLocation(13, 14),
             // (16,5): error CS9377: The 'unsafe' modifier does not have any effect here under the current memory safety rules.
             //     unsafe static X() { }
             Diagnostic(ErrorCode.ERR_UnsafeMeaningless, "unsafe").WithLocation(16, 5),
@@ -4923,7 +7218,7 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             }
             """;
 
-        CreateCompilation(source, parseOptions: TestOptions.Regular14, options: TestOptions.UnsafeReleaseExe).VerifyEmitDiagnostics(
+        CreateCompilation(source, parseOptions: TestOptions.Regular15, options: TestOptions.UnsafeReleaseExe).VerifyEmitDiagnostics(
             // (29,21): error CS8652: The feature 'updated memory safety rules' is currently in Preview and *unsupported*. To use Preview features, use the 'preview' language version.
             //     public int Pg { unsafe get; set; }
             Diagnostic(ErrorCode.ERR_FeatureInPreview, "unsafe").WithArguments("updated memory safety rules").WithLocation(29, 21),
@@ -4975,7 +7270,7 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             }
             """;
 
-        CreateCompilation(source, parseOptions: TestOptions.Regular14, options: TestOptions.UnsafeReleaseExe).VerifyEmitDiagnostics();
+        CreateCompilation(source, parseOptions: TestOptions.Regular15, options: TestOptions.UnsafeReleaseExe).VerifyEmitDiagnostics();
         CreateCompilation(source, parseOptions: TestOptions.RegularNext, options: TestOptions.UnsafeReleaseExe).VerifyEmitDiagnostics();
         CreateCompilation(source, options: TestOptions.UnsafeReleaseExe).VerifyEmitDiagnostics();
         CreateCompilation(source, options: TestOptions.UnsafeReleaseExe.WithUpdatedMemorySafetyRules()).VerifyEmitDiagnostics(
@@ -5001,7 +7296,7 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             """;
 
         CreateCompilationWithSpan(source,
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.UnsafeReleaseExe)
             .VerifyDiagnostics(
             // (1,1): error CS0214: Pointers and fixed size buffers may only be used in an unsafe context
@@ -5029,44 +7324,28 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             //     unsafe void M2(X<string*[]> x) { }
             Diagnostic(ErrorCode.WRN_ManagedAddr, "x").WithArguments("string").WithLocation(7, 33));
 
-        var expectedDiagnostics = new[]
-        {
-            // (1,11): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('string')
-            // _ = new X<string*[]>();
-            Diagnostic(ErrorCode.WRN_ManagedAddr, "string*").WithArguments("string").WithLocation(1, 11),
-            // (2,20): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('string')
-            // unsafe { _ = new X<string*[]>(); }
-            Diagnostic(ErrorCode.WRN_ManagedAddr, "string*").WithArguments("string").WithLocation(2, 20),
-            // (6,26): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('string')
-            //     void M1(X<string*[]> x) { }
-            Diagnostic(ErrorCode.WRN_ManagedAddr, "x").WithArguments("string").WithLocation(6, 26),
-            // (7,33): warning CS8500: This takes the address of, gets the size of, or declares a pointer to a managed type ('string')
-            //     unsafe void M2(X<string*[]> x) { }
-            Diagnostic(ErrorCode.WRN_ManagedAddr, "x").WithArguments("string").WithLocation(7, 33),
-        };
-
         CreateCompilationWithSpan(source, options: TestOptions.UnsafeReleaseExe)
-            .VerifyEmitDiagnostics(expectedDiagnostics);
+            .VerifyEmitDiagnostics();
 
         CreateCompilationWithSpan(source,
             parseOptions: TestOptions.RegularNext,
             options: TestOptions.UnsafeReleaseExe)
-            .VerifyEmitDiagnostics(expectedDiagnostics);
+            .VerifyEmitDiagnostics();
 
         CreateCompilationWithSpan([source], options: TestOptions.UnsafeReleaseExe.WithUpdatedMemorySafetyRules())
-            .VerifyEmitDiagnostics(expectedDiagnostics);
+            .VerifyEmitDiagnostics();
 
         CreateCompilationWithSpan([source],
             parseOptions: TestOptions.RegularNext,
             options: TestOptions.UnsafeReleaseExe.WithUpdatedMemorySafetyRules())
-            .VerifyEmitDiagnostics(expectedDiagnostics);
+            .VerifyEmitDiagnostics();
 
         CreateCompilationWithSpan([source],
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.UnsafeReleaseExe.WithUpdatedMemorySafetyRules())
             .VerifyDiagnostics(
-            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 14.0. Please use language version 'preview' or greater.
-            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "14.0", "preview").WithLocation(1, 1),
+            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 15.0. Please use language version 'preview' or greater.
+            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "15.0", "preview").WithLocation(1, 1),
             // (1,1): error CS8652: The feature 'updated memory safety rules' is currently in Preview and *unsupported*. To use Preview features, use the 'preview' language version.
             // _ = new X<string*[]>();
             Diagnostic(ErrorCode.ERR_FeatureInPreview, "_ = new X<string*[]>()").WithArguments("updated memory safety rules").WithLocation(1, 1),
@@ -5247,7 +7526,7 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
     }
 
     [Fact]
-    public void UnsafeContext_ExteriorOnly_CallerUnsafeInSignature_DefaultParameterValue()
+    public void UnsafeContext_ExteriorOnly_RequiresUnsafeInSignature_DefaultParameterValue()
     {
         var source = """
             public class Lib
@@ -5259,7 +7538,7 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             {
                 // Under updated rules, 'unsafe' on a method has no interior meaning.
                 // In signatures (default parameter values, attributes), the unsafe context from
-                // the member modifier was already not applied, so caller-unsafe members should error.
+                // the member modifier was already not applied, so requires-unsafe members should error.
                 unsafe void M(int x = Lib.UnsafeMethod()) { }
 
                 // In an unsafe block, the call is fine.
@@ -5278,10 +7557,10 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
         };
 
         // Without updated rules: default parameter values are not affected by method's unsafe modifier,
-        // so caller-unsafe members in default values error the same way.
+        // so requires-unsafe members in default values error the same way.
         CreateCompilation(source, options: TestOptions.UnsafeReleaseDll).VerifyDiagnostics(commonDiagnostics);
 
-        // With updated rules: additionally, caller-unsafe member diagnostics are reported.
+        // With updated rules: additionally, requires-unsafe member diagnostics are reported.
         CreateCompilation(source, options: TestOptions.UnsafeReleaseDll.WithUpdatedMemorySafetyRules()).VerifyDiagnostics([
             .. commonDiagnostics,
             // (11,27): error CS9362: 'Lib.UnsafeMethod()' must be used in an unsafe context because it is marked as 'unsafe'
@@ -5294,7 +7573,7 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
     }
 
     [Fact]
-    public void UnsafeContext_ExteriorOnly_CallerUnsafeInSignature()
+    public void UnsafeContext_ExteriorOnly_RequiresUnsafeInSignature()
     {
         var source = """
             using System;
@@ -5431,12 +7710,7 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             """;
 
         CSharpCompilation createCompilation(CSharpCompilationOptions options)
-            => CreateEmptyCompilation(source, TargetFrameworkUtil.GetReferences(TargetFramework.Standard), options: options
-#if DEBUG
-                // https://github.com/dotnet/roslyn/issues/83549
-                , skipExtraValidation: true
-#endif
-                );
+            => CreateCompilation(source, options: options);
 
         // Without updated rules: M1 is in unsafe context, so it's a warning.
         createCompilation(TestOptions.UnsafeReleaseDll).VerifyDiagnostics(
@@ -5495,7 +7769,7 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             """;
 
         CSharpCompilation createCompilation(CSharpCompilationOptions options)
-            => CreateEmptyCompilation(source, TargetFrameworkUtil.GetReferences(TargetFramework.Standard), options: options, skipExtraValidation: true);
+            => CreateCompilation(source, options: options);
 
         // Without updated rules: Local1 is in unsafe context, so it's a warning.
         createCompilation(TestOptions.UnsafeReleaseDll).VerifyDiagnostics(
@@ -5564,7 +7838,7 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             "C.F",
         ];
 
-        foreach (var parseOptions in new[] { TestOptions.RegularPreview, TestOptions.RegularNext, TestOptions.Regular14 })
+        foreach (var parseOptions in new[] { TestOptions.RegularPreview, TestOptions.RegularNext, TestOptions.Regular15 })
         {
             CompileAndVerify(source,
                 parseOptions: parseOptions,
@@ -5599,11 +7873,11 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
         }
 
         CreateCompilation(source,
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.UnsafeReleaseDll.WithUpdatedMemorySafetyRules())
             .VerifyDiagnostics(
-            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 14.0. Please use language version 'preview' or greater.
-            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "14.0", "preview").WithLocation(1, 1));
+            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 15.0. Please use language version 'preview' or greater.
+            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "15.0", "preview").WithLocation(1, 1));
 
         source =
         [
@@ -5666,7 +7940,7 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
     public void Member_Method_Invocation(
         bool apiUpdatedRules,
         bool apiUnsafe,
-        [CombinatorialValues(LanguageVersion.CSharp14, LanguageVersionFacts.CSharpNext, LanguageVersion.Preview)] LanguageVersion callerLangVersion,
+        [CombinatorialValues(LanguageVersion.CSharp15, LanguageVersionFacts.CSharpNext, LanguageVersion.Preview)] LanguageVersion callerLangVersion,
         bool callerAllowUnsafe,
         bool callerUpdatedRules,
         bool callerUnsafeBlock,
@@ -5754,8 +8028,8 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
         if (callerUpdatedRules && callerLangVersion < LanguageVersionFacts.CSharpNext)
         {
             expectedDiagnostics.Add(
-                // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 14.0. Please use language version 'preview' or greater.
-                Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "14.0", "preview").WithLocation(1, 1));
+                // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 15.0. Please use language version 'preview' or greater.
+                Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "15.0", "preview").WithLocation(1, 1));
         }
 
         comp.VerifyDiagnostics([.. expectedDiagnostics]);
@@ -6216,7 +8490,7 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             Diagnostic(ErrorCode.ERR_UnsafeMemberOperation, "new C().M1()").WithArguments("C.M1()").WithLocation(1, 1),
             // (5,33): error CS9364: Unsafe member 'C.M1()' cannot override safe member 'B.M1()'
             //     unsafe public override void M1() { }
-            Diagnostic(ErrorCode.ERR_CallerUnsafeOverridingSafe, "M1").WithArguments("C.M1()", "B.M1()").WithLocation(5, 33),
+            Diagnostic(ErrorCode.ERR_RequiresUnsafeOverridingSafe, "M1").WithArguments("C.M1()", "B.M1()").WithLocation(5, 33),
         };
 
         CompileAndVerifyUnsafe(
@@ -6233,14 +8507,14 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             .VerifyDiagnostics(expectedDiagnostics);
 
         CreateCompilation([lib, caller],
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.UnsafeReleaseExe.WithUpdatedMemorySafetyRules())
             .VerifyDiagnostics(
-            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 14.0. Please use language version 'preview' or greater.
-            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "14.0", "preview").WithLocation(1, 1),
+            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 15.0. Please use language version 'preview' or greater.
+            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "15.0", "preview").WithLocation(1, 1),
             // (5,33): error CS9364: Unsafe member 'C.M1()' cannot override safe member 'B.M1()'
             //     unsafe public override void M1() { }
-            Diagnostic(ErrorCode.ERR_CallerUnsafeOverridingSafe, "M1").WithArguments("C.M1()", "B.M1()").WithLocation(5, 33),
+            Diagnostic(ErrorCode.ERR_RequiresUnsafeOverridingSafe, "M1").WithArguments("C.M1()", "B.M1()").WithLocation(5, 33),
             // (1,1): error CS8652: The feature 'updated memory safety rules' is currently in Preview and *unsupported*. To use Preview features, use the 'preview' language version.
             // new C().M1();
             Diagnostic(ErrorCode.ERR_FeatureInPreview, "new C().M1()").WithArguments("updated memory safety rules").WithLocation(1, 1));
@@ -6338,13 +8612,13 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
                 Diagnostic(ErrorCode.ERR_UnsafeMemberOperation, "base.M1()").WithArguments("C.M1()").WithLocation(14, 31),
                 // (20,33): error CS9364: Unsafe member 'D2.M2()' cannot override safe member 'C.M2()'
                 //     unsafe public override void M2() { }
-                Diagnostic(ErrorCode.ERR_CallerUnsafeOverridingSafe, "M2").WithArguments("D2.M2()", "C.M2()").WithLocation(20, 33),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeOverridingSafe, "M2").WithArguments("D2.M2()", "C.M2()").WithLocation(20, 33),
                 // (22,33): error CS9364: Unsafe member 'D2.M4()' cannot override safe member 'B.M4()'
                 //     unsafe public override void M4() { }
-                Diagnostic(ErrorCode.ERR_CallerUnsafeOverridingSafe, "M4").WithArguments("D2.M4()", "B.M4()").WithLocation(22, 33),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeOverridingSafe, "M4").WithArguments("D2.M4()", "B.M4()").WithLocation(22, 33),
                 // (24,33): error CS9364: Unsafe member 'D2.M6()' cannot override safe member 'B.M6()'
                 //     unsafe public override void M6() { }
-                Diagnostic(ErrorCode.ERR_CallerUnsafeOverridingSafe, "M6").WithArguments("D2.M6()", "B.M6()").WithLocation(24, 33),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeOverridingSafe, "M6").WithArguments("D2.M6()", "B.M6()").WithLocation(24, 33),
             ],
             expectedDiagnosticsWhenReferencingLegacyLib:
             [
@@ -6368,22 +8642,22 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
                 Diagnostic(ErrorCode.ERR_UnsafeMemberOperation, "d2.M6()").WithArguments("D2.M6()").WithLocation(2, 65),
                 // (19,33): error CS9364: Unsafe member 'D2.M1()' cannot override safe member 'B.M1()'
                 //     unsafe public override void M1() { }
-                Diagnostic(ErrorCode.ERR_CallerUnsafeOverridingSafe, "M1").WithArguments("D2.M1()", "B.M1()").WithLocation(19, 33),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeOverridingSafe, "M1").WithArguments("D2.M1()", "B.M1()").WithLocation(19, 33),
                 // (20,33): error CS9364: Unsafe member 'D2.M2()' cannot override safe member 'C.M2()'
                 //     unsafe public override void M2() { }
-                Diagnostic(ErrorCode.ERR_CallerUnsafeOverridingSafe, "M2").WithArguments("D2.M2()", "C.M2()").WithLocation(20, 33),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeOverridingSafe, "M2").WithArguments("D2.M2()", "C.M2()").WithLocation(20, 33),
                 // (21,33): error CS9364: Unsafe member 'D2.M3()' cannot override safe member 'B.M3()'
                 //     unsafe public override void M3() { }
-                Diagnostic(ErrorCode.ERR_CallerUnsafeOverridingSafe, "M3").WithArguments("D2.M3()", "B.M3()").WithLocation(21, 33),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeOverridingSafe, "M3").WithArguments("D2.M3()", "B.M3()").WithLocation(21, 33),
                 // (22,33): error CS9364: Unsafe member 'D2.M4()' cannot override safe member 'B.M4()'
                 //     unsafe public override void M4() { }
-                Diagnostic(ErrorCode.ERR_CallerUnsafeOverridingSafe, "M4").WithArguments("D2.M4()", "B.M4()").WithLocation(22, 33),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeOverridingSafe, "M4").WithArguments("D2.M4()", "B.M4()").WithLocation(22, 33),
                 // (23,33): error CS9364: Unsafe member 'D2.M5()' cannot override safe member 'C.M5()'
                 //     unsafe public override void M5() { }
-                Diagnostic(ErrorCode.ERR_CallerUnsafeOverridingSafe, "M5").WithArguments("D2.M5()", "C.M5()").WithLocation(23, 33),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeOverridingSafe, "M5").WithArguments("D2.M5()", "C.M5()").WithLocation(23, 33),
                 // (24,33): error CS9364: Unsafe member 'D2.M6()' cannot override safe member 'B.M6()'
                 //     unsafe public override void M6() { }
-                Diagnostic(ErrorCode.ERR_CallerUnsafeOverridingSafe, "M6").WithArguments("D2.M6()", "B.M6()").WithLocation(24, 33),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeOverridingSafe, "M6").WithArguments("D2.M6()", "B.M6()").WithLocation(24, 33),
             ]);
     }
 
@@ -6471,7 +8745,51 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             Diagnostic(ErrorCode.ERR_UnsafeMemberOperation, "b.M()").WithArguments("B.M()").WithLocation(6, 1),
             // (16,33): error CS9364: Unsafe member 'C2.M()' cannot override safe member 'A.M()'
             //     unsafe public override void M() { }
-            Diagnostic(ErrorCode.ERR_CallerUnsafeOverridingSafe, "M").WithArguments("C2.M()", "A.M()").WithLocation(16, 33));
+            Diagnostic(ErrorCode.ERR_RequiresUnsafeOverridingSafe, "M").WithArguments("C2.M()", "A.M()").WithLocation(16, 33));
+    }
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86386")]
+    public void Member_Method_Override_NullableTypeParameterInGenericReturnType()
+    {
+        var source = """
+            #nullable enable
+            using System.Threading.Tasks;
+
+            abstract class Base
+            {
+                public abstract Task<T?> M<T>();
+            }
+
+            sealed class Derived : Base
+            {
+                public override Task<T?> M<T>() where T : default => null!;
+            }
+            """;
+
+        CreateCompilation(source, options: TestOptions.UnsafeReleaseDll).VerifyEmitDiagnostics();
+        CreateCompilation(source, options: TestOptions.UnsafeReleaseDll.WithUpdatedMemorySafetyRules()).VerifyEmitDiagnostics();
+    }
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86386")]
+    public void Member_Method_Override_NullableTypeParameterInGenericParameterType()
+    {
+        var source = """
+            #nullable enable
+            using System.Threading.Tasks;
+
+            abstract class Base
+            {
+                public abstract void M<T>(Task<T?> value);
+            }
+
+            sealed class Derived : Base
+            {
+                public override void M<T>(Task<T?> value) where T : default { }
+            }
+            """;
+
+        CreateCompilation(source, options: TestOptions.UnsafeReleaseDll).VerifyEmitDiagnostics();
+        CreateCompilation(source, options: TestOptions.UnsafeReleaseDll.WithUpdatedMemorySafetyRules()).VerifyEmitDiagnostics();
     }
 
     [Fact]
@@ -6560,61 +8878,61 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
                 Diagnostic(ErrorCode.ERR_UnsafeMemberOperation, "i2.M2()").WithArguments("I2.M2()").WithLocation(7, 1),
                 // (12,24): error CS9365: Unsafe member 'C3.M2()' cannot implicitly implement safe member 'I1.M2()'
                 //     unsafe public void M2() { }
-                Diagnostic(ErrorCode.ERR_CallerUnsafeImplicitlyImplementingSafe, "M2").WithArguments("C3.M2()", "I1.M2()").WithLocation(12, 24),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeImplicitlyImplementingSafe, "M2").WithArguments("C3.M2()", "I1.M2()").WithLocation(12, 24),
                 // (18,20): error CS9366: Unsafe member 'C4.I1.M2()' cannot implement safe member 'I1.M2()'
                 //     unsafe void I1.M2() { }
-                Diagnostic(ErrorCode.ERR_CallerUnsafeExplicitlyImplementingSafe, "M2").WithArguments("C4.I1.M2()", "I1.M2()").WithLocation(18, 20),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeExplicitlyImplementingSafe, "M2").WithArguments("C4.I1.M2()", "I1.M2()").WithLocation(18, 20),
                 // (23,24): error CS9365: Unsafe member 'C5.M1()' cannot implicitly implement safe member 'I2.M1()'
                 //     unsafe public void M1() { }
-                Diagnostic(ErrorCode.ERR_CallerUnsafeImplicitlyImplementingSafe, "M1").WithArguments("C5.M1()", "I2.M1()").WithLocation(23, 24),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeImplicitlyImplementingSafe, "M1").WithArguments("C5.M1()", "I2.M1()").WithLocation(23, 24),
                 // (24,24): error CS9365: Unsafe member 'C5.M2()' cannot implicitly implement safe member 'I1.M2()'
                 //     unsafe public void M2() { }
-                Diagnostic(ErrorCode.ERR_CallerUnsafeImplicitlyImplementingSafe, "M2").WithArguments("C5.M2()", "I1.M2()").WithLocation(24, 24),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeImplicitlyImplementingSafe, "M2").WithArguments("C5.M2()", "I1.M2()").WithLocation(24, 24),
                 // (29,24): error CS9365: Unsafe member 'C6.M1()' cannot implicitly implement safe member 'I2.M1()'
                 //     unsafe public void M1() { }
-                Diagnostic(ErrorCode.ERR_CallerUnsafeImplicitlyImplementingSafe, "M1").WithArguments("C6.M1()", "I2.M1()").WithLocation(29, 24),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeImplicitlyImplementingSafe, "M1").WithArguments("C6.M1()", "I2.M1()").WithLocation(29, 24),
                 // (30,24): error CS9365: Unsafe member 'C6.M2()' cannot implicitly implement safe member 'I1.M2()'
                 //     unsafe public void M2() { }
-                Diagnostic(ErrorCode.ERR_CallerUnsafeImplicitlyImplementingSafe, "M2").WithArguments("C6.M2()", "I1.M2()").WithLocation(30, 24),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeImplicitlyImplementingSafe, "M2").WithArguments("C6.M2()", "I1.M2()").WithLocation(30, 24),
             ],
             expectedDiagnosticsWhenReferencingLegacyLib:
             [
                 // (11,24): error CS9365: Unsafe member 'C3.M1()' cannot implicitly implement safe member 'I1.M1()'
                 //     unsafe public void M1() { }
-                Diagnostic(ErrorCode.ERR_CallerUnsafeImplicitlyImplementingSafe, "M1").WithArguments("C3.M1()", "I1.M1()").WithLocation(11, 24),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeImplicitlyImplementingSafe, "M1").WithArguments("C3.M1()", "I1.M1()").WithLocation(11, 24),
                 // (12,24): error CS9365: Unsafe member 'C3.M2()' cannot implicitly implement safe member 'I1.M2()'
                 //     unsafe public void M2() { }
-                Diagnostic(ErrorCode.ERR_CallerUnsafeImplicitlyImplementingSafe, "M2").WithArguments("C3.M2()", "I1.M2()").WithLocation(12, 24),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeImplicitlyImplementingSafe, "M2").WithArguments("C3.M2()", "I1.M2()").WithLocation(12, 24),
                 // (17,20): error CS9366: Unsafe member 'C4.I1.M1()' cannot implement safe member 'I1.M1()'
                 //     unsafe void I1.M1() { }
-                Diagnostic(ErrorCode.ERR_CallerUnsafeExplicitlyImplementingSafe, "M1").WithArguments("C4.I1.M1()", "I1.M1()").WithLocation(17, 20),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeExplicitlyImplementingSafe, "M1").WithArguments("C4.I1.M1()", "I1.M1()").WithLocation(17, 20),
                 // (18,20): error CS9366: Unsafe member 'C4.I1.M2()' cannot implement safe member 'I1.M2()'
                 //     unsafe void I1.M2() { }
-                Diagnostic(ErrorCode.ERR_CallerUnsafeExplicitlyImplementingSafe, "M2").WithArguments("C4.I1.M2()", "I1.M2()").WithLocation(18, 20),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeExplicitlyImplementingSafe, "M2").WithArguments("C4.I1.M2()", "I1.M2()").WithLocation(18, 20),
                 // (23,24): error CS9365: Unsafe member 'C5.M1()' cannot implicitly implement safe member 'I1.M1()'
                 //     unsafe public void M1() { }
-                Diagnostic(ErrorCode.ERR_CallerUnsafeImplicitlyImplementingSafe, "M1").WithArguments("C5.M1()", "I1.M1()").WithLocation(23, 24),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeImplicitlyImplementingSafe, "M1").WithArguments("C5.M1()", "I1.M1()").WithLocation(23, 24),
                 // (23,24): error CS9365: Unsafe member 'C5.M1()' cannot implicitly implement safe member 'I2.M1()'
                 //     unsafe public void M1() { }
-                Diagnostic(ErrorCode.ERR_CallerUnsafeImplicitlyImplementingSafe, "M1").WithArguments("C5.M1()", "I2.M1()").WithLocation(23, 24),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeImplicitlyImplementingSafe, "M1").WithArguments("C5.M1()", "I2.M1()").WithLocation(23, 24),
                 // (24,24): error CS9365: Unsafe member 'C5.M2()' cannot implicitly implement safe member 'I1.M2()'
                 //     unsafe public void M2() { }
-                Diagnostic(ErrorCode.ERR_CallerUnsafeImplicitlyImplementingSafe, "M2").WithArguments("C5.M2()", "I1.M2()").WithLocation(24, 24),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeImplicitlyImplementingSafe, "M2").WithArguments("C5.M2()", "I1.M2()").WithLocation(24, 24),
                 // (24,24): error CS9365: Unsafe member 'C5.M2()' cannot implicitly implement safe member 'I2.M2()'
                 //     unsafe public void M2() { }
-                Diagnostic(ErrorCode.ERR_CallerUnsafeImplicitlyImplementingSafe, "M2").WithArguments("C5.M2()", "I2.M2()").WithLocation(24, 24),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeImplicitlyImplementingSafe, "M2").WithArguments("C5.M2()", "I2.M2()").WithLocation(24, 24),
                 // (29,24): error CS9365: Unsafe member 'C6.M1()' cannot implicitly implement safe member 'I2.M1()'
                 //     unsafe public void M1() { }
-                Diagnostic(ErrorCode.ERR_CallerUnsafeImplicitlyImplementingSafe, "M1").WithArguments("C6.M1()", "I2.M1()").WithLocation(29, 24),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeImplicitlyImplementingSafe, "M1").WithArguments("C6.M1()", "I2.M1()").WithLocation(29, 24),
                 // (29,24): error CS9365: Unsafe member 'C6.M1()' cannot implicitly implement safe member 'I1.M1()'
                 //     unsafe public void M1() { }
-                Diagnostic(ErrorCode.ERR_CallerUnsafeImplicitlyImplementingSafe, "M1").WithArguments("C6.M1()", "I1.M1()").WithLocation(29, 24),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeImplicitlyImplementingSafe, "M1").WithArguments("C6.M1()", "I1.M1()").WithLocation(29, 24),
                 // (30,24): error CS9365: Unsafe member 'C6.M2()' cannot implicitly implement safe member 'I2.M2()'
                 //     unsafe public void M2() { }
-                Diagnostic(ErrorCode.ERR_CallerUnsafeImplicitlyImplementingSafe, "M2").WithArguments("C6.M2()", "I2.M2()").WithLocation(30, 24),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeImplicitlyImplementingSafe, "M2").WithArguments("C6.M2()", "I2.M2()").WithLocation(30, 24),
                 // (30,24): error CS9365: Unsafe member 'C6.M2()' cannot implicitly implement safe member 'I1.M2()'
                 //     unsafe public void M2() { }
-                Diagnostic(ErrorCode.ERR_CallerUnsafeImplicitlyImplementingSafe, "M2").WithArguments("C6.M2()", "I1.M2()").WithLocation(30, 24),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeImplicitlyImplementingSafe, "M2").WithArguments("C6.M2()", "I1.M2()").WithLocation(30, 24),
             ]);
     }
 
@@ -6651,6 +8969,50 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
                 // c.M2(null);
                 Diagnostic(ErrorCode.ERR_UnsafeMemberOperation, "c.M2(null)").WithArguments("B<D>.M2(D)").WithLocation(3, 1),
             ]);
+    }
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86386")]
+    public void Member_Method_ExplicitImplementation_NullableTypeParameterInGenericReturnType()
+    {
+        var source = """
+            #nullable enable
+            using System.Threading.Tasks;
+
+            interface I
+            {
+                Task<T?> M<T>();
+            }
+
+            sealed class C : I
+            {
+                Task<T?> I.M<T>() where T : default => null!;
+            }
+            """;
+
+        CreateCompilation(source, options: TestOptions.UnsafeReleaseDll).VerifyEmitDiagnostics();
+        CreateCompilation(source, options: TestOptions.UnsafeReleaseDll.WithUpdatedMemorySafetyRules()).VerifyEmitDiagnostics();
+    }
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86386")]
+    public void Member_Method_ExplicitImplementation_NullableTypeParameterInGenericParameterType()
+    {
+        var source = """
+            #nullable enable
+            using System.Threading.Tasks;
+
+            interface I
+            {
+                void M<T>(Task<T?> value);
+            }
+
+            sealed class C : I
+            {
+                void I.M<T>(Task<T?> value) where T : default { }
+            }
+            """;
+
+        CreateCompilation(source, options: TestOptions.UnsafeReleaseDll).VerifyEmitDiagnostics();
+        CreateCompilation(source, options: TestOptions.UnsafeReleaseDll.WithUpdatedMemorySafetyRules()).VerifyEmitDiagnostics();
     }
 
     [Fact]
@@ -6714,16 +9076,16 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
                 Diagnostic(ErrorCode.ERR_UnsafeMemberOperation, "i.M2()").WithArguments("I.M2()").WithLocation(9, 1),
                 // (13,32): error CS9365: Unsafe member 'B2.M1()' cannot implicitly implement safe member 'I.M1()'
                 //     unsafe public virtual void M1() { }
-                Diagnostic(ErrorCode.ERR_CallerUnsafeImplicitlyImplementingSafe, "M1").WithArguments("B2.M1()", "I.M1()").WithLocation(13, 32),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeImplicitlyImplementingSafe, "M1").WithArguments("B2.M1()", "I.M1()").WithLocation(13, 32),
                 // (19,33): error CS9364: Unsafe member 'C1.M1()' cannot override safe member 'B1.M1()'
                 //     unsafe public override void M1() { }
-                Diagnostic(ErrorCode.ERR_CallerUnsafeOverridingSafe, "M1").WithArguments("C1.M1()", "B1.M1()").WithLocation(19, 33),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeOverridingSafe, "M1").WithArguments("C1.M1()", "B1.M1()").WithLocation(19, 33),
                 // (25,33): error CS9364: Unsafe member 'C2.M1()' cannot override safe member 'B1.M1()'
                 //     unsafe public override void M1() { }
-                Diagnostic(ErrorCode.ERR_CallerUnsafeOverridingSafe, "M1").WithArguments("C2.M1()", "B1.M1()").WithLocation(25, 33),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeOverridingSafe, "M1").WithArguments("C2.M1()", "B1.M1()").WithLocation(25, 33),
                 // (25,33): error CS9365: Unsafe member 'C2.M1()' cannot implicitly implement safe member 'I.M1()'
                 //     unsafe public override void M1() { }
-                Diagnostic(ErrorCode.ERR_CallerUnsafeImplicitlyImplementingSafe, "M1").WithArguments("C2.M1()", "I.M1()").WithLocation(25, 33),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeImplicitlyImplementingSafe, "M1").WithArguments("C2.M1()", "I.M1()").WithLocation(25, 33),
             ],
             expectedDiagnosticsWhenReferencingLegacyLib:
             [
@@ -6732,21 +9094,21 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
                 Diagnostic(ErrorCode.ERR_UnsafeMemberOperation, "c1.M1()").WithArguments("C1.M1()").WithLocation(2, 1),
                 // (13,32): error CS9365: Unsafe member 'B2.M1()' cannot implicitly implement safe member 'I.M1()'
                 //     unsafe public virtual void M1() { }
-                Diagnostic(ErrorCode.ERR_CallerUnsafeImplicitlyImplementingSafe, "M1").WithArguments("B2.M1()", "I.M1()").WithLocation(13, 32),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeImplicitlyImplementingSafe, "M1").WithArguments("B2.M1()", "I.M1()").WithLocation(13, 32),
                 // (19,33): error CS9364: Unsafe member 'C1.M1()' cannot override safe member 'B1.M1()'
                 //     unsafe public override void M1() { }
-                Diagnostic(ErrorCode.ERR_CallerUnsafeOverridingSafe, "M1").WithArguments("C1.M1()", "B1.M1()").WithLocation(19, 33),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeOverridingSafe, "M1").WithArguments("C1.M1()", "B1.M1()").WithLocation(19, 33),
                 // (25,33): error CS9364: Unsafe member 'C2.M1()' cannot override safe member 'B1.M1()'
                 //     unsafe public override void M1() { }
-                Diagnostic(ErrorCode.ERR_CallerUnsafeOverridingSafe, "M1").WithArguments("C2.M1()", "B1.M1()").WithLocation(25, 33),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeOverridingSafe, "M1").WithArguments("C2.M1()", "B1.M1()").WithLocation(25, 33),
                 // (25,33): error CS9365: Unsafe member 'C2.M1()' cannot implicitly implement safe member 'I.M1()'
                 //     unsafe public override void M1() { }
-                Diagnostic(ErrorCode.ERR_CallerUnsafeImplicitlyImplementingSafe, "M1").WithArguments("C2.M1()", "I.M1()").WithLocation(25, 33),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeImplicitlyImplementingSafe, "M1").WithArguments("C2.M1()", "I.M1()").WithLocation(25, 33),
             ]);
     }
 
     /// <summary>
-    /// Caller-unsafety should not count as part of the signature for hiding purposes.
+    /// Requires-unsafety should not count as part of the signature for hiding purposes.
     /// </summary>
     [Fact]
     public void Member_Method_Hiding()
@@ -6827,7 +9189,7 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             .VerifyDiagnostics(
             // (10,17): error CS9365: Unsafe member 'C.OnCompleted(Action)' cannot implicitly implement safe member 'INotifyCompletion.OnCompleted(Action)'
             //     unsafe public void OnCompleted(Action continuation) { }
-            Diagnostic(ErrorCode.ERR_CallerUnsafeImplicitlyImplementingSafe, "OnCompleted").WithArguments("C.OnCompleted(System.Action)", "System.Runtime.CompilerServices.INotifyCompletion.OnCompleted(System.Action)").WithLocation(10, 17));
+            Diagnostic(ErrorCode.ERR_RequiresUnsafeImplicitlyImplementingSafe, "OnCompleted").WithArguments("C.OnCompleted(System.Action)", "System.Runtime.CompilerServices.INotifyCompletion.OnCompleted(System.Action)").WithLocation(10, 17));
 
         var lib = getLib("");
 
@@ -7404,7 +9766,7 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             .VerifyDiagnostics(
             // (6,24): error CS9365: Unsafe member 'C.Dispose()' cannot implicitly implement safe member 'IDisposable.Dispose()'
             //     unsafe public void Dispose() { }
-            Diagnostic(ErrorCode.ERR_CallerUnsafeImplicitlyImplementingSafe, "Dispose").WithArguments("C.Dispose()", "System.IDisposable.Dispose()").WithLocation(6, 24));
+            Diagnostic(ErrorCode.ERR_RequiresUnsafeImplicitlyImplementingSafe, "Dispose").WithArguments("C.Dispose()", "System.IDisposable.Dispose()").WithLocation(6, 24));
     }
 
     [Fact]
@@ -8191,7 +10553,7 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
                 AssertEx.Equal("unsafe void C.P2.set", comp.GetMember("C.set_P2").ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat.AddMemberOptions(SymbolDisplayMemberOptions.IncludeModifiers)));
             });
 
-        CreateCompilation([lib], parseOptions: TestOptions.Regular14, options: TestOptions.UnsafeReleaseDll).VerifyEmitDiagnostics(
+        CreateCompilation([lib], parseOptions: TestOptions.Regular15, options: TestOptions.UnsafeReleaseDll).VerifyEmitDiagnostics(
             // (3,21): error CS8652: The feature 'updated memory safety rules' is currently in Preview and *unsupported*. To use Preview features, use the 'preview' language version.
             //     public int P1 { unsafe get; set; }
             Diagnostic(ErrorCode.ERR_FeatureInPreview, "unsafe").WithArguments("updated memory safety rules").WithLocation(3, 21),
@@ -8483,7 +10845,7 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
         CreateCompilation(source, parseOptions: TestOptions.RegularNext, options: TestOptions.UnsafeReleaseDll)
             .VerifyEmitDiagnostics();
 
-        CreateCompilation(source, parseOptions: TestOptions.Regular14, options: TestOptions.UnsafeReleaseDll)
+        CreateCompilation(source, parseOptions: TestOptions.Regular15, options: TestOptions.UnsafeReleaseDll)
             .VerifyDiagnostics(
             // (3,21): error CS8652: The feature 'updated memory safety rules' is currently in Preview and *unsupported*. To use Preview features, use the 'preview' language version.
             //     public int P1 { unsafe get; set; }
@@ -8643,16 +11005,16 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
                 Diagnostic(ErrorCode.ERR_UnsafeMemberOperation, "c.P3").WithArguments("C1.P3.get").WithLocation(4, 8),
                 // (9,42): error CS9364: Unsafe member 'C1.P2.set' cannot override safe member 'B.P2.set'
                 //     unsafe public override int P2 { get; set; }
-                Diagnostic(ErrorCode.ERR_CallerUnsafeOverridingSafe, "set").WithArguments("C1.P2.set", "B.P2.set").WithLocation(9, 42),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeOverridingSafe, "set").WithArguments("C1.P2.set", "B.P2.set").WithLocation(9, 42),
                 // (10,37): error CS9364: Unsafe member 'C1.P3.get' cannot override safe member 'B.P3.get'
                 //     public override int P3 { unsafe get; set; }
-                Diagnostic(ErrorCode.ERR_CallerUnsafeOverridingSafe, "get").WithArguments("C1.P3.get", "B.P3.get").WithLocation(10, 37),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeOverridingSafe, "get").WithArguments("C1.P3.get", "B.P3.get").WithLocation(10, 37),
                 // (17,37): error CS9364: Unsafe member 'C2.P3.get' cannot override safe member 'B.P3.get'
                 //     unsafe public override int P3 { get; set; }
-                Diagnostic(ErrorCode.ERR_CallerUnsafeOverridingSafe, "get").WithArguments("C2.P3.get", "B.P3.get").WithLocation(17, 37),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeOverridingSafe, "get").WithArguments("C2.P3.get", "B.P3.get").WithLocation(17, 37),
                 // (17,42): error CS9364: Unsafe member 'C2.P3.set' cannot override safe member 'B.P3.set'
                 //     unsafe public override int P3 { get; set; }
-                Diagnostic(ErrorCode.ERR_CallerUnsafeOverridingSafe, "set").WithArguments("C2.P3.set", "B.P3.set").WithLocation(17, 42),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeOverridingSafe, "set").WithArguments("C2.P3.set", "B.P3.set").WithLocation(17, 42),
             ],
             expectedDiagnosticsWhenReferencingLegacyLib:
             [
@@ -8667,28 +11029,28 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
                 Diagnostic(ErrorCode.ERR_UnsafeMemberOperation, "c.P3").WithArguments("C1.P3.get").WithLocation(4, 8),
                 // (9,37): error CS9364: Unsafe member 'C1.P2.get' cannot override safe member 'B.P2.get'
                 //     unsafe public override int P2 { get; set; }
-                Diagnostic(ErrorCode.ERR_CallerUnsafeOverridingSafe, "get").WithArguments("C1.P2.get", "B.P2.get").WithLocation(9, 37),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeOverridingSafe, "get").WithArguments("C1.P2.get", "B.P2.get").WithLocation(9, 37),
                 // (9,42): error CS9364: Unsafe member 'C1.P2.set' cannot override safe member 'B.P2.set'
                 //     unsafe public override int P2 { get; set; }
-                Diagnostic(ErrorCode.ERR_CallerUnsafeOverridingSafe, "set").WithArguments("C1.P2.set", "B.P2.set").WithLocation(9, 42),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeOverridingSafe, "set").WithArguments("C1.P2.set", "B.P2.set").WithLocation(9, 42),
                 // (10,37): error CS9364: Unsafe member 'C1.P3.get' cannot override safe member 'B.P3.get'
                 //     public override int P3 { unsafe get; set; }
-                Diagnostic(ErrorCode.ERR_CallerUnsafeOverridingSafe, "get").WithArguments("C1.P3.get", "B.P3.get").WithLocation(10, 37),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeOverridingSafe, "get").WithArguments("C1.P3.get", "B.P3.get").WithLocation(10, 37),
                 // (15,37): error CS9364: Unsafe member 'C2.P1.get' cannot override safe member 'B.P1.get'
                 //     unsafe public override int P1 { get; set; }
-                Diagnostic(ErrorCode.ERR_CallerUnsafeOverridingSafe, "get").WithArguments("C2.P1.get", "B.P1.get").WithLocation(15, 37),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeOverridingSafe, "get").WithArguments("C2.P1.get", "B.P1.get").WithLocation(15, 37),
                 // (15,42): error CS9364: Unsafe member 'C2.P1.set' cannot override safe member 'B.P1.set'
                 //     unsafe public override int P1 { get; set; }
-                Diagnostic(ErrorCode.ERR_CallerUnsafeOverridingSafe, "set").WithArguments("C2.P1.set", "B.P1.set").WithLocation(15, 42),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeOverridingSafe, "set").WithArguments("C2.P1.set", "B.P1.set").WithLocation(15, 42),
                 // (16,37): error CS9364: Unsafe member 'C2.P2.get' cannot override safe member 'B.P2.get'
                 //     public override int P2 { unsafe get; set; }
-                Diagnostic(ErrorCode.ERR_CallerUnsafeOverridingSafe, "get").WithArguments("C2.P2.get", "B.P2.get").WithLocation(16, 37),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeOverridingSafe, "get").WithArguments("C2.P2.get", "B.P2.get").WithLocation(16, 37),
                 // (17,37): error CS9364: Unsafe member 'C2.P3.get' cannot override safe member 'B.P3.get'
                 //     unsafe public override int P3 { get; set; }
-                Diagnostic(ErrorCode.ERR_CallerUnsafeOverridingSafe, "get").WithArguments("C2.P3.get", "B.P3.get").WithLocation(17, 37),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeOverridingSafe, "get").WithArguments("C2.P3.get", "B.P3.get").WithLocation(17, 37),
                 // (17,42): error CS9364: Unsafe member 'C2.P3.set' cannot override safe member 'B.P3.set'
                 //     unsafe public override int P3 { get; set; }
-                Diagnostic(ErrorCode.ERR_CallerUnsafeOverridingSafe, "set").WithArguments("C2.P3.set", "B.P3.set").WithLocation(17, 42),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeOverridingSafe, "set").WithArguments("C2.P3.set", "B.P3.set").WithLocation(17, 42),
             ]);
     }
 
@@ -8739,43 +11101,43 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
                 Diagnostic(ErrorCode.ERR_UnsafeMemberOperation, "i.P2").WithArguments("I.P2.get").WithLocation(3, 8),
                 // (9,33): error CS9365: Unsafe member 'C1.P2.set' cannot implicitly implement safe member 'I.P2.set'
                 //     unsafe public int P2 { get; set; }
-                Diagnostic(ErrorCode.ERR_CallerUnsafeImplicitlyImplementingSafe, "set").WithArguments("C1.P2.set", "I.P2.set").WithLocation(9, 33),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeImplicitlyImplementingSafe, "set").WithArguments("C1.P2.set", "I.P2.set").WithLocation(9, 33),
                 // (10,28): error CS9365: Unsafe member 'C1.P3.get' cannot implicitly implement safe member 'I.P3.get'
                 //     public int P3 { unsafe get; set; }
-                Diagnostic(ErrorCode.ERR_CallerUnsafeImplicitlyImplementingSafe, "get").WithArguments("C1.P3.get", "I.P3.get").WithLocation(10, 28),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeImplicitlyImplementingSafe, "get").WithArguments("C1.P3.get", "I.P3.get").WithLocation(10, 28),
                 // (17,28): error CS9365: Unsafe member 'C2.P3.get' cannot implicitly implement safe member 'I.P3.get'
                 //     unsafe public int P3 { get; set; }
-                Diagnostic(ErrorCode.ERR_CallerUnsafeImplicitlyImplementingSafe, "get").WithArguments("C2.P3.get", "I.P3.get").WithLocation(17, 28),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeImplicitlyImplementingSafe, "get").WithArguments("C2.P3.get", "I.P3.get").WithLocation(17, 28),
                 // (17,33): error CS9365: Unsafe member 'C2.P3.set' cannot implicitly implement safe member 'I.P3.set'
                 //     unsafe public int P3 { get; set; }
-                Diagnostic(ErrorCode.ERR_CallerUnsafeImplicitlyImplementingSafe, "set").WithArguments("C2.P3.set", "I.P3.set").WithLocation(17, 33),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeImplicitlyImplementingSafe, "set").WithArguments("C2.P3.set", "I.P3.set").WithLocation(17, 33),
             ],
             expectedDiagnosticsWhenReferencingLegacyLib:
             [
                 // (9,28): error CS9365: Unsafe member 'C1.P2.get' cannot implicitly implement safe member 'I.P2.get'
                 //     unsafe public int P2 { get; set; }
-                Diagnostic(ErrorCode.ERR_CallerUnsafeImplicitlyImplementingSafe, "get").WithArguments("C1.P2.get", "I.P2.get").WithLocation(9, 28),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeImplicitlyImplementingSafe, "get").WithArguments("C1.P2.get", "I.P2.get").WithLocation(9, 28),
                 // (9,33): error CS9365: Unsafe member 'C1.P2.set' cannot implicitly implement safe member 'I.P2.set'
                 //     unsafe public int P2 { get; set; }
-                Diagnostic(ErrorCode.ERR_CallerUnsafeImplicitlyImplementingSafe, "set").WithArguments("C1.P2.set", "I.P2.set").WithLocation(9, 33),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeImplicitlyImplementingSafe, "set").WithArguments("C1.P2.set", "I.P2.set").WithLocation(9, 33),
                 // (10,28): error CS9365: Unsafe member 'C1.P3.get' cannot implicitly implement safe member 'I.P3.get'
                 //     public int P3 { unsafe get; set; }
-                Diagnostic(ErrorCode.ERR_CallerUnsafeImplicitlyImplementingSafe, "get").WithArguments("C1.P3.get", "I.P3.get").WithLocation(10, 28),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeImplicitlyImplementingSafe, "get").WithArguments("C1.P3.get", "I.P3.get").WithLocation(10, 28),
                 // (15,28): error CS9365: Unsafe member 'C2.P1.get' cannot implicitly implement safe member 'I.P1.get'
                 //     unsafe public int P1 { get; set; }
-                Diagnostic(ErrorCode.ERR_CallerUnsafeImplicitlyImplementingSafe, "get").WithArguments("C2.P1.get", "I.P1.get").WithLocation(15, 28),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeImplicitlyImplementingSafe, "get").WithArguments("C2.P1.get", "I.P1.get").WithLocation(15, 28),
                 // (15,33): error CS9365: Unsafe member 'C2.P1.set' cannot implicitly implement safe member 'I.P1.set'
                 //     unsafe public int P1 { get; set; }
-                Diagnostic(ErrorCode.ERR_CallerUnsafeImplicitlyImplementingSafe, "set").WithArguments("C2.P1.set", "I.P1.set").WithLocation(15, 33),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeImplicitlyImplementingSafe, "set").WithArguments("C2.P1.set", "I.P1.set").WithLocation(15, 33),
                 // (16,28): error CS9365: Unsafe member 'C2.P2.get' cannot implicitly implement safe member 'I.P2.get'
                 //     public int P2 { unsafe get; set; }
-                Diagnostic(ErrorCode.ERR_CallerUnsafeImplicitlyImplementingSafe, "get").WithArguments("C2.P2.get", "I.P2.get").WithLocation(16, 28),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeImplicitlyImplementingSafe, "get").WithArguments("C2.P2.get", "I.P2.get").WithLocation(16, 28),
                 // (17,28): error CS9365: Unsafe member 'C2.P3.get' cannot implicitly implement safe member 'I.P3.get'
                 //     unsafe public int P3 { get; set; }
-                Diagnostic(ErrorCode.ERR_CallerUnsafeImplicitlyImplementingSafe, "get").WithArguments("C2.P3.get", "I.P3.get").WithLocation(17, 28),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeImplicitlyImplementingSafe, "get").WithArguments("C2.P3.get", "I.P3.get").WithLocation(17, 28),
                 // (17,33): error CS9365: Unsafe member 'C2.P3.set' cannot implicitly implement safe member 'I.P3.set'
                 //     unsafe public int P3 { get; set; }
-                Diagnostic(ErrorCode.ERR_CallerUnsafeImplicitlyImplementingSafe, "set").WithArguments("C2.P3.set", "I.P3.set").WithLocation(17, 33),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeImplicitlyImplementingSafe, "set").WithArguments("C2.P3.set", "I.P3.set").WithLocation(17, 33),
             ]);
     }
 
@@ -8933,7 +11295,7 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
                 Diagnostic(ErrorCode.ERR_UnsafeMemberOperation, "c2[0]").WithArguments("C2.this[int].set").WithLocation(4, 1),
             ]);
 
-        CreateCompilation([lib], parseOptions: TestOptions.Regular14, options: TestOptions.UnsafeReleaseDll).VerifyEmitDiagnostics(
+        CreateCompilation([lib], parseOptions: TestOptions.Regular15, options: TestOptions.UnsafeReleaseDll).VerifyEmitDiagnostics(
             // (3,30): error CS8652: The feature 'updated memory safety rules' is currently in Preview and *unsupported*. To use Preview features, use the 'preview' language version.
             //     public int this[int i] { unsafe get => i; set { } }
             Diagnostic(ErrorCode.ERR_FeatureInPreview, "unsafe").WithArguments("updated memory safety rules").WithLocation(3, 30),
@@ -9094,7 +11456,7 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
         CreateCompilation(source, parseOptions: TestOptions.RegularNext, options: TestOptions.UnsafeReleaseDll)
             .VerifyEmitDiagnostics();
 
-        CreateCompilation(source, parseOptions: TestOptions.Regular14, options: TestOptions.UnsafeReleaseDll)
+        CreateCompilation(source, parseOptions: TestOptions.Regular15, options: TestOptions.UnsafeReleaseDll)
             .VerifyDiagnostics(
             // (3,30): error CS8652: The feature 'updated memory safety rules' is currently in Preview and *unsupported*. To use Preview features, use the 'preview' language version.
             //     public int this[int i] { unsafe get => i; set { } }
@@ -9288,10 +11650,10 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
                 Diagnostic(ErrorCode.ERR_UnsafeMemberOperation, "+=").WithArguments("C1.E4.add").WithLocation(5, 6),
                 // (13,48): error CS9364: Unsafe member 'C1.E3' cannot override safe member 'B.E3'
                 //     unsafe public override event System.Action E3;
-                Diagnostic(ErrorCode.ERR_CallerUnsafeOverridingSafe, "E3").WithArguments("C1.E3", "B.E3").WithLocation(13, 48),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeOverridingSafe, "E3").WithArguments("C1.E3", "B.E3").WithLocation(13, 48),
                 // (14,48): error CS9364: Unsafe member 'C1.E4' cannot override safe member 'B.E4'
                 //     unsafe public override event System.Action E4 { add { } remove { } }
-                Diagnostic(ErrorCode.ERR_CallerUnsafeOverridingSafe, "E4").WithArguments("C1.E4", "B.E4").WithLocation(14, 48),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeOverridingSafe, "E4").WithArguments("C1.E4", "B.E4").WithLocation(14, 48),
             ],
             expectedDiagnosticsWhenReferencingLegacyLib:
             [
@@ -9303,16 +11665,16 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
                 Diagnostic(ErrorCode.ERR_UnsafeMemberOperation, "+=").WithArguments("C1.E4.add").WithLocation(5, 6),
                 // (13,48): error CS9364: Unsafe member 'C1.E3' cannot override safe member 'B.E3'
                 //     unsafe public override event System.Action E3;
-                Diagnostic(ErrorCode.ERR_CallerUnsafeOverridingSafe, "E3").WithArguments("C1.E3", "B.E3").WithLocation(13, 48),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeOverridingSafe, "E3").WithArguments("C1.E3", "B.E3").WithLocation(13, 48),
                 // (14,48): error CS9364: Unsafe member 'C1.E4' cannot override safe member 'B.E4'
                 //     unsafe public override event System.Action E4 { add { } remove { } }
-                Diagnostic(ErrorCode.ERR_CallerUnsafeOverridingSafe, "E4").WithArguments("C1.E4", "B.E4").WithLocation(14, 48),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeOverridingSafe, "E4").WithArguments("C1.E4", "B.E4").WithLocation(14, 48),
                 // (19,48): error CS9364: Unsafe member 'C2.E1' cannot override safe member 'B.E1'
                 //     unsafe public override event System.Action E1;
-                Diagnostic(ErrorCode.ERR_CallerUnsafeOverridingSafe, "E1").WithArguments("C2.E1", "B.E1").WithLocation(19, 48),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeOverridingSafe, "E1").WithArguments("C2.E1", "B.E1").WithLocation(19, 48),
                 // (20,48): error CS9364: Unsafe member 'C2.E2' cannot override safe member 'B.E2'
                 //     unsafe public override event System.Action E2 { add { } remove { } }
-                Diagnostic(ErrorCode.ERR_CallerUnsafeOverridingSafe, "E2").WithArguments("C2.E2", "B.E2").WithLocation(20, 48),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeOverridingSafe, "E2").WithArguments("C2.E2", "B.E2").WithLocation(20, 48),
             ]);
     }
 
@@ -9367,25 +11729,25 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
                 Diagnostic(ErrorCode.ERR_UnsafeMemberOperation, "+=").WithArguments("I.E1.add").WithLocation(2, 6),
                 // (10,39): error CS9365: Unsafe member 'C1.E2' cannot implicitly implement safe member 'I.E2'
                 //     unsafe public event System.Action E2;
-                Diagnostic(ErrorCode.ERR_CallerUnsafeImplicitlyImplementingSafe, "E2").WithArguments("C1.E2", "I.E2").WithLocation(10, 39),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeImplicitlyImplementingSafe, "E2").WithArguments("C1.E2", "I.E2").WithLocation(10, 39),
                 // (16,39): error CS9365: Unsafe member 'C2.E2' cannot implicitly implement safe member 'I.E2'
                 //     unsafe public event System.Action E2 { add { } remove { } }
-                Diagnostic(ErrorCode.ERR_CallerUnsafeImplicitlyImplementingSafe, "E2").WithArguments("C2.E2", "I.E2").WithLocation(16, 39),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeImplicitlyImplementingSafe, "E2").WithArguments("C2.E2", "I.E2").WithLocation(16, 39),
             ],
             expectedDiagnosticsWhenReferencingLegacyLib:
             [
                 // (10,39): error CS9365: Unsafe member 'C1.E2' cannot implicitly implement safe member 'I.E2'
                 //     unsafe public event System.Action E2;
-                Diagnostic(ErrorCode.ERR_CallerUnsafeImplicitlyImplementingSafe, "E2").WithArguments("C1.E2", "I.E2").WithLocation(10, 39),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeImplicitlyImplementingSafe, "E2").WithArguments("C1.E2", "I.E2").WithLocation(10, 39),
                 // (16,39): error CS9365: Unsafe member 'C2.E2' cannot implicitly implement safe member 'I.E2'
                 //     unsafe public event System.Action E2 { add { } remove { } }
-                Diagnostic(ErrorCode.ERR_CallerUnsafeImplicitlyImplementingSafe, "E2").WithArguments("C2.E2", "I.E2").WithLocation(16, 39),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeImplicitlyImplementingSafe, "E2").WithArguments("C2.E2", "I.E2").WithLocation(16, 39),
                 // (21,39): error CS9365: Unsafe member 'C3.E1' cannot implicitly implement safe member 'I.E1'
                 //     unsafe public event System.Action E1;
-                Diagnostic(ErrorCode.ERR_CallerUnsafeImplicitlyImplementingSafe, "E1").WithArguments("C3.E1", "I.E1").WithLocation(21, 39),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeImplicitlyImplementingSafe, "E1").WithArguments("C3.E1", "I.E1").WithLocation(21, 39),
                 // (27,39): error CS9365: Unsafe member 'C4.E1' cannot implicitly implement safe member 'I.E1'
                 //     unsafe public event System.Action E1 { add { } remove { } }
-                Diagnostic(ErrorCode.ERR_CallerUnsafeImplicitlyImplementingSafe, "E1").WithArguments("C4.E1", "I.E1").WithLocation(27, 39),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeImplicitlyImplementingSafe, "E1").WithArguments("C4.E1", "I.E1").WithLocation(27, 39),
             ]);
     }
 
@@ -9912,6 +12274,57 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
                 // (2,16): error CS9376: An unsafe context is required for constructor 'U.U()' marked as 'unsafe' to satisfy the 'new()' constraint of type parameter 'T' in 'D<T>'
                 // public union U(D<U>)
                 Diagnostic(ErrorCode.ERR_UnsafeConstructorConstraint, "D<U>").WithArguments("U.U()", "T", "D<T>").WithLocation(2, 16));
+        }
+        else
+        {
+            comp.VerifyEmitDiagnostics();
+        }
+    }
+
+    [Theory, CombinatorialData, WorkItem("https://github.com/dotnet/roslyn/issues/86208")]
+    public void Member_Constructor_NestedTypeConstraints(
+        bool updatedRules,
+        [CombinatorialValues("class", "struct")] string outerKind,
+        [CombinatorialValues("IEquatable<T>", "IEquatable<T>, new()", "struct, IEquatable<T>")] string constraint)
+    {
+        var source = $$"""
+            using System;
+            public interface IBox<T> { }
+            public {{outerKind}} Outer : IBox<Outer.Inner<int>>
+            {
+                public struct Inner<T> where T : {{constraint}} { }
+            }
+            """;
+
+        CreateCompilation(source, options: TestOptions.ReleaseDll.WithUpdatedMemorySafetyRules(updatedRules))
+            .VerifyEmitDiagnostics();
+    }
+
+    [Theory, CombinatorialData, WorkItem("https://github.com/dotnet/roslyn/issues/86208")]
+    public void Member_Constructor_NestedTypeConstraints_UnsafeConstructor(
+        bool updatedRules,
+        [CombinatorialValues("", "where T : new()", "where T : struct")] string constraint)
+    {
+        var source = $$"""
+            using System;
+            public interface IBox<T> {{constraint}} { }
+            public struct Outer : IBox<Outer.Inner<int>>
+            {
+                public struct Inner<T> where T : IEquatable<T>
+                {
+                    public unsafe Inner() { }
+                }
+            }
+            """;
+
+        var comp = CreateCompilation(source, options: TestOptions.UnsafeReleaseDll.WithUpdatedMemorySafetyRules(updatedRules));
+
+        if (updatedRules && constraint != "")
+        {
+            comp.VerifyDiagnostics(
+                // (3,23): error CS9376: An unsafe context is required for constructor 'Outer.Inner<int>.Inner()' marked as 'unsafe' to satisfy the 'new()' constraint of type parameter 'T' in 'IBox<T>'
+                // public struct Outer : IBox<Outer.Inner<int>>
+                Diagnostic(ErrorCode.ERR_UnsafeConstructorConstraint, "IBox<Outer.Inner<int>>").WithArguments("Outer.Inner<int>.Inner()", "T", "IBox<T>").WithLocation(3, 23));
         }
         else
         {
@@ -10849,7 +13262,7 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
                 m.ReferencedAssemblySymbols.Single(a => a.Name == "lib").Modules.Single(),
                 expectedUnsafeSymbols: ["C.F"],
                 expectedSafeSymbols: ["C", (object)getFunctionPointerType, (object)getFunctionPointerMethod],
-                expectedUnsafeMode: CallerUnsafeMode.Implicit,
+                expectedUnsafeMode: RequiresUnsafeMode.Implicit,
                 expectedDefinition: AttributeDefinition.None))
             .VerifyDiagnostics();
 
@@ -10870,7 +13283,7 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
 
         CreateCompilation(source,
             [libRef],
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.UnsafeReleaseExe)
             .VerifyDiagnostics(
             // (2,12): error CS0214: Pointers and fixed size buffers may only be used in an unsafe context
@@ -11735,13 +14148,13 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
                 m.ReferencedAssemblySymbols.Single(a => a.Name == "lib").Modules.Single(),
                 expectedUnsafeSymbols: ["C.F2"],
                 expectedSafeSymbols: ["C", "C.F1"],
-                expectedUnsafeMode: CallerUnsafeMode.Implicit,
+                expectedUnsafeMode: RequiresUnsafeMode.Implicit,
                 expectedDefinition: AttributeDefinition.None))
             .VerifyDiagnostics();
 
         CreateCompilation(source,
             [libRef],
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.UnsafeReleaseExe)
             .VerifyDiagnostics(
             // (3,1): error CS0214: Pointers and fixed size buffers may only be used in an unsafe context
@@ -11836,13 +14249,13 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
                 m.ReferencedAssemblySymbols.Single(a => a.Name == "lib").Modules.Single(),
                 expectedUnsafeSymbols: ["C.M2"],
                 expectedSafeSymbols: ["C", "C.M1"],
-                expectedUnsafeMode: CallerUnsafeMode.Implicit,
+                expectedUnsafeMode: RequiresUnsafeMode.Implicit,
                 expectedDefinition: AttributeDefinition.None))
             .VerifyDiagnostics();
 
         CreateCompilation(source,
             [libRef],
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.UnsafeReleaseExe)
             .VerifyDiagnostics(
             // (3,6): error CS0214: Pointers and fixed size buffers may only be used in an unsafe context
@@ -11919,13 +14332,13 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
                 m.ReferencedAssemblySymbols.Single(a => a.Name == "lib").Modules.Single(),
                 expectedUnsafeSymbols: ["C.M2"],
                 expectedSafeSymbols: ["C", "C.M1"],
-                expectedUnsafeMode: CallerUnsafeMode.Implicit,
+                expectedUnsafeMode: RequiresUnsafeMode.Implicit,
                 expectedDefinition: AttributeDefinition.None))
             .VerifyDiagnostics();
 
         CreateCompilation(source,
             [libRef],
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.UnsafeReleaseExe)
             .VerifyDiagnostics(
             // (3,1): error CS0214: Pointers and fixed size buffers may only be used in an unsafe context
@@ -11983,7 +14396,7 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
                 module.ReferencedAssemblySymbols.Single(a => a.Name == "lib").Modules.Single(),
                 expectedUnsafeSymbols: [],
                 expectedSafeSymbols: ["C", "I", "C.M", "D"],
-                expectedUnsafeMode: CallerUnsafeMode.Implicit,
+                expectedUnsafeMode: RequiresUnsafeMode.Implicit,
                 expectedDefinition: AttributeDefinition.None);
         }
     }
@@ -12082,13 +14495,13 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
                 m.ReferencedAssemblySymbols.Single(a => a.Name == "lib").Modules.Single(),
                 expectedUnsafeSymbols: ["E.M2"],
                 expectedSafeSymbols: ["E", "E.M1"],
-                expectedUnsafeMode: CallerUnsafeMode.Implicit,
+                expectedUnsafeMode: RequiresUnsafeMode.Implicit,
                 expectedDefinition: AttributeDefinition.None))
             .VerifyDiagnostics();
 
         CreateCompilation(source,
             [libRef],
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.UnsafeReleaseExe)
             .VerifyDiagnostics(
             // (2,5): error CS0214: Pointers and fixed size buffers may only be used in an unsafe context
@@ -12178,13 +14591,13 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
                 m.ReferencedAssemblySymbols.Single(a => a.Name == "lib").Modules.Single(),
                 expectedUnsafeSymbols: ["E.M2", ExtensionMember("E", "M2")],
                 expectedSafeSymbols: ["E", "E.M1", ExtensionMember("E", "M1")],
-                expectedUnsafeMode: CallerUnsafeMode.Implicit,
+                expectedUnsafeMode: RequiresUnsafeMode.Implicit,
                 expectedDefinition: AttributeDefinition.None))
             .VerifyDiagnostics();
 
         CreateCompilation(source,
             [libRef],
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.UnsafeReleaseExe)
             .VerifyDiagnostics(
             // (2,5): error CS0214: Pointers and fixed size buffers may only be used in an unsafe context
@@ -12320,13 +14733,13 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             Diagnostic(ErrorCode.ERR_UnsafeMemberOperationCompat, "base.M3()").WithArguments("B.M3()").WithLocation(14, 53),
             // (22,33): error CS9364: Unsafe member 'D2.M4()' cannot override safe member 'B.M4()'
             //     public unsafe override void M4() { }
-            Diagnostic(ErrorCode.ERR_CallerUnsafeOverridingSafe, "M4").WithArguments("D2.M4()", "B.M4()").WithLocation(22, 33),
+            Diagnostic(ErrorCode.ERR_RequiresUnsafeOverridingSafe, "M4").WithArguments("D2.M4()", "B.M4()").WithLocation(22, 33),
             // (23,33): error CS9364: Unsafe member 'D2.M5()' cannot override safe member 'C.M5()'
             //     public unsafe override void M5() { }
-            Diagnostic(ErrorCode.ERR_CallerUnsafeOverridingSafe, "M5").WithArguments("D2.M5()", "C.M5()").WithLocation(23, 33),
+            Diagnostic(ErrorCode.ERR_RequiresUnsafeOverridingSafe, "M5").WithArguments("D2.M5()", "C.M5()").WithLocation(23, 33),
             // (24,33): error CS9364: Unsafe member 'D2.M6()' cannot override safe member 'B.M6()'
             //     public unsafe override void M6() { }
-            Diagnostic(ErrorCode.ERR_CallerUnsafeOverridingSafe, "M6").WithArguments("D2.M6()", "B.M6()").WithLocation(24, 33));
+            Diagnostic(ErrorCode.ERR_RequiresUnsafeOverridingSafe, "M6").WithArguments("D2.M6()", "B.M6()").WithLocation(24, 33));
     }
 
     [Theory, CombinatorialData]
@@ -12382,14 +14795,14 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             Diagnostic(ErrorCode.ERR_UnsafeMemberOperationCompat, "i.M1()").WithArguments("I.M1()").WithLocation(2, 1),
             // (20,24): error CS9365: Unsafe member 'C3.M2()' cannot implicitly implement safe member 'I.M2()'
             //     public unsafe void M2() { }
-            Diagnostic(ErrorCode.ERR_CallerUnsafeImplicitlyImplementingSafe, "M2").WithArguments("C3.M2()", "I.M2()").WithLocation(20, 24),
+            Diagnostic(ErrorCode.ERR_RequiresUnsafeImplicitlyImplementingSafe, "M2").WithArguments("C3.M2()", "I.M2()").WithLocation(20, 24),
             // (26,19): error CS9366: Unsafe member 'C4.I.M2()' cannot implement safe member 'I.M2()'
             //     unsafe void I.M2() { }
-            Diagnostic(ErrorCode.ERR_CallerUnsafeExplicitlyImplementingSafe, "M2").WithArguments("C4.I.M2()", "I.M2()").WithLocation(26, 19));
+            Diagnostic(ErrorCode.ERR_RequiresUnsafeExplicitlyImplementingSafe, "M2").WithArguments("C4.I.M2()", "I.M2()").WithLocation(26, 19));
 
         CreateCompilation(source,
             [libRef],
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.UnsafeReleaseExe)
             .VerifyDiagnostics(
             // (2,1): error CS0214: Pointers and fixed size buffers may only be used in an unsafe context
@@ -12470,20 +14883,20 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             .VerifyDiagnostics(
             // (19,26): error CS9365: Unsafe member 'C3.M1()' cannot implicitly implement safe member 'I<int*[]>.M1()'
             //     public unsafe int*[] M1() => null;
-            Diagnostic(ErrorCode.ERR_CallerUnsafeImplicitlyImplementingSafe, "M1").WithArguments("C3.M1()", "I<int*[]>.M1()").WithLocation(19, 26),
+            Diagnostic(ErrorCode.ERR_RequiresUnsafeImplicitlyImplementingSafe, "M1").WithArguments("C3.M1()", "I<int*[]>.M1()").WithLocation(19, 26),
             // (20,24): error CS9365: Unsafe member 'C3.M2()' cannot implicitly implement safe member 'I<int*[]>.M2()'
             //     public unsafe void M2() { }
-            Diagnostic(ErrorCode.ERR_CallerUnsafeImplicitlyImplementingSafe, "M2").WithArguments("C3.M2()", "I<int*[]>.M2()").WithLocation(20, 24),
+            Diagnostic(ErrorCode.ERR_RequiresUnsafeImplicitlyImplementingSafe, "M2").WithArguments("C3.M2()", "I<int*[]>.M2()").WithLocation(20, 24),
             // (25,29): error CS9366: Unsafe member 'C4.I<int*[]>.M1()' cannot implement safe member 'I<int*[]>.M1()'
             //     unsafe int*[] I<int*[]>.M1() => null;
-            Diagnostic(ErrorCode.ERR_CallerUnsafeExplicitlyImplementingSafe, "M1").WithArguments("C4.I<int*[]>.M1()", "I<int*[]>.M1()").WithLocation(25, 29),
+            Diagnostic(ErrorCode.ERR_RequiresUnsafeExplicitlyImplementingSafe, "M1").WithArguments("C4.I<int*[]>.M1()", "I<int*[]>.M1()").WithLocation(25, 29),
             // (26,27): error CS9366: Unsafe member 'C4.I<int*[]>.M2()' cannot implement safe member 'I<int*[]>.M2()'
             //     unsafe void I<int*[]>.M2() { }
-            Diagnostic(ErrorCode.ERR_CallerUnsafeExplicitlyImplementingSafe, "M2").WithArguments("C4.I<int*[]>.M2()", "I<int*[]>.M2()").WithLocation(26, 27));
+            Diagnostic(ErrorCode.ERR_RequiresUnsafeExplicitlyImplementingSafe, "M2").WithArguments("C4.I<int*[]>.M2()", "I<int*[]>.M2()").WithLocation(26, 27));
 
         CreateCompilation(source,
             [libRef],
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.UnsafeReleaseExe)
             .VerifyDiagnostics(
             // (5,21): error CS0214: Pointers and fixed size buffers may only be used in an unsafe context
@@ -12580,13 +14993,13 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
                 m.ReferencedAssemblySymbols.Single(a => a.Name == "lib").Modules.Single(),
                 expectedUnsafeSymbols: ["C.P2", "C.get_P2", "C.set_P2"],
                 expectedSafeSymbols: ["C", "C.P1", "C.get_P1", "C.set_P1"],
-                expectedUnsafeMode: CallerUnsafeMode.Implicit,
+                expectedUnsafeMode: RequiresUnsafeMode.Implicit,
                 expectedDefinition: AttributeDefinition.None))
             .VerifyDiagnostics();
 
         CreateCompilation(source,
             [libRef],
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.UnsafeReleaseExe)
             .VerifyDiagnostics(
             // (3,1): error CS0214: Pointers and fixed size buffers may only be used in an unsafe context
@@ -12678,13 +15091,13 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
                 m.ReferencedAssemblySymbols.Single(a => a.Name == "lib").Modules.Single(),
                 expectedUnsafeSymbols: [ExtensionMember("E", "P2"), "E.get_P2", ExtensionMember("E", "get_P2"), "E.set_P2", ExtensionMember("E", "set_P2")],
                 expectedSafeSymbols: ["E", ExtensionMember("E", "P1"), "E.get_P1", ExtensionMember("E", "get_P1"), "E.set_P1", ExtensionMember("E", "set_P1")],
-                expectedUnsafeMode: CallerUnsafeMode.Implicit,
+                expectedUnsafeMode: RequiresUnsafeMode.Implicit,
                 expectedDefinition: AttributeDefinition.None))
             .VerifyDiagnostics();
 
         CreateCompilation(source,
             [libRef],
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.UnsafeReleaseExe)
             .VerifyDiagnostics(
             // (3,5): error CS0214: Pointers and fixed size buffers may only be used in an unsafe context
@@ -12780,13 +15193,13 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
                 m.ReferencedAssemblySymbols.Single(a => a.Name == "lib").Modules.Single(),
                 expectedUnsafeSymbols: ["C2.this[]", "C2.get_Item", "C2.set_Item"],
                 expectedSafeSymbols: ["C1", "C2", "C1.this[]", "C1.get_Item", "C1.set_Item"],
-                expectedUnsafeMode: CallerUnsafeMode.Implicit,
+                expectedUnsafeMode: RequiresUnsafeMode.Implicit,
                 expectedDefinition: AttributeDefinition.None))
             .VerifyDiagnostics();
 
         CreateCompilation(source,
             [libRef],
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.UnsafeReleaseExe)
             .VerifyDiagnostics(
             // (4,1): error CS0214: Pointers and fixed size buffers may only be used in an unsafe context
@@ -12858,13 +15271,13 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
                 m.ReferencedAssemblySymbols.Single(a => a.Name == "lib").Modules.Single(),
                 expectedUnsafeSymbols: ["C.E2", "C.add_E2", "C.remove_E2"],
                 expectedSafeSymbols: ["C", "C.E1", "C.add_E1", "C.remove_E1"],
-                expectedUnsafeMode: CallerUnsafeMode.Implicit,
+                expectedUnsafeMode: RequiresUnsafeMode.Implicit,
                 expectedDefinition: AttributeDefinition.None))
             .VerifyDiagnostics();
 
         CreateCompilation(source,
             [libRef],
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.UnsafeReleaseExe)
             .VerifyDiagnostics(
             // (3,1): error CS0214: Pointers and fixed size buffers may only be used in an unsafe context
@@ -12926,13 +15339,13 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
                 m.ReferencedAssemblySymbols.Single(a => a.Name == "lib").Modules.Single(),
                 expectedUnsafeSymbols: [Overload("C..ctor", parameterCount: 1)],
                 expectedSafeSymbols: ["C", Overload("C..ctor", parameterCount: 0)],
-                expectedUnsafeMode: CallerUnsafeMode.Implicit,
+                expectedUnsafeMode: RequiresUnsafeMode.Implicit,
                 expectedDefinition: AttributeDefinition.None))
             .VerifyDiagnostics();
 
         CreateCompilation(source,
             [libRef],
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.UnsafeReleaseExe)
             .VerifyDiagnostics(
             // (2,5): error CS0214: Pointers and fixed size buffers may only be used in an unsafe context
@@ -13003,7 +15416,7 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
                 m.ReferencedAssemblySymbols.Single(a => a.Name == "lib").Modules.Single(),
                 expectedUnsafeSymbols: ["C.op_SubtractionAssignment"],
                 expectedSafeSymbols: ["C", "C.op_AdditionAssignment"],
-                expectedUnsafeMode: CallerUnsafeMode.Implicit,
+                expectedUnsafeMode: RequiresUnsafeMode.Implicit,
                 expectedDefinition: AttributeDefinition.None))
             .VerifyDiagnostics();
 
@@ -13071,11 +15484,11 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             .VerifyEmitDiagnostics();
 
         CreateCompilation([libSource],
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.UnsafeReleaseDll.WithUpdatedMemorySafetyRules())
             .VerifyDiagnostics(
-            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 14.0. Please use language version 'preview' or greater.
-            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "14.0", "preview").WithLocation(1, 1));
+            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 15.0. Please use language version 'preview' or greater.
+            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "15.0", "preview").WithLocation(1, 1));
 
         CreateCompilation(libSource,
             parseOptions: TestOptions.RegularNext,
@@ -13083,7 +15496,7 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             .VerifyEmitDiagnostics();
 
         CreateCompilation(libSource,
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.UnsafeReleaseDll)
             .VerifyEmitDiagnostics();
     }
@@ -13216,7 +15629,7 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
         CreateCompilation(getLibSource("extern")).VerifyDiagnostics();
 
         CreateCompilation(getLibSource("extern"),
-            parseOptions: TestOptions.Regular14)
+            parseOptions: TestOptions.Regular15)
             .VerifyDiagnostics(
             // (4,19): error CS0214: Pointers and fixed size buffers may only be used in an unsafe context
             //     public extern int* M();
@@ -13249,7 +15662,7 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
                 libAssemblySymbol.Modules.Single(),
                 expectedUnsafeSymbols: ["C.M"],
                 expectedSafeSymbols: ["C"],
-                expectedUnsafeMode: CallerUnsafeMode.Implicit,
+                expectedUnsafeMode: RequiresUnsafeMode.Implicit,
                 expectedDefinition: AttributeDefinition.None);
         }
     }
@@ -13420,7 +15833,7 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
                 Diagnostic(ErrorCode.ERR_UnsafeMemberOperation, "c.M5()").WithArguments("C.M5()").WithLocation(6, 43),
                 // (12,40): error CS9364: Unsafe member 'C.M4()' cannot override safe member 'B.M4()'
                 //     unsafe public extern override void M4();
-                Diagnostic(ErrorCode.ERR_CallerUnsafeOverridingSafe, "M4").WithArguments("C.M4()", "B.M4()").WithLocation(12, 40),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeOverridingSafe, "M4").WithArguments("C.M4()", "B.M4()").WithLocation(12, 40),
                 // (24,31): error CS9362: 'C.M1()' must be used in an unsafe context because it is marked as 'unsafe'
                 //     public void BaseCalls() { base.M1(); base.M2(); base.M3(); base.M4(); base.M5(); base.M6(); }
                 Diagnostic(ErrorCode.ERR_UnsafeMemberOperation, "base.M1()").WithArguments("C.M1()").WithLocation(24, 31),
@@ -13438,16 +15851,16 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
                 Diagnostic(ErrorCode.ERR_UnsafeMemberOperation, "base.M5()").WithArguments("C.M5()").WithLocation(24, 75),
                 // (32,33): error CS9364: Unsafe member 'D2.M4()' cannot override safe member 'B.M4()'
                 //     public unsafe override void M4() { }
-                Diagnostic(ErrorCode.ERR_CallerUnsafeOverridingSafe, "M4").WithArguments("D2.M4()", "B.M4()").WithLocation(32, 33),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeOverridingSafe, "M4").WithArguments("D2.M4()", "B.M4()").WithLocation(32, 33),
                 // (34,33): error CS9364: Unsafe member 'D2.M6()' cannot override safe member 'B.M6()'
                 //     public unsafe override void M6() { }
-                Diagnostic(ErrorCode.ERR_CallerUnsafeOverridingSafe, "M6").WithArguments("D2.M6()", "B.M6()").WithLocation(34, 33),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeOverridingSafe, "M6").WithArguments("D2.M6()", "B.M6()").WithLocation(34, 33),
                 // (42,40): error CS9364: Unsafe member 'D3.M4()' cannot override safe member 'B.M4()'
                 //     unsafe public extern override void M4();
-                Diagnostic(ErrorCode.ERR_CallerUnsafeOverridingSafe, "M4").WithArguments("D3.M4()", "B.M4()").WithLocation(42, 40),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeOverridingSafe, "M4").WithArguments("D3.M4()", "B.M4()").WithLocation(42, 40),
                 // (44,40): error CS9364: Unsafe member 'D3.M6()' cannot override safe member 'B.M6()'
                 //     unsafe public extern override void M6();
-                Diagnostic(ErrorCode.ERR_CallerUnsafeOverridingSafe, "M6").WithArguments("D3.M6()", "B.M6()").WithLocation(44, 40),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeOverridingSafe, "M6").WithArguments("D3.M6()", "B.M6()").WithLocation(44, 40),
             ],
             expectedDiagnosticsWhenReferencingLegacyLib:
             [
@@ -13513,10 +15926,10 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
                 Diagnostic(ErrorCode.ERR_UnsafeMemberOperation, "c.M5()").WithArguments("C.M5()").WithLocation(6, 43),
                 // (10,40): error CS9364: Unsafe member 'C.M1()' cannot override safe member 'B.M1()'
                 //     unsafe public extern override void M1();
-                Diagnostic(ErrorCode.ERR_CallerUnsafeOverridingSafe, "M1").WithArguments("C.M1()", "B.M1()").WithLocation(10, 40),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeOverridingSafe, "M1").WithArguments("C.M1()", "B.M1()").WithLocation(10, 40),
                 // (12,40): error CS9364: Unsafe member 'C.M4()' cannot override safe member 'B.M4()'
                 //     unsafe public extern override void M4();
-                Diagnostic(ErrorCode.ERR_CallerUnsafeOverridingSafe, "M4").WithArguments("C.M4()", "B.M4()").WithLocation(12, 40),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeOverridingSafe, "M4").WithArguments("C.M4()", "B.M4()").WithLocation(12, 40),
                 // (24,31): error CS9362: 'C.M1()' must be used in an unsafe context because it is marked as 'unsafe'
                 //     public void BaseCalls() { base.M1(); base.M2(); base.M3(); base.M4(); base.M5(); base.M6(); }
                 Diagnostic(ErrorCode.ERR_UnsafeMemberOperation, "base.M1()").WithArguments("C.M1()").WithLocation(24, 31),
@@ -13531,28 +15944,28 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
                 Diagnostic(ErrorCode.ERR_UnsafeMemberOperation, "base.M5()").WithArguments("C.M5()").WithLocation(24, 75),
                 // (29,33): error CS9364: Unsafe member 'D2.M1()' cannot override safe member 'B.M1()'
                 //     public unsafe override void M1() { }
-                Diagnostic(ErrorCode.ERR_CallerUnsafeOverridingSafe, "M1").WithArguments("D2.M1()", "B.M1()").WithLocation(29, 33),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeOverridingSafe, "M1").WithArguments("D2.M1()", "B.M1()").WithLocation(29, 33),
                 // (31,33): error CS9364: Unsafe member 'D2.M3()' cannot override safe member 'B.M3()'
                 //     public unsafe override void M3() { }
-                Diagnostic(ErrorCode.ERR_CallerUnsafeOverridingSafe, "M3").WithArguments("D2.M3()", "B.M3()").WithLocation(31, 33),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeOverridingSafe, "M3").WithArguments("D2.M3()", "B.M3()").WithLocation(31, 33),
                 // (32,33): error CS9364: Unsafe member 'D2.M4()' cannot override safe member 'B.M4()'
                 //     public unsafe override void M4() { }
-                Diagnostic(ErrorCode.ERR_CallerUnsafeOverridingSafe, "M4").WithArguments("D2.M4()", "B.M4()").WithLocation(32, 33),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeOverridingSafe, "M4").WithArguments("D2.M4()", "B.M4()").WithLocation(32, 33),
                 // (34,33): error CS9364: Unsafe member 'D2.M6()' cannot override safe member 'B.M6()'
                 //     public unsafe override void M6() { }
-                Diagnostic(ErrorCode.ERR_CallerUnsafeOverridingSafe, "M6").WithArguments("D2.M6()", "B.M6()").WithLocation(34, 33),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeOverridingSafe, "M6").WithArguments("D2.M6()", "B.M6()").WithLocation(34, 33),
                 // (39,40): error CS9364: Unsafe member 'D3.M1()' cannot override safe member 'B.M1()'
                 //     unsafe public extern override void M1();
-                Diagnostic(ErrorCode.ERR_CallerUnsafeOverridingSafe, "M1").WithArguments("D3.M1()", "B.M1()").WithLocation(39, 40),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeOverridingSafe, "M1").WithArguments("D3.M1()", "B.M1()").WithLocation(39, 40),
                 // (41,40): error CS9364: Unsafe member 'D3.M3()' cannot override safe member 'B.M3()'
                 //     unsafe public extern override void M3();
-                Diagnostic(ErrorCode.ERR_CallerUnsafeOverridingSafe, "M3").WithArguments("D3.M3()", "B.M3()").WithLocation(41, 40),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeOverridingSafe, "M3").WithArguments("D3.M3()", "B.M3()").WithLocation(41, 40),
                 // (42,40): error CS9364: Unsafe member 'D3.M4()' cannot override safe member 'B.M4()'
                 //     unsafe public extern override void M4();
-                Diagnostic(ErrorCode.ERR_CallerUnsafeOverridingSafe, "M4").WithArguments("D3.M4()", "B.M4()").WithLocation(42, 40),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeOverridingSafe, "M4").WithArguments("D3.M4()", "B.M4()").WithLocation(42, 40),
                 // (44,40): error CS9364: Unsafe member 'D3.M6()' cannot override safe member 'B.M6()'
                 //     unsafe public extern override void M6();
-                Diagnostic(ErrorCode.ERR_CallerUnsafeOverridingSafe, "M6").WithArguments("D3.M6()", "B.M6()").WithLocation(44, 40),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeOverridingSafe, "M6").WithArguments("D3.M6()", "B.M6()").WithLocation(44, 40),
             ]);
     }
 
@@ -13621,43 +16034,43 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
                 Diagnostic(ErrorCode.ERR_UnsafeMemberOperation, "i.M1()").WithArguments("I.M1()").WithLocation(3, 1),
                 // (21,24): error CS9365: Unsafe member 'C3.M2()' cannot implicitly implement safe member 'I.M2()'
                 //     public unsafe void M2() { }
-                Diagnostic(ErrorCode.ERR_CallerUnsafeImplicitlyImplementingSafe, "M2").WithArguments("C3.M2()", "I.M2()").WithLocation(21, 24),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeImplicitlyImplementingSafe, "M2").WithArguments("C3.M2()", "I.M2()").WithLocation(21, 24),
                 // (27,19): error CS9366: Unsafe member 'C4.I.M2()' cannot implement safe member 'I.M2()'
                 //     unsafe void I.M2() { }
-                Diagnostic(ErrorCode.ERR_CallerUnsafeExplicitlyImplementingSafe, "M2").WithArguments("C4.I.M2()", "I.M2()").WithLocation(27, 19),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeExplicitlyImplementingSafe, "M2").WithArguments("C4.I.M2()", "I.M2()").WithLocation(27, 19),
                 // (33,31): error CS9365: Unsafe member 'C5.M2()' cannot implicitly implement safe member 'I.M2()'
                 //     unsafe public extern void M2();
-                Diagnostic(ErrorCode.ERR_CallerUnsafeImplicitlyImplementingSafe, "M2").WithArguments("C5.M2()", "I.M2()").WithLocation(33, 31),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeImplicitlyImplementingSafe, "M2").WithArguments("C5.M2()", "I.M2()").WithLocation(33, 31),
                 // (39,26): error CS9366: Unsafe member 'C6.I.M2()' cannot implement safe member 'I.M2()'
                 //     unsafe extern void I.M2();
-                Diagnostic(ErrorCode.ERR_CallerUnsafeExplicitlyImplementingSafe, "M2").WithArguments("C6.I.M2()", "I.M2()").WithLocation(39, 26),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeExplicitlyImplementingSafe, "M2").WithArguments("C6.I.M2()", "I.M2()").WithLocation(39, 26),
             ],
             expectedDiagnosticsWhenReferencingLegacyLib:
             [
                 // (20,24): error CS9365: Unsafe member 'C3.M1()' cannot implicitly implement safe member 'I.M1()'
                 //     public unsafe void M1() { }
-                Diagnostic(ErrorCode.ERR_CallerUnsafeImplicitlyImplementingSafe, "M1").WithArguments("C3.M1()", "I.M1()").WithLocation(20, 24),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeImplicitlyImplementingSafe, "M1").WithArguments("C3.M1()", "I.M1()").WithLocation(20, 24),
                 // (21,24): error CS9365: Unsafe member 'C3.M2()' cannot implicitly implement safe member 'I.M2()'
                 //     public unsafe void M2() { }
-                Diagnostic(ErrorCode.ERR_CallerUnsafeImplicitlyImplementingSafe, "M2").WithArguments("C3.M2()", "I.M2()").WithLocation(21, 24),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeImplicitlyImplementingSafe, "M2").WithArguments("C3.M2()", "I.M2()").WithLocation(21, 24),
                 // (26,19): error CS9366: Unsafe member 'C4.I.M1()' cannot implement safe member 'I.M1()'
                 //     unsafe void I.M1() { }
-                Diagnostic(ErrorCode.ERR_CallerUnsafeExplicitlyImplementingSafe, "M1").WithArguments("C4.I.M1()", "I.M1()").WithLocation(26, 19),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeExplicitlyImplementingSafe, "M1").WithArguments("C4.I.M1()", "I.M1()").WithLocation(26, 19),
                 // (27,19): error CS9366: Unsafe member 'C4.I.M2()' cannot implement safe member 'I.M2()'
                 //     unsafe void I.M2() { }
-                Diagnostic(ErrorCode.ERR_CallerUnsafeExplicitlyImplementingSafe, "M2").WithArguments("C4.I.M2()", "I.M2()").WithLocation(27, 19),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeExplicitlyImplementingSafe, "M2").WithArguments("C4.I.M2()", "I.M2()").WithLocation(27, 19),
                 // (32,31): error CS9365: Unsafe member 'C5.M1()' cannot implicitly implement safe member 'I.M1()'
                 //     unsafe public extern void M1();
-                Diagnostic(ErrorCode.ERR_CallerUnsafeImplicitlyImplementingSafe, "M1").WithArguments("C5.M1()", "I.M1()").WithLocation(32, 31),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeImplicitlyImplementingSafe, "M1").WithArguments("C5.M1()", "I.M1()").WithLocation(32, 31),
                 // (33,31): error CS9365: Unsafe member 'C5.M2()' cannot implicitly implement safe member 'I.M2()'
                 //     unsafe public extern void M2();
-                Diagnostic(ErrorCode.ERR_CallerUnsafeImplicitlyImplementingSafe, "M2").WithArguments("C5.M2()", "I.M2()").WithLocation(33, 31),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeImplicitlyImplementingSafe, "M2").WithArguments("C5.M2()", "I.M2()").WithLocation(33, 31),
                 // (38,26): error CS9366: Unsafe member 'C6.I.M1()' cannot implement safe member 'I.M1()'
                 //     unsafe extern void I.M1();
-                Diagnostic(ErrorCode.ERR_CallerUnsafeExplicitlyImplementingSafe, "M1").WithArguments("C6.I.M1()", "I.M1()").WithLocation(38, 26),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeExplicitlyImplementingSafe, "M1").WithArguments("C6.I.M1()", "I.M1()").WithLocation(38, 26),
                 // (39,26): error CS9366: Unsafe member 'C6.I.M2()' cannot implement safe member 'I.M2()'
                 //     unsafe extern void I.M2();
-                Diagnostic(ErrorCode.ERR_CallerUnsafeExplicitlyImplementingSafe, "M2").WithArguments("C6.I.M2()", "I.M2()").WithLocation(39, 26),
+                Diagnostic(ErrorCode.ERR_RequiresUnsafeExplicitlyImplementingSafe, "M2").WithArguments("C6.I.M2()", "I.M2()").WithLocation(39, 26),
             ]);
     }
 
@@ -13702,11 +16115,11 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             .VerifyEmitDiagnostics();
 
         CreateCompilation([libSource],
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.UnsafeReleaseDll.WithUpdatedMemorySafetyRules())
             .VerifyDiagnostics(
-            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 14.0. Please use language version 'preview' or greater.
-            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "14.0", "preview").WithLocation(1, 1));
+            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 15.0. Please use language version 'preview' or greater.
+            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "15.0", "preview").WithLocation(1, 1));
 
         CreateCompilation(libSource,
             parseOptions: TestOptions.RegularNext,
@@ -13714,7 +16127,7 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             .VerifyEmitDiagnostics();
 
         CreateCompilation(libSource,
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.UnsafeReleaseDll)
             .VerifyEmitDiagnostics();
     }
@@ -13777,11 +16190,11 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             .VerifyEmitDiagnostics();
 
         CreateCompilation([libSource],
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.UnsafeReleaseDll.WithUpdatedMemorySafetyRules())
             .VerifyDiagnostics(
-            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 14.0. Please use language version 'preview' or greater.
-            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "14.0", "preview").WithLocation(1, 1));
+            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 15.0. Please use language version 'preview' or greater.
+            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "15.0", "preview").WithLocation(1, 1));
 
         CreateCompilation(libSource,
             parseOptions: TestOptions.RegularNext,
@@ -13789,7 +16202,7 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             .VerifyEmitDiagnostics();
 
         CreateCompilation(libSource,
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.UnsafeReleaseDll)
             .VerifyEmitDiagnostics();
     }
@@ -13914,7 +16327,7 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
         CreateCompilation(getLibSource("extern")).VerifyDiagnostics();
 
         CreateCompilation(getLibSource("extern"),
-            parseOptions: TestOptions.Regular14)
+            parseOptions: TestOptions.Regular15)
             .VerifyDiagnostics(
             // (4,19): error CS0214: Pointers and fixed size buffers may only be used in an unsafe context
             //     public extern int* P { set; }
@@ -13947,7 +16360,7 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
                 libAssemblySymbol.Modules.Single(),
                 expectedUnsafeSymbols: ["C.P", "C.set_P"],
                 expectedSafeSymbols: ["C"],
-                expectedUnsafeMode: CallerUnsafeMode.Implicit,
+                expectedUnsafeMode: RequiresUnsafeMode.Implicit,
                 expectedDefinition: AttributeDefinition.None);
         }
     }
@@ -14024,11 +16437,11 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             .VerifyEmitDiagnostics();
 
         CreateCompilation([libSource],
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.UnsafeReleaseDll.WithUpdatedMemorySafetyRules())
             .VerifyDiagnostics(
-            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 14.0. Please use language version 'preview' or greater.
-            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "14.0", "preview").WithLocation(1, 1));
+            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 15.0. Please use language version 'preview' or greater.
+            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "15.0", "preview").WithLocation(1, 1));
 
         CreateCompilation(libSource,
             parseOptions: TestOptions.RegularNext,
@@ -14036,7 +16449,7 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             .VerifyEmitDiagnostics();
 
         CreateCompilation(libSource,
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.UnsafeReleaseDll)
             .VerifyEmitDiagnostics();
     }
@@ -14115,7 +16528,7 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
         CreateCompilation(getLibSource("extern")).VerifyDiagnostics();
 
         CreateCompilation(getLibSource("extern"),
-            parseOptions: TestOptions.Regular14)
+            parseOptions: TestOptions.Regular15)
             .VerifyDiagnostics(
             // (4,19): error CS0214: Pointers and fixed size buffers may only be used in an unsafe context
             //     public extern int* this[int i] { get; set; }
@@ -14151,7 +16564,7 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
                 libAssemblySymbol.Modules.Single(),
                 expectedUnsafeSymbols: ["C.this[]", "C.get_Item", "C.set_Item"],
                 expectedSafeSymbols: ["C"],
-                expectedUnsafeMode: CallerUnsafeMode.Implicit,
+                expectedUnsafeMode: RequiresUnsafeMode.Implicit,
                 expectedDefinition: AttributeDefinition.None);
         }
     }
@@ -14224,11 +16637,11 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             .VerifyEmitDiagnostics();
 
         CreateCompilation([libSource],
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.UnsafeReleaseDll.WithUpdatedMemorySafetyRules())
             .VerifyDiagnostics(
-            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 14.0. Please use language version 'preview' or greater.
-            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "14.0", "preview").WithLocation(1, 1));
+            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 15.0. Please use language version 'preview' or greater.
+            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "15.0", "preview").WithLocation(1, 1));
 
         CreateCompilation(libSource,
             parseOptions: TestOptions.RegularNext,
@@ -14236,7 +16649,7 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             .VerifyEmitDiagnostics();
 
         CreateCompilation(libSource,
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.UnsafeReleaseDll)
             .VerifyEmitDiagnostics();
     }
@@ -14331,7 +16744,7 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
                 libAssemblySymbol.Modules.Single(),
                 expectedUnsafeSymbols: ["C.E", "C.add_E", "C.remove_E"],
                 expectedSafeSymbols: ["C"],
-                expectedUnsafeMode: CallerUnsafeMode.Implicit,
+                expectedUnsafeMode: RequiresUnsafeMode.Implicit,
                 expectedDefinition: AttributeDefinition.None);
         }
     }
@@ -14407,11 +16820,11 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             .VerifyEmitDiagnostics();
 
         CreateCompilation([libSource],
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.UnsafeReleaseDll.WithUpdatedMemorySafetyRules())
             .VerifyDiagnostics(
-            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 14.0. Please use language version 'preview' or greater.
-            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "14.0", "preview").WithLocation(1, 1));
+            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 15.0. Please use language version 'preview' or greater.
+            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "15.0", "preview").WithLocation(1, 1));
 
         CreateCompilation(libSource,
             parseOptions: TestOptions.RegularNext,
@@ -14419,7 +16832,7 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             .VerifyEmitDiagnostics();
 
         CreateCompilation(libSource,
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.UnsafeReleaseDll)
             .VerifyEmitDiagnostics();
     }
@@ -14467,7 +16880,7 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
         CreateCompilation(getLibSource("extern")).VerifyDiagnostics();
 
         CreateCompilation(getLibSource("extern"),
-            parseOptions: TestOptions.Regular14)
+            parseOptions: TestOptions.Regular15)
             .VerifyDiagnostics(
             // (4,21): error CS0214: Pointers and fixed size buffers may only be used in an unsafe context
             //     public extern C(int* p);
@@ -14500,7 +16913,7 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
                 libAssemblySymbol.Modules.Single(),
                 expectedUnsafeSymbols: ["C..ctor"],
                 expectedSafeSymbols: ["C"],
-                expectedUnsafeMode: CallerUnsafeMode.Implicit,
+                expectedUnsafeMode: RequiresUnsafeMode.Implicit,
                 expectedDefinition: AttributeDefinition.None);
         }
     }
@@ -14574,11 +16987,11 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             .VerifyEmitDiagnostics();
 
         CreateCompilation([libSource, CompilerFeatureRequiredAttribute],
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.UnsafeReleaseDll.WithUpdatedMemorySafetyRules())
             .VerifyDiagnostics(
-            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 14.0. Please use language version 'preview' or greater.
-            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "14.0", "preview").WithLocation(1, 1));
+            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 15.0. Please use language version 'preview' or greater.
+            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "15.0", "preview").WithLocation(1, 1));
 
         CreateCompilation([libSource, CompilerFeatureRequiredAttribute],
             parseOptions: TestOptions.RegularNext,
@@ -14586,7 +16999,7 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             .VerifyEmitDiagnostics();
 
         CreateCompilation([libSource, CompilerFeatureRequiredAttribute],
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.UnsafeReleaseDll)
             .VerifyEmitDiagnostics();
     }
@@ -14660,7 +17073,7 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
         CreateCompilation([getLibSource("extern"), CompilerFeatureRequiredAttribute]).VerifyDiagnostics();
 
         CreateCompilation([getLibSource("extern"), CompilerFeatureRequiredAttribute],
-            parseOptions: TestOptions.Regular14)
+            parseOptions: TestOptions.Regular15)
             .VerifyDiagnostics(
             // (4,36): error CS0214: Pointers and fixed size buffers may only be used in an unsafe context
             //     public extern void operator +=(int* p);
@@ -14693,7 +17106,7 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
                 libAssemblySymbol.Modules.Single(),
                 expectedUnsafeSymbols: ["C.op_AdditionAssignment"],
                 expectedSafeSymbols: ["C"],
-                expectedUnsafeMode: CallerUnsafeMode.Implicit,
+                expectedUnsafeMode: RequiresUnsafeMode.Implicit,
                 expectedDefinition: AttributeDefinition.None);
         }
     }
@@ -14740,11 +17153,11 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             """;
 
         var comp = CreateCompilation(source,
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.UnsafeReleaseDll.WithUpdatedMemorySafetyRules());
         comp.VerifyDiagnostics(
-            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 14.0. Please use language version 'preview' or greater.
-            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "14.0", "preview").WithLocation(1, 1),
+            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 15.0. Please use language version 'preview' or greater.
+            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "15.0", "preview").WithLocation(1, 1),
             // (1,7): warning CS8981: The type name 'safe' only contains lower-cased ascii characters. Such names may become reserved for the language.
             // class safe { }
             Diagnostic(ErrorCode.WRN_LowerCaseTypeName, "safe").WithArguments("safe").WithLocation(1, 7));
@@ -14839,7 +17252,7 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             .VerifyEmitDiagnostics(expectedUnsafeDiagnostics);
 
         CreateCompilation(source,
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.ReleaseDll.WithAllowUnsafe(allowUnsafe))
             .VerifyDiagnostics(
         [
@@ -15111,7 +17524,7 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
         CreateCompilation(source, options: TestOptions.ReleaseDll.WithAllowUnsafe(allowUnsafe).WithUpdatedMemorySafetyRules(updatedRules))
             .VerifyEmitDiagnostics(expectedUnsafeDiagnostics);
 
-        CreateCompilation(source, parseOptions: TestOptions.Regular14, options: TestOptions.ReleaseDll.WithAllowUnsafe(allowUnsafe))
+        CreateCompilation(source, parseOptions: TestOptions.Regular15, options: TestOptions.ReleaseDll.WithAllowUnsafe(allowUnsafe))
             .VerifyDiagnostics(
         [
             .. expectedUnsafeDiagnostics,
@@ -15434,7 +17847,7 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             """;
 
         CreateCompilation(source,
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.ReleaseDll.WithAllowUnsafe(allowUnsafe)).VerifyEmitDiagnostics();
 
         CreateCompilation(source,
@@ -15603,7 +18016,7 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             }
             """;
 
-        foreach (var parseOptions in new[] { TestOptions.RegularPreview, TestOptions.RegularNext, TestOptions.Regular14 })
+        foreach (var parseOptions in new[] { TestOptions.RegularPreview, TestOptions.RegularNext, TestOptions.Regular15 })
         {
             CompileAndVerify(source,
                 parseOptions: parseOptions,
@@ -15630,11 +18043,11 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
         }
 
         CreateCompilation(source,
-            parseOptions: TestOptions.Regular14,
+            parseOptions: TestOptions.Regular15,
             options: TestOptions.UnsafeReleaseDll.WithUpdatedMemorySafetyRules())
             .VerifyDiagnostics(
-            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 14.0. Please use language version 'preview' or greater.
-            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "14.0", "preview").WithLocation(1, 1));
+            // error CS8630: Invalid 'MemorySafetyRulesVersion' value: '2' for C# 15.0. Please use language version 'preview' or greater.
+            Diagnostic(ErrorCode.ERR_CompilationOptionNotAvailable).WithArguments("MemorySafetyRulesVersion", "2", "15.0", "preview").WithLocation(1, 1));
     }
 
     [Fact]
@@ -15879,7 +18292,7 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
         var refA = CompileIL(sourceA, prependDefaultHeader: false);
 
         var a = CreateCompilation("", [refA]).VerifyDiagnostics().GetReferencedAssemblySymbol(refA);
-        Assert.Equal(CallerUnsafeMode.None, a.GlobalNamespace.GetMember("A.M").GetCallerUnsafeMode(ConsList<FieldSymbol>.Empty));
+        Assert.Equal(RequiresUnsafeMode.None, a.GlobalNamespace.GetMember("A.M").GetRequiresUnsafeMode(ConsList<FieldSymbol>.Empty));
 
         var sourceB = """
             A.M();
@@ -15925,7 +18338,7 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
         var refA = CompileIL(sourceA, prependDefaultHeader: false);
 
         var a = CreateCompilation("", [refA]).VerifyDiagnostics().GetReferencedAssemblySymbol(refA);
-        Assert.Equal(CallerUnsafeMode.Explicit, a.GlobalNamespace.GetMember("A.M").GetCallerUnsafeMode(ConsList<FieldSymbol>.Empty));
+        Assert.Equal(RequiresUnsafeMode.Explicit, a.GlobalNamespace.GetMember("A.M").GetRequiresUnsafeMode(ConsList<FieldSymbol>.Empty));
 
         var sourceB = """
             A.M();
@@ -15973,7 +18386,7 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
         var refA = CompileIL(sourceA, prependDefaultHeader: false);
 
         var a = CreateCompilation("", [refA]).VerifyDiagnostics().GetReferencedAssemblySymbol(refA);
-        Assert.Equal(CallerUnsafeMode.Explicit, a.GlobalNamespace.GetMember("A.M").GetCallerUnsafeMode(ConsList<FieldSymbol>.Empty));
+        Assert.Equal(RequiresUnsafeMode.Explicit, a.GlobalNamespace.GetMember("A.M").GetRequiresUnsafeMode(ConsList<FieldSymbol>.Empty));
 
         var sourceB = """
             A.M();
@@ -16343,7 +18756,7 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             }
             """;
 
-        CreateCompilation(source, parseOptions: TestOptions.Regular14, options: TestOptions.UnsafeReleaseExe).VerifyDiagnostics(
+        CreateCompilation(source, parseOptions: TestOptions.Regular15, options: TestOptions.UnsafeReleaseExe).VerifyDiagnostics(
             // (9,13): error CS8652: The feature 'updated memory safety rules' is currently in Preview and *unsupported*. To use Preview features, use the 'preview' language version.
             //             await Task.Yield();
             Diagnostic(ErrorCode.ERR_FeatureInPreview, "await").WithArguments("updated memory safety rules").WithLocation(9, 13));
@@ -16383,7 +18796,7 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             Diagnostic(ErrorCode.ERR_BadAwaitInFixed, "await").WithLocation(10, 17),
         };
 
-        CreateCompilation(source, parseOptions: TestOptions.Regular14, options: TestOptions.UnsafeReleaseDll).VerifyDiagnostics(expectedDiagnostics);
+        CreateCompilation(source, parseOptions: TestOptions.Regular15, options: TestOptions.UnsafeReleaseDll).VerifyDiagnostics(expectedDiagnostics);
         CreateCompilation(source, parseOptions: TestOptions.RegularNext, options: TestOptions.UnsafeReleaseDll).VerifyDiagnostics(expectedDiagnostics);
         CreateCompilation(source, parseOptions: TestOptions.RegularNext, options: TestOptions.UnsafeReleaseDll.WithUpdatedMemorySafetyRules()).VerifyDiagnostics(expectedDiagnostics);
         CreateCompilation(source, parseOptions: TestOptions.RegularPreview, options: TestOptions.UnsafeReleaseDll).VerifyDiagnostics(expectedDiagnostics);
@@ -16407,7 +18820,7 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             }
             """;
 
-        CreateCompilation(source, parseOptions: TestOptions.Regular14).VerifyDiagnostics(
+        CreateCompilation(source, parseOptions: TestOptions.Regular15).VerifyDiagnostics(
             // (6,9): error CS0214: Pointers and fixed size buffers may only be used in an unsafe context
             //         fixed (int* p = a)
             Diagnostic(ErrorCode.ERR_UnsafeNeeded, @"fixed (int* p = a)
@@ -16451,7 +18864,7 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             }
             """;
 
-        CreateCompilation(source, parseOptions: TestOptions.Regular14).VerifyDiagnostics(
+        CreateCompilation(source, parseOptions: TestOptions.Regular15).VerifyDiagnostics(
             // (6,9): error CS0214: Pointers and fixed size buffers may only be used in an unsafe context
             //         fixed (byte* p = await GetAsync())
             Diagnostic(ErrorCode.ERR_UnsafeNeeded, @"fixed (byte* p = await GetAsync())
@@ -16494,7 +18907,7 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             }
             """;
 
-        CreateCompilation(source, parseOptions: TestOptions.Regular14).VerifyDiagnostics(
+        CreateCompilation(source, parseOptions: TestOptions.Regular15).VerifyDiagnostics(
             // (6,9): error CS0214: Pointers and fixed size buffers may only be used in an unsafe context
             //         fixed (byte* p1 = await GetAsync(), p2 = await GetAsync())
             Diagnostic(ErrorCode.ERR_UnsafeNeeded, @"fixed (byte* p1 = await GetAsync(), p2 = await GetAsync())
@@ -16545,7 +18958,7 @@ public sealed class UnsafeEvolutionTests : CompilingTestBase
             }
             """;
 
-        CreateCompilation(source, parseOptions: TestOptions.Regular14).VerifyDiagnostics(
+        CreateCompilation(source, parseOptions: TestOptions.Regular15).VerifyDiagnostics(
             // (7,9): error CS0214: Pointers and fixed size buffers may only be used in an unsafe context
             //         fixed (int* p = a)
             Diagnostic(ErrorCode.ERR_UnsafeNeeded, @"fixed (int* p = a)

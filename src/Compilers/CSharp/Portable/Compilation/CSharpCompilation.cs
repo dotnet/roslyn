@@ -9,6 +9,7 @@ using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -264,6 +265,10 @@ namespace Microsoft.CodeAnalysis.CSharp
         /// </summary>
         internal bool FeatureDisableLengthBasedSwitch => HasFeature(CodeAnalysis.Feature.DisableLengthBasedSwitch);
 
+        internal bool UseUpdatedMemorySafetyRules =>
+            Options.UseUpdatedMemorySafetyRules ||
+            (Options.MemorySafetyRulesVersion == MemorySafetyRulesVersion.Version1 && HasFeature(CodeAnalysis.Feature.UpdatedMemorySafetyRules));
+
         /// <summary>
         /// Returns true if nullable analysis is enabled in the text span represented by the syntax node.
         /// </summary>
@@ -393,6 +398,15 @@ namespace Microsoft.CodeAnalysis.CSharp
                 InternalSpecialType.System_Threading_Tasks_Task_T or
                 InternalSpecialType.System_Threading_Tasks_ValueTask or
                 InternalSpecialType.System_Threading_Tasks_ValueTask_T);
+        }
+
+        internal bool IsFeatureTypeParameterInferenceFromConstraintsEnabled
+        {
+            get
+            {
+                return this.IsFeatureEnabled(MessageID.IDS_FeatureTypeParameterInferenceFromConstraints) &&
+                       Feature(CodeAnalysis.Feature.TypeParameterInferenceFromConstraints) is not null;
+            }
         }
 
         /// <summary>
@@ -2285,7 +2299,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             }
 
             var syntax = method.ExtractReturnTypeSyntax();
-            var dumbInstance = new BoundLiteral(syntax, ConstantValue.Null, namedType);
+            var dumbInstance = new BoundLiteral(syntax, isInUnsafeRegion: false, ConstantValue.Null, namedType);
             var binder = GetBinder(syntax);
             var success = binder.GetAwaitableExpressionInfo(dumbInstance, out BoundExpression? result, out BoundCall? runtimeAwaitCall, syntax, diagnostics);
 
@@ -3099,11 +3113,19 @@ namespace Microsoft.CodeAnalysis.CSharp
                                                  new CSharpRequiredLanguageVersion(MessageID.IDS_FeatureNullableReferenceTypes.RequiredVersion())), Location.None));
                 }
 
-                if (Options.UseUpdatedMemorySafetyRules && !this.IsFeatureEnabled(MessageID.IDS_FeatureUnsafeEvolution))
+                if (UseUpdatedMemorySafetyRules && !this.IsFeatureEnabled(MessageID.IDS_FeatureUnsafeEvolution))
                 {
                     builder.Add(new CSDiagnostic(new CSDiagnosticInfo(ErrorCode.ERR_CompilationOptionNotAvailable,
-                        nameof(Options.MemorySafetyRulesVersion), (int)Options.MemorySafetyRulesVersion, LanguageVersion.ToDisplayString(),
+                        nameof(Options.MemorySafetyRulesVersion), (int)MemorySafetyRulesVersion.Version2, LanguageVersion.ToDisplayString(),
                         new CSharpRequiredLanguageVersion(MessageID.IDS_FeatureUnsafeEvolution.RequiredVersion())), Location.None));
+                }
+
+                if (HasFeature(CodeAnalysis.Feature.UpdatedMemorySafetyRules))
+                {
+                    builder.Add(ErrorCode.WRN_DeprecatedFeatureFlag, Location.None,
+                        CodeAnalysis.Feature.UpdatedMemorySafetyRules,
+                        $"MemorySafetyRulesVersion={(int)MemorySafetyRulesVersion.Version2}",
+                        $"/memorysafetyrulesversion:{(int)MemorySafetyRulesVersion.Version2}");
                 }
 
                 cancellationToken.ThrowIfCancellationRequested();
@@ -3421,24 +3443,26 @@ namespace Microsoft.CodeAnalysis.CSharp
 
             var result = _lazyDeclarationDiagnostics?.AsEnumerable() ?? Enumerable.Empty<Diagnostic>();
 
+            // Do not check CLSCompliance if we are doing ENC.
+            ImmutableArray<AssemblySymbol> dependencies;
+            if (symbolFilter == null)
+            {
+                ReadOnlyBindingDiagnostic<AssemblySymbol> clsDiagnostics = GetClsComplianceDiagnostics(syntaxTree, filterSpanWithinTree, cancellationToken);
+                result = result.Concat(clsDiagnostics.Diagnostics);
+                dependencies = clsDiagnostics.Dependencies;
+            }
+            else
+            {
+                dependencies = ImmutableArray<AssemblySymbol>.Empty;
+            }
+
             if (locationFilterOpt != null)
             {
                 RoslynDebug.Assert(syntaxTree != null);
                 result = locationFilterOpt(result, syntaxTree, filterSpanWithinTree);
             }
 
-            // Do not check CLSCompliance if we are doing ENC.
-            if (symbolFilter == null)
-            {
-
-                // NOTE: Concatenate the CLS diagnostics *after* filtering by tree/span, because they're already filtered.
-                ReadOnlyBindingDiagnostic<AssemblySymbol> clsDiagnostics = GetClsComplianceDiagnostics(syntaxTree, filterSpanWithinTree, cancellationToken);
-                return new ReadOnlyBindingDiagnostic<AssemblySymbol>(result.AsImmutable().Concat(clsDiagnostics.Diagnostics), clsDiagnostics.Dependencies);
-            }
-            else
-            {
-                return new ReadOnlyBindingDiagnostic<AssemblySymbol>(result.AsImmutable(), ImmutableArray<AssemblySymbol>.Empty);
-            }
+            return new ReadOnlyBindingDiagnostic<AssemblySymbol>(result.AsImmutable(), dependencies);
         }
 
         private ReadOnlyBindingDiagnostic<AssemblySymbol> GetClsComplianceDiagnostics(SyntaxTree? syntaxTree, TextSpan? filterSpanWithinTree, CancellationToken cancellationToken)
@@ -5001,7 +5025,11 @@ namespace Microsoft.CodeAnalysis.CSharp
                 writeValue(CompilationOptionNames.Define, string.Join(",", preprocessorSymbols));
             }
 
-            // https://github.com/dotnet/roslyn/issues/82546: serialize MemorySafetyRulesVersion here when it's no longer experimental
+            var memorySafetyRulesVersion = SourceModule.MemorySafetyRulesVersion;
+            if (memorySafetyRulesVersion != MemorySafetyRulesVersion.Version1)
+            {
+                writeValue(CompilationOptionNames.MemorySafetyRulesVersion, ((int)memorySafetyRulesVersion).ToString(CultureInfo.InvariantCulture));
+            }
 
             void writeValue(string key, string value)
             {

@@ -49,9 +49,11 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
 
         protected override SourcePropertySymbolBase? BoundAttributesSource => null;
 
+        internal override Symbol? AssociatedSymbol => BackingParameter;
+
         public override IAttributeTargetSymbol AttributesOwner => BackingParameter as IAttributeTargetSymbol ?? this;
 
-        internal override CallerUnsafeMode GetCallerUnsafeMode(ConsList<FieldSymbol> fieldsBeingBound) => CallerUnsafeMode.None;
+        internal override RequiresUnsafeMode GetRequiresUnsafeMode(ConsList<FieldSymbol> fieldsBeingBound) => RequiresUnsafeMode.None;
 
         protected override Location TypeLocation
             => ((ParameterSyntax)CSharpSyntaxNode).Type!.Location;

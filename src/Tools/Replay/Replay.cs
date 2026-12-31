@@ -13,6 +13,7 @@ using System.Threading.Tasks;
 using Basic.CompilerLog.Util;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CommandLine;
+using Roslyn.Utilities;
 
 var options = ParseOptions(args);
 
@@ -52,7 +53,7 @@ static ReplayOptions ParseOptions(string[] args)
 
     if (string.IsNullOrEmpty(outputDirectory))
     {
-        outputDirectory = Path.Combine(Path.GetTempPath(), "replay");
+        outputDirectory = Path.Combine(TempPathUtilities.GetTempPath(), "replay");
     }
 
     return new ReplayOptions(
@@ -128,7 +129,6 @@ static async Task<(TimeSpan BuildTime, TimeSpan TotalTime)> RunOneAsync(List<Com
         Directory.Delete(options.OutputDirectory, recursive: true);
     }
     Directory.CreateDirectory(options.OutputDirectory);
-    Directory.CreateDirectory(options.TempDirectory);
 
     using var compilerServerLogger = new CompilerServerLogger("replay", Path.Combine(options.OutputDirectory, "server.log"));
     if (!BuildServerConnection.TryCreateServer(options.ClientDirectory, options.PipeName, StandardBuildEnvironment.Instance, compilerServerLogger, out int serverProcessId))
@@ -261,7 +261,6 @@ static async Task<BuildData> BuildAsync(
         compilerCall.IsCSharp ? RequestLanguage.CSharpCompile : RequestLanguage.VisualBasicCompile,
         args.ToList(),
         workingDirectory: compilerCall.ProjectDirectory,
-        tempDirectory: options.TempDirectory,
         keepAlive: null,
         libDirectory: null);
     var response = await BuildServerConnection.RunServerBuildRequestAsync(
@@ -341,7 +340,6 @@ internal sealed class ReplayOptions(
     internal string OutputDirectory { get; } = outputDirectory;
     internal string BinlogPath { get; } = binlogPath;
     internal int MaxParallel { get; } = maxParallel;
-    internal string TempDirectory { get; } = Path.Combine(outputDirectory, "temp");
     internal bool Wait { get; } = wait;
     internal int Iterations { get; } = iterations;
 }

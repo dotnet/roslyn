@@ -12078,7 +12078,7 @@ namespace System.Reflection
             var expectedIL =
 @"
 {
-  // Code size       30 (0x1e)
+  // Code size       31 (0x1f)
   .maxstack  2
   .locals init (System.ReadOnlySpan<char> V_0,
                 int V_1)
@@ -12086,20 +12086,21 @@ namespace System.Reflection
   IL_0001:  stloc.0
   IL_0002:  ldc.i4.0
   IL_0003:  stloc.1
-  IL_0004:  br.s       IL_0013
+  IL_0004:  br.s       IL_0014
   IL_0006:  ldloca.s   V_0
   IL_0008:  ldloc.1
   IL_0009:  call       ""ref readonly char System.ReadOnlySpan<char>.this[int].get""
-  IL_000e:  pop
-  IL_000f:  ldloc.1
-  IL_0010:  ldc.i4.1
-  IL_0011:  add
-  IL_0012:  stloc.1
-  IL_0013:  ldloc.1
-  IL_0014:  ldloca.s   V_0
-  IL_0016:  call       ""int System.ReadOnlySpan<char>.Length.get""
-  IL_001b:  blt.s      IL_0006
-  IL_001d:  ret
+  IL_000e:  ldind.u2
+  IL_000f:  pop
+  IL_0010:  ldloc.1
+  IL_0011:  ldc.i4.1
+  IL_0012:  add
+  IL_0013:  stloc.1
+  IL_0014:  ldloc.1
+  IL_0015:  ldloca.s   V_0
+  IL_0017:  call       ""int System.ReadOnlySpan<char>.Length.get""
+  IL_001c:  blt.s      IL_0006
+  IL_001e:  ret
 }
 ";
 
@@ -12277,28 +12278,29 @@ namespace System.Reflection
             var expectedIL =
         @"
 {
-  // Code size       30 (0x1e)
+  // Code size       31 (0x1f)
   .maxstack  2
   .locals init (System.Span<char> V_0,
-                int V_1)
+            int V_1)
   IL_0000:  ldarg.0
   IL_0001:  stloc.0
   IL_0002:  ldc.i4.0
   IL_0003:  stloc.1
-  IL_0004:  br.s       IL_0013
+  IL_0004:  br.s       IL_0014
   IL_0006:  ldloca.s   V_0
   IL_0008:  ldloc.1
   IL_0009:  call       ""ref char System.Span<char>.this[int].get""
-  IL_000e:  pop
-  IL_000f:  ldloc.1
-  IL_0010:  ldc.i4.1
-  IL_0011:  add
-  IL_0012:  stloc.1
-  IL_0013:  ldloc.1
-  IL_0014:  ldloca.s   V_0
-  IL_0016:  call       ""int System.Span<char>.Length.get""
-  IL_001b:  blt.s      IL_0006
-  IL_001d:  ret
+  IL_000e:  ldind.u2
+  IL_000f:  pop
+  IL_0010:  ldloc.1
+  IL_0011:  ldc.i4.1
+  IL_0012:  add
+  IL_0013:  stloc.1
+  IL_0014:  ldloc.1
+  IL_0015:  ldloca.s   V_0
+  IL_0017:  call       ""int System.Span<char>.Length.get""
+  IL_001c:  blt.s      IL_0006
+  IL_001e:  ret
 }
 ";
 
@@ -22829,6 +22831,50 @@ record C<T>(
                 // (3,5): error CS8345: Field or auto-implemented property cannot be of type 'T' unless it is an instance member of a ref struct.
                 //     T P1
                 Diagnostic(ErrorCode.ERR_FieldAutoPropCantBeByRefLike, "T").WithArguments("T").WithLocation(3, 5)
+                );
+        }
+
+        [Fact]
+        [WorkItem("https://github.com/dotnet/roslyn/issues/86722")]
+        public void RecordPrintMembers_ComputedPropertyOfTypeParameterAllowingRefStruct()
+        {
+            var src = """
+                record C<T> where T : allows ref struct
+                {
+                    public T P1 => default;
+                }
+
+                record struct S<T> where T : allows ref struct
+                {
+                    public T P2 => default;
+                }
+
+                record ValueC<T> where T : struct, allows ref struct
+                {
+                    public T P3 => default;
+                }
+
+                record struct ValueS<T> where T : struct, allows ref struct
+                {
+                    public T P4 => default;
+                }
+                """;
+
+            var comp = CreateCompilation(src, targetFramework: s_targetFrameworkSupportingByRefLikeGenerics);
+            comp.VerifyDiagnostics();
+            comp.VerifyEmitDiagnostics(
+                // (3,14): error CS9407: Record member 'C<T>.PrintMembers(StringBuilder)' must be declared explicitly because property 'C<T>.P1' has type 'T', which is a ref struct or a type parameter allowing ref structs that cannot be printed automatically unless it overrides ToString.
+                //     public T P1 => default;
+                Diagnostic(ErrorCode.ERR_RecordPrintMembersRefStructProperty, "P1").WithArguments("C<T>.PrintMembers(System.Text.StringBuilder)", "C<T>.P1", "T").WithLocation(3, 14),
+                // (8,14): error CS9407: Record member 'S<T>.PrintMembers(StringBuilder)' must be declared explicitly because property 'S<T>.P2' has type 'T', which is a ref struct or a type parameter allowing ref structs that cannot be printed automatically unless it overrides ToString.
+                //     public T P2 => default;
+                Diagnostic(ErrorCode.ERR_RecordPrintMembersRefStructProperty, "P2").WithArguments("S<T>.PrintMembers(System.Text.StringBuilder)", "S<T>.P2", "T").WithLocation(8, 14),
+                // (13,14): error CS9407: Record member 'ValueC<T>.PrintMembers(StringBuilder)' must be declared explicitly because property 'ValueC<T>.P3' has type 'T', which is a ref struct or a type parameter allowing ref structs that cannot be printed automatically unless it overrides ToString.
+                //     public T P3 => default;
+                Diagnostic(ErrorCode.ERR_RecordPrintMembersRefStructProperty, "P3").WithArguments("ValueC<T>.PrintMembers(System.Text.StringBuilder)", "ValueC<T>.P3", "T").WithLocation(13, 14),
+                // (18,14): error CS9407: Record member 'ValueS<T>.PrintMembers(StringBuilder)' must be declared explicitly because property 'ValueS<T>.P4' has type 'T', which is a ref struct or a type parameter allowing ref structs that cannot be printed automatically unless it overrides ToString.
+                //     public T P4 => default;
+                Diagnostic(ErrorCode.ERR_RecordPrintMembersRefStructProperty, "P4").WithArguments("ValueS<T>.PrintMembers(System.Text.StringBuilder)", "ValueS<T>.P4", "T").WithLocation(18, 14)
                 );
         }
 

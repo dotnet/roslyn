@@ -102,7 +102,7 @@ namespace BuildValidator
         {
             // If user provided a debug path then assume we should write debug outputs.
             debug |= debugPath is object;
-            debugPath ??= Path.Combine(Path.GetTempPath(), $"BuildValidator");
+            debugPath ??= Path.Combine(TempPathUtilities.GetTempPath(), $"BuildValidator");
             referencesPath ??= Array.Empty<string>();
 
             var excludes = new List<string>(exclude ?? Array.Empty<string>());

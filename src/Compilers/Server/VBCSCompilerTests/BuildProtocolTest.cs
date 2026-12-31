@@ -43,17 +43,27 @@ namespace Microsoft.CodeAnalysis.CompilerServer.UnitTests
             Assert.Empty(read.TelemetryEvents);
         }
 
-        [Fact]
-        public async Task ReadWriteCompleted_WithTelemetryEvents()
+        [Theory]
+        [InlineData("hit", null, "none")]
+        [InlineData("miss", "diagnosticcontextmismatch", "skippedexists")]
+        [InlineData("miss", "invaliddiagnostics", "replaced")]
+        public async Task ReadWriteCompleted_WithTelemetryEvents(string cacheStatus, string missReason, string storeResult)
         {
+            var properties = new Dictionary<string, string>
+            {
+                ["cachestatus"] = cacheStatus,
+                ["storeresult"] = storeResult,
+                ["language"] = "C#",
+                ["restorems"] = "12",
+            };
+            if (missReason is not null)
+            {
+                properties["missreason"] = missReason;
+            }
+
             var events = new[]
             {
-                new BuildTelemetryEvent("roslyn/compilercache", new Dictionary<string, string>
-                {
-                    ["cachestatus"] = "hit",
-                    ["language"] = "C#",
-                    ["restorems"] = "12",
-                }),
+                new BuildTelemetryEvent("roslyn/compilercache", properties),
                 new BuildTelemetryEvent("roslyn/other", new Dictionary<string, string>()),
             };
 
@@ -69,7 +79,16 @@ namespace Microsoft.CodeAnalysis.CompilerServer.UnitTests
             Assert.Equal(2, read.TelemetryEvents.Count);
 
             Assert.Equal("roslyn/compilercache", read.TelemetryEvents[0].EventName);
-            Assert.Equal("hit", read.TelemetryEvents[0].Properties["cachestatus"]);
+            Assert.Equal(cacheStatus, read.TelemetryEvents[0].Properties["cachestatus"]);
+            Assert.Equal(storeResult, read.TelemetryEvents[0].Properties["storeresult"]);
+            if (missReason is null)
+            {
+                Assert.False(read.TelemetryEvents[0].Properties.ContainsKey("missreason"));
+            }
+            else
+            {
+                Assert.Equal(missReason, read.TelemetryEvents[0].Properties["missreason"]);
+            }
             Assert.Equal("C#", read.TelemetryEvents[0].Properties["language"]);
             Assert.Equal("12", read.TelemetryEvents[0].Properties["restorems"]);
 
@@ -100,6 +119,41 @@ namespace Microsoft.CodeAnalysis.CompilerServer.UnitTests
             Assert.Equal(BuildProtocolConstants.ArgumentId.CommandLineArgument, read.Arguments[1].ArgumentId);
             Assert.Equal(1, read.Arguments[1].ArgumentIndex);
             Assert.Equal("file", read.Arguments[1].Value);
+        }
+
+        [Theory, CombinatorialData]
+        public async Task ReadWriteCreatedRequest(bool isCSharp, bool includeOptionalArguments)
+        {
+            var language = isCSharp ? RequestLanguage.CSharpCompile : RequestLanguage.VisualBasicCompile;
+            var request = BuildServerConnection.CreateBuildRequest(
+                requestId: "request-id",
+                language,
+                arguments: new List<string> { "/nologo", "file" },
+                workingDirectory: "directory",
+                keepAlive: includeOptionalArguments ? "42" : null,
+                libDirectory: includeOptionalArguments ? "library-directory" : null,
+                compilerHash: "HashValue");
+            var expectedArguments = new List<BuildRequest.Argument>
+            {
+                new BuildRequest.Argument(BuildProtocolConstants.ArgumentId.CurrentDirectory, 0, "directory")
+            };
+            if (includeOptionalArguments)
+            {
+                expectedArguments.Add(new BuildRequest.Argument(BuildProtocolConstants.ArgumentId.KeepAlive, 0, "42"));
+                expectedArguments.Add(new BuildRequest.Argument(BuildProtocolConstants.ArgumentId.LibEnvVariable, 0, "library-directory"));
+            }
+
+            expectedArguments.Add(new BuildRequest.Argument(BuildProtocolConstants.ArgumentId.CommandLineArgument, 0, "/nologo"));
+            expectedArguments.Add(new BuildRequest.Argument(BuildProtocolConstants.ArgumentId.CommandLineArgument, 1, "file"));
+
+            using var memoryStream = new MemoryStream();
+            await request.WriteAsync(memoryStream, CancellationToken.None);
+            memoryStream.Position = 0;
+            var read = await BuildRequest.ReadAsync(memoryStream, CancellationToken.None);
+            Assert.Equal("request-id", read.RequestId);
+            Assert.Equal(language, read.Language);
+            Assert.Equal("HashValue", read.CompilerHash);
+            AssertEx.Equal(expectedArguments, read.Arguments, itemInspector: argument => $"{argument.ArgumentId}({argument.ArgumentIndex}): {argument.Value}");
         }
 
         [Fact]

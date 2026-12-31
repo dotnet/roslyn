@@ -77,7 +77,9 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
 
         internal override bool HasUnscopedRefAttribute => false;
 
-        internal override CallerUnsafeMode GetCallerUnsafeMode(ConsList<FieldSymbol> fieldsBeingBound) => CallerUnsafeMode.None;
+        internal override Symbol? AssociatedSymbol => null;
+
+        internal override RequiresUnsafeMode GetRequiresUnsafeMode(ConsList<FieldSymbol> fieldsBeingBound) => RequiresUnsafeMode.None;
 
         internal override ObsoleteAttributeData? ObsoleteAttributeData => null;
 

@@ -9,7 +9,6 @@ using Microsoft.CodeAnalysis.Razor.Workspaces.Settings;
 using Microsoft.VisualStudio.Razor.LanguageClient.Cohost;
 using Microsoft.VisualStudioCode.RazorExtension.Services;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace Microsoft.VisualStudioCode.RazorExtension.Test;
 
@@ -66,6 +65,7 @@ public class RemoteClientSettingsServiceTest(ITestOutputHelper testOutput) : Coh
                 ColorBackground: true,
                 CodeBlockBraceOnNextLine: true,
                 AttributeIndentStyle: AttributeIndentStyle.IndentByOne,
+                IgnoreIndentationInScriptOrStyleBlocksWithComplexRazor: false,
                 CommitElementsWithSpace: false,
                 SnippetSetting: SnippetSetting.None,
                 LogLevel: LogLevel.Trace,

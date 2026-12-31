@@ -463,7 +463,7 @@ internal enum FunctionId
     Intellisense_CompletionProviders_Data = 372,
     RemoteHostService_IsExperimentEnabledAsync = 373,
     PartialLoad_FullyLoaded = 374,
-    Liveshare_UnknownCodeAction = 375,
+    // obsolete: Liveshare_UnknownCodeAction = 375,
     // obsolete: Liveshare_LexicalClassifications = 376,
     // obsolete: Liveshare_SyntacticClassifications = 377,
     // obsolete: Liveshare_SyntacticTagger = 378,
@@ -676,4 +676,5 @@ internal enum FunctionId
     Workspace_EventsImmediate = 900,
     ChecksumUpdater_SynchronizeTextChangesStatus = 901,
     RemoteHostService_SynchronizeTextAsyncStatus = 902,
+    Interactive_Host_Initialized = 903,
 }

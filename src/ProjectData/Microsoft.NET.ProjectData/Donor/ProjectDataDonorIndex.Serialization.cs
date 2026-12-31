@@ -11,8 +11,9 @@ public static partial class ProjectDataDonorIndex
 {
 	private static readonly int ProcessId = GetCurrentProcessId();
 
-	private static ProjectDataDonorIndexFile ReadIndex(string indexPath)
+	private static ProjectDataDonorIndexFile ReadIndex(string indexPath, ProjectDataEnvironment? environment = null)
 	{
+		ProjectDataEnvironment resolvedEnvironment = environment ?? ProjectDataEnvironment.Process;
 		if (!File.Exists(indexPath))
 		{
 			return new ProjectDataDonorIndexFile { Version = CurrentVersion };
@@ -38,19 +39,19 @@ public static partial class ProjectDataDonorIndex
 			RequireValueKind(entries, JsonValueKind.Array, "entries");
 			foreach (JsonElement item in entries.EnumerateArray())
 			{
-				index.Entries.Add(ReadEntry(item));
+				index.Entries.Add(ReadEntry(item, resolvedEnvironment));
 			}
 		}
 
 		return index;
 	}
 
-	private static ProjectDataDonorIndexFile ReadIndexForWrite(string indexPath, out string? recoveryMessage)
+	private static ProjectDataDonorIndexFile ReadIndexForWrite(string indexPath, ProjectDataEnvironment environment, out string? recoveryMessage)
 	{
 		recoveryMessage = null;
 		try
 		{
-			ProjectDataDonorIndexFile index = ReadIndex(indexPath);
+			ProjectDataDonorIndexFile index = ReadIndex(indexPath, environment);
 			if (index.Version == CurrentVersion)
 			{
 				return index;
@@ -72,7 +73,7 @@ public static partial class ProjectDataDonorIndex
 		return new ProjectDataDonorIndexFile { Version = CurrentVersion };
 	}
 
-	private static ProjectDataDonorIndexEntry ReadEntry(JsonElement element)
+	private static ProjectDataDonorIndexEntry ReadEntry(JsonElement element, ProjectDataEnvironment environment)
 	{
 		RequireValueKind(element, JsonValueKind.Object, "index entry");
 
@@ -85,7 +86,7 @@ public static partial class ProjectDataDonorIndex
 		string normalizedPath;
 		try
 		{
-			normalizedPath = Path.GetFullPath(entryPath);
+			normalizedPath = environment.GetFullPath(entryPath);
 		}
 		catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
 		{

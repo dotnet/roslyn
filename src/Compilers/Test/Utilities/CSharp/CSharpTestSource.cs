@@ -9,6 +9,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Text;
 using Microsoft.CodeAnalysis.Text;
@@ -32,7 +33,7 @@ namespace Microsoft.CodeAnalysis.CSharp.Test.Utilities
         }
 
         public static SyntaxTree Parse(
-            string text,
+            [StringSyntax(LanguageNames.CSharp)] string text,
             string path = "",
             CSharpParseOptions options = null,
             Encoding encoding = null,

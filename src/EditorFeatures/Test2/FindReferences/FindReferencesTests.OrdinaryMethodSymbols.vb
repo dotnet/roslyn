@@ -3008,6 +3008,34 @@ partial class Program
             Await TestAPIAndFeature(input, kind, host)
         End Function
 
+        <WpfTheory, CombinatorialData>
+        <WorkItem("https://github.com/dotnet/roslyn/issues/86591")>
+        Public Async Function TestCrefMethodAfterCommentMentioningName(kind As TestKind, host As TestHost) As Task
+            Dim input =
+<Workspace>
+    <Project Language="C#" CommonReferences="true">
+        <Document><![CDATA[
+class Target
+{
+    public static void {|Definition:Han$$dle|}() { }
+}
+
+static class User
+{
+    // This comment mentions Handle in plain text.
+    /// <summary>Refers to <see cref="Target.[|Handle|]"/>.</summary>
+    public static void Documented() { }
+
+    /// <summary>Refers to <see cref="Target.[|Handle|]"/>.</summary>
+    public static void Plain() { }
+}
+]]>
+        </Document>
+    </Project>
+</Workspace>
+            Await TestAPIAndFeature(input, kind, host)
+        End Function
+
         <WorkItem("http://vstfdevdiv:8080/DevDiv2/DevDiv/_workitems/edit/531010")>
         <WpfTheory, CombinatorialData>
         Public Async Function TestCrossAssemblyReferencesFromMetadata(kind As TestKind, host As TestHost) As Task

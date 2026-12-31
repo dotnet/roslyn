@@ -15,7 +15,6 @@ using Microsoft.CodeAnalysis.UnitTests;
 using Microsoft.Extensions.Logging;
 using Roslyn.Test.Utilities;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace Microsoft.CodeAnalysis.MSBuild.UnitTests;
 
@@ -69,6 +68,8 @@ public class NewlyCreatedProjectsFromDotNetNew : MSBuildWorkspaceTestBase, IClas
     [MemberData(nameof(GetCSharpProjectTemplateNames), DisableDiscoveryEnumeration = false)]
     public Task ValidateCSharpTemplateProjects(string templateName)
     {
+        SkipIfTemplateIsUnsupported(templateName);
+
         return AssertTemplateProjectLoadsCleanlyAsync(templateName, LanguageNames.CSharp);
     }
 
@@ -79,6 +80,8 @@ public class NewlyCreatedProjectsFromDotNetNew : MSBuildWorkspaceTestBase, IClas
     [MemberData(nameof(GetVisualBasicProjectTemplateNames), DisableDiscoveryEnumeration = false)]
     public async Task ValidateVisualBasicTemplateProjects(string templateName)
     {
+        SkipIfTemplateIsUnsupported(templateName);
+
         var ignoredDiagnostics = !ExecutionConditionUtil.IsWindows
             ? [
                 // Type 'Global.Microsoft.VisualBasic.ApplicationServices.ApplicationBase' is not defined.
@@ -88,6 +91,17 @@ public class NewlyCreatedProjectsFromDotNetNew : MSBuildWorkspaceTestBase, IClas
             : Array.Empty<string>();
 
         await AssertTemplateProjectLoadsCleanlyAsync(templateName, LanguageNames.VisualBasic, ignoredDiagnostics);
+    }
+
+    private static void SkipIfTemplateIsUnsupported(string templateName)
+    {
+        Assert.SkipWhen(
+            ExcludeMauiTemplates && templateName.StartsWith("maui"),
+            "Maui templates require additional dotnet workloads to be installed.");
+
+        Assert.SkipWhen(
+            !ExecutionConditionUtil.IsWindows && (templateName.StartsWith("wpf") || templateName.StartsWith("winforms")),
+            "WPF and WinForms templates require Windows targeting and fail with NETSDK1100 on non-Windows platforms.");
     }
 
     public static TheoryData<string> GetCSharpProjectTemplateNames()
@@ -133,19 +147,6 @@ public class NewlyCreatedProjectsFromDotNetNew : MSBuildWorkspaceTestBase, IClas
             // Some templates may list multiple short names for the same template. It
             // will suffice to take the first short name.
             var templateShortName = columns[1].Split(',').First();
-
-            if (ExcludeMauiTemplates && templateShortName.StartsWith("maui"))
-            {
-                continue;
-            }
-
-            // WPF and WinForms templates require Windows targeting and fail with
-            // NETSDK1100 on non-Windows platforms.
-            if (!ExecutionConditionUtil.IsWindows &&
-                (templateShortName.StartsWith("wpf") || templateShortName.StartsWith("winforms")))
-            {
-                continue;
-            }
 
             templateNames.Add(templateShortName);
         }
@@ -216,7 +217,7 @@ public class NewlyCreatedProjectsFromDotNetNew : MSBuildWorkspaceTestBase, IClas
             }
             catch (InvalidOperationException ex) when (ex.Message.Contains("command: dotnet workload restore"))
             {
-                throw new InvalidOperationException($"The '{templateName}' template requires additional dotnet workloads to be installed. It should be excluded during template discovery. " + ex.Message);
+                throw new InvalidOperationException($"The '{templateName}' template requires additional dotnet workloads to be installed. It should be skipped by {nameof(SkipIfTemplateIsUnsupported)}. " + ex.Message);
             }
         }
 
@@ -251,17 +252,7 @@ public class NewlyCreatedProjectsFromDotNetNew : MSBuildWorkspaceTestBase, IClas
             foreach (var analyzerReference in project.AnalyzerReferences.OfType<AnalyzerFileReference>())
                 analyzerReference.AnalyzerLoadFailed += (sender, e) => analyzerLoadDiagnostics.Add(e);
 
-            if (templateName == "blazorwasm-servicedefaults")
-            {
-                // The template references an unpublished package: https://github.com/dotnet/aspnetcore/issues/69190
-                var diagnostic = Assert.Single(workspace.Diagnostics);
-                Assert.Equal(WorkspaceDiagnosticKind.Failure, diagnostic.Kind);
-                Assert.Contains("Microsoft.Extensions.ServiceDiscovery", diagnostic.Message);
-            }
-            else
-            {
-                AssertEx.Empty(workspace.Diagnostics, $"The following workspace diagnostics are being reported for the template.");
-            }
+            AssertEx.Empty(workspace.Diagnostics, $"The following workspace diagnostics are being reported for the template.");
 
             var compilation = await project.GetRequiredCompilationAsync(CancellationToken.None);
             AssertEx.Empty(await project.GetSourceGeneratorDiagnosticsAsync(CancellationToken.None), $"The following source generator diagnostics are being reported for the template.");

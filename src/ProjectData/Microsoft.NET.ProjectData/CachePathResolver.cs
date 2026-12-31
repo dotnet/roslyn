@@ -176,7 +176,51 @@ public sealed class CachePathResolver
 
 		// Project-relative path. ``<PATH>`` is not a valid leading sentinel for ``ToAbsolute``;
 		// it only appears inline within argument strings (handled by ``MakeAbsolute``).
-		return Path.GetFullPath(Path.Join(projectDirectory, portablePath.Replace('/', Path.DirectorySeparatorChar)));
+		return ResolveProjectRelativePath(portablePath, projectDirectory);
+	}
+
+	/// <summary>
+	/// Resolves a non-sentinel cache path against <paramref name="projectDirectory"/>.
+	/// Writers emit absolute paths (for example <c>D:/Unity/Foo.dll</c>) for files on a
+	/// different drive or UNC share than the project, which must not be joined to the
+	/// project directory.
+	/// </summary>
+	private static string ResolveProjectRelativePath(string portablePath, string projectDirectory)
+	{
+		string path = RepairLegacyCrossRootPath(portablePath).Replace('/', Path.DirectorySeparatorChar);
+		return Path.IsPathRooted(path)
+			? Path.GetFullPath(path)
+			: Path.GetFullPath(Path.Join(projectDirectory, path));
+	}
+
+	/// <summary>
+	/// Older writers encoded paths on another drive or UNC share as one <c>..</c> per
+	/// project-directory segment followed by the absolute path, e.g.
+	/// <c>../../../C:/Program Files/Unity/Foo.dll</c> or <c>../..///server/share/Foo.dll</c>.
+	/// A drive letter or empty segment can't follow <c>..</c> in a real relative path on
+	/// Windows, so strip the <c>..</c> run and return the absolute path it was meant to be.
+	/// </summary>
+	internal static string RepairLegacyCrossRootPath(string portablePath)
+	{
+		if (Path.DirectorySeparatorChar != '\\')
+		{
+			return portablePath;
+		}
+
+		int start = 0;
+		while (string.CompareOrdinal(portablePath, start, "../", 0, 3) == 0)
+		{
+			start += 3;
+		}
+
+		if (start == 0)
+		{
+			return portablePath;
+		}
+
+		ReadOnlySpan<char> rest = portablePath.AsSpan(start);
+		bool isDrivePath = rest.Length >= 3 && char.IsAsciiLetter(rest[0]) && rest[1] == ':' && rest[2] == '/';
+		return isDrivePath || rest.StartsWith("//") ? rest.ToString() : portablePath;
 	}
 
 	private static bool TryStripNuGetPpSentinel(string path, out string body)
@@ -373,7 +417,7 @@ public sealed class CachePathResolver
 		PathSentinels.Dotnet => this.ResolveDotNetPath(body),
 		PathSentinels.NetFxRef => this.ResolveNetFrameworkReferenceAssembly(body) ?? body.Replace('/', Path.DirectorySeparatorChar),
 		PathSentinels.NetSdk => JoinWithNativeSeparators(this.RequireNetSdkPath(), body),
-		PathSentinels.Path => Path.GetFullPath(Path.Join(projectDirectory, body.Replace('/', Path.DirectorySeparatorChar))),
+		PathSentinels.Path => ResolveProjectRelativePath(body, projectDirectory),
 		_ => throw new InvalidOperationException($"Unhandled sentinel '{sentinel}'."),
 	};
 

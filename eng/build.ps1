@@ -226,8 +226,8 @@ function BuildSolution() {
 
   $ibcDropName = GetIbcDropName
 
-  # Do not set this property to true explicitly, since that would override values set in projects.
-  $suppressExtensionDeployment = if (!$deployExtensions) { "/p:DeployExtension=false" } else { "" }
+  # Enable MSBuild-time deployment only for projects that opt into VsixDeployOnDebug when -deployExtensions is passed.
+  $deployExtensionsArg = if ($deployExtensions) { "/p:RoslynDeployExtensions=true" } else { "/p:DeployExtension=false" }
 
   # The warnAsError flag for MSBuild will promote all warnings to errors. This is true for warnings
   # that MSBuild output as well as ones that custom tasks output.
@@ -264,7 +264,7 @@ function BuildSolution() {
       /p:VisualStudioDropAccessToken=$officialVisualStudioDropAccessToken `
       /p:DotNetBuild=$productBuild `
       /p:DotNetBuildFromVMR=$fromVMR `
-      $suppressExtensionDeployment `
+      $deployExtensionsArg `
       $msbuildWarnAsError `
       $msbuildWarnNotAsError `
       $generateDocumentationFile `
@@ -344,11 +344,18 @@ try {
 
   Push-Location $RepoRoot
 
-  Subst-TempDir
+  # Substituting T: as the temp directory is process-wide state that outlives this build.
+  # In the VMR, MSBuild nodes are reused across concurrently building repos, so a node that
+  # picks up T: here keeps using it after this build removes the substitution, which then
+  # fails with MSB6003 for whichever repo reuses that node.
+  if (-not $fromVMR) {
+    Subst-TempDir
+  }
 
   if ($ci) {
     List-Processes
     EnablePreviewSdks
+    Initialize-IsolatedStorage
 
     $dotnet = (InitializeDotNetCli -install:$true)
   }
@@ -408,7 +415,7 @@ catch {
   ExitWithExitCode 1
 }
 finally {
-  if (Test-Path Function:\Unsubst-TempDir) {
+  if (-not $fromVMR -and (Test-Path Function:\Unsubst-TempDir)) {
     Unsubst-TempDir
   }
   Pop-Location

@@ -14,7 +14,6 @@ using Microsoft.CodeAnalysis.Test.Utilities;
 using Roslyn.Test.Utilities;
 using Roslyn.Utilities;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace Microsoft.CodeAnalysis.CompilerServer.UnitTests
 {
@@ -181,12 +180,12 @@ namespace Microsoft.CodeAnalysis.CompilerServer.UnitTests
         public void AbandonedClientMutexIsReleased()
         {
             var mutexName = BuildServerConnection.GetClientMutexName(ServerUtil.GetPipeName());
-            using var keepAlive = new Mutex(initiallyOwned: false, mutexName);
+            using var keepAlive = new ServerNamedMutex(mutexName, initiallyOwned: false, out _);
             using var clientMutex = BuildServerConnection.OpenOrCreateClientMutex(mutexName, out _);
             RunOnOtherThread(() =>
             {
-                using var owner = new Mutex(initiallyOwned: false, mutexName);
-                Assert.True(owner.WaitOne(TimeSpan.FromSeconds(30)));
+                using var owner = new ServerNamedMutex(mutexName, initiallyOwned: false, out _);
+                Assert.True(owner.Mutex.WaitOne(TimeSpan.FromSeconds(30)));
                 // Abandon ownership by exiting this thread without releasing the mutex.
             });
 
@@ -214,8 +213,9 @@ namespace Microsoft.CodeAnalysis.CompilerServer.UnitTests
                 tryCreateServerFunc: (_, _) =>
                 {
                     threadId = Environment.CurrentManagedThreadId;
-                    using var mutex = Mutex.OpenExisting(mutexName);
-                    mutex.ReleaseMutex();
+                    using var mutex = new ServerNamedMutex(mutexName, initiallyOwned: false, out var createdNew);
+                    Assert.False(createdNew);
+                    mutex.Mutex.ReleaseMutex();
                     return false;
                 },
                 Logger,
@@ -282,7 +282,7 @@ namespace Microsoft.CodeAnalysis.CompilerServer.UnitTests
         public void LogException_NonFatal()
         {
             Logger.Messages.Clear();
-            Logger.LogException(CreateException(), "Testing");
+            Logger.LogTraceException(CreateException(), "Testing");
 
             Assert.DoesNotContain(Logger.Messages, m => m.Contains("Error:"));
             Assert.Contains(Logger.Messages, m => m.Contains("Exception: 'InvalidOperationException' 'boom' occurred during 'Testing'"));
@@ -326,7 +326,7 @@ namespace Microsoft.CodeAnalysis.CompilerServer.UnitTests
 
             var envVars = BuildServerConnection.GetServerEnvironmentVariables(buildEnvironment);
 
-            if (BuildServerConnection.IsBuiltinToolRunningOnCoreClr && RuntimeHostInfo.GetToolDotNetRoot(buildEnvironment, Logger.Log) is { } dotNetRoot)
+            if (BuildServerConnection.IsBuiltinToolRunningOnCoreClr && RuntimeHostInfo.GetToolDotNetRoot(buildEnvironment, Logger.LogTrace) is { } dotNetRoot)
             {
                 // Should have environment variables including DOTNET_ROOT
                 Assert.NotNull(envVars);
@@ -362,10 +362,10 @@ namespace Microsoft.CodeAnalysis.CompilerServer.UnitTests
                 testEnvironment[testEnvVar] = "test_value";
             }
 
-            var buildEnvironment = new TestableBuildEnvironment(Path.GetTempPath(), testEnvironment);
+            var buildEnvironment = new TestableBuildEnvironment(TestHelpers.Root, testEnvironment);
             var envVars = BuildServerConnection.GetServerEnvironmentVariables(buildEnvironment);
 
-            if (BuildServerConnection.IsBuiltinToolRunningOnCoreClr && RuntimeHostInfo.GetToolDotNetRoot(buildEnvironment, Logger.Log) != null)
+            if (BuildServerConnection.IsBuiltinToolRunningOnCoreClr && RuntimeHostInfo.GetToolDotNetRoot(buildEnvironment, Logger.LogTrace) != null)
             {
                 Assert.NotNull(envVars);
 

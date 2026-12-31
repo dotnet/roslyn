@@ -5065,7 +5065,7 @@ End Class
                 Dim match = Regex.Match(output, pattern)
                 Assert.True(match.Success, $"Expected pattern:{Environment.NewLine}{pattern}{Environment.NewLine}Actual:{Environment.NewLine}{output}")
                 Assert.Equal(filePath, match.Groups("path").Value)
-                Assert.Contains("testhost", match.Groups("app").Value)
+                Assert.Equal(GetType(CommandLineTests).Assembly.GetName().Name, match.Groups("app").Value)
                 Assert.Equal(currentProcess.Id, Integer.Parse(match.Groups("pid").Value))
             End Using
 
@@ -6882,7 +6882,7 @@ End Module
             ' the username. 
             ' https://github.com/dotnet/roslyn/issues/28836
             If StringComparer.OrdinalIgnoreCase.Equals(Environment.UserDomainName, "WORKGROUP") Then
-                Return
+                Assert.Skip("icacls fails for WORKGROUP users: https://github.com/dotnet/roslyn/issues/28836")
             End If
 
             Dim folder = Temp.CreateDirectory()
@@ -9756,7 +9756,7 @@ End Module
             result = ProcessUtilities.Run(vbcPath, arguments:="/nologo /t:library unknown.vb", workingDirectory:=dir.Path)
             Assert.Equal(1, result.ExitCode)
             AssertEx.Equal(
-                $"Could not load file or assembly '{GetType(ImmutableArray).Assembly.FullName.Replace(".10", ".0")}' or one of its dependencies. The system cannot find the file specified.",
+                $"Could not load file or assembly '{GetType(ImmutableArray).Assembly.FullName.Replace(".16", ".0")}' or one of its dependencies. The system cannot find the file specified.",
                 result.Output.Trim())
         End Sub
 
@@ -9785,15 +9785,79 @@ End Module
         End Sub
 
         <Fact>
-        Public Sub StrongNameProviderWithCustomTempPath()
-            Dim tempDir = Temp.CreateDirectory()
+        Public Sub StrongNameProviderUsesOutputDirectory()
             Dim workingDir = Temp.CreateDirectory()
             workingDir.CreateFile("a.vb")
 
-            Dim vbc = New MockVisualBasicCompiler(Nothing, New BuildPaths("", workingDir.Path, Nothing, tempDir.Path),
+            Dim vbc = New MockVisualBasicCompiler(Nothing, New BuildPaths("", workingDir.Path, Nothing),
                               {"/features:UseLegacyStrongNameProvider", "/nostdlib", "a.vb"})
             Dim comp = vbc.CreateCompilation(TextWriter.Null, New TouchedFileLogger(), NullErrorLogger.Instance, Nothing)
             Assert.False(comp.SignUsingBuilder)
+            Assert.Equal(workingDir.Path, comp.Options.StrongNameProvider.FileSystem.GetSigningPath())
+        End Sub
+
+        Private NotInheritable Class LegacySigningCompiler
+            Inherits MockVisualBasicCompiler
+
+            Private ReadOnly _beforeSign As Action(Of String)
+
+            Public Sub New(workingDirectory As String, arguments As String(), beforeSign As Action(Of String))
+                MyBase.New(Nothing, workingDirectory, arguments, additionalReferences:={MscorlibRef})
+                _beforeSign = beforeSign
+            End Sub
+
+            Public Overrides Function CreateCompilation(
+                consoleOutput As TextWriter,
+                touchedFilesLogger As TouchedFileLogger,
+                errorLogger As ErrorLogger,
+                syntaxTreeDiagnosticOptionsOpt As ImmutableArray(Of AnalyzerConfigOptionsResult),
+                globalDiagnosticOptions As AnalyzerConfigOptionsResult) As Compilation
+
+                Dim compilation = MyBase.CreateCompilation(consoleOutput, touchedFilesLogger, errorLogger, syntaxTreeDiagnosticOptionsOpt, globalDiagnosticOptions)
+                Dim original = DirectCast(compilation.Options.StrongNameProvider, DesktopStrongNameProvider)
+                Dim provider = New TestDesktopStrongNameProvider(fileSystem:=original.FileSystem) With {
+                    .SignFileFunc = Sub(keys, path)
+                                        _beforeSign(path)
+                                        original.SignFile(keys, path)
+                                    End Sub
+                }
+                Return compilation.WithOptions(compilation.Options.WithStrongNameProvider(provider))
+            End Function
+        End Class
+
+        <ConditionalFact(GetType(WindowsOnly))>
+        Public Sub LegacySigningOutputPaths()
+            Dim workingDirectory = Temp.CreateDirectory()
+            Dim outputDirectory = workingDirectory.CreateDirectory("bin")
+            Dim referenceDirectory = Temp.CreateDirectory()
+            Dim source = workingDirectory.CreateFile("Library.vb").WriteAllText("Public Class C : End Class")
+            Dim key = workingDirectory.CreateFile("key.snk").WriteAllBytes(TestResources.General.snKey)
+            Dim outputPath = Path.Combine(outputDirectory.Path, "Library.dll")
+            Dim referencePath = Path.Combine(referenceDirectory.Path, "Reference.dll")
+            Dim stagingPaths = New List(Of String)()
+            Dim arguments = {
+                "/nologo", "/nostdlib", "/vbruntime-", "/define:_MYTYPE=""Empty""", "/target:library", "/features:UseLegacyStrongNameProvider",
+                "/keyfile:" & key.Path, "/out:bin\Library.dll", "/refout:" & referencePath, source.Path
+            }
+            Dim compiler = New LegacySigningCompiler(workingDirectory.Path, arguments, Sub(path) stagingPaths.Add(path))
+            Using writer As New StringWriter()
+                Dim exitCode = compiler.Run(writer)
+                Assert.True(exitCode = 0, writer.ToString())
+                Assert.Equal("", writer.ToString())
+            End Using
+
+            Assert.Equal(2, stagingPaths.Count)
+            For Each path In stagingPaths
+                Assert.Equal(outputDirectory.Path, System.IO.Path.GetDirectoryName(path))
+                Assert.Matches("^legacy-sign\.[0-9a-f]{32}\.dll$", System.IO.Path.GetFileName(path))
+                Assert.False(File.Exists(path))
+            Next
+            Using stream = File.OpenRead(outputPath)
+                Assert.True(ILValidation.IsStreamFullSigned(stream))
+            End Using
+            Using stream = File.OpenRead(referencePath)
+                Assert.True(ILValidation.IsStreamFullSigned(stream))
+            End Using
         End Sub
 
         Private Function MakeTrivialExe(Optional directory As String = Nothing) As String

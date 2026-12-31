@@ -11,7 +11,6 @@ using Microsoft.CodeAnalysis.Test.Utilities;
 using Roslyn.LanguageServer.Protocol;
 using Roslyn.Test.Utilities;
 using Xunit;
-using Xunit.Abstractions;
 using LSP = Roslyn.LanguageServer.Protocol;
 
 namespace Microsoft.CodeAnalysis.LanguageServer.UnitTests.RequestOrdering;
@@ -278,9 +277,9 @@ public sealed partial class RequestOrderingTests : AbstractLanguageServerProtoco
         Contract.ThrowIfNull(response);
         if (response.ContextHasSolution)
         {
-            var (_, solution) = await testLspServer.GetManager().GetLspSolutionInfoAsync(CancellationToken.None).ConfigureAwait(false);
-            Contract.ThrowIfNull(solution);
-            return solution;
+            var context = await testLspServer.CaptureLspSolutionContextAsync().ConfigureAwait(false);
+            Contract.ThrowIfNull(context);
+            return context.Value.Solution;
         }
 
         return null;

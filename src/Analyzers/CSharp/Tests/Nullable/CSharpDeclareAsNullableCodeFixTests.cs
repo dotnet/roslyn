@@ -10,7 +10,6 @@ using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Test.Utilities;
 using Roslyn.Test.Utilities;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace Microsoft.CodeAnalysis.Editor.CSharp.UnitTests.Diagnostics.DeclareAsNullable;
 
@@ -1104,6 +1103,27 @@ public sealed class CSharpDeclareAsNullableCodeFixTests(ITestOutputHelper logger
             class C
             {
                 private string? _value;
+            }
+            """,
+            parameters: s_nullableFeature);
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/81679")]
+    public Task FixEventDeclaration_Unassigned()
+        => TestInRegularAndScriptAsync(
+            """
+            #nullable enable
+
+            class C
+            {
+                event System.EventHandler [|E|];
+            }
+            """,
+            """
+            #nullable enable
+
+            class C
+            {
+                event System.EventHandler? E;
             }
             """,
             parameters: s_nullableFeature);

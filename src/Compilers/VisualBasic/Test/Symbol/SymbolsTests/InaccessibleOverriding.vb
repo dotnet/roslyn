@@ -301,9 +301,8 @@ BC30981: 'Friend Overrides ReadOnly Property P As String' in class 'Class3' cann
         <WorkItem(541742, "http://vstfdevdiv:8080/DevDiv2/DevDiv/_workitems/edit/541742")>
         <Fact>
         Public Sub EmitExplicitOverrideMetadata()
-            Dim p1AssemblyName = "P1" + Guid.NewGuid().ToString().Replace("-", "")
             Dim proj2ILText = <![CDATA[
-.assembly extern <<P1Name>>
+.assembly extern P1
 {
 }
 .assembly extern mscorlib
@@ -311,15 +310,15 @@ BC30981: 'Friend Overrides ReadOnly Property P As String' in class 'Class3' cann
   .publickeytoken = (B7 7A 5C 56 19 34 E0 89 )                      
   .ver 4:0:0:0
 }
-.assembly '<<GeneratedFileName>>'
+.assembly P2
 {
 }
-.module '<<GeneratedFileName>>.dll'
+.module P2.dll
 
 // =============== CLASS MEMBERS DECLARATION ===================
 
 .class public auto ansi beforefieldinit Class2
-       extends [<<P1Name>>]Class1
+       extends [P1]Class1
 {
   .method assembly hidebysig newslot strict virtual 
           instance void  f() cil managed
@@ -337,23 +336,17 @@ BC30981: 'Friend Overrides ReadOnly Property P As String' in class 'Class3' cann
     // Code size       7 (0x7)
     .maxstack  8
     IL_0000:  ldarg.0
-    IL_0001:  call       instance void [<<P1Name>>]Class1::.ctor()
+    IL_0001:  call       instance void [P1]Class1::.ctor()
     IL_0006:  ret
   } // end of method Class2::.ctor
 
 } // end of class Class2
 
 // =============================================================
-]]>.Value.Replace("<<P1Name>>", p1AssemblyName)
+]]>.Value
 
-            Using proj2ILFile = IlasmUtilities.CreateTempAssembly(proj2ILText, prependDefaultHeader:=False)
-                Dim proj2AssemblyName = IO.Path.GetFileNameWithoutExtension(proj2ILFile.Path)
-                Dim proj2Ref = MetadataReference.CreateFromImage(ReadFromFile(proj2ILFile.Path))
-                Dim proj2AssemblyNameBytes As New System.Text.StringBuilder()
-                proj2AssemblyNameBytes.Append(proj2AssemblyName.Length.ToString("X") + " ")
-                For Each c In proj2AssemblyName
-                    proj2AssemblyNameBytes.Append(AscW(c).ToString("X") & " ")
-                Next
+            Using proj2Metadata = AssemblyMetadata.CreateFromImage(IlasmUtilities.AssembleImage(proj2ILText, appendDefaultHeader:=False))
+                Dim proj2Ref = proj2Metadata.GetReference()
 
                 Dim proj1ILText = <![CDATA[
     .assembly extern mscorlib
@@ -361,13 +354,12 @@ BC30981: 'Friend Overrides ReadOnly Property P As String' in class 'Class3' cann
       .publickeytoken = (B7 7A 5C 56 19 34 E0 89 )                      
       .ver 4:0:0:0
     }
-    .assembly '<<P1Name>>'
+    .assembly P1
     {
-      .custom instance void [mscorlib]System.Runtime.CompilerServices.InternalsVisibleToAttribute::.ctor(string) = ( 01 00 ]]>.Value & proj2AssemblyNameBytes.ToString() &
-                <![CDATA[ 00 00 )                            
+      .custom instance void [mscorlib]System.Runtime.CompilerServices.InternalsVisibleToAttribute::.ctor(string) = ( 01 00 02 50 32 00 00 )
       .custom instance void [mscorlib]System.Runtime.CompilerServices.InternalsVisibleToAttribute::.ctor(string) = ( 01 00 02 50 33 00 00 )                            // ...P3..
     }
-    .module '<<P1Name>>.dll'
+    .module P1.dll
 
     // =============== CLASS MEMBERS DECLARATION ===================
 
@@ -395,10 +387,8 @@ BC30981: 'Friend Overrides ReadOnly Property P As String' in class 'Class3' cann
       } // end of method Class1::.ctor
 
     } // end of class Class1    ]]>.Value
-                proj1ILText = proj1ILText.Replace("<<P1Name>>", p1AssemblyName)
-
-                Using proj1ILFile = IlasmUtilities.CreateTempAssembly(proj1ILText, prependDefaultHeader:=False)
-                    Dim proj1Ref = MetadataReference.CreateFromImage(ReadFromFile(proj1ILFile.Path))
+                Using proj1Metadata = AssemblyMetadata.CreateFromImage(IlasmUtilities.AssembleImage(proj1ILText, appendDefaultHeader:=False))
+                    Dim proj1Ref = proj1Metadata.GetReference()
 
                     Dim proj3 = CompileAndVerify(
                         <compilation name="P3">
@@ -477,9 +467,8 @@ End Module
 // =============================================================
 ]]>.Value
 
-            Using proj2ILFile = IlasmUtilities.CreateTempAssembly(proj2ILText, prependDefaultHeader:=False)
-                Dim proj2AssemblyName = IO.Path.GetFileNameWithoutExtension(proj2ILFile.Path)
-                Dim proj2Ref = MetadataReference.CreateFromImage(ReadFromFile(proj2ILFile.Path))
+            Using proj2Metadata = AssemblyMetadata.CreateFromImage(IlasmUtilities.AssembleImage(proj2ILText, appendDefaultHeader:=False))
+                Dim proj2Ref = proj2Metadata.GetReference()
 
                 Dim proj1ILText = <![CDATA[
 .assembly extern mscorlib
@@ -521,8 +510,8 @@ End Module
 
 } // end of class Class1    ]]>.Value
 
-                Using proj1ILFile = IlasmUtilities.CreateTempAssembly(proj1ILText, prependDefaultHeader:=False)
-                    Dim proj1Ref = MetadataReference.CreateFromImage(ReadFromFile(proj1ILFile.Path))
+                Using proj1Metadata = AssemblyMetadata.CreateFromImage(IlasmUtilities.AssembleImage(proj1ILText, appendDefaultHeader:=False))
+                    Dim proj1Ref = proj1Metadata.GetReference()
 
                     Dim proj3 = CompilationUtils.CreateCompilationWithMscorlib40AndVBRuntimeAndReferences(
                         <compilation name="P3">
@@ -618,8 +607,8 @@ BC30981: 'Friend Overrides Sub f()' in class 'Class3' cannot override 'Friend Ov
             ' Because the private is defined in another assembly, we don't import it.
             ' So BC30284 is reasonable, and Dev10 does the same.
 
-            Using reference = IlasmUtilities.CreateTempAssembly(customIL.Value, prependDefaultHeader:=False)
-                Dim ilRef = MetadataReference.CreateFromImage(ReadFromFile(reference.Path))
+            Using reference = AssemblyMetadata.CreateFromImage(IlasmUtilities.AssembleImage(customIL.Value, appendDefaultHeader:=False))
+                Dim ilRef = reference.GetReference()
                 Dim compilation1 = CompilationUtils.CreateCompilationWithMscorlib40AndReferences(
                     <compilation name="CannotOverrideInAccessibleMemberInMetadata">
                         <file name="a.vb">
@@ -704,8 +693,8 @@ BC30284: sub 'goo' cannot be declared 'Overrides' because it does not override a
 
 ]]>
 
-            Using reference = IlasmUtilities.CreateTempAssembly(customIL.Value, prependDefaultHeader:=False)
-                Dim ilRef = MetadataReference.CreateFromImage(ReadFromFile(reference.Path))
+            Using reference = AssemblyMetadata.CreateFromImage(IlasmUtilities.AssembleImage(customIL.Value, appendDefaultHeader:=False))
+                Dim ilRef = reference.GetReference()
                 Dim compilation1 = CompilationUtils.CreateCompilationWithMscorlib40AndVBRuntimeAndReferences(
                     <compilation name="Bug14346">
                         <file name="a.vb">

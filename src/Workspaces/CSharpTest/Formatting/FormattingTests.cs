@@ -6039,6 +6039,22 @@ public sealed class FormattingTests : CSharpFormattingTestBase
             }
             """);
 
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/85982")]
+    public Task FormatSwitchExpression_EmptyBlockLambdaDoesNotMoveCommaToNextLine()
+        => AssertNoFormattingChangesAsync("""
+            class C
+            {
+                void M()
+                {
+                    _ = this switch
+                    {
+                        1 => () => { },
+                        _ => () => { }
+                    };
+                }
+            }
+            """);
+
     [Fact]
     public Task FormatSwitchExpression_ArmCommaPreservesLines()
         => AssertFormatAsync("""
@@ -8297,6 +8313,22 @@ public sealed class FormattingTests : CSharpFormattingTestBase
             }
             """, changedOptionSet: options);
     }
+
+    [Theory]
+    [InlineData("unsafe(value)")]
+    [InlineData("unsafe ( value )")]
+    public Task UnsafeExpressionSpacing(string expression)
+        => AssertFormatAsync("""
+            class C
+            {
+                static int M(int value) => unsafe(value);
+            }
+            """, $$"""
+            class C
+            {
+                static int M(int value) => {{expression}};
+            }
+            """, parseOptions: CSharpParseOptions.Default.WithLanguageVersion(LanguageVersion.Preview));
 
     [Fact, WorkItem("http://vstfdevdiv:8080/DevDiv2/DevDiv/_workitems/edit/962416")]
     public async Task TestCheckedAndUncheckedStatement()

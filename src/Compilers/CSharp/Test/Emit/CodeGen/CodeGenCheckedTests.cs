@@ -2951,5 +2951,64 @@ class C
             Assert.Equal("System.Int32 System.Int32.op_Addition(System.Int32 left, System.Int32 right)",
                 model.GetSpeculativeSymbolInfo(xNode.Position, nodeToSpeculate, SpeculativeBindingOption.BindAsExpression).Symbol.ToTestDisplayString());
         }
+
+        [Theory]
+        [WorkItem("https://github.com/dotnet/roslyn/issues/86920")]
+        [InlineData("checked")]
+        [InlineData("unchecked")]
+        public void MethodGroupInvocation_01(string modifier)
+        {
+            var source = @"
+namespace N
+{
+    static class Extensions
+    {
+        public static void Ext(this C c)
+        {
+            System.Console.WriteLine(""Ext"");
+        }
+    }
+
+    class C
+    {
+        void M()
+        {
+            " + modifier + @"(this.Ext)();
+        }
+
+        static void Main()
+        {
+            new C().M();
+        }
+    }
+}
+";
+            var comp = CreateCompilation(source, options: TestOptions.ReleaseExe);
+            CompileAndVerify(comp, expectedOutput: "Ext").VerifyDiagnostics();
+        }
+
+        [Theory]
+        [WorkItem("https://github.com/dotnet/roslyn/issues/86920")]
+        [InlineData("checked")]
+        [InlineData("unchecked")]
+        public void MethodGroupInvocation_02(string modifier)
+        {
+            var source = @"
+class C
+{
+    int M() => 0;
+    void Test()
+    {
+        _ = " + modifier + @"(M)(1);
+    }
+}
+";
+            var comp = CreateCompilation(source, options: TestOptions.ReleaseDll);
+            comp.VerifyDiagnostics(
+                // (7,13): error CS1501: No overload for method 'M' takes 1 arguments
+                //         _ = checked(M)(1);
+                Diagnostic(ErrorCode.ERR_BadArgCount, modifier + "(M)").WithArguments("M", "1").WithLocation(7, 13)
+                );
+        }
     }
 }

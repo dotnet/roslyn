@@ -346,7 +346,7 @@ public sealed class SolutionServiceTests
     [Fact]
     public async Task TestAnalyzerConfigDocument()
     {
-        var configPath = Path.Combine(Path.GetTempPath(), ".editorconfig");
+        var configPath = Path.Combine(TempPathUtilities.GetTempPath(), ".editorconfig");
         var code = @"class Test { void Method() { } }";
         using var workspace = TestWorkspace.CreateCSharp(code);
 

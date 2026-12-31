@@ -119,7 +119,7 @@ internal sealed partial class CPSProject : IWorkspaceProjectContext
             {
                 var rootDirectory = _projectSystemProject.FilePath != null
                                     ? Path.GetDirectoryName(_projectSystemProject.FilePath)
-                                    : Path.GetTempPath();
+                                    : TempPathUtilities.GetTempPath();
 
                 _projectSystemProject.OutputFilePath = Path.Combine(rootDirectory, value);
             }
@@ -196,7 +196,7 @@ internal sealed partial class CPSProject : IWorkspaceProjectContext
 
             var rootDirectory = _projectSystemProject.FilePath != null
                 ? Path.GetDirectoryName(_projectSystemProject.FilePath)
-                : Path.GetTempPath();
+                : TempPathUtilities.GetTempPath();
 
             return Path.Combine(rootDirectory, value);
         }

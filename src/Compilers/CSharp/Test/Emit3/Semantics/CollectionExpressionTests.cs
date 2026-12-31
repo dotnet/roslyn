@@ -37562,7 +37562,10 @@ partial class Program
             comp.VerifyEmitDiagnostics();
         }
 
-        [ConditionalFact(typeof(WindowsOrLinuxOnly)), WorkItem("https://github.com/dotnet/roslyn/issues/70381")]
+        // On .NET Framework, the deep operation walk requires a larger stack than the default xUnit v3 test host provides.
+        [ConditionalFact(typeof(CoreClrOnly), typeof(WindowsOrLinuxOnly), Reason = "https://github.com/dotnet/roslyn/issues/85874")]
+        [WorkItem("https://github.com/dotnet/roslyn/issues/70381")]
+        [WorkItem("https://github.com/dotnet/roslyn/issues/85874")]
         public void ExtremelyNestedCollectionExpressionDoesNotOverflow_1()
         {
             var code = $$"""
@@ -47290,7 +47293,7 @@ partial class Program
                             }
                             """;
 
-            var comp3 = CreateCompilation(source3, references: [comp1Ref], parseOptions: TestOptions.Regular14, options: TestOptions.UnsafeDebugExe);
+            var comp3 = CreateCompilation(source3, references: [comp1Ref], parseOptions: TestOptions.Regular15, options: TestOptions.UnsafeDebugExe);
 
             comp3.VerifyDiagnostics(
                 // (5,24): error CS0214: Pointers and fixed size buffers may only be used in an unsafe context
@@ -47382,7 +47385,7 @@ partial class Program
                             }
                             """;
 
-            var comp3 = CreateCompilation(source3, references: [comp1Ref], parseOptions: TestOptions.Regular14, options: TestOptions.UnsafeDebugExe);
+            var comp3 = CreateCompilation(source3, references: [comp1Ref], parseOptions: TestOptions.Regular15, options: TestOptions.UnsafeDebugExe);
 
             comp3.VerifyDiagnostics(
                 // (5,25): error CS0214: Pointers and fixed size buffers may only be used in an unsafe context

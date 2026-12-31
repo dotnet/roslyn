@@ -91,14 +91,14 @@ public sealed class CSharpCompilerOptionsTests : TestBase
 
         // Change bin output folder to non-absolute path - verify that binOutputPath changes to normalized path, but objOutputPath is the same.
         newBinPath = @"test.dll";
-        var expectedNewBinPath = Path.Combine(Path.GetTempPath(), newBinPath);
+        var expectedNewBinPath = Path.Combine(TempPathUtilities.GetTempPath(), newBinPath);
         project.BinOutputPath = newBinPath;
         Assert.Equal(newObjPath, project.CompilationOutputAssemblyFilePath);
         Assert.Equal(expectedNewBinPath, project.BinOutputPath);
 
         // Change obj  folder to non-canonical path - verify that objOutputPath changes to normalized path, but binOutputPath is unchanged.
         var relativeObjPath = @"..\folder\\test.dll";
-        var absoluteObjPath = Path.GetFullPath(Path.Combine(Path.GetTempPath(), relativeObjPath));
+        var absoluteObjPath = Path.GetFullPath(Path.Combine(TempPathUtilities.GetTempPath(), relativeObjPath));
         project.SetOptions([$"/out:{relativeObjPath}"]);
         Assert.Equal(absoluteObjPath, project.CompilationOutputAssemblyFilePath);
         Assert.Equal(expectedNewBinPath, project.BinOutputPath);

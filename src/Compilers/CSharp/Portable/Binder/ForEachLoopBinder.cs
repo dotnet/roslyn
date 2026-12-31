@@ -197,7 +197,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             ExpressionSyntax variables = ((ForEachVariableStatementSyntax)_syntax).Variable;
 
             // Tracking narrowest safe-to-escape scope by default, the proper val escape will be set when doing full binding of the foreach statement
-            var valuePlaceholder = new BoundDeconstructValuePlaceholder(_syntax.Expression, variableSymbol: null, isDiscardExpression: false, inferredType.Type ?? CreateErrorType("var"));
+            var valuePlaceholder = new BoundDeconstructValuePlaceholder(_syntax.Expression, isInUnsafeRegion: originalBinder.InUnsafeRegion, variableSymbol: null, isDiscardExpression: false, inferredType.Type ?? CreateErrorType("var"));
 
             DeclarationExpressionSyntax declaration = null;
             ExpressionSyntax expression = null;
@@ -260,7 +260,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             {
                 var expr = _syntax.Expression;
                 ReportBadAwaitDiagnostics(_syntax.AwaitKeyword, diagnostics, ref hasErrors);
-                var placeholder = new BoundAwaitableValuePlaceholder(expr, builder.MoveNextInfo?.Method.ReturnType ?? CreateErrorType());
+                var placeholder = new BoundAwaitableValuePlaceholder(expr, isInUnsafeRegion: originalBinder.InUnsafeRegion, builder.MoveNextInfo?.Method.ReturnType ?? CreateErrorType());
                 moveNextAwaitableInfo = BindAwaitInfo(placeholder, expr, diagnostics, ref hasErrors);
 
                 if (!hasErrors && (moveNextAwaitableInfo.GetResult ?? moveNextAwaitableInfo.RuntimeAsyncAwaitCall?.Method)?.ReturnType.SpecialType != SpecialType.System_Boolean)
@@ -316,7 +316,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                         }
 
                         iterationVariableType = declType;
-                        boundIterationVariableType = new BoundTypeExpression(typeSyntax, alias, iterationVariableType);
+                        boundIterationVariableType = new BoundTypeExpression(typeSyntax, isInUnsafeRegion: originalBinder.InUnsafeRegion, alias, iterationVariableType);
 
                         SourceLocalSymbol local = this.IterationVariable;
                         local.SetTypeWithAnnotations(declType);
@@ -382,7 +382,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                         var variables = node.Variable;
                         if (variables.IsDeconstructionLeft())
                         {
-                            var valuePlaceholder = new BoundDeconstructValuePlaceholder(_syntax.Expression, variableSymbol: null, isDiscardExpression: false, iterationVariableType.Type).MakeCompilerGenerated();
+                            var valuePlaceholder = new BoundDeconstructValuePlaceholder(_syntax.Expression, isInUnsafeRegion: originalBinder.InUnsafeRegion, variableSymbol: null, isDiscardExpression: false, iterationVariableType.Type).MakeCompilerGenerated();
                             DeclarationExpressionSyntax declaration = null;
                             ExpressionSyntax expression = null;
                             BoundDeconstructionAssignmentOperator deconstruction = BindDeconstruction(
@@ -419,7 +419,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                             }
                         }
 
-                        boundIterationVariableType = new BoundTypeExpression(variables, aliasOpt: null, typeWithAnnotations: iterationVariableType).MakeCompilerGenerated();
+                        boundIterationVariableType = new BoundTypeExpression(variables, isInUnsafeRegion: originalBinder.InUnsafeRegion, aliasOpt: null, typeWithAnnotations: iterationVariableType).MakeCompilerGenerated();
                         break;
                     }
                 default:
@@ -489,7 +489,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                 hasErrors = true;
             }
 
-            var elementPlaceholder = new BoundValuePlaceholder(_syntax, inferredType.Type).MakeCompilerGenerated();
+            var elementPlaceholder = new BoundValuePlaceholder(_syntax, isInUnsafeRegion: originalBinder.InUnsafeRegion, inferredType.Type).MakeCompilerGenerated();
             BindingDiagnosticBag createConversionDiagnostics;
 
             if (!elementConversionClassification.IsValid)
@@ -566,9 +566,16 @@ namespace Microsoft.CodeAnalysis.CSharp
 
             BoundExpression convertedCollectionExpression = ConvertForEachCollection(collectionExpr, collectionConversionClassification, builder.CollectionType, diagnostics);
 
+            if (builder.InlineArraySpanType == WellKnownType.Unknown &&
+                !getEnumeratorMethod.IsExtensionMethod &&
+                !getEnumeratorMethod.IsExtensionBlockMember())
+            {
+                builder.GetEnumeratorReceiverIsSubjectToCloning = originalBinder.ReceiverIsSubjectToCloning(collectionExpr, getEnumeratorMethod);
+            }
+
             if (currentConversionClassification.IsValid)
             {
-                builder.CurrentPlaceholder = new BoundValuePlaceholder(_syntax, builder.CurrentPropertyGetter.ReturnType).MakeCompilerGenerated();
+                builder.CurrentPlaceholder = new BoundValuePlaceholder(_syntax, isInUnsafeRegion: originalBinder.InUnsafeRegion, builder.CurrentPropertyGetter.ReturnType).MakeCompilerGenerated();
                 builder.CurrentConversion = CreateConversion(_syntax, builder.CurrentPlaceholder, currentConversionClassification, isCast: false, conversionGroupOpt: null, InConversionGroupFlags.Unspecified, builder.ElementType, diagnostics);
             }
 
@@ -620,7 +627,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             var expr = _syntax.Expression;
             ReportBadAwaitDiagnostics(_syntax.AwaitKeyword, diagnostics, ref hasErrors);
 
-            var placeholder = new BoundAwaitableValuePlaceholder(expr, awaitableType);
+            var placeholder = new BoundAwaitableValuePlaceholder(expr, isInUnsafeRegion: InUnsafeRegion, awaitableType);
             builder.DisposeAwaitableInfo = BindAwaitInfo(placeholder, expr, diagnostics, ref hasErrors);
             return hasErrors;
         }
@@ -666,6 +673,7 @@ namespace Microsoft.CodeAnalysis.CSharp
 
                 convertedCollectionExpression = new BoundConversion(
                     collectionExpr.Syntax,
+                    isInUnsafeRegion: InUnsafeRegion,
                     collectionExpr,
                     collectionConversionClassification,
                     @checked: CheckOverflowAtRuntime,
@@ -718,6 +726,12 @@ namespace Microsoft.CodeAnalysis.CSharp
             return gotInfo;
         }
 
+        internal bool TryGetForEachIterationType(SyntaxNode syntax, TypeSymbol collectionType, bool isAsync, out TypeWithAnnotations iterationType)
+        {
+            BoundExpression collectionExpr = new BoundValuePlaceholder(syntax, isInUnsafeRegion: InUnsafeRegion, collectionType);
+            return GetEnumeratorInfoAndInferCollectionElementType(syntax, syntax, ref collectionExpr, isAsync, isSpread: false, BindingDiagnosticBag.Discarded, out iterationType, out _);
+        }
+
         private BoundExpression UnwrapCollectionExpressionIfNullable(BoundExpression collectionExpr, BindingDiagnosticBag diagnostics)
         {
             TypeSymbol collectionExprType = collectionExpr.Type;
@@ -741,6 +755,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                     // Synthesized call, because we don't want to modify the type in the SemanticModel.
                     return BoundCall.Synthesized(
                         syntax: exprSyntax,
+                        isInUnsafeRegion: InUnsafeRegion,
                         receiverOpt: collectionExpr,
                         initialBindingReceiverIsSubjectToCloning: ReceiverIsSubjectToCloning(collectionExpr, nullableValueGetter),
                         method: nullableValueGetter);
@@ -749,6 +764,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                 {
                     return new BoundBadExpression(
                         exprSyntax,
+                        isInUnsafeRegion: InUnsafeRegion,
                         LookupResultKind.Empty,
                         ImmutableArray<Symbol>.Empty,
                         ImmutableArray.Create(collectionExpr),
@@ -878,7 +894,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                 }
 
                 var enumeratorInfoDiagnostics = BindingDiagnosticBag.GetInstance(diagnostics);
-                BoundExpression span = new BoundValuePlaceholder(collectionExpr.Syntax, spanType).MakeCompilerGenerated();
+                BoundExpression span = new BoundValuePlaceholder(collectionExpr.Syntax, isInUnsafeRegion: InUnsafeRegion, spanType).MakeCompilerGenerated();
 #if DEBUG
                 var originalSpan = span;
 #endif
@@ -974,6 +990,12 @@ namespace Microsoft.CodeAnalysis.CSharp
                 {
                     diagnostics.Add(ErrorCode.ERR_BadDynamicAwaitForEach, collectionSyntax.Location);
                     return EnumeratorResult.FailedAndReported;
+                }
+
+                // Arrays are an error in 'await foreach', like dynamic: no pattern or extension lookup.
+                if (collectionExprType.Kind == SymbolKind.ArrayType && isAsync)
+                {
+                    return EnumeratorResult.FailedNotReported;
                 }
 
                 // The spec specifically lists the collection, enumerator, and element types for arrays and dynamic.
@@ -1210,7 +1232,7 @@ namespace Microsoft.CodeAnalysis.CSharp
 
             if (enumeratorType.IsRefLikeType || isAsync)
             {
-                var receiver = new BoundDisposableValuePlaceholder(syntax, enumeratorType);
+                var receiver = new BoundDisposableValuePlaceholder(syntax, isInUnsafeRegion: InUnsafeRegion, enumeratorType);
                 BindingDiagnosticBag patternDiagnostics = BindingDiagnosticBag.GetInstance(diagnostics);
                 MethodSymbol patternDisposeMethod = TryFindDisposePatternMethod(receiver, syntax, isAsync, patternDiagnostics, out bool expanded);
                 if (patternDisposeMethod is object)
@@ -1443,13 +1465,13 @@ namespace Microsoft.CodeAnalysis.CSharp
         /// </summary>
         private MethodArgumentInfo PerformForEachPatternOverloadResolution(SyntaxNode syntax, SyntaxNode collectionSyntax, TypeSymbol patternType, ArrayBuilder<MethodSymbol> candidateMethods, bool warningsOnly, BindingDiagnosticBag diagnostics, bool isAsync)
         {
-            var analyzedArguments = AnalyzedArguments.GetInstance();
+            var analyzedArguments = AnalyzedArguments.GetInstanceAndFreeze();
             var typeArguments = ArrayBuilder<TypeWithAnnotations>.GetInstance();
             var overloadResolutionResult = OverloadResolutionResult<MethodSymbol>.GetInstance();
 
             CompoundUseSiteInfo<AssemblySymbol> useSiteInfo = GetNewCompoundUseSiteInfo(diagnostics);
             // We create a dummy receiver of the invocation so MethodInvocationOverloadResolution knows it was invoked from an instance, not a type
-            var dummyReceiver = new BoundImplicitReceiver(collectionSyntax, patternType);
+            var dummyReceiver = new BoundImplicitReceiver(collectionSyntax, isInUnsafeRegion: InUnsafeRegion, patternType);
             this.OverloadResolution.MethodInvocationOverloadResolution(
                 methods: candidateMethods,
                 typeArguments: typeArguments,
@@ -1486,15 +1508,16 @@ namespace Microsoft.CodeAnalysis.CSharp
                 else
                 {
                     Debug.Assert(analyzedArguments.Arguments.Count == 0);
+                    var argumentsBuilder = ArrayBuilder<BoundExpression>.GetInstance(result.ParameterCount);
                     var argsToParams = overloadResolutionResult.ValidResult.Result.ArgsToParamsOpt;
                     var expanded = overloadResolutionResult.ValidResult.Result.Kind == MemberResolutionKind.ApplicableInExpandedForm;
                     BindDefaultArguments(
                         syntax,
                         result.Parameters,
                         extensionReceiver: null,
-                        analyzedArguments.Arguments,
-                        analyzedArguments.RefKinds,
-                        analyzedArguments.Names,
+                        argumentsBuilder,
+                        argumentRefKindsBuilder: null,
+                        namesBuilder: null,
                         ref argsToParams,
                         out BitVector defaultArguments,
                         expanded,
@@ -1502,7 +1525,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                         diagnostics);
 
                     Debug.Assert(argsToParams.IsDefault);
-                    info = new MethodArgumentInfo(result, analyzedArguments.Arguments.ToImmutable(), defaultArguments, expanded);
+                    info = new MethodArgumentInfo(result, argumentsBuilder.ToImmutableAndFree(), defaultArguments, expanded);
                 }
             }
             else if (overloadResolutionResult.GetAllApplicableMembers() is var applicableMembers && applicableMembers.Length > 1)
@@ -1523,7 +1546,7 @@ namespace Microsoft.CodeAnalysis.CSharp
 
         private MethodArgumentInfo FindForEachPatternMethodViaExtension(SyntaxNode syntax, SyntaxNode collectionSyntax, BoundExpression collectionExpr, string methodName, BindingDiagnosticBag diagnostics)
         {
-            var analyzedArguments = AnalyzedArguments.GetInstance();
+            var analyzedArguments = AnalyzedArguments.GetInstanceAndFreeze();
 
             CompoundUseSiteInfo<AssemblySymbol> extensionUseSiteInfo = this.GetNewCompoundUseSiteInfo(diagnostics);
 
@@ -1572,6 +1595,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                     Debug.Assert(!collectionConversion.IsUnion);
                     collectionExpr = new BoundConversion(
                         collectionExpr.Syntax,
+                        isInUnsafeRegion: InUnsafeRegion,
                         collectionExpr,
                         collectionConversion,
                         @checked: CheckOverflowAtRuntime,

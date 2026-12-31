@@ -247,6 +247,14 @@ internal static class FormattingHelpers
                 var checkedOfExpression = (CheckedExpressionSyntax)parent;
                 return checkedOfExpression.OpenParenToken == token || checkedOfExpression.CloseParenToken == token;
 
+#if !OLDER_ROSLYN
+#pragma warning disable RSEXPERIMENTAL006
+            case SyntaxKind.UnsafeExpression:
+                var unsafeExpression = (UnsafeExpressionSyntax)parent;
+                return unsafeExpression.OpenParenToken == token || unsafeExpression.CloseParenToken == token;
+#pragma warning restore RSEXPERIMENTAL006
+#endif
+
             case SyntaxKind.DefaultExpression:
                 var defaultExpression = (DefaultExpressionSyntax)parent;
                 return defaultExpression.OpenParenToken == token || defaultExpression.CloseParenToken == token;

@@ -8,6 +8,7 @@ using System.Threading;
 using Microsoft.CodeAnalysis.ErrorReporting;
 using Microsoft.CodeAnalysis.Host;
 using Microsoft.CodeAnalysis.Internal.Log;
+using Microsoft.CodeAnalysis.LanguageServer.Daemon;
 using Microsoft.CodeAnalysis.LanguageServer.HostWorkspace;
 using Microsoft.CodeAnalysis.LanguageServer.HostWorkspace.Razor;
 using Microsoft.CodeAnalysis.LanguageServer.Telemetry;
@@ -16,7 +17,8 @@ using Microsoft.CodeAnalysis.Text;
 using Microsoft.VisualStudio.Telemetry;
 using Roslyn.LanguageServer.Protocol;
 using Roslyn.Test.Utilities;
-using Xunit.Abstractions;
+using Roslyn.Utilities;
+using Xunit;
 
 namespace Microsoft.CodeAnalysis.LanguageServer.UnitTests;
 
@@ -93,7 +95,7 @@ public sealed class LanguageServerDaemonTests(ITestOutputHelper testOutputHelper
         });
         using var daemonEventRegistration = daemon.DaemonTelemetry.AddEventSink(daemonEvents);
 
-        var first = await daemon.CreateClientAsync(clientInfo: new ClientInfo { Name = "GitHub Copilot CLI" });
+        var first = await daemon.CreateClientAsync(clientInfo: new ClientInfo { Name = "GitHub Copilot CLI", Version = "1.2.3" });
         await using var second = await daemon.CreateClientAsync(clientInfo: new ClientInfo { Name = "Visual Studio Code" });
 
         var firstTelemetry = first.GetRequiredLspService<RoslynTelemetry>();
@@ -106,8 +108,11 @@ public sealed class LanguageServerDaemonTests(ITestOutputHelper testOutputHelper
         Assert.NotNull(daemon.DaemonSessionId);
         Assert.NotEqual(firstSession.SessionId, secondSession.SessionId);
         Assert.False(rootSession.TryGetCommonPropertyValue(LanguageServerTelemetry.ClientNamePropertyName, out _));
+        Assert.False(rootSession.TryGetCommonPropertyValue(LanguageServerTelemetry.ClientVersionPropertyName, out _));
         Assert.Equal("GitHub Copilot CLI", GetClientName(firstSession));
         Assert.Equal("Visual Studio Code", GetClientName(secondSession));
+        Assert.Equal("1.2.3", GetClientVersion(firstSession));
+        Assert.False(secondSession.TryGetCommonPropertyValue(LanguageServerTelemetry.ClientVersionPropertyName, out _));
         Assert.Equal(
             daemon.DaemonSessionId,
             GetDaemonSessionId(firstSession));
@@ -186,6 +191,36 @@ public sealed class LanguageServerDaemonTests(ITestOutputHelper testOutputHelper
         {
             Assert.True(telemetrySession.TryGetCommonPropertyValue(LanguageServerTelemetry.ClientNamePropertyName, out var clientName));
             return Assert.IsType<string>(clientName);
+        }
+
+        static string GetClientVersion(TelemetrySession telemetrySession)
+        {
+            Assert.True(telemetrySession.TryGetCommonPropertyValue(LanguageServerTelemetry.ClientVersionPropertyName, out var clientVersion));
+            return Assert.IsType<string>(clientVersion);
+        }
+    }
+
+    [Fact]
+    public async Task Daemon_EachServerHasItsOwnCopilotSessionId()
+    {
+        var configuration = DefaultServerConfiguration with { IsDaemon = true, TelemetryLevel = "error" };
+        await using var daemon = await CreateDaemonServerAsync(serverConfiguration: configuration);
+        var firstId = Guid.NewGuid().ToString();
+        var secondId = Guid.NewGuid().ToString();
+
+        await using var first = await daemon.CreateClientAsync(copilotSessionId: firstId);
+        await using var second = await daemon.CreateClientAsync(copilotSessionId: secondId);
+
+        AssertCopilotSessionId(first, firstId);
+        AssertCopilotSessionId(second, secondId);
+        var daemonSession = Assert.IsType<TelemetrySession>(TelemetryReporterWrapper.GetSession(daemon.DaemonTelemetry));
+        Assert.False(daemonSession.TryGetCommonPropertyValue(LanguageServerTelemetry.CopilotSessionIdPropertyName, out _));
+
+        static void AssertCopilotSessionId(TestLspServer client, string expectedId)
+        {
+            var session = Assert.IsType<TelemetrySession>(TelemetryReporterWrapper.GetSession(client.GetRequiredLspService<RoslynTelemetry>()));
+            Assert.True(session.TryGetCommonPropertyValue(LanguageServerTelemetry.CopilotSessionIdPropertyName, out var actualId));
+            Assert.Equal(expectedId, Assert.IsType<string>(actualId));
         }
     }
 
@@ -285,7 +320,7 @@ public sealed class LanguageServerDaemonTests(ITestOutputHelper testOutputHelper
             secondFactory,
             projectName: "Second",
             source,
-            filePath: Path.Combine(Path.GetTempPath(), "second", $"{Guid.NewGuid():N}.cs"));
+            filePath: Path.Combine(TempPathUtilities.GetTempPath(), "second", $"{Guid.NewGuid():N}.cs"));
 
         SyntaxNode secondRoot;
         await using (var first = await daemon.CreateClientAsync())
@@ -295,7 +330,7 @@ public sealed class LanguageServerDaemonTests(ITestOutputHelper testOutputHelper
                 firstFactory,
                 projectName: "First",
                 source,
-                filePath: Path.Combine(Path.GetTempPath(), "first", $"{Guid.NewGuid():N}.cs"));
+                filePath: Path.Combine(TempPathUtilities.GetTempPath(), "first", $"{Guid.NewGuid():N}.cs"));
 
             var firstTree = await firstDocument.GetSyntaxTreeAsync(CancellationToken.None);
             var secondTree = await secondDocument.GetSyntaxTreeAsync(CancellationToken.None);
@@ -320,7 +355,7 @@ public sealed class LanguageServerDaemonTests(ITestOutputHelper testOutputHelper
             third.GetRequiredLspService<LanguageServerWorkspaceFactory>(),
             projectName: "Third",
             source,
-            filePath: Path.Combine(Path.GetTempPath(), "third", $"{Guid.NewGuid():N}.cs"));
+            filePath: Path.Combine(TempPathUtilities.GetTempPath(), "third", $"{Guid.NewGuid():N}.cs"));
         var thirdTree = await thirdDocument.GetSyntaxTreeAsync(CancellationToken.None);
         Assert.NotNull(thirdTree);
         var thirdRoot = await thirdTree.GetRootAsync(CancellationToken.None);
@@ -471,6 +506,34 @@ public sealed class LanguageServerDaemonTests(ITestOutputHelper testOutputHelper
     }
 
     [Fact]
+    public async Task Daemon_StalledHandshake_DoesNotBlockOtherClients()
+    {
+        await using var daemon = await CreateDaemonServerAsync();
+        var daemonEvents = new RecordingEventSink();
+        using var eventRegistration = daemon.DaemonTelemetry.AddEventSink(daemonEvents);
+        var connectionAccepted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var sourceAccessor = daemon.GetConnectionSourceTestAccessor();
+        sourceAccessor.OnConnectionAccepted = () => connectionAccepted.TrySetResult();
+
+        using var stalledClient = NamedPipeUtil.CreateClient(
+            serverName: ".",
+            daemon.PipeName,
+            PipeDirection.InOut,
+            PipeOptions.Asynchronous);
+
+        await stalledClient.ConnectAsync();
+        await connectionAccepted.Task;
+        sourceAccessor.OnConnectionAccepted = null;
+
+        // Declare a one-byte session ID but leave its payload unwritten.
+        await stalledClient.WriteAsync(new byte[] { 1, 0, 0, 0 }, CancellationToken.None);
+        await using var client = await daemon.CreateClientAsync();
+        Assert.NotNull(client.ServerCapabilities);
+        Assert.Single(daemon.GetStartedServers());
+        Assert.DoesNotContain(FunctionId.VSCode_LanguageServer_Daemon_Client_Disconnected, daemonEvents.Events);
+    }
+
+    [Fact]
     public async Task Daemon_SlowServerStartup_DoesNotBlockAcceptingNextConnection()
     {
         await using var daemon = await CreateDaemonServerAsync();
@@ -496,6 +559,7 @@ public sealed class LanguageServerDaemonTests(ITestOutputHelper testOutputHelper
         try
         {
             await firstClient.ConnectAsync(timeout: 30_000);
+            DaemonHandshake.Write(firstClient, copilotSessionId: null);
             Assert.True(firstStartEntered.Wait(TimeSpan.FromSeconds(30)));
 
             await using var secondClient = await daemon.CreateClientAsync().WaitAsync(TimeSpan.FromSeconds(30));
@@ -532,7 +596,7 @@ public sealed class LanguageServerDaemonTests(ITestOutputHelper testOutputHelper
 
     private static DocumentUri LoadProjectWithDocument(LanguageServerWorkspaceFactory workspaceFactory, string typeName)
     {
-        var filePath = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.cs");
+        var filePath = Path.Combine(TempPathUtilities.GetTempPath(), $"{Guid.NewGuid():N}.cs");
         workspaceFactory.HostWorkspace.SetCurrentSolution(
             solution => solution
                 .AddProject(typeName, typeName, LanguageNames.CSharp)

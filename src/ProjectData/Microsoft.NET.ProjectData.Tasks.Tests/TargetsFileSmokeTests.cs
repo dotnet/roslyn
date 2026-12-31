@@ -5,6 +5,8 @@
 using System.Diagnostics;
 using System.Text;
 using Microsoft.NET.ProjectData;
+using Roslyn.Test.Utilities;
+using Roslyn.Utilities;
 using Xunit;
 
 namespace Microsoft.NET.ProjectData.Tasks.Tests;
@@ -21,6 +23,10 @@ public sealed class TargetsFileSmokeTests : IDisposable
 		AppContext.BaseDirectory,
 		"Microsoft.NET.ProjectData.targets");
 
+	private static readonly string SchemaPropsFile = Path.Combine(
+		AppContext.BaseDirectory,
+		"Microsoft.NET.ProjectData.Schema.props");
+
 	/// <summary>
 	/// Safety-net timeout for each spawned <c>dotnet msbuild</c> invocation. If a child MSBuild/restore
 	/// process (or a lingering MSBuild worker node / build server that inherited the redirected stdout/stderr
@@ -36,7 +42,7 @@ public sealed class TargetsFileSmokeTests : IDisposable
 
 	public TargetsFileSmokeTests()
 	{
-		this.workDir = Path.Combine(Path.GetTempPath(), "projectdata-targets-smoke-" + Guid.NewGuid().ToString("N"));
+		this.workDir = Path.Combine(TempPathUtilities.GetTempPath(), "projectdata-targets-smoke-" + Guid.NewGuid().ToString("N"));
 		Directory.CreateDirectory(this.workDir);
 	}
 
@@ -47,11 +53,185 @@ public sealed class TargetsFileSmokeTests : IDisposable
 	}
 
 	[Fact]
-	public void TargetsFileShipsAlongsideTaskAssembly()
+	public void MsBuildFilesShipsAlongsideTaskAssembly()
 	{
 		Assert.True(
 			File.Exists(TargetsFile),
 			$"Expected the targets file to be next to the test binary so MSBuild can resolve it. Looked for: {TargetsFile}");
+		Assert.True(
+			File.Exists(SchemaPropsFile),
+			$"Expected the props file to be next to the test binary so MSBuild can resolve it. Looked for: {SchemaPropsFile}");
+	}
+
+	[Fact]
+	public async Task MultiThreadedBuild_WritesEachProjectFromItsOwnDirectory()
+	{
+		string targetsFile = System.Security.SecurityElement.Escape(TargetsFile)!;
+		foreach (string name in new[] { "First", "Second" })
+		{
+			string directory = Path.Combine(this.workDir, name);
+			Directory.CreateDirectory(directory);
+			File.WriteAllText(
+				Path.Combine(directory, name + ".proj"),
+				$$"""
+				<Project>
+				  <Import Project="{{targetsFile}}" />
+				  <ItemGroup>
+				    <Source Include="Program.cs" />
+				  </ItemGroup>
+				  <Target Name="Build">
+				    <Microsoft.NET.ProjectData.Tasks.WriteProjectDataSliceTask
+				      ProjectFilePath="$(MSBuildProjectFullPath)"
+				      OutputPath="obj/cache.lscache"
+				      IntermediateOutputPath="obj/staging"
+				      CommandLineArguments="/noconfig"
+				      SourceFiles="@(Source)"
+				      WriteHeader="true">
+				      <Output TaskParameter="Succeeded" PropertyName="_WriteSucceeded" />
+				    </Microsoft.NET.ProjectData.Tasks.WriteProjectDataSliceTask>
+				    <Error Condition="'$(_WriteSucceeded)' != 'true'" Text="ProjectData write did not succeed." />
+				  </Target>
+				</Project>
+				""");
+		}
+
+		string projectFile = Path.Combine(this.workDir, "Build.proj");
+		File.WriteAllText(
+			projectFile,
+			"""
+			<Project>
+			  <Target Name="Build">
+			    <MSBuild Projects="First/First.proj;Second/Second.proj" Targets="Build" BuildInParallel="true" />
+			  </Target>
+			</Project>
+			""");
+		ProcessResult result = await RunDotnetMsbuildAsync(
+			projectFile,
+			extraArgs:
+			[
+				"/t:Build",
+				"/m:2",
+				"/mt",
+				"/nr:false",
+				"/warnaserror:MSB4286;MSB4287;MSB4288",
+			],
+			wireProjectDataTargets: false);
+
+		Assert.True(result.ExitCode == 0, result.Output);
+		foreach (string name in new[] { "First", "Second" })
+		{
+			string content = File.ReadAllText(Path.Combine(this.workDir, name, "obj", "cache.lscache"));
+			Assert.Contains($"project={name}.proj\n", content);
+			Assert.Contains("Program.cs", content);
+		}
+
+		Assert.False(File.Exists(Path.Combine(this.workDir, "obj", "cache.lscache")));
+	}
+
+	/// <summary>
+	/// Runs the shipped targets for several SDK projects under <c>/m /mt</c>, through both the opt-in
+	/// <c>Build</c> and the <c>ProjectDataBuild</c> entry points, so that every ProjectData task runs.
+	/// MSBuild's strict multithreaded mode moves the process working directory to a sentinel, and the
+	/// MSB4286-MSB4288 diagnostics are errors, so a task depending on process state fails the build.
+	/// The diagnostic log must also show each task ran without being dispatched to an external task host.
+	/// </summary>
+	[Fact]
+	public async Task MultiThreadedBuild_RunsShippedTasksInProcessForEachProject()
+	{
+		string app = this.WriteMultiThreadedTestProject("App", "<TargetFrameworks>net11.0;net11.0-windows</TargetFrameworks>");
+		string lib = this.WriteMultiThreadedTestProject("Lib", "<TargetFramework>net11.0</TargetFramework>");
+		string excluded = this.WriteMultiThreadedTestProject("Excluded", "<TargetFramework>net11.0</TargetFramework><ExcludeFromBuild>true</ExcludeFromBuild>");
+		string solution = Path.Combine(this.workDir, "Solution.slnx");
+		File.WriteAllText(
+			solution,
+			"""
+			<Solution>
+			  <Project Path="App/App.csproj" />
+			  <Project Path="Lib/Lib.csproj" />
+			  <Project Path="Excluded/Excluded.csproj" />
+			</Solution>
+			""");
+		string additionalTargets = Path.Combine(this.workDir, "Additional.targets");
+		File.WriteAllText(additionalTargets, "<Project />");
+		string receiptDirectory = Path.Combine(this.workDir, "receipts");
+		const string attemptId = "mt-attempt";
+		string[] multiThreadedArgs = ["/m:2", "/mt", "/nr:false", "/warnaserror:MSB4286;MSB4287;MSB4288"];
+
+		string buildLog = Path.Combine(this.workDir, "build.log");
+		ProcessResult build = await RunDotnetMsbuildAsync(
+			solution,
+			extraArgs: [.. multiThreadedArgs, "/p:EnableProjectDataOnBuild=true", $"/flp:v=diag;logfile={buildLog}"],
+			useBuildCommand: true);
+		Assert.True(build.ExitCode == 0, build.Output);
+
+		string projectDataBuildLog = Path.Combine(this.workDir, "projectdatabuild.log");
+		ProcessResult projectDataBuild = await RunDotnetMsbuildAsync(
+			solution,
+			extraArgs:
+			[
+				.. multiThreadedArgs,
+				"/t:ProjectDataBuild",
+				"/p:DesignTimeBuild=true",
+				"/p:BuildingProject=false",
+				"/p:SkipCompilerExecution=true",
+				$"/p:CSharpDevKitAdditionalProjectDataTargets={additionalTargets}",
+				$"/p:ProjectDataBuildReceiptDirectory={receiptDirectory}",
+				$"/p:ProjectDataBuildReceiptAttemptId={attemptId}",
+				$"/flp:v=diag;logfile={projectDataBuildLog}",
+			]);
+		Assert.True(projectDataBuild.ExitCode == 0, projectDataBuild.Output);
+
+		string log = File.ReadAllText(buildLog) + File.ReadAllText(projectDataBuildLog);
+		Assert.Contains("Multi-threaded strict mode is enabled", log);
+		foreach (string taskName in new[]
+		{
+			nameof(WriteProjectDataSliceTask),
+			nameof(MergeProjectDataSlicesTask),
+			nameof(WriteUnsupportedProjectDataMarkerTask),
+			nameof(ValidateProjectDataPackagesTask),
+			nameof(WriteProjectDataBuildReceiptTask),
+			nameof(GetProjectDataBuildProjectIdTask),
+			nameof(GetProjectDataCachePathTask),
+		})
+		{
+			string fullName = "Microsoft.NET.ProjectData.Tasks." + taskName;
+			Assert.Contains($"Task \"{fullName}\"", log);
+			Assert.DoesNotContain($"Launching task \"{fullName}\"", log);
+			Assert.DoesNotContain($"Task \"{fullName}\" ran in TaskHost", log);
+		}
+
+		string cacheRoot = GetTestCacheRoot(solution);
+		string appCache = File.ReadAllText(GetCachePath(app, cacheRoot, unsupportedMarker: false)).Replace("\r\n", "\n");
+		Assert.Contains("TargetFramework=net11.0\n", appCache);
+		Assert.Contains("TargetFramework=net11.0-windows\n", appCache);
+		Assert.Contains("TargetFramework=net11.0\n", File.ReadAllText(GetCachePath(lib, cacheRoot, unsupportedMarker: false)).Replace("\r\n", "\n"));
+		Assert.Contains("reason=ExcludeFromBuildTrue", File.ReadAllText(GetCachePath(excluded, cacheRoot, unsupportedMarker: true)));
+		Assert.False(File.Exists(GetCachePath(excluded, cacheRoot, unsupportedMarker: false)));
+		foreach (string project in new[] { app, lib, excluded })
+		{
+			Assert.True(ProjectDataBuildReceipt.TryRead(receiptDirectory, attemptId, project, out _), $"Expected a receipt for {project}.");
+		}
+
+		Assert.False(Directory.Exists(Path.Combine(this.workDir, "obj")), "No task should resolve project-relative paths against the solution directory.");
+	}
+
+	private string WriteMultiThreadedTestProject(string name, string properties)
+	{
+		string directory = Path.Combine(this.workDir, name);
+		Directory.CreateDirectory(directory);
+		string projectFile = Path.Combine(directory, name + ".csproj");
+		File.WriteAllText(
+			projectFile,
+			$$"""
+			<Project>
+			  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
+			  <PropertyGroup>
+			    {{properties}}
+			  </PropertyGroup>
+			  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
+			</Project>
+			""");
+		return projectFile;
 	}
 
 	[Fact]
@@ -129,6 +309,43 @@ public sealed class TargetsFileSmokeTests : IDisposable
 		Assert.Contains("[commandLineArguments]", content);
 	}
 
+	[Theory, WorkItem("https://github.com/microsoft/vscode-dotnettools/issues/3979")]
+	[InlineData(true)]
+	[InlineData(false)]
+	public async Task ProjectDataBuild_PersistsEvaluatedLaunchProperties(bool useAppHost)
+	{
+		string projectFile = this.WriteProject(
+			"App.csproj",
+			multiTargeting: false,
+			extraProperties: """
+				<StartArguments Condition="'$(Configuration)' == 'Release'">--label "release value"</StartArguments>
+				<StartWorkingDirectory Condition="'$(Configuration)' == 'Release'">launch directory</StartWorkingDirectory>
+				""");
+
+		ProcessResult result = await RunDotnetMsbuildAsync(
+			projectFile,
+			extraArgs:
+			[
+				"/t:ProjectDataBuild",
+				"/p:DesignTimeBuild=true",
+				"/p:BuildingProject=false",
+				"/p:EnableProjectDataInProjectFolder=true",
+				"/p:Configuration=Release",
+				$"/p:UseAppHost={useAppHost}",
+			]);
+
+		Assert.True(result.ExitCode == 0, result.Output);
+		string content = File.ReadAllText(projectFile + ".lscache").Replace("\r\n", "\n");
+		string appHost = OperatingSystem.IsWindows() ? "App.exe" : "App";
+		string command = useAppHost ? $"path:bin%2FRelease%2Fnet8.0%2F{appHost}" : "dotnet";
+		string arguments = useAppHost
+			? "--label%20%22release%20value%22"
+			: "exec \"bin%2FRelease%2Fnet8.0%2FApp.dll\"%20--label%20%22release%20value%22";
+		Assert.Contains($"\nRunCommand={command}\n", content);
+		Assert.Contains($"\nRunArguments={arguments}\n", content);
+		Assert.Contains("\nRunWorkingDirectory=path:launch%20directory\n", content);
+	}
+
 	[Fact]
 	public async Task ProjectDataBuild_PersistsIsTestProjectOptOut()
 	{
@@ -151,6 +368,273 @@ public sealed class TargetsFileSmokeTests : IDisposable
 		Assert.True(result.ExitCode == 0, result.Output);
 		string content = File.ReadAllText(projectFile + ".lscache").Replace("\r\n", "\n");
 		Assert.Contains("\nIsTestProject=false\n", content);
+	}
+
+	[Fact]
+	public async Task ProjectDataBuild_PersistsWebAssemblyHotReloadCapabilities()
+	{
+		string projectFile = this.WriteProject(
+			"App.csproj",
+			multiTargeting: false,
+			extraProperties: "<WebAssemblyHotReloadCapabilities>Baseline;AddMethodToExistingType</WebAssemblyHotReloadCapabilities>");
+
+		ProcessResult result = await RunDotnetMsbuildAsync(
+			projectFile,
+			extraArgs:
+			[
+				"/t:ProjectDataBuild",
+				"/p:DesignTimeBuild=true",
+				"/p:BuildingProject=false",
+				"/p:SkipCompilerExecution=true",
+				"/p:EnableProjectDataInProjectFolder=true",
+			]);
+
+		Assert.True(result.ExitCode == 0, result.Output);
+		string content = File.ReadAllText(projectFile + ".lscache").Replace("\r\n", "\n");
+		Assert.Contains("\nWebAssemblyHotReloadCapabilities=Baseline;AddMethodToExistingType\n", content);
+	}
+
+	[Theory]
+	[InlineData("", "Debug", true, "true", "true", true)]
+	[InlineData("", "dEbUg", true, "TrUe", "TRUE", true)]
+	[InlineData("", "Release", true, "true", "true", false)]
+	[InlineData("false", "Debug", true, "true", "true", false)]
+	[InlineData("true", "Release", true, "true", "true", true)]
+	[InlineData("TRUE", "Release", true, "true", "true", true)]
+	[InlineData("true", "Debug", false, "true", "true", false)]
+	[InlineData("true", "Debug", true, "false", "true", false)]
+	[InlineData("true", "Debug", true, "true", "false", false)]
+	[InlineData("", "Debug", false, "true", "true", false)]
+	[InlineData("", "Debug", true, "", "true", false)]
+	[InlineData("", "Debug", true, "true", "", false)]
+	public async Task ProjectDataBuild_ComputesHotReloadBrowserToolsEnabled(
+		string enableHotReload,
+		string configuration,
+		bool hasAssetPrefix,
+		string staticWebAssetsEnabled,
+		string jsModulesEnabled,
+		bool expected)
+	{
+		string projectFile = this.WriteProject("App.csproj", multiTargeting: false);
+		string assetPrefix = hasAssetPrefix ? "Microsoft.NET.Sdk.WebAssembly.HotReload" : string.Empty;
+
+		ProcessResult result = await RunDotnetMsbuildAsync(
+			projectFile,
+			extraArgs:
+			[
+				"/t:ProjectDataBuild",
+				"/p:DesignTimeBuild=true",
+				"/p:BuildingProject=false",
+				"/p:SkipCompilerExecution=true",
+				"/p:EnableProjectDataInProjectFolder=true",
+				$"/p:EnableHotReloadInRuntimeConfigDevFile={enableHotReload}",
+				$"/p:Configuration={configuration}",
+				$"/p:HotReloadBrowserToolsAssetPrefix={assetPrefix}",
+				$"/p:StaticWebAssetsEnabled={staticWebAssetsEnabled}",
+				$"/p:JSModulesEnabled={jsModulesEnabled}",
+				"/p:StartupHookSupport=",
+				"/p:MetadataUpdaterSupport=",
+				"/p:CompilerGeneratedFilesOutputPath=",
+			]);
+
+		Assert.True(result.ExitCode == 0, result.Output);
+		string content = File.ReadAllText(projectFile + ".lscache").Replace("\r\n", "\n");
+		Assert.True(content.Contains($"\nHotReloadBrowserToolsEnabled={(expected ? "true" : "false")}\n", StringComparison.Ordinal), content);
+		Assert.DoesNotContain("\nStartupHookSupport=", content);
+		Assert.DoesNotContain("\nMetadataUpdaterSupport=", content);
+		Assert.DoesNotContain("\nCompilerGeneratedFilesOutputPath=", content);
+		Assert.DoesNotContain("\nConfiguration=", content);
+		Assert.DoesNotContain("\nHotReloadBrowserToolsAssetPrefix=", content);
+		Assert.DoesNotContain("\nStaticWebAssetsEnabled=", content);
+		Assert.DoesNotContain("\nJSModulesEnabled=", content);
+	}
+
+	[Theory]
+	[InlineData("true", "false")]
+	[InlineData("false", "true")]
+	public async Task ProjectDataBuild_PreservesExplicitHotReloadBrowserToolsEnabled(string value, string enableHotReload)
+	{
+		string projectFile = this.WriteProject(
+			"App.csproj",
+			multiTargeting: false,
+			extraProperties: """
+				<HotReloadBrowserToolsAssetPrefix>Microsoft.NET.Sdk.WebAssembly.HotReload</HotReloadBrowserToolsAssetPrefix>
+				<StaticWebAssetsEnabled>true</StaticWebAssetsEnabled>
+				<JSModulesEnabled>true</JSModulesEnabled>
+				""");
+
+		ProcessResult result = await RunDotnetMsbuildAsync(
+			projectFile,
+			extraArgs:
+			[
+				"/t:ProjectDataBuild",
+				"/p:DesignTimeBuild=true",
+				"/p:BuildingProject=false",
+				"/p:SkipCompilerExecution=true",
+				"/p:EnableProjectDataInProjectFolder=true",
+				$"/p:HotReloadBrowserToolsEnabled={value}",
+				$"/p:EnableHotReloadInRuntimeConfigDevFile={enableHotReload}",
+			]);
+
+		Assert.True(result.ExitCode == 0, result.Output);
+		string content = File.ReadAllText(projectFile + ".lscache").Replace("\r\n", "\n");
+		Assert.Contains($"\nHotReloadBrowserToolsEnabled={value}\n", content);
+	}
+
+	[Theory]
+	[InlineData(false, false)]
+	[InlineData(false, true)]
+	[InlineData(true, false)]
+	[InlineData(true, true)]
+	public async Task Build_ProjectBecomesUnsupported_CleansCacheAndRecovers(bool multiTargeting, bool projectFolder)
+	{
+		string projectFile = this.WriteBuildProject("App.csproj", multiTargeting);
+		string[] arguments =
+		[
+			"/p:EnableProjectDataOnBuild=true",
+			$"/p:EnableProjectDataInProjectFolder={projectFolder.ToString().ToLowerInvariant()}",
+		];
+		ProcessResult first = await RunDotnetMsbuildAsync(
+			projectFile,
+			extraArgs: arguments,
+			useBuildCommand: true);
+		Assert.True(first.ExitCode == 0, first.Output);
+		string cacheFile = projectFolder ? projectFile + ".lscache" : GetCachePath(projectFile, unsupportedMarker: false);
+		Assert.True(File.Exists(cacheFile), first.Output);
+		AssertNoUnsupportedMarker(projectFile);
+
+		ProcessResult second = await RunDotnetMsbuildAsync(
+			projectFile,
+			extraArgs: [.. arguments, "/p:ExcludeFromBuild=true"],
+			useBuildCommand: true);
+
+		Assert.True(second.ExitCode == 0, second.Output);
+		Assert.Equal(projectFolder && !OperatingSystem.IsWindows(), File.Exists(cacheFile));
+		AssertUnsupportedMarker(projectFile, "ExcludeFromBuildTrue");
+
+		for (int build = 0; build < 2; build++)
+		{
+			ProcessResult supported = await RunDotnetMsbuildAsync(
+				projectFile,
+				extraArgs: build == 0 ? arguments : [.. arguments, "/v:diag"],
+				useBuildCommand: true);
+
+			Assert.True(supported.ExitCode == 0, supported.Output);
+			Assert.True(File.Exists(cacheFile), supported.Output);
+			Assert.Contains("[commandLineArguments]", File.ReadAllText(cacheFile));
+			AssertNoUnsupportedMarker(projectFile);
+			if (build == 1)
+			{
+				Assert.Contains("Skipping target \"CoreCompile\" because all output files are up-to-date", supported.Output);
+				Assert.DoesNotContain("Task \"Csc\"", supported.Output);
+			}
+		}
+	}
+
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	public async Task Build_InnerFrameworkBecomesUnsupported_DeletesStaleSliceAndRecovers(bool projectFolder)
+	{
+		string projectFile = this.WriteBuildProject(
+			"App.csproj",
+			multiTargeting: true,
+			extraProperties:
+			"""
+			<ExcludeFromBuild Condition="'$(TargetFramework)' == 'net11.0-windows'">$(ExcludeWindowsTarget)</ExcludeFromBuild>
+			""");
+		string[] arguments =
+		[
+			"/p:EnableProjectDataOnBuild=true",
+			$"/p:EnableProjectDataInProjectFolder={projectFolder.ToString().ToLowerInvariant()}",
+		];
+		ProcessResult first = await RunDotnetMsbuildAsync(projectFile, arguments, useBuildCommand: true);
+		Assert.True(first.ExitCode == 0, first.Output);
+		string sliceFile = Path.Combine(this.workDir, "obj", "Debug", "net11.0-windows", "App.csproj.slice");
+		string cacheFile = projectFolder ? projectFile + ".lscache" : GetCachePath(projectFile, unsupportedMarker: false);
+		Assert.True(File.Exists(sliceFile), first.Output);
+		Assert.Contains("TargetFramework=net11.0-windows", File.ReadAllText(cacheFile));
+
+		ProcessResult second = await RunDotnetMsbuildAsync(
+			projectFile,
+			[.. arguments, "/p:ExcludeWindowsTarget=true"],
+			useBuildCommand: true);
+
+		Assert.True(second.ExitCode == 0, second.Output);
+		Assert.False(File.Exists(sliceFile), second.Output);
+		string content = File.ReadAllText(cacheFile);
+		Assert.Contains("TargetFramework=net11.0", content);
+		if (projectFolder && !OperatingSystem.IsWindows())
+		{
+			// Project-adjacent caches intentionally retain slices not regenerated on this platform.
+			Assert.Contains("TargetFramework=net11.0-windows", content);
+		}
+		else
+		{
+			Assert.DoesNotContain("TargetFramework=net11.0-windows", content);
+		}
+		AssertNoUnsupportedMarker(projectFile);
+
+		for (int build = 0; build < 2; build++)
+		{
+			ProcessResult supported = await RunDotnetMsbuildAsync(
+				projectFile,
+				build == 0 ? arguments : [.. arguments, "/v:diag"],
+				useBuildCommand: true);
+
+			Assert.True(supported.ExitCode == 0, supported.Output);
+			Assert.True(File.Exists(sliceFile), supported.Output);
+			Assert.Contains("TargetFramework=net11.0-windows", File.ReadAllText(cacheFile));
+			AssertNoUnsupportedMarker(projectFile);
+			if (build == 1)
+			{
+				Assert.Contains("Skipping target \"CoreCompile\" because all output files are up-to-date", supported.Output);
+				Assert.DoesNotContain("Task \"Csc\"", supported.Output);
+			}
+		}
+	}
+
+	[Theory]
+	[InlineData(false, false)]
+	[InlineData(false, true)]
+	[InlineData(true, false)]
+	[InlineData(true, true)]
+	public async Task ProjectDataBuild_PersistsHotReloadBrowserToolsEnabled_InAllWriterModes(bool multiTargeting, bool inProjectFolder)
+	{
+		string projectFile = this.WriteProject(
+			"App.csproj",
+			multiTargeting: multiTargeting,
+			extraProperties: """
+				<HotReloadBrowserToolsAssetPrefix>Microsoft.NET.Sdk.WebAssembly.HotReload</HotReloadBrowserToolsAssetPrefix>
+				<StaticWebAssetsEnabled>true</StaticWebAssetsEnabled>
+				<JSModulesEnabled>true</JSModulesEnabled>
+				""");
+
+		ProcessResult result = await RunDotnetMsbuildAsync(
+			projectFile,
+			extraArgs:
+			[
+				"/t:ProjectDataBuild",
+				"/p:DesignTimeBuild=true",
+				"/p:BuildingProject=false",
+				"/p:SkipCompilerExecution=true",
+				$"/p:EnableProjectDataInProjectFolder={inProjectFolder}",
+			]);
+
+		Assert.True(result.ExitCode == 0, result.Output);
+		string cacheFile = inProjectFolder
+			? projectFile + ".lscache"
+			: Assert.Single(Directory.GetFiles(GetTestCacheRoot(projectFile), "*", SearchOption.AllDirectories));
+		string content = File.ReadAllText(cacheFile).Replace("\r\n", "\n");
+		Assert.Contains("\nHotReloadBrowserToolsEnabled=true\n", content);
+		if (multiTargeting)
+		{
+			foreach (string targetFramework in new[] { "net8.0", "net9.0" })
+			{
+				string sliceFile = Path.Combine(this.workDir, "obj", "Debug", targetFramework, "App.csproj.slice");
+				Assert.Contains("\nHotReloadBrowserToolsEnabled=true\n", File.ReadAllText(sliceFile).Replace("\r\n", "\n"));
+			}
+		}
 	}
 
 	[Fact]
@@ -534,6 +1018,115 @@ public sealed class TargetsFileSmokeTests : IDisposable
 		Assert.True(hookResult.ExitCode == 0, hookResult.Output);
 		Assert.True(File.Exists(cache), $"The non-forced empty-args hook must NOT delete the existing good cache {cache}.\n{hookResult.Output}");
 		Assert.Equal(originalContent, File.ReadAllText(cache));
+		AssertNoUnsupportedMarker(projectFile);
+	}
+
+	[Theory]
+	[InlineData("NoTargets", false, false)]
+	[InlineData("NoTargets", false, true)]
+	[InlineData("NoTargets", true, true)]
+	[InlineData("VisualBasic", false, false)]
+	[InlineData("VisualBasic", false, true)]
+	[InlineData("VisualBasic", true, false)]
+	[InlineData("VisualBasic", true, true)]
+	[InlineData("Excluded", false, true)]
+	public async Task Build_UnsupportedProject_WritesMarkerOnlyWhenEnabled(string projectKind, bool multiTargeting, bool enabled)
+	{
+		string extension = projectKind == "VisualBasic" ? ".vbproj" : ".csproj";
+		string properties = projectKind switch
+		{
+			"NoTargets" => "<UsingMicrosoftNoTargetsSdk>true</UsingMicrosoftNoTargetsSdk><SkipCopyBuildProduct>true</SkipCopyBuildProduct>",
+			"Excluded" => "<ExcludeFromBuild>true</ExcludeFromBuild>",
+			_ => string.Empty,
+		};
+		// Match NoTargets' empty CoreCompile override without resolving an external SDK package.
+		string targets = projectKind == "NoTargets" ? """<Target Name="CoreCompile" />""" : string.Empty;
+		string projectFile = this.WriteBuildProject("App" + extension, multiTargeting, properties, targets);
+		string cacheFile = projectFile + ".lscache";
+		await File.WriteAllTextAsync(cacheFile, "stale", TestContext.Current.CancellationToken);
+
+		ProcessResult result = await RunDotnetMsbuildAsync(
+			projectFile,
+			extraArgs:
+			[
+				"/v:detailed",
+				$"/p:EnableProjectDataOnBuild={enabled.ToString().ToLowerInvariant()}",
+			],
+			useBuildCommand: true);
+
+		Assert.True(result.ExitCode == 0, result.Output);
+		if (enabled)
+		{
+			string expectedReason = projectKind switch
+			{
+				"NoTargets" => "MicrosoftBuildNoTargetsSdk",
+				"Excluded" => "ExcludeFromBuildTrue",
+				_ => multiTargeting ? "CannotWriteProjectData" : "LanguageNotCSharp",
+			};
+			AssertUnsupportedMarker(projectFile, expectedReason);
+			if (projectKind == "Excluded" && !OperatingSystem.IsWindows())
+			{
+				Assert.Equal("stale", File.ReadAllText(cacheFile));
+			}
+			else
+			{
+				Assert.False(File.Exists(cacheFile), result.Output);
+			}
+			Assert.Single(result.Output.Split('\n'), line => line.Contains("ProjectData: recorded unsupported marker for", StringComparison.Ordinal));
+		}
+		else
+		{
+			AssertNoUnsupportedMarker(projectFile);
+			Assert.Equal("stale", File.ReadAllText(cacheFile));
+		}
+	}
+
+	[Theory]
+	[InlineData(false, false)]
+	[InlineData(false, true)]
+	[InlineData(true, false)]
+	[InlineData(true, true)]
+	public async Task Build_SupportedProject_WritesCacheWithoutMarker(bool multiTargeting, bool enabled)
+	{
+		string projectFile = this.WriteBuildProject("App.csproj", multiTargeting);
+
+		ProcessResult result = await RunDotnetMsbuildAsync(
+			projectFile,
+			extraArgs:
+			[
+				"/p:EnableProjectDataInProjectFolder=true",
+				$"/p:EnableProjectDataOnBuild={enabled.ToString().ToLowerInvariant()}",
+			],
+			useBuildCommand: true);
+
+		Assert.True(result.ExitCode == 0, result.Output);
+		Assert.Equal(enabled, File.Exists(projectFile + ".lscache"));
+		AssertNoUnsupportedMarker(projectFile);
+	}
+
+	[Theory]
+	[InlineData("App.csproj")]
+	[InlineData("App.vbproj")]
+	public async Task Build_FailureBeforeCoreCompile_WritesNeitherCacheNorMarker(string fileName)
+	{
+		string projectFile = this.WriteBuildProject(
+			fileName,
+			multiTargeting: false,
+			extraTargets:
+			"""
+			<Target Name="FailBeforeCompile" BeforeTargets="CoreCompile">
+			  <Error Text="Intentional failure before CoreCompile" />
+			</Target>
+			""");
+
+		ProcessResult result = await RunDotnetMsbuildAsync(
+			projectFile,
+			extraArgs: ["/p:EnableProjectDataOnBuild=true", "/p:EnableProjectDataInProjectFolder=true"],
+			useBuildCommand: true);
+
+		Assert.NotEqual(0, result.ExitCode);
+		Assert.Contains("Intentional failure before CoreCompile", result.Output);
+		Assert.False(File.Exists(projectFile + ".lscache"));
 		AssertNoUnsupportedMarker(projectFile);
 	}
 
@@ -2922,6 +3515,68 @@ public sealed class TargetsFileSmokeTests : IDisposable
 	}
 
 	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	public async Task ProjectDataBuild_IgnoresInheritedTransitivePinningWhenCentralManagementIsDisabled(
+		bool restoredPinningEnabled)
+	{
+		File.WriteAllText(
+			Path.Combine(this.workDir, "Directory.Packages.props"),
+			$$"""
+			<Project>
+			  <PropertyGroup>
+			    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+			    <CentralPackageTransitivePinningEnabled>{{restoredPinningEnabled.ToString().ToLowerInvariant()}}</CentralPackageTransitivePinningEnabled>
+			  </PropertyGroup>
+			  <ItemGroup>
+			    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.0" />
+			  </ItemGroup>
+			</Project>
+			""");
+		string projectFile = this.WriteProject(
+			"CentralOptOut.csproj",
+			multiTargeting: false,
+			targetFramework: "net10.0",
+			extraProperties: "<ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>",
+			extraXml:
+			"""
+			<ItemGroup>
+			  <PackageReference Include="Microsoft.Extensions.Logging" Version="8.0.1" />
+			</ItemGroup>
+			""",
+			writeAssetsFile: false);
+		ProcessResult restoreResult = await RunDotnetMsbuildAsync(
+			projectFile,
+			extraArgs:
+			[
+				"/t:Restore",
+				$"/p:RestoreConfigFile={Path.Combine(FindRepoRoot(), "NuGet.config")}",
+			]);
+		Assert.True(restoreResult.ExitCode == 0, restoreResult.Output);
+
+		foreach (bool currentPinningEnabled in new[] { restoredPinningEnabled, !restoredPinningEnabled })
+		{
+			ProcessResult result = await RunDotnetMsbuildAsync(
+				projectFile,
+				extraArgs:
+				[
+					"/t:ProjectDataBuild",
+					"/p:DesignTimeBuild=true",
+					"/p:BuildingProject=false",
+					"/p:SkipCompilerExecution=true",
+					"/p:ProvideCommandLineArgs=true",
+					"/p:EnableProjectDataInProjectFolder=true",
+					"/p:_ProjectDataBuildForce=true",
+					$"/p:CentralPackageTransitivePinningEnabled={currentPinningEnabled}",
+				]);
+			Assert.True(result.ExitCode == 0, result.Output);
+			string content = File.ReadAllText(projectFile + ".lscache");
+			Assert.Contains("microsoft.extensions.logging.abstractions/8.0.2/", content.Replace('\\', '/'));
+			AssertNoUnsupportedMarker(projectFile);
+		}
+	}
+
+	[Theory]
 	[InlineData(false, false, true)]
 	[InlineData(true, true, true)]
 	[InlineData(false, true, false)]
@@ -3068,6 +3723,28 @@ public sealed class TargetsFileSmokeTests : IDisposable
 		psi.UseShellExecute = false;
 		psi.CreateNoWindow = true;
 		return psi;
+	}
+
+	private string WriteBuildProject(string fileName, bool multiTargeting, string extraProperties = "", string extraTargets = "")
+	{
+		string projectFile = Path.Combine(this.workDir, fileName);
+		string framework = multiTargeting
+			? "<TargetFrameworks>net11.0;net11.0-windows</TargetFrameworks>"
+			: "<TargetFramework>net11.0</TargetFramework>";
+		File.WriteAllText(
+			projectFile,
+			$$"""
+			<Project>
+			  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
+			  <PropertyGroup>
+			    {{framework}}
+			    {{extraProperties}}
+			  </PropertyGroup>
+			  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
+			  {{extraTargets}}
+			</Project>
+			""");
+		return projectFile;
 	}
 
 	private string WriteProject(
@@ -3646,6 +4323,8 @@ $@"<Project Sdk=""Microsoft.NET.Sdk"">
 	{
 		string markerPath = GetMarkerPath(projectFile);
 		Assert.True(File.Exists(markerPath), $"Expected unsupported marker at {markerPath}.");
+		Assert.False(File.Exists(projectFile + ".unsupported"));
+		Assert.False(File.Exists(projectFile + ".lscache.unsupported"));
 		string content = File.ReadAllText(markerPath);
 		Assert.Contains($"reason={expectedReason}", content);
 	}
@@ -3657,12 +4336,20 @@ $@"<Project Sdk=""Microsoft.NET.Sdk"">
 	}
 
 	private static string GetMarkerPath(string projectFile)
+		=> GetCachePath(projectFile, unsupportedMarker: true);
+
+	private static string GetCachePath(string projectFile, bool unsupportedMarker)
+		=> GetCachePath(projectFile, GetTestCacheRoot(projectFile), unsupportedMarker);
+
+	private static string GetCachePath(string projectFile, string cacheRoot, bool unsupportedMarker)
 	{
 		string? previous = Environment.GetEnvironmentVariable("DOTNET_PROJECTDATA_CACHE_DIR");
 		try
 		{
-			Environment.SetEnvironmentVariable("DOTNET_PROJECTDATA_CACHE_DIR", GetTestCacheRoot(projectFile));
-			return UnsupportedProjectDataMarker.GetMarkerFilePath(projectFile);
+			Environment.SetEnvironmentVariable("DOTNET_PROJECTDATA_CACHE_DIR", cacheRoot);
+			return unsupportedMarker
+				? UnsupportedProjectDataMarker.GetMarkerFilePath(projectFile)
+				: UserFolderCachePath.Compute(projectFile);
 		}
 		finally
 		{

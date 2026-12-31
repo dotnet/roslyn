@@ -28,6 +28,13 @@ internal abstract class AbstractSimplifyInterpolationHelpers<
 
     protected abstract SyntaxNode GetPreservedInterpolationExpressionSyntax(IOperation operation);
 
+    /// <summary>
+    /// Whether <paramref name="formatString"/> can be written as-is in the format clause of <paramref
+    /// name="interpolation"/>.  Braces can never appear in a format clause.
+    /// </summary>
+    protected virtual bool CanRepresentFormatString(SyntaxNode interpolation, string formatString)
+        => formatString.IndexOfAny(['{', '}']) < 0;
+
     public ImmutableDictionary<IMethodSymbol, string> BuildKnownToStringFormatsLookupTable(Compilation compilation)
     {
         using var _ = PooledDictionary<IMethodSymbol, string>.GetInstance(out var builder);
@@ -84,7 +91,7 @@ internal abstract class AbstractSimplifyInterpolationHelpers<
             UnwrapAlignmentPadding(expression, out expression, out alignment, out negate, unnecessarySpans);
 
         if (interpolation.FormatString == null)
-            UnwrapFormatString(virtualCharService, syntaxFacts, expression, knownToStringFormats, readOnlySpanOfCharType, handlersAvailable, out expression, out formatString, unnecessarySpans);
+            UnwrapFormatString(virtualCharService, syntaxFacts, interpolation.Syntax, expression, knownToStringFormats, readOnlySpanOfCharType, handlersAvailable, out expression, out formatString, unnecessarySpans);
 
         unwrapped = GetPreservedInterpolationExpressionSyntax(expression) as TExpressionSyntax;
 
@@ -118,6 +125,7 @@ internal abstract class AbstractSimplifyInterpolationHelpers<
     private void UnwrapFormatString(
         IVirtualCharService virtualCharService,
         ISyntaxFacts syntaxFacts,
+        SyntaxNode interpolationSyntax,
         IOperation expression,
         ImmutableDictionary<IMethodSymbol, string> knownToStringFormats,
         INamedTypeSymbol? readOnlySpanOfCharType,
@@ -141,6 +149,7 @@ internal abstract class AbstractSimplifyInterpolationHelpers<
                         || (invocation.Arguments.Length == 2 && UsesInvariantCultureReferenceInsideFormattableStringInvariant(invocation, formatProviderArgumentIndex: 1)))
                     {
                         if (invocation.Arguments[0].Value is ILiteralOperation { ConstantValue: { HasValue: true, Value: string value } } literal &&
+                            CanRepresentFormatString(interpolationSyntax, value) &&
                             FindType<IFormattable>(expression.SemanticModel) is { } systemIFormattable &&
                             instance.Type.Implements(systemIFormattable))
                         {

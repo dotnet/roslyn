@@ -5,6 +5,7 @@
     <OutputType>Library</OutputType>
     <TargetFramework>net472</TargetFramework>
     <SetupProductArch>x64</SetupProductArch>
+    <VsixDeployOnDebug>true</VsixDeployOnDebug>
   </PropertyGroup>
   <ItemGroup Label="Project References">
     <ProjectReference Include="..\..\..\Workspaces\Remote\ServiceHub.CoreComponents\x64\Microsoft.CodeAnalysis.Remote.ServiceHub.CoreComponents.x64.csproj">

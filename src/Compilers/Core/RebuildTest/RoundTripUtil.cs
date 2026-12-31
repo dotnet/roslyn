@@ -65,13 +65,16 @@ namespace Microsoft.CodeAnalysis.Rebuild.UnitTests
             public void Dispose() => PEReader.Dispose();
         }
 
-        public static unsafe void VerifyRoundTrip<TCompilation>(TCompilation original, EmitOptions? emitOptions = null)
+        public static unsafe void VerifyRoundTrip<TCompilation>(
+            TCompilation original,
+            EmitOptions? emitOptions = null,
+            params DiagnosticDescription[] expectedDiagnostics)
             where TCompilation : Compilation
         {
             Assert.True(original.SyntaxTrees.All(x => !string.IsNullOrEmpty(x.FilePath)));
             Assert.True(original.Options.Deterministic);
 
-            original.VerifyDiagnostics();
+            original.VerifyDiagnostics(expectedDiagnostics);
             emitOptions ??= new EmitOptions(debugInformationFormat: DebugInformationFormat.Embedded);
             using var originalEmit = emitOriginal();
             var factory = LoggerFactory.Create(configure => { });
@@ -95,7 +98,14 @@ namespace Microsoft.CodeAnalysis.Rebuild.UnitTests
                 original.References.ToImmutableArray());
 
             Assert.IsType<TCompilation>(rebuild);
-            VerifyCompilationOptions(original.Options, rebuild.Options);
+
+            // A feature flag can enable v2 without changing the original compilation option.
+            // Rebuild restores the effective version rather than the flag.
+            // https://github.com/dotnet/roslyn/issues/82789: remove this normalization when the flag is removed.
+            var expectedOptions = original is CSharpCompilation csharp
+                ? csharp.Options.WithMemorySafetyRulesVersion(csharp.SourceModule.MemorySafetyRulesVersion)
+                : original.Options;
+            VerifyCompilationOptions(expectedOptions, rebuild.Options);
 
             using var rebuildStream = new MemoryStream();
             using var rebuildPdbStream = optionsReader.HasEmbeddedPdb ? null : new MemoryStream();

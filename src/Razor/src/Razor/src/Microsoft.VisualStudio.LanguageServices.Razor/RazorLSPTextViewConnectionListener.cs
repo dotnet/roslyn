@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.ComponentModel.Composition;
+using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Razor.Settings;
 using Microsoft.CodeAnalysis.Razor.Workspaces.Settings;
 using Microsoft.VisualStudio.Editor;
@@ -28,7 +29,6 @@ namespace Microsoft.VisualStudio.Razor;
 internal sealed partial class RazorLSPTextViewConnectionListener(
     [Import(typeof(SVsServiceProvider))] IServiceProvider serviceProvider,
     IVsEditorAdaptersFactoryService editorAdaptersFactory,
-    ILspEditorFeatureDetector editorFeatureDetector,
     IEditorOptionsFactoryService editorOptionsFactory,
     IClientSettingsManager editorSettingsManager,
     JoinableTaskContext joinableTaskContext,
@@ -36,7 +36,6 @@ internal sealed partial class RazorLSPTextViewConnectionListener(
 {
     private readonly IServiceProvider _serviceProvider = serviceProvider;
     private readonly IVsEditorAdaptersFactoryService _editorAdaptersFactory = editorAdaptersFactory;
-    private readonly ILspEditorFeatureDetector _editorFeatureDetector = editorFeatureDetector;
     private readonly IEditorOptionsFactoryService _editorOptionsFactory = editorOptionsFactory;
     private readonly IClientSettingsManager _editorSettingsManager = editorSettingsManager;
     private readonly JoinableTaskContext _joinableTaskContext = joinableTaskContext;
@@ -74,10 +73,7 @@ internal sealed partial class RazorLSPTextViewConnectionListener(
             throw new ArgumentNullException(nameof(textView));
         }
 
-        // In remote client scenarios there's a custom language service applied to buffers in order to enable delegation of interactions.
-        // Because of this we don't want to break that experience so we ensure not to "set" a language service for remote clients.
-        if (!_editorFeatureDetector.IsRemoteClient() &&
-            _editorAdaptersFactory.GetBufferAdapter(textView.TextViewModel.DataBuffer) is { } vsBuffer)
+        if (_editorAdaptersFactory.GetBufferAdapter(textView.TextViewModel.DataBuffer) is { } vsBuffer)
         {
             vsBuffer.SetLanguageServiceID(RazorConstants.RazorLanguageServiceGuid);
         }
@@ -116,8 +112,8 @@ internal sealed partial class RazorLSPTextViewConnectionListener(
                 var bufferOptions = _editorOptionsFactory.GetOptions(_textBuffer);
                 var viewOptions = _editorOptionsFactory.GetOptions(textView);
 
-                Assumes.Present(bufferOptions);
-                Assumes.Present(viewOptions);
+                Contract.ThrowIfNull(bufferOptions);
+                Contract.ThrowIfNull(viewOptions);
 
                 // All TextViews share the same options, so we only need to listen to changes for one.
                 // We need to keep track of and update both the TextView and TextBuffer options. Updating
@@ -129,7 +125,7 @@ internal sealed partial class RazorLSPTextViewConnectionListener(
 
                 // Initialize TextView options. We only need to do this once per TextView, as the options should
                 // automatically update and they aren't options we care about keeping track of.
-                Assumes.Present(TextManager);
+                Contract.ThrowIfNull(TextManager);
                 InitializeRazorTextViewOptions(TextManager, optionsTracker);
 
                 // A change in Tools->Options settings only kicks off an options changed event in the view
@@ -153,7 +149,7 @@ internal sealed partial class RazorLSPTextViewConnectionListener(
         // However, we do need to detach from listening for option changes to avoid leaking.
         // We should switch to listening to a different TextView if the one we're listening
         // to is disconnected.
-        Assumes.NotNull(_textBuffer);
+        Contract.ThrowIfNull(_textBuffer);
 
         lock (_lock)
         {
@@ -173,7 +169,7 @@ internal sealed partial class RazorLSPTextViewConnectionListener(
                 {
                     var newTrackedView = _activeTextViews[0];
                     var newViewOptions = _editorOptionsFactory.GetOptions(newTrackedView);
-                    Assumes.Present(newViewOptions);
+                    Contract.ThrowIfNull(newViewOptions);
 
                     // We assume the TextViews all have the same TextBuffer, so we can reuse the
                     // buffer options from the old TextView.
@@ -189,7 +185,7 @@ internal sealed partial class RazorLSPTextViewConnectionListener(
 
     private void RazorOptions_OptionChanged(object? sender, EditorOptionChangedEventArgs? e)
     {
-        Assumes.NotNull(_textBuffer);
+        Contract.ThrowIfNull(_textBuffer);
 
         if (!_textBuffer.Properties.TryGetProperty(typeof(RazorEditorOptionsTracker), out RazorEditorOptionsTracker optionsTracker))
         {
@@ -277,8 +273,23 @@ internal sealed partial class RazorLSPTextViewConnectionListener(
         optionsTracker.BufferOptions.SetOptionValue(DefaultOptions.ConvertTabsToSpacesOptionId, insertSpaces);
         optionsTracker.BufferOptions.SetOptionValue(DefaultOptions.TabSizeOptionId, tabSize);
 
+        // The editor doesn't seem to pick up the Razor indenting style when the view is created, so the TextMate
+        // onEnter rules from language-configuration.json don't indent until the user changes a Tabs option. Setting
+        // it ourselves, alongside the other Tabs options, keeps smart indent working from the start.
+        var indentStyle = ToIndentingStyle(langPrefs3[0].IndentStyle);
+        optionsTracker.ViewOptions.SetOptionValue(DefaultOptions.IndentStyleId, indentStyle);
+        optionsTracker.BufferOptions.SetOptionValue(DefaultOptions.IndentStyleId, indentStyle);
+
         return (new ClientSpaceSettings(IndentWithTabs: !insertSpaces, tabSize), new ClientCompletionSettings(autoShowCompletion, autoListParams));
     }
+
+    private static IndentingStyle ToIndentingStyle(vsIndentStyle indentStyle)
+        => indentStyle switch
+        {
+            vsIndentStyle.vsIndentStyleSmart => IndentingStyle.Smart,
+            vsIndentStyle.vsIndentStyleDefault => IndentingStyle.Block,
+            _ => IndentingStyle.None,
+        };
 
     private record RazorEditorOptionsTracker(ITextView TrackedView, IEditorOptions ViewOptions, IEditorOptions BufferOptions);
 }

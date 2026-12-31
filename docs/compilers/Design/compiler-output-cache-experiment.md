@@ -41,6 +41,36 @@ The current design does **not** attempt to provide:
 
 The experiment is only compiled into the relevant server-side code on `.NET 8+`.
 
+### MSBuild opt-in
+
+Set `UseRoslynCompilerCache=true` in the project or in a `Directory.Build.props` file:
+
+```xml
+<Project>
+  <PropertyGroup>
+    <UseRoslynCompilerCache>true</UseRoslynCompilerCache>
+  </PropertyGroup>
+</Project>
+```
+
+It can also be enabled for an invocation with `dotnet build -p:UseRoslynCompilerCache=true` or as an environment variable.
+The C# and Visual Basic compiler targets then:
+
+- enable the `use-global-cache` feature, preserving other `Features` and explicit cache-location feature flags
+- set `Deterministic=true`, enabling `/deterministic+` so equivalent compilations can produce matching cache keys
+- set `DeterministicSourcePaths=true`, using the existing `SourceRoot` mapping to produce stable `PathMap` values across worktrees
+- set `EnableSourceLink=false`, preventing revision-specific Source Link data from affecting cache reuse
+- set `IncludeSourceRevisionInInformationalVersion=false`, preventing the SDK from appending the commit ID to the generated `AssemblyInformationalVersion` attribute
+
+Source-control discovery remains enabled so the SDK can discover the checkout root.
+Projects without SDK source-control discovery must supply appropriate `SourceRoot` items.
+The opt-in does not remove revision information supplied by custom repository versioning.
+
+The default cache location can still be overridden with `ROSLYN_CACHE_PATH`
+or an explicit `use-global-cache=<path>` feature flag. Explicit feature flags take precedence.
+
+### Low-level enablement
+
 At runtime, the cache is enabled when the compiler request carries the `use-global-cache` feature flag. If that feature flag is absent, the server behaves exactly as it did before and no compilation outputs are cached.
 
 The feature flag can be used in either of these forms:
@@ -51,10 +81,12 @@ The feature flag can be used in either of these forms:
 When the feature flag is present without an explicit path, the current implementation uses:
 
 ```text
-<temp>/roslyn-cache
+<LocalApplicationData>/roslyn-cache
 ```
 
-There are currently two ways to get the feature onto the request:
+Here `LocalApplicationData` is `Environment.SpecialFolder.LocalApplicationData` (`%LOCALAPPDATA%` on Windows).
+
+Without the MSBuild opt-in, there are two ways to get the feature onto the request:
 
 1. Pass the feature explicitly, for example via `/features:use-global-cache` or MSBuild's `Features` property.
 2. Set `ROSLYN_CACHE_PATH` in the client environment before invoking the compiler or build. Roslyn normalizes that value into the same feature flag when constructing the compiler-server request.
@@ -65,8 +97,9 @@ If both are supplied, the explicit feature flag wins over `ROSLYN_CACHE_PATH`.
 
 Useful cache reuse across worktrees generally requires the build to normalize machine-specific source paths.
 Use `PathMap` to map the local checkout root to a stable path that will be identical in every worktree that should share cache entries.
+`UseRoslynCompilerCache` sets this up through deterministic source-root mapping.
 
-The simplest setup is to put this in a `Directory.Build.props` file at the source root:
+For manual configuration without the MSBuild opt-in, put this in a `Directory.Build.props` file at the source root:
 
 ```xml
 <Project>
@@ -97,6 +130,7 @@ The cache key is based on Roslyn's deterministic compilation key. For a given co
 - path mapping
 - emit options
 - manifest resources
+- supplied analyzer-configuration paths, parsed properties/sections, and their ordered bindings to source and additional files
 
 That deterministic key is then hashed with SHA-256 and used as the directory key for the cache entry.
 
@@ -120,6 +154,7 @@ The current layout is:
       pdb
       refassembly
       xmldoc
+      diagnostics
       <dll name>.key
       created
       last-used
@@ -131,11 +166,31 @@ Where:
 - `pdb` is the emitted PDB, when one exists
 - `refassembly` is the emitted reference assembly, when one exists
 - `xmldoc` is the emitted XML documentation file, when one exists
+- `diagnostics` contains two length-prefixed UTF-8 strings: the [diagnostic context](#diagnostic-context) hash and the formatted diagnostic output. It is required even when the diagnostic output is empty.
 - `<dll name>.key` contains the full deterministic key text
 - `created` contains a round-trip UTC timestamp (`O` format) recording when the entry was first stored
 - `last-used` contains a round-trip UTC timestamp updated on every cache hit and on initial store
 
 Only outputs that actually exist for a successful compilation are stored. Optional outputs are omitted when the compilation did not produce them.
+
+### Diagnostic context
+
+The cache replays formatted diagnostic text rather than reconstructing diagnostics for the current request.
+Even when the deterministic key matches, that text can contain original file paths or depend on formatting and localization settings.
+The separate diagnostic-context hash records:
+
+- the selected diagnostic culture and the process's current culture
+- the compilation base directory and effective generated-source base directory
+- whether full paths and C# error end locations are printed, and the environment's newline sequence
+- the ordered source-file paths, metadata-reference display strings, additional-file paths, and supplied analyzer-configuration paths
+
+Paths in this context are not normalized by `PathMap`.
+Repeating a build in the same worktree with the same input paths, cultures, and formatting settings is expected to produce a matching context.
+Moving the build to another worktree, changing the generated-source directory, or changing the diagnostic language or formatting settings can produce a different context even when the deterministic key is unchanged.
+
+If the stored diagnostic output is nonempty, a context mismatch causes a cache miss and normal compilation, avoiding replay of stale paths or incorrectly formatted or localized messages.
+This check is conservative: it also applies when the particular messages contain no paths.
+If the stored diagnostic output is empty, the context need not match, so cross-worktree reuse remains possible.
 
 ## Lookup and population flow
 
@@ -144,9 +199,9 @@ For each eligible compilation request, the compiler server:
 1. Computes the deterministic key.
 2. Hashes that key.
 3. Looks for an existing entry under the cache root.
-4. If a valid cached assembly is present, copies the cached outputs to the requested output locations, stamps them with the UTC time captured immediately before input/key inspection began, and reports success.
+4. If a valid cached assembly and diagnostic data are present, validates the diagnostic context, copies the cached outputs to the requested output locations, stamps them with the UTC time captured immediately before input/key inspection began, replays the cached diagnostics, and reports compiler success.
 5. Otherwise performs a normal compilation.
-6. After a successful compilation, attempts to publish the outputs into the cache for future requests.
+6. After a successful compilation, attempts to publish the outputs and diagnostics into the cache for future requests.
 
 Any failure while reading from or writing to the cache is treated as a cache miss or skipped store, not as a build failure. The request falls back to normal compilation behavior.
 
@@ -156,7 +211,9 @@ Cache entries are written using a staging directory and then published with a di
 
 Per-entry synchronization is used so that multiple writers racing on the same key do not all try to publish the same result concurrently. If another process is already populating an entry, the current request simply continues with normal compilation behavior.
 
-## Diagnostics
+Cache-entry mutexes coordinate processes of the same user across sessions on the same machine. If different users share a cache directory, their writes can race. The default cache directory is per-user. If you override the cache directory location, use a separate directory for each user to avoid cross-user races.
+
+## Logs
 
 While the experiment is active, the compiler server logs notable cache events, including:
 
@@ -185,7 +242,8 @@ The event carries these properties:
 | Property | Meaning |
 |----------|---------|
 | `cachestatus` | `hit` or `miss` (always present) |
-| `storeresult` | `none`, `stored`, `skippedrace`, `skippedexists`, or `failed` (always present) |
+| `missreason` | `notfound`, `missingoutputs`, `invaliddiagnostics`, `diagnosticcontextmismatch`, or `restorefailed`; omitted on hits or when no reason is available |
+| `storeresult` | `none`, `stored`, `replaced`, `skippedrace`, `skippedexists`, or `failed` (always present) |
 | `compileresult` | `succeeded` or `failed`; omitted on a cache hit |
 | `language` | the compiler language (`C#` / `Visual Basic`) (always present) |
 | `keycomputems` | milliseconds spent computing the deterministic key (always present) |
@@ -270,7 +328,8 @@ The experiment currently has several important limitations:
 
 - `PathMap` stability is effectively required for useful cache reuse. Differences in path mapping participate in the deterministic key, so builds that do not normalize machine-specific source paths are much less likely to hit the same cache entry across machines or worktrees.
 - `SourceLink` stability is also required for useful reuse. Differences in Source Link input participate in the deterministic key and will prevent matching builds from sharing cache entries. This likely means that Source Link needs to be disabled for the project.
-- Normal compiler behavior is not fully preserved on cache hits today. In particular, a restored cached result does not currently replay warnings and other compiler diagnostics that would normally be produced during a regular compilation.
+- Normal compiler behavior is not fully preserved on cache hits today. Although console diagnostics are replayed, other side effects such as touched-file logs, generated files, SARIF diagnostic logs, and analyzer timing reports are not restored.
+- Entries with nonempty diagnostics are only reused when the [diagnostic context](#diagnostic-context) matches. A request in a different context recompiles but does not replace the existing entry.
 - Because the cache key is based on the current deterministic-key computation, the set of inputs that control cache reuse should be treated as an implementation detail of the experiment rather than a guaranteed contract.
 - The on-disk cache format is intentionally provisional and may change without compatibility support.
 

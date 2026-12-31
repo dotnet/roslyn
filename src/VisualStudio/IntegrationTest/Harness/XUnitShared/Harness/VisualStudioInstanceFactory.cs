@@ -16,6 +16,7 @@ namespace Xunit.Harness
     using System.Threading.Tasks;
     using Microsoft.VisualStudio.Setup.Configuration;
     using Microsoft.Win32;
+    using Roslyn.Utilities;
     using DTE = EnvDTE.DTE;
     using File = System.IO.File;
     using Path = System.IO.Path;
@@ -306,7 +307,7 @@ namespace Xunit.Harness
             var vsRegEditExeFile = Path.Combine(installationPath, @"Common7\IDE\VsRegEdit.exe");
             var vsixInstallerExeFile = Path.Combine(installationPath, @"Common7\IDE\VSIXInstaller.exe");
 
-            var temporaryFolder = Path.Combine(Path.GetTempPath(), "vs-extension-testing", Path.GetRandomFileName());
+            var temporaryFolder = Path.Combine(TempPathUtilities.GetTempPath(), "vs-extension-testing", Path.GetRandomFileName());
             Assert.False(Directory.Exists(temporaryFolder));
             Directory.CreateDirectory(temporaryFolder);
 
@@ -363,7 +364,7 @@ namespace Xunit.Harness
                 Directory.Delete(temporaryFolder, recursive: true);
 
                 // Copy installer log file to log directory
-                var installerLog = Path.Combine(Path.GetTempPath(), logFileName);
+                var installerLog = Path.Combine(TempPathUtilities.GetTempPath(), logFileName);
                 if (File.Exists(installerLog))
                 {
                     var logDestination = Path.Combine(logDir, logFileName);

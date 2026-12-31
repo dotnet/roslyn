@@ -27,13 +27,25 @@ internal sealed class RemoteServiceBrokerProvider() : IServiceBrokerProvider
         Interlocked.CompareExchange(ref s_instance, serviceBroker, null);
     }
 
-    public IServiceBroker ServiceBroker
+    /// <summary>
+    /// The service broker that <see cref="IServiceBrokerProvider.ServiceBroker"/> returns, for callers that can't import this MEF service.
+    /// </summary>
+    /// <remarks>
+    /// Only for <see cref="RemoteWorkspaceManager.GetDefaultAsync(System.Threading.CancellationToken)"/>, whose
+    /// callers aren't given a service broker and may run before the MEF composition this service lives in has been
+    /// created.
+    /// </remarks>
+    [Obsolete("Only for use by RemoteWorkspaceManager.GetDefaultAsync(CancellationToken).")]
+    internal static IServiceBroker ServiceBroker
+        => GetRequiredServiceBroker();
+
+    IServiceBroker IServiceBrokerProvider.ServiceBroker
+        => GetRequiredServiceBroker();
+
+    private static IServiceBroker GetRequiredServiceBroker()
     {
-        get
-        {
-            var broker = Volatile.Read(ref s_instance);
-            Contract.ThrowIfNull(broker, "Global service broker not registered");
-            return broker;
-        }
+        var broker = Volatile.Read(ref s_instance);
+        Contract.ThrowIfNull(broker, "Global service broker not registered");
+        return broker;
     }
 }

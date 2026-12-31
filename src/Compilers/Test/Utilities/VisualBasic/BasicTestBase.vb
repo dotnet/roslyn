@@ -3,6 +3,7 @@
 ' See the LICENSE file in the project root for more information.
 
 Imports System.Collections.Immutable
+Imports System.Diagnostics.CodeAnalysis
 Imports Microsoft.CodeAnalysis.CodeGen
 Imports Microsoft.CodeAnalysis.Emit
 Imports Microsoft.CodeAnalysis.Test.Utilities
@@ -37,7 +38,7 @@ End Namespace
     End Function
 
     Friend Shadows Function CompileAndVerify(
-        source As XElement,
+        <StringSyntax(LanguageNames.VisualBasic)> source As XElement,
         expectedOutput As XCData,
         Optional trimOutput As Boolean = True,
         Optional expectedReturnCode As Integer? = Nothing,
@@ -134,7 +135,7 @@ End Namespace
     End Function
 
     Friend Shadows Function CompileAndVerify(
-        source As XElement,
+        <StringSyntax(LanguageNames.VisualBasic)> source As XElement,
         Optional expectedOutput As String = Nothing,
         Optional trimOutput As Boolean = True,
         Optional expectedReturnCode As Integer? = Nothing,
@@ -174,7 +175,7 @@ End Namespace
     End Function
 
     Friend Shadows Function CompileAndVerify(
-        source As XElement,
+        <StringSyntax(LanguageNames.VisualBasic)> source As XElement,
         allReferences As IEnumerable(Of MetadataReference),
         Optional expectedOutput As String = Nothing,
         Optional trimOutput As Boolean = True,
@@ -216,7 +217,7 @@ End Namespace
     End Function
 
     Friend Shadows Function CompileAndVerifyOnWin8Only(
-        source As XElement,
+        <StringSyntax(LanguageNames.VisualBasic)> source As XElement,
         allReferences As IEnumerable(Of MetadataReference),
         Optional expectedOutput As String = Nothing,
         Optional trimOutput As Boolean = True,
@@ -249,7 +250,7 @@ End Namespace
     End Function
 
     Friend Shadows Function CompileAndVerifyOnWin8Only(
-        source As XElement,
+        <StringSyntax(LanguageNames.VisualBasic)> source As XElement,
         expectedOutput As XCData,
         Optional trimOutput As Boolean = True,
         Optional expectedReturnCode As Integer? = Nothing,
@@ -282,7 +283,7 @@ End Namespace
     End Function
 
     Friend Shadows Function CompileAndVerifyOnWin8Only(
-        source As XElement,
+        <StringSyntax(LanguageNames.VisualBasic)> source As XElement,
         Optional expectedOutput As String = Nothing,
         Optional references() As MetadataReference = Nothing,
         Optional dependencies As IEnumerable(Of ModuleData) = Nothing,
@@ -311,7 +312,7 @@ End Namespace
     End Function
 
     Friend Shadows Function CompileAndVerifyEx(
-        source As BasicTestSource,
+        <StringSyntax(LanguageNames.VisualBasic)> source As BasicTestSource,
         Optional references As IEnumerable(Of MetadataReference) = Nothing,
         Optional expectedOutput As String = Nothing,
         Optional trimOutput As Boolean = True,
@@ -361,7 +362,7 @@ End Namespace
     ''' &lt;/file&gt;
     ''' &lt;/compilation&gt;
     ''' </param>
-    Friend Function CompileWithCustomILSource(source As XElement, ilSource As XCData) As CompilationVerifier
+    Friend Function CompileWithCustomILSource(<StringSyntax(LanguageNames.VisualBasic)> source As XElement, ilSource As XCData) As CompilationVerifier
         Return CompileWithCustomILSource(source, ilSource.Value)
     End Function
 
@@ -375,10 +376,11 @@ End Namespace
     ''' &lt;/file&gt;
     ''' &lt;/compilation&gt;
     ''' </param>
-    Friend Function CompileWithCustomILSource(source As XElement, ilSource As String,
+    Friend Function CompileWithCustomILSource(<StringSyntax(LanguageNames.VisualBasic)> source As XElement, ilSource As String,
                                               Optional options As VisualBasicCompilationOptions = Nothing,
                                               Optional compilationVerifier As Action(Of VisualBasicCompilation) = Nothing,
-                                              Optional expectedOutput As String = Nothing) As CompilationVerifier
+                                              Optional expectedOutput As String = Nothing,
+                                              Optional expectedILErrors As String = "") As CompilationVerifier
         If expectedOutput IsNot Nothing Then
             options = options.WithOutputKind(OutputKind.ConsoleApplication)
         End If
@@ -387,10 +389,7 @@ End Namespace
             Return CompileAndVerify(source)
         End If
 
-        Dim reference As MetadataReference = Nothing
-        Using tempAssembly = IlasmUtilities.CreateTempAssembly(ilSource)
-            reference = MetadataReference.CreateFromImage(ReadFromFile(tempAssembly.Path))
-        End Using
+        Dim reference = CompilationUtils.CreateReferenceFromIlCode(ilSource, expectedILErrors:=expectedILErrors)
 
         Dim compilation = CreateEmptyCompilationWithReferences(source, {MscorlibRef, MsvbRef, reference}, options)
 
@@ -401,7 +400,7 @@ End Namespace
         Return CompileAndVerify(compilation, expectedOutput:=expectedOutput)
     End Function
 
-    Friend Overloads Function CompileAndVerifyFieldMarshal(source As String,
+    Friend Overloads Function CompileAndVerifyFieldMarshal(<StringSyntax(LanguageNames.VisualBasic)> source As String,
                                                            expectedBlobs As Dictionary(Of String, Byte()),
                                                            Optional getExpectedBlob As Func(Of String, PEAssembly, Byte()) = Nothing,
                                                            Optional expectedSignatures As SignatureDescription() = Nothing,
@@ -410,7 +409,7 @@ End Namespace
         Return CompileAndVerifyFieldMarshal(xmlSource, expectedBlobs, getExpectedBlob, expectedSignatures, isField)
     End Function
 
-    Friend Overloads Function CompileAndVerifyFieldMarshal(source As XElement,
+    Friend Overloads Function CompileAndVerifyFieldMarshal(<StringSyntax(LanguageNames.VisualBasic)> source As XElement,
                                                            expectedBlobs As Dictionary(Of String, Byte()),
                                                            Optional getExpectedBlob As Func(Of String, PEAssembly, Byte()) = Nothing,
                                                            Optional expectedSignatures As SignatureDescription() = Nothing,
@@ -424,7 +423,7 @@ End Namespace
                                             isField)
     End Function
 
-    Friend Overloads Function CompileAndVerifyFieldMarshal(source As XElement,
+    Friend Overloads Function CompileAndVerifyFieldMarshal(<StringSyntax(LanguageNames.VisualBasic)> source As XElement,
                                                            getExpectedBlob As Func(Of String, PEAssembly, Byte()),
                                                            Optional expectedSignatures As SignatureDescription() = Nothing,
                                                            Optional isField As Boolean = True) As CompilationVerifier
@@ -434,7 +433,7 @@ End Namespace
                                 expectedSignatures:=expectedSignatures)
     End Function
 
-    Public Shared Function CreateSubmission(code As String,
+    Public Shared Function CreateSubmission(<StringSyntax(LanguageNames.VisualBasic)> code As String,
                                             Optional references As IEnumerable(Of MetadataReference) = Nothing,
                                             Optional options As VisualBasicCompilationOptions = Nothing,
                                             Optional parseOptions As VisualBasicParseOptions = Nothing,
@@ -471,7 +470,7 @@ End Namespace
         Return XElement.Parse(PdbValidation.GetPdbXml(compilation, qualifiedMethodName:=methodName))
     End Function
 
-    Public Shared Shadows Function GetPdbXml(source As XElement, Optional options As VisualBasicCompilationOptions = Nothing, Optional methodName As String = "") As XElement
+    Public Shared Shadows Function GetPdbXml(<StringSyntax(LanguageNames.VisualBasic)> source As XElement, Optional options As VisualBasicCompilationOptions = Nothing, Optional methodName As String = "") As XElement
         Dim compilation = CreateCompilationWithMscorlib40(source, options:=options)
         compilation.VerifyDiagnostics()
         Return GetPdbXml(compilation, methodName)
@@ -809,7 +808,7 @@ End Namespace
     End Function
 
     Friend Shared Function GetOperationTreeForTest(Of TSyntaxNode As SyntaxNode)(
-        source As String,
+        <StringSyntax(LanguageNames.VisualBasic)> source As String,
         Optional compilationOptions As VisualBasicCompilationOptions = Nothing,
         Optional parseOptions As VisualBasicParseOptions = Nothing,
         Optional which As Integer = 0,
@@ -845,7 +844,7 @@ End Namespace
     End Sub
 
     Friend Shared Sub VerifyOperationTreeForTest(Of TSyntaxNode As SyntaxNode)(
-        source As String,
+        <StringSyntax(LanguageNames.VisualBasic)> source As String,
         expectedOperationTree As String,
         Optional compilationOptions As VisualBasicCompilationOptions = Nothing,
         Optional parseOptions As VisualBasicParseOptions = Nothing,
@@ -861,7 +860,7 @@ End Namespace
     End Sub
 
     Friend Shared Sub VerifyNoOperationTreeForTest(Of TSyntaxNode As SyntaxNode)(
-        source As String,
+        <StringSyntax(LanguageNames.VisualBasic)> source As String,
         Optional compilationOptions As VisualBasicCompilationOptions = Nothing,
         Optional parseOptions As VisualBasicParseOptions = Nothing,
         Optional which As Integer = 0,
@@ -882,7 +881,7 @@ End Namespace
     End Sub
 
     Friend Shared Sub VerifyOperationTreeAndDiagnosticsForTest(Of TSyntaxNode As SyntaxNode)(
-        source As String,
+        <StringSyntax(LanguageNames.VisualBasic)> source As String,
         expectedOperationTree As String,
         expectedDiagnostics As String,
         Optional compilationOptions As VisualBasicCompilationOptions = Nothing,
@@ -903,7 +902,7 @@ End Namespace
     End Sub
 
     Friend Shared Sub VerifyFlowGraphAndDiagnosticsForTest(Of TSyntaxNode As SyntaxNode)(
-        testSrc As String,
+        <StringSyntax(LanguageNames.VisualBasic)> testSrc As String,
         expectedFlowGraph As String,
         expectedDiagnostics As String,
         Optional compilationOptions As VisualBasicCompilationOptions = Nothing,

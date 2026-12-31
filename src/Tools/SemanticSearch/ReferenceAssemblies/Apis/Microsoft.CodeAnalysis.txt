@@ -1386,6 +1386,7 @@ Microsoft.CodeAnalysis.IPointerTypeSymbol.get_PointedAtType
 Microsoft.CodeAnalysis.IPreprocessingSymbol
 Microsoft.CodeAnalysis.IPropertySymbol
 Microsoft.CodeAnalysis.IPropertySymbol.ReduceExtensionMember(Microsoft.CodeAnalysis.ITypeSymbol)
+Microsoft.CodeAnalysis.IPropertySymbol.get_AssociatedSymbol
 Microsoft.CodeAnalysis.IPropertySymbol.get_ExplicitInterfaceImplementations
 Microsoft.CodeAnalysis.IPropertySymbol.get_GetMethod
 Microsoft.CodeAnalysis.IPropertySymbol.get_IsIndexer
@@ -2397,7 +2398,9 @@ Microsoft.CodeAnalysis.Operations.LoopKind.While
 Microsoft.CodeAnalysis.Operations.LoopKind.value__
 Microsoft.CodeAnalysis.Operations.OperationExtensions
 Microsoft.CodeAnalysis.Operations.OperationExtensions.Descendants(Microsoft.CodeAnalysis.IOperation)
+Microsoft.CodeAnalysis.Operations.OperationExtensions.Descendants(Microsoft.CodeAnalysis.IOperation,System.Func{Microsoft.CodeAnalysis.IOperation,System.Boolean})
 Microsoft.CodeAnalysis.Operations.OperationExtensions.DescendantsAndSelf(Microsoft.CodeAnalysis.IOperation)
+Microsoft.CodeAnalysis.Operations.OperationExtensions.DescendantsAndSelf(Microsoft.CodeAnalysis.IOperation,System.Func{Microsoft.CodeAnalysis.IOperation,System.Boolean})
 Microsoft.CodeAnalysis.Operations.OperationExtensions.GetArgumentName(Microsoft.CodeAnalysis.Operations.IDynamicIndexerAccessOperation,System.Int32)
 Microsoft.CodeAnalysis.Operations.OperationExtensions.GetArgumentName(Microsoft.CodeAnalysis.Operations.IDynamicInvocationOperation,System.Int32)
 Microsoft.CodeAnalysis.Operations.OperationExtensions.GetArgumentName(Microsoft.CodeAnalysis.Operations.IDynamicObjectCreationOperation,System.Int32)
@@ -2833,6 +2836,7 @@ Microsoft.CodeAnalysis.SemanticModel.GetDiagnostics(System.Nullable{Microsoft.Co
 Microsoft.CodeAnalysis.SemanticModel.GetEnclosingSymbol(System.Int32,System.Threading.CancellationToken)
 Microsoft.CodeAnalysis.SemanticModel.GetEnclosingSymbolCore(System.Int32,System.Threading.CancellationToken)
 Microsoft.CodeAnalysis.SemanticModel.GetImportScopes(System.Int32,System.Threading.CancellationToken)
+Microsoft.CodeAnalysis.SemanticModel.GetIterationType(System.Int32,Microsoft.CodeAnalysis.ITypeSymbol,System.Threading.CancellationToken)
 Microsoft.CodeAnalysis.SemanticModel.GetMemberGroupCore(Microsoft.CodeAnalysis.SyntaxNode,System.Threading.CancellationToken)
 Microsoft.CodeAnalysis.SemanticModel.GetMethodBodyDiagnostics(System.Nullable{Microsoft.CodeAnalysis.Text.TextSpan},System.Threading.CancellationToken)
 Microsoft.CodeAnalysis.SemanticModel.GetNullableContext(System.Int32)
@@ -4056,6 +4060,7 @@ Microsoft.CodeAnalysis.WellKnownDiagnosticTags.CustomObsolete
 Microsoft.CodeAnalysis.WellKnownDiagnosticTags.CustomSeverityConfigurable
 Microsoft.CodeAnalysis.WellKnownDiagnosticTags.EditAndContinue
 Microsoft.CodeAnalysis.WellKnownDiagnosticTags.NotConfigurable
+Microsoft.CodeAnalysis.WellKnownDiagnosticTags.RequiresUnconditionalSuppressMessageAttribute
 Microsoft.CodeAnalysis.WellKnownDiagnosticTags.Telemetry
 Microsoft.CodeAnalysis.WellKnownDiagnosticTags.Unnecessary
 Microsoft.CodeAnalysis.WellKnownGeneratorInputs

@@ -22,9 +22,6 @@ internal sealed class TestErrorReportingService : IErrorReportingService
 
     public Action<string> OnError { get; set; } = message => Assert.Fail(message);
 
-    public string HostDisplayName
-        => "Test Host";
-
     public void ShowDetailedErrorInfo(Exception exception)
         => OnError(exception.Message);
 

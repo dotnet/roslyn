@@ -8,6 +8,7 @@ using System.Text.Json;
 using Microsoft.Build.Execution;
 using Microsoft.Build.Framework;
 using Moq;
+using Roslyn.Utilities;
 using Xunit;
 
 namespace Microsoft.NET.ProjectData.Tasks.Tests;
@@ -54,7 +55,7 @@ public class TaskExecutionTests
 		{
 			BuildEngine = engine,
 			OutputPath = unwritablePath,
-			SliceGlob = Path.Combine(Path.GetTempPath(), "lscache-tests-no-such-glob", "**", "*.slice"),
+			SliceGlob = Path.Combine(TempPathUtilities.GetTempPath(), "lscache-tests-no-such-glob", "**", "*.slice"),
 		};
 
 		// No slices match the glob, so ``Merge`` returns 0 and ``DeleteOutputPathIfNotProjectFolder``
@@ -91,7 +92,7 @@ public class TaskExecutionTests
 			? @"Z:\nonexistent-drive\out.lscache"
 			: "/nonexistent-root-XYZZY/out.lscache";
 
-		string fakeProject = Path.Combine(Path.GetTempPath(), "lscache-tests", Guid.NewGuid().ToString("N"), "App.csproj");
+		string fakeProject = Path.Combine(TempPathUtilities.GetTempPath(), "lscache-tests", Guid.NewGuid().ToString("N"), "App.csproj");
 		var task = new WriteProjectDataSliceTask
 		{
 			BuildEngine = engine,
@@ -112,6 +113,288 @@ public class TaskExecutionTests
 		{
 			Assert.DoesNotContain("failed to write", message.Message, StringComparison.OrdinalIgnoreCase);
 		}
+	}
+
+	[Fact]
+	public void WriteTask_LogsOutputPathAndException_OnRuntimeIOFailure()
+	{
+		string root = Path.Combine(TempPathUtilities.GetTempPath(), Guid.NewGuid().ToString("N"));
+		string outputPath = Path.Combine(root, "test.lscache");
+		Directory.CreateDirectory(outputPath);
+		try
+		{
+			var engine = new BuildEngineStub();
+			var task = new WriteProjectDataSliceTask
+			{
+				BuildEngine = engine,
+				ProjectFilePath = Path.Combine(root, "App.csproj"),
+				OutputPath = outputPath,
+				CommandLineArguments = ["/noconfig"],
+			};
+
+			Assert.True(task.Execute());
+			Assert.False(task.Succeeded);
+			string message = Assert.Single(engine.Warnings).Message!;
+			Assert.Contains(outputPath, message);
+			Assert.Contains(task.ProjectFilePath, message);
+			Assert.Contains(
+				OperatingSystem.IsWindows() ? nameof(UnauthorizedAccessException) : nameof(IOException),
+				message);
+			Assert.Contains(nameof(ProjectDataWriter), message);
+		}
+		finally
+		{
+			Directory.Delete(root, recursive: true);
+		}
+	}
+
+	[Fact]
+	public void MergeTask_LogsOutputPathAndException_OnRuntimeIOFailure()
+	{
+		string root = Path.Combine(TempPathUtilities.GetTempPath(), Guid.NewGuid().ToString("N"));
+		string outputPath = Path.Combine(root, "test.lscache");
+		string slicePath = Path.Combine(root, "obj", "Debug", "net8.0", "App.csproj.slice");
+		Directory.CreateDirectory(outputPath);
+		Directory.CreateDirectory(Path.GetDirectoryName(slicePath)!);
+		File.WriteAllText(
+			slicePath,
+			"""
+			[project]
+			project=App.csproj
+			language=C#
+
+			[sliceDimensions]
+			TargetFramework=net8.0
+
+			[commandLineArguments]
+			/noconfig
+			""");
+		try
+		{
+			var engine = new BuildEngineStub();
+			var task = new MergeProjectDataSlicesTask
+			{
+				BuildEngine = engine,
+				ProjectFilePath = Path.Combine(root, "App.csproj"),
+				OutputPath = outputPath,
+				SliceGlob = Path.Combine(root, "obj", "**", "App.csproj.slice"),
+				TargetFrameworks = "net8.0",
+			};
+
+			Assert.True(task.Execute());
+			Assert.False(task.Succeeded);
+			Assert.True(task.FoundSlices);
+			string message = Assert.Single(engine.Warnings).Message!;
+			Assert.Contains(outputPath, message);
+			Assert.Contains(task.ProjectFilePath, message);
+			Assert.Contains(
+				OperatingSystem.IsWindows() ? nameof(UnauthorizedAccessException) : nameof(IOException),
+				message);
+			Assert.Contains(nameof(ProjectDataWriter), message);
+		}
+		finally
+		{
+			Directory.Delete(root, recursive: true);
+		}
+	}
+
+	[Fact]
+	public void AllTasksAreMarkedAsMultiThreadable()
+	{
+		Type[] taskTypes =
+		[
+			typeof(WriteProjectDataSliceTask),
+			typeof(MergeProjectDataSlicesTask),
+			typeof(WriteUnsupportedProjectDataMarkerTask),
+			typeof(ValidateProjectDataPackagesTask),
+			typeof(WriteProjectDataBuildReceiptTask),
+			typeof(GetProjectDataBuildProjectIdTask),
+			typeof(GetProjectDataCachePathTask),
+		];
+
+		foreach (Type taskType in taskTypes)
+		{
+			Assert.True(typeof(IMultiThreadableTask).IsAssignableFrom(taskType), taskType.FullName);
+			Assert.NotNull(taskType.GetCustomAttribute<MSBuildMultiThreadableTaskAttribute>());
+		}
+	}
+
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	public void WriteTask_UsesProjectRelativeStagingOrFallsBackWhenMalformed(bool malformed)
+	{
+		string root = CreateTempRoot();
+		try
+		{
+			string projectDirectory = Path.Combine(root, "project");
+			Directory.CreateDirectory(projectDirectory);
+			string intermediateOutputPath = Path.Combine("obj", "Debug", "net10.0");
+			TaskEnvironment taskEnvironment = TaskEnvironment.CreateWithProjectDirectoryAndEnvironment(
+				projectDirectory,
+				new Dictionary<string, string>());
+			var task = new WriteProjectDataSliceTask
+			{
+				BuildEngine = new BuildEngineStub(),
+				TaskEnvironment = taskEnvironment,
+				ProjectFilePath = "App.csproj",
+				OutputPath = Path.Combine(projectDirectory, "out", "App.csproj.slice"),
+				IntermediateOutputPath = malformed ? "bad\0dir" : intermediateOutputPath,
+				CommandLineArguments = ["/noconfig"],
+			};
+
+			Assert.True(task.Execute());
+			Assert.True(task.Succeeded);
+			Assert.Equal(Path.GetFullPath(task.OutputPath), task.ResolvedOutputPath);
+			Assert.True(File.Exists(task.ResolvedOutputPath));
+			Assert.Equal(!malformed, Directory.Exists(Path.Combine(projectDirectory, intermediateOutputPath)));
+		}
+		finally
+		{
+			DeleteTempRoot(root);
+		}
+	}
+
+	[Theory]
+	[InlineData("")]
+	[InlineData("bad\0dir")]
+	public void MergeTask_ResolvesRelativeSliceInputsEvenWithMalformedStaging(string intermediateOutputPath)
+	{
+		string root = CreateTempRoot();
+		try
+		{
+			string projectDirectory = Path.Combine(root, "project");
+			Directory.CreateDirectory(projectDirectory);
+			string relativeSlicePath = Path.Combine("obj", "Debug", "App.csproj.slice");
+			WriteSlice(Path.Combine(projectDirectory, relativeSlicePath), "MergedAssembly", "net10.0");
+			TaskEnvironment taskEnvironment = TaskEnvironment.CreateWithProjectDirectoryAndEnvironment(
+				projectDirectory,
+				new Dictionary<string, string>());
+			var task = new MergeProjectDataSlicesTask
+			{
+				BuildEngine = new BuildEngineStub(),
+				TaskEnvironment = taskEnvironment,
+				ProjectFilePath = "App.csproj",
+				OutputPath = Path.Combine("obj", "App.csproj.lscache"),
+				IntermediateOutputPath = intermediateOutputPath,
+				SliceFiles = [new Microsoft.Build.Utilities.TaskItem(relativeSlicePath)],
+				SliceGlob = Path.Combine("obj", "**", "*.slice"),
+				TargetFrameworks = "net10.0",
+			};
+
+			Assert.True(task.Execute());
+			Assert.True(task.Succeeded);
+			Assert.True(task.FoundSlices);
+			Assert.True(File.Exists(Path.Combine(projectDirectory, "obj", "App.csproj.lscache")));
+		}
+		finally
+		{
+			DeleteTempRoot(root);
+		}
+	}
+
+	[Fact]
+	public void CachePathTask_UsesTaskEnvironmentVariables()
+	{
+		string root = CreateTempRoot();
+		try
+		{
+			string projectDirectory = Path.Combine(root, "project");
+			string cacheDirectory = Path.Combine(root, "task-cache");
+			Directory.CreateDirectory(projectDirectory);
+			TaskEnvironment taskEnvironment = TaskEnvironment.CreateWithProjectDirectoryAndEnvironment(
+				projectDirectory,
+				new Dictionary<string, string>
+				{
+					["DOTNET_PROJECTDATA_CACHE_DIR"] = cacheDirectory,
+				});
+			var engine = new BuildEngineStub();
+			var task = new GetProjectDataCachePathTask
+			{
+				BuildEngine = engine,
+				TaskEnvironment = taskEnvironment,
+				ProjectFilePath = "App.csproj",
+			};
+
+			Assert.True(task.Execute());
+			Assert.Empty(engine.Warnings);
+			Assert.StartsWith(cacheDirectory + Path.DirectorySeparatorChar, task.CachePath, StringComparison.OrdinalIgnoreCase);
+			Assert.StartsWith(cacheDirectory + Path.DirectorySeparatorChar, task.UnsupportedMarkerPath, StringComparison.OrdinalIgnoreCase);
+		}
+		finally
+		{
+			DeleteTempRoot(root);
+		}
+	}
+
+	[Theory]
+	[InlineData("project-cache")]
+	[InlineData("./project-cache")]
+	public void CachePathTask_IgnoresRelativeCacheDirectoryOverrideWithOneWarning(string relativeCacheDirectory)
+	{
+		string root = CreateTempRoot();
+		try
+		{
+			string projectDirectory = Path.Combine(root, "project");
+			Directory.CreateDirectory(projectDirectory);
+			Dictionary<string, string> environment = GetProcessEnvironment();
+			environment.Remove("DOTNET_PROJECTDATA_CACHE_DIR");
+			string expectedCachePath = UserFolderCachePath.Compute(
+				Path.Combine(projectDirectory, "App.csproj"),
+				new ProjectDataEnvironment(name => environment.TryGetValue(name, out string? value) ? value : null));
+			environment["DOTNET_PROJECTDATA_CACHE_DIR"] = relativeCacheDirectory;
+			var engine = new BuildEngineStub();
+			var task = new GetProjectDataCachePathTask
+			{
+				BuildEngine = engine,
+				TaskEnvironment = TaskEnvironment.CreateWithProjectDirectoryAndEnvironment(projectDirectory, environment),
+				ProjectFilePath = "App.csproj",
+			};
+
+			Assert.True(task.Execute());
+			Assert.Equal(expectedCachePath, task.CachePath);
+			Assert.DoesNotContain(projectDirectory, task.CachePath, StringComparison.OrdinalIgnoreCase);
+			BuildWarningEventArgs warning = Assert.Single(engine.Warnings);
+			Assert.Contains("DOTNET_PROJECTDATA_CACHE_DIR", warning.Message);
+			Assert.Contains("not a fully qualified path", warning.Message);
+		}
+		finally
+		{
+			DeleteTempRoot(root);
+		}
+	}
+
+	private static Dictionary<string, string> GetProcessEnvironment()
+	{
+		Dictionary<string, string> environment = new(StringComparer.OrdinalIgnoreCase);
+		foreach (System.Collections.DictionaryEntry entry in Environment.GetEnvironmentVariables())
+		{
+			environment[(string)entry.Key] = (string?)entry.Value ?? string.Empty;
+		}
+
+		return environment;
+	}
+
+	[Fact]
+	public void ProjectDataEnvironment_DoesNotUseProcessHomeWhenTaskHomeIsMissing()
+	{
+		if (!OperatingSystem.IsWindows())
+		{
+			ProjectDataEnvironment environment = new(_ => null);
+
+			Assert.Empty(environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
+		}
+	}
+
+	[Fact]
+	public void ProjectDataDonorWriteOptions_UsesInjectedEnvironment()
+	{
+		ProjectDataEnvironment environment = new(
+			name => name == ProjectDataDonorConfiguration.EnabledEnvironmentVariableName ? "false" : null);
+
+		ProjectDataDonorWriteOptions options = new(environment);
+
+		Assert.False(options.Enabled);
 	}
 
 	[Fact]
@@ -442,10 +725,12 @@ public class TaskExecutionTests
 		{
 			string receiptDirectory = Path.Combine(tempRoot, "phase-evidence");
 			string attemptId = "attempt-1";
+			using StringWriter diagnosticWriter = new();
 			Mock<IEventSource> eventSource = new(MockBehavior.Loose);
 			ProjectDataBuildCompletionLogger logger = new()
 			{
-				Parameters = $"{Convert.ToBase64String(Encoding.UTF8.GetBytes(receiptDirectory))};{attemptId}",
+				Parameters = $"{Convert.ToBase64String(Encoding.UTF8.GetBytes(receiptDirectory))};{attemptId};true",
+				DiagnosticWriter = diagnosticWriter,
 			};
 			logger.Initialize(eventSource.Object);
 			eventSource.Raise(
@@ -486,6 +771,13 @@ public class TaskExecutionTests
 			Assert.Contains(manifest.Submissions, submission => submission.SubmissionId == 1 && submission.Phase == "Restore" && submission.MSBuildIsRestoring);
 			Assert.Contains(manifest.Submissions, submission => submission.SubmissionId == 2 && submission.Phase == "ProjectDataBuild" && !submission.MSBuildIsRestoring);
 			Assert.Equal("Restore", Assert.Single(manifest.Diagnostics).Phase);
+			Assert.True(ProjectDataBuildDiagnosticProtocol.TryDecode(
+				diagnosticWriter.ToString().Trim(),
+				attemptId,
+				out ProjectDataBuildDiagnosticRecord observedWarning));
+			Assert.Equal("Warning", observedWarning.Severity);
+			Assert.Equal("Restore", observedWarning.Phase);
+			Assert.Equal("NU1900", observedWarning.Code);
 		}
 		finally
 		{
@@ -494,7 +786,7 @@ public class TaskExecutionTests
 	}
 
 	[Fact]
-	public void ProjectDataBuildCompletionLogger_ClassifiesNonNuGetErrorsFromFoldedBuildAsProjectDataBuild()
+	public void ProjectDataBuildCompletionLogger_ClassifiesCodeEmptyTargetAssemblyErrorFromFoldedBuildAsProjectDataBuild()
 	{
 		string tempRoot = CreateTempRoot();
 		try
@@ -519,15 +811,15 @@ public class TaskExecutionTests
 				source => source.AnyEventRaised += null,
 				new BuildErrorEventArgs(
 					subcategory: string.Empty,
-					code: "NETSDK1022",
-					file: @"C:\repo\App.csproj",
-					lineNumber: 0,
-					columnNumber: 0,
+					code: string.Empty,
+					file: @"/home/.nuget/packages/benchmarkdotnet.annotations/0.16.0-preview.1/buildTransitive/netstandard2.0/BenchmarkDotNet.Weaver.Common.targets",
+					lineNumber: 32,
+					columnNumber: 5,
 					endLineNumber: 0,
 					endColumnNumber: 0,
-					message: "Duplicate Compile items were included.",
+					message: "TargetAssembly does not exist: /repo/artifacts/obj/App/Debug/net10.0/App.dll",
 					helpKeyword: string.Empty,
-					senderName: "Microsoft.NET.Sdk")
+					senderName: "BenchmarkDotNet.Weaver")
 				{
 					ProjectFile = @"C:\repo\App.csproj",
 				});
@@ -538,8 +830,9 @@ public class TaskExecutionTests
 			Assert.True(ProjectDataBuildAttemptManifest.TryRead(receiptDirectory, attemptId, out ProjectDataBuildAttemptManifest manifest));
 			Assert.Equal("ProjectDataBuild", Assert.Single(manifest.Submissions).Phase);
 			ProjectDataBuildDiagnosticRecord diagnostic = Assert.Single(manifest.Diagnostics);
-			Assert.Equal("NETSDK1022", diagnostic.Code);
+			Assert.Empty(diagnostic.Code);
 			Assert.Equal("ProjectDataBuild", diagnostic.Phase);
+			Assert.Contains("TargetAssembly does not exist", diagnostic.Message, StringComparison.Ordinal);
 		}
 		finally
 		{
@@ -1165,6 +1458,45 @@ public class TaskExecutionTests
 	}
 
 	[Fact]
+	public void WriteTask_UsesTaskEnvironmentToDisableDonorIndex()
+	{
+		string root = CreateTempRoot();
+		try
+		{
+			string workspaceRoot = Path.Combine(root, "worktree");
+			string projectFile = Path.Combine(workspaceRoot, "src", "App", "App.csproj");
+			string indexPath = Path.Combine(root, "index", "lscache-donor-index.json");
+			TaskEnvironment taskEnvironment = TaskEnvironment.CreateWithProjectDirectoryAndEnvironment(
+				workspaceRoot,
+				new Dictionary<string, string>
+				{
+					[ProjectDataDonorConfiguration.EnabledEnvironmentVariableName] = "false",
+				});
+			var task = new WriteProjectDataSliceTask
+			{
+				BuildEngine = new BuildEngineStub(),
+				TaskEnvironment = taskEnvironment,
+				ProjectFilePath = projectFile,
+				OutputPath = projectFile + ".lscache",
+				DonorCacheIndexPath = indexPath,
+				DonorCacheWorkspaceRoot = workspaceRoot,
+				WriteHeader = true,
+				IsPrimary = true,
+				LastDtbSucceeded = true,
+				CommandLineArguments = ["/noconfig"],
+			};
+
+			Assert.True(task.Execute());
+			Assert.True(task.Succeeded);
+			Assert.False(File.Exists(indexPath));
+		}
+		finally
+		{
+			DeleteTempRoot(root);
+		}
+	}
+
+	[Fact]
 	public void WriteTask_DoesNotRecordDonorIndex_ForNonPrimaryHeaderWrites()
 	{
 		string tempRoot = CreateTempRoot();
@@ -1241,6 +1573,105 @@ public class TaskExecutionTests
 	}
 
 	[Fact]
+	public void WriteTask_NormalizesRelativeDonorIndexEntryAgainstTaskEnvironment()
+	{
+		string tempRoot = CreateTempRoot();
+		try
+		{
+			string workspaceRoot = Path.Combine(tempRoot, "worktree");
+			string projectDirectory = Path.Combine(workspaceRoot, "src", "App");
+			string projectFile = Path.Combine(projectDirectory, "App.csproj");
+			string indexPath = Path.Combine(tempRoot, "index", "lscache-donor-index.json");
+			Directory.CreateDirectory(projectDirectory);
+			Directory.CreateDirectory(Path.GetDirectoryName(indexPath)!);
+			File.WriteAllText(
+				indexPath,
+				"""{"version":2,"entries":[{"path":"sibling-donor"}]}""");
+
+			TaskEnvironment taskEnvironment = TaskEnvironment.CreateWithProjectDirectoryAndEnvironment(
+				projectDirectory,
+				new Dictionary<string, string>());
+			WriteProjectDataSliceTask task = new()
+			{
+				BuildEngine = new BuildEngineStub(),
+				TaskEnvironment = taskEnvironment,
+				ProjectFilePath = projectFile,
+				OutputPath = projectFile + ".lscache",
+				DonorCacheIndexPath = indexPath,
+				DonorCacheWorkspaceRoot = workspaceRoot,
+				WriteHeader = true,
+				IsPrimary = true,
+				LastDtbSucceeded = true,
+				CommandLineArguments = ["/noconfig"],
+			};
+
+			Assert.True(task.Execute());
+			Assert.True(task.Succeeded);
+			using JsonDocument index = JsonDocument.Parse(File.ReadAllText(indexPath));
+			string[] paths = index.RootElement.GetProperty("entries")
+				.EnumerateArray()
+				.Select(static entry => entry.GetProperty("path").GetString()!)
+				.ToArray();
+			Assert.Contains(Path.GetFullPath(Path.Combine(projectDirectory, "sibling-donor")), paths);
+			Assert.Contains(Path.GetFullPath(workspaceRoot), paths);
+		}
+		finally
+		{
+			DeleteTempRoot(tempRoot);
+		}
+	}
+
+	[Fact]
+	public void MergeTask_NormalizesRelativeDonorIndexEntryAgainstTaskEnvironment()
+	{
+		string tempRoot = CreateTempRoot();
+		try
+		{
+			string workspaceRoot = Path.Combine(tempRoot, "worktree");
+			string projectDirectory = Path.Combine(workspaceRoot, "src", "App");
+			string projectFile = Path.Combine(projectDirectory, "App.csproj");
+			string outputPath = projectFile + ".lscache";
+			string slicePath = Path.Combine(workspaceRoot, "obj", "Debug", "App.csproj.slice");
+			string indexPath = Path.Combine(tempRoot, "index", "lscache-donor-index.json");
+			Directory.CreateDirectory(projectDirectory);
+			Directory.CreateDirectory(Path.GetDirectoryName(indexPath)!);
+			WriteSlice(slicePath, "MergedAssembly", "net10.0");
+			File.WriteAllText(
+				indexPath,
+				"""{"version":2,"entries":[{"path":"sibling-donor"}]}""");
+
+			TaskEnvironment taskEnvironment = TaskEnvironment.CreateWithProjectDirectoryAndEnvironment(
+				projectDirectory,
+				new Dictionary<string, string>());
+			MergeProjectDataSlicesTask task = new()
+			{
+				BuildEngine = new BuildEngineStub(),
+				TaskEnvironment = taskEnvironment,
+				ProjectFilePath = projectFile,
+				OutputPath = outputPath,
+				SliceFiles = [new Microsoft.Build.Utilities.TaskItem(slicePath)],
+				DonorCacheIndexPath = indexPath,
+				DonorCacheWorkspaceRoot = workspaceRoot,
+				TargetFrameworks = "net10.0",
+			};
+
+			Assert.True(task.Execute());
+			Assert.True(task.Succeeded);
+			using JsonDocument index = JsonDocument.Parse(File.ReadAllText(indexPath));
+			string[] paths = index.RootElement.GetProperty("entries")
+				.EnumerateArray()
+				.Select(static entry => entry.GetProperty("path").GetString()!)
+				.ToArray();
+			Assert.Contains(Path.GetFullPath(Path.Combine(projectDirectory, "sibling-donor")), paths);
+			Assert.Contains(Path.GetFullPath(workspaceRoot), paths);
+		}
+		finally
+		{
+			DeleteTempRoot(tempRoot);
+		}
+	}
+
+	[Fact]
 	public void MergeTask_DoesNotRecordDonorIndex_WhenNoSlicesAreMerged()
 	{
 		string tempRoot = CreateTempRoot();
@@ -1268,6 +1699,74 @@ public class TaskExecutionTests
 			Assert.True(result);
 			Assert.False(task.Succeeded);
 			Assert.False(File.Exists(indexPath), $"No-slice merge must not update donor index {indexPath}.");
+		}
+		finally
+		{
+			DeleteTempRoot(tempRoot);
+		}
+	}
+
+	[Fact]
+	public void MergeTask_DoesNotWarn_WhenNoSlicesAndStaleOutputDirectoryDoesNotExist()
+	{
+		string tempRoot = CreateTempRoot();
+		try
+		{
+			string projectFile = Path.Combine(tempRoot, "src", "Package", "Package.csproj");
+			string outputPath = Path.Combine(tempRoot, "user-cache", "missing", "Package.csproj.lscache");
+			string missingSlicePath = Path.Combine(tempRoot, "obj", "Debug", "net472", "Package.csproj.slice");
+			var engine = new BuildEngineStub();
+			var task = new MergeProjectDataSlicesTask
+			{
+				BuildEngine = engine,
+				ProjectFilePath = projectFile,
+				OutputPath = outputPath,
+				SliceFiles = [new Microsoft.Build.Utilities.TaskItem(missingSlicePath)],
+				TargetFrameworks = "net472;netstandard2.0",
+			};
+
+			Assert.True(task.Execute());
+			Assert.False(task.FoundSlices);
+			Assert.Empty(engine.Warnings);
+			Assert.Contains(engine.Messages, message =>
+				message.Importance == MessageImportance.Low &&
+				message.Message!.Contains("no slices were produced", StringComparison.Ordinal) &&
+				message.Message.Contains(projectFile, StringComparison.Ordinal));
+			Assert.Contains(engine.Messages, message =>
+				message.Importance == MessageImportance.Low &&
+				message.Message!.Contains("no stale output to delete", StringComparison.Ordinal) &&
+				message.Message.Contains(outputPath, StringComparison.Ordinal));
+		}
+		finally
+		{
+			DeleteTempRoot(tempRoot);
+		}
+	}
+
+	[Fact]
+	public void SliceTask_DoesNotWarn_WhenStaleOutputDirectoryDoesNotExist()
+	{
+		string tempRoot = CreateTempRoot();
+		try
+		{
+			string outputPath = Path.Combine(tempRoot, "obj", "missing", "App.csproj.slice");
+			var engine = new BuildEngineStub();
+			var task = new WriteProjectDataSliceTask
+			{
+				BuildEngine = engine,
+				ProjectFilePath = Path.Combine(tempRoot, "App.csproj"),
+				OutputPath = outputPath,
+				CoreCompileForced = true,
+				CommandLineArguments = [],
+			};
+
+			Assert.True(task.Execute());
+			Assert.False(task.Succeeded);
+			Assert.Empty(engine.Warnings);
+			Assert.Contains(engine.Messages, message =>
+				message.Importance == MessageImportance.Low &&
+				message.Message!.Contains("no stale output to delete", StringComparison.Ordinal) &&
+				message.Message.Contains(outputPath, StringComparison.Ordinal));
 		}
 		finally
 		{
@@ -1361,8 +1860,10 @@ public class TaskExecutionTests
 		}
 	}
 
-	[Fact]
-	public void ValidatePackagesTask_RejectsStaleRequestedVersion()
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	public void ValidatePackagesTask_RejectsStaleRequestedVersion(bool centralPackageTransitivePinningEnabled)
 	{
 		string tempRoot = CreateTempRoot();
 		try
@@ -1395,6 +1896,8 @@ public class TaskExecutionTests
 				ProjectFilePath = "App.csproj",
 				AssetsFile = assetsFile,
 				TargetFramework = "net8.0",
+				ManagePackageVersionsCentrally = false,
+				CentralPackageTransitivePinningEnabled = centralPackageTransitivePinningEnabled,
 				PackageReferences = [CreateItem("Test.Package", ("Version", "12.0.3"))],
 				ResolvedPackages = [CreateItem("Test.Package/13.0.1", ("Name", "Test.Package"), ("Version", "13.0.1"), ("Path", packagePath))],
 			};
@@ -1486,7 +1989,7 @@ public class TaskExecutionTests
 	public void ValidatePackagesTask_RejectsMissingDeclaredPackageAndResolvedFolder()
 	{
 		var engine = new BuildEngineStub();
-		string missingPath = Path.Combine(Path.GetTempPath(), "projectdata-missing-package-" + Guid.NewGuid().ToString("N"));
+		string missingPath = Path.Combine(TempPathUtilities.GetTempPath(), "projectdata-missing-package-" + Guid.NewGuid().ToString("N"));
 		var task = new ValidateProjectDataPackagesTask
 		{
 			BuildEngine = engine,
@@ -1924,6 +2427,7 @@ public class TaskExecutionTests
 				AssetsFile = assetsFile,
 				TargetFramework = "netstandard2.0",
 				TargetFrameworkMoniker = ".NETStandard,Version=v2.0",
+				ManagePackageVersionsCentrally = true,
 				CentralPackageTransitivePinningEnabled = true,
 			};
 
@@ -1974,6 +2478,7 @@ public class TaskExecutionTests
 				AssetsFile = assetsFile,
 				TargetFramework = "netstandard2.0",
 				TargetFrameworkMoniker = ".NETStandard,Version=v2.0",
+				ManagePackageVersionsCentrally = true,
 				CentralPackageTransitivePinningEnabled = true,
 			};
 
@@ -1981,6 +2486,45 @@ public class TaskExecutionTests
 			BuildErrorEventArgs error = Assert.Single(engine.Errors);
 			Assert.Contains($"restore graph '{assetsFile}' could not be read", error.Message);
 			Assert.Contains("resolved target graph for target framework 'netstandard2.0' must be a JSON object", error.Message);
+		}
+		finally
+		{
+			DeleteTempRoot(tempRoot);
+		}
+	}
+
+	[Theory]
+	[InlineData("true", true)]
+	[InlineData("false", true)]
+	[InlineData("true", false)]
+	[InlineData("false", false)]
+	[InlineData("\"true\"", true)]
+	public void ValidatePackagesTask_IgnoresCentralTransitivePinningWhenCentralManagementIsDisabled(
+		string restoredPinningMode,
+		bool currentPinningEnabled)
+	{
+		string tempRoot = CreateTempRoot();
+		try
+		{
+			string assetsFile = WriteCentralTransitiveAssetsFile(
+				tempRoot,
+				centralTransitiveRequests: string.Empty,
+				restoredPinningMode: restoredPinningMode);
+			var engine = new BuildEngineStub();
+			var task = new ValidateProjectDataPackagesTask
+			{
+				BuildEngine = engine,
+				ProjectFilePath = "App.csproj",
+				AssetsFile = assetsFile,
+				TargetFramework = "netstandard2.0",
+				TargetFrameworkMoniker = ".NETStandard,Version=v2.0",
+				ManagePackageVersionsCentrally = false,
+				CentralPackageTransitivePinningEnabled = currentPinningEnabled,
+				PackageVersions = [CreateItem("Pinned.Package", ("Version", "5.0.0"))],
+			};
+
+			Assert.True(task.Execute());
+			Assert.Empty(engine.Errors);
 		}
 		finally
 		{
@@ -2120,7 +2664,7 @@ public class TaskExecutionTests
 
 	private static string CreatePackageDirectory()
 	{
-		string path = Path.Combine(Path.GetTempPath(), "projectdata-package-validation-" + Guid.NewGuid().ToString("N"));
+		string path = Path.Combine(TempPathUtilities.GetTempPath(), "projectdata-package-validation-" + Guid.NewGuid().ToString("N"));
 		Directory.CreateDirectory(path);
 		return path;
 	}
@@ -2148,7 +2692,7 @@ public class TaskExecutionTests
 
 	private static string CreateTempRoot()
 	{
-		string path = Path.Combine(Path.GetTempPath(), "projectdata-task-donor-tests-" + Guid.NewGuid().ToString("N"));
+		string path = Path.Combine(TempPathUtilities.GetTempPath(), "projectdata-task-donor-tests-" + Guid.NewGuid().ToString("N"));
 		Directory.CreateDirectory(path);
 		return path;
 	}

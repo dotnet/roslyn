@@ -14,7 +14,6 @@ using Microsoft.CodeAnalysis.Editor.UnitTests.Diagnostics.NamingStyles;
 using Microsoft.CodeAnalysis.Test.Utilities;
 using Roslyn.Test.Utilities;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace Microsoft.CodeAnalysis.Editor.CSharp.UnitTests.GenerateConstructor;
 
@@ -4699,6 +4698,51 @@ unsafe class C
                 }
             }
             """, new(parseOptions: TestOptions.Regular));
+
+    [ConditionalTheory(typeof(WindowsOnly), Reason = "https://github.com/dotnet/roslyn/issues/83159")]
+    [WorkItem("https://github.com/dotnet/roslyn/issues/82157")]
+    [InlineData("=> 0;")]
+    [InlineData("{ get { return 0; } }")]
+    public Task TestWithExistingReadOnlyPropertyInReferencedProject(string propertyBody)
+        => TestAsync(
+            $$"""
+            <Workspace>
+                <Project Language="C#" Name="Library" CommonReferences="true">
+                    <Document>
+            public class C
+            {
+                public int Value {{propertyBody}}
+            }</Document>
+                </Project>
+                <Project Language="C#" CommonReferences="true">
+                    <ProjectReference>Library</ProjectReference>
+                    <Document>
+            class D
+            {
+                void M(int value)
+                {
+                    new [|C|](value);
+                }
+            }
+                    </Document>
+                </Project>
+            </Workspace>
+            """,
+            $$"""
+
+            public class C
+            {
+                private int value;
+
+                public C(int value)
+                {
+                    this.value = value;
+                }
+
+                public int Value {{propertyBody}}
+            }
+            """,
+            new(parseOptions: TestOptions.Regular));
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/38822")]
     public Task TestMissingInLambdaWithCallToExistingConstructor()

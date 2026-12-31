@@ -386,5 +386,15 @@ internal sealed partial class RemoteWorkspace : Workspace
                 assetProvider, solutionChecksum, updatePrimaryBranch, async _ => false, cancellationToken).ConfigureAwait(false);
             return solution;
         }
+
+        public async ValueTask<int> GetInFlightCountAsync(Checksum solutionChecksum, CancellationToken cancellationToken)
+        {
+            using (await _remoteWorkspace._gate.DisposableWaitAsync(cancellationToken).ConfigureAwait(false))
+            {
+                return _remoteWorkspace._solutionChecksumToSolution.TryGetValue(solutionChecksum, out var solution)
+                    ? solution.InFlightCount
+                    : 0;
+            }
+        }
     }
 }

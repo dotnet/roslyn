@@ -12,8 +12,8 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Razor;
 using Microsoft.CodeAnalysis.Razor.Logging;
 using Microsoft.VisualStudio.Threading;
+using Roslyn.Utilities;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace Microsoft.VisualStudio.Razor.IntegrationTests;
 
@@ -36,7 +36,7 @@ public abstract class AbstractRazorEditorTest(ITestOutputHelper testOutput) : Ab
 
     protected string ProjectFilePath => _projectFilePath.AssumeNotNull();
 
-    public override async Task InitializeAsync()
+    public override async ValueTask InitializeAsync()
     {
         await base.InitializeAsync();
 
@@ -124,10 +124,10 @@ public abstract class AbstractRazorEditorTest(ITestOutputHelper testOutput) : Ab
 
     private static string CreateTemporaryPath()
     {
-        return Path.Combine(Path.GetTempPath(), "razor-test", Path.GetRandomFileName());
+        return Path.Combine(TempPathUtilities.GetTempPath(), "razor-test", Path.GetRandomFileName());
     }
 
-    public override async Task DisposeAsync()
+    public override async ValueTask DisposeAsync()
     {
         _testLogger!.LogInformation($"#### Razor integration test dispose.");
 

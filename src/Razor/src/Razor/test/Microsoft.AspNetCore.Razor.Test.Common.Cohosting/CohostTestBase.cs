@@ -22,12 +22,12 @@ using Microsoft.CodeAnalysis.Razor.Remote;
 using Microsoft.CodeAnalysis.Razor.Workspaces.Settings;
 using Microsoft.CodeAnalysis.Remote.Razor;
 using Microsoft.CodeAnalysis.Remote.Razor.Logging;
+using Microsoft.CodeAnalysis.Test.Utilities;
 using Microsoft.CodeAnalysis.Text;
 using Microsoft.VisualStudio.Composition;
 using Roslyn.LanguageServer.Protocol;
 using Roslyn.Test.Utilities;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace Microsoft.VisualStudio.Razor.LanguageClient.Cohost;
 
@@ -62,7 +62,7 @@ public abstract class CohostTestBase(ITestOutputHelper testOutputHelper) : Tooli
     /// </summary>
     private protected ExportProvider OOPExportProvider => _exportProvider.AssumeNotNull();
 
-    protected override async Task InitializeAsync()
+    public override async ValueTask InitializeAsync()
     {
         await base.InitializeAsync();
 
@@ -95,8 +95,8 @@ public abstract class CohostTestBase(ITestOutputHelper testOutputHelper) : Tooli
         // Force initialization and creation of the remote workspace. It will be filled in later.
         var traceSource = new TraceSource("Cohost test remote initialization");
         traceSource.Listeners.Add(new XunitTraceListener(TestOutputHelper));
-        await RemoteWorkspaceProvider.TestAccessor.InitializeRemoteExportProviderBuilderAsync(Path.GetTempPath(), traceSource, DisposalToken);
-        _ = RemoteWorkspaceProvider.Instance.GetWorkspace();
+        await RemoteWorkspaceProvider.TestAccessor.InitializeWorkspaceManagerAsync(TempRoot.Root, traceSource, DisposalToken);
+        _ = await RemoteWorkspaceProvider.Instance.GetWorkspaceAsync(DisposalToken);
 
         _localWorkspace = CreateLocalWorkspace();
 
@@ -112,11 +112,10 @@ public abstract class CohostTestBase(ITestOutputHelper testOutputHelper) : Tooli
         remoteClientManager.Update(_clientSettingsManager.AssumeNotNull().GetClientSettings());
     }
 
-    protected override Task DisposeAsync()
+    public override async ValueTask DisposeAsync()
     {
         _clientSettingsManager?.ClientSettingsChanged -= ClientSettingsManager_ClientSettingsChanged;
-
-        return base.DisposeAsync();
+        await base.DisposeAsync();
     }
 
     private AdhocWorkspace CreateLocalWorkspace()

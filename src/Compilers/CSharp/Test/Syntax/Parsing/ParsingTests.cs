@@ -5,6 +5,7 @@
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Text;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -13,7 +14,6 @@ using Microsoft.CodeAnalysis.PooledObjects;
 using Microsoft.CodeAnalysis.Test.Utilities;
 using Roslyn.Test.Utilities;
 using Xunit;
-using Xunit.Abstractions;
 using Xunit.Sdk;
 
 namespace Microsoft.CodeAnalysis.CSharp.UnitTests
@@ -44,7 +44,7 @@ namespace Microsoft.CodeAnalysis.CSharp.UnitTests
                 if (hasNext)
                 {
                     DumpAndCleanup();
-                    Assert.False(hasNext, $"Test contains unconsumed syntax left over from UsingNode()\r\n{(this._output as TestOutputHelper)?.Output}");
+                    Assert.False(hasNext, $"Test contains unconsumed syntax left over from UsingNode()\r\n{_output.Output}");
                 }
             }
         }
@@ -56,56 +56,56 @@ namespace Microsoft.CodeAnalysis.CSharp.UnitTests
             return false;
         }
 
-        public static void ParseAndValidate(string text, params DiagnosticDescription[] expectedErrors)
+        public static void ParseAndValidate([StringSyntax(LanguageNames.CSharp)] string text, params DiagnosticDescription[] expectedErrors)
         {
             var parsedTree = ParseWithRoundTripCheck(text);
             var actualErrors = parsedTree.GetDiagnostics();
             actualErrors.Verify(expectedErrors);
         }
 
-        public static void ParseAndValidate(string text, CSharpParseOptions options, params DiagnosticDescription[] expectedErrors)
+        public static void ParseAndValidate([StringSyntax(LanguageNames.CSharp)] string text, CSharpParseOptions options, params DiagnosticDescription[] expectedErrors)
         {
             var parsedTree = ParseWithRoundTripCheck(text, options: options);
             var actualErrors = parsedTree.GetDiagnostics();
             actualErrors.Verify(expectedErrors);
         }
 
-        public static void ParseAndValidateFirst(string text, DiagnosticDescription expectedFirstError)
+        public static void ParseAndValidateFirst([StringSyntax(LanguageNames.CSharp)] string text, DiagnosticDescription expectedFirstError)
         {
             var parsedTree = ParseWithRoundTripCheck(text);
             var actualErrors = parsedTree.GetDiagnostics();
             actualErrors.Take(1).Verify(expectedFirstError);
         }
 
-        protected virtual SyntaxTree ParseTree(string text, CSharpParseOptions? options) => SyntaxFactory.ParseSyntaxTree(text, options);
+        protected virtual SyntaxTree ParseTree([StringSyntax(LanguageNames.CSharp)] string text, CSharpParseOptions? options) => SyntaxFactory.ParseSyntaxTree(text, options);
 
-        public CompilationUnitSyntax ParseFile(string text, CSharpParseOptions? parseOptions = null) =>
+        public CompilationUnitSyntax ParseFile([StringSyntax(LanguageNames.CSharp)] string text, CSharpParseOptions? parseOptions = null) =>
             SyntaxFactory.ParseCompilationUnit(text, options: parseOptions);
 
         internal CompilationUnitSyntax ParseFileExperimental(string text, MessageID feature) =>
             ParseFile(text, parseOptions: TestOptions.Regular.WithExperimental(feature));
 
-        protected virtual CSharpSyntaxNode ParseNode(string text, CSharpParseOptions? options) =>
+        protected virtual CSharpSyntaxNode ParseNode([StringSyntax(LanguageNames.CSharp)] string text, CSharpParseOptions? options) =>
             ParseTree(text, options).GetCompilationUnitRoot();
 
-        internal void UsingStatement(string text, params DiagnosticDescription[] expectedErrors)
+        internal void UsingStatement([StringSyntax(LanguageNames.CSharp)] string text, params DiagnosticDescription[] expectedErrors)
         {
             UsingStatement(text, options: null, expectedErrors);
         }
 
-        internal void UsingStatement(string text, ParseOptions? options, params DiagnosticDescription[] expectedErrors)
+        internal void UsingStatement([StringSyntax(LanguageNames.CSharp)] string text, ParseOptions? options, params DiagnosticDescription[] expectedErrors)
         {
             var node = SyntaxFactory.ParseStatement(text, options: options);
             Validate(text, node, expectedErrors);
             UsingNode(node);
         }
 
-        internal void UsingDeclaration(string text, ParseOptions? options, params DiagnosticDescription[] expectedErrors)
+        internal void UsingDeclaration([StringSyntax(LanguageNames.CSharp)] string text, ParseOptions? options, params DiagnosticDescription[] expectedErrors)
         {
             UsingDeclaration(text, offset: 0, options, consumeFullText: true, expectedErrors: expectedErrors);
         }
 
-        internal void UsingDeclaration(string text, int offset = 0, ParseOptions? options = null, bool consumeFullText = true, params DiagnosticDescription[] expectedErrors)
+        internal void UsingDeclaration([StringSyntax(LanguageNames.CSharp)] string text, int offset = 0, ParseOptions? options = null, bool consumeFullText = true, params DiagnosticDescription[] expectedErrors)
         {
             var node = SyntaxFactory.ParseMemberDeclaration(text, offset, options, consumeFullText);
             Debug.Assert(node is object);
@@ -120,18 +120,18 @@ namespace Microsoft.CodeAnalysis.CSharp.UnitTests
             UsingNode(node);
         }
 
-        internal void UsingExpression(string text, ParseOptions? options, params DiagnosticDescription[] expectedErrors)
+        internal void UsingExpression([StringSyntax(LanguageNames.CSharp)] string text, ParseOptions? options, params DiagnosticDescription[] expectedErrors)
         {
             UsingNode(text, SyntaxFactory.ParseExpression(text, options: options), expectedErrors);
         }
 
-        protected void UsingNode(string text, CSharpSyntaxNode node, params DiagnosticDescription[] expectedErrors)
+        protected void UsingNode([StringSyntax(LanguageNames.CSharp)] string text, CSharpSyntaxNode node, params DiagnosticDescription[] expectedErrors)
         {
             Validate(text, node, expectedErrors);
             UsingNode(node);
         }
 
-        protected void Validate(string text, CSharpSyntaxNode node, params DiagnosticDescription[] expectedErrors)
+        protected void Validate([StringSyntax(LanguageNames.CSharp)] string text, CSharpSyntaxNode node, params DiagnosticDescription[] expectedErrors)
         {
             // we validate the text roundtrips
             Assert.Equal(text, node.ToFullString());
@@ -139,17 +139,17 @@ namespace Microsoft.CodeAnalysis.CSharp.UnitTests
             actualErrors.Verify(expectedErrors);
         }
 
-        internal void UsingExpression(string text, params DiagnosticDescription[] expectedErrors)
+        internal void UsingExpression([StringSyntax(LanguageNames.CSharp)] string text, params DiagnosticDescription[] expectedErrors)
         {
             UsingExpression(text, options: null, expectedErrors);
         }
 
-        protected SyntaxTree UsingTree(string text, params DiagnosticDescription[] expectedErrors)
+        protected SyntaxTree UsingTree([StringSyntax(LanguageNames.CSharp)] string text, params DiagnosticDescription[] expectedErrors)
         {
             return UsingTree(text, options: null, expectedErrors);
         }
 
-        protected SyntaxTree UsingTree(string text, CSharpParseOptions? options, params DiagnosticDescription[] expectedErrors)
+        protected SyntaxTree UsingTree([StringSyntax(LanguageNames.CSharp)] string text, CSharpParseOptions? options, params DiagnosticDescription[] expectedErrors)
         {
             return UsingTree(ParseTree(text, options), expectedErrors);
         }
@@ -169,14 +169,14 @@ namespace Microsoft.CodeAnalysis.CSharp.UnitTests
         /// <summary>
         /// Parses given string and initializes a depth-first preorder enumerator.
         /// </summary>
-        protected CSharpSyntaxNode UsingNode(string text)
+        protected CSharpSyntaxNode UsingNode([StringSyntax(LanguageNames.CSharp)] string text)
         {
             var root = ParseNode(text, options: null);
             UsingNode(root);
             return root;
         }
 
-        protected CSharpSyntaxNode UsingNode(string text, CSharpParseOptions options, params DiagnosticDescription[] expectedErrors)
+        protected CSharpSyntaxNode UsingNode([StringSyntax(LanguageNames.CSharp)] string text, CSharpParseOptions options, params DiagnosticDescription[] expectedErrors)
         {
             var node = ParseNode(text, options);
             UsingNode(text, node, expectedErrors);
@@ -463,7 +463,7 @@ namespace Microsoft.CodeAnalysis.CSharp.UnitTests
             }
         }
 
-        protected static void ParseIncompleteSyntax(string text)
+        protected static void ParseIncompleteSyntax([StringSyntax(LanguageNames.CSharp)] string text)
         {
             var tokens = getLexedTokens(text);
 

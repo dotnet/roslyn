@@ -8,6 +8,7 @@ using System;
 using System.Collections.Concurrent;
 using System.IO;
 using System.Runtime.CompilerServices;
+using Roslyn.Utilities;
 
 namespace Microsoft.CodeAnalysis.Test.Utilities
 {
@@ -19,11 +20,10 @@ namespace Microsoft.CodeAnalysis.Test.Utilities
 
         static TempRoot()
         {
-            var tempDirectory = new DirectoryInfo(Path.GetTempPath());
+            var tempDirectory = new DirectoryInfo(TempPathUtilities.GetTempPath());
 
 #if NET
-            // When running on MacOS, `Path.GetTempPath()` will return "/var/folders/..." which is a symlink to "/private/var/folders/...". This
-            // can cause issues when watching files under the temp directory, as the FileSystemWatcher will report changes using the real path.
+            // If the temp path is a symlink, it can cause issues when watching files under the temp directory, as the FileSystemWatcher will report changes using the real path.
             // So, we need to adjust this path by walking up the temp path until we find a directory that is a link and resolve it.
 
             if (tempDirectory.LinkTarget != null)

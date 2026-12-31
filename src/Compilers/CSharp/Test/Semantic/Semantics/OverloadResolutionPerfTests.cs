@@ -192,6 +192,125 @@ namespace Microsoft.CodeAnalysis.CSharp.UnitTests
             comp.VerifyDiagnostics(diagnostics);
         }
 
+        [Fact]
+        public void ExtensionMethodsWithInferredReceiverAndLambda()
+        {
+            const int n = 101;
+            var pooledBuilder = PooledObjects.PooledStringBuilder.GetInstance();
+            var builder = pooledBuilder.Builder;
+            builder.AppendLine("using System;");
+            builder.AppendLine("class C { static void M() { object o = new object(); o.F(1, x => 1); } }");
+
+            for (int i = 0; i < n; i++)
+            {
+                builder.AppendLine($"class C{i} {{ }}");
+                builder.AppendLine($"static class E{i} {{ internal static void F<T>(this T[] receiver, T value, Func<C{i}, int> selector) {{ }} }}");
+            }
+
+            var comp = CreateCompilation(pooledBuilder.ToStringAndFree());
+
+            // Verify we are not getting the following diagnostic:
+            // (2,63): info CS9236: Compiling requires binding the lambda expression at least 100 times. Consider declaring the lambda expression with explicit parameter types, or if the containing method call is generic, consider using explicit type arguments.
+            // class C { static void M() { object o = new object(); o.F(1, x => 1); } }
+            // Diagnostic(ErrorCode.INF_TooManyBoundLambdas, "=>").WithArguments("100").WithLocation(2, 63)
+
+            comp.VerifyDiagnostics(
+                // (2,54): error CS1929: 'object' does not contain a definition for 'F' and the best extension method overload 'E0.F<int>(int[], int, Func<C0, int>)' requires a receiver of type 'int[]'
+                // class C { static void M() { object o = new object(); o.F(1, x => 1); } }
+                Diagnostic(ErrorCode.ERR_BadInstanceArgType, "o").WithArguments("object", "F", "E0.F<int>(int[], int, System.Func<C0, int>)", "int[]").WithLocation(2, 54)
+                );
+        }
+
+        [Theory]
+        [InlineData("(x => 1, 0)", "(System.Func<C{0}, int>, int)")]
+        [InlineData("b ? x => 1 : null", "System.Func<C{0}, int>")]
+        [InlineData("b switch { true => x => 1, false => null }", "System.Func<C{0}, int>")]
+        [InlineData("[x => 1]", "System.Func<C{0}, int>[]")]
+        public void ExtensionMethodsWithInferredReceiverAndNestedLambda(string argument, string parameterType)
+        {
+            const int n = 101;
+            var pooledBuilder = PooledObjects.PooledStringBuilder.GetInstance();
+            var builder = pooledBuilder.Builder;
+            builder.AppendLine($"class C {{ static void M(object o, bool b) {{ o.F(1, {argument}); }} }}");
+
+            for (int i = 0; i < n; i++)
+            {
+                builder.AppendLine($"class C{i} {{ }}");
+                builder.AppendLine($"static class E{i} {{ internal static void F<T>(this T[] receiver, T value, {string.Format(parameterType, i)} selector) {{ }} }}");
+            }
+
+            var comp = CreateCompilation(pooledBuilder.ToStringAndFree());
+
+            // Verify we are not getting the following diagnostic:
+            // (1,55): info CS9236: Compiling requires binding the lambda expression at least 100 times. Consider declaring the lambda expression with explicit parameter types, or if the containing method call is generic, consider using explicit type arguments.
+            // class C { static void M(object o, bool b) { o.F(1, (x => 1, 0)); } }
+            // Diagnostic(ErrorCode.INF_TooManyBoundLambdas, "=>").WithArguments("100").WithLocation(1, 55)
+
+            comp.VerifyDiagnostics(
+                // (1,45): error CS1929: 'object' does not contain a definition for 'F' and the best extension method overload 'E0.F<int>(int[], int, (Func<C0, int>, int))' requires a receiver of type 'int[]'
+                // class C { static void M(object o, bool b) { o.F(1, (x => 1, 0)); } }
+                Diagnostic(ErrorCode.ERR_BadInstanceArgType, "o").WithArguments("object", "F", $"E0.F<int>(int[], int, {string.Format(parameterType, 0)})", "int[]").WithLocation(1, 45)
+                );
+        }
+
+        [Fact]
+        [WorkItem("https://github.com/dotnet/roslyn/issues/86684")]
+        public void ExtensionMethodsNotGenericReceiverAndLambda()
+        {
+            const int n = 100;
+            var pooledBuilder = PooledObjects.PooledStringBuilder.GetInstance();
+            var builder = pooledBuilder.Builder;
+            builder.Append(@"
+#nullable disable
+
+using System;
+using System.Linq;
+using System.Linq.Expressions;
+using System.Threading;
+using System.Threading.Tasks;
+");
+            builder.Append(@"
+static class Test
+{
+    static object A() => M0.Query((q, ct) =>
+        Task.FromResult(q.Where(s => s.Id > 0).GroupBy(s => s.Id).Select(g => g.Count()).ToList()));
+}
+");
+
+            for (int i = 0; i < n; i++)
+            {
+                builder.Append($$$"""
+public sealed class M{{{i}}} { }
+public sealed class M{{{i}}}Read { public int Id { get; set; } }
+
+public static class M{{{i}}}Access
+{
+    extension(M{{{i}}})
+    {
+        public static IQueryable<TResult> Select<TResult>(Expression<Func<M{{{i}}}Read, TResult>> selector) => throw null;
+        public static Task<T> Query<T>(Func<IQueryable<M{{{i}}}Read>, CancellationToken, Task<T>> query, CancellationToken ct = default) => throw null;
+    }
+}
+""");
+            }
+
+            var comp = CreateCompilation(pooledBuilder.ToStringAndFree());
+
+            // Verify we are not getting the following diagnostics:
+            // (13,35): info CS9236: Compiling requires binding the lambda expression at least 400 times. Consider declaring the lambda expression with explicit parameter types, or if the containing method call is generic, consider using explicit type arguments.
+            //         Task.FromResult(q.Where(s => s.Id > 0).GroupBy(s => s.Id).Select(g => g.Count()).ToList()));
+            //Diagnostic(ErrorCode.INF_TooManyBoundLambdas, "=>").WithArguments("400").WithLocation(13, 35),
+            // (13,58): info CS9236: Compiling requires binding the lambda expression at least 300 times. Consider declaring the lambda expression with explicit parameter types, or if the containing method call is generic, consider using explicit type arguments.
+            //         Task.FromResult(q.Where(s => s.Id > 0).GroupBy(s => s.Id).Select(g => g.Count()).ToList()));
+            //Diagnostic(ErrorCode.INF_TooManyBoundLambdas, "=>").WithArguments("300").WithLocation(13, 58),
+
+            comp.VerifyDiagnostics(
+                // (13,76): info CS9236: Compiling requires binding the lambda expression at least 100 times. Consider declaring the lambda expression with explicit parameter types, or if the containing method call is generic, consider using explicit type arguments.
+                //         Task.FromResult(q.Where(s => s.Id > 0).GroupBy(s => s.Id).Select(g => g.Count()).ToList()));
+                Diagnostic(ErrorCode.INF_TooManyBoundLambdas, "=>").WithArguments("100").WithLocation(13, 76)
+                );
+        }
+
         [Fact, WorkItem(29360, "https://github.com/dotnet/roslyn/pull/29360")]
         public void RaceConditionOnImproperlyCapturedAnalyzedArguments()
         {
@@ -715,6 +834,49 @@ class Program
             var comp = CreateCompilation(source);
             comp.TestOnlyCompilationData = new NullableWalker.NullableAnalysisData(maxRecursionDepth: nestingLevel / 2);
             comp.VerifyDiagnostics();
+        }
+
+        [WorkItem("https://github.com/dotnet/roslyn/issues/86276")]
+        [ConditionalFact(typeof(IsRelease))]
+        public void NullableAnalysisNestedExpressionsInLambda()
+        {
+            const int nestingLevel = 50;
+
+            var source = $$"""
+                #nullable enable
+                class C
+                {
+                    static int F(int i) => i;
+                    static void Main()
+                    {
+                        System.Func<int> f = () => {{string.Concat(Enumerable.Repeat("F(", nestingLevel))}}0{{new string(')', nestingLevel)}};
+                    }
+                }
+                """;
+            var comp = CreateCompilation(source);
+            comp.TestOnlyCompilationData = new NullableWalker.NullableAnalysisData(maxRecursionDepth: nestingLevel / 2);
+            comp.VerifyDiagnostics(
+                // (7,36): error CS8078: An expression is too long or complex to compile
+                //         System.Func<int> f = () => F(F(F(F(F(F(F(F(F(F(F(F(F(F(F(F(F(F(F(F(F(F(F(F(F(F(F(F(F(F(F(F(F(F(F(F(F(F(F(F(F(F(F(F(F(F(F(F(F(F(0))))))))))))))))))))))))))))))))))))))))))))))))));
+                Diagnostic(ErrorCode.ERR_InsufficientStack, "F").WithLocation(7, 36));
+
+            // The stack guard cancels the analysis of the lambda body. The variables of the lambda must be returned
+            // to their pools only once, otherwise the nullable analysis of unrelated compilations shares them.
+            var source2 = """
+                #nullable enable
+                class D
+                {
+                    void M(string s)
+                    {
+                        System.Func<int> f = () => s.Length;
+                        System.Func<int> g = () => f() + s.Length;
+                    }
+                }
+                """;
+            for (int i = 0; i < 3; i++)
+            {
+                CreateCompilation(source2).VerifyEmitDiagnostics();
+            }
         }
 
         [ConditionalFact(typeof(NoIOperationValidation), typeof(IsRelease))]

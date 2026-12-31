@@ -2515,6 +2515,73 @@ public sealed class SemanticQuickInfoSourceTests : AbstractSemanticQuickInfoSour
             """,
             MainDescription($"void C.Method() (+ 1 {FeaturesResources.overload})"));
 
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86345")]
+    public Task Method_StaticAccessIgnoresInstanceOverload()
+        => TestInClassAsync(
+            """
+            static void Method() { }
+
+            void Method(int i) { }
+
+            void Test()
+            {
+                C.Met$$hod();
+            }
+            """,
+            MainDescription("void C.Method()"));
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86345")]
+    public Task Method_InstanceAccessIgnoresStaticOverload()
+        => TestInClassAsync(
+            """
+            static void Method() { }
+
+            void Method(int i) { }
+
+            void Test()
+            {
+                this.Met$$hod(1);
+            }
+            """,
+            MainDescription("void C.Method(int i)"));
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86345")]
+    public Task Method_UnqualifiedInStaticContextIgnoresInstanceOverload()
+        => TestInClassAsync(
+            """
+            static void Method() { }
+
+            void Method(int i) { }
+
+            static void Test()
+            {
+                Met$$hod();
+            }
+            """,
+            MainDescription("void C.Method()"));
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/86345")]
+    public Task Method_ColorColorKeepsBothOverloads()
+        => TestAsync(
+            """
+            class Color
+            {
+                public static void Method() { }
+                public void Method(int i) { }
+            }
+
+            class C
+            {
+                Color Color;
+
+                void Test()
+                {
+                    Color.Met$$hod();
+                }
+            }
+            """,
+            MainDescription($"void Color.Method() (+ 1 {FeaturesResources.overload})"));
+
     [Fact]
     public Task Method_MoreOverloads()
         => TestInClassAsync(
@@ -7862,9 +7929,9 @@ Documentation("This example shows how to specify the GenericClass<T> cref.",
             """,
             MainDescription($"void Test.Foo<T>()"),
             Documentation("A generic method T."),
-            item => Assert.Equal(
-                item.Sections.First(section => section.Kind == QuickInfoSectionKinds.DocumentationComments).TaggedParts.Select(p => p.Tag).ToArray(),
-                ["Text", "Space", "TypeParameter", "Text"]));
+            item => AssertEx.Equal(
+                ["Text", "Space", "TypeParameter", "Text"],
+                item.Sections.First(section => section.Kind == QuickInfoSectionKinds.DocumentationComments).TaggedParts.Select(p => p.Tag).ToArray()));
 
     [Fact]
     public Task TestInheritdocCycle1()
