@@ -355,7 +355,36 @@ public sealed class ConvertSwitchStatementToExpressionTests
             """);
 
     [Fact]
-    public Task TestAssignment()
+    public async Task TestAssignment()
+    {
+        var code = """
+            class Program
+            {
+                void M(int i)
+                {
+                    int j;
+                    switch (i)
+                    {
+                        case 1:
+                            j = 4;
+                            break;
+                        case 2:
+                            j = 5;
+                            break;
+                        case 3:
+                            j = 6;
+                            break;
+                    }
+                    throw null;
+                }
+            }
+            """;
+
+        await VerifyCS.VerifyCodeFixAsync(code, code);
+    }
+
+    [Fact]
+    public Task TestAssignment_WithDefault()
         => VerifyCS.VerifyCodeFixAsync(
             """
             class Program
@@ -452,7 +481,36 @@ public sealed class ConvertSwitchStatementToExpressionTests
     }
 
     [Fact]
-    public Task TestAssignment_Compound()
+    public async Task TestAssignment_Compound()
+    {
+        var code = """
+            class Program
+            {
+                void M(int i)
+                {
+                    int j = 0;
+                    switch (i)
+                    {
+                        case 1:
+                            j += 4;
+                            break;
+                        case 2:
+                            j += 5;
+                            break;
+                        case 3:
+                            j += 6;
+                            break;
+                    }
+                    throw null;
+                }
+            }
+            """;
+
+        await VerifyCS.VerifyCodeFixAsync(code, code);
+    }
+
+    [Fact]
+    public Task TestAssignment_Compound_WithDefault()
         => VerifyCS.VerifyCodeFixAsync(
             """
             class Program
@@ -495,7 +553,37 @@ public sealed class ConvertSwitchStatementToExpressionTests
             """);
 
     [Fact]
-    public Task TestAssignment_UseBeforeAssignment()
+    public async Task TestAssignment_UseBeforeAssignment()
+    {
+        var code = """
+            class Program
+            {
+                void M(int i)
+                {
+                    int j = 123;
+                    M(i);
+                    switch (i)
+                    {
+                        case 1:
+                            j = 4;
+                            break;
+                        case 2:
+                            j = 5;
+                            break;
+                        case 3:
+                            j = 6;
+                            break;
+                    }
+                    throw null;
+                }
+            }
+            """;
+
+        await VerifyCS.VerifyCodeFixAsync(code, code);
+    }
+
+    [Fact]
+    public Task TestAssignment_UseBeforeAssignment_WithDefault()
         => VerifyCS.VerifyCodeFixAsync(
             """
             class Program
@@ -562,6 +650,38 @@ public sealed class ConvertSwitchStatementToExpressionTests
                             j = 8;
                             k = 9;
                             break;
+                    }
+                    throw null;
+                }
+            }
+            """;
+
+        await VerifyCS.VerifyCodeFixAsync(code, code);
+    }
+
+    [Fact]
+    public async Task TestMissingOnMultiAssignment_WithDefault()
+    {
+        var code = """
+            class Program
+            {
+                void M(int i)
+                {
+                    int j, k;
+                    switch (i)
+                    {
+                        case 1:
+                            j = 4;
+                            k = 5;
+                            break;
+                        case 2:
+                            j = 6;
+                            k = 7;
+                            break;
+                        case 3:
+                            j = 8;
+                            k = 9;
+                            break;
                         default:
                             throw null;
                     }
@@ -574,6 +694,30 @@ public sealed class ConvertSwitchStatementToExpressionTests
 
     [Fact]
     public async Task TestMissingOnMultiCaseSection()
+    {
+        var code = """
+            class Program
+            {
+                void M(int i)
+                {
+                    int j;
+                    switch (i)
+                    {
+                        case 1:
+                        case 2:
+                            j = 4;
+                            break;
+                    }
+                    throw null;
+                }
+            }
+            """;
+
+        await VerifyCS.VerifyCodeFixAsync(code, code);
+    }
+
+    [Fact]
+    public async Task TestMissingOnMultiCaseSection_WithDefault()
     {
         var code = """
             class Program
@@ -613,6 +757,30 @@ public sealed class ConvertSwitchStatementToExpressionTests
                         case 2 when true:
                             j = 4;
                             break;
+                    }
+                    throw null;
+                }
+            }
+            """,
+            LanguageVersion = CSharp9,
+        }.RunAsync();
+
+    [Fact]
+    public Task TestMissingOnMultiCaseSectionWithWhenClause_WithDefault_CSharp9()
+        => new VerifyCS.Test
+        {
+            TestCode = """
+            class Program
+            {
+                void M(int i)
+                {
+                    int j;
+                    switch (i)
+                    {
+                        case 1:
+                        case 2 when true:
+                            j = 4;
+                            break;
                         default:
                             throw null;
                     }
@@ -624,6 +792,30 @@ public sealed class ConvertSwitchStatementToExpressionTests
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/42368")]
     public Task TestOnMultiCaseSection_CSharp9()
+        => new VerifyCS.Test
+        {
+            TestCode = """
+            class Program
+            {
+                void M(int i)
+                {
+                    int j;
+                    switch (i)
+                    {
+                        case 1:
+                        case 2:
+                            j = 4;
+                            break;
+                    }
+                    throw null;
+                }
+            }
+            """,
+            LanguageVersion = CSharp9,
+        }.RunAsync();
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/42368")]
+    public Task TestOnMultiCaseSection_WithDefault_CSharp9()
         => new VerifyCS.Test
         {
             TestCode = """
@@ -662,6 +854,38 @@ public sealed class ConvertSwitchStatementToExpressionTests
 
     [Fact]
     public async Task TestMissingOnMultiCompoundAssignment()
+    {
+        var code = """
+            class Program
+            {
+                void M(int i)
+                {
+                    int j = 0, k = 0;
+                    switch (i)
+                    {
+                        case 1:
+                            j += 4;
+                            k += 5;
+                            break;
+                        case 2:
+                            j += 6;
+                            k += 7;
+                            break;
+                        case 3:
+                            j += 8;
+                            k += 9;
+                            break;
+                    }
+                    throw null;
+                }
+            }
+            """;
+
+        await VerifyCS.VerifyCodeFixAsync(code, code);
+    }
+
+    [Fact]
+    public async Task TestMissingOnMultiCompoundAssignment_WithDefault()
     {
         var code = """
             class Program
@@ -877,7 +1101,33 @@ public sealed class ConvertSwitchStatementToExpressionTests
     }
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/36995")]
-    public Task TestAddParenthesesAroundBinaryExpression()
+    public async Task TestAddParenthesesAroundBinaryExpression()
+    {
+        var code = """
+            class Program
+            {
+                void M(int i)
+                {
+                    int j = 123;
+                    switch (i % 10)
+                    {
+                        case 1:
+                            j = 4;
+                            break;
+                        case 2:
+                            j = 5;
+                            break;
+                    }
+                    throw null;
+                }
+            }
+            """;
+
+        await VerifyCS.VerifyCodeFixAsync(code, code);
+    }
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/36995")]
+    public Task TestAddParenthesesAroundBinaryExpression_WithDefault()
         => VerifyCS.VerifyCodeFixAsync(
             """
             class Program
@@ -2148,6 +2398,77 @@ public sealed class ConvertSwitchStatementToExpressionTests
 
     [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/44449")]
     public async Task TopLevelStatement_FollowedWithThrow()
+    {
+        var source = """
+            int i = 0;
+            int j;
+            switch (i)
+            {
+                case 1:
+                    j = 4;
+                    break;
+                case 2:
+                    j = 5;
+                    break;
+            }
+            throw null;
+            """;
+        var test = new VerifyCS.Test
+        {
+            TestState = {
+                Sources = { source },
+                OutputKind = OutputKind.ConsoleApplication,
+            },
+            LanguageVersion = LanguageVersion.CSharp9,
+        };
+
+        await test.RunAsync();
+    }
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/44449")]
+    public async Task TopLevelStatement_AssignmentWithDefault()
+    {
+        // We should be rewriting the declaration for 'j' to get 'var j = i switch ...'
+        var source = """
+            int i = 0;
+            int j;
+            [|switch|] (i)
+            {
+                case 1:
+                    j = 4;
+                    break;
+                case 2:
+                    j = 5;
+                    break;
+                default:
+                    throw null;
+            }
+            """;
+        var test = new VerifyCS.Test
+        {
+            TestState = {
+                Sources = { source },
+                OutputKind = OutputKind.ConsoleApplication,
+            },
+            FixedCode = """
+            int i = 0;
+            int j;
+            j = i switch
+            {
+                1 => 4,
+                2 => 5,
+                _ => throw null,
+            };
+
+            """,
+            LanguageVersion = LanguageVersion.CSharp9,
+        };
+
+        await test.RunAsync();
+    }
+
+    [Fact, WorkItem("https://github.com/dotnet/roslyn/issues/44449")]
+    public async Task TopLevelStatement_ReturnFollowedWithThrow()
     {
         var source = """
             int i = 0;
