@@ -442,17 +442,22 @@ namespace Microsoft.CodeAnalysis.CSharp
                     if (isExtension)
                     {
                         // Create a set of arguments for overload resolution including the receiver.
-                        CombineExtensionMethodArguments(left, originalArguments: null, analyzedArguments);
+                        RefKind refKind;
 
                         if (leftType.IsValueType)
                         {
-                            Debug.Assert(analyzedArguments.RefKinds.Count == 0);
-                            analyzedArguments.RefKinds.Add(RefKind.Ref);
-                            analyzedArguments.RefKinds.Add(RefKind.None);
+                            refKind = RefKind.Ref;
                         }
+                        else
+                        {
+                            refKind = RefKind.None;
+                        }
+
+                        analyzedArguments.AddExtensionMethodReceiverArgument(refKind, left);
                     }
 
-                    analyzedArguments.Arguments.Add(right);
+                    analyzedArguments.Add(name: null, RefKind.None, right);
+                    analyzedArguments.Freeze();
                 }
 
                 CompoundUseSiteInfo<AssemblySymbol> useSiteInfo = GetNewCompoundUseSiteInfo(diagnostics);
@@ -473,6 +478,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                 if (overloadResolutionResult.Succeeded)
                 {
                     var method = overloadResolutionResult.ValidResult.Member;
+                    Debug.Assert(method is not null);
 
                     BoundExpression rightConverted = CreateConversion(right, overloadResolutionResult.ValidResult.Result.ConversionForArg(isExtension ? 1 : 0), method.Parameters[0].Type, diagnostics);
 
@@ -3568,14 +3574,21 @@ namespace Microsoft.CodeAnalysis.CSharp
                     if (isExtension)
                     {
                         // Create a set of arguments for overload resolution including the receiver.
-                        CombineExtensionMethodArguments(operand, originalArguments: null, analyzedArguments);
+                        RefKind refKind;
 
                         if (operandType.IsValueType)
                         {
-                            Debug.Assert(analyzedArguments.RefKinds.Count == 0);
-                            analyzedArguments.RefKinds.Add(RefKind.Ref);
+                            refKind = RefKind.Ref;
                         }
+                        else
+                        {
+                            refKind = RefKind.None;
+                        }
+
+                        analyzedArguments.AddExtensionMethodReceiverArgument(refKind, operand);
                     }
+
+                    analyzedArguments.Freeze();
                 }
 
                 CompoundUseSiteInfo<AssemblySymbol> useSiteInfo = GetNewCompoundUseSiteInfo(diagnostics);
@@ -3597,6 +3610,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                 if (overloadResolutionResult.Succeeded)
                 {
                     var method = overloadResolutionResult.ValidResult.Member;
+                    Debug.Assert(method is not null);
 
                     ReportDiagnosticsIfObsolete(diagnostics, method, node, hasBaseReceiver: false);
                     ReportDiagnosticsIfUnsafeMemberAccess(diagnostics, method, node, InUnsafeRegion);

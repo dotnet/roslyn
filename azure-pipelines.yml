@@ -232,6 +232,11 @@ stages:
         displayName: Test Windows CoreClr Debug
         testArguments: --testFramework:core
         helixQueueName: $(HelixWindowsQueueName)
+      # Covers MSBuildWorkspace running in a .NET Core process while loading non-SDK projects, which needs Visual Studio
+      - name: coreclr-msbuildworkspace-debug
+        displayName: Test Windows CoreClr MSBuildWorkspace Debug
+        testArguments: --testFramework:core --include '^Microsoft\.CodeAnalysis\.Workspaces\.MSBuild\.UnitTests$'
+        helixQueueName: $(HelixWindowsVsQueueName)
       - ${{ if ne(variables['Build.Reason'], 'PullRequest') }}:
         - name: coreclr-debug-spanish
           displayName: Test Windows CoreClr Debug Spanish
@@ -300,6 +305,11 @@ stages:
         displayName: Test Windows CoreClr Release
         testArguments: --testFramework:core
         helixQueueName: $(HelixWindowsQueueName)
+      # Covers MSBuildWorkspace running in a .NET Core process while loading non-SDK projects, which needs Visual Studio
+      - name: coreclr-msbuildworkspace-release
+        displayName: Test Windows CoreClr MSBuildWorkspace Release
+        testArguments: --testFramework:core --include '^Microsoft\.CodeAnalysis\.Workspaces\.MSBuild\.UnitTests$'
+        helixQueueName: $(HelixWindowsVsQueueName)
 
   - template: /eng/common/core-templates/job/helix-job-monitor.yml
     parameters:

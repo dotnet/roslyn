@@ -45,6 +45,8 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols
 
         protected override SourcePropertySymbolBase? BoundAttributesSource => null;
 
+        internal override Symbol? AssociatedSymbol => null;
+
         public override IAttributeTargetSymbol AttributesOwner => this;
 
         protected override Location TypeLocation

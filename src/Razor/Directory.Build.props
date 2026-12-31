@@ -93,8 +93,8 @@
     we calculate them
   -->
   <PropertyGroup Condition="'$(DotNetBuildSourceOnly)' == 'true'">
-    <NetVS>$(NetCurrent)</NetVS>
-    <NetVSCode>$(NetCurrent)</NetVSCode>
+    <NetVS>$(RoslynSourceBuildTargetFramework)</NetVS>
+    <NetVSCode>$(RoslynSourceBuildTargetFramework)</NetVSCode>
     <NetVSAndVSCode>$(NetVS);$(NetVSCode)</NetVSAndVSCode>
   </PropertyGroup>
 

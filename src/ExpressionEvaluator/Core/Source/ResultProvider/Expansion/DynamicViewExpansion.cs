@@ -116,7 +116,8 @@ namespace Microsoft.CodeAnalysis.ExpressionEvaluator
                 category: DkmEvaluationResultCategory.Method,
                 flags: DkmEvaluationResultFlags.ReadOnly,
                 editableValue: null,
-                inspectionContext: inspectionContext);
+                inspectionContext: inspectionContext,
+                groupKind: isRootExpression ? DkmEvaluationResultGroupKind.None : null);
         }
     }
 }

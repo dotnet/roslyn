@@ -15219,7 +15219,7 @@ class Enumerator1
             break;
         }
         foreach (ref S r6 in RefStructEnumerable.Create(ref s0)) {
-            r0 = ref r6; // 4
+            r0 = ref r6;
             break;
         }
     }
@@ -15254,10 +15254,7 @@ class ClassEnumerator
                 Diagnostic(ErrorCode.ERR_RefAssignNarrower, "r0 = ref r2").WithArguments("r0", "r2").WithLocation(12, 13),
                 // (24,13): error CS8374: Cannot ref-assign 'r5' to 'r0' because 'r5' has a narrower escape scope than 'r0'.
                 //             r0 = ref r5; // 3
-                Diagnostic(ErrorCode.ERR_RefAssignNarrower, "r0 = ref r5").WithArguments("r0", "r5").WithLocation(24, 13),
-                // (28,22): error CS8352: Cannot use variable 'r6' in this context because it may expose referenced variables outside of their declaration scope
-                //             r0 = ref r6; // 4
-                Diagnostic(ErrorCode.ERR_EscapeVariable, "r6").WithArguments("r6").WithLocation(28, 22));
+                Diagnostic(ErrorCode.ERR_RefAssignNarrower, "r0 = ref r5").WithArguments("r0", "r5").WithLocation(24, 13));
         }
 
         [Theory]
@@ -15523,10 +15520,7 @@ class ClassEnumerator
 }
 ";
             var comp = CreateCompilation(source);
-            comp.VerifyDiagnostics(
-                // (10,22): error CS8352: Cannot use variable 's1' in this context because it may expose referenced variables outside of their declaration scope
-                //                 s0 = s1;
-                Diagnostic(ErrorCode.ERR_EscapeVariable, "s1").WithArguments("s1").WithLocation(10, 22));
+            comp.VerifyDiagnostics();
         }
 
         [Fact]

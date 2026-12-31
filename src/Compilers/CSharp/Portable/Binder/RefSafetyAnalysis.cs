@@ -1355,9 +1355,24 @@ namespace Microsoft.CodeAnalysis.CSharp
         public override BoundNode? VisitForEachStatement(BoundForEachStatement node)
         {
             this.Visit(node.Expression);
-            SafeContext collectionEscape;
+            SafeContext refEscape;
+            SafeContext valEscape;
+            SafeContext enumeratorEscape;
+            var enumeratorInfo = node.EnumeratorInfoOpt;
+            using var _ = new LocalScope(this, ImmutableArray<LocalSymbol>.Empty);
 
-            if (node.EnumeratorInfoOpt is { InlineArraySpanType: not WellKnownType.Unknown and var spanType, InlineArrayUsedAsValue: false })
+            if (enumeratorInfo is { InlineArraySpanType: WellKnownType.Unknown } &&
+                node.Expression is BoundConversion collection &&
+                !collection.HasAnyErrors &&
+                collection.Operand.Type is not ArrayTypeSymbol &&
+                collection.Operand.Type?.SpecialType != SpecialType.System_String)
+            {
+                enumeratorEscape = GetForEachEnumeratorEscape(enumeratorInfo, collection, collection.Operand, enumeratorInfo.GetEnumeratorReceiverIsSubjectToCloning);
+                (refEscape, valEscape) = GetForEachCurrentEscape(
+                    enumeratorInfo, node.Syntax, enumeratorEscape, node.IterationVariables is [{ RefKind: not RefKind.None }]);
+                valEscape = GetForEachConversionEscape(node.ElementPlaceholder, node.ElementConversion, valEscape);
+            }
+            else if (enumeratorInfo is { InlineArraySpanType: not WellKnownType.Unknown, InlineArrayUsedAsValue: false })
             {
                 ImmutableArray<BoundExpression> arguments;
                 ImmutableArray<RefKind> refKinds;
@@ -1365,34 +1380,44 @@ namespace Microsoft.CodeAnalysis.CSharp
                 SignatureOnlyMethodSymbol equivalentSignatureMethod = GetInlineArrayConversionEquivalentSignatureMethod(
                     // Strip identity conversion added by compiler on top of inline array.
                     inlineArray: node.Expression is not BoundConversion { Conversion.IsIdentity: true, ExplicitCastInCode: false, Operand: BoundExpression operand } ? node.Expression : operand,
-                    resultType: node.EnumeratorInfoOpt.GetEnumeratorInfo.Method.ContainingType,
+                    resultType: enumeratorInfo.GetEnumeratorInfo.Method.ContainingType,
                     out arguments, out refKinds);
 
-                collectionEscape = GetInvocationEscapeScope(
+                refEscape = valEscape = enumeratorEscape = GetInvocationEscapeScope(
                     MethodInvocationInfo.FromInlineArrayConversion(equivalentSignatureMethod, arguments, refKinds, node.HasAnyErrors),
                     isRefEscape: false);
             }
             else
             {
-                collectionEscape = GetValEscape(node.Expression);
+                refEscape = valEscape = enumeratorEscape = GetValEscape(node.Expression);
             }
-
-            using var _ = new LocalScope(this, ImmutableArray<LocalSymbol>.Empty);
 
             foreach (var local in node.IterationVariables)
             {
-                AddLocalScopes(local, refEscapeScope: local.RefKind == RefKind.None ? _localScopeDepth : collectionEscape, valEscapeScope: collectionEscape);
+                AddLocalScopes(local, refEscapeScope: local.RefKind == RefKind.None ? _localScopeDepth : refEscape, valEscapeScope: valEscape);
+
+                if (_useUpdatedEscapeRules &&
+                    local.Scope == ScopedKind.ScopedRef &&
+                    local.Type.IsRefLikeOrAllowsRefLikeType() &&
+                    !valEscape.IsConvertibleTo(GetLocalScopes(local).ValEscapeScope))
+                {
+                    Error(
+                        _diagnostics,
+                        _inUnsafeRegion ? ErrorCode.WRN_EscapeVariable : ErrorCode.ERR_EscapeVariable,
+                        local.IdentifierToken,
+                        local);
+                }
             }
 
             var placeholders = ArrayBuilder<(BoundValuePlaceholderBase, SafeContextAndLocation)>.GetInstance();
             if (node.DeconstructionOpt?.TargetPlaceholder is { } targetPlaceholder)
             {
-                placeholders.Add((targetPlaceholder, SafeContextAndLocation.Create(collectionEscape)));
+                placeholders.Add((targetPlaceholder, SafeContextAndLocation.Create(valEscape)));
             }
 
             if (node.EnumeratorInfoOpt is { MoveNextAwaitableInfo: { } awaitableInfo })
             {
-                GetAwaitableInstancePlaceholders(placeholders, awaitableInfo, collectionEscape);
+                GetAwaitableInstancePlaceholders(placeholders, awaitableInfo, enumeratorEscape);
             }
             else
             {
@@ -1412,6 +1437,82 @@ namespace Microsoft.CodeAnalysis.CSharp
             }
 
             return null;
+        }
+
+        private SafeContext GetForEachEnumeratorEscape(ForEachEnumeratorInfo enumeratorInfo, BoundConversion collection, BoundExpression unconvertedCollection, ThreeState receiverIsSubjectToCloning)
+        {
+            MethodSymbol getEnumeratorMethod = enumeratorInfo.GetEnumeratorInfo.Method;
+            ImmutableArray<BoundExpression> arguments = enumeratorInfo.GetEnumeratorInfo.Arguments;
+            BoundExpression? receiver;
+
+            // The collection is wrapped in a conversion to the collection type.
+            // An identity conversion is skipped since conversions are rvalues and would otherwise narrow the ref-safe-context of the collection.
+            BoundExpression convertedCollection = collection.Conversion.IsIdentity ? unconvertedCollection : collection;
+
+            if (getEnumeratorMethod.IsExtensionMethod)
+            {
+                // The first argument is the converted collection, the rest are default arguments.
+                Debug.Assert(!arguments.IsEmpty);
+                for (int i = 1; i < arguments.Length; i++)
+                {
+                    Visit(arguments[i]);
+                }
+
+                receiver = null;
+                arguments = arguments.SetItem(0, convertedCollection);
+            }
+            else
+            {
+                VisitList(arguments);
+
+                // An instance method is invoked on the unconverted collection: either the conversion is an identity,
+                // or the method is an interface method which lowering invokes directly on a value type (a reference type's escape is not affected).
+                receiver = getEnumeratorMethod.IsExtensionBlockMember()
+                    ? convertedCollection
+                    : unconvertedCollection;
+            }
+
+            return GetInvocationEscapeScope(
+                new MethodInvocationInfo
+                {
+                    MethodInfo = MethodInfo.Create(getEnumeratorMethod),
+                    Parameters = getEnumeratorMethod.Parameters,
+                    Receiver = receiver,
+                    ReceiverIsSubjectToCloning = receiverIsSubjectToCloning,
+                    ArgsOpt = arguments,
+                },
+                isRefEscape: false);
+        }
+
+        private (SafeContext RefEscape, SafeContext ValEscape) GetForEachCurrentEscape(
+            ForEachEnumeratorInfo enumeratorInfo, SyntaxNode syntax, SafeContext enumeratorEscape, bool isRefIteration)
+        {
+            var getter = enumeratorInfo.CurrentPropertyGetter;
+            if (!isRefIteration && !getter.ReturnType.IsRefLikeOrAllowsRefLikeType())
+            {
+                return (SafeContext.CallingMethod, SafeContext.CallingMethod);
+            }
+
+            // The hidden enumerator local has the value escape of GetEnumerator(), but its own storage (and hence ref escape) is local.
+            var enumerator = new BoundValuePlaceholder(syntax, _inUnsafeRegion, enumeratorInfo.GetEnumeratorInfo.Method.ReturnType).MakeCompilerGenerated();
+            AddPlaceholderScope(enumerator, SafeContextAndLocation.Create(enumeratorEscape));
+            var invocation = MethodInvocationInfo.FromCallParts(
+                method: getter, receiver: enumerator, args: [], receiverIsSubjectToCloning: ThreeState.False);
+            var refEscape = isRefIteration ? GetInvocationEscapeScope(in invocation, isRefEscape: true) : SafeContext.CallingMethod;
+            var valEscape = GetInvocationEscapeScope(in invocation, isRefEscape: false);
+            return (refEscape, GetForEachConversionEscape(enumeratorInfo.CurrentPlaceholder, enumeratorInfo.CurrentConversion, valEscape));
+        }
+
+        private SafeContext GetForEachConversionEscape(BoundValuePlaceholder? placeholder, BoundExpression? conversion, SafeContext escape)
+        {
+            if (placeholder is null || conversion is null || conversion == placeholder || conversion.HasAnyErrors)
+            {
+                return escape;
+            }
+
+            AddPlaceholderScope(placeholder, SafeContextAndLocation.Create(escape));
+            Visit(conversion);
+            return GetValEscape(conversion);
         }
 
         public override BoundNode? VisitCollectionExpression(BoundCollectionExpression node)
@@ -1465,13 +1566,22 @@ namespace Microsoft.CodeAnalysis.CSharp
             {
                 if (element is BoundCollectionExpressionSpreadElement spreadElement)
                 {
+                    var enumeration = getSpreadEnumeration(spreadElement);
+
+                    // Keep the hidden enumerator's local scope active through the Add argument-mixing check.
+                    using var spreadScope = new LocalScope(this, ImmutableArray<LocalSymbol>.Empty, adjustDepth: enumeration.HasValue);
+
                     // Set up the element placeholder before computing the escape scope,
                     // since GetInvocationEscapeToReceiver may need to access it.
                     var spreadPlaceholders = ArrayBuilder<(BoundValuePlaceholderBase, SafeContextAndLocation)>.GetInstance();
 
-                    if (spreadElement.ElementPlaceholder != null)
+                    if (spreadElement.ElementPlaceholder is { } elementPlaceholder)
                     {
-                        spreadPlaceholders.Add((spreadElement.ElementPlaceholder, SafeContextAndLocation.Create(GetValEscape(spreadElement.Expression))));
+                        var elementEscape = enumeration is { } e
+                            ? getSpreadElementEscape(spreadElement, e.Info, e.Conversion, e.Operand)
+                            : GetValEscape(spreadElement.Expression);
+
+                        spreadPlaceholders.Add((elementPlaceholder, SafeContextAndLocation.Create(elementEscape)));
                     }
 
                     using var _3 = new PlaceholderRegion(this, spreadPlaceholders);
@@ -1520,6 +1630,37 @@ namespace Microsoft.CodeAnalysis.CSharp
             }
 
             return null;
+
+            static (ForEachEnumeratorInfo Info, BoundConversion Conversion, BoundCollectionExpressionSpreadExpressionPlaceholder Operand)?
+                getSpreadEnumeration(BoundCollectionExpressionSpreadElement spread)
+            {
+                if (spread is
+                    {
+                        HasErrors: false,
+                        EnumeratorInfoOpt: { InlineArraySpanType: WellKnownType.Unknown } info,
+                        Conversion: BoundConversion conversion,
+                        ExpressionPlaceholder: { } operand,
+                    } &&
+                        spread.Expression.Type is not ArrayTypeSymbol)
+                {
+                    return (info, conversion, operand);
+                }
+
+                return null;
+            }
+
+            SafeContext getSpreadElementEscape(
+                BoundCollectionExpressionSpreadElement spread,
+                ForEachEnumeratorInfo info,
+                BoundConversion conversion,
+                BoundCollectionExpressionSpreadExpressionPlaceholder operand)
+            {
+                // Lowering can save the spread operand in a temporary before enumerating it.
+                AddPlaceholderScope(operand, SafeContextAndLocation.Create(GetValEscape(spread.Expression)));
+                Visit(conversion);
+                var enumeratorEscape = GetForEachEnumeratorEscape(info, conversion, operand, ThreeState.False);
+                return GetForEachCurrentEscape(info, spread.Syntax, enumeratorEscape, isRefIteration: false).ValEscape;
+            }
         }
 
         private static void Error(BindingDiagnosticBag diagnostics, ErrorCode code, SyntaxNodeOrToken syntax, params object[] args)

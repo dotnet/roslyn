@@ -73,6 +73,8 @@ internal abstract partial class AbstractMetadataAsSourceService
 
         public bool IsPartialDefinition => _symbol.IsPartialDefinition;
 
+        public ISymbol AssociatedSymbol => _symbol.AssociatedSymbol;
+
         public IPropertySymbol ReduceExtensionMember(ITypeSymbol receiverType)
             => throw new System.NotImplementedException();
     }

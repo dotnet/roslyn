@@ -8821,7 +8821,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                 definition,
                 arguments.Length,
                 argsToParamsOpt,
-                refKinds,
+                new ArgumentsInfo<RefKind>(refKinds),
                 isMethodGroupConversion: false,
                 // https://github.com/dotnet/roslyn/issues/27961 `allowRefOmittedArguments` should be
                 // false for constructors and several other cases (see Binder use). Should we

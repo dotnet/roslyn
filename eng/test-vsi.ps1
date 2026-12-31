@@ -230,7 +230,7 @@ function Initialize-IntegrationTestDotNet() {
 
   if ($testPlatform -eq "x86") {
     $x86Dotnet = Join-Path $dotnet "x86"
-    $sdkVersion = $GlobalJson.tools.dotnet
+    $sdkVersion = GetDotNetSdkVersion
     if (-not (Test-Path (Join-Path $x86Dotnet "sdk\$sdkVersion"))) {
       InstallDotNetSdk $x86Dotnet $sdkVersion -architecture "x86"
     }
@@ -278,7 +278,6 @@ function TestUsingRunTests() {
   $args += " --testFramework:core --testFramework:desktop"
   $args += " --sequential"
   $args += " --include '\.IntegrationTests'"
-  $args += " --include 'Microsoft.CodeAnalysis.Workspaces.MSBuild.UnitTests'"
 
   if ($lspEditor) {
     $testFilters += "Editor=LanguageServerProtocol"

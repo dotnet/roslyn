@@ -101,6 +101,7 @@ namespace Microsoft.CodeAnalysis.CSharp
         public void ObjectCreationOverloadResolution(ImmutableArray<MethodSymbol> constructors, AnalyzedArguments arguments, OverloadResolutionResult<MethodSymbol> result, bool dynamicResolution, bool isEarlyAttributeBinding, ref CompoundUseSiteInfo<AssemblySymbol> useSiteInfo)
         {
             Debug.Assert(!dynamicResolution || arguments.HasDynamicArgument);
+            Debug.Assert(arguments.IsFrozen);
 
             var results = result.ResultsBuilder;
 
@@ -151,6 +152,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             Debug.Assert((options & Options.IsFunctionPointerResolution) == 0 || (options & Options.DynamicResolution) == 0);
             Debug.Assert((options & Options.IsMethodGroupConversion) == 0 || (options & Options.DynamicResolution) == 0);
             Debug.Assert((options & Options.InferWithDynamic) == 0 || (options & Options.IsMethodGroupConversion) != 0);
+            Debug.Assert(arguments.IsFrozen);
 
             MethodOrPropertyOverloadResolution(
                 methods, typeArguments, receiver, arguments, result,
@@ -171,6 +173,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             ref CompoundUseSiteInfo<AssemblySymbol> useSiteInfo)
         {
             Debug.Assert(!dynamicResolution || arguments.HasDynamicArgument);
+            Debug.Assert(arguments.IsFrozen);
 
             ArrayBuilder<TypeWithAnnotations> typeArguments = ArrayBuilder<TypeWithAnnotations>.GetInstance();
             MethodOrPropertyOverloadResolution(
@@ -240,7 +243,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             var typeArguments = ArrayBuilder<TypeWithAnnotations>.GetInstance(0);
 
             // We do not have any arguments when determining unique signature.
-            var arguments = AnalyzedArguments.GetInstance();
+            var arguments = AnalyzedArguments.GetInstanceAndFreeze();
 
             // Avoid passing reduced methods to overload resolution.
             var unreducedMethods = methods;
@@ -297,6 +300,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                 {
                     if (res.Result.IsApplicable)
                     {
+                        Debug.Assert(res.Member is not null);
                         var index = unreducedMethods.IndexOf(res.Member);
                         applicableMethods.Add(methods[index]);
                     }
@@ -685,6 +689,7 @@ namespace Microsoft.CodeAnalysis.CSharp
             for (int i = 0; i < results.Count; i++)
             {
                 var result = results[i];
+                Debug.Assert(result.Member is not null);
                 var member = (MethodSymbol)(Symbol)result.Member;
                 if (result.Result.IsValid)
                 {
@@ -2097,13 +2102,12 @@ outerDefault:
         private BetterResult BetterFunctionMember<TMember>(
             MemberResolutionResult<TMember> m1,
             MemberResolutionResult<TMember> m2,
-            ArrayBuilder<BoundExpression> arguments,
+            ArgumentsInfo<BoundExpression> arguments,
             ref CompoundUseSiteInfo<AssemblySymbol> useSiteInfo)
             where TMember : Symbol
         {
             Debug.Assert(m1.Result.IsValid);
             Debug.Assert(m2.Result.IsValid);
-            Debug.Assert(arguments != null);
 
             // Prefer overloads that did not use the inferred type of lambdas or method groups
             // to infer generic method type arguments or to convert arguments.
@@ -2136,14 +2140,15 @@ outerDefault:
         private BetterResult BetterFunctionMember<TMember>(
             MemberResolutionResult<TMember> m1,
             MemberResolutionResult<TMember> m2,
-            ArrayBuilder<BoundExpression> arguments,
+            ArgumentsInfo<BoundExpression> arguments,
             bool considerRefKinds,
             ref CompoundUseSiteInfo<AssemblySymbol> useSiteInfo)
             where TMember : Symbol
         {
             Debug.Assert(m1.Result.IsValid);
             Debug.Assert(m2.Result.IsValid);
-            Debug.Assert(arguments != null);
+            Debug.Assert(m1.Member is not null);
+            Debug.Assert(m2.Member is not null);
 
             // SPEC:
             //   Parameter lists for each of the candidate function members are constructed in the following way: 
@@ -2614,12 +2619,15 @@ outerDefault:
             }
 
             static BetterResult preferValOverInOrRefInterpolatedHandlerParameters(
-                ArrayBuilder<BoundExpression> arguments,
+                ArgumentsInfo<BoundExpression> arguments,
                 MemberResolutionResult<TMember> m1,
                 ImmutableArray<ParameterSymbol> parameters1,
                 MemberResolutionResult<TMember> m2,
                 ImmutableArray<ParameterSymbol> parameters2)
             {
+                Debug.Assert(m1.Member is not null);
+                Debug.Assert(m2.Member is not null);
+
                 BetterResult valOverInOrRefInterpolatedHandlerPreference = BetterResult.Neither;
 
                 for (int i = 0; i < arguments.Count; ++i)
@@ -2717,7 +2725,7 @@ outerDefault:
 #nullable disable
 
         // Note: includes the extension parameter
-        private static void GetParameterCounts<TMember>(MemberResolutionResult<TMember> m, ArrayBuilder<BoundExpression> arguments, out int declaredParameterCount, out int parametersUsedIncludingExpansionAndOptional) where TMember : Symbol
+        private static void GetParameterCounts<TMember>(MemberResolutionResult<TMember> m, ArgumentsInfo<BoundExpression> arguments, out int declaredParameterCount, out int parametersUsedIncludingExpansionAndOptional) where TMember : Symbol
         {
             declaredParameterCount = m.Member.GetParameterCount() + (m.Member.IsExtensionBlockMember() ? 1 : 0);
 
@@ -3853,7 +3861,7 @@ outerDefault:
             Symbol member,
             int argumentCount,
             ImmutableArray<int> argToParamMap,
-            ArrayBuilder<RefKind> argumentRefKinds,
+            ArgumentsInfo<RefKind> argumentRefKinds,
             bool isMethodGroupConversion,
             bool allowRefOmittedArguments,
             Binder binder,
@@ -3892,13 +3900,11 @@ outerDefault:
             TMember member,
             int argumentCount,
             ImmutableArray<int> argToParamMap,
-            ArrayBuilder<RefKind> argumentRefKinds,
+            ArgumentsInfo<RefKind> argumentRefKinds,
             Options options,
             Binder binder,
             out bool hasAnyRefOmittedArgument) where TMember : Symbol
         {
-            Debug.Assert(argumentRefKinds != null);
-
             hasAnyRefOmittedArgument = false;
 
             ImmutableArray<ParameterSymbol> parameters = member.GetParametersIncludingExtensionParameter(skipExtensionIfStatic: false);
@@ -4042,7 +4048,7 @@ outerDefault:
             TMember member,
             int argumentCount,
             ImmutableArray<int> argToParamMap,
-            ArrayBuilder<RefKind> argumentRefKinds,
+            ArgumentsInfo<RefKind> argumentRefKinds,
             Options options) where TMember : Symbol
         {
             bool discarded;
@@ -4053,13 +4059,11 @@ outerDefault:
             TMember member,
             int argumentCount,
             ImmutableArray<int> argToParamMap,
-            ArrayBuilder<RefKind> argumentRefKinds,
+            ArgumentsInfo<RefKind> argumentRefKinds,
             Options options,
             Binder binder,
             out bool hasAnyRefOmittedArgument) where TMember : Symbol
         {
-            Debug.Assert(argumentRefKinds != null);
-
             var types = ArrayBuilder<TypeWithAnnotations>.GetInstance();
             var refs = ArrayBuilder<RefKind>.GetInstance();
             bool anyRef = false;
@@ -4487,7 +4491,7 @@ outerDefault:
             ref CompoundUseSiteInfo<AssemblySymbol> useSiteInfo)
             where TMember : Symbol
         {
-            var args = arguments.Arguments.ToImmutable();
+            var args = arguments.ArgumentsToImmutable();
 
             // The reason why we pass the type parameters and formal parameter types
             // from the original definition, not the method as it exists as a member of 

@@ -648,6 +648,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                 or ErrorCode.ERR_EncReferenceToAddedMember
                 or ErrorCode.ERR_EncUpdateRequiresEmittingExplicitInterfaceImplementationNotSupportedByTheRuntime
                 or ErrorCode.ERR_AbstractBaseRecordImplementation
+                or ErrorCode.ERR_RecordPrintMembersRefStructProperty
                 or ErrorCode.ERR_WrongArityAsyncReturn
                 or ErrorCode.ERR_BadAsyncMethodBuilderTaskProperty
                     // Update src\Features\CSharp\Portable\Diagnostics\LanguageServer\CSharpLspBuildOnlyDiagnostics.cs

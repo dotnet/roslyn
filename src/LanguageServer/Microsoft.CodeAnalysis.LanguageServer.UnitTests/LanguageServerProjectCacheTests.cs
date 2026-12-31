@@ -5,7 +5,7 @@
 using Microsoft.Build.Locator;
 using Microsoft.CodeAnalysis.LanguageServer.HostWorkspace;
 using Roslyn.Test.Utilities;
-using Xunit.Abstractions;
+using Xunit;
 
 namespace Microsoft.CodeAnalysis.LanguageServer.UnitTests;
 

@@ -44,7 +44,7 @@
       </trans-unit>
       <trans-unit id="CompilationCacheHitMessage">
         <source>Compilation result restored from cache.</source>
-        <target state="new">Compilation result restored from cache.</target>
+        <target state="translated">Wynik kompilacji przywrócony z pamięci podręcznej.</target>
         <note />
       </trans-unit>
       <trans-unit id="CompilationNotAvailableInPreCompilationPhase">
@@ -670,12 +670,12 @@
       </trans-unit>
       <trans-unit id="WRN_InvalidGlobalSectionName">
         <source>Global analyzer config section name '{0}' is invalid as it is not a literal file path. Section will be ignored. Section was declared in file: '{1}'</source>
-        <target state="needs-review-translation">Nazwa globalnej sekcji konfiguracji analizatora „{0}” jest nieprawidłowa, ponieważ nie jest ścieżką bezwzględną. Sekcja zostanie zignorowana. Sekcja została zadeklarowana w pliku „{1}”.</target>
+        <target state="translated">Nazwa sekcji konfiguracji analizatora globalnego '{0}' jest nieprawidłowa, ponieważ nie jest ścieżką pliku literału. Sekcja zostanie zignorowana. Sekcja została zadeklarowana w pliku: '{1}'</target>
         <note>{0}: invalid section name, {1} path to global config</note>
       </trans-unit>
       <trans-unit id="WRN_InvalidGlobalSectionName_Title">
         <source>Global analyzer config section name is invalid as it is not a literal file path. Section will be ignored.</source>
-        <target state="needs-review-translation">Nazwa globalnej sekcji konfiguracji analizatora jest nieprawidłowa, ponieważ nie jest ścieżką bezwzględną. Sekcja zostanie zignorowana.</target>
+        <target state="translated">Nazwa sekcji konfiguracji analizatora globalnego jest nieprawidłowa, ponieważ nie jest ścieżką pliku literału. Sekcja zostanie zignorowana.</target>
         <note />
       </trans-unit>
       <trans-unit id="WRN_InvalidSeverityInAnalyzerConfig">

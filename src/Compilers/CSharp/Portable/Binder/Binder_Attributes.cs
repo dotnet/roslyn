@@ -180,24 +180,28 @@ namespace Microsoft.CodeAnalysis.CSharp
             // Bind constructor and named attribute arguments using the attribute binder
             var argumentListOpt = node.ArgumentList;
             AnalyzedAttributeArguments analyzedArguments = binder.BindAttributeArguments(argumentListOpt, attributeTypeForBinding, diagnostics);
+            AnalyzedArguments analyzedConstructorArguments = analyzedArguments.ConstructorArguments;
 
             ImmutableArray<int> argsToParamsOpt;
             bool expanded = false;
             BitVector defaultArguments = default;
             MethodSymbol? attributeConstructor = null;
             ImmutableArray<BoundExpression> boundConstructorArguments;
+            ImmutableArray<string?> boundConstructorArgumentNamesOpt;
+
             if (attributeTypeForBinding.IsErrorType())
             {
-                boundConstructorArguments = analyzedArguments.ConstructorArguments.Arguments.SelectAsArray(
+                boundConstructorArguments = analyzedConstructorArguments.Arguments.SelectAsArray(
                     static (arg, binder) => binder.BindToTypeForErrorRecovery(arg),
                     binder);
+                boundConstructorArgumentNamesOpt = analyzedConstructorArguments.GetNames();
                 argsToParamsOpt = default;
             }
             else
             {
                 bool found = binder.TryPerformConstructorOverloadResolution(
                     attributeTypeForBinding,
-                    analyzedArguments.ConstructorArguments,
+                    analyzedConstructorArguments,
                     attributeTypeForBinding.Name,
                     node.Location,
                     suppressResultDiagnostics: attributeType.IsErrorType(),
@@ -209,16 +213,23 @@ namespace Microsoft.CodeAnalysis.CSharp
 
                 ReportConstructorUseSiteDiagnostics(node.Location, diagnostics, suppressUnsupportedRequiredMembersError: false, in overloadResolutionUseSiteInfo);
 
+                attributeConstructor = memberResolutionResult.Member;
+
+                int? capacity = attributeConstructor?.ParameterCount;
+                var argsBuilder = analyzedConstructorArguments.GetArgumentsArrayBuilderInstance(capacity);
+                ArrayBuilder<string?>? namesBuilder = analyzedConstructorArguments.GetNamesArrayBuilderInstanceOrNull(capacity);
+
                 if (memberResolutionResult.IsNotNull)
                 {
-                    binder.CheckAndCoerceArguments<MethodSymbol>(node, memberResolutionResult, analyzedArguments.ConstructorArguments, diagnostics, receiver: null, invokedAsExtensionMethod: false, out argsToParamsOpt);
+                    ArrayBuilder<RefKind>? refKindsBuilder = analyzedConstructorArguments.GetRefKindsArrayBuilderInstanceOrNull(capacity);
+                    binder.CheckAndCoerceArguments<MethodSymbol>(node, memberResolutionResult, argsBuilder, refKindsBuilder, namesBuilder, diagnostics, receiver: null, invokedAsExtensionMethod: false, out argsToParamsOpt);
+                    refKindsBuilder?.Free();
                 }
                 else
                 {
                     argsToParamsOpt = memberResolutionResult.Result.ArgsToParamsOpt;
                 }
 
-                attributeConstructor = memberResolutionResult.Member;
                 expanded = memberResolutionResult.Resolution == MemberResolutionKind.ApplicableInExpandedForm;
 
                 if (!found)
@@ -228,44 +239,46 @@ namespace Microsoft.CodeAnalysis.CSharp
                         memberResolutionResult.IsValid && !binder.IsConstructorAccessible(memberResolutionResult.Member, ref useSiteInfo) ?
                             LookupResultKind.Inaccessible :
                             LookupResultKind.OverloadResolutionFailure);
-                    boundConstructorArguments = binder.BuildArgumentsForErrorRecovery(analyzedArguments.ConstructorArguments, candidateConstructors, BindingDiagnosticBag.Discarded);
+                    binder.BuildArgumentsForErrorRecovery(argsBuilder, namesBuilder, candidateConstructors, BindingDiagnosticBag.Discarded);
                     diagnostics.Add(node, useSiteInfo);
                 }
                 else
                 {
+                    Debug.Assert(attributeConstructor is not null);
                     Debug.Assert(!attributeConstructor.IsExtensionBlockMember());
                     binder.BindDefaultArguments(
                         node,
                         attributeConstructor.Parameters,
                         extensionReceiver: null,
-                        analyzedArguments.ConstructorArguments.Arguments,
+                        argsBuilder,
                         argumentRefKindsBuilder: null,
-                        analyzedArguments.ConstructorArguments.Names,
+                        namesBuilder,
                         ref argsToParamsOpt,
                         out defaultArguments,
                         expanded,
                         enableCallerInfo: !binder.IsEarlyAttributeBinder,
                         diagnostics,
                         attributedMember: attributedMember);
-                    boundConstructorArguments = analyzedArguments.ConstructorArguments.Arguments.ToImmutable();
 
                     if (attributeConstructor.Parameters.Any(static p => p.RefKind is RefKind.In or RefKind.RefReadOnlyParameter))
                     {
                         Error(diagnostics, ErrorCode.ERR_AttributeCtorInParameter, node, attributeConstructor.ToDisplayString(SymbolDisplayFormat.CSharpErrorMessageFormat));
                     }
                 }
+
+                boundConstructorArguments = argsBuilder.ToImmutableAndFree();
+                boundConstructorArgumentNamesOpt = namesBuilder?.ToImmutableAndFree() ?? default;
             }
 
             Debug.Assert(boundConstructorArguments.All(a => !a.NeedsToBeConverted()));
 
-            ImmutableArray<string?> boundConstructorArgumentNamesOpt = analyzedArguments.ConstructorArguments.GetNames();
             // We delay reporting required member errors because:
             // 1. If we didn't do it lazily during early attribute binding, we'd cause a cycle.
             // 2. If we do it lazily during early attribute binding, we force every early-bound attribute to rebind later because the lazy diagnostic can't be computed yet.
             // So instead, we report the error in `LoadAndValidateAttributes` after all attributes have been bound.
             ImmutableArray<BoundAssignmentOperator> boundNamedArguments = analyzedArguments.NamedArguments?.ToImmutableAndFree() ?? ImmutableArray<BoundAssignmentOperator>.Empty;
             Debug.Assert(boundNamedArguments.All(arg => !arg.Right.NeedsToBeConverted()));
-            analyzedArguments.ConstructorArguments.Free();
+            analyzedConstructorArguments.Free();
 
             return new BoundAttribute(
                 node,
@@ -511,6 +524,7 @@ namespace Microsoft.CodeAnalysis.CSharp
                 }
             }
 
+            boundConstructorArguments.Freeze();
             return new AnalyzedAttributeArguments(boundConstructorArguments, boundNamedArgumentsBuilder);
         }
 

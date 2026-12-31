@@ -1404,11 +1404,7 @@ class D
         [Fact, WorkItem(6737, "https://github.com/dotnet/roslyn/issues/6737")]
         public void TestConcurrentAnalyzer()
         {
-            if (Environment.ProcessorCount <= 1)
-            {
-                // Don't test for non-concurrent environment.
-                return;
-            }
+            Assert.SkipWhen(Environment.ProcessorCount <= 1, "This test requires a concurrent environment.");
 
             var builder = new StringBuilder();
             var typeCount = 100;

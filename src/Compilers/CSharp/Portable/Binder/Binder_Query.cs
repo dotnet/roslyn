@@ -1028,8 +1028,7 @@ namespace Microsoft.CodeAnalysis.CSharp
 
         protected BoundExpression MakeConstruction(CSharpSyntaxNode node, NamedTypeSymbol toCreate, ImmutableArray<BoundExpression> args, BindingDiagnosticBag diagnostics)
         {
-            AnalyzedArguments analyzedArguments = AnalyzedArguments.GetInstance();
-            analyzedArguments.Arguments.AddRange(args);
+            AnalyzedArguments analyzedArguments = AnalyzedArguments.GetInstanceAndFreeze(args, names: default);
             var result = BindClassCreationExpression(node, toCreate.Name, node, toCreate, analyzedArguments, diagnostics);
             result.WasCompilerGenerated = true;
             analyzedArguments.Free();

@@ -16,7 +16,6 @@ using Microsoft.CodeAnalysis.Test.Utilities;
 using Microsoft.CodeAnalysis.VisualBasic;
 using Roslyn.Test.Utilities;
 using Xunit;
-using Xunit.Abstractions;
 using Task = System.Threading.Tasks.Task;
 
 namespace Microsoft.CodeAnalysis.BuildTasks.UnitTests;
@@ -76,7 +75,9 @@ public sealed class SdkIntegrationTests : IDisposable
             args.Append(additionalArguments);
         }
 
-        var result = ProcessUtilities.Run(DotNetSdkTestBase.DotNetExeName, args.ToString(), workingDirectory, additionalEnvironmentVars);
+        var environmentVars = (additionalEnvironmentVars ?? []).Append(
+            new KeyValuePair<string, string>("DOTNET_CLI_TELEMETRY_OPTOUT", "1"));
+        var result = ProcessUtilities.Run(DotNetSdkTestBase.DotNetExeName, args.ToString(), workingDirectory, environmentVars);
         if (succeeds)
         {
             Assert.True(result.ExitCode == 0, $"MSBuild failed with exit code {result.ExitCode}: {result.Output}");

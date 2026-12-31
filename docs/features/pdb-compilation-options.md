@@ -281,6 +281,7 @@ See [compiler options](https://docs.microsoft.com/en-us/dotnet/csharp/language-r
 | checked                | `(True\|False)`                         | `False`   | [checked](https://docs.microsoft.com/en-us/dotnet/csharp/language-reference/compiler-options/checked-compiler-option) |
 | nullable               | `(Disable\|Warnings\|Annotations\|Enable)` | `Disable` | [nullable](https://docs.microsoft.com/en-us/dotnet/csharp/nullable-references) |
 | unsafe                 | `(True\|False)`                         | `False`   | [unsafe](https://docs.microsoft.com/en-us/dotnet/csharp/language-reference/compiler-options/unsafe-compiler-option) |
+| memory-safety-rules-version | int32                              | `1`       | Effective memory safety rules version. Omitted for version `1`; `2` indicates Unsafe v2 rules, whether enabled by `/memorysafetyrulesversion:2` or the `updated-memory-safety-rules` feature flag. |
 
 #### Options For Visual Basic
 

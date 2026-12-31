@@ -6,8 +6,21 @@ namespace Microsoft.NET.ProjectData;
 
 public sealed class ProjectDataDonorWriteOptions
 {
-	public bool Enabled { get; set; } = ProjectDataDonorConfiguration.IsEnabledByEnvironmentValue(
-		Environment.GetEnvironmentVariable(ProjectDataDonorConfiguration.EnabledEnvironmentVariableName));
+	public ProjectDataDonorWriteOptions()
+		: this(ProjectDataEnvironment.Process)
+	{
+	}
+
+	internal ProjectDataDonorWriteOptions(ProjectDataEnvironment environment)
+	{
+		this.Environment = environment ?? throw new ArgumentNullException(nameof(environment));
+		this.Enabled = ProjectDataDonorConfiguration.IsEnabledByEnvironmentValue(
+			environment.GetEnvironmentVariable(ProjectDataDonorConfiguration.EnabledEnvironmentVariableName));
+	}
+
+	internal ProjectDataEnvironment Environment { get; }
+
+	public bool Enabled { get; set; }
 
 	public string? IndexPath { get; set; }
 

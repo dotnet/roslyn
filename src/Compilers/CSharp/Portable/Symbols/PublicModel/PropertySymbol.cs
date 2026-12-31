@@ -116,6 +116,8 @@ namespace Microsoft.CodeAnalysis.CSharp.Symbols.PublicModel
 
         bool IPropertySymbol.IsPartialDefinition => (_underlying as SourcePropertySymbol)?.IsPartialDefinition ?? false;
 
+        ISymbol? IPropertySymbol.AssociatedSymbol => _underlying.AssociatedSymbol.GetPublicSymbol();
+
         IPropertySymbol? IPropertySymbol.ReduceExtensionMember(ITypeSymbol receiverType)
         {
             if (_underlying.IsExtensionBlockMember() && SourceMemberContainerTypeSymbol.IsAllowedExtensionMember(_underlying, LanguageVersion.Preview))

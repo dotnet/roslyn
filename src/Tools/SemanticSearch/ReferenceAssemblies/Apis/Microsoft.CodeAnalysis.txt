@@ -1386,6 +1386,7 @@ Microsoft.CodeAnalysis.IPointerTypeSymbol.get_PointedAtType
 Microsoft.CodeAnalysis.IPreprocessingSymbol
 Microsoft.CodeAnalysis.IPropertySymbol
 Microsoft.CodeAnalysis.IPropertySymbol.ReduceExtensionMember(Microsoft.CodeAnalysis.ITypeSymbol)
+Microsoft.CodeAnalysis.IPropertySymbol.get_AssociatedSymbol
 Microsoft.CodeAnalysis.IPropertySymbol.get_ExplicitInterfaceImplementations
 Microsoft.CodeAnalysis.IPropertySymbol.get_GetMethod
 Microsoft.CodeAnalysis.IPropertySymbol.get_IsIndexer

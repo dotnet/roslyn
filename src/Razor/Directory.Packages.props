@@ -7,12 +7,10 @@
   -->
   <PropertyGroup>
     <_MicrosoftWebToolsPackageVersion>17.11.11-preview-0001</_MicrosoftWebToolsPackageVersion>
-    <_MicrosoftExtensionsPackageVersion>10.0.1</_MicrosoftExtensionsPackageVersion>
+    <_MicrosoftExtensionsPackageVersion>10.0.16</_MicrosoftExtensionsPackageVersion>
   </PropertyGroup>
   <ItemGroup>
     <PackageVersion Include="Basic.Reference.Assemblies.AspNet80" Version="$(_BasicReferenceAssembliesVersion)" />
-    <PackageVersion Include="Microsoft.AspNetCore.App.Ref" Version="10.0.15" />
-    <PackageVersion Include="Microsoft.AspNetCore.App.Runtime.$(NetCoreSDKRuntimeIdentifier)" Version="10.0.15" />
     <PackageVersion Include="Microsoft.Extensions.DependencyModel" Version="$(_MicrosoftExtensionsPackageVersion)" />
     <PackageVersion Include="Microsoft.VisualStudio.Copilot" Version="18.11.573" />
     <PackageVersion Include="Microsoft.VisualStudio.Language.Intellisense" Version="$(VisualStudioEditorPackagesVersion)" />
@@ -27,13 +25,12 @@
     <PackageVersion Include="Microsoft.WebTools.Languages.Shared.Editor" Version="$(_MicrosoftWebToolsPackageVersion)" />
     <PackageVersion Include="Microsoft.WebTools.Languages.Shared.VS" Version="$(_MicrosoftWebToolsPackageVersion)" />
     <PackageVersion Include="Microsoft.WebTools.Shared" Version="$(_MicrosoftWebToolsPackageVersion)" />
-    <PackageVersion Include="Xunit.StaFact" Version="1.2.46-alpha" />
     <!--
       These package references exist solely to fix component governance issues. Referencing them here
       at the appropriate version, in combination with using CentralPackageTransitivePinningEnabled, will
       ensure the correct version is used in all places
     -->
-    <PackageVersion Include="System.Formats.Asn1" Version="10.0.10" />
-    <PackageVersion Include="System.IO.Packaging" Version="10.0.1" />
+    <PackageVersion Include="System.Formats.Asn1" Version="10.0.16" />
+    <PackageVersion Include="System.IO.Packaging" Version="10.0.16" />
   </ItemGroup>
 </Project>
