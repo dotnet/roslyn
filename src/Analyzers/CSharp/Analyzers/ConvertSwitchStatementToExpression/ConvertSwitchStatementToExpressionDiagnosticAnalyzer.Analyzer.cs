@@ -39,27 +39,6 @@ internal sealed partial class ConvertSwitchStatementToExpressionDiagnosticAnalyz
             if (nodeToGenerate == SyntaxKind.SimpleAssignmentExpression &&
                 analyzer.TryGetVariableDeclaratorAndSymbol(semanticModel) is var (declarator, symbol))
             {
-                if (shouldRemoveNextStatement && node.GetNextStatement() is StatementSyntax nextStatement)
-                {
-                    var dataFlow = semanticModel.AnalyzeDataFlow(nextStatement);
-                    Contract.ThrowIfNull(dataFlow);
-                    if (dataFlow.DataFlowsIn.Contains(symbol))
-                    {
-                        // Bail out if data flows into the next statement that we want to move
-                        // For example:
-                        //
-                        //      string name = "";
-                        //      switch (index)
-                        //      {
-                        //          case 0: name = "0"; break;
-                        //          case 1: name = "1"; break;
-                        //      }
-                        //      throw new Exception(name);
-                        //
-                        return default;
-                    }
-                }
-
                 var declaration = declarator.GetAncestor<StatementSyntax>();
                 Contract.ThrowIfNull(declaration);
                 if (declaration.Parent == node.Parent && declarator.Initializer is null)
@@ -127,7 +106,22 @@ internal sealed partial class ConvertSwitchStatementToExpressionDiagnosticAnalyz
 
             // We do need to intersect the next statement analysis result to catch possible
             // arm kind mismatch, e.g. a "return" after a non-exhaustive assignment switch.
-            return Aggregate(nextStatement, sections, (result, section) => Intersect(result, AnalyzeSwitchSection(section)));
+            var nodeToGenerate = Aggregate(nextStatement, sections, (result, section) => Intersect(result, AnalyzeSwitchSection(section)));
+
+            // Unlike after a "return", the next statement also runs after an assignment. So it's not only the
+            // default case, and moving it into the switch expression would skip it for all the other arms.
+            // For example:
+            //
+            //      switch (index)
+            //      {
+            //          case 0: name = "0"; break;
+            //          case 1: name = "1"; break;
+            //      }
+            //      throw new Exception();
+            //
+            return shouldRemoveNextStatement && SyntaxFacts.IsAssignmentExpression(nodeToGenerate)
+                ? default
+                : nodeToGenerate;
         }
 
         private bool CanConvertLabelsToArms(SyntaxList<SwitchLabelSyntax> labels)
