@@ -1522,6 +1522,13 @@ internal sealed class CSharpSyntaxGenerator() : SyntaxGenerator
         DeclarationModifiers.Unsafe |
         DeclarationModifiers.File;
 
+    private static readonly DeclarationModifiers s_unionModifiers =
+        DeclarationModifiers.New |
+        DeclarationModifiers.Partial |
+        DeclarationModifiers.ReadOnly |
+        DeclarationModifiers.Unsafe |
+        DeclarationModifiers.File;
+
     private static readonly DeclarationModifiers s_interfaceModifiers = DeclarationModifiers.New | DeclarationModifiers.Partial | DeclarationModifiers.Unsafe | DeclarationModifiers.File;
     private static readonly DeclarationModifiers s_eventAccessorModifiers = DeclarationModifiers.Abstract | DeclarationModifiers.New | DeclarationModifiers.Override | DeclarationModifiers.Virtual;
     private static readonly DeclarationModifiers s_propertyAccessorModifiers = s_eventAccessorModifiers | DeclarationModifiers.ReadOnly;
@@ -1557,6 +1564,8 @@ internal sealed class CSharpSyntaxGenerator() : SyntaxGenerator
             case SyntaxKind.StructDeclaration:
             case SyntaxKind.RecordStructDeclaration:
                 return s_structModifiers;
+            case SyntaxKind.UnionDeclaration:
+                return s_unionModifiers;
 
             case SyntaxKind.MethodDeclaration:
             case SyntaxKind.OperatorDeclaration:
