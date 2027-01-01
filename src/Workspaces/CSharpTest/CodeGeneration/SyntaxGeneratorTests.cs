@@ -3183,7 +3183,7 @@ public sealed class SyntaxGeneratorTests
         Assert.Equal(
             DeclarationModifiers.New | DeclarationModifiers.Partial | DeclarationModifiers.Unsafe |
                 DeclarationModifiers.ReadOnly,
-            Generator.GetModifiers(Generator.WithModifiers(SyntaxFactory.ParseMemberDeclaration("union U;")!, allModifiers)));)));
+            Generator.GetModifiers(Generator.WithModifiers(SyntaxFactory.ParseMemberDeclaration("union U;")!, allModifiers)));
 
         Assert.Equal(
             DeclarationModifiers.New | DeclarationModifiers.Partial | DeclarationModifiers.Unsafe,
