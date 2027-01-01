@@ -30,6 +30,7 @@
     <PackageReference Include="System.Reflection.Metadata" />
     <PackageReference Include="Microsoft.Metadata.Visualizer" />
     <PackageReference Include="Microsoft.DiaSymReader.Converter.Xml" />
+    <PackageReference Include="Microsoft.DotNet.ILDisassembler" />
     <PackageReference Include="Newtonsoft.Json" />
     <PackageReference Include="System.CommandLine" />
 
@@ -40,5 +41,4 @@
   <ItemGroup>
     <EmbeddedResource Update="BuildValidatorResources.resx" GenerateSource="true" />
   </ItemGroup>
-  <Import Project="$(RepositoryEngineeringDir)targets\ILDAsm.targets" />
 </Project>

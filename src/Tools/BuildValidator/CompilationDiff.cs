@@ -13,9 +13,11 @@ using System.Threading;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Rebuild;
 using Microsoft.DiaSymReader.Tools;
+using Microsoft.DotNet.ILDisassembler;
 using Microsoft.Extensions.Logging;
 using Microsoft.Metadata.Tools;
 using Roslyn.Utilities;
+using ILDisassemblerOptions = Microsoft.DotNet.ILDisassembler.Options;
 
 namespace BuildValidator
 {
@@ -350,13 +352,19 @@ namespace BuildValidator
                     options: pdbToXmlOptions,
                     methodName: null);
 
-                Process.Start(new ProcessStartInfo
+                // The equivalent of "ildasm /all /out=<ILFilePath>".
+                using (var disassembler = new Disassembler(new MemoryStream(buildInfo.AssemblyBytes), new ILDisassemblerOptions
                 {
-                    FileName = IldasmUtilities.IldasmPath,
-                    Arguments = $@"{assemblyFilePath} /all /out={buildDataFiles.ILFilePath}",
-                    UseShellExecute = false,
-                    CreateNoWindow = true
-                })!.WaitForExit();
+                    MetadataDisassemblers = [new HeadersDisassembler(), new StatisticsDisassembler(), new ClassListDisassembler(), new ResourceExtractor(buildDataFiles.ILFilePath)],
+                    ShowBytes = true,
+                    ShowTokens = true,
+                    InputFileName = assemblyFilePath,
+                    WriteErrorsToOutput = true,
+                }))
+                using (var ilWriter = new StreamWriter(buildDataFiles.ILFilePath))
+                {
+                    disassembler.Disassemble(ilWriter);
+                }
 
                 return buildDataFiles;
             }
