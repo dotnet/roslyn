@@ -1397,7 +1397,8 @@ class C : B<string>
                 public {{kind}} C { public int value__; }
                 public enum E { A }
                 """;
-            CompileAndVerify(source, sourceSymbolValidator: verifySource, symbolValidator: verifyMetadata).VerifyDiagnostics();
+            // PEVerify: Field name value__ is reserved for Enums only.
+            CompileAndVerify(source, sourceSymbolValidator: verifySource, symbolValidator: verifyMetadata, verify: Verification.FailsPEVerify).VerifyDiagnostics();
 
             static void verifySource(ModuleSymbol module)
             {
