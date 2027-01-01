@@ -3181,6 +3181,11 @@ public sealed class SyntaxGeneratorTests
             Generator.GetModifiers(Generator.WithModifiers(Generator.StructDeclaration("s"), allModifiers)));
 
         Assert.Equal(
+            DeclarationModifiers.New | DeclarationModifiers.Partial | DeclarationModifiers.Unsafe |
+                DeclarationModifiers.ReadOnly,
+            Generator.GetModifiers(Generator.WithModifiers(SyntaxFactory.ParseMemberDeclaration("union U;")!, allModifiers)));)));
+
+        Assert.Equal(
             DeclarationModifiers.New | DeclarationModifiers.Partial | DeclarationModifiers.Unsafe,
             Generator.GetModifiers(Generator.WithModifiers(Generator.InterfaceDeclaration("i"), allModifiers)));
 
