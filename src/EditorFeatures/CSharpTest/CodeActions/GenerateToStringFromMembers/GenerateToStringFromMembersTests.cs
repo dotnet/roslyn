@@ -56,7 +56,7 @@ public sealed class GenerateToStringFromMembersTests
 
                 public override string ToString()
                 {
-                    StringBuilder builder = new StringBuilder();
+                    StringBuilder builder = new();
                     builder.Append(nameof(Program));
                     builder.Append(" { ");
                     builder.Append(nameof(a));
@@ -161,7 +161,7 @@ public sealed class GenerateToStringFromMembersTests
 
                 public override string ToString()
                 {
-                    StringBuilder builder = new StringBuilder();
+                    StringBuilder builder = new();
                     builder.Append(nameof(Program));
                     builder.Append(" { ");
                     if (PrintMembers(builder))
@@ -210,7 +210,7 @@ public sealed class GenerateToStringFromMembersTests
 
                 public override string ToString()
                 {
-                    StringBuilder builder = new StringBuilder();
+                    StringBuilder builder = new();
                     builder.Append(nameof(Program));
                     builder.Append(" { ");
                     if (PrintMembers(builder))
@@ -307,7 +307,7 @@ public sealed class GenerateToStringFromMembersTests
 
                 public override readonly string ToString()
                 {
-                    StringBuilder builder = new StringBuilder();
+                    StringBuilder builder = new();
                     builder.Append(nameof(Program));
                     builder.Append(" { ");
                     if (PrintMembers(builder))
@@ -356,7 +356,7 @@ public sealed class GenerateToStringFromMembersTests
 
                 public override string ToString()
                 {
-                    StringBuilder builder = new StringBuilder();
+                    StringBuilder builder = new();
                     builder.Append(nameof(Program));
                     builder.Append(" { ");
                     if (PrintMembers(builder))
@@ -406,7 +406,7 @@ public sealed class GenerateToStringFromMembersTests
 
                 public override string ToString()
                 {
-                    StringBuilder builder = new StringBuilder();
+                    StringBuilder builder = new();
                     builder.Append(nameof(Program));
                     builder.Append(" { ");
                     builder.Append(nameof(a));
@@ -478,7 +478,7 @@ public sealed class GenerateToStringFromMembersTests
 
                 public override string ToString()
                 {
-                    StringBuilder builder = new StringBuilder();
+                    StringBuilder builder = new();
                     builder.Append(nameof(Program));
                     builder.Append(" { ");
                     if (PrintMembers(builder))
@@ -546,7 +546,7 @@ public sealed class GenerateToStringFromMembersTests
 
                 public override string ToString()
                 {
-                    StringBuilder builder = new StringBuilder();
+                    StringBuilder builder = new();
                     builder.Append(nameof(Program));
                     builder.Append(" { ");
                     builder.Append(nameof(a));
@@ -616,7 +616,7 @@ public sealed class GenerateToStringFromMembersTests
 
                 public override string ToString()
                 {
-                    StringBuilder builder = new StringBuilder();
+                    StringBuilder builder = new();
                     builder.Append(nameof(Program));
                     builder.Append(" { ");
                     builder.Append(nameof(a));
@@ -704,7 +704,7 @@ public sealed class GenerateToStringFromMembersTests
 
                 public override string ToString()
                 {
-                    StringBuilder builder = new StringBuilder();
+                    StringBuilder builder = new();
                     builder.Append(nameof(Program));
                     builder.Append(" { ");
                     if (PrintMembers(builder))
