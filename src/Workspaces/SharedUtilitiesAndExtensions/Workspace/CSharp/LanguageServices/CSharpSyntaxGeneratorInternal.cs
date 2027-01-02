@@ -6,8 +6,10 @@ using System.Collections.Generic;
 using System.Composition;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
+using Microsoft.CodeAnalysis.CSharp.CodeStyle.TypeStyle;
 using Microsoft.CodeAnalysis.CSharp.Extensions;
 using Microsoft.CodeAnalysis.CSharp.LanguageService;
+using Microsoft.CodeAnalysis.CSharp.Simplification;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Editing;
 using Microsoft.CodeAnalysis.Host.Mef;
@@ -113,6 +115,22 @@ internal sealed class CSharpSyntaxGeneratorInternal() : SyntaxGeneratorInternal
     /// <c>var</c>).
     /// </summary>
     public override bool RequiresLocalDeclarationType() => true;
+
+    public override SyntaxNode ObjectCreationExpression(
+        SyntaxGenerator generator, SimplifierOptions options, ParseOptions? parseOptions, INamedTypeSymbol type)
+    {
+        // If implicit object creation is preferred and 'var' is not preferred under any
+        // circumstance, use the target-typed form (for example, `StringBuilder builder = new();`).
+        if (options is CSharpSimplifierOptions simplifierOptions &&
+            simplifierOptions.ImplicitObjectCreationWhenTypeIsApparent.Value &&
+            simplifierOptions.GetUseVarPreference() == UseVarPreference.None &&
+            parseOptions is CSharpParseOptions { LanguageVersion: >= LanguageVersion.CSharp9 })
+        {
+            return SyntaxFactory.ImplicitObjectCreationExpression();
+        }
+
+        return base.ObjectCreationExpression(generator, options, parseOptions, type);
+    }
 
     public override SyntaxNode InterpolatedStringExpression(SyntaxToken startToken, IEnumerable<SyntaxNode> content, SyntaxToken endToken)
         => SyntaxFactory.InterpolatedStringExpression(startToken, [.. content.Cast<InterpolatedStringContentSyntax>()], endToken);
