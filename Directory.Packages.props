@@ -10,7 +10,7 @@
     <!-- CodeStyleAnalyzerVersion should be updated together with version of SDK in global.json -->
     <CodeStyleAnalyzerVersion>5.9.0</CodeStyleAnalyzerVersion>
     <VisualStudioEditorPackagesVersion>18.13.5</VisualStudioEditorPackagesVersion>
-    <ILAssemblerPackageVersion>12.0.0-alpha.1.26631.108</ILAssemblerPackageVersion>
+    <ILAssemblerPackageVersion>12.0.0-alpha.1.27052.102</ILAssemblerPackageVersion>
     <!-- Ships from the same dotnet/runtime build as Microsoft.DotNet.ILAssembler. -->
     <ILDisassemblerPackageVersion>$(ILAssemblerPackageVersion)</ILDisassemblerPackageVersion>
     <MicrosoftILVerificationVersion>7.0.0-alpha.1.22060.1</MicrosoftILVerificationVersion>
